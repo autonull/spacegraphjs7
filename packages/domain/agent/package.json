@@ -16,7 +16,8 @@
         "./team.css": "./src/team.css",
         "./atlas.css": "./src/atlas.css",
         "./inner-widget.css": "./src/inner-widget.css",
-        "./density.css": "./src/density.css"
+        "./density.css": "./src/density.css",
+        "./tabs.css": "./src/tabs.css"
     },
     "files": [
         "dist",
@@ -24,6 +25,7 @@
         "src/atlas.css",
         "src/inner-widget.css",
         "src/density.css",
+        "src/tabs.css",
         "README.md"
     ],
     "scripts": {

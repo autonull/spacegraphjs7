@@ -1,0 +1,101 @@
+.tab-panel {
+    --tab-bg: #111823;
+    --tab-surface: #172131;
+    --tab-border: #28364b;
+    --tab-text: #e7edf5;
+    --tab-muted: #8ea0b8;
+    --tab-accent: #7aa2f7;
+    container-type: inline-size;
+    background: var(--tab-bg);
+    border: 1px solid var(--tab-border);
+    border-radius: 0;
+    color: var(--tab-text);
+    font: 12px/1.5 ui-monospace, monospace;
+    padding: 8px;
+}
+
+@media (prefers-color-scheme: light) {
+    .tab-panel {
+        --tab-bg: #f5f7fa;
+        --tab-surface: #e8edf4;
+        --tab-border: #c9d3e0;
+        --tab-text: #1b2330;
+        --tab-muted: #53637a;
+        --tab-accent: #2457a6;
+    }
+}
+
+.tab-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--tab-border);
+}
+
+.tab-panel button {
+    background: var(--tab-surface);
+    border: 1px solid var(--tab-border);
+    border-radius: 0;
+    color: var(--tab-text);
+    cursor: pointer;
+    font: clamp(9px, 4cqw, 12px)/1.4 ui-monospace, monospace;
+    padding: 4px 8px;
+}
+
+.tab-panel button:hover,
+.tab-panel button[data-on='true'],
+.tab-panel button[aria-pressed='true'],
+.tab-panel button[aria-selected='true'] {
+    border-color: var(--tab-accent);
+    color: var(--tab-accent);
+}
+
+.tab-panel button:focus-visible {
+    outline: 1px solid var(--tab-accent);
+    outline-offset: 1px;
+}
+
+.tab-tools {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 0;
+}
+
+.tab-tools label {
+    color: var(--tab-muted);
+    display: inline-flex;
+    gap: 4px;
+}
+
+.tab-tools input {
+    accent-color: var(--tab-accent);
+}
+
+.tab-tools output {
+    color: var(--tab-muted);
+    margin-inline-start: auto;
+}
+
+.tab-diff,
+.tab-forks {
+    border-top: 1px solid var(--tab-border);
+    color: var(--tab-muted);
+    overflow-wrap: anywhere;
+    padding-top: 6px;
+}
+
+.tab-diff > div + div,
+.tab-forks > div + div {
+    margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tab-panel *,
+    .tab-panel {
+        transition: none !important;
+        animation: none !important;
+    }
+}

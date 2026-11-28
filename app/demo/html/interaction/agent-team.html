@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- JOB: An operator steers one agent, approves another and brushes a team scope; proof: the log and team edges reflect both transitions. -->
+<!-- JOB: An operator steers one agent, forks another agent's conversation, diffs the branches and brushes a team scope; proof: the log, fork edges and replay prefix reflect each transition. -->
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
@@ -178,6 +178,22 @@
                 height: 0.7em;
                 background: var(--tone);
             }
+            .tabs-hud {
+                bottom: 14px;
+                left: 16px;
+                width: 300px;
+                max-height: 46vh;
+                overflow: auto;
+                padding: 0;
+                pointer-events: auto;
+            }
+            .sr-only {
+                clip-path: inset(50%);
+                height: 1px;
+                overflow: hidden;
+                position: absolute;
+                width: 1px;
+            }
             @media (prefers-reduced-motion: reduce) {
                 * {
                     transition: none !important;
@@ -192,7 +208,9 @@
         <div class="hud top"><b id="band">detail</b> · <span id="info">5 agents · 6 links · 1 operator</span></div>
         <div class="hud team"><b>TEAM</b><div id="team-stats">no scope · hover or brush to select</div></div>
         <div class="hud inspector" id="inspector"><h3>Agent</h3><div class="k">Select an agent.</div></div>
-        <div class="hud taskbar" id="taskbar"></div>
+        <div class="hud tabs-hud" id="tabs-hud"></div>
+        <div class="hud taskbar" id="taskbar" role="tablist" aria-label="Agents"></div>
+        <output class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></output>
 
         <script type="module">
             import { Vector3 } from 'three';
@@ -204,6 +222,12 @@
                 teamScopeStats,
                 TEAM_EDGE_KINDS,
             } from '../../../../packages/domain/agent/src/team';
+            import {
+                reduceTabs,
+                tabDiff,
+                tabPanelHTML,
+            } from '../../../../packages/domain/agent/src/tabs';
+            import '../../../../packages/domain/agent/src/tabs.css';
 
             const el = (id) => document.getElementById(id);
             const esc = (value) => String(value).replaceAll('<', '&lt;').replaceAll('&', '&amp;').replaceAll('"', '&quot;');
@@ -225,10 +249,47 @@
                 ['tester', 'review', 'delegates'],
                 ['review', 'lead', 'reports'],
             ];
-            const state = new Map(agents.map((agent) => [agent.id, { tab: 'context', active: false, log: [`${agent.role} started`, `${agent.tool} called`] }]));
+            const state = new Map(agents.map((agent) => {
+                const log = [`${agent.role} started`, `${agent.tool} called`];
+                const id = `${agent.id}:main`;
+                const entries = log.map((text, index) => ({ id: `${id}:${index + 1}`, text }));
+                return [agent.id, {
+                    tab: 'context',
+                    active: false,
+                    log,
+                    tabs: { tabs: [{ id, label: `${agent.label} · main`, entries, prefix: entries.length }], active: id },
+                    showDiff: false,
+                }];
+            }));
             let band = 'detail';
             let active = 'lead';
             let team = { active, scope: [], log: [] };
+
+            const announce = (message) => { el('announcer').textContent = message; };
+            const tabAction = (action) => {
+                const s = state.get(active);
+                const agent = agents.find((entry) => entry.id === active);
+                if (action.startsWith('tab:')) {
+                    s.tabs = reduceTabs(s.tabs, { type: 'select', id: action.slice(4) });
+                    announce(`Conversation ${s.tabs.active}`);
+                } else if (action === 'fork') {
+                    const id = `${active}:fork-${s.tabs.tabs.length}`;
+                    const next = reduceTabs(s.tabs, { type: 'fork', id, from: s.tabs.active, at: state.get(active).tabs.tabs.find((tab) => tab.id === s.tabs.active)?.entries.length ?? 0 });
+                    if (next === s.tabs) return;
+                    s.tabs = next;
+                    sg.addNode({ id: `fork:${id}`, type: 'ShapeNode', label: `fork ${s.tabs.active}`, position: [agent.pos[0] + 110, agent.pos[1] + 110, 0], data: { label: 'fork', size: 32, color: 0xe0af68 } });
+                    sg.addEdge({ id: `fork-edge:${id}`, source: active, target: `fork:${id}`, type: 'DottedEdge', data: { kind: 'fork' } });
+                    sg.addEdge({ id: `forkedFrom:${id}`, source: `fork:${id}`, target: active, type: 'DottedEdge', data: { kind: 'forkedFrom' } });
+                    announce(`Forked ${s.tabs.active} at entry ${next.tabs.at(-1)?.forkAt ?? 0}`);
+                } else if (action === 'diff') {
+                    s.showDiff = !s.showDiff;
+                    announce(s.showDiff ? 'Parent and child diff shown' : 'Parent and child diff hidden');
+                } else if (action.startsWith('replay:')) {
+                    s.tabs = reduceTabs(s.tabs, { type: 'replay', id: s.tabs.active, prefix: Number(action.slice(7)) });
+                    announce(`Replay prefix ${s.tabs.tabs.find((tab) => tab.id === s.tabs.active)?.prefix ?? 0}`);
+                }
+                refresh();
+            };
 
             const operatorNode = {
                 id: 'operator',
@@ -318,13 +379,19 @@
                 el('taskbar').innerHTML = agents
                     .map(
                         (agent) =>
-                            `<button type="button" data-agent="${agent.id}" data-active="${agent.id === active}">${esc(agent.label)} ${esc(agent.status.slice(0, 1).toUpperCase())}</button>`,
+                            `<button type="button" role="tab" aria-selected="${agent.id === active}" tabindex="${agent.id === active ? 0 : -1}" data-agent="${agent.id}" data-active="${agent.id === active}">${esc(agent.label)} ${esc(agent.status.slice(0, 1).toUpperCase())}</button>`,
                     )
                     .join('');
                 el('taskbar').querySelectorAll('[data-agent]').forEach((button) => {
                     button.addEventListener('click', () => selectAgent(button.dataset.agent));
                 });
-                el('info').textContent = `${agents.length} agents · ${links.length} links · 1 operator · band ${band}`;
+                const s = state.get(active);
+                el('tabs-hud').innerHTML = tabPanelHTML({
+                    model: s.tabs,
+                    showDiff: s.showDiff,
+                    ...(s.showDiff ? { diff: tabDiff(s.tabs) } : {}),
+                });
+                el('info').textContent = `${agents.length} agents · ${links.length} links · 1 operator · ${s.tabs.tabs.length} tabs · band ${band}`;
             };
 
             const renderInspector = () => {
@@ -357,6 +424,7 @@
                     const value = el('steer-input').value.trim();
                     if (!value) return;
                     s.log.push(`operator: ${value}`);
+                    s.tabs = reduceTabs(s.tabs, { type: 'write', id: s.tabs.active, entry: `operator: ${value}` });
                     team = reduceTeam(team, { type: 'steer', agentID: agent.id, text: value });
                     agent.status = 'working';
                     sg.addEdge({
@@ -367,13 +435,16 @@
                     });
                     refresh();
                     renderInspector();
+                    announce(`Steered ${agent.label}`);
                 });
                 el('approve')?.addEventListener('click', () => {
                     agent.status = 'working';
                     team = reduceTeam(team, { type: 'approve', agentID: agent.id });
                     s.log.push('operator approved the pending action');
+                    s.tabs = reduceTabs(s.tabs, { type: 'write', id: s.tabs.active, entry: 'operator approved the pending action' });
                     refresh();
                     renderInspector();
+                    announce(`Approved ${agent.label}`);
                 });
                 el('focus-agent').addEventListener('click', () => sg.inspect(agent.id));
             };
@@ -395,6 +466,35 @@
                     x: (point.x * 0.5 + 0.5) * window.innerWidth,
                     y: (-point.y * 0.5 + 0.5) * window.innerHeight,
                 };
+            };
+
+            const applyScope = (picked) => {
+                if (sg.hasNode('team-scope')) sg.removeNode('team-scope');
+                if (!picked.length) {
+                    el('team-stats').textContent = 'no scope · hover or brush to select';
+                    return;
+                }
+                const xs = picked.map((agent) => agent.pos[0]);
+                const ys = picked.map((agent) => agent.pos[1]);
+                sg.addNode({
+                    id: 'team-scope',
+                    type: 'GroupNode',
+                    label: `team scope · ${picked.length}`,
+                    position: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, -10],
+                    data: {
+                        label: `team scope · ${picked.length}`,
+                        width: Math.max(...xs) - Math.min(...xs) + 360,
+                        height: Math.max(...ys) - Math.min(...ys) + 260,
+                        depth: 20,
+                        color: 0x1b2940,
+                        lodThreshold: 5000,
+                    },
+                });
+                const ids = picked.map((agent) => agent.id);
+                team = reduceTeam(team, { type: 'scope', ids });
+                const stats = teamScopeStats(agents, ids);
+                el('team-stats').innerHTML = `<b>${stats.count} agents</b> · ${stats.tokens.toLocaleString()} tokens · ${stats.blocked} blocked<br />${stats.labels.map(esc).join(' · ')}`;
+                announce(`Team scope ${stats.count} agents`);
             };
 
             let drag;
@@ -426,31 +526,7 @@
                     const p = screenOf(node);
                     return p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x) && p.y >= Math.min(a.y, b.y) && p.y <= Math.max(a.y, b.y);
                 });
-                if (sg.hasNode('team-scope')) sg.removeNode('team-scope');
-                if (!picked.length) {
-                    el('team-stats').textContent = 'no scope · hover or brush to select';
-                    return;
-                }
-                const xs = picked.map((agent) => agent.pos[0]);
-                const ys = picked.map((agent) => agent.pos[1]);
-                sg.addNode({
-                    id: 'team-scope',
-                    type: 'GroupNode',
-                    label: `team scope · ${picked.length}`,
-                    position: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, -10],
-                    data: {
-                        label: `team scope · ${picked.length}`,
-                        width: Math.max(...xs) - Math.min(...xs) + 360,
-                        height: Math.max(...ys) - Math.min(...ys) + 260,
-                        depth: 20,
-                        color: 0x1b2940,
-                        lodThreshold: 5000,
-                    },
-                });
-                const ids = picked.map((agent) => agent.id);
-                team = reduceTeam(team, { type: 'scope', ids });
-                const stats = teamScopeStats(agents, ids);
-                el('team-stats').innerHTML = `<b>${stats.count} agents</b> · ${stats.tokens.toLocaleString()} tokens · ${stats.blocked} blocked<br />${stats.labels.map(esc).join(' · ')}`;
+                applyScope(picked);
             });
 
             sg.events.on('node:click', ({ id }) => {
@@ -465,11 +541,23 @@
                 }
             });
 
+            el('tabs-hud').addEventListener('click', (event) => {
+                const action = event.target.closest('[data-tab-action]:not(input)')?.dataset.tabAction;
+                if (action) tabAction(action);
+            });
+            el('tabs-hud').addEventListener('input', (event) => {
+                const input = event.target.closest('input[data-tab-action="replay"]');
+                if (input) tabAction(`replay:${input.value}`);
+            });
+
             document.addEventListener('keydown', (event) => {
+                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
                 if (event.key === 'Escape') {
                     team = reduceTeam(team, { type: 'scope', ids: [] });
                     if (sg.hasNode('team-scope')) sg.removeNode('team-scope');
                     el('team-stats').textContent = 'no scope · hover or brush to select';
+                    if (state.get(active).showDiff) tabAction('diff');
+                    announce('Scope cleared');
                     return;
                 }
                 const index = Number(event.key) - 1;
@@ -480,6 +568,10 @@
                 const key = event.key.toLowerCase();
                 if (key === 's') el('steer-input')?.focus();
                 if (key === 'a') el('approve')?.click();
+                if (key === 'f') tabAction('fork');
+                if (key === 'v') tabAction('diff');
+                if (key === 'r') tabAction('replay:1');
+                if (key === 'l') applyScope(agents);
             });
 
             refresh();

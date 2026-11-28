@@ -181,8 +181,10 @@ operator is a node, so steering creates a real edge and a log entry rather than 
 Brush a region to frame a team scope with aggregate token and blocked counts. Zoom collapses the
 windows to status cards; the taskbar switches agent tabs.
 
-**Lift:** `AgentTeamView` + `SteerEdge` + `TeamScope`. This is the closest experiment to a Pi Durable
-team dashboard: it keeps per-agent tabs while making cross-agent work inspectable.
+**Lift:** `AgentTeamView` + `SteerEdge` + `TeamScope` + `ConversationTabs` + `TabDiff`. This is the
+closest experiment to a Pi Durable team dashboard: it keeps per-agent tabs, forks a conversation at a
+committed entry, diffs parent against child, replays a branch prefix and makes cross-agent work
+inspectable.
 
 ## 17. Dev session atlas — `html/layout/dev-session.html`
 
@@ -210,6 +212,8 @@ Pi Durable session view where the transcript, graph and time travel share one pr
 | `GatherFocus` | 11 | Attention as geometry, useful with many simultaneous agents |
 | `GraphLens` | 9 | Second-camera magnifier for dense team or session graphs |
 | `EdgeTravel` | 13, 17 | Causal edges are navigable paths, not decoration |
+| `ConversationTabs` | 16 | Per-conversation branches with replay prefixes and committed fork boundaries |
+| `TabDiff` | 4, 16 | Parent/child comparison over the one terminal projection |
 
 `AgentTeamView`, `SteerEdge` and `TeamScope` are promoted as one read model with a
 [pattern card](../packages/domain/agent/TEAM.md). Steer and approvals reuse existing kernel facts.
@@ -234,9 +238,16 @@ reattach removes both by id, while fold/unfold only changes a view transform.
 (`?labs=1`, `d`) are the consumers. All four are read models: gather feeds the layout focus, the lens
 reuses the focus lens, lasso feeds the team scope, and morph calls `setLayout`.
 
+`ConversationTabs` + `TabDiff` ship with a
+[pattern card](../packages/domain/agent/TABS.md). Demo 16 and the Pi Durable labs branch panel
+(`?labs=1`, `b`) are the consumers. A fork commits the existing `fork`/`forkedFrom` edges at a
+committed entry; the child prefix, fork edges and parent/child diff are read models over that fact.
+One `/conversation <tab|fork|diff|replay>` catalog id drives every action.
+
 Suggested adoption order for Pi Durable: (1) per-agent graph windows and a team toggle, (2) steer and
-approve edges, (3) the session atlas with replay, (4) team scope and lens as density grows. Each step
-reuses the terminal projection and kernel facts; none introduces a second store.
+approve edges, (3) the session atlas with replay, (4) team scope and lens as density grows,
+(5) conversation forks, diffs and per-branch replay. Each step reuses the terminal projection and
+kernel facts; none introduces a second store.
 
 ## What these experiments share
 

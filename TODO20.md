@@ -1,11 +1,12 @@
 # TODO20 — From experiments to agentic development surfaces
 
-> **Status: O1–O6 landed (2026-11-28).** Extends `TODO19.md` (complete). This plan records the
+> **Status: O1–O8 landed (2026-11-28).** Extends `TODO19.md` (complete). This plan records the
 > experiment methodology developed across seventeen demos and turns the strongest results into a
 > promotion queue. O1 (promotion template + labs index), O2 (`GraphWindow`), O3 (team view with
 > committed steer/approve facts), O4 (session atlas bound to the existing time-travel view), O5
-> (inner widgets and foldable nodes) and O6 (density kit) are in place, along with the cheap process
-> upgrades in §12. O7–O8 have not landed. Continue from §11.
+> (inner widgets and foldable nodes), O6 (density kit), O7 (conversation forks, diffs and per-branch
+> replay) and O8 (keyboard and a11y parity) are in place, along with the cheap process upgrades in
+> §12. All outcomes are complete; §11 records how to re-verify and what stays intentionally open.
 
 ## 0. Outcome
 
@@ -97,7 +98,7 @@ rounded-corner design system.
 | 13 | `edge-travel` | Navigate causal edges as paths | `EdgeTravel` |
 | 14 | `window-desktop` | Desktop-style work inside a graph | `GraphWindow` |
 | 15 | `widget-detach` | Promote an inner widget to a graph node | `InnerWidget` |
-| 16 | `agent-team` | Coordinate multiple agents and steer them | `AgentTeamView`, `SteerEdge`, `TeamScope` |
+| 16 | `agent-team` | Coordinate, fork, diff and replay agent conversations | `AgentTeamView`, `SteerEdge`, `TeamScope`, `ConversationTabs`, `TabDiff` |
 | 17 | `dev-session` | Run, replay and inspect a full session | `SessionAtlas`, `ReplayScrubber`, `EventWindow` |
 
 Diversity check for future work: every promoted component must serve at least **two** of these
@@ -165,6 +166,13 @@ Every lift candidate is indexed in §4; this section records only promotions wit
   parent/child diff using `terminalDiff`, and time-travel per tab.
 - Keep one catalog id for tab, fork, diff and replay actions.
 - **Proof:** fork a tab at an event, diff parent/child, time-travel one side, return to team view.
+- **Landed:** `packages/domain/agent/src/tabs.ts` holds the pure branch model: idempotent fork,
+  write, replay and close transitions; fork edges derived from a child's parent id; parent/child diff
+  through `terminalDiff`; accessible chrome with one `data-tab-action` id. Demo 16 and the Pi Durable
+  labs branch panel (`b`) are the consumers. The host derives tabs from `TabRegistry` entries and
+  commits fork boundaries with the existing `fork`/`forkedFrom` kernel edges; per-tab replay binds to
+  `scrubTo`, so there is no second timeline or store. One `/conversation` catalog id covers tab,
+  fork, diff and replay. Pattern card: `packages/domain/agent/TABS.md`.
 - Effort: large. Depends on: O3, O4. Risk: medium-high.
 
 ### O8 — Ergonomics and accessibility parity
@@ -173,6 +181,14 @@ Every lift candidate is indexed in §4; this section records only promotions wit
   lens, lasso alternative, fold/unfold. Reduced-motion snapping everywhere. Announce status changes
   through the existing a11y path.
 - **Proof:** each component operable without a pointer; help lists every capability; no focus trap.
+- **Landed:** demo 16 adds an input guard, `role="tablist"`/`aria-selected` taskbar, a polite
+  announcer and keys `s`, `a`, `f` (fork), `v` (diff), `r` (replay), `l` (scope) and `Escape` as a
+  keyboard brush alternative. The lab catalogue and docs state the new JOB/Lift lines. Pi Durable
+  closes labs panels first on `Escape`, lists `t`/`a`/`i`/`d`/`b` in the shortcut overlay, and
+  activates renderer-hosted window, taskbar and inner-widget controls with Enter/Space. All promoted
+  package CSS files snap transitions and animations under `prefers-reduced-motion`; atlas replay and
+  travel pass `reducedMotion()` too. `app/pi-durable/tests/labs-a11y.spec.ts` drives each promoted
+  component from the keyboard and asserts an announcement.
 - Effort: medium. Depends on: O2–O7. Risk: low.
 
 ## 6. Sequencing
@@ -202,7 +218,9 @@ script; capture only when visual shape changes; progress recorded in §10.
 - Tier 1: package `typecheck`, `pnpm --filter pi-durable check:fast`, `pnpm run test:exports`.
 - Tier 2: `pnpm run check`, `pnpm test` from the repository root.
 - Tier 3: `pnpm run check:generated`, `pnpm run check:labs`, `check:console-shots`, `check:paths`,
-  `pnpm --filter pi-durable verify:fast`, `pnpm run build:demo`.
+  `pnpm --filter pi-durable verify:fast`, `pnpm run build:demo`. Promote the demo side with
+  `test:tabs`, `test:team`, `test:session`, `test:inner` and `test:density`; gate a11y with
+  `app/pi-durable/tests/labs-a11y.spec.ts`.
 - Lab check: `PLAYWRIGHT_BASE_URL=<dev-server> pnpm run test:demo-errors`. The root Playwright
   config hardcodes `http://localhost:5173`; if that port is held by another project, either start
   this repo's dev server there or pass `PLAYWRIGHT_BASE_URL`. `SG_DEMO_PORT` alone does not change
@@ -226,6 +244,17 @@ All seventeen demos are in `app/demo/html/**`; the shared experiment style is
 `docs/console-experiments.md`. The generated registry lists 59 HTML demos (58 experiments/hosts plus
 the labs index). Promotion work lands in small commits; O2 is the first library/package change.
 
+- **O8 (2026-11-28):** keyboard paths and polite announcements now cover every promoted component.
+  Demo 16 guards keystrokes while typing, exposes ARIA tabs and announces every steer, approve, fork,
+  diff and replay outcome. Pi Durable closes labs panels first on `Escape`, lists all five labs keys
+  in help, and activates window/inner controls from the keyboard. `labs-a11y.spec.ts` proves the
+  paths; all promoted CSS snaps under reduced motion.
+- **O7 (2026-11-28):** `packages/domain/agent/src/tabs.ts` is the pure branch model: stable entry ids
+  survive a fork, replay prefixes and fork edges are read models, and parent/child diff reuses
+  `terminalDiff`. Demo 16 (`f`/`v`/`r`) and Pi Durable labs (`b`) are the two consumers. The host
+  derives tabs from committed `TabRegistry` entries, commits fork boundaries with existing
+  `fork`/`forkedFrom` edges, binds replay to `scrubTo`, and exposes one `/conversation` catalog id.
+  Pattern card: `packages/domain/agent/TABS.md`.
 - **O6 (2026-11-28):** `packages/domain/agent/src/density.ts` holds the four pure density policies
   and a shared panel. Demos 8/9/11/12 and the Pi Durable team view (`d`) are the consumers. Gather
   feeds the layout focus, lens reuses `toggleFocusLens`, lasso feeds team scope, morph calls
@@ -282,14 +311,15 @@ the labs index). Promotion work lands in small commits; O2 is the first library/
 | 4 | `SessionAtlas`, `ReplayScrubber` | done (O4) | Pi Durable `?labs=1` atlas panel (`a`), demo 17 |
 | 5 | `InnerWidget`, `FoldableNode` | done (O5) | Pi Durable `?labs=1` window inner tab (`i`), demos 10/15 |
 | 6 | Density kit (`GatherFocus`, `GraphLens`, `GraphLasso`, `ZoomMorphLayout`) | done (O6) | Pi Durable `?labs=1` team view (`d`), demos 8/9/11/12 |
-| 7 | Multi-agent tabs, fork and diff | open | Pi Durable tabs, demo 16 |
-| 8 | Ergonomics and a11y parity | open | every promoted component |
+| 7 | Multi-agent tabs, fork and diff | done (O7) | Pi Durable `?labs=1` branch panel (`b`), demo 16 |
+| 8 | Ergonomics and a11y parity | done (O8) | every promoted component |
 
-Gate status: `JOB:` lines, Lift links and path resolution are enforced by `check:labs`. Each promoted
-component (`GraphWindow`, the team panel, the session atlas, inner widgets, the density kit) has
-native keyboard buttons, a reduced-motion CSS snap and E2E coverage in both consumers. Keyboard and
-reduced-motion coverage is **not** universal across the other demos; §12 tracks it as a
-per-component promotion gate. §10 is the authoritative queue status.
+Gate status: `JOB:` lines, Lift links and path resolution are enforced by `check:labs`. Every
+promoted component (`GraphWindow`, the team panel, the session atlas, inner widgets, the density kit,
+conversation branches) has native keyboard buttons, a reduced-motion CSS snap, a polite announcement
+and E2E coverage in both consumers. Keyboard and reduced-motion coverage is **not** universal across
+the experiments that stay demos; §12 keeps it as a per-component promotion gate. §10 is the
+authoritative queue status and all rows are done.
 
 ## 11. Fresh-session handoff
 
@@ -303,13 +333,16 @@ Read these first, in order:
    primitives.
 5. `AGENTS.md` at both repo roots for the repository rules.
 
-Suggested first move: **O7** (O1–O6 are done). Extend O3 tab semantics with fork edges at committed
-boundaries, parent/child diff and per-tab time travel; keep one catalog id for tab, fork, diff and
-replay actions. Do not add a second graph store or command registry. O8 stays a per-component gate
-throughout.
+All outcomes are done. First move on a fresh session: re-run §7 in order, starting with
+`pnpm run check`, `pnpm test`, `pnpm run check:labs`, `pnpm run check:generated`, the four promoted
+lab E2E scripts (`test:tabs`, `test:team`, `test:session`, `test:density`) and
+`pnpm --filter pi-durable verify:fast`. Then read §10 for status and §12 for the gates that still
+apply to any new experiment. No promotion queue remains; new work starts with a `JOB:` line and a
+Lift candidate in §4.
 
 Before any promotion, decide explicitly: *which committed fact does this read model derive from?*
-If the answer is "none", the component is decoration and should stay a demo.
+If the answer is "none", the component is decoration and should stay a demo. Do not add a second
+graph store, text index, command registry or renderer for a new capability.
 
 ## 12. Process upgrades — add these to the loop
 
@@ -335,18 +368,20 @@ becomes a durable, reusable capability instead of a good screenshot.
 
 Landed with O1: **job statement** (`JOB:` in all seventeen demo headers), **API smell journal** and
 **rejected-ideas log** (`docs/console-experiments.md`), and **executable docs** (`pnpm run check:labs`).
-Remaining priority: **keyboard/reduced-motion gate** — needs a real keyboard path and a reduced-motion
-snap per demo, not a source-text assertion, so enforce it when each component is promoted. The
-keyboard gate must be extended to the remaining demos rather than inferred from a source-text check.
-**Labs mode in Pi Durable** now runs five promoted patterns behind `?labs=1`: `GraphWindow`, the
-team panel, the session atlas (`a`), inner widgets (`i`) and the density kit (`d`), all against
-committed kernel facts. Labs mode is no longer a prerequisite for promotion; keep it as the host
-surface for the remaining outcomes.
+The **keyboard/reduced-motion gate** is now a runtime check for promoted components: demo 16 and
+`labs-a11y.spec.ts` drive real keyboard paths, and every promoted CSS module snaps under reduced
+motion. The gate remains per-component for the experiments that are not promoted; do not infer it
+from a source-text assertion. **Labs mode in Pi Durable** now runs six promoted patterns behind
+`?labs=1`: `GraphWindow`, the team panel, the session atlas (`a`), inner widgets (`i`), the density
+kit (`d`) and conversation branches (`b`), all against committed kernel facts. O7 added the
+**combination matrix** pairing fork with team scope and replay with diff; the result was positive —
+one catalog id and one projection cover all four actions.
 
 ## 13. Closure
 
 This plan closes when each promoted component has two consumers, an E2E test and an a11y path, and
-the lab demos still pass. O1–O6 are complete; §10 is the authoritative queue status. Do not mark a
+the lab demos still pass. O1–O8 are complete; §10 is the authoritative queue status. Do not mark a
 promotion done until its second consumer and E2E exist. To re-verify, run §7 in order. Regenerate
 captures only when visual shape changes; re-check the demo registry after adding or removing any
-HTML page.
+HTML page. The plan closes with all queue rows done; future experiments start a new plan rather than
+reopening an outcome here.

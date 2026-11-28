@@ -73,6 +73,11 @@ import {
     type AtlasState,
 } from '../../../packages/domain/agent/src/atlas';
 import {
+    tabPanelHTML,
+    type ConversationTab,
+    type TabModel,
+} from '../../../packages/domain/agent/src/tabs';
+import {
     foldableNodeHTML,
     innerWidgetEdgeID,
     innerWidgetNodeID,
@@ -169,6 +174,7 @@ import {
     type TerminalController,
     type TerminalDetail,
     type TerminalLine,
+    type TerminalLineDiff,
     type TerminalMode,
     type TerminalOverlay,
     type TerminalPresentation,
@@ -849,6 +855,10 @@ export class DurableHost {
     #atlasHandle: TerminalReplayHandle | undefined;
     #atlasEventsCache: readonly AtlasEvent[] = [];
     #atlasScrubbing = false;
+    #tabsEnabled = false;
+    #tabPanelModel: TabModel = { tabs: [], active: '' };
+    #tabDiffOpen = false;
+    #tabPrefix = new Map<string, number>();
     #hoveredLine: string | undefined;
     #consoleModel: RenderModel = { nodes: [], edges: [] };
     #a11yLayer: AccessibilityLayer | undefined;
@@ -955,10 +965,30 @@ export class DurableHost {
                 this.consoleGrow();
             }
         });
+        el('canvas').addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            const target = event.target as HTMLElement;
+            const windowAction = target.closest<HTMLElement>('[data-gw-action]');
+            if (windowAction?.dataset['gwAction']) {
+                event.preventDefault();
+                const windowID =
+                    windowAction.dataset['gwWindow'] ??
+                    windowAction.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'] ??
+                    '';
+                this.#windowAction(windowAction.dataset['gwAction'], windowID);
+                return;
+            }
+            const inner = target.closest<HTMLElement>('[data-inner-action]');
+            if (inner?.dataset['innerAction']) {
+                event.preventDefault();
+                this.#innerAction(inner.dataset['innerAction']);
+            }
+        });
         if (this.#labs) {
             this.#mountLabTaskbar();
             this.#mountLabTeam();
             this.#mountLabAtlas();
+            this.#mountLabTabs();
         }
         this.renderGlossary();
         this.renderLegend();
@@ -1244,6 +1274,7 @@ export class DurableHost {
             this.#renderLabTaskbar(tab.id);
             this.#renderTeam();
             this.#renderAtlas();
+            this.#renderLabTabs();
         }
         if (consoleDiff) this.#renderConsoleDiff(full);
         this.opsCount = kernel.nodes.length + kernel.edges.length;
@@ -2299,6 +2330,13 @@ export class DurableHost {
             event.stopPropagation();
             this.#windowAction('focus', button.dataset['gwFocus']);
         });
+        bar.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            const button = (event.target as HTMLElement).closest<HTMLElement>('[data-gw-focus]');
+            if (!button?.dataset['gwFocus']) return;
+            event.preventDefault();
+            this.#windowAction('focus', button.dataset['gwFocus']);
+        });
     }
 
     #renderLabTaskbar(tabID: string): void {
@@ -2714,6 +2752,131 @@ export class DurableHost {
             const action = target.closest<HTMLElement>('[data-atlas-action]');
             if (action?.dataset['atlasAction']) this.#atlasAction(action.dataset['atlasAction']);
         });
+    }
+
+    #mountLabTabs(): void {
+        const panel = document.createElement('section');
+        panel.id = 'lab-tabs';
+        panel.hidden = true;
+        panel.setAttribute('aria-label', 'Conversation branches');
+        el('stage').append(panel);
+        panel.addEventListener('click', (event) => {
+            const target = event.target as HTMLElement;
+            const action = target.closest<HTMLElement>('[data-tab-action]:not(input)');
+            if (action?.dataset['tabAction']) this.#tabAction(action.dataset['tabAction']);
+        });
+        panel.addEventListener('input', (event) => {
+            if (!(event.target instanceof HTMLInputElement) || !event.target.dataset['tabAction'])
+                return;
+            this.#tabAction(`replay:${event.target.value}`);
+        });
+    }
+
+    toggleTabs(): boolean {
+        if (!this.#labs) return false;
+        this.#tabsEnabled = !this.#tabsEnabled;
+        const panel = document.getElementById('lab-tabs');
+        if (panel) panel.hidden = !this.#tabsEnabled;
+        this.announce(this.#tabsEnabled ? 'Conversation branches on' : 'Conversation branches off');
+        this.#renderLabTabs();
+        return this.#tabsEnabled;
+    }
+
+    tabState(): TabModel {
+        return this.#tabPanelModel;
+    }
+
+    tabDiff(peerID?: string): TerminalLineDiff {
+        const lines = (): readonly TerminalLine[] => this.#terminalController?.lines() ?? [];
+        const active = this.#tabPanelModel.tabs.find(
+            (tab) => tab.id === this.#tabPanelModel.active,
+        );
+        const id =
+            peerID ??
+            active?.parentID ??
+            this.registry.list().find((tab) => tab.id !== this.registry.activeID())?.id;
+        const peer = id ? this.registry.get(id) : undefined;
+        return peer
+            ? terminalDiff(lines(), this.#consoleLines(tabKernel(peer)))
+            : { added: [], removed: [], changed: [] };
+    }
+
+    #tabModel(): TabModel {
+        const entryText = (op: KernelOp): string => {
+            switch (op.op) {
+                case 'add-node':
+                    return op.node.label;
+                case 'add-edge':
+                    return `${op.edge.kind}: ${op.edge.source} → ${op.edge.target}`;
+                case 'add-hyperedge':
+                    return `hyperedge ${op.hyperedge.kind}`;
+                default:
+                    return `removed ${op.id}`;
+            }
+        };
+        const tabs: ConversationTab[] = this.registry.list().map((tab) => {
+            const kernel = tab.session.state();
+            const boundary = kernel.nodes.find(
+                (node) => node.kind === 'boundary' && typeof node.data?.['forkOf'] === 'string',
+            );
+            const parentID = boundary?.data?.['forkOf'];
+            const forkEntryID = boundary?.data?.['entryId'];
+            const entries = tab.session.entries.map((entry) => ({
+                id: entry.id,
+                text: entryText(entry.op),
+            }));
+            const at =
+                typeof forkEntryID === 'string'
+                    ? entries.findIndex((entry) => entry.id.endsWith(`:entry:${forkEntryID}`)) + 1
+                    : 0;
+            const requested = this.#tabPrefix.get(tab.id) ?? entries.length;
+            return {
+                id: tab.id,
+                label: `Conversation ${tab.id}${typeof parentID === 'string' ? ' · fork' : ''}`,
+                entries,
+                prefix: Math.max(0, Math.min(requested, entries.length)),
+                ...(typeof parentID === 'string' ? { parentID, forkAt: at || entries.length } : {}),
+            };
+        });
+        return { tabs, active: this.registry.activeID() };
+    }
+
+    #renderLabTabs(): void {
+        const panel = document.getElementById('lab-tabs');
+        if (!panel || !this.#tabsEnabled) return;
+        this.#tabPanelModel = this.#tabModel();
+        const diff = this.#tabDiffOpen ? this.tabDiff() : undefined;
+        panel.innerHTML = tabPanelHTML({
+            model: this.#tabPanelModel,
+            showDiff: this.#tabDiffOpen,
+            ...(diff ? { diff } : {}),
+        });
+    }
+
+    #tabAction(action: string): void {
+        if (action.startsWith('tab:')) {
+            this.setTab(action.slice(4));
+            return;
+        }
+        if (action === 'fork') {
+            void this.forkAt();
+            return;
+        }
+        if (action === 'diff') {
+            this.#tabDiffOpen = !this.#tabDiffOpen;
+            this.announce(this.#tabDiffOpen ? 'Parent and child diff shown' : 'Parent and child diff hidden');
+            this.#renderLabTabs();
+            return;
+        }
+        if (action.startsWith('replay:')) {
+            const seq = Number(action.slice(7));
+            const total =
+                this.#tabPanelModel.tabs.find((tab) => tab.id === this.registry.activeID())
+                    ?.entries.length ?? 1;
+            this.#tabPrefix.set(this.registry.activeID(), seq);
+            this.scrubTo(seq >= total ? undefined : seq);
+            this.#renderLabTabs();
+        }
     }
 
     #atlasEvents(): readonly AtlasEvent[] {
@@ -3139,6 +3302,34 @@ export class DurableHost {
         });
         action('fork', (rest) => {
             void this.forkAt(rest || this.#terminalController?.tail());
+        });
+        action('conversation', (rest) => {
+            const [verb, arg] = rest.trim().toLowerCase().split(/\s+/);
+            if (verb === 'tab') {
+                const id = arg || this.registry.activeID();
+                this.announce(
+                    this.setTab(id) ? `Switched to conversation ${id}` : `Unknown conversation ${id}`,
+                );
+                return;
+            }
+            if (verb === 'fork') {
+                void this.forkAt();
+                return;
+            }
+            if (verb === 'diff') {
+                if (!this.#tabsEnabled && this.#labs) this.toggleTabs();
+                this.#tabDiffOpen = !this.#tabDiffOpen;
+                this.announce(
+                    this.#tabDiffOpen ? 'Parent and child diff shown' : 'Parent and child diff hidden',
+                );
+                this.#renderLabTabs();
+                return;
+            }
+            if (verb === 'replay') {
+                this.#tabAction(`replay:${Number(arg) || 1}`);
+                return;
+            }
+            this.announce('Usage: /conversation <tab|fork|diff|replay> [arg]');
         });
         action('why', () => this.lens('why'));
         action('help', () => this.toggleHelp(true));
@@ -3822,6 +4013,9 @@ export class DurableHost {
             scrubTo: (seq?: number) => this.scrubTo(seq),
             toggleAtlas: () => this.toggleAtlas(),
             atlasState: () => this.atlasState(),
+            toggleTabs: () => this.toggleTabs(),
+            tabState: () => this.tabState(),
+            tabDiff: (peerID?: string) => this.tabDiff(peerID),
             openInnerTab: () => this.openInnerTab(),
             toggleDensity: () => this.toggleDensity(),
             densityState: () => this.#densityState,

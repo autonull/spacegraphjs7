@@ -87,7 +87,7 @@ test('shortcut overlay lists the real bindings behind every control', async ({ p
     await page.keyboard.press('?');
     await expect(page.locator('#help')).toBeVisible();
     const text = await page.locator('#help-shortcuts').innerText();
-    for (const label of ['Ctrl/⌘ K', 'Shift+F', 'Alt+← / →', 'Esc', 'g', 'f', '0', 'Ctrl+Enter', 'Shift+R', 'n'])
+    for (const label of ['Ctrl/⌘ K', 'Shift+F', 'Alt+← / →', 'Esc', 'g', 't', 'a', 'i', 'd', 'b', 'f', '0', 'Ctrl+Enter', 'Shift+R', 'n'])
         expect(text).toContain(label);
     await page.locator('#help-close').click();
     await expect(page.locator('#help')).toBeHidden();

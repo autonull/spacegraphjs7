@@ -3,6 +3,7 @@ import '../../../packages/domain/agent/src/team.css';
 import '../../../packages/domain/agent/src/atlas.css';
 import '../../../packages/domain/agent/src/inner-widget.css';
 import '../../../packages/domain/agent/src/density.css';
+import '../../../packages/domain/agent/src/tabs.css';
 import { addEdge, addNode } from '@spacegraphjs/kernel';
 import { mountComposer, type ComposerController } from 'spacegraphjs/composer';
 import {
@@ -186,8 +187,13 @@ const forkConversation = async (): Promise<boolean> => {
     if (readOnly('fork')) return false;
     const from = registry.activeID();
     const focus = host.address().focus;
-    const entryID = entryIDFromNode(focus);
-    const version = focus ? provenanceFor(registry.get(from)!, focus)?.sequence : undefined;
+    const tab = registry.get(from);
+    const committedEntry = tab?.session.entries
+        .map((entry) => entryIDFromNode(entry.id))
+        .filter((id): id is string => Boolean(id))
+        .at(-1);
+    const entryID = entryIDFromNode(focus) ?? committedEntry;
+    const version = focus ? provenanceFor(tab!, focus)?.sequence : undefined;
     const to = String(Number(from) + Math.max(10, registry.list().length * 10));
     try {
         if (offline) {
@@ -402,6 +408,15 @@ const togglePresentation = (on?: boolean): void => {
 
 
 const closePriority = (): void => {
+    for (const id of ['lab-tabs', 'lab-team', 'lab-atlas']) {
+        const panel = document.getElementById(id);
+        if (panel && !panel.hidden) {
+            if (id === 'lab-tabs') host.toggleTabs();
+            else if (id === 'lab-team') host.toggleTeam();
+            else host.toggleAtlas();
+            return;
+        }
+    }
     if (host.threadActive()) {
         host.exitThread();
         return;
@@ -460,6 +475,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: 'a', label: 'Toggle session atlas (labs)', match: plainKey('a'), run: () => host.toggleAtlas() },
     { keys: 'i', label: 'Toggle inner widgets (labs)', match: plainKey('i'), run: () => host.openInnerTab() },
     { keys: 'd', label: 'Toggle density kit (labs)', match: plainKey('d'), run: () => host.toggleDensity() },
+    { keys: 'b', label: 'Toggle conversation branches (labs)', match: plainKey('b'), run: () => host.toggleTabs() },
     { keys: 'f', label: 'Focus selection', match: plainKey('f'), run: focusSelection },
     { keys: '0', label: 'Reset view', match: plainKey('0'), run: () => host.resetView() },
     { keys: 'm', label: 'Reset muting filters', match: plainKey('m'), run: () => host.resetFilters() },

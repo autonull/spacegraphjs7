@@ -877,6 +877,12 @@ export const terminalConsoleCommands = (
         ),
         entry('asOf', 'as of', '/as of <seq>', ['asof', 'history']),
         entry('fork', 'fork', '/fork [line]', ['branch'], gate(gates.fork, 'Nothing to fork')),
+        entry(
+            'conversation',
+            'conversation',
+            '/conversation <tab|fork|diff|replay> [arg]',
+            ['tabs', 'branch', 'diff', 'replay'],
+        ),
         entry('why', 'why', '/why', ['provenance']),
         entry('monitor', 'monitor', '/monitor', ['sidecar', 'logtail']),
         entry('lod', 'lod', '/lod <dot|glyph|card|detail|auto>', ['fidelity', 'density']),

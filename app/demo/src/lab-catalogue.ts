@@ -137,8 +137,8 @@ export const LAB_EXPERIMENTS: readonly LabExperiment[] = [
         id: 'agent-team',
         application: 'Agentic development',
         metaphor: 'Steering is an edge from the operator.',
-        job: 'An operator steers one agent, approves another and brushes a team scope; proof: the log and team edges reflect both transitions.',
-        lift: ['AgentTeamView', 'SteerEdge', 'TeamScope'],
+        job: 'An operator steers one agent, forks another agent\'s conversation, diffs the branches and brushes a team scope; proof: the log, fork edges and replay prefix reflect each transition.',
+        lift: ['AgentTeamView', 'SteerEdge', 'TeamScope', 'ConversationTabs', 'TabDiff'],
         primitives: 'GroupNode, edge read model, taskbar tabs',
     },
     {
