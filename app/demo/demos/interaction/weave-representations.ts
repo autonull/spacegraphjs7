@@ -19,12 +19,12 @@ export type WeaveFacts = { readonly steps: readonly Step[]; readonly edges: read
 export type Mode =
     | 'line-rails' | 'node-portals' | 'weave' | 'step-lanes'
     | 'step-ledger' | 'swimlane' | 'branch-tree' | 'notebook'
-    | 'circuit' | 'crew' | 'query';
+    | 'circuit' | 'crew' | 'query' | 'constellation' | 'fractal';
 
 export const MODES: readonly Mode[] = [
     'line-rails', 'node-portals', 'weave', 'step-lanes',
     'step-ledger', 'swimlane', 'branch-tree', 'notebook',
-    'circuit', 'crew', 'query',
+    'circuit', 'crew', 'query', 'constellation', 'fractal',
 ];
 
 const GLYPH: Readonly<Record<string, string>> = {
@@ -272,6 +272,34 @@ const queryView = (ctx: Ctx, state: State): readonly Pane[] => {
     ];
 };
 
+const constellation = (ctx: Ctx, state: State): readonly Pane[] => {
+    const centre = ctx.byID.get(state.selection);
+    const links = ctx.neighbours(state.selection);
+    const points = links.map((link, index) => {
+        const angle = (index / Math.max(1, links.length)) * Math.PI * 2 - Math.PI / 2;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        return { link, x: 50 + 34 * cos, y: 50 + 34 * sin, lx: 50 + 20 * cos, ly: 50 + 20 * sin };
+    });
+    return [pane('weave-constellation', 'Constellation — recorded neighbours on a ring', `<div class="constellation">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        ${points.map(({ link, x, y, lx, ly }) => `<line x1="50" y1="50" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" data-kind="${escape(link.kind)}" />
+            <text x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" data-kind="${escape(link.kind)}">${escape(link.kind)}</text>`).join('')}</svg>
+        <div class="constellation-centre">${centre ? `${ctx.icon(centre)} <b>${escape(centre.label)}</b><small>${escape(centre.text)}</small>` : '<small>no selection</small>'}</div>
+        ${points.map(({ link, x, y }) => { const step = ctx.byID.get(link.id)!; return `<button type="button" class="constellation-node" data-constellation="${step.id}" data-selected="${step.id === state.selection}" style="inset-inline-start:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="${escape(`${link.kind} ${step.label}`)}">${ctx.icon(step)} <b>${escape(step.label)}</b></button>`; }).join('')}</div>`, `${links.length} neighbours`)];
+};
+
+const fractal = (ctx: Ctx, state: State): readonly Pane[] => {
+    const ownerOf = (step: Step): string => step.owner || step.branch || 'branch';
+    const owners = [...new Set(ctx.steps.map(ownerOf))];
+    return [pane('weave-fractal', 'Fractal — nested clusters by recorded owner', owners.map((owner) => {
+        const owned = ctx.steps.filter((step) => ownerOf(step) === owner);
+        return `<div class="fractal-cluster" data-owner="${escape(owner)}"><div class="fractal-head">${escape(owner)} <small>${owned.length} steps</small></div>
+        ${owned.map((step) => `<button type="button" class="fractal-step" data-fractal="${step.id}" aria-selected="${step.id === state.selection}">${ctx.icon(step)} <b>${escape(step.label)}</b>
+            <small class="fractal-links">${ctx.neighbours(step.id).map((link) => `<span class="fractal-neighbour" data-kind="${escape(link.kind)}" title="${escape(`${link.kind} ${ctx.byID.get(link.id)?.label ?? link.id}`)}">${ctx.edgeGlyph(link.kind)} ${escape(ctx.byID.get(link.id)?.label ?? link.id)}</span>`).join('') || 'no recorded neighbours'}</small></button>`).join('')}</div>`;
+    }).join(''), `${owners.length} clusters`)];
+};
+
 const RENDER: Readonly<Record<Mode, (ctx: Ctx, state: State) => readonly Pane[]>> = {
     'line-rails': lineRails,
     'node-portals': nodePortals,
@@ -284,6 +312,8 @@ const RENDER: Readonly<Record<Mode, (ctx: Ctx, state: State) => readonly Pane[]>
     circuit,
     crew,
     query: queryView,
+    constellation,
+    fractal,
 };
 
 export type WeaveMountOptions = {
@@ -292,6 +322,8 @@ export type WeaveMountOptions = {
     readonly directionID?: string;
     /** Demo owns the global digit shortcuts; a host panel keeps its own. */
     readonly keyboard?: boolean;
+    readonly initial?: { readonly mode?: Mode; readonly selection?: string; readonly query?: string };
+    readonly onSelect?: (id: string) => void;
 };
 
 export type Weave = ReturnType<typeof mountWeave>;
@@ -309,11 +341,16 @@ export const mountWeave = (
         if (region) region.textContent = message;
     };
     const params = new URLSearchParams(location.search);
-    const requested = params.get('mode') as Mode | null;
+    const initial = options.initial ?? {};
+    const urlMode = params.get('mode');
+    const urlSelection = params.get('sel');
+    const validMode = (value: string | null | undefined): value is Mode =>
+        !!value && (MODES as readonly string[]).includes(value);
     const state: State = {
-        mode: requested && (MODES as readonly string[]).includes(requested) ? requested : 'line-rails',
-        selection: ctx.byID.has(params.get('sel') ?? '') ? params.get('sel')! : ctx.steps[0]?.id ?? '',
-        query: params.get('q') ?? '',
+        mode: validMode(initial.mode) ? initial.mode : validMode(urlMode) ? urlMode as Mode : 'line-rails',
+        selection: ctx.byID.has(initial.selection ?? '') ? initial.selection!
+            : ctx.byID.has(urlSelection ?? '') ? urlSelection! : ctx.steps[0]?.id ?? '',
+        query: initial.query ?? params.get('q') ?? '',
         sort: 'at',
     };
     const trail = new Trail({ maxDepth: 20 });
@@ -328,21 +365,23 @@ export const mountWeave = (
         surface.dataset.mode = state.mode;
         surface.innerHTML = panesHTML(RENDER[state.mode](ctx, state));
         renderStatus();
-        surface.querySelectorAll<HTMLElement>('[data-line],[data-step],[data-node],[data-ledger-row],[data-lane-step],[data-branch-step],[data-cell],[data-circuit],[data-query-hit]').forEach((node) => {
+        surface.querySelectorAll<HTMLElement>('[data-line],[data-step],[data-node],[data-ledger-row],[data-lane-step],[data-branch-step],[data-cell],[data-circuit],[data-query-hit],[data-constellation],[data-fractal]').forEach((node) => {
             const id = node.dataset.line ?? node.dataset.step ?? node.dataset.node ?? node.dataset.ledgerRow
-                ?? node.dataset.laneStep ?? node.dataset.branchStep ?? node.dataset.cell ?? node.dataset.circuit ?? node.dataset.queryHit;
+                ?? node.dataset.laneStep ?? node.dataset.branchStep ?? node.dataset.cell ?? node.dataset.circuit ?? node.dataset.queryHit
+                ?? node.dataset.constellation ?? node.dataset.fractal;
             if (id) node.addEventListener('click', (event) => {
                 if ((event.target as HTMLElement).closest('[data-strip-id],[data-rail-id],[data-cell-link],[data-query-node]')) return;
-                select(id);
+                commit(id);
             });
         });
     };
-    const select = (id: string, push = true): void => {
+    const commit = (id: string, push = true, notify = true): void => {
         if (!ctx.byID.has(id)) return;
         state.selection = id;
         if (push) { const step = ctx.byID.get(id)!; trail.push({ id, label: step.label, kind: step.kind }); }
         announce(`${ctx.byID.get(id)!.label} selected in ${state.mode}`);
         render();
+        if (notify) options.onSelect?.(id);
     };
     const setMode = (next: Mode): void => {
         if (!MODES.includes(next) || next === state.mode) return;
@@ -367,10 +406,10 @@ export const mountWeave = (
         const button = target.closest<HTMLElement>('button');
         if (!button) return;
         const { railId, stripId, sort, savedQuery, cellLink, steer, queryNode } = button.dataset;
-        if (railId || stripId || cellLink || queryNode) { event.stopPropagation(); select((railId ?? stripId ?? cellLink ?? queryNode)!); }
+        if (railId || stripId || cellLink || queryNode) { event.stopPropagation(); commit((railId ?? stripId ?? cellLink ?? queryNode)!); }
         if (sort) { state.sort = sort as State['sort']; render(); }
         if (savedQuery) setQuery(savedQuery);
-        if (steer) { select(steer); announce(`Steer queued for ${ctx.byID.get(steer)!.label}`); }
+        if (steer) { commit(steer); announce(`Steer queued for ${ctx.byID.get(steer)!.label}`); }
     });
     surface.addEventListener('input', (event) => {
         const target = event.target as HTMLInputElement;
@@ -382,18 +421,26 @@ export const mountWeave = (
         if (event.key >= '1' && event.key <= '9') setMode(MODES[Number(event.key) - 1]!);
         if (event.key === '0') setMode(MODES[9]!);
         if (event.key === '-') setMode(MODES[10]!);
+        if (event.key === '=') setMode(MODES[11]!);
+        if (event.key === '_') setMode(MODES[12]!);
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             const visible = ctx.steps.filter((step) => ctx.queryMatch(step, state.query));
             if (!visible.length) return;
             const current = visible.findIndex((step) => step.id === state.selection);
             const delta = event.key === 'ArrowDown' ? 1 : -1;
-            select(visible[(current + delta + visible.length) % visible.length]!.id);
+            commit(visible[(current + delta + visible.length) % visible.length]!.id);
         }
         if (event.key === '[') cycle(-1);
         if (event.key === ']') cycle(1);
-        if (event.key === 'Backspace') { const prior = trail.back(); if (prior) select(prior.id, false); }
-        if (event.key === 'Escape') { state.selection = ctx.steps[0]?.id ?? ''; render(); announce('Selection reset'); }
+        if (event.key === 'Backspace') { const prior = trail.back(); if (prior) commit(prior.id, false); }
+        if (event.key === 'Escape') {
+            const first = ctx.steps[0]?.id ?? '';
+            state.selection = first;
+            render();
+            announce('Selection reset');
+            if (first) options.onSelect?.(first);
+        }
     });
     document.querySelectorAll<HTMLButtonElement>('[data-mode-button]').forEach((button) => {
         button.addEventListener('click', () => setMode(button.dataset.modeButton as Mode));
@@ -421,6 +468,13 @@ export const mountWeave = (
             if (!ctx.byID.has(state.selection)) state.selection = ctx.steps[0]?.id ?? '';
             render();
         },
-        setMode, select, setQuery,
+        setMode,
+        select: (id: string) => commit(id, true, false),
+        setQuery,
+        setSelection: (id: string): void => {
+            if (!ctx.byID.has(id)) return;
+            state.selection = id;
+            render();
+        },
     };
 };

@@ -13,6 +13,7 @@
         "test:e2e": "playwright test --config playwright.config.ts",
         "verify:fast": "pnpm run check:fast && pnpm run test:e2e",
         "verify": "tsx scripts/verify.ts",
+        "session": "tsx scripts/session.ts",
         "verify:visual": "playwright test --config playwright.config.ts tests/screenshots.spec.ts tests/vision.spec.ts",
         "shot": "tsx scripts/shot.ts",
         "shots:all": "tsx scripts/shot.ts all",

@@ -199,7 +199,7 @@ Pi Durable session view where the transcript, graph and time travel share one pr
 
 ## 18. Terminal weave — `html/interaction/terminal-weave.html`
 
-Eleven switchable representations of the same nine committed steps. `1`–`9`, `0`, `-` switch mode,
+Thirteen switchable representations of the same nine committed steps. `1`–`9`, `0`, `-` switch mode,
 `[`/`]` cycle, arrows move the selection, `Backspace` walks the `Trail`, and `Escape` resets. No mode
 changes the fixture; every renderer in `app/demo/demos/interaction/weave-representations.ts` shares
 one step model, one edge list, one icon/tone vocabulary, one selection id and one probe. Pi Durable
@@ -227,14 +227,18 @@ is the second consumer: `?labs=1` then `w` mounts the same module and CSS in `#l
   card selects its step rather than mutating a DOM-only state.
 - **Query as view** — one text query (`failed`, `owner:worker`, `kind:tool`, or substring) filters the
   terminal rows and the graph chips together; saved queries are view state.
+- **Constellation** — the selected step sits at the centre and recorded neighbours sit on a ring; SVG
+  spokes are labelled by recorded edge kind and a neighbour click selects that step.
+- **Fractal** — steps nest in clusters by recorded owner (falling back to branch); each step carries a
+  small summary of its recorded neighbours and a click selects it.
 
 Icons are semantic: a status glyph (`✓`, `◷`, `×`) or kind glyph (`@`, `✦`, `⚙`, `↗`, `↺`, `⑂`) is
 paired with `toneOf(kind, status)` mapped to theme tokens. Full text and an accessible name stay
 present at every band; `dir=rtl` mirrors text while keeping the gutter logical.
 
 **Lift:** `LineWeave`, `NodeTerminal`, `StepGlyphs`, `StepLedger`, `SwimlaneTimeline`, `BranchTree`,
-`NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView` — ten candidate components over one
-selection-anchored fold. Keep every mode opt-in until the five-task navigation study decides whether
+`NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView`, `ConstellationRing`, `FractalClusters` —
+thirteen candidate components over one selection-anchored fold. Keep every mode opt-in until the five-task navigation study decides whether
 any representation earns a default.
 
 ## Patterns worth lifting into Pi Durable
@@ -349,7 +353,7 @@ Kept here so a later session does not re-litigate deliberate scope.
 
 ## Choosing a representation — tasks, not taste
 
-The eleven modes answer different questions. None is a universal winner, and the choice is a lens on
+The thirteen modes answer different questions. None is a universal winner, and the choice is a lens on
 one selection rather than a page or a product mode.
 
 | Common task | Fastest mode | Why |
@@ -364,10 +368,12 @@ one selection rather than a page or a product mode.
 | Explain control flow through gates | Circuit | Switches, wires and loops are the recorded edge kinds only. |
 | Coordinate a small agent crew | Crew cockpit | Role cards expose owner, status and one steer action per agent. |
 | Narrow the workspace to a subset | Query as view | One saved selector filters text and graph chips together. |
+| See one step's neighbours as a local shape | Constellation | Radial spokes are labelled by recorded edge kind; a neighbour click selects it. |
+| Read a run grouped by recorded owner | Fractal | Nested clusters keep each step's neighbour summary without inferring relations. |
 | Compare two branches | The existing diff view | A second mode would duplicate `terminalDiff` and the recorded edges. |
 | Return to a previous fact | Any mode | `Trail`, arrows and `Backspace` move one selection, never a separate history. |
 
-**Decision.** Keep all eleven modes opt-in. The stable object is the *committed step*: a terminal line
+**Decision.** Keep all thirteen modes opt-in. The stable object is the *committed step*: a terminal line
 and a graph node are two projections of the same id, and a relation exists only when the fixture
 records an edge. Icons and colour encode recorded kind and status through `toneOf`, never inferred
 cause or decoration. Do not promote one representation to the default until the five-task study in

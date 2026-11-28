@@ -59,6 +59,23 @@ test('presets, verbs and a pinned window share one kernel', async ({ page }) => 
     expect(errors).toEqual([]);
 });
 
+test('theme and installed capabilities follow the surface', async ({ page }) => {
+    const errors = await boot(page, '?shot=orchestration');
+    expect(await call<string>(page, 'theme')).toBe('dark');
+    await page.getByRole('button', { name: 'Light theme' }).click();
+    expect(await call<string>(page, 'theme')).toBe('light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.goto('/?shot=orchestration&theme=light');
+    await page.waitForFunction(() =>
+        (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true);
+    expect(await call<string>(page, 'theme')).toBe('light');
+
+    await call(page, 'setCapabilities', { orchestration: false, codemode: false, images: false });
+    expect(await call<string>(page, 'profile')).toBe('chat');
+    expect(await call<boolean>(page, 'setProfile', 'studio')).toBe(false);
+    expect(errors).toEqual([]);
+});
+
 test('the surface keeps one selection at RTL, narrow width and reduced motion', async ({ page }) => {
     const errors = await boot(page, '?scenario=orchestration');
     await page.setViewportSize({ width: 390, height: 700 });

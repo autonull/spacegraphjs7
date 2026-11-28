@@ -105,6 +105,7 @@ import {
     MODES as WEAVE_MODES,
     mountWeave,
     weaveFactsFrom,
+    type Mode,
     type Weave,
 } from '../../demo/demos/interaction/weave-representations.ts';
 import { innerPlacements } from 'spacegraphjs/inspect';
@@ -223,7 +224,9 @@ import {
     profileByID,
     PROFILES,
     scaleAt,
+    supports,
     type Band,
+    type Capabilities,
     type Profile as SurfaceProfile,
     type ProfileID,
 } from './profile';
@@ -382,6 +385,34 @@ const DURABLE_TOKENS: DesignTokens = {
 const THEME: RenderTheme = themeFromDesignTokens(DURABLE_TOKENS, {
     defaults: { ...DEFAULT_THEME, fontSize: 15 },
 });
+const LIGHT_TOKENS: DesignTokens = {
+    ...DURABLE_TOKENS,
+    colors: {
+        ...DURABLE_TOKENS.colors,
+        background: '#f7f8fa',
+        card: '#ffffff',
+        muted: '#eef1f4',
+        foreground: '#1c2128',
+        mutedForeground: '#57606a',
+        border: '#d0d7de',
+        accent: '#0969da',
+        success: '#1a7f37',
+        warning: '#9a6700',
+        destructive: '#cf222e',
+        edge: '#8c959f',
+        edgeMuted: '#d0d7de',
+        selection: '#0969da',
+        ring: '#0969da',
+        canvasText: '#1c2128',
+    },
+};
+const THEMES = {
+    dark: THEME,
+    light: themeFromDesignTokens(LIGHT_TOKENS, {
+        defaults: { ...DEFAULT_THEME, fontSize: 15 },
+    }),
+} as const;
+type ThemeMode = keyof typeof THEMES;
 
 /** Derived monitors follow failed committed lines, not a literal word in their text. */
 const CONSOLE_MONITOR_FACET = 'status:failed';
@@ -781,6 +812,8 @@ export class DurableHost {
     };
     #viewName: ViewName = 'graph';
     #profile: SurfaceProfile = profileByID('studio');
+    #capabilities: Capabilities = {};
+    #theme: ThemeMode = 'dark';
     #rung: Rung = 'fact';
     #layoutName: LayoutName = 'grid';
     #asOf: number | undefined;
@@ -854,7 +887,7 @@ export class DurableHost {
     #lodOverride: string | undefined;
     #growth: TerminalGrowth | undefined;
     #consoleEmbedded = false;
-    readonly #labs: boolean;
+    #labs: boolean;
     #windowState = new Map<string, GraphWindowState>();
     #windowMax = false;
     #hudGeometry = new Map<string, { left: number; top: number; width: number; height: number; z: number }>();
@@ -879,6 +912,7 @@ export class DurableHost {
     #tabsEnabled = false;
     #weaveEnabled = false;
     #weaveHandle: Weave | undefined;
+    #weaveInit: { readonly mode?: Mode; readonly selection?: string; readonly query?: string } = {};
     #tabPanelModel: TabModel = { tabs: [], active: '' };
     #tabDiffOpen = false;
     #tabPrefix = new Map<string, number>();
@@ -919,10 +953,11 @@ export class DurableHost {
         this.#seed = seed;
         this.#rung = rung && isRung(rung) ? rung : this.#rung;
         this.#labs = labs;
+        this.#theme = document.documentElement.dataset['theme'] === 'light' ? 'light' : 'dark';
     }
 
     async mount(container: HTMLElement): Promise<void> {
-        await this.renderer.mount(container, { theme: THEME, projection: '2d' });
+        await this.renderer.mount(container, { theme: THEMES[this.#theme], projection: '2d' });
         this.#consoleLOD = terminalLODFor(
             this.#scale.normalizedAt(this.renderer.getViewport().zoom),
         );
@@ -1028,6 +1063,47 @@ export class DurableHost {
         return this.#ready;
     }
 
+    enableLabs(): boolean {
+        if (this.#labs) return false;
+        this.#labs = true;
+        if (this.#ready) {
+            if (!document.getElementById('lab-taskbar')) this.#mountLabTaskbar();
+            if (!document.getElementById('lab-team')) this.#mountLabTeam();
+            if (!document.getElementById('lab-atlas')) this.#mountLabAtlas();
+            if (!document.getElementById('lab-tabs')) this.#mountLabTabs();
+            if (!document.getElementById('lab-weave')) this.#mountLabWeave();
+            this.refresh();
+        }
+        this.announce('Labs on');
+        return true;
+    }
+
+    setCapabilities(next: Capabilities): void {
+        this.#capabilities = next;
+        if (!this.#supportsProfile(this.#profile, next)) this.setProfile('chat');
+    }
+
+    #supportsProfile(profile: SurfaceProfile, capabilities: Capabilities): boolean {
+        return Object.keys(capabilities).length === 0
+            || profile.modules.every((module) => supports(module, capabilities));
+    }
+
+    capabilities(): Capabilities {
+        return this.#capabilities;
+    }
+
+    theme(): ThemeMode {
+        return this.#theme;
+    }
+
+    toggleTheme(): ThemeMode {
+        this.#theme = this.#theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset['theme'] = this.#theme;
+        this.renderer.setTheme(THEMES[this.#theme]);
+        this.announce(`${this.#theme} theme`);
+        return this.#theme;
+    }
+
     offline(): boolean {
         return this.#offline;
     }
@@ -1086,6 +1162,7 @@ export class DurableHost {
             el('inspector').innerHTML = 'Select a node to inspect its committed facts.';
             return;
         }
+        if (this.#labs && this.#weaveHandle) this.#weaveHandle.setSelection(id);
         const durable: DurableNode = {
             id: node.id,
             kind: node.kind,
@@ -1316,6 +1393,10 @@ export class DurableHost {
 
     setProfile(id: ProfileID | string): boolean {
         const profile = profileByID(id);
+        if (!this.#supportsProfile(profile, this.#capabilities)) {
+            this.announce(`${profile.label} profile needs capabilities not installed on this server`);
+            return false;
+        }
         if (profile.id === this.#profile.id) return false;
         this.#profile = profile;
         this.setRung(profile.rung);
@@ -2083,6 +2164,12 @@ export class DurableHost {
         if (lens) params.set('lens', lens);
         const bookmark = [...this.#bookmarks.values()].at(-1);
         if (bookmark) params.set('bm', terminalBookmark.encode(bookmark));
+        if (this.#labs) params.set('wlabs', 'on');
+        if (this.#labs && this.#weaveHandle) {
+            params.set('weave', this.#weaveHandle.mode());
+            params.set('wsel', this.#weaveHandle.selection());
+            if (this.#weaveHandle.query()) params.set('wq', this.#weaveHandle.query());
+        }
         if (this.#regionsEnabled) params.set('regions', 'on');
         if (this.#lodOverride) params.set('lod', this.#lodOverride);
         const pres = terminalPresentationKey(this.#consolePresentation);
@@ -2122,6 +2209,10 @@ export class DurableHost {
             bm: params.get('bm') ?? undefined,
             regions: params.get('regions') ?? undefined,
             pres: params.get('pres') ?? undefined,
+            wlabs: params.get('wlabs') ?? undefined,
+            weave: params.get('weave') ?? undefined,
+            wsel: params.get('wsel') ?? undefined,
+            wq: params.get('wq') ?? undefined,
         });
     }
 
@@ -2153,6 +2244,10 @@ export class DurableHost {
             regions: inConsole && this.#regionsEnabled ? 'on' : undefined,
             lod: inConsole ? this.#lodOverride : undefined,
             pres: inConsole ? terminalPresentationKey(this.#consolePresentation) || undefined : undefined,
+            wlabs: this.#labs ? 'on' : undefined,
+            weave: this.#labs ? this.#weaveHandle?.mode() : undefined,
+            wsel: this.#labs ? this.#weaveHandle?.selection() : undefined,
+            wq: this.#labs && this.#weaveHandle?.query() ? this.#weaveHandle.query() : undefined,
         };
     }
 
@@ -3035,7 +3130,7 @@ export class DurableHost {
         panel.className = 'weave';
         panel.hidden = true;
         panel.setAttribute('aria-label', 'Representation weave');
-        panel.innerHTML = `<header class="topbar"><h1>Representation weave <span>one selection, eleven modes</span></h1><div id="lab-weave-modes"></div><button id="lab-weave-direction" type="button" aria-label="Toggle direction">RTL</button><span class="spacer"></span><span id="lab-weave-status"></span></header><main class="surface" id="lab-weave-surface"></main><div id="lab-weave-announcer" class="sr-only" aria-live="polite"></div>`;
+        panel.innerHTML = `<header class="topbar"><h1>Representation weave <span>one selection, thirteen modes</span></h1><div id="lab-weave-modes"></div><button id="lab-weave-direction" type="button" aria-label="Toggle direction">RTL</button><span class="spacer"></span><span id="lab-weave-status"></span></header><main class="surface" id="lab-weave-surface"></main><div id="lab-weave-announcer" class="sr-only" aria-live="polite"></div>`;
         el('stage').append(panel);
         document.getElementById('lab-weave-modes')!.innerHTML = WEAVE_MODES.map((mode, index) =>
             `<button type="button" data-mode-button="${mode}" aria-pressed="false">${index + 1} · ${mode}</button>`,
@@ -3050,6 +3145,8 @@ export class DurableHost {
                 announcerID: 'lab-weave-announcer',
                 directionID: 'lab-weave-direction',
                 keyboard: false,
+                initial: this.#weaveInit,
+                onSelect: (id) => this.select(id),
             },
         );
     }
@@ -3070,12 +3167,49 @@ export class DurableHost {
         return this.#weaveEnabled;
     }
 
+    weaveEnabled(): boolean {
+        return this.#labs && this.#weaveEnabled;
+    }
+
+    setWeaveMode(index: number): boolean {
+        const weave = this.#weaveHandle;
+        const mode = weave?.modes()[index];
+        if (!this.#labs || !weave || !mode) return false;
+        weave.setMode(mode);
+        this.announce(`${mode} representation`);
+        this.#recordHistory();
+        return true;
+    }
+
+    cycleWeave(delta: number): boolean {
+        const weave = this.#weaveHandle;
+        if (!this.#labs || !weave) return false;
+        const modes = weave.modes();
+        const index = modes.indexOf(weave.mode());
+        if (index < 0) return false;
+        weave.setMode(modes[(index + delta + modes.length) % modes.length]!);
+        this.announce(`${weave.mode()} representation`);
+        this.#recordHistory();
+        return true;
+    }
+
+    stepWeave(delta: number): boolean {
+        const weave = this.#weaveHandle;
+        if (!this.#labs || !weave) return false;
+        const visible = weave.visible();
+        if (!visible.length) return false;
+        const index = visible.indexOf(weave.selection());
+        this.select(visible[(index + delta + visible.length) % visible.length]!);
+        return true;
+    }
+
     weaveState(): Record<string, unknown> {
         const weave = this.#weaveHandle;
         return {
             enabled: this.#weaveEnabled,
             mode: weave?.mode(),
             selection: weave?.selection(),
+            query: weave?.query(),
             steps: weave?.facts().steps.map((step) => step.id) ?? [],
             edges: weave?.facts().edges.map((edge) => edge.kind) ?? [],
             visible: weave?.visible() ?? [],
@@ -4127,6 +4261,22 @@ export class DurableHost {
         if (address.view) this.setView(address.view);
         if (address.rung) this.setRung(address.rung);
         if (address.layout) this.setLayout(address.layout);
+        if (address.wlabs === 'on') this.enableLabs();
+        const weaveMode = address.weave && (WEAVE_MODES as readonly string[]).includes(address.weave)
+            ? (address.weave as Mode)
+            : undefined;
+        if (weaveMode || address.wsel || address.wq !== undefined) {
+            this.#weaveInit = {
+                mode: weaveMode ?? this.#weaveInit.mode,
+                selection: address.wsel ?? this.#weaveInit.selection,
+                query: address.wq ?? this.#weaveInit.query,
+            };
+            if (this.#labs && this.#weaveHandle) {
+                if (weaveMode) this.#weaveHandle.setMode(weaveMode);
+                if (address.wsel) this.#weaveHandle.setSelection(address.wsel);
+                if (address.wq !== undefined) this.#weaveHandle.setQuery(address.wq);
+            }
+        }
         if (address.asOf !== this.#asOf) this.setAsOf(address.asOf);
         if (address.zoom !== undefined && address.zoom > 0) {
             const viewport = this.renderer.getViewport?.();
@@ -4328,10 +4478,19 @@ export class DurableHost {
             toggleTabs: () => this.toggleTabs(),
             tabState: () => this.tabState(),
             toggleWeave: () => this.toggleWeave(),
+            weaveEnabled: () => this.weaveEnabled(),
             weaveState: () => this.weaveState(),
+            weaveMode: (index: number) => this.setWeaveMode(index),
+            weaveCycle: (delta: number) => this.cycleWeave(delta),
+            weaveStep: (delta: number) => this.stepWeave(delta),
+            enableLabs: () => this.enableLabs(),
             tabDiff: (peerID?: string) => this.tabDiff(peerID),
             profile: () => this.#profile.id,
             setProfile: (id: string) => this.setProfile(id),
+            capabilities: () => this.capabilities(),
+            setCapabilities: (next: Capabilities) => this.setCapabilities(next),
+            theme: () => this.theme(),
+            toggleTheme: () => this.toggleTheme(),
             profiles: () => PROFILES.map((entry) => ({
                 id: entry.id,
                 label: entry.label,

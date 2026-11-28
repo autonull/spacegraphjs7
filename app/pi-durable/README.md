@@ -57,7 +57,8 @@ OpenAI-compatible provider to a local `llama-server` (no key, no network); start
    `tab 2`, `layout radial`, `find Paris`), `?` toggles help, `g` cycles views, `f` focuses the
    selection, `0` resets the view, `Shift+F` enters presentation mode, `Esc` clears overlays,
    `Ctrl+Enter` cancels a prompt, `Shift+R` forks at the selection and `n` opens a new conversation.
-   With `?labs=1`, `t`/`a`/`b`/`d`/`i`/`w` open the lab panels; `w` is the representation weave.
+   The Labs rail icon or `t`/`a`/`b`/`d`/`i`/`w` opens the lab panels without a URL flag; `w` is
+   the representation weave. The theme rail icon or `?theme=light` switches both chrome and renderer.
    Shortcuts never fire while the composer or another text field has focus.
    Landmarks grade attention on one kernel; they never filter committed facts. The survey plate maps
    node positions through `Navigation.project`; click or arrow keys pan. Export produces JSON, a
@@ -68,6 +69,66 @@ Keyboard traversal, a roving-tabindex ARIA tablist with RTL arrows, live announc
 targets, glossary tooltips and a narrow layout are part of the gate, not polish.
 `tests/a11y.spec.ts` checks all of them; `tests/resume.spec.ts` stops and restarts a server on an
 isolated JSONL directory to prove recovery without a duplicate answer.
+
+## Use an existing session
+
+`PI_DURABLE_DIR` opens the JSONL directory another Pi Durable process wrote. `Harness.open` recovers
+its committed conversations, entries and tasks at open; `harness.resume()` only re-arms sleeping
+tasks. This is the same path `tests/resume.spec.ts` exercises on restart, not a fixture import.
+
+1. Locate and validate the directory. A session is the directory containing `main.jsonl` plus
+   numbered sidecars (`doc-*.jsonl`, `task-*.jsonl`), usually `.pi-durable` under the owner's working
+   directory — point at the directory, never a single file. The validator is read-only and prints
+   the exact commands:
+
+   ```bash
+   pnpm --filter pi-durable session /path/to/pi-session
+   # Session directory: /path/to/pi-session
+   # JSONL files: doc-2.jsonl, main.jsonl, task-11.jsonl, …
+   ```
+
+   It fails with `missing`, `not-directory` or `no-jsonl`. A typo'd path would otherwise be created
+   as a fresh empty session, which boots the faux seed instead of your data.
+
+2. Choose a mode and run. Use an isolated port pair so a restart cannot adopt a dying server
+   (`TODO21.md` §10; the defaults 5176/8788 are often held):
+
+   ```bash
+   # Browse the committed transcript with deterministic faux answers; no model calls
+   PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=faux \
+     PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 \
+     pnpm --filter pi-durable dev
+
+   # Live prompts: pick openai or local
+   PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=openai OPENAI_API_KEY=… \
+     PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 pnpm --filter pi-durable dev
+   PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=local \
+     PI_DURABLE_MODEL_URL=http://127.0.0.1:9931/v1 \
+     PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 pnpm --filter pi-durable dev
+   ```
+
+   Add `PI_DURABLE_ORCH=1` when the session contains gate/worker/orchestrator tasks and you need
+   `GET /api/tasks`, `GET /api/inspect`, `POST /api/agents` or `POST /api/tasks/:id/signal`; otherwise
+   those routes return `orchestration-disabled`. Prompts on a resumed conversation use that
+   conversation's recorded agent, so boot provider flags do not re-point it.
+
+3. Verify on the server port (8971 here): `/api/health` reports `storage: "jsonl"`,
+   `conversations: 1`, a positive `recovered` count and the chosen `provider`/`providerMode`.
+   `GET /api/conversations` lists the accessible ids. Open `http://localhost:5196` and compare the
+   transcript with the committed source file.
+
+Read-only observer: set `PI_DURABLE_OBSERVER=1` instead of choosing a provider. It opens the same
+directory with `readOnly`, skips seeding and task creation, and returns typed `read-only` for every
+non-GET request except `/api/health`. It sees the state committed **at open**, not a live tail —
+restart it to pick up later owner commits. The UI surfaces only the reserved root conversation (`1`)
+by default; in observer mode pass `PI_DURABLE_OBSERVE_IDS=20,29` (ids from `main.jsonl`'s
+`conversationId`) to watch more, and use `?observer=1` in the URL for the owner's `/events/observe`
+stream.
+
+Still fixture-only: the faux provider's answers, the named `?scenario`/`?shot` catalog and the built
+static bundle's local feed. A writable boot can append to the session — it seeds the root only when
+the root has no entries, and creates the example approval task when none is recorded — so use
+observer mode when the source directory must stay untouched.
 
 ## Scenarios and URL state
 
@@ -112,11 +173,17 @@ through `scaleAt`; the same verb registry feeds Lens, console and palette (`task
 `graphWindowHTML`, supports drag/resize with RTL-aware clamping and 44px handles, returns focus on
 close, and is first in the `Esc` close order. No second canvas, second registry or second store.
 
-With `?labs=1`, `w` opens `#lab-weave`, a second consumer of the demo's shared
-`weave-representations.ts`: committed kernel nodes and edges become eleven opt-in modes (line rails,
-node portals, weave, step lanes, ledger, swimlane, branch tree, notebook, circuit, crew and query).
-It owns no store; `weaveState()` on `window.__durable` reports derived ids, selection and mode, and
-`Esc` closes it before any other panel.
+`?theme=light` or the theme rail icon switches chrome tokens and renderer theme together. Live
+`/api/health` capabilities gate profiles: a server without `PI_DURABLE_ORCH=1` boots in `chat` and
+will not mount an orchestration profile.
+The Labs rail icon or `w` opens `#lab-weave`, a second consumer of the demo's shared
+`weave-representations.ts`: committed kernel nodes and edges become thirteen opt-in modes (line rails,
+node portals, weave, step lanes, ledger, swimlane, branch tree, notebook, circuit, crew, query,
+constellation and fractal). It owns no store; `weaveState()` on `window.__durable` reports derived
+ids, selection, mode and query. The panel shares one selection with the graph: a weave click calls
+`select(id)`, and a graph selection updates the weave. With the panel open, `1`–`0`, `-`, `=` and `_`
+choose a mode, `[`/`]` cycle and `↑`/`↓` move through visible steps. The permalink and `?at=<codec>`
+carry `wlabs`, `weave`, `wsel` and `wq`; `Esc` closes the panel before any other overlay.
 
 The `source` scenario folds a small build-time `SourceSnapshot` into that same kernel with stable
 `source:<snapshot>:…` ids: packages, files, imports, symbols and name-based references are ordinary

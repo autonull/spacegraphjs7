@@ -100,7 +100,7 @@ rounded-corner design system.
 | 15 | `widget-detach` | Promote an inner widget to a graph node | `InnerWidget` |
 | 16 | `agent-team` | Coordinate, fork, diff and replay agent conversations | `AgentTeamView`, `SteerEdge`, `TeamScope`, `ConversationTabs`, `TabDiff` |
 | 17 | `dev-session` | Run, replay and inspect a full session | `SessionAtlas`, `ReplayScrubber`, `EventWindow` |
-| 18 | `terminal-weave` | Compare eleven text/graph representations over one committed step | `LineWeave`, `NodeTerminal`, `StepGlyphs`, `StepLedger`, `SwimlaneTimeline`, `BranchTree`, `NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView` |
+| 18 | `terminal-weave` | Compare thirteen text/graph representations over one committed step | `LineWeave`, `NodeTerminal`, `StepGlyphs`, `StepLedger`, `SwimlaneTimeline`, `BranchTree`, `NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView`, `ConstellationRing`, `FractalClusters` |
 
 Diversity check for future work: every promoted component must serve at least **two** of these
 use cases — reading, navigation, comparison, control, coordination, time travel, density, creation,

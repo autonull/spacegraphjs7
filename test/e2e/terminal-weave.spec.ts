@@ -16,11 +16,51 @@ type Probe = {
     readonly setQuery: (query: string) => void;
 };
 
+type Handle = Record<string, (...values: unknown[]) => unknown>;
+type ProbeWindow = Window & { __weave?: Handle; __probe?: Handle; __selects?: string[] };
+type WeaveModule = {
+    readonly mountWeave: (
+        surface: HTMLElement,
+        facts?: unknown,
+        options?: {
+            readonly statusID?: string;
+            readonly announcerID?: string;
+            readonly directionID?: string;
+            readonly keyboard?: boolean;
+            readonly initial?: { readonly mode?: string; readonly selection?: string; readonly query?: string };
+            readonly onSelect?: (id: string) => void;
+        },
+    ) => Handle;
+};
+type Initial = NonNullable<Parameters<WeaveModule['mountWeave']>[2]>['initial'];
+
 const call = <T>(page: Page, name: keyof Probe, ...args: unknown[]): Promise<T> =>
     page.evaluate(
-        ({ name, args }) => (window as unknown as { __weave: Record<string, (...values: unknown[]) => unknown> }).__weave[name]!(...args) as T,
+        ({ name, args }) => (window as ProbeWindow).__weave![name]!(...args) as T,
         { name, args },
     );
+const callProbe = <T>(page: Page, name: string, ...args: unknown[]): Promise<T> =>
+    page.evaluate(({ name, args }) => (window as ProbeWindow).__probe![name]!(...args) as T, { name, args });
+const selects = (page: Page): Promise<readonly string[]> =>
+    page.evaluate(() => (window as ProbeWindow).__selects ?? []);
+const mountProbe = (page: Page, initial: Initial): Promise<void> =>
+    page.evaluate(async (initial) => {
+        const specifier = '/demos/interaction/weave-representations.ts';
+        const { mountWeave } = (await import(specifier)) as WeaveModule;
+        const surface = document.createElement('main');
+        surface.id = 'probe-surface';
+        surface.className = 'surface';
+        document.body.append(surface);
+        const probeWindow = window as ProbeWindow;
+        probeWindow.__selects = [];
+        probeWindow.__probe = mountWeave(surface, undefined, {
+            statusID: 'probe-status',
+            announcerID: 'probe-announcer',
+            directionID: 'probe-direction',
+            initial,
+            onSelect: (id) => probeWindow.__selects!.push(id),
+        });
+    }, initial);
 
 const boot = async (page: Page): Promise<string[]> => {
     const errors: string[] = [];
@@ -38,7 +78,7 @@ test('weave modes keep one selection and derive rails and portals from recorded 
     expect(await call<readonly string[]>(page, 'modes')).toEqual([
         'line-rails', 'node-portals', 'weave', 'step-lanes',
         'step-ledger', 'swimlane', 'branch-tree', 'notebook',
-        'circuit', 'crew', 'query',
+        'circuit', 'crew', 'query', 'constellation', 'fractal',
     ]);
     expect(await call<readonly string[]>(page, 'lines')).toHaveLength(9);
     expect(await call<readonly string[]>(page, 'edges')).toContain('retry');
@@ -126,5 +166,59 @@ test('circuit, crew and query share one vocabulary and one selection', async ({ 
     await page.keyboard.press('1');
     await page.keyboard.press('Escape');
     expect(await call<string>(page, 'selection')).toBe('u1');
+    expect(errors).toEqual([]);
+});
+
+test('constellation and fractal render recorded relations and keep one selection across a mode switch', async ({ page }) => {
+    const errors = await boot(page);
+    await page.locator('[data-line="d1"]').click();
+    await page.locator('[data-mode-button="constellation"]').click();
+    await expect(page.locator('#surface')).toHaveAttribute('data-mode', 'constellation');
+    await expect(page.locator('.constellation-centre')).toContainText('Worker');
+    await expect(page.locator('.constellation-node')).toHaveCount(3);
+    await expect(page.locator('.constellation svg line[data-kind="delegates"]')).toHaveCount(1);
+    await expect(page.locator('.constellation svg text[data-kind="orders"]')).toHaveCount(1);
+    await page.locator('[data-constellation="t1"]').click();
+    expect(await call<string>(page, 'selection')).toBe('t1');
+
+    await page.locator('[data-mode-button="fractal"]').click();
+    await expect(page.locator('#surface')).toHaveAttribute('data-mode', 'fractal');
+    await expect(page.locator('.fractal-cluster')).toHaveCount(4);
+    await expect(page.locator('.fractal-step[aria-selected="true"]')).toHaveAttribute('data-fractal', 't1');
+    await expect(page.locator('[data-fractal="e1"] .fractal-neighbour[data-kind="retry"]')).toHaveCount(1);
+    await page.locator('[data-fractal="r1"]').click();
+    expect(await call<string>(page, 'selection')).toBe('r1');
+
+    await page.locator('[data-mode-button="constellation"]').click();
+    await expect(page.locator('.constellation-centre')).toContainText('Retry');
+    expect(await call<string>(page, 'selection')).toBe('r1');
+
+    await page.goto(`${demoPath('terminal-weave')}?mode=fractal&sel=g1`);
+    await expect(page.locator('#surface')).toHaveAttribute('data-mode', 'fractal');
+    await expect(page.locator('.fractal-step[aria-selected="true"]')).toHaveAttribute('data-fractal', 'g1');
+    expect(errors).toEqual([]);
+});
+
+test('initial wins over URL params and onSelect fires only for user selection', async ({ page }) => {
+    const errors = await boot(page);
+    await page.goto(`${demoPath('terminal-weave')}?mode=query&sel=e1&q=failed`);
+    await mountProbe(page, { mode: 'constellation', selection: 'u1', query: '' });
+    await expect(page.locator('#probe-surface')).toHaveAttribute('data-mode', 'constellation');
+    expect(await callProbe<string>(page, 'mode')).toBe('constellation');
+    expect(await callProbe<string>(page, 'selection')).toBe('u1');
+    expect(await callProbe<string>(page, 'query')).toBe('');
+    await expect(page.locator('#probe-surface .constellation-centre')).toContainText('Operator');
+    expect(await selects(page)).toEqual([]);
+
+    await page.locator('#probe-surface [data-constellation="a1"]').click();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    expect(await selects(page)).toEqual(['a1', 'd1', 'u1']);
+
+    await callProbe(page, 'setSelection', 'e1');
+    expect(await callProbe<string>(page, 'selection')).toBe('e1');
+    await expect(page.locator('#probe-surface .constellation-centre')).toContainText('Test');
+    await callProbe(page, 'setFacts', await callProbe(page, 'facts'));
+    expect(await selects(page)).toEqual(['a1', 'd1', 'u1']);
     expect(errors).toEqual([]);
 });

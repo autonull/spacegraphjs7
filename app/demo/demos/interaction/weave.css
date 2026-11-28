@@ -1,14 +1,13 @@
 /* Shared by the demo lab and the Pi Durable opt-in panel. Scoped to .weave. */
 .weave .topbar { flex-wrap: wrap; }
             .weave .topbar button, .weave .line, .weave .strip-line, .weave .chip, .weave .tree-node, .weave .lane-step, .weave .query-hit { min-height: 44px; }
-            .weave #mode-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
-            .weave #mode-buttons button { min-height: 44px; }
+            .weave #mode-buttons, .weave #lab-weave-modes { display: flex; flex-wrap: wrap; gap: 4px; }
+            .weave #mode-buttons button, .weave #lab-weave-modes button { min-height: 44px; }
             .weave .surface { display: grid; flex: 1; min-height: 0; }
             .weave .surface[data-mode='line-rails'] { grid-template-columns: minmax(380px, 1fr) 360px; }
             .weave .surface[data-mode='node-portals'] { grid-template-columns: 1fr; }
             .weave .surface[data-mode='weave'] { grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr) 280px; }
-            .weave .surface[data-mode='branch-tree'], .weave 
-            .weave .surface[data-mode='query'] { grid-template-columns: 1fr 300px; }
+            .weave .surface[data-mode='branch-tree'], .weave .surface[data-mode='query'] { grid-template-columns: 1fr 300px; }
             .weave .weave-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-inline-end: 1px solid var(--border, var(--line)); }
             .weave .pane-head { padding: 8px 14px; border-bottom: 1px solid var(--border, var(--line)); color: var(--muted); font-size: 11px; }
             .weave .pane-head b { color: var(--text); }
@@ -87,6 +86,24 @@
             .weave #query-count { padding: 4px 14px; color: var(--muted); }
             .weave .query-hit { display: block; width: 100%; text-align: start; border: 0; border-bottom: 1px solid var(--border, var(--line)); background: none; padding: 6px 14px; cursor: pointer; font: inherit; }
             .weave .query-hit[aria-selected='true'] { background: var(--surface-2, var(--panel-2)); }
+            .weave .surface[data-mode='constellation'], .weave .surface[data-mode='fractal'] { grid-template-columns: 1fr; }
+            .weave .constellation { position: relative; min-height: 440px; }
+            .weave .constellation svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+            .weave .constellation svg line { stroke: var(--border, var(--line)); stroke-width: 1; vector-effect: non-scaling-stroke; }
+            .weave .constellation svg line[data-kind='retry'] { stroke: var(--error); stroke-dasharray: 4 3; }
+            .weave .constellation svg line[data-kind='sleeps-on'] { stroke: var(--warning, var(--warn)); stroke-dasharray: 2 3; }
+            .weave .constellation svg text { fill: var(--muted); font-size: 5px; text-anchor: middle; }
+            .weave .constellation-centre { position: absolute; inset-inline-start: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 4px; min-width: 140px; max-width: 220px; padding: 10px; border: 1px solid var(--accent); background: var(--surface, var(--panel)); text-align: start; }
+            .weave .constellation-centre small { color: var(--muted); }
+            .weave .constellation-node { position: absolute; min-height: 44px; min-width: 44px; transform: translateX(-50%); border: 1px solid var(--border, var(--line)); background: var(--surface-2, var(--panel-2)); padding: 6px 8px; cursor: pointer; font: inherit; white-space: nowrap; }
+            .weave .constellation-node[data-selected='true'] { border-color: var(--accent); color: var(--accent); }
+            .weave .fractal-cluster { border: 1px solid var(--border, var(--line)); background: var(--surface, var(--panel)); margin: 10px; padding: 10px; }
+            .weave .fractal-head { color: var(--muted); margin-bottom: 6px; }
+            .weave .fractal-head small { margin-inline-start: 8px; }
+            .weave .fractal-step { display: block; width: 100%; min-height: 44px; text-align: start; border: 0; border-inline-start: 3px solid transparent; background: none; padding: 6px 10px; cursor: pointer; font: inherit; }
+            .weave .fractal-step[aria-selected='true'] { background: var(--surface-2, var(--panel-2)); border-inline-start-color: var(--accent); }
+            .weave .fractal-links { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); }
+            .weave .fractal-neighbour { border-inline-end: 1px solid var(--border, var(--line)); padding-inline-end: 6px; }
             .weave .legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--border, var(--line)); color: var(--muted); font-size: 11px; }
             .weave .legend span { border-inline-end: 1px solid var(--border, var(--line)); padding-inline-end: 8px; }
             .weave .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

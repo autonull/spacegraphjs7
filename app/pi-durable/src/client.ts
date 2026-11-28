@@ -34,6 +34,8 @@ import { asOfFeed } from './time-travel';
 import { forkOps } from './translator';
 
 const params = new URLSearchParams(location.search);
+const theme = params.get('theme');
+if (theme === 'light' || theme === 'dark') document.documentElement.dataset['theme'] = theme;
 const compact = decodeAddress(params.get('at'));
 const shot = params.get('shot') ?? compact?.shot;
 const scenario = params.get('scenario') ?? undefined;
@@ -50,6 +52,9 @@ const offline = Boolean(shot) || Boolean(scenario) || Boolean(replayID)
 const registry = new TabRegistry();
 const labs = params.get('labs') === '1';
 const host = new DurableHost(registry, offline, shot, seed, initialRung, labs);
+const syncLabsButton = (): void =>
+    document.querySelector<HTMLButtonElement>('[data-action="labs"]')
+        ?.setAttribute('aria-pressed', String(host.weaveEnabled()));
 const readOnly = (action: string): boolean => {
     if (!observer && asOf === undefined) return false;
     host.announce(`read-only — ${action} through the owner server`);
@@ -416,7 +421,7 @@ const closePriority = (): void => {
     for (const id of ['lab-weave', 'lab-tabs', 'lab-team', 'lab-atlas']) {
         const panel = document.getElementById(id);
         if (panel && !panel.hidden) {
-            if (id === 'lab-weave') host.toggleWeave();
+            if (id === 'lab-weave') { host.toggleWeave(); syncLabsButton(); }
             else if (id === 'lab-tabs') host.toggleTabs();
             else if (id === 'lab-team') host.toggleTeam();
             else host.toggleAtlas();
@@ -454,7 +459,18 @@ const switchTab = (event: KeyboardEvent): void => {
     host.setTab(tabs[(index + delta + tabs.length) % tabs.length]!.id);
 };
 
+const WEAVE_KEYS = '1234567890-=_';
+
 const KEY_BINDINGS: readonly KeyBinding[] = [
+    { keys: '1–0 · - = _ · [ ] · ↑↓', label: 'Weave modes and selection (panel open)',
+      match: (event) => host.weaveEnabled() && !event.ctrlKey && !event.metaKey && !event.altKey
+        && !event.shiftKey && (WEAVE_KEYS.includes(event.key) || event.key === '['
+          || event.key === ']' || event.key === 'ArrowUp' || event.key === 'ArrowDown'),
+      run: (event) => {
+        if (WEAVE_KEYS.includes(event.key)) host.setWeaveMode(WEAVE_KEYS.indexOf(event.key));
+        else if (event.key === '[' || event.key === ']') host.cycleWeave(event.key === ']' ? 1 : -1);
+        else host.stepWeave(event.key === 'ArrowDown' ? 1 : -1);
+      } },
     { keys: 'Ctrl/⌘ K', label: 'Open Lens', whileTyping: true,
       match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k',
       run: () => el<HTMLInputElement>('lens-input').focus() },
@@ -477,12 +493,12 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
       match: (event) => event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'f',
       run: () => togglePresentation() },
     { keys: 'g', label: 'Cycle views', match: plainKey('g'), run: () => host.cycleView() },
-    { keys: 't', label: 'Toggle agent team (labs)', match: plainKey('t'), run: () => host.toggleTeam() },
-    { keys: 'a', label: 'Toggle session atlas (labs)', match: plainKey('a'), run: () => host.toggleAtlas() },
-    { keys: 'i', label: 'Toggle inner widgets (labs)', match: plainKey('i'), run: () => host.openInnerTab() },
-    { keys: 'd', label: 'Toggle density kit (labs)', match: plainKey('d'), run: () => host.toggleDensity() },
-    { keys: 'b', label: 'Toggle conversation branches (labs)', match: plainKey('b'), run: () => host.toggleTabs() },
-    { keys: 'w', label: 'Toggle representation weave (labs)', match: plainKey('w'), run: () => host.toggleWeave() },
+    { keys: 't', label: 'Toggle agent team (labs)', match: plainKey('t'), run: () => { host.enableLabs(); host.toggleTeam(); } },
+    { keys: 'a', label: 'Toggle session atlas (labs)', match: plainKey('a'), run: () => { host.enableLabs(); host.toggleAtlas(); } },
+    { keys: 'i', label: 'Toggle inner widgets (labs)', match: plainKey('i'), run: () => { host.enableLabs(); host.openInnerTab(); } },
+    { keys: 'd', label: 'Toggle density kit (labs)', match: plainKey('d'), run: () => { host.enableLabs(); host.toggleDensity(); } },
+    { keys: 'b', label: 'Toggle conversation branches (labs)', match: plainKey('b'), run: () => { host.enableLabs(); host.toggleTabs(); } },
+    { keys: 'w', label: 'Toggle representation weave (labs)', match: plainKey('w'), run: () => { host.enableLabs(); host.toggleWeave(); syncLabsButton(); } },
     { keys: 'f', label: 'Focus selection', match: plainKey('f'), run: focusSelection },
     { keys: '0', label: 'Reset view', match: plainKey('0'), run: () => host.resetView() },
     { keys: 'm', label: 'Reset muting filters', match: plainKey('m'), run: () => host.resetFilters() },
@@ -510,6 +526,14 @@ const bindPanelChrome = (): void => {
                 closeDrawer();
                 el<HTMLInputElement>('lens-input').focus();
             } else if (button.dataset['action'] === 'present') togglePresentation();
+            else if (button.dataset['action'] === 'theme') {
+                const mode = host.toggleTheme();
+                button.setAttribute('aria-pressed', String(mode === 'light'));
+            } else if (button.dataset['action'] === 'labs') {
+                host.enableLabs();
+                host.toggleWeave();
+                syncLabsButton();
+            }
         });
     }
     el('drawer-close').addEventListener('click', closeDrawer);
@@ -618,6 +642,11 @@ const connect = async (): Promise<void> => {
     try {
         const health = await getJSON<Health>('/api/health');
         host.setStatus({ provider: health.provider, storage: health.storage, tasks: health.sleepingTasks });
+        host.setCapabilities({
+            orchestration: health.orchestration === true,
+            codemode: health.capabilities?.codemode === true,
+            images: health.capabilities?.images === true,
+        });
         const conversations = await getJSON<readonly ConversationInfo[]>('/api/conversations');
         for (const conversation of conversations) registry.add(conversation.id);
     } catch (error) {

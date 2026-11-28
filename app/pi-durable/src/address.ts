@@ -40,6 +40,14 @@ export type Address = {
     readonly lod?: string;
     /** Console reading chrome, encoded by `terminalPresentationKey`. */
     readonly pres?: string;
+    /** Labs chrome, encoded as `on`. */
+    readonly wlabs?: string;
+    /** Representation weave mode, from the shared lab catalogue. */
+    readonly weave?: string;
+    /** Representation weave selection, a committed kernel id. */
+    readonly wsel?: string;
+    /** Representation weave query. */
+    readonly wq?: string;
 };
 
 export const CONSOLE_DETAIL_MODES = ['inline', 'popup', 'rail'] as const;
@@ -81,12 +89,16 @@ const flatten = (address: Address): ViewStateRecord => ({
     regions: address.regions,
     lod: address.lod,
     pres: address.pres,
+    wlabs: address.wlabs,
+    weave: address.weave,
+    wsel: address.wsel,
+    wq: address.wq,
 });
 
 const parse = (record: ViewStateRecord): Address | undefined => {
     const {
         view, layout, focus, zoom, asOf, s, shot, sel, tail, pal, det, q, mode, lens, bm, regions,
-        lod, pres,
+        lod, pres, wlabs, weave, wsel, wq,
     } = record;
     if (pres !== undefined) {
         if (typeof pres !== 'string' || terminalPresentationFromKey(pres) === undefined)
@@ -100,12 +112,13 @@ const parse = (record: ViewStateRecord): Address | undefined => {
     if (view !== undefined && !VIEW_NAMES.includes(view as ViewName)) return undefined;
     if (band !== undefined && !isRung(band)) return undefined;
     if (layout !== undefined && !LAYOUT_NAMES.includes(layout as LayoutName)) return undefined;
-    for (const value of [s, shot, focus, sel, tail, pal, det, q, lens, bm, regions, lod, pres])
+    for (const value of [s, shot, focus, sel, tail, pal, det, q, lens, bm, regions, lod, pres, wlabs, weave, wsel, wq])
         if (value !== undefined && typeof value !== 'string') return undefined;
+    if (wlabs !== undefined && wlabs !== 'on') return undefined;
     return Object.fromEntries(
         Object.entries({
             s, shot, view, rung: band, layout, asOf, zoom, focus, sel, tail, pal, det, q,
-            mode, lens, bm, regions, lod, pres,
+            mode, lens, bm, regions, lod, pres, wlabs, weave, wsel, wq,
         }).filter(([, value]) => value !== undefined),
     ) as Address;
 };
@@ -114,7 +127,8 @@ const codec = viewStateCodec<Address>({
     format: 'compact',
     keys: [
         's', 'shot', 'view', 'band', 'rung', 'layout', 'asOf', 'zoom', 'focus', 'sel', 'tail',
-        'pal', 'det', 'q', 'mode', 'lens', 'bm', 'regions', 'lod', 'pres', 'version',
+        'pal', 'det', 'q', 'mode', 'lens', 'bm', 'regions', 'lod', 'pres', 'wlabs', 'weave',
+        'wsel', 'wq', 'version',
     ],
     flatten,
     parse,
