@@ -57,6 +57,7 @@ OpenAI-compatible provider to a local `llama-server` (no key, no network); start
    `tab 2`, `layout radial`, `find Paris`), `?` toggles help, `g` cycles views, `f` focuses the
    selection, `0` resets the view, `Shift+F` enters presentation mode, `Esc` clears overlays,
    `Ctrl+Enter` cancels a prompt, `Shift+R` forks at the selection and `n` opens a new conversation.
+   With `?labs=1`, `t`/`a`/`b`/`d`/`i`/`w` open the lab panels; `w` is the representation weave.
    Shortcuts never fire while the composer or another text field has focus.
    Landmarks grade attention on one kernel; they never filter committed facts. The survey plate maps
    node positions through `Navigation.project`; click or arrow keys pan. Export produces JSON, a
@@ -110,6 +111,12 @@ through `scaleAt`; the same verb registry feeds Lens, console and palette (`task
 `steer`, `approve`, `retry`, `window`). The single non-modal pinned HUD (`#lab-hud`) reuses
 `graphWindowHTML`, supports drag/resize with RTL-aware clamping and 44px handles, returns focus on
 close, and is first in the `Esc` close order. No second canvas, second registry or second store.
+
+With `?labs=1`, `w` opens `#lab-weave`, a second consumer of the demo's shared
+`weave-representations.ts`: committed kernel nodes and edges become eleven opt-in modes (line rails,
+node portals, weave, step lanes, ledger, swimlane, branch tree, notebook, circuit, crew and query).
+It owns no store; `weaveState()` on `window.__durable` reports derived ids, selection and mode, and
+`Esc` closes it before any other panel.
 
 The `source` scenario folds a small build-time `SourceSnapshot` into that same kernel with stable
 `source:<snapshot>:…` ids: packages, files, imports, symbols and name-based references are ordinary

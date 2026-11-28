@@ -4,6 +4,7 @@ import '../../../packages/domain/agent/src/atlas.css';
 import '../../../packages/domain/agent/src/inner-widget.css';
 import '../../../packages/domain/agent/src/density.css';
 import '../../../packages/domain/agent/src/tabs.css';
+import '../../demo/demos/interaction/weave.css';
 import { addEdge, addNode } from '@spacegraphjs/kernel';
 import { mountComposer, type ComposerController } from 'spacegraphjs/composer';
 import {
@@ -412,10 +413,11 @@ const closePriority = (): void => {
         host.closeHud();
         return;
     }
-    for (const id of ['lab-tabs', 'lab-team', 'lab-atlas']) {
+    for (const id of ['lab-weave', 'lab-tabs', 'lab-team', 'lab-atlas']) {
         const panel = document.getElementById(id);
         if (panel && !panel.hidden) {
-            if (id === 'lab-tabs') host.toggleTabs();
+            if (id === 'lab-weave') host.toggleWeave();
+            else if (id === 'lab-tabs') host.toggleTabs();
             else if (id === 'lab-team') host.toggleTeam();
             else host.toggleAtlas();
             return;
@@ -480,6 +482,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: 'i', label: 'Toggle inner widgets (labs)', match: plainKey('i'), run: () => host.openInnerTab() },
     { keys: 'd', label: 'Toggle density kit (labs)', match: plainKey('d'), run: () => host.toggleDensity() },
     { keys: 'b', label: 'Toggle conversation branches (labs)', match: plainKey('b'), run: () => host.toggleTabs() },
+    { keys: 'w', label: 'Toggle representation weave (labs)', match: plainKey('w'), run: () => host.toggleWeave() },
     { keys: 'f', label: 'Focus selection', match: plainKey('f'), run: focusSelection },
     { keys: '0', label: 'Reset view', match: plainKey('0'), run: () => host.resetView() },
     { keys: 'm', label: 'Reset muting filters', match: plainKey('m'), run: () => host.resetFilters() },

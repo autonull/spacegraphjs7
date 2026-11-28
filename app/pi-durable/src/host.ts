@@ -101,6 +101,12 @@ import {
     type DensityState,
     type DensityTool,
 } from '../../../packages/domain/agent/src/density';
+import {
+    MODES as WEAVE_MODES,
+    mountWeave,
+    weaveFactsFrom,
+    type Weave,
+} from '../../demo/demos/interaction/weave-representations.ts';
 import { innerPlacements } from 'spacegraphjs/inspect';
 import { isEditableTarget } from 'spacegraphjs/utils';
 import {
@@ -871,6 +877,8 @@ export class DurableHost {
     #atlasEventsCache: readonly AtlasEvent[] = [];
     #atlasScrubbing = false;
     #tabsEnabled = false;
+    #weaveEnabled = false;
+    #weaveHandle: Weave | undefined;
     #tabPanelModel: TabModel = { tabs: [], active: '' };
     #tabDiffOpen = false;
     #tabPrefix = new Map<string, number>();
@@ -1004,6 +1012,7 @@ export class DurableHost {
             this.#mountLabTeam();
             this.#mountLabAtlas();
             this.#mountLabTabs();
+            this.#mountLabWeave();
         }
         this.renderGlossary();
         this.renderLegend();
@@ -1293,6 +1302,7 @@ export class DurableHost {
             this.#renderTeam();
             this.#renderAtlas();
             this.#renderLabTabs();
+            this.#renderWeave(full);
         }
         if (consoleDiff) this.#renderConsoleDiff(full);
         this.opsCount = kernel.nodes.length + kernel.edges.length;
@@ -3019,6 +3029,59 @@ export class DurableHost {
         return this.#tabPanelModel;
     }
 
+    #mountLabWeave(): void {
+        const panel = document.createElement('section');
+        panel.id = 'lab-weave';
+        panel.className = 'weave';
+        panel.hidden = true;
+        panel.setAttribute('aria-label', 'Representation weave');
+        panel.innerHTML = `<header class="topbar"><h1>Representation weave <span>one selection, eleven modes</span></h1><div id="lab-weave-modes"></div><button id="lab-weave-direction" type="button" aria-label="Toggle direction">RTL</button><span class="spacer"></span><span id="lab-weave-status"></span></header><main class="surface" id="lab-weave-surface"></main><div id="lab-weave-announcer" class="sr-only" aria-live="polite"></div>`;
+        el('stage').append(panel);
+        document.getElementById('lab-weave-modes')!.innerHTML = WEAVE_MODES.map((mode, index) =>
+            `<button type="button" data-mode-button="${mode}" aria-pressed="false">${index + 1} · ${mode}</button>`,
+        ).join('');
+        const tab = this.registry.active();
+        const kernel = tab ? tabKernel(tab) : undefined;
+        this.#weaveHandle = mountWeave(
+            document.getElementById('lab-weave-surface')!,
+            kernel ? weaveFactsFrom(kernel.nodes, kernel.edges) : { steps: [], edges: [] },
+            {
+                statusID: 'lab-weave-status',
+                announcerID: 'lab-weave-announcer',
+                directionID: 'lab-weave-direction',
+                keyboard: false,
+            },
+        );
+    }
+
+    #renderWeave(kernel: Kernel): void {
+        if (!this.#labs || !this.#weaveEnabled || !this.#weaveHandle) return;
+        this.#weaveHandle.setFacts(weaveFactsFrom(kernel.nodes, kernel.edges));
+    }
+
+    toggleWeave(): boolean {
+        if (!this.#labs) return false;
+        this.#weaveEnabled = !this.#weaveEnabled;
+        const panel = document.getElementById('lab-weave');
+        if (panel) panel.hidden = !this.#weaveEnabled;
+        this.announce(this.#weaveEnabled ? 'Representation weave on' : 'Representation weave off');
+        const tab = this.registry.active();
+        if (tab) this.#renderWeave(tabKernel(tab));
+        return this.#weaveEnabled;
+    }
+
+    weaveState(): Record<string, unknown> {
+        const weave = this.#weaveHandle;
+        return {
+            enabled: this.#weaveEnabled,
+            mode: weave?.mode(),
+            selection: weave?.selection(),
+            steps: weave?.facts().steps.map((step) => step.id) ?? [],
+            edges: weave?.facts().edges.map((edge) => edge.kind) ?? [],
+            visible: weave?.visible() ?? [],
+        };
+    }
+
     tabDiff(peerID?: string): TerminalLineDiff {
         const lines = (): readonly TerminalLine[] => this.#terminalController?.lines() ?? [];
         const active = this.#tabPanelModel.tabs.find(
@@ -4264,6 +4327,8 @@ export class DurableHost {
             atlasState: () => this.atlasState(),
             toggleTabs: () => this.toggleTabs(),
             tabState: () => this.tabState(),
+            toggleWeave: () => this.toggleWeave(),
+            weaveState: () => this.weaveState(),
             tabDiff: (peerID?: string) => this.tabDiff(peerID),
             profile: () => this.#profile.id,
             setProfile: (id: string) => this.setProfile(id),
