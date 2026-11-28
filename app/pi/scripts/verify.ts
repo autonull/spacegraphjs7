@@ -47,6 +47,7 @@ const docAllowlist = new Set([
     'docs/screenshots/README.md',
     'docs/adr/0017-one-owner-tabs-as-views.md',
     'docs/adr/0018-committed-state-is-truth.md',
+    'docs/fractal-workspace.md',
 ]);
 for (const entry of readdirSync(docs, { recursive: true, encoding: 'utf8' }).filter((path) =>
     statSync(join(docs, path)).isFile(),

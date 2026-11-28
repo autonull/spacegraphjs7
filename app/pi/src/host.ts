@@ -2317,6 +2317,7 @@ export class PiHost {
             instruments: () => document.querySelectorAll('[data-instrument-for]').length,
             evidence: () => this.#evidence,
             ops: () => this.#kernel.nodes.length,
+            kernel: () => this.#kernel,
             appendTurn: () => {
                 const id = fixtureID('local', `streamed-${this.#kernel.nodes.length}`);
                 const unitId = id.slice(id.lastIndexOf(':') + 1);

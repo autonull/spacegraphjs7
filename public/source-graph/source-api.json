@@ -4698,6 +4698,165 @@
       "grain": "export { GraphExportControl, type GraphExportControlProps } from './GraphExportControl';\n\nexport { exportGraph, standaloneHtml, type ExportFormat, type ExportOptions } from './export';\n"
     },
     {
+      "id": "packages/fractal-workspace/src/index",
+      "path": "packages/fractal-workspace/src/index.ts",
+      "packageId": "@spacegraphjs/fractal-workspace",
+      "symbols": [],
+      "imports": [
+        {
+          "specifier": "./model",
+          "fileId": "packages/fractal-workspace/src/model",
+          "names": [
+            "fractalModel"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./model",
+          "fileId": "packages/fractal-workspace/src/model",
+          "names": [
+            "FractalGroup",
+            "FractalModel"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./scale",
+          "fileId": "packages/fractal-workspace/src/scale",
+          "names": [
+            "scaleAtFractal"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./scale",
+          "fileId": "packages/fractal-workspace/src/scale",
+          "names": [
+            "FractalScale"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./surface",
+          "fileId": "packages/fractal-workspace/src/surface",
+          "names": [
+            "mountFractalSurface"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./surface",
+          "fileId": "packages/fractal-workspace/src/surface",
+          "names": [
+            "FractalSurface",
+            "MountFractalOptions"
+          ],
+          "kind": "export"
+        }
+      ],
+      "grain": "export { fractalModel } from './model';\nexport type { FractalGroup, FractalModel } from './model';\nexport { scaleAtFractal } from './scale';\nexport type { FractalScale } from './scale';\nexport { mountFractalSurface } from './surface';\nexpor"
+    },
+    {
+      "id": "packages/fractal-workspace/src/model",
+      "path": "packages/fractal-workspace/src/model.ts",
+      "packageId": "@spacegraphjs/fractal-workspace",
+      "symbols": [
+        {
+          "name": "FractalGroup",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/model",
+          "line": 5,
+          "signature": "export type FractalGroup = {",
+          "grain": "import { scaleAtFractal } from './scale';\n\nexport type FractalGroup = {\n    readonly id: string;\n    readonly parent?: string;\n    readonly members: readonly string[];\n    readonly depth: number;\n    readonly lodThreshold: number;\n};\n\nexport type FractalModel = {"
+        },
+        {
+          "name": "FractalModel",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/model",
+          "line": 13,
+          "signature": "export type FractalModel = {",
+          "grain": "};\n\nexport type FractalModel = {\n    readonly model: RenderModel;\n    readonly groups: readonly FractalGroup[];\n    readonly bands: ReadonlyMap<string, string>;\n};\n\nconst CONTAINMENT = new Set(['contains', 'owns']);\n\nconst numberAt = ("
+        },
+        {
+          "name": "fractalModel",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/model",
+          "line": 49,
+          "signature": "fractalModel = (kernel: Kernel, snapshotID?: string): FractalModel => {",
+          "grain": "\n/** One fold per conversation: only recorded `contains`/`owns` edges become nesting. */\nexport const fractalModel = (kernel: Kernel, snapshotID?: string): FractalModel => {\n    const scoped = (id: string): string => (snapshotID ? `${snapshotID}:${id}` : id);\n    const byID = new Map(kernel.nodes.map((node) => [node.id, node]));\n    const order = new Map(kernel.nodes.map((node, index) => [node.id, index]));\n    const parents = new Map<string, string>();\n\n    for (const edge of kernel.edges) {\n        if (!CONTAINMENT.has(edge.kind)) continue;\n        if (!byID.has(edge.source) || !byID.has(edg"
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "./scale",
+          "fileId": "packages/fractal-workspace/src/scale",
+          "names": [
+            "scaleAtFractal"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import type { Kernel, Node } from '@spacegraphjs/kernel';\nimport type { RenderEdge, RenderModel, RenderNode } from '@spacegraphjs/renderer';\nimport { scaleAtFractal } from './scale';\n\nexport type FractalGroup = {\n    readonly id: string;\n  "
+    },
+    {
+      "id": "packages/fractal-workspace/src/scale",
+      "path": "packages/fractal-workspace/src/scale.ts",
+      "packageId": "@spacegraphjs/fractal-workspace",
+      "symbols": [
+        {
+          "name": "FractalScale",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/scale",
+          "line": 1,
+          "signature": "export type FractalScale = {",
+          "grain": "export type FractalScale = {\n    rung: string;\n    band: string;\n    depth: number;\n};\n\nconst THRESHOLDS: readonly number[] = [0.08, 0.25, 0.6, 1.2, 3];\n\nconst SCALES: readonly FractalScale[] = ["
+        },
+        {
+          "name": "scaleAtFractal",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/scale",
+          "line": 19,
+          "signature": "scaleAtFractal = (zoom: number): FractalScale => {",
+          "grain": "\n/** Pure scale dial: a larger zoom never lowers the rung, band or depth landmark. */\nexport const scaleAtFractal = (zoom: number): FractalScale => {\n    const index = THRESHOLDS.findIndex((threshold) => zoom < threshold);\n    return SCALES[index === -1 ? SCALES.length - 1 : index]!;\n};\n"
+        }
+      ],
+      "imports": [],
+      "grain": "export type FractalScale = {\n    rung: string;\n    band: string;\n    depth: number;\n};\n\nconst THRESHOLDS: readonly number[] = [0.08, 0.25, 0.6, 1.2, 3];\n\nconst SCALES: readonly FractalScale[] = [\n    { rung: 'cosmos', band: 'dot', depth: 0 "
+    },
+    {
+      "id": "packages/fractal-workspace/src/surface",
+      "path": "packages/fractal-workspace/src/surface.ts",
+      "packageId": "@spacegraphjs/fractal-workspace",
+      "symbols": [
+        {
+          "name": "MountFractalOptions",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/surface",
+          "line": 4,
+          "signature": "export type MountFractalOptions = {",
+          "grain": "import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';\n\nexport type MountFractalOptions = {\n    theme: RenderTheme;\n    onSelect?: (id: string) => void;\n    onZoom?: (zoom: number) => void;\n    reducedMotion?: boolean;\n};\n\nexport type FractalSurface = {\n    setModel(model: RenderModel): void;"
+        },
+        {
+          "name": "FractalSurface",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/surface",
+          "line": 11,
+          "signature": "export type FractalSurface = {",
+          "grain": "};\n\nexport type FractalSurface = {\n    setModel(model: RenderModel): void;\n    model(): RenderModel | null;\n    setSelection(ids: readonly string[]): void;\n    setViewport(viewport: RendererViewport): void;\n    getViewport(): RendererViewport | undefined;\n    focus(id: string): void;\n    zoomBy(delta: number): void;\n    fit(): void;"
+        },
+        {
+          "name": "mountFractalSurface",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/surface",
+          "line": 23,
+          "signature": "mountFractalSurface = async (",
+          "grain": "};\n\nexport const mountFractalSurface = async (\n    container: HTMLElement,\n    options: MountFractalOptions,\n): Promise<FractalSurface> => {\n    const renderer = new SpaceGraphRenderer();\n    await renderer.mount(container, {\n        theme: options.theme,\n        projection: '2d',\n        reducedMotion: options.reducedMotion,"
+        }
+      ],
+      "imports": [],
+      "grain": "import type { RenderModel, RenderTheme, RendererViewport } from '@spacegraphjs/renderer';\nimport { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';\n\nexport type MountFractalOptions = {\n    theme: RenderTheme;\n    onSelect?: (i"
+    },
+    {
       "id": "packages/inspector/src/Inspector",
       "path": "packages/inspector/src/Inspector.tsx",
       "packageId": "@spacegraphjs/inspector",

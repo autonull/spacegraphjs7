@@ -33,6 +33,7 @@ export default defineConfig({
                 ['adapter', 'adapter'],
                 ['agent', 'domain/agent'],
                 ['config', 'config'],
+                ['fractal-workspace', 'fractal-workspace'],
                 ['kernel', 'kernel'],
                 ['renderer', 'renderer'],
                 ['spacegraph-renderer', 'spacegraph-renderer'],

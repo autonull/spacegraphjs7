@@ -4406,6 +4406,11 @@ export class DurableHost {
         return {
             ready: () => this.#ready,
             ops: () => this.opsCount,
+            kernelOps: () => this.registry.active()?.session.entries.map((entry) => entry.op) ?? [],
+            kernel: () => {
+                const tab = this.registry.active();
+                return tab ? tabKernel(tab) : new Kernel();
+            },
             sessions: () => this.registry.list().map((tab) => tab.id),
             activeTab: () => this.registry.activeID(),
             setTab: (id: string) => this.setTab(id),

@@ -1,0 +1,59 @@
+import type { RenderModel, RenderTheme, RendererViewport } from '@spacegraphjs/renderer';
+import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
+
+export type MountFractalOptions = {
+    theme: RenderTheme;
+    onSelect?: (id: string) => void;
+    onZoom?: (zoom: number) => void;
+    reducedMotion?: boolean;
+};
+
+export type FractalSurface = {
+    setModel(model: RenderModel): void;
+    model(): RenderModel | null;
+    setSelection(ids: readonly string[]): void;
+    setViewport(viewport: RendererViewport): void;
+    getViewport(): RendererViewport | undefined;
+    focus(id: string): void;
+    zoomBy(delta: number): void;
+    fit(): void;
+    dispose(): void;
+};
+
+export const mountFractalSurface = async (
+    container: HTMLElement,
+    options: MountFractalOptions,
+): Promise<FractalSurface> => {
+    const renderer = new SpaceGraphRenderer();
+    await renderer.mount(container, {
+        theme: options.theme,
+        projection: '2d',
+        reducedMotion: options.reducedMotion,
+    });
+
+    const listeners = [
+        renderer.on('viewportChange', (viewport) => options.onZoom?.(viewport.zoom)),
+        renderer.on('nodeClick', ({ id }) => options.onSelect?.(id)),
+    ];
+    const range = renderer.capabilities.zoomRange ?? { min: 0, max: 1 };
+
+    return {
+        setModel: (model) => renderer.setModel(model),
+        model: () => renderer.getModel(),
+        setSelection: (ids) => renderer.setSelection(ids),
+        setViewport: (viewport) => renderer.setViewport(viewport),
+        getViewport: () => renderer.getViewport?.(),
+        focus: (id) => renderer.focus(id),
+        zoomBy: (delta) => {
+            const viewport = renderer.getViewport?.();
+            if (!viewport) return;
+            const zoom = Math.min(range.max, Math.max(range.min, viewport.zoom + delta));
+            renderer.setViewport({ ...viewport, zoom });
+        },
+        fit: () => renderer.fit(),
+        dispose: () => {
+            listeners.forEach((off) => off());
+            renderer.dispose();
+        },
+    };
+};

@@ -17,6 +17,8 @@ pnpm --filter pi scale       # measured scale budgets
 pnpm --filter pi build
 ```
 
+`?fractal=1` mounts the shared WebGL fractal workspace over the same folded kernel; the prompt,
+Lens and local feed stay in place. `app/pi-durable` mounts the same surface behind the same flag.
 The browser check starts both processes itself and replays the local op feed, so no test reaches a
 provider. The publish check packs the library and runs its selectors from a clean consumer; the packed
 agent must have no `@earendil-works/*` dependency.

@@ -347,6 +347,9 @@ importers:
       '@spacegraphjs/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@spacegraphjs/fractal-workspace':
+        specifier: workspace:*
+        version: link:../../packages/fractal-workspace
       '@spacegraphjs/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
@@ -411,6 +414,9 @@ importers:
       '@spacegraphjs/agent':
         specifier: workspace:*
         version: link:../../packages/domain/agent
+      '@spacegraphjs/fractal-workspace':
+        specifier: workspace:*
+        version: link:../../packages/fractal-workspace
       '@spacegraphjs/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
@@ -799,6 +805,31 @@ importers:
       vitest:
         specifier: ^5.0.0
         version: 5.0.5(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(@vitest/coverage-v8@5.0.0(vitest@5.0.5))(jsdom@26.1.0(canvas@3.2.3))(vite@8.3.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))
+
+  packages/fractal-workspace:
+    dependencies:
+      '@spacegraphjs/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      '@spacegraphjs/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+      '@spacegraphjs/spacegraph-renderer':
+        specifier: workspace:*
+        version: link:../spacegraph-renderer
+    devDependencies:
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
+      vite:
+        specifier: ^8.3.5
+        version: 8.3.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0)
+      vite-plugin-dts:
+        specifier: ^5.1.0
+        version: 5.1.0(esbuild@0.28.2)(rolldown@1.2.14)(rollup@4.60.1)(typescript@5.9.3)(vite@8.3.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))
+      vitest:
+        specifier: ^5.0.0
+        version: 5.0.5(@opentelemetry/api@1.9.1)(@types/node@26.4.1)(@vitest/coverage-v8@5.0.0)(jsdom@30.0.1(@noble/hashes@2.2.0)(canvas@3.2.3))(vite@8.3.5(@types/node@26.4.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.13)(yaml@2.9.0))
 
   packages/inspector:
     dependencies:

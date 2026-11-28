@@ -1360,6 +1360,8 @@
                 min-height: 0;
                 isolation: isolate;
             }
+            #canvas[data-fractal='on'] > :not(#fractal-stage) { display: none; }
+            #fractal-stage { position: absolute; inset: 0; z-index: 1; background: var(--sg-colors-background); }
             #field {
                 position: absolute;
                 inset: 0;

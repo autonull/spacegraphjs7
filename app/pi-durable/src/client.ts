@@ -673,6 +673,7 @@ const boot = async (): Promise<void> => {
     if (!host.registry.active()) host.loadFeed(localFeed(shot, seed));
     host.refresh();
     Object.assign(window, { __durable: host.hooks() });
+    if (params.get('fractal') === '1') void import('./fractal');
 };
 
 void boot();

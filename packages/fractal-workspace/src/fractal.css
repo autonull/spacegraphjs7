@@ -1,0 +1,59 @@
+/* Scoped to the shared fractal surface host. Logical properties keep the panel RTL-safe. */
+.fractal-workspace {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 240px;
+    min-inline-size: 0;
+    overflow: hidden;
+    position: relative;
+    direction: inherit;
+}
+
+.fractal-workspace > .fractal-surface {
+    flex: 1;
+    min-block-size: 0;
+    min-inline-size: 0;
+    position: relative;
+}
+
+.fractal-workspace canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    outline: none;
+}
+
+.fractal-workspace :focus-visible {
+    outline: 2px solid var(--focus, var(--accent));
+    outline-offset: 2px;
+}
+
+.fractal-workspace .fractal-hint {
+    padding-inline: 12px;
+    padding-block: 6px;
+    border-inline-start: 2px solid var(--accent, currentColor);
+    color: var(--muted, currentColor);
+    font-size: 12px;
+    text-align: start;
+}
+
+.fractal-workspace .fractal-enter,
+.fractal-workspace .fractal-exit {
+    transition:
+        opacity 160ms ease,
+        transform 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fractal-workspace .fractal-enter,
+    .fractal-workspace .fractal-exit {
+        transition: none;
+    }
+}
+
+.fractal-workspace[data-reduced-motion='true'] .fractal-enter,
+.fractal-workspace[data-reduced-motion='true'] .fractal-exit {
+    transition: none;
+}

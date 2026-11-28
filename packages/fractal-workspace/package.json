@@ -1,0 +1,43 @@
+{
+    "name": "@spacegraphjs/fractal-workspace",
+    "version": "0.1.0",
+    "description": "Shared zoomable fractal workspace model and WebGL surface adapter",
+    "type": "module",
+    "sideEffects": false,
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        },
+        "./fractal.css": {
+            "import": "./src/fractal.css",
+            "default": "./src/fractal.css"
+        }
+    },
+    "files": [
+        "dist",
+        "src/fractal.css",
+        "README.md"
+    ],
+    "scripts": {
+        "build": "vite build",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@spacegraphjs/kernel": "workspace:*",
+        "@spacegraphjs/renderer": "workspace:*",
+        "@spacegraphjs/spacegraph-renderer": "workspace:*"
+    },
+    "devDependencies": {
+        "typescript": "^5.9.2",
+        "vite": "^8.3.5",
+        "vite-plugin-dts": "^5.1.0",
+        "vitest": "^5.0.0"
+    },
+    "license": "MIT"
+}

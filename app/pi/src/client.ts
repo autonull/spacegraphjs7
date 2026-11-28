@@ -70,6 +70,7 @@ const boot = async (): Promise<void> => {
     });
 
     Object.assign(window, { __pi: host.hooks() });
+    if (params.get('fractal') === '1') void import('./fractal');
 };
 
 void boot();
