@@ -1,0 +1,39 @@
+{
+    "name": "@spacegraphjs/weave",
+    "version": "0.1.0",
+    "description": "Shared representation weave: one committed step, thirteen record-derived views",
+    "type": "module",
+    "sideEffects": false,
+    "main": "./dist/index.js",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js",
+            "default": "./dist/index.js"
+        },
+        "./weave.css": {
+            "import": "./src/weave.css",
+            "default": "./src/weave.css"
+        }
+    },
+    "files": [
+        "dist",
+        "src/weave.css",
+        "README.md"
+    ],
+    "scripts": {
+        "build": "vite build",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "spacegraphjs": "workspace:*"
+    },
+    "devDependencies": {
+        "typescript": "^5.9.2",
+        "vite": "^8.3.5",
+        "vite-plugin-dts": "^5.1.0"
+    },
+    "license": "MIT"
+}

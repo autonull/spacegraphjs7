@@ -28,6 +28,7 @@
         "@spacegraphjs/spacegraph-renderer": "workspace:*",
         "@spacegraphjs/svg-renderer": "workspace:*",
         "@spacegraphjs/trace": "workspace:*",
+        "@spacegraphjs/weave": "workspace:*",
         "@spacegraphjs/workflow": "workspace:*",
         "spacegraphjs": "workspace:*"
     }

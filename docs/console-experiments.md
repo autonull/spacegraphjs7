@@ -201,7 +201,7 @@ Pi Durable session view where the transcript, graph and time travel share one pr
 
 Thirteen switchable representations of the same nine committed steps. `1`–`9`, `0`, `-` switch mode,
 `[`/`]` cycle, arrows move the selection, `Backspace` walks the `Trail`, and `Escape` resets. No mode
-changes the fixture; every renderer in `app/demo/demos/interaction/weave-representations.ts` shares
+changes the fixture; every renderer in `packages/weave/src/index.ts` shares
 one step model, one edge list, one icon/tone vocabulary, one selection id and one probe. Pi Durable
 is the second consumer: `?labs=1` then `w` mounts the same module and CSS in `#lab-weave`, feeding it
 `weaveFactsFrom(tabKernel(tab))` so the panel reads committed kernel nodes and edges, not the fixture.

@@ -25,6 +25,7 @@ export default defineConfig({
                 ['kernel', 'kernel'],
                 ['renderer', 'renderer'],
                 ['spacegraph-renderer', 'spacegraph-renderer'],
+                ['weave', 'weave'],
             ].map(([name, dir]) => ({
                 find: new RegExp(`^@spacegraphjs/${name}$`),
                 replacement: resolve(workspace, 'packages', dir, 'src/index.ts'),

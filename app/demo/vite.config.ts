@@ -59,6 +59,7 @@ export default defineConfig({
                 'spacegraph-renderer',
                 'svg-renderer',
                 'trace',
+                'weave',
             ].map((name) => ({
                 find: new RegExp(`^@spacegraphjs/${name}$`),
                 replacement: source(name),

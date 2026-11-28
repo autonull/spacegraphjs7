@@ -11596,6 +11596,116 @@
       "imports": []
     },
     {
+      "id": "packages/weave/src/index",
+      "path": "packages/weave/src/index.ts",
+      "packageId": "@spacegraphjs/weave",
+      "symbols": [
+        {
+          "name": "Step",
+          "kind": "type",
+          "fileId": "packages/weave/src/index",
+          "line": 17,
+          "signature": "export type Step = {"
+        },
+        {
+          "name": "Edge",
+          "kind": "type",
+          "fileId": "packages/weave/src/index",
+          "line": 29,
+          "signature": "export type Edge = { readonly source: string; readonly target: string; readonly kind: string };"
+        },
+        {
+          "name": "WeaveFacts",
+          "kind": "type",
+          "fileId": "packages/weave/src/index",
+          "line": 30,
+          "signature": "export type WeaveFacts = { readonly steps: readonly Step[]; readonly edges: readonly Edge[] };"
+        },
+        {
+          "name": "Mode",
+          "kind": "type",
+          "fileId": "packages/weave/src/index",
+          "line": 31,
+          "signature": "export type Mode ="
+        },
+        {
+          "name": "MODES",
+          "kind": "const",
+          "fileId": "packages/weave/src/index",
+          "line": 36,
+          "signature": "MODES: readonly Mode[] = ["
+        },
+        {
+          "name": "STEPS",
+          "kind": "const",
+          "fileId": "packages/weave/src/index",
+          "line": 54,
+          "signature": "STEPS: readonly Step[] = ["
+        },
+        {
+          "name": "EDGES",
+          "kind": "const",
+          "fileId": "packages/weave/src/index",
+          "line": 66,
+          "signature": "EDGES: readonly Edge[] = ["
+        },
+        {
+          "name": "DEFAULT_FACTS",
+          "kind": "const",
+          "fileId": "packages/weave/src/index",
+          "line": 78,
+          "signature": "DEFAULT_FACTS: WeaveFacts = { steps: STEPS, edges: EDGES }"
+        },
+        {
+          "name": "weaveFactsFrom",
+          "kind": "const",
+          "fileId": "packages/weave/src/index",
+          "line": 81,
+          "signature": "weaveFactsFrom = ("
+        },
+        {
+          "name": "WeaveMountOptions",
+          "kind": "type",
+          "fileId": "packages/weave/src/index",
+          "line": 331,
+          "signature": "export type WeaveMountOptions = {"
+        },
+        {
+          "name": "Weave",
+          "kind": "type",
+          "fileId": "packages/weave/src/index",
+          "line": 341,
+          "signature": "export type Weave = ReturnType<typeof mountWeave>;"
+        },
+        {
+          "name": "mountWeave",
+          "kind": "const",
+          "fileId": "packages/weave/src/index",
+          "line": 343,
+          "signature": "mountWeave = ("
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "spacegraphjs/navigation",
+          "fileId": "src/navigation/index",
+          "names": [
+            "Trail"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "spacegraphjs/terminal",
+          "fileId": "src/terminal",
+          "names": [
+            "terminalLineHTML",
+            "terminalTokens"
+          ],
+          "kind": "import"
+        }
+      ]
+    },
+    {
       "id": "packages/window-manager/src/WindowItem",
       "path": "packages/window-manager/src/WindowItem.tsx",
       "packageId": "@spacegraphjs/window-manager",

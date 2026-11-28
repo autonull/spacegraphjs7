@@ -1,12 +1,24 @@
 import { Kernel, SessionKernel, WorkspaceKernel, type KernelOp } from '@spacegraphjs/kernel';
 import { opID } from './ops';
 
+export type HudGeometry = {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+    readonly z: number;
+};
 export type ViewState = {
     readonly selection?: string;
     readonly focus?: string;
     readonly camera: { readonly zoom: number; readonly center: readonly [number, number, number] };
     readonly band?: string;
     readonly transcriptScroll: number;
+    /** Window placement is view state; the kernel never owns geometry. */
+    readonly hud?: HudGeometry;
+    readonly hudFollow?: boolean;
+    readonly hudUndo?: readonly HudGeometry[];
+    readonly hudRedo?: readonly HudGeometry[];
 };
 
 export const initialViewState = (): ViewState => ({

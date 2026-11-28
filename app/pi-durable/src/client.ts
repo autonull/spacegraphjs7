@@ -4,7 +4,7 @@ import '../../../packages/domain/agent/src/atlas.css';
 import '../../../packages/domain/agent/src/inner-widget.css';
 import '../../../packages/domain/agent/src/density.css';
 import '../../../packages/domain/agent/src/tabs.css';
-import '../../demo/demos/interaction/weave.css';
+import '@spacegraphjs/weave/weave.css';
 import { addEdge, addNode } from '@spacegraphjs/kernel';
 import { mountComposer, type ComposerController } from 'spacegraphjs/composer';
 import {
@@ -500,6 +500,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: 'b', label: 'Toggle conversation branches (labs)', match: plainKey('b'), run: () => { host.enableLabs(); host.toggleTabs(); } },
     { keys: 'w', label: 'Toggle representation weave (labs)', match: plainKey('w'), run: () => { host.enableLabs(); host.toggleWeave(); syncLabsButton(); } },
     { keys: 'f', label: 'Focus selection', match: plainKey('f'), run: focusSelection },
+    { keys: 'h', label: 'Toggle HUD follow', match: plainKey('h'), run: () => host.toggleHudFollow() },
     { keys: '0', label: 'Reset view', match: plainKey('0'), run: () => host.resetView() },
     { keys: 'm', label: 'Reset muting filters', match: plainKey('m'), run: () => host.resetFilters() },
     { keys: 'e', label: 'Focus neighbourhood', match: plainKey('e'), run: () => host.toggleFocusLens() },

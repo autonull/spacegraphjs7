@@ -58,7 +58,8 @@ OpenAI-compatible provider to a local `llama-server` (no key, no network); start
    selection, `0` resets the view, `Shift+F` enters presentation mode, `Esc` clears overlays,
    `Ctrl+Enter` cancels a prompt, `Shift+R` forks at the selection and `n` opens a new conversation.
    The Labs rail icon or `t`/`a`/`b`/`d`/`i`/`w` opens the lab panels without a URL flag; `w` is
-   the representation weave. The theme rail icon or `?theme=light` switches both chrome and renderer.
+   the representation weave. `h` toggles HUD follow. The theme rail icon or `?theme=light` switches
+   both chrome and renderer.
    Shortcuts never fire while the composer or another text field has focus.
    Landmarks grade attention on one kernel; they never filter committed facts. The survey plate maps
    node positions through `Navigation.project`; click or arrow keys pan. Export produces JSON, a
@@ -171,13 +172,16 @@ or the Lens `profile <id>` verb changes chrome and rung, never the kernel. Zoom 
 through `scaleAt`; the same verb registry feeds Lens, console and palette (`task`, `agent`, `plan`,
 `steer`, `approve`, `retry`, `window`). The single non-modal pinned HUD (`#lab-hud`) reuses
 `graphWindowHTML`, supports drag/resize with RTL-aware clamping and 44px handles, returns focus on
-close, and is first in the `Esc` close order. No second canvas, second registry or second store.
+close, and is first in the `Esc` close order. Geometry, follow mode and undo/redo stacks live in
+`TabRegistry` view state, never in the kernel. `h` or the window's **FOLLOW** button anchors the pane
+to the selected node through the renderer viewport; **UNDO**/**REDO** step through drag geometry.
+No second canvas, second registry or second store.
 
 `?theme=light` or the theme rail icon switches chrome tokens and renderer theme together. Live
 `/api/health` capabilities gate profiles: a server without `PI_DURABLE_ORCH=1` boots in `chat` and
 will not mount an orchestration profile.
 The Labs rail icon or `w` opens `#lab-weave`, a second consumer of the demo's shared
-`weave-representations.ts`: committed kernel nodes and edges become thirteen opt-in modes (line rails,
+`@spacegraphjs/weave`: committed kernel nodes and edges become thirteen opt-in modes (line rails,
 node portals, weave, step lanes, ledger, swimlane, branch tree, notebook, circuit, crew, query,
 constellation and fractal). It owns no store; `weaveState()` on `window.__durable` reports derived
 ids, selection, mode and query. The panel shares one selection with the graph: a weave click calls

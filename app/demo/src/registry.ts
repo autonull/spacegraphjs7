@@ -153,11 +153,6 @@ const demos: readonly Omit<DemoEntry, 'kind'>[] = [
     { id: 'node-boxselect', category: 'interaction', path: 'demos/interaction/node-boxselect.ts' },
     { id: 'node-drag', category: 'interaction', path: 'demos/interaction/node-drag.ts' },
     { id: 'node-wiring', category: 'interaction', path: 'demos/interaction/node-wiring.ts' },
-    {
-        id: 'weave-representations',
-        category: 'interaction',
-        path: 'demos/interaction/weave-representations.ts',
-    },
     { id: 'fractal-complex', category: 'layout', path: 'demos/layout/fractal-complex.ts' },
     { id: 'fractal-debug', category: 'layout', path: 'demos/layout/fractal-debug.ts' },
     { id: 'fractal', category: 'layout', path: 'demos/layout/fractal.ts' },

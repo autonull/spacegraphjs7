@@ -37,6 +37,7 @@
         "@spacegraphjs/spacegraph-renderer": "workspace:*",
         "@spacegraphjs/source": "workspace:*",
         "@spacegraphjs/trace": "workspace:*",
+        "@spacegraphjs/weave": "workspace:*",
         "@spacegraphjs/workflow": "workspace:*",
         "pi-kit": "workspace:*",
         "spacegraphjs": "workspace:*"

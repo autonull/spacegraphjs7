@@ -107,7 +107,7 @@ import {
     weaveFactsFrom,
     type Mode,
     type Weave,
-} from '../../demo/demos/interaction/weave-representations.ts';
+} from '@spacegraphjs/weave';
 import { innerPlacements } from 'spacegraphjs/inspect';
 import { isEditableTarget } from 'spacegraphjs/utils';
 import {
@@ -245,6 +245,7 @@ import {
     TabRegistry,
     tabKernel,
     toneOf,
+    type HudGeometry,
     type KernelOp,
     type ScopeEdge,
     type ScopeNode,
@@ -890,8 +891,6 @@ export class DurableHost {
     #labs: boolean;
     #windowState = new Map<string, GraphWindowState>();
     #windowMax = false;
-    #hudGeometry = new Map<string, { left: number; top: number; width: number; height: number; z: number }>();
-    #hud: { left: number; top: number; width: number; height: number; z: number } | undefined;
     #hudTrigger: HTMLElement | undefined;
     #innerFolded = new Map<string, boolean>();
     #teamEnabled = false;
@@ -982,6 +981,7 @@ export class DurableHost {
             }
             this.regrade();
             this.renderOverview();
+            if (this.hudActive()) this.#placeHud();
         });
         this.renderer.on('bandChange', ({ band }) => this.patchView({ band }));
         el('canvas').addEventListener('pointerover', (event) => {
@@ -1188,7 +1188,10 @@ export class DurableHost {
         const status = String(node.data?.['status'] ?? 'committed');
         el('inspector').innerHTML =
             `<strong>${escapeHTML(label)}</strong><br>${escapeHTML(node.kind)} · ${escapeHTML(status)}${summary ? `<br>${escapeHTML(summary)}` : ''}<br><code>${escapeHTML(node.id)}</code>${links.length ? `<br>links: ${escapeHTML([...new Set(links)].join(', '))}` : ''}${planNote}${why}${provenance ? '<br><button type="button" class="action" id="fork-here" title="Fork at this committed entry (Shift+R)">Fork here</button>' : ''}${TRANSCRIPT_KINDS.has(node.kind) ? '<br><button type="button" class="action" id="read-in-transcript" title="Read this passage in the transcript">Read in transcript</button>' : ''}`;
-        if (this.hudActive()) this.#renderHud();
+        if (this.hudActive()) {
+            this.#renderHud();
+            this.#placeHud();
+        }
     }
 
     reveal(id: string): void {
@@ -2709,12 +2712,13 @@ export class DurableHost {
 
     #renderHud(): void {
         const pane = document.getElementById('lab-hud');
-        if (!pane || pane.hidden || !this.#hud) return;
-        const handles = '<button type="button" data-sg-interactive="true" data-hud-handle="move" aria-label="Move window">MOVE</button><button type="button" data-sg-interactive="true" data-hud-handle="resize" aria-label="Resize window">RESIZE</button>';
+        const view = this.registry.active()?.view;
+        if (!pane || pane.hidden || !view?.hud) return;
+        const handles = `<button type="button" data-sg-interactive="true" data-hud-handle="move" aria-label="Move window">MOVE</button><button type="button" data-sg-interactive="true" data-hud-handle="resize" aria-label="Resize window">RESIZE</button><button type="button" data-sg-interactive="true" data-hud-action="follow" aria-label="Follow selection" aria-pressed="${view.hudFollow === true}">FOLLOW</button><button type="button" data-sg-interactive="true" data-hud-action="undo" aria-label="Undo window geometry" ${(view.hudUndo?.length ?? 0) ? '' : 'disabled'}>UNDO</button><button type="button" data-sg-interactive="true" data-hud-action="redo" aria-label="Redo window geometry" ${(view.hudRedo?.length ?? 0) ? '' : 'disabled'}>REDO</button>`;
         pane.innerHTML = handles + graphWindowHTML({
             id: 'hud:plan',
             title: this.#hudID().startsWith('source:') ? 'Source' : 'Plan',
-            status: 'pinned',
+            status: view.hudFollow ? 'following' : 'pinned',
             tabs: [],
             activeTab: 'plan',
             focused: true,
@@ -2726,13 +2730,36 @@ export class DurableHost {
 
     #applyHudGeometry(): void {
         const pane = document.getElementById('lab-hud');
-        const geometry = this.#hud;
+        const geometry = this.registry.active()?.view.hud;
         if (!pane || !geometry) return;
         pane.style.left = `${geometry.left}px`;
         pane.style.top = `${geometry.top}px`;
         pane.style.width = `${geometry.width}px`;
         pane.style.height = `${geometry.height}px`;
         pane.style.zIndex = String(geometry.z);
+    }
+
+    #placeHud(): void {
+        const view = this.registry.active()?.view;
+        if (!view?.hud || !view.hudFollow) return;
+        const node = view.focus ? this.#model?.nodes.find((entry) => entry.id === view.focus) : undefined;
+        if (!node) return;
+        const stage = el('stage');
+        const width = stage.clientWidth;
+        const height = stage.clientHeight;
+        const viewport = this.renderer.getViewport?.();
+        const center = viewport?.center ?? [0, 0, 0];
+        const extent = viewport?.extent ?? {
+            width: width / Math.max(0.01, viewport?.zoom ?? 1),
+            height: height / Math.max(0.01, viewport?.zoom ?? 1),
+        };
+        const x = width / 2 + (node.position[0] - center[0]) * (width / Math.max(1, extent.width));
+        const y = height / 2 - (node.position[1] - center[1]) * (height / Math.max(1, extent.height));
+        const left = Math.max(0, Math.min(width - view.hud.width, x + 18));
+        const top = Math.max(0, Math.min(height - view.hud.height, y - 12));
+        if (Math.abs(left - view.hud.left) < 1 && Math.abs(top - view.hud.top) < 1) return;
+        this.patchView({ hud: { ...view.hud, left, top } });
+        this.#applyHudGeometry();
     }
 
     hudActive(): boolean {
@@ -2759,17 +2786,21 @@ export class DurableHost {
                         event,
                         handle.dataset['hudHandle'] === 'resize' ? 'resize' : 'move',
                     );
-                if (target.closest<HTMLElement>('[data-hud-action]')?.dataset['hudAction'] === 'close')
-                    this.closeHud();
+                const action = target.closest<HTMLElement>('[data-hud-action]')?.dataset['hudAction'];
+                if (action === 'close') this.closeHud();
+                else if (action === 'follow') this.toggleHudFollow();
+                else if (action === 'undo') this.undoHudGeometry();
+                else if (action === 'redo') this.redoHudGeometry();
             });
         }
+        const tab = this.registry.active();
+        if (!tab) return false;
         this.#hudTrigger =
             document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-        this.#hud = this.#hudGeometry.get(this.registry.activeID()) ?? {
-            left: 24, top: 24, width: 360, height: 240, z: 1,
-        };
+        if (!tab.view.hud) this.patchView({ hud: { left: 24, top: 24, width: 360, height: 240, z: 1 } });
         pane.hidden = false;
         this.#renderHud();
+        this.#placeHud();
         pane.focus();
         this.announce('Plan window opened');
         return true;
@@ -2779,7 +2810,6 @@ export class DurableHost {
         const pane = document.getElementById('lab-hud');
         if (!pane || pane.hidden) return false;
         pane.hidden = true;
-        this.#hud = undefined;
         this.#hudTrigger?.focus();
         this.announce('Plan window closed');
         return true;
@@ -2792,12 +2822,59 @@ export class DurableHost {
         return true;
     }
 
+    toggleHudFollow(): boolean {
+        const tab = this.registry.active();
+        const pane = document.getElementById('lab-hud');
+        if (!tab?.view.hud || !pane || pane.hidden) return false;
+        const next = !tab.view.hudFollow;
+        this.patchView({ hudFollow: next });
+        this.#renderHud();
+        this.#placeHud();
+        this.announce(next ? 'Plan window follows the selection' : 'Plan window pinned');
+        return next;
+    }
+
+    #shiftHudGeometry(from: 'hudUndo' | 'hudRedo', to: 'hudUndo' | 'hudRedo'): boolean {
+        const tab = this.registry.active();
+        const current = tab?.view.hud;
+        const previous = tab?.view[from]?.at(-1);
+        if (!tab || !current || !previous) {
+            this.announce(`No window geometry to ${from === 'hudUndo' ? 'undo' : 'redo'}`);
+            return false;
+        }
+        this.patchView({
+            hud: previous,
+            hudFollow: false,
+            [from]: tab.view[from]!.slice(0, -1),
+            [to]: [...(tab.view[to] ?? []), current].slice(-10),
+        });
+        this.#renderHud();
+        this.#applyHudGeometry();
+        this.announce(`Window geometry ${from === 'hudUndo' ? 'undo' : 'redo'} done`);
+        return true;
+    }
+
+    undoHudGeometry(): boolean {
+        return this.#shiftHudGeometry('hudUndo', 'hudRedo');
+    }
+
+    redoHudGeometry(): boolean {
+        return this.#shiftHudGeometry('hudRedo', 'hudUndo');
+    }
+
     #beginHudDrag(event: PointerEvent, mode: 'move' | 'resize'): void {
         const pane = document.getElementById('lab-hud');
-        if (!pane || !this.#hud) return;
+        const tab = this.registry.active();
+        const geometry = tab?.view.hud;
+        if (!pane || !geometry) return;
         event.preventDefault();
         pane.setPointerCapture(event.pointerId);
-        const { left, top, width, height, z } = this.#hud;
+        this.patchView({
+            hudFollow: false,
+            hudUndo: [...(tab.view.hudUndo ?? []), geometry].slice(-10),
+            hudRedo: [],
+        });
+        const { left, top, width, height, z } = geometry;
         const origin = { left, top, width, height, z, x: event.clientX, y: event.clientY };
         const rtl = document.documentElement.dir === 'rtl';
         const bounds = { width: el('stage').clientWidth, height: el('stage').clientHeight };
@@ -2805,7 +2882,7 @@ export class DurableHost {
             const dx = rtl ? origin.x - next.clientX : next.clientX - origin.x;
             const dy = next.clientY - origin.y;
             const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max));
-            this.#hud =
+            const hud: HudGeometry =
                 mode === 'move'
                     ? {
                           left: clamp(origin.left + dx, bounds.width - origin.width),
@@ -2817,13 +2894,14 @@ export class DurableHost {
                           width: Math.max(240, Math.min(bounds.width - left, width + dx)),
                           height: Math.max(160, Math.min(bounds.height - top, height + dy)),
                       };
+            this.patchView({ hud });
             this.#applyHudGeometry();
         };
         const done = (): void => {
             pane.removeEventListener('pointermove', move);
             pane.removeEventListener('pointerup', done);
             pane.removeEventListener('pointercancel', done);
-            if (this.#hud) this.#hudGeometry.set(this.registry.activeID(), this.#hud);
+            this.#renderHud();
             this.focusHud();
         };
         pane.addEventListener('pointermove', move);
@@ -4500,6 +4578,13 @@ export class DurableHost {
             scale: () => scaleAt(this.renderer.getViewport?.().zoom ?? 1),
             openHud: () => this.openHud(),
             closeHud: () => this.closeHud(),
+            hudGeometry: () => this.registry.active()?.view.hud,
+            hudFollow: () => this.registry.active()?.view.hudFollow === true,
+            toggleHudFollow: () => this.toggleHudFollow(),
+            undoHudGeometry: () => this.undoHudGeometry(),
+            redoHudGeometry: () => this.redoHudGeometry(),
+            hudUndoDepth: () => this.registry.active()?.view.hudUndo?.length ?? 0,
+            hudRedoDepth: () => this.registry.active()?.view.hudRedo?.length ?? 0,
             focusHud: () => this.focusHud(),
             hudActive: () => this.hudActive(),
             sourceAt: (band: string) => {

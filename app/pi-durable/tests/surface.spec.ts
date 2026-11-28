@@ -76,6 +76,29 @@ test('theme and installed capabilities follow the surface', async ({ page }) => 
     expect(errors).toEqual([]);
 });
 
+test('the pinned window follows a selection and undoes its geometry', async ({ page }) => {
+    const errors = await boot(page, '?scenario=orchestration');
+    await call(page, 'focus', 'd:1:task:2');
+    await call(page, 'openHud');
+    const original = await hud(page);
+    await drag(page, '#lab-hud [data-hud-handle="move"]', 40, 20);
+    const moved = await hud(page);
+    expect(moved.left).not.toBe(original.left);
+    expect(await call<number>(page, 'hudUndoDepth')).toBe(1);
+    await page.getByRole('button', { name: 'Undo window geometry' }).click();
+    expect(await hud(page)).toEqual(original);
+    await page.getByRole('button', { name: 'Redo window geometry' }).click();
+    expect(await hud(page)).toEqual(moved);
+
+    await page.getByRole('button', { name: 'Follow selection' }).click();
+    expect(await call<boolean>(page, 'hudFollow')).toBe(true);
+    await call(page, 'focus', 'd:1:task:3');
+    await call(page, 'focus', 'd:1:task:2');
+    const followed = await hud(page);
+    expect(followed.left).not.toBe(moved.left);
+    expect(errors).toEqual([]);
+});
+
 test('the surface keeps one selection at RTL, narrow width and reduced motion', async ({ page }) => {
     const errors = await boot(page, '?scenario=orchestration');
     await page.setViewportSize({ width: 390, height: 700 });

@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 import { expect, test, type Page } from '@playwright/test';
 import { demoPath } from '../../app/demo/src/registry.js';
 
@@ -44,8 +46,7 @@ const callProbe = <T>(page: Page, name: string, ...args: unknown[]): Promise<T> 
 const selects = (page: Page): Promise<readonly string[]> =>
     page.evaluate(() => (window as ProbeWindow).__selects ?? []);
 const mountProbe = (page: Page, initial: Initial): Promise<void> =>
-    page.evaluate(async (initial) => {
-        const specifier = '/demos/interaction/weave-representations.ts';
+    page.evaluate(async ({ initial, specifier }) => {
         const { mountWeave } = (await import(specifier)) as WeaveModule;
         const surface = document.createElement('main');
         surface.id = 'probe-surface';
@@ -60,7 +61,10 @@ const mountProbe = (page: Page, initial: Initial): Promise<void> =>
             initial,
             onSelect: (id) => probeWindow.__selects!.push(id),
         });
-    }, initial);
+    }, {
+        initial,
+        specifier: `/@fs/${resolve(import.meta.dirname, '../../packages/weave/src/index.ts').replaceAll('\\', '/')}`,
+    });
 
 const boot = async (page: Page): Promise<string[]> => {
     const errors: string[] = [];

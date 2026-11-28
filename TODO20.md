@@ -344,7 +344,7 @@ Read these first, in order:
    two integrated surfaces; `window-desktop.html` and `widget-detach.html` for the window/widget
    primitives.
 5. `AGENTS.md` at both repo roots for the repository rules.
-6. `app/demo/html/interaction/weave-representations.ts` and `terminal-weave.html` for eleven shared,
+6. `packages/weave/src/index.ts` and `html/interaction/terminal-weave.html` for eleven shared,
    opt-in text/graph representations;
    they stay opt-in until the five-task study decides whether one earns a default.
 

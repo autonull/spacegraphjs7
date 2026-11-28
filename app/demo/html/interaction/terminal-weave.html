@@ -6,7 +6,6 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Terminal weave — SpaceGraphJS</title>
         <link rel="stylesheet" href="./lab.css" />
-        <link rel="stylesheet" href="../../demos/interaction/weave.css" />
     </head>
     <body class="weave">
         <header class="topbar">
@@ -22,7 +21,8 @@
         </footer>
         <div id="announcer" class="sr-only" aria-live="polite"></div>
         <script type="module">
-            import { MODES, mountWeave } from '../../demos/interaction/weave-representations.ts';
+            import '@spacegraphjs/weave/weave.css';
+            import { MODES, mountWeave } from '@spacegraphjs/weave';
 
             const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '_'];
             const label = (mode) => mode.replace(/-/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
