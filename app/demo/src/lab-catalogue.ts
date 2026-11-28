@@ -1,4 +1,4 @@
-// The single catalogue of the seventeen console experiments. Demo paths come from the generated
+// The single catalogue of the eighteen console experiments. Demo paths come from the generated
 // registry, so adding or moving an HTML page never leaves a stale link in the labs index.
 
 import { demoPath } from './registry';
@@ -148,6 +148,14 @@ export const LAB_EXPERIMENTS: readonly LabExperiment[] = [
         job: 'A developer scrubs a committed prefix, travels an edge and opens an event window; proof: the replay prefix and inspector agree.',
         lift: ['SessionAtlas', 'ReplayScrubber', 'EventWindow'],
         primitives: 'terminalChapters, terminalReplaySteps, edgePath, Trail',
+    },
+    {
+        id: 'terminal-weave',
+        application: 'Agentic development',
+        metaphor: 'A committed step folds between a terminal line and a graph node; the mode is a lens, not a page.',
+        job: 'An operator switches among line rails, node portals, weave and step lanes; proof: one selected step stays highlighted in every representation and rail/portal chips navigate back.',
+        lift: ['LineWeave', 'NodeTerminal', 'StepGlyphs'],
+        primitives: 'terminalLineHTML, terminalTokens, Trail, toneOf, SVG',
     },
 ];
 

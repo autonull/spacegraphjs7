@@ -60,6 +60,7 @@ const pages: readonly Omit<DemoEntry, 'kind'>[] = [
     { id: 'lasso-scope', category: 'interaction', path: 'html/interaction/lasso-scope.html' },
     { id: 'minimap', category: 'interaction', path: 'html/interaction/minimap.html' },
     { id: 'scopes', category: 'interaction', path: 'html/interaction/scopes.html' },
+    { id: 'terminal-weave', category: 'interaction', path: 'html/interaction/terminal-weave.html' },
     { id: 'transcript', category: 'interaction', path: 'html/interaction/transcript.html' },
     { id: 'vector-console', category: 'interaction', path: 'html/interaction/vector-console.html' },
     { id: 'vector-lens', category: 'interaction', path: 'html/interaction/vector-lens.html' },

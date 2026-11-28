@@ -1,4 +1,4 @@
-# Console and canvas experiments — seventeen ways to connect text and graph
+# Console and canvas experiments — eighteen ways to connect text and graph
 
 These demos combine existing SpaceGraphJS primitives in new arrangements. Each is a host-owned
 experiment: no second graph store, text index, command registry or codec. They are a place to try
@@ -6,7 +6,7 @@ interactions before promoting a pure model into `src/` and a component into a pa
 
 Use [the promotion template](./promotion-template.md) for the handoff: metaphor → job → pure
 primitive → unit test → component → second consumer → E2E. Each demo source starts with a `JOB:`
-line; `app/demo/src/lab-catalogue.ts` groups the seventeen experiments and the
+line; `app/demo/src/lab-catalogue.ts` groups the eighteen experiments and the
 [lab index](../app/demo/html/labs.html) links each demo to its Lift line.
 
 The first five explore text/graph coupling. Demos 6–9 exploit the WebGL vector canvas directly:
@@ -197,6 +197,30 @@ travels the camera along the causal chain; clicking a node opens its text in an 
 **Lift:** `SessionAtlas` + `ReplayScrubber` + `EventWindow`. This is the candidate shape for a full
 Pi Durable session view where the transcript, graph and time travel share one projection.
 
+## 18. Terminal weave — `html/interaction/terminal-weave.html`
+
+Four switchable representations of the same nine committed steps. `1`–`4` switch mode, arrows move
+the selection, `Backspace` walks the `Trail`, and `Escape` resets; no mode changes the fixture.
+
+- **Line rails** — the terminal is primary. Selecting a line attaches a bounded local graph to its
+  right: chips are neighbouring committed lines, edges keep their recorded kind and glyph, and a chip
+  click selects that line. This extends the one-shot `/grow` inset into a persistent rail.
+- **Node portals** — the graph is primary. Every node card carries a three-line terminal strip of its
+  recorded neighbours; clicking a strip line selects it without leaving the graph. This is the
+  direction the static `#embedConsole` card does not yet provide.
+- **Weave** — both surfaces stay mounted around one selection id: selecting a line highlights its node
+  and refreshes the rail; selecting a node or strip line moves the terminal read head.
+- **Step lanes** — the whole session becomes one lane of steps with status/kind icons, tone-coloured
+  badges and inline edge glyphs. No second canvas: the graph reads as an annotated terminal.
+
+Icons are semantic, not decoration: a status glyph (`✓`, `◷`, `×`) or a kind glyph (`@`, `✦`, `⚙`,
+`↗`, `↺`) is paired with `toneOf(kind, status)` mapped to theme tokens. Full text and an accessible
+name stay present at every band; `dir=rtl` mirrors text while keeping the gutter logical.
+
+**Lift:** `LineWeave`, `NodeTerminal`, `StepGlyphs` — a selection-anchored fold, a terminal strip in a
+graph node, and one icon/tone vocabulary shared by text and graph. Keep all four as modes until the
+five-task navigation study decides whether any representation earns a default.
+
 ## Patterns worth lifting into Pi Durable
 
 | Pattern | Experiment | Why it matters for the app |
@@ -306,3 +330,25 @@ Kept here so a later session does not re-litigate deliberate scope.
 - **A second command registry for agent actions** — one catalog of selectors over one projection.
 - **Agent state in DOM only** — steer and approve must become committed facts before promotion.
 - **A second console store** — the kernel and the terminal projection remain the only sources.
+
+## Choosing a representation — tasks, not taste
+
+The four modes answer different questions. None is a universal winner, and the choice is a lens on
+one selection rather than a page or a product mode.
+
+| Common task | Fastest mode | Why |
+| ----------- | ------------ | --- |
+| Answer "why did this line happen?" | Line rails | The full sentence stays at reading size; the local graph sits beside it. |
+| Follow ownership or delegation across agents | Node portals | Cards expose owners and their few recorded lines without leaving the graph. |
+| Steer or approve a gate while reading its transcript | Weave | Both surfaces stay mounted and bound to one selection id. |
+| Find failures or retries across a whole run | Step lanes | Status icons and tone colours make exceptions scannable in one lane. |
+| Compare two branches | The existing diff view | A second mode would duplicate `terminalDiff` and the recorded edges. |
+| Return to a previous fact | Any mode | `Trail`, arrows and `Backspace` move one selection, never a separate history. |
+
+**Decision.** Keep all four modes opt-in. The stable object is the *committed step*: a terminal line
+and a graph node are two projections of the same id, and a relation exists only when the fixture
+records an edge. Icons and colour encode recorded kind and status through `toneOf`, never inferred
+cause or decoration. Do not promote one representation to the default until the five-task study in
+`pi-study.md` measures success and time against the transcript; a negative result stays a negative
+result. The useful pattern to carry forward is the *selection-anchored fold*: one id, both views
+mounted, kind/status glyphs shared across text and graph, and mode as a change of lens.
