@@ -408,6 +408,10 @@ const togglePresentation = (on?: boolean): void => {
 
 
 const closePriority = (): void => {
+    if (host.hudActive()) {
+        host.closeHud();
+        return;
+    }
     for (const id of ['lab-tabs', 'lab-team', 'lab-atlas']) {
         const panel = document.getElementById(id);
         if (panel && !panel.hidden) {

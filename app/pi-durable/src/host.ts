@@ -213,6 +213,13 @@ import {
 } from './lens';
 import { bandForOctave, octaveFor, octaveSizeFor, sizeForOctave, type OctaveBand } from './octaves';
 import { planDiff, planExplanation, planView } from './plan';
+import {
+    profileByID,
+    PROFILES,
+    scaleAt,
+    type Profile as SurfaceProfile,
+    type ProfileID,
+} from './profile';
 import { provenanceFor } from './provenance';
 import {
     button,
@@ -765,6 +772,7 @@ export class DurableHost {
         tasks: 0,
     };
     #viewName: ViewName = 'graph';
+    #profile: SurfaceProfile = profileByID('studio');
     #rung: Rung = 'fact';
     #layoutName: LayoutName = 'grid';
     #asOf: number | undefined;
@@ -841,6 +849,9 @@ export class DurableHost {
     readonly #labs: boolean;
     #windowState = new Map<string, GraphWindowState>();
     #windowMax = false;
+    #hudGeometry = new Map<string, { left: number; top: number; width: number; height: number; z: number }>();
+    #hud: { left: number; top: number; width: number; height: number; z: number } | undefined;
+    #hudTrigger: HTMLElement | undefined;
     #innerFolded = new Map<string, boolean>();
     #teamEnabled = false;
     #teamState: TeamState = { active: '', scope: [], log: [] };
@@ -1089,6 +1100,7 @@ export class DurableHost {
         const status = String(node.data?.['status'] ?? 'committed');
         el('inspector').innerHTML =
             `<strong>${escapeHTML(label)}</strong><br>${escapeHTML(node.kind)} · ${escapeHTML(status)}${summary ? `<br>${escapeHTML(summary)}` : ''}<br><code>${escapeHTML(node.id)}</code>${links.length ? `<br>links: ${escapeHTML([...new Set(links)].join(', '))}` : ''}${planNote}${why}${provenance ? '<br><button type="button" class="action" id="fork-here" title="Fork at this committed entry (Shift+R)">Fork here</button>' : ''}${TRANSCRIPT_KINDS.has(node.kind) ? '<br><button type="button" class="action" id="read-in-transcript" title="Read this passage in the transcript">Read in transcript</button>' : ''}`;
+        if (this.hudActive()) this.#renderHud();
     }
 
     reveal(id: string): void {
@@ -1288,6 +1300,18 @@ export class DurableHost {
 
     cycleView(): void {
         this.setView(VIEW_NAMES[(VIEW_NAMES.indexOf(this.#viewName) + 1) % VIEW_NAMES.length]!);
+    }
+
+    setProfile(id: ProfileID | string): boolean {
+        const profile = profileByID(id);
+        if (profile.id === this.#profile.id) return false;
+        this.#profile = profile;
+        this.setRung(profile.rung);
+        this.setLayout(profile.layout);
+        this.refresh();
+        this.announce(`${profile.label} profile`);
+        this.#recordHistory();
+        return true;
     }
 
     setView(name: ViewName): void {
@@ -1856,6 +1880,41 @@ export class DurableHost {
     }
 
     /** One command line steers view, landmark, time, tab, layout and node lookup. */
+    #runVerb(value: string): boolean {
+        const [verb, ...rest] = value.trim().split(/\s+/);
+        const tab = this.registry.active();
+        if (verb === 'window') {
+            const action = rest[0] ?? 'open';
+            return action === 'close'
+                ? this.closeHud()
+                : action === 'focus'
+                  ? this.focusHud()
+                  : this.openHud();
+        }
+        if (verb === 'plan' || verb === 'task') {
+            this.setView('tasks');
+            const root = tab ? planView(tabKernel(tab)).root : undefined;
+            if (root) this.reveal(root);
+            return true;
+        }
+        if (verb === 'retry') {
+            const view = tab ? planView(tabKernel(tab)) : undefined;
+            const retry = view?.nodes.find((node) => node.data?.['role'] === 'retry');
+            if (retry) this.reveal(retry.id);
+            return Boolean(retry);
+        }
+        if (verb === 'agent') return this.toggleTeam();
+        if (verb === 'steer') {
+            this.#teamSteer(rest.join(' '));
+            return true;
+        }
+        if (verb === 'approve') {
+            document.getElementById('approve-button')?.click();
+            return true;
+        }
+        return false;
+    }
+
     lens(query: string): boolean {
         const command = parseLens(query);
         if (!command) {
@@ -1880,6 +1939,8 @@ export class DurableHost {
             );
             return true;
         }
+        if (command.kind === 'profile') return this.setProfile(command.value);
+        if (command.kind === 'verb') return this.#runVerb(command.value);
         if (command.kind === 'help') this.toggleHelp(true);
         if (command.kind === 'find') {
             const model: GraphViewData = {
@@ -2505,6 +2566,144 @@ export class DurableHost {
             this.#teamState = reduceTeam(this.#teamState, { type: 'scope', ids });
             this.#renderTeam();
         });
+    }
+
+    #hudBody(): string {
+        const tab = this.registry.active();
+        if (!tab) return '';
+        const kernel = tabKernel(tab);
+        const view = planView(kernel);
+        const id = tab.view.focus && kernel.nodes.some((node) => node.id === tab.view.focus)
+            ? tab.view.focus
+            : view.root;
+        const explain = planExplanation(view, id);
+        const line = (label: string, ids: ReadonlySet<string>): string =>
+            `<div><b>${escapeHTML(label)}</b> ${escapeHTML([...ids].join(', ') || 'none')}</div>`;
+        return `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', explain.why.answerIds)}${line('upstream', explain.upstream.answerIds)}${line('downstream', explain.downstream.answerIds)}<button type="button" data-sg-interactive="true" data-hud-action="close">Close</button></div>`;
+    }
+
+    #renderHud(): void {
+        const pane = document.getElementById('lab-hud');
+        if (!pane || pane.hidden || !this.#hud) return;
+        const handles = '<button type="button" data-sg-interactive="true" data-hud-handle="move" aria-label="Move window">MOVE</button><button type="button" data-sg-interactive="true" data-hud-handle="resize" aria-label="Resize window">RESIZE</button>';
+        pane.innerHTML = handles + graphWindowHTML({
+            id: 'hud:plan',
+            title: 'Plan',
+            status: 'pinned',
+            tabs: [],
+            activeTab: 'plan',
+            focused: true,
+            band: 'detail',
+            body: () => this.#hudBody(),
+        });
+        this.#applyHudGeometry();
+    }
+
+    #applyHudGeometry(): void {
+        const pane = document.getElementById('lab-hud');
+        const geometry = this.#hud;
+        if (!pane || !geometry) return;
+        pane.style.left = `${geometry.left}px`;
+        pane.style.top = `${geometry.top}px`;
+        pane.style.width = `${geometry.width}px`;
+        pane.style.height = `${geometry.height}px`;
+        pane.style.zIndex = String(geometry.z);
+    }
+
+    hudActive(): boolean {
+        const pane = document.getElementById('lab-hud');
+        return Boolean(pane && !pane.hidden);
+    }
+
+    openHud(): boolean {
+        const stage = document.getElementById('stage');
+        if (!stage) return false;
+        let pane = document.getElementById('lab-hud');
+        if (!pane) {
+            pane = document.createElement('div');
+            pane.id = 'lab-hud';
+            pane.setAttribute('role', 'region');
+            pane.setAttribute('aria-label', 'Plan window');
+            pane.tabIndex = -1;
+            stage.append(pane);
+            pane.addEventListener('pointerdown', (event) => {
+                const target = event.target as HTMLElement;
+                const handle = target.closest<HTMLElement>('[data-hud-handle]');
+                if (handle)
+                    this.#beginHudDrag(
+                        event,
+                        handle.dataset['hudHandle'] === 'resize' ? 'resize' : 'move',
+                    );
+                if (target.closest<HTMLElement>('[data-hud-action]')?.dataset['hudAction'] === 'close')
+                    this.closeHud();
+            });
+        }
+        this.#hudTrigger =
+            document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+        this.#hud = this.#hudGeometry.get(this.registry.activeID()) ?? {
+            left: 24, top: 24, width: 360, height: 240, z: 1,
+        };
+        pane.hidden = false;
+        this.#renderHud();
+        pane.focus();
+        this.announce('Plan window opened');
+        return true;
+    }
+
+    closeHud(): boolean {
+        const pane = document.getElementById('lab-hud');
+        if (!pane || pane.hidden) return false;
+        pane.hidden = true;
+        this.#hud = undefined;
+        this.#hudTrigger?.focus();
+        this.announce('Plan window closed');
+        return true;
+    }
+
+    focusHud(): boolean {
+        const pane = document.getElementById('lab-hud');
+        if (!pane || pane.hidden) return false;
+        pane.focus();
+        return true;
+    }
+
+    #beginHudDrag(event: PointerEvent, mode: 'move' | 'resize'): void {
+        const pane = document.getElementById('lab-hud');
+        if (!pane || !this.#hud) return;
+        event.preventDefault();
+        pane.setPointerCapture(event.pointerId);
+        const { left, top, width, height, z } = this.#hud;
+        const origin = { left, top, width, height, z, x: event.clientX, y: event.clientY };
+        const rtl = document.documentElement.dir === 'rtl';
+        const bounds = { width: el('stage').clientWidth, height: el('stage').clientHeight };
+        const move = (next: PointerEvent): void => {
+            const dx = rtl ? origin.x - next.clientX : next.clientX - origin.x;
+            const dy = next.clientY - origin.y;
+            const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max));
+            this.#hud =
+                mode === 'move'
+                    ? {
+                          left: clamp(origin.left + dx, bounds.width - origin.width),
+                          top: clamp(origin.top + dy, bounds.height - origin.height),
+                          width, height, z,
+                      }
+                    : {
+                          left, top, z,
+                          width: Math.max(240, Math.min(bounds.width - left, width + dx)),
+                          height: Math.max(160, Math.min(bounds.height - top, height + dy)),
+                      };
+            this.#applyHudGeometry();
+        };
+        const done = (): void => {
+            pane.removeEventListener('pointermove', move);
+            pane.removeEventListener('pointerup', done);
+            pane.removeEventListener('pointercancel', done);
+            if (this.#hud) this.#hudGeometry.set(this.registry.activeID(), this.#hud);
+            this.focusHud();
+        };
+        pane.addEventListener('pointermove', move);
+        pane.addEventListener('pointerup', done);
+        pane.addEventListener('pointercancel', done);
     }
 
     /** Agents are committed run/task nodes; a tab only supplies which sessions to read. */
@@ -3240,7 +3439,7 @@ export class DurableHost {
             if (command) registry.add({ ...command, run: () => run(this.#commandValue) });
         };
         LENS_COMMANDS.list()
-            .filter((command) => command.group === 'grammar')
+            .filter((command) => ['grammar', 'profile', 'verbs'].includes(command.group))
             .forEach((command) => action(command.id, (rest) => {
                 this.lens(`${command.label}${rest ? ` ${rest}` : ''}`);
             }));
@@ -3729,7 +3928,15 @@ export class DurableHost {
             this.#consolePresentation,
             scope,
         );
-        const sections = readingOrder(nodes, []);
+        const ids = new Set(nodes.map((node) => node.id));
+        const sections = readingOrder(
+            nodes,
+            lines.flatMap((line) =>
+                line.parent && ids.has(line.parent) && ids.has(line.id)
+                    ? [{ source: line.parent, target: line.id }]
+                    : [],
+            ),
+        );
         this.#consoleReadingController?.destroy();
         this.#consoleReadingController = mountReading(
             el('console-reading-body'),
@@ -4038,6 +4245,19 @@ export class DurableHost {
             toggleTabs: () => this.toggleTabs(),
             tabState: () => this.tabState(),
             tabDiff: (peerID?: string) => this.tabDiff(peerID),
+            profile: () => this.#profile.id,
+            setProfile: (id: string) => this.setProfile(id),
+            profiles: () => PROFILES.map((entry) => ({
+                id: entry.id,
+                label: entry.label,
+                modules: entry.modules.map((module) => module.id),
+                installedTasks: entry.installedTasks,
+            })),
+            scale: () => scaleAt(this.renderer.getViewport?.().zoom ?? 1),
+            openHud: () => this.openHud(),
+            closeHud: () => this.closeHud(),
+            focusHud: () => this.focusHud(),
+            hudActive: () => this.hudActive(),
             planExplain: (id: string) => {
                 const tab = this.registry.active();
                 if (!tab) return undefined;
@@ -4782,7 +5002,7 @@ export class DurableHost {
                             : {}),
                     },
                 }));
-            this.#readerController = mountReading(reader, readingOrder(nodes, []), {
+            this.#readerController = mountReading(reader, readingOrder(nodes, kernel.edges), {
                 title: `Documents — ${this.registry.active()?.id ?? ''}`,
                 announce: (message) => this.announce(message),
                 onReveal: (id) => {

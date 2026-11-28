@@ -1,9 +1,10 @@
 # TODO21 — Pi Durable as an agentic orchestration workspace
 
-> **Status: in progress — P1 and P2 landed.** Extends `TODO20.md` (O1–O8 complete) and `TODO19.md`
-> (complete). This plan does not reopen a landed outcome. P1 is committed as
-> `feat(pi-durable): land durable orchestration facts` and P2 as
-> `feat(pi-durable): add one plan read model`; P3–P4 remain open. It starts a new queue: turn the durable workspace from a *navigable
+> **Status: in progress — P1, P2 and P3 landed.** Extends `TODO20.md` (O1–O8 complete) and
+> `TODO19.md` (complete). This plan does not reopen a landed outcome. P1 is committed as
+> `feat(pi-durable): land durable orchestration facts`, P2 as
+> `feat(pi-durable): add one plan read model` and P3 as
+> `feat(pi-durable): integrate one surface`; P4 remains open. It starts a new queue: turn the durable workspace from a *navigable
 > session viewer with a single sleeping approval* into a **usable orchestration tool** where plans,
 > delegated agents, steering, approvals, retries and time travel are all committed facts in the one
 > kernel, and where the console and the graph are two views of the same fold.
@@ -570,13 +571,13 @@ desktop integration. Additionally excluded here:
   focus trap only for a gate confirmation.
 - Copying another tool's look, rounded chrome or dark-only theme.
 
-## 9. Queue status — four slices open
+## 9. Queue status — one slice open
 
 | # | Slice | Status | First consumer | Proof in repo |
 | - | ----- | ------ | -------------- | ------------- |
 | P1 | Durable orchestration facts | **done** | `src/server.ts` + `src/translator.ts` | `src/orchestration.ts`; `journey.spec.ts`; `resume.spec.ts`; `translator.test.ts` |
 | P2 | One read model, one journey | **done** | `src/plan.ts` + workflow selectors | `src/plan.ts`; `plan.test.ts`; `journey.spec.ts` |
-| P3 | One surface integration | open | `src/profile.ts` + one host pass + pinned HUD | not yet started |
+| P3 | One surface integration | **done** | `src/profile.ts` + one host pass + pinned HUD | `src/profile.ts`; `profile.test.ts`; `surface.spec.ts` |
 | P4 | Source code, first pass | open | `@spacegraphjs/source` + scanner snapshot | not yet started |
 
 Rows move to `done` only with the §7 proof in the repo, not with a code comment. Deferred work in §5
@@ -586,13 +587,15 @@ does not occupy a row until a concrete consumer appears.
 
 - **P2 — landed.** `src/plan.ts` is the only orchestration read model. The remaining work below starts
   from it: do not rebuild selectors, re-add a team inference from tabs, or change the P1 ids/kinds.
-- **P3 — start here; the one host pass.** Consume `planView` through a capability-checked profile
-  registry, bind one selection id across console and graph, apply the `readingOrder(nodes, edges)`
-  fix, and add the single pinned HUD window. The P2 inspector note and `planExplain`/`planDiff` hooks
-  are provisional bindings; replace them with the mounted profile module, not a second explanation
-  path. Do not revisit server routes.
-- **P4 — source reuse.** Reuse the P2 model and P3 registry/HUD; fold a `SourceSnapshot` into the same
-  kernel, caption `contains` apart from dependency, and treat name-based `references` as adjacency only.
+- **P3 — landed; do not repeat the host pass.** `src/profile.ts` names the modules, anchors, bands,
+  capabilities, verbs and installed tasks for `chat`/`operator`/`studio`; the host binds zoom to a
+  rung/band, shares one selection id, and routes verbs from the one Lens/console registry. Both
+  `readingOrder` call sites now receive recorded edges. The single pinned HUD uses `graphWindowHTML`
+  with host-owned geometry, RTL-aware drag/resize, 44px handles, focus return and `Esc` priority.
+- **P4 — start here; source reuse.** Reuse `planView` and the P3 module registry/HUD; fold a
+  `SourceSnapshot` into the same kernel with stable ids, caption `contains` apart from dependency,
+  and treat name-based `references` as adjacency only. Open a symbol in the existing pinned HUD as
+  escaped text; do not add a second window, card or parser.
 - Deferred work in §5 stays deferred; no new spec per feature — extend the three growing specs.
 
 ## 10. Fresh-session handoff
@@ -606,7 +609,7 @@ Read in this order:
 3. `docs/orchestration-patterns.md` for the external pattern decisions.
 4. `app/pi-durable/README.md` for routes, flags and the first-run journey; `src/orchestration.ts`
    and the `PI_DURABLE_ORCH` routes in `src/server.ts` for the P1 facts now available; `src/plan.ts`
-   for the one derived read model the surface must consume in P3.
+   for the one derived read model, and `src/profile.ts` for the mounted module registry P4 reuses.
 5. `docs/semantic-wrappers.md` §2–§4 for the wrapper recipe and the hybrid-surface precedent.
 6. Upstream d.ts files under `app/pi-durable/node_modules/@earendil-works/pi-durable/dist/harness/`
    before writing any task code; the API is pinned at 1.6.0 and changes between releases.
@@ -658,6 +661,16 @@ answer is none, the component is decoration and stays a demo.
   lab team/atlas panels, and the `planExplain`/`planDiff` hooks used by `journey.spec.ts`. Extended
   `journey.spec.ts` (plan → why → scrub → diff), `plan.test.ts` and `translator.test.ts`; root `check`,
   root `test`, `check:generated`, `check:labs` and the affected Playwright specs pass.
+- **2026-11-28 (P3 landed — `feat(pi-durable): integrate one surface`):** added `src/profile.ts`
+  with capability-checked `chat`/`operator`/`studio` presets and `scaleAt(zoom)`; `setProfile` and
+  the Lens/console verbs (`task`, `agent`, `plan`, `steer`, `approve`, `retry`, `window`) now come from
+  the one catalog. Camera zoom selects a rung/band emphasis, `select` binds graph and console to one
+  id, and `readingOrder(nodes, edges)` receives recorded edges in both reader projections. One pinned
+  HUD pane (`#lab-hud`) reuses the window shell with drag/resize, RTL-aware bounds, 44px handles,
+  focus return and first `Esc` priority. Consumers: the Pi Durable host/client surface and the
+  `profile`/`scale`/`openHud`/`closeHud` hooks plus `surface.spec.ts`. Extended `surface.spec.ts` and
+  `profile.test.ts`; root `check`, root `test`, `check:generated`, `check:labs` and the full Playwright
+  suite pass. Recaptured story plates because inspector/Lens chrome changed; hero shots are untouched.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 

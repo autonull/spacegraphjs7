@@ -1,5 +1,6 @@
 import { parseNavigation } from '@spacegraphjs/search';
 import { CommandRegistry, type Command } from 'spacegraphjs/commands';
+import { PROFILES, type ProfileID } from './profile';
 import { isRung, RUNG_IDS, type Rung } from './rungs';
 import { VIEW_NAMES, type ViewName } from './scenarios';
 
@@ -13,9 +14,16 @@ export type LensCommand =
     | { readonly kind: 'find'; readonly value: string; readonly status?: string; readonly nodeKind?: string }
     | { readonly kind: 'focus'; readonly value: string }
     | { readonly kind: 'why' }
+    | { readonly kind: 'profile'; readonly value: ProfileID }
+    | { readonly kind: 'verb'; readonly value: string }
     | { readonly kind: 'help' };
 
 export const LAYOUT_NAMES: readonly LayoutName[] = ['grid', 'radial', 'timeline'];
+
+/** Surface verbs come from the one profile registry; Lens, console and palette share them. */
+export const SURFACE_VERBS: readonly string[] = [
+    ...new Set(PROFILES.flatMap((profile) => profile.modules.flatMap((entry) => entry.commands))),
+].filter((verb) => !['focus', 'find', 'search', 'why', 'prompt', 'help'].includes(verb));
 
 const entry = (id: string, label: string, group: string): Command => ({
     id: `lens.${group}.${id}`,
@@ -31,6 +39,8 @@ export const LENS_COMMANDS = new CommandRegistry([
     ...VIEW_NAMES.map((view) => entry(view, view, 'surface')),
     ...RUNG_IDS.map((rung) => entry(rung, rung, 'scale')),
     ...LAYOUT_NAMES.map((layout) => entry(layout, layout, 'placement')),
+    ...PROFILES.map((profile) => entry(profile.id, profile.id, 'profile')),
+    ...SURFACE_VERBS.map((verb) => entry(verb, verb, 'verbs')),
 ]);
 
 const MNEMONICS: Readonly<Record<string, ViewName>> = {
@@ -70,6 +80,11 @@ export const parseLens = (query: string): LensCommand | undefined => {
     if ((verb === 'find' || verb === 'f') && rest.length) return findCommand(rest);
     if (verb === 'focus' && value) return { kind: 'focus', value };
     if (verb === 'why') return { kind: 'why' };
+    if (verb === 'profile')
+        return PROFILES.some((profile) => profile.id === value)
+            ? { kind: 'profile', value: value as ProfileID }
+            : undefined;
+    if (SURFACE_VERBS.includes(verb)) return { kind: 'verb', value: query.trim() };
     if (verb === 'help' || verb === '?') return { kind: 'help' };
     return undefined;
 };
@@ -80,4 +95,4 @@ export const lensCompletions = (prefix: string): readonly string[] =>
         .map((command) => command.label)
         .slice(0, 8);
 
-export const LENS_HELP = 'view <name> · rung <landmark> · as of <seq> · tab <id> · layout <grid|radial|timeline> · find <text> [status:<s>] [kind:<k>] · focus <id> · why';
+export const LENS_HELP = 'view <name> · rung <landmark> · as of <seq> · tab <id> · layout <grid|radial|timeline> · find <text> [status:<s>] [kind:<k>] · focus <id> · why · profile <chat|operator|studio> · task · agent · plan · steer <text> · approve · retry · window <open|focus|close>';

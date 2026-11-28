@@ -99,6 +99,14 @@ plus `classifyTrace`. The lab team cards and atlas chapters read committed run/t
 edges; tabs are only view handles. `planExplain(id)` and `planDiff(peerID)` are exposed on
 `window.__durable`; `setAsOf` still drives the same replay scrubber over committed steps.
 
+`src/profile.ts` declares the `chat`, `operator` and `studio` presets: each names mounted modules,
+anchors, octave bands, required capabilities, contributed verbs and installed tasks. `setProfile(id)`
+or the Lens `profile <id>` verb changes chrome and rung, never the kernel. Zoom maps to a rung/band
+through `scaleAt`; the same verb registry feeds Lens, console and palette (`task`, `agent`, `plan`,
+`steer`, `approve`, `retry`, `window`). The single non-modal pinned HUD (`#lab-hud`) reuses
+`graphWindowHTML`, supports drag/resize with RTL-aware clamping and 44px handles, returns focus on
+close, and is first in the `Esc` close order. No second canvas, second registry or second store.
+
 `pnpm --filter pi-durable shots:all` captures heroes and stories; the contact
 sheet keeps before/after pairs without writing a verdict.
 
@@ -177,6 +185,8 @@ of a stack.
   signals; installed only under `PI_DURABLE_ORCH=1`.
 - `src/plan.ts` — derived `WorkflowView`, directional selectors, trace overlay and plan differ over
   the one folded kernel; no second store, renderer or command registry.
+- `src/profile.ts` — declarative surface presets and zoom scale mapping; the host mounts modules
+  through capability checks and generates verbs from the one command catalog.
 - `src/scenarios.ts` — one deterministic fixture per coverage row, with expected ids and tests.
 - `src/local-feed.ts` — deterministic ops for the built page and every shot.
 - `src/client.ts` — one `EventSource` demultiplexed on `lastEventId`; DOM and keyboard binding.

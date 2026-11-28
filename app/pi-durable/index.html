@@ -12,6 +12,30 @@
                 transform: translateX(-50%);
                 z-index: 20;
             }
+            #lab-hud {
+                position: absolute;
+                min-width: 240px;
+                min-height: 160px;
+                background: var(--panel-2);
+                border: 1px solid var(--line);
+                overflow: auto;
+                z-index: 30;
+            }
+            #lab-hud .gw-head,
+            #lab-hud .gw-tabs button,
+            #lab-hud [data-hud-handle],
+            #lab-hud [data-hud-action] {
+                min-width: 44px;
+                min-height: 44px;
+            }
+            #lab-hud [data-hud-handle] {
+                cursor: grab;
+                touch-action: none;
+            }
+            #lab-hud .gw-plan {
+                padding: 8px 12px;
+                line-height: 1.5;
+            }
             #lab-team {
                 position: absolute;
                 top: 12px;
