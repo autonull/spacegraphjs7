@@ -8,6 +8,7 @@ export type SourceEvent =
           readonly packageId: string;
           readonly fileId: string;
           readonly path: string;
+          readonly grain?: string;
       }
     | {
           readonly type: 'symbol';
@@ -19,6 +20,7 @@ export type SourceEvent =
           readonly line: number;
           readonly signature: string;
           readonly doc?: string;
+          readonly grain?: string;
       }
     | {
           readonly type: 'edge';
@@ -61,6 +63,7 @@ export class SourceEventMapper extends DomainEventMapper {
                         role: 'file',
                         status: 'complete',
                         lane: 'file',
+                        ...(event.grain ? { grain: event.grain } : {}),
                     }),
                     addEdge('contains', packageNode(event.packageId), target),
                 ];
@@ -80,6 +83,7 @@ export class SourceEventMapper extends DomainEventMapper {
                         role: event.kind,
                         status: 'complete',
                         lane: event.kind,
+                        ...(event.grain ? { grain: event.grain } : {}),
                     }),
                     addEdge('contains', id(snapshotID, event.packageId, event.fileId), target),
                 ];

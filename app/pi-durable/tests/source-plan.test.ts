@@ -45,6 +45,8 @@ describe('source read model', () => {
         expect(explain.containment).toContain('source:pi-durable:pi-durable:src/translator');
         expect(explain.why.some((id) => id.startsWith('source:'))).toBe(true);
         expect(sourceText(view, symbol)).toContain('translateTasks');
+        expect(sourceText(view, symbol)).toContain('tasks.flatMap');
+        expect(sourceText(view, 'source:pi-durable:pi-durable:src/translator')).toContain('answerFor');
         expect(sourceText(view, 'missing')).toBe('');
     });
 });

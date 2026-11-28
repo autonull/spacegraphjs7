@@ -25,6 +25,8 @@ export interface SourceSymbolRecord {
     readonly line: number;
     readonly signature: string;
     readonly doc?: string;
+    /** Capped, build-time source excerpt around the declaration; never a live file read. */
+    readonly grain?: string;
     /** Raw `fileId:name` keys of exported symbols this declaration mentions. */
     readonly references?: readonly string[];
 }
@@ -44,6 +46,8 @@ export interface SourceFileRecord {
     readonly packageId: string;
     readonly symbols: readonly SourceSymbolRecord[];
     readonly imports: readonly SourceImportRecord[];
+    /** Capped head-of-file excerpt; escaped by hosts before display. */
+    readonly grain?: string;
 }
 
 /** The single id convention shared by the snapshot scanner, mapper and selectors. */
@@ -61,7 +65,13 @@ export function snapshotEvents(snapshot: SourceSnapshot): readonly SourceEvent[]
     const symbols = new Map<string, string>();
     const filePackages = new Map(snapshot.files.map((file) => [file.id, file.packageId]));
     for (const file of snapshot.files) {
-        events.push({ type: 'file', packageId: file.packageId, fileId: file.id, path: file.path });
+        events.push({
+            type: 'file',
+            packageId: file.packageId,
+            fileId: file.id,
+            path: file.path,
+            ...(file.grain ? { grain: file.grain } : {}),
+        });
         for (const symbol of file.symbols) {
             const key = `${file.id}:${symbol.name}`;
             symbols.set(key, sourceID(snapshot.id, file.packageId, file.id, symbol.name));
@@ -71,6 +81,7 @@ export function snapshotEvents(snapshot: SourceSnapshot): readonly SourceEvent[]
                 packageId: file.packageId,
                 fileId: file.id,
                 path: file.path,
+                ...(symbol.grain ? { grain: symbol.grain } : {}),
             });
         }
     }

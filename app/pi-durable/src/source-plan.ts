@@ -28,6 +28,7 @@ export const sourceFixture: SourceSnapshot = {
                     line: 217,
                     signature: 'export const translateTasks = (id, tasks): readonly KernelOp[]',
                     doc: 'Project durable task facts into stable, idempotent ops.',
+                    grain: 'export const translateTasks = (id, tasks): readonly KernelOp[] =>\n    tasks.flatMap((task) => translateTask(id, task));',
                     references: ['src/server:answerFor'],
                 },
                 {
@@ -37,11 +38,13 @@ export const sourceFixture: SourceSnapshot = {
                     line: 26,
                     signature: 'export type DurableTask = { id; kind; owner; state }',
                     doc: 'A committed durable task fact.',
+                    grain: 'export type DurableTask = {\n    id: string;\n    kind: string;\n    owner: string;\n    state: string;\n};',
                 },
             ],
             imports: [
                 { specifier: './server', fileId: 'src/server', names: ['answerFor'], kind: 'import' },
             ],
+            grain: 'import { answerFor } from "./server";\n/** Projects durable tasks into committed ops. */',
         },
         {
             id: 'src/server',
@@ -55,6 +58,7 @@ export const sourceFixture: SourceSnapshot = {
                     line: 203,
                     signature: 'function answerFor(text: string): string',
                     doc: 'Deterministic faux answer used by the server and workers.',
+                    grain: 'function answerFor(text: string): string {\n    return /capital of france/i.test(text) ? "Paris." : "Durable facts.";\n}',
                 },
             ],
             imports: [],
@@ -158,7 +162,11 @@ export const sourceExplain = (view: SourceView, id: string): SourceExplanation =
 export const sourceText = (view: SourceView, id: string): string => {
     const node = view.nodes.find((candidate) => candidate.id === id);
     const data = node?.data as Record<string, unknown> | undefined;
-    return [String(data?.['signature'] ?? ''), String(data?.['doc'] ?? '')]
+    return [
+        String(data?.['signature'] ?? ''),
+        String(data?.['doc'] ?? ''),
+        typeof data?.['grain'] === 'string' ? String(data['grain']) : '',
+    ]
         .filter(Boolean)
         .join('\n');
 };

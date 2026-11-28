@@ -12,6 +12,7 @@ test('a source symbol is a committed node with a why and a window', async ({ pag
     expect(await call<string[]>(page, 'sourceAt', 'dot')).toContain(PACKAGE);
     expect(await call<string[]>(page, 'sourceAt', 'card')).toContain(SYMBOL);
     expect(await call<string>(page, 'sourceText', SYMBOL)).toContain('translateTasks');
+    expect(await call<string>(page, 'sourceText', SYMBOL)).toContain('tasks.flatMap');
     const explain = await call<{ why: readonly string[]; containment: readonly string[] }>(
         page,
         'sourceExplain',

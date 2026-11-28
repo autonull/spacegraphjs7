@@ -54,6 +54,15 @@ const packageOf = (rel: string): string | undefined => {
     return pkg ? packageNames.get(pkg[1]) : undefined;
 };
 
+const GRAIN_CAP = 600;
+const GRAIN_BUDGET = 1_500_000;
+let grainBudget = GRAIN_BUDGET;
+const grainFor = (text: string, line: number): string => {
+    if (grainBudget <= 0) return '';
+    const excerpt = text.split(/\r?\n/).slice(Math.max(0, line - 3), line + 8).join('\n').slice(0, GRAIN_CAP);
+    grainBudget = Math.max(0, grainBudget - excerpt.length);
+    return excerpt;
+};
 const fileID = (rel: string): string =>
     relative(workspace, rel).split(sep).join('/').replace(/\.tsx?$/, '');
 
@@ -218,6 +227,9 @@ for (const symbol of rawSymbols) {
 
 const files: SourceFileRecord[] = sourceFiles.map((abs) => {
     const id = fileID(abs);
+    const text = readFileSync(abs, 'utf8');
+    const head = grainBudget > 0 ? text.slice(0, 240) : '';
+    grainBudget = Math.max(0, grainBudget - head.length);
     return {
         id,
         path: relative(workspace, abs).split(sep).join('/'),
@@ -225,8 +237,12 @@ const files: SourceFileRecord[] = sourceFiles.map((abs) => {
         symbols: rawSymbols
             .filter((symbol) => symbol.fileId === id)
             .sort((a, b) => a.line - b.line)
-            .map(({ nameKey: _nameKey, ...symbol }): SourceSymbolRecord => symbol),
+            .map(({ nameKey: _nameKey, ...symbol }): SourceSymbolRecord => {
+                const grain = grainFor(text, symbol.line);
+                return grain ? { ...symbol, grain } : symbol;
+            }),
         imports: (imports.get(id) ?? []).sort((a, b) => a.specifier.localeCompare(b.specifier)),
+        ...(head ? { grain: head } : {}),
     };
 });
 

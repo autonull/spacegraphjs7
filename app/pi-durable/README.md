@@ -194,8 +194,9 @@ The `source` scenario folds a small build-time `SourceSnapshot` into that same k
 facts. `src/source-plan.ts` joins only recorded paths (tool writes, error paths, test imports labelled
 `test-adjacency`), captions `contains` apart from dependency, and never calls a reference a call graph.
 Zoom discloses packages → files → symbols → signature/doc; a focused symbol opens in the pinned HUD as
-escaped text. The demo's `files|symbols` dropdown is gone — camera zoom selects the detail band there
-too. The full snapshot stays a fetched build-time artifact; no compiler API enters the browser.
+escaped text; the build-time scanner also carries a capped source excerpt (`grain`) for files and
+symbols, shown escaped in the HUD. The demo's `files|symbols` dropdown is gone — camera zoom selects
+the detail band there too. The full snapshot stays a fetched build-time artifact; no compiler API enters the browser.
 
 `pnpm --filter pi-durable shots:all` captures heroes and stories; the contact
 sheet keeps before/after pairs without writing a verdict.
