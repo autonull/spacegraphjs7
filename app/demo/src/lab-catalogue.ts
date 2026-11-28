@@ -153,9 +153,9 @@ export const LAB_EXPERIMENTS: readonly LabExperiment[] = [
         id: 'terminal-weave',
         application: 'Agentic development',
         metaphor: 'A committed step folds between a terminal line and a graph node; the mode is a lens, not a page.',
-        job: 'An operator switches among line rails, node portals, weave and step lanes; proof: one selected step stays highlighted in every representation and rail/portal chips navigate back.',
-        lift: ['LineWeave', 'NodeTerminal', 'StepGlyphs'],
-        primitives: 'terminalLineHTML, terminalTokens, Trail, toneOf, SVG',
+        job: 'An operator switches among line rails, node portals, weave, step lanes, ledger, swimlanes, branch tree, notebook cells, circuit, crew and query; proof: one selected step stays highlighted in every representation and each view derives from the same recorded facts.',
+        lift: ['LineWeave', 'NodeTerminal', 'StepGlyphs', 'StepLedger', 'SwimlaneTimeline', 'BranchTree', 'NotebookCell', 'CircuitPlan', 'CrewCockpit', 'QueryAsView'],
+        primitives: 'terminalLineHTML, terminalTokens, Trail, toneOf, SVG, one selection id',
     },
 ];
 

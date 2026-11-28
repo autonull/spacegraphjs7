@@ -199,27 +199,41 @@ Pi Durable session view where the transcript, graph and time travel share one pr
 
 ## 18. Terminal weave — `html/interaction/terminal-weave.html`
 
-Four switchable representations of the same nine committed steps. `1`–`4` switch mode, arrows move
-the selection, `Backspace` walks the `Trail`, and `Escape` resets; no mode changes the fixture.
+Eleven switchable representations of the same nine committed steps. `1`–`9`, `0`, `-` switch mode,
+`[`/`]` cycle, arrows move the selection, `Backspace` walks the `Trail`, and `Escape` resets. No mode
+changes the fixture; every renderer in `app/demo/demos/interaction/weave-representations.ts` shares
+one step model, one edge list, one icon/tone vocabulary, one selection id and one probe.
 
-- **Line rails** — the terminal is primary. Selecting a line attaches a bounded local graph to its
-  right: chips are neighbouring committed lines, edges keep their recorded kind and glyph, and a chip
-  click selects that line. This extends the one-shot `/grow` inset into a persistent rail.
-- **Node portals** — the graph is primary. Every node card carries a three-line terminal strip of its
-  recorded neighbours; clicking a strip line selects it without leaving the graph. This is the
-  direction the static `#embedConsole` card does not yet provide.
-- **Weave** — both surfaces stay mounted around one selection id: selecting a line highlights its node
-  and refreshes the rail; selecting a node or strip line moves the terminal read head.
-- **Step lanes** — the whole session becomes one lane of steps with status/kind icons, tone-coloured
-  badges and inline edge glyphs. No second canvas: the graph reads as an annotated terminal.
+- **Line rails** — the terminal is primary. A bounded local graph attaches to the selected line; chips
+  are neighbouring committed lines and a chip click selects that line.
+- **Node portals** — the graph is primary. Every node card carries a terminal strip of its recorded
+  neighbours; a strip line selects without leaving the graph.
+- **Weave** — both surfaces stay mounted around one selection id.
+- **Step lanes** — the session becomes one lane of steps with status icons, tone colours and inline
+  edge glyphs; the graph reads as an annotated terminal.
+- **Step ledger** — rows are steps, columns are time, status, tokens, owner and recorded links;
+  header buttons sort the same facts without changing them.
+- **Swimlane timeline** — owners are lanes and time is distance; gates show wake deadlines. Waits are
+  visible as gaps between lanes, not invented dependencies.
+- **Branch tree** — forks and retries are nested by recorded parent ids; an as-of prefix shows how many
+  earlier steps survive. Retry adds a new branch, never a rewrite.
+- **Notebook cells** — each step has an input/output cell and an attached strip of recorded neighbour
+  links; this is the closest reading model to an agent transcript.
+- **Circuit** — gates are switches, waits are dotted wires, retries loop back. Wires are the recorded
+  edge kinds only.
+- **Crew cockpit** — role cards show owner, current status and one steer action per agent; steering a
+  card selects its step rather than mutating a DOM-only state.
+- **Query as view** — one text query (`failed`, `owner:worker`, `kind:tool`, or substring) filters the
+  terminal rows and the graph chips together; saved queries are view state.
 
-Icons are semantic, not decoration: a status glyph (`✓`, `◷`, `×`) or a kind glyph (`@`, `✦`, `⚙`,
-`↗`, `↺`) is paired with `toneOf(kind, status)` mapped to theme tokens. Full text and an accessible
-name stay present at every band; `dir=rtl` mirrors text while keeping the gutter logical.
+Icons are semantic: a status glyph (`✓`, `◷`, `×`) or kind glyph (`@`, `✦`, `⚙`, `↗`, `↺`, `⑂`) is
+paired with `toneOf(kind, status)` mapped to theme tokens. Full text and an accessible name stay
+present at every band; `dir=rtl` mirrors text while keeping the gutter logical.
 
-**Lift:** `LineWeave`, `NodeTerminal`, `StepGlyphs` — a selection-anchored fold, a terminal strip in a
-graph node, and one icon/tone vocabulary shared by text and graph. Keep all four as modes until the
-five-task navigation study decides whether any representation earns a default.
+**Lift:** `LineWeave`, `NodeTerminal`, `StepGlyphs`, `StepLedger`, `SwimlaneTimeline`, `BranchTree`,
+`NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView` — ten candidate components over one
+selection-anchored fold. Keep every mode opt-in until the five-task navigation study decides whether
+any representation earns a default.
 
 ## Patterns worth lifting into Pi Durable
 
@@ -333,7 +347,7 @@ Kept here so a later session does not re-litigate deliberate scope.
 
 ## Choosing a representation — tasks, not taste
 
-The four modes answer different questions. None is a universal winner, and the choice is a lens on
+The eleven modes answer different questions. None is a universal winner, and the choice is a lens on
 one selection rather than a page or a product mode.
 
 | Common task | Fastest mode | Why |
@@ -341,11 +355,17 @@ one selection rather than a page or a product mode.
 | Answer "why did this line happen?" | Line rails | The full sentence stays at reading size; the local graph sits beside it. |
 | Follow ownership or delegation across agents | Node portals | Cards expose owners and their few recorded lines without leaving the graph. |
 | Steer or approve a gate while reading its transcript | Weave | Both surfaces stay mounted and bound to one selection id. |
-| Find failures or retries across a whole run | Step lanes | Status icons and tone colours make exceptions scannable in one lane. |
+| Find failures or retries across a whole run | Step lanes or step ledger | Icons make exceptions scannable; the ledger sorts by status, time or token cost. |
+| See who is blocked and until when | Swimlane timeline | Owners are lanes and wake deadlines are positions, so waits read as gaps. |
+| Understand a fork or retry without rewriting history | Branch tree | Parent ids and as-of prefixes are recorded; a retry is a new branch. |
+| Read one step's input, output and neighbours | Notebook cells | The cell keeps full text while its links stay addressable. |
+| Explain control flow through gates | Circuit | Switches, wires and loops are the recorded edge kinds only. |
+| Coordinate a small agent crew | Crew cockpit | Role cards expose owner, status and one steer action per agent. |
+| Narrow the workspace to a subset | Query as view | One saved selector filters text and graph chips together. |
 | Compare two branches | The existing diff view | A second mode would duplicate `terminalDiff` and the recorded edges. |
 | Return to a previous fact | Any mode | `Trail`, arrows and `Backspace` move one selection, never a separate history. |
 
-**Decision.** Keep all four modes opt-in. The stable object is the *committed step*: a terminal line
+**Decision.** Keep all eleven modes opt-in. The stable object is the *committed step*: a terminal line
 and a graph node are two projections of the same id, and a relation exists only when the fixture
 records an edge. Icons and colour encode recorded kind and status through `toneOf`, never inferred
 cause or decoration. Do not promote one representation to the default until the five-task study in

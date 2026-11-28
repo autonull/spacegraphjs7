@@ -100,7 +100,7 @@ rounded-corner design system.
 | 15 | `widget-detach` | Promote an inner widget to a graph node | `InnerWidget` |
 | 16 | `agent-team` | Coordinate, fork, diff and replay agent conversations | `AgentTeamView`, `SteerEdge`, `TeamScope`, `ConversationTabs`, `TabDiff` |
 | 17 | `dev-session` | Run, replay and inspect a full session | `SessionAtlas`, `ReplayScrubber`, `EventWindow` |
-| 18 | `terminal-weave` | Compare text-first, graph-first, woven and step-lane representations | `LineWeave`, `NodeTerminal`, `StepGlyphs` |
+| 18 | `terminal-weave` | Compare eleven text/graph representations over one committed step | `LineWeave`, `NodeTerminal`, `StepGlyphs`, `StepLedger`, `SwimlaneTimeline`, `BranchTree`, `NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView` |
 
 Diversity check for future work: every promoted component must serve at least **two** of these
 use cases — reading, navigation, comparison, control, coordination, time travel, density, creation,
@@ -344,7 +344,8 @@ Read these first, in order:
    two integrated surfaces; `window-desktop.html` and `widget-detach.html` for the window/widget
    primitives.
 5. `AGENTS.md` at both repo roots for the repository rules.
-6. `app/demo/html/interaction/terminal-weave.html` for four switchable text/graph representations;
+6. `app/demo/html/interaction/weave-representations.ts` and `terminal-weave.html` for eleven shared,
+   opt-in text/graph representations;
    they stay opt-in until the five-task study decides whether one earns a default.
 
 All outcomes are done. First move on a fresh session: re-run §7 in order, starting with

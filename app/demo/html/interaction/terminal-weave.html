@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- JOB: An operator switches among line rails, node portals, weave and step lanes; proof: one selected step stays highlighted in every representation and rail/portal chips navigate back. -->
+<!-- JOB: An operator switches among line rails, node portals, weave, step lanes, ledger, swimlanes, branch tree, notebook cells, circuit, crew and query; proof: one selected step stays highlighted in every representation and each view derives from the same recorded facts. -->
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
@@ -7,42 +7,42 @@
         <title>Terminal weave — SpaceGraphJS</title>
         <link rel="stylesheet" href="./lab.css" />
         <style>
-            body[data-mode='line-rails'] .workspace { grid-template-columns: minmax(380px, 1fr) 360px; }
-            body[data-mode='node-portals'] .workspace { grid-template-columns: 1fr 300px; }
-            body[data-mode='weave'] .workspace { grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr) 280px; }
-            body[data-mode='steps'] .workspace { grid-template-columns: 1fr; }
-            body[data-mode='line-rails'] #graph,
-            body[data-mode='node-portals'] #lines,
-            body[data-mode='steps'] #graph { display: none; }
-            .workspace { display: grid; flex: 1; min-height: 0; }
+            .topbar { flex-wrap: wrap; }
+            #mode-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+            #mode-buttons button { min-height: 44px; }
+            .surface { display: grid; flex: 1; min-height: 0; }
+            .surface[data-mode='line-rails'] { grid-template-columns: minmax(380px, 1fr) 360px; }
+            .surface[data-mode='node-portals'] { grid-template-columns: 1fr; }
+            .surface[data-mode='weave'] { grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr) 280px; }
+            .surface[data-mode='branch-tree'],
+            .surface[data-mode='query'] { grid-template-columns: 1fr 300px; }
             .pane { display: flex; flex-direction: column; min-width: 0; border-inline-end: 1px solid var(--border); }
             .pane-head { padding: 8px 14px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; }
             .pane-head b { color: var(--text); }
-            .scroll { overflow: auto; flex: 1; padding: 8px 0; }
+            .pane-body { overflow: auto; flex: 1; padding: 8px 0; }
             .line { display: block; width: 100%; text-align: start; border: 0; border-inline-start: 3px solid transparent; background: none; padding: 6px 14px; cursor: pointer; font: inherit; }
             .line:hover { background: var(--surface); }
             .line[aria-selected='true'] { background: var(--surface-2); border-inline-start-color: var(--accent); }
             .line .tg-gutter { color: var(--muted); margin-inline-end: 8px; }
-            .node-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; padding: 12px; }
+            .node-grid, #graph .pane-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; padding: 12px; }
             .node { border: 1px solid var(--border); background: var(--surface); padding: 10px; cursor: pointer; min-height: 90px; }
             .node[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
             .node-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-            .node-title b { font-weight: 600; }
             .strip { border-top: 1px dashed var(--border); padding-top: 6px; }
             .strip-line { display: block; width: 100%; text-align: start; border: 0; background: none; color: var(--muted); font: inherit; padding: 2px 0; cursor: pointer; }
             .strip-line[data-selected='true'] { color: var(--accent); }
             .rail { padding: 12px; position: relative; }
             .rail svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-            .rail svg line { stroke: var(--border); stroke-width: 1.5; }
+            .rail svg line { stroke: var(--border); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
             .rail svg line[data-kind='retry'] { stroke: var(--error); stroke-dasharray: 4 3; }
-            .rail svg line[data-kind='waits'] { stroke: var(--warning); stroke-dasharray: 2 3; }
+            .rail svg line[data-kind='sleeps-on'] { stroke: var(--warning); stroke-dasharray: 2 3; }
             .rail-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
             .chip { position: relative; display: block; width: 100%; margin-bottom: 10px; padding: 8px; border: 1px solid var(--border); background: var(--surface-2); text-align: start; cursor: pointer; }
             .chip[data-selected='true'] { border-color: var(--accent); }
             .chip .edge-glyph { color: var(--muted); margin-inline-end: 6px; }
-            .step-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border); }
+            .step-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
             .step-row[aria-selected='true'] { background: var(--surface-2); }
-            .step-icon { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border: 1px solid currentColor; }
+            .step-icon { width: 28px; height: 28px; flex: none; display: inline-grid; place-items: center; border: 1px solid currentColor; }
             .step-icon[data-tone='accent'] { color: var(--accent); }
             .step-icon[data-tone='ok'] { color: var(--success); }
             .step-icon[data-tone='warn'] { color: var(--warning); }
@@ -50,245 +50,77 @@
             .step-icon[data-tone='muted'] { color: var(--muted); }
             .step-text { flex: 1; min-width: 0; }
             .step-links { color: var(--muted); font-size: 11px; }
+            .ledger { width: 100%; border-collapse: collapse; }
+            .ledger th, .ledger td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: start; }
+            .ledger th button { min-height: 44px; }
+            .ledger tr[aria-selected='true'] { background: var(--surface-2); }
+            .ledger td[data-col='tokens'] { color: var(--accent); }
+            .lane { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+            .lane-label { width: 90px; flex: none; color: var(--muted); }
+            .lane-track { position: relative; flex: 1; height: 52px; border-bottom: 1px solid var(--border); background: linear-gradient(90deg, var(--surface) 1px, transparent 1px) 0 0 / 10% 100%; }
+            .lane-step { position: absolute; top: 8px; min-height: 34px; white-space: nowrap; }
+            .lane-step[aria-selected='true'] { border-color: var(--accent); color: var(--accent); }
+            .lane-step small { color: var(--warning); }
+            .tree-branch { border-bottom: 1px solid var(--border); padding: 8px 14px; }
+            .tree-branch > b { color: var(--muted); }
+            .tree-node { display: block; width: 100%; text-align: start; margin-top: 4px; }
+            .tree-node[aria-selected='true'], .tree-node[aria-selected='true'] .step-icon { border-color: var(--accent); color: var(--accent); }
+            .tree-node small { color: var(--muted); }
+            .tree-prefix { padding: 14px; }
+            .tree-prefix b { color: var(--accent); font-size: 20px; }
+            .cell { border-bottom: 1px solid var(--border); padding: 10px 14px; }
+            .cell[aria-selected='true'] { background: var(--surface-2); }
+            .cell-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+            .cell-head small { color: var(--muted); }
+            .cell-io { padding-inline-start: 36px; }
+            .cell-links { display: flex; flex-wrap: wrap; gap: 6px; padding-inline-start: 36px; margin-top: 6px; }
+            .cell-link { min-height: 44px; }
+            .circuit { position: relative; height: 440px; }
+            .circuit svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+            .circuit svg line { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+            .circuit svg line[data-wire='retry'] { stroke: var(--error); stroke-dasharray: 5 4; }
+            .circuit svg line[data-wire='sleeps-on'] { stroke: var(--warning); stroke-dasharray: 2 3; }
+            .circuit-node { position: absolute; bottom: 8px; min-height: 44px; transform: translateX(-50%); }
+            .circuit-node[aria-selected='true'] { border-color: var(--accent); color: var(--accent); }
+            .switch-label { color: var(--warning); margin-inline-end: 6px; }
+            .crew-card { border: 1px solid var(--border); background: var(--surface); margin: 10px; padding: 12px; }
+            .crew-head { display: flex; align-items: center; gap: 8px; }
+            .crew-head small { color: var(--muted); margin-inline-start: auto; }
+            .crew-status { padding: 8px 0; color: var(--muted); }
+            .crew-steer { min-height: 44px; }
+            .query-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px; }
+            .query-bar input { flex: 1; min-width: 200px; min-height: 44px; background: var(--surface-2); border: 1px solid var(--border); padding: 6px 10px; }
+            .query-bar button { min-height: 44px; }
+            #query-count { padding: 4px 14px; color: var(--muted); }
+            .query-hit { display: block; width: 100%; text-align: start; border: 0; border-bottom: 1px solid var(--border); background: none; padding: 6px 14px; cursor: pointer; font: inherit; }
+            .query-hit[aria-selected='true'] { background: var(--surface-2); }
             .legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
             .legend span { border-inline-end: 1px solid var(--border); padding-inline-end: 8px; }
             .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-            .topbar button { min-height: 44px; }
         </style>
     </head>
-    <body data-mode="line-rails">
+    <body>
         <header class="topbar">
-            <h1>Terminal weave <span>one selected step, four representations</span></h1>
-            <button type="button" data-mode-button="line-rails" aria-pressed="true">1 · Line rails</button>
-            <button type="button" data-mode-button="node-portals" aria-pressed="false">2 · Node portals</button>
-            <button type="button" data-mode-button="weave" aria-pressed="false">3 · Weave</button>
-            <button type="button" data-mode-button="steps" aria-pressed="false">4 · Step lanes</button>
+            <h1>Terminal weave <span>one selected step, eleven representations</span></h1>
+            <div id="mode-buttons"></div>
             <button id="direction" type="button" aria-label="Toggle direction">RTL</button>
             <span class="spacer"></span>
             <span id="status"></span>
         </header>
-        <main class="workspace">
-            <section class="pane" id="lines">
-                <div class="pane-head">Terminal <b id="line-count"></b></div>
-                <div class="scroll" id="line-list"></div>
-            </section>
-            <section class="pane" id="graph">
-                <div class="pane-head">Graph <b id="node-count"></b></div>
-                <div class="scroll" id="node-list"></div>
-            </section>
-            <section class="pane" id="rail-pane">
-                <div class="pane-head">Local graph of the selected step</div>
-                <div class="rail" id="rail"></div>
-            </section>
-            <section class="pane" id="steps-pane">
-                <div class="pane-head">Committed steps as a lane</div>
-                <div class="scroll" id="step-list"></div>
-            </section>
-        </main>
+        <main class="surface" id="surface"></main>
         <footer class="legend">
-            <span>✓ complete</span><span>◷ waiting / sleeping</span><span>× failed</span><span>↗ delegates</span><span>◇ owns</span><span>↺ retry</span><span>→ orders</span>
+            <span>✓ complete</span><span>◷ waiting / sleeping</span><span>× failed</span><span>↗ delegates</span><span>◇ owns</span><span>↺ retry</span><span>→ orders</span><span>1–0, - modes</span><span>[ ] cycle</span>
         </footer>
         <div id="announcer" class="sr-only" aria-live="polite"></div>
         <script type="module">
-            import { el, escape, announce } from '../../src/lab-utils.ts';
-            import { Trail } from 'spacegraphjs/navigation';
-            import { terminalLineHTML, terminalTokens } from 'spacegraphjs/terminal';
-            import { toneOf } from '../../../pi-kit/src/theme.ts';
+            import { MODES, mountWeave } from '../../demos/interaction/weave-representations.ts';
 
-            const MODES = ['line-rails', 'node-portals', 'weave', 'steps'];
-            const GLYPH = {
-                user: '@', assistant: '✦', delegation: '↗', tool: '⚙',
-                error: '×', approval: '!', retry: '↺',
-            };
-            const STATUS_GLYPH = { complete: '✓', running: '◷', sleeping: '◷', failed: '×', pending: '…' };
-            const EDGE_GLYPH = {
-                orders: '→', delegates: '↗', owns: '◇', 'sleeps-on': '◷', retry: '↺',
-            };
-            const glyphs = { status: STATUS_GLYPH, kind: GLYPH };
-
-            const lines = [
-                { id: 'u1', kind: 'user', status: 'complete', label: 'Operator', text: 'Why did auth/session.ts change?' },
-                { id: 'a1', kind: 'assistant', status: 'complete', label: 'Planner', text: 'I will delegate the edit.' },
-                { id: 'd1', kind: 'delegation', status: 'running', label: 'Worker', text: 'worker · edit auth/session.ts' },
-                { id: 't1', kind: 'tool', status: 'complete', label: 'Read', text: 'read src/auth/session.ts' },
-                { id: 'e1', kind: 'error', status: 'failed', label: 'Test', text: 'test: 2 failing' },
-                { id: 'w1', kind: 'tool', status: 'complete', label: 'Write', text: 'write src/auth/session.ts' },
-                { id: 'g1', kind: 'approval', status: 'sleeping', label: 'Gate', text: 'gate · approve patch' },
-                { id: 'r1', kind: 'retry', status: 'complete', label: 'Retry', text: 'retry test step' },
-                { id: 'a2', kind: 'assistant', status: 'complete', label: 'Answer', text: 'The delegated edit produced the file after the failing test.' },
-            ];
-            const edges = [
-                { source: 'u1', target: 'a1', kind: 'orders' },
-                { source: 'a1', target: 'd1', kind: 'delegates' },
-                { source: 'd1', target: 't1', kind: 'orders' },
-                { source: 'd1', target: 'w1', kind: 'owns' },
-                { source: 't1', target: 'e1', kind: 'orders' },
-                { source: 'g1', target: 'w1', kind: 'sleeps-on' },
-                { source: 'e1', target: 'r1', kind: 'retry' },
-                { source: 'r1', target: 'w1', kind: 'orders' },
-                { source: 'w1', target: 'a2', kind: 'orders' },
-            ];
-            const byID = new Map(lines.map((line) => [line.id, line]));
-            const trail = new Trail({ maxDepth: 20 });
-            const params = new URLSearchParams(location.search);
-            let mode = MODES.includes(params.get('mode') ?? '') ? params.get('mode') : 'line-rails';
-            let selection = byID.has(params.get('sel') ?? '') ? params.get('sel') : 'u1';
-
-            const neighbours = (id) => edges
-                .filter((edge) => edge.source === id || edge.target === id)
-                .map((edge) => ({
-                    id: edge.source === id ? edge.target : edge.source,
-                    kind: edge.kind,
-                    direction: edge.target === id ? 'in' : 'out',
-                }));
-            const stepIcon = (line) => {
-                const tone = toneOf(line.kind, line.status);
-                const glyph = (STATUS_GLYPH[line.status] && line.status !== 'complete')
-                    ? STATUS_GLYPH[line.status]
-                    : GLYPH[line.kind] ?? '·';
-                return `<span class="step-icon" data-tone="${escape(tone)}" aria-hidden="true">${escape(glyph)}</span>`;
-            };
-            const lineHTML = (line, selected = false) => {
-                const direction = document.body.dir === 'rtl' ? 'rtl' : 'ltr';
-                return terminalLineHTML(line, glyphs, {
-                    direction,
-                    tokens: terminalTokens(line.text),
-                    band: 'detail',
-                }).replace('<span class="tg-gutter">',
-                    `<span class="tg-gutter" data-tone="${escape(toneOf(line.kind, line.status))}">`);
-            };
-
-            const renderLines = () => {
-                el('line-count').textContent = `${lines.length} lines`;
-                el('line-list').innerHTML = lines.map((line) =>
-                    `<button type="button" class="line" data-line="${line.id}" aria-selected="${line.id === selection}">${lineHTML(line)}</button>`,
-                ).join('');
-                el('line-list').querySelectorAll('[data-line]').forEach((button) => {
-                    button.addEventListener('click', () => select(button.dataset.line));
-                });
-            };
-
-            const renderRail = () => {
-                const near = neighbours(selection);
-                el('rail').innerHTML = `<div class="rail-head"><b>${escape(selection)}</b><span>${near.length} links</span></div>
-                    <svg viewBox="0 0 100 ${Math.max(1, near.length) * 18}" preserveAspectRatio="none" aria-hidden="true">
-                    ${near.map((link, index) => `<line x1="50" y1="4" x2="${index % 2 ? 18 : 82}" y2="${index * 18 + 14}" data-kind="${escape(link.kind)}" />`).join('')}
-                    </svg>${near.map((link) => {
-                        const node = byID.get(link.id);
-                        return `<button type="button" class="chip" data-rail-id="${escape(link.id)}" data-selected="${link.id === selection}">
-                            <span class="edge-glyph">${escape(EDGE_GLYPH[link.kind] ?? '·')} ${escape(link.kind)}</span>
-                            ${stepIcon(node)} <b>${escape(node.label)}</b><br /><small>${escape(node.text)}</small>
-                        </button>`;
-                    }).join('')}`;
-                el('rail').querySelectorAll('[data-rail-id]').forEach((button) => {
-                    button.addEventListener('click', () => select(button.dataset.railId));
-                });
-            };
-
-            const renderNodes = () => {
-                el('node-count').textContent = `${lines.length} nodes`;
-                el('node-list').innerHTML = lines.map((line) => {
-                    const strip = neighbours(line.id).slice(0, 3).map((link) => {
-                        const peer = byID.get(link.id);
-                        return `<button type="button" class="strip-line" data-strip-id="${escape(peer.id)}" data-selected="${peer.id === selection}">${escape(EDGE_GLYPH[link.kind] ?? '·')} ${terminalLineHTML(peer, glyphs, { band: 'card' })}</button>`;
-                    }).join('');
-                    return `<div class="node" data-node="${line.id}" aria-selected="${line.id === selection}" tabindex="0">
-                        <div class="node-title">${stepIcon(line)}<b>${escape(line.label)}</b><small>${escape(line.kind)}</small></div>
-                        <div>${escape(line.text)}</div>
-                        <div class="strip">${strip || '<small>no recorded neighbours</small>'}</div>
-                    </div>`;
-                }).join('');
-                el('node-list').querySelectorAll('[data-node]').forEach((card) => {
-                    card.addEventListener('click', () => select(card.dataset.node));
-                    card.addEventListener('keydown', (event) => {
-                        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(card.dataset.node); }
-                    });
-                });
-                el('node-list').querySelectorAll('[data-strip-id]').forEach((button) => {
-                    button.addEventListener('click', (event) => { event.stopPropagation(); select(button.dataset.stripId); });
-                });
-            };
-
-            const renderSteps = () => {
-                el('step-list').innerHTML = lines.map((line) => {
-                    const links = neighbours(line.id).map((link) => `${escape(EDGE_GLYPH[link.kind] ?? '·')}${escape(link.id)}`).join(' ');
-                    return `<div class="step-row" data-step="${line.id}" aria-selected="${line.id === selection}" tabindex="0">
-                        ${stepIcon(line)}<span class="step-text">${lineHTML(line)}</span><span class="step-links">${links}</span>
-                    </div>`;
-                }).join('');
-                el('step-list').querySelectorAll('[data-step]').forEach((row) => {
-                    row.addEventListener('click', () => select(row.dataset.step));
-                    row.addEventListener('keydown', (event) => {
-                        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(row.dataset.step); }
-                    });
-                });
-            };
-
-            const renderStatus = () => {
-                el('status').textContent = `${mode} · ${selection} · ${neighbours(selection).length} links · depth ${trail.depth}`;
-            };
-
-            const render = () => {
-                document.body.dataset.mode = mode;
-                document.querySelectorAll('[data-mode-button]').forEach((button) => {
-                    button.setAttribute('aria-pressed', String(button.dataset.modeButton === mode));
-                });
-                document.body.querySelector('#rail-pane').style.display = mode === 'node-portals' || mode === 'steps' ? 'none' : '';
-                document.body.querySelector('#steps-pane').style.display = mode === 'steps' ? '' : 'none';
-                el('lines').style.display = mode === 'node-portals' || mode === 'steps' ? 'none' : '';
-                el('graph').style.display = mode === 'line-rails' || mode === 'steps' ? 'none' : '';
-                renderLines();
-                renderRail();
-                renderNodes();
-                renderSteps();
-                renderStatus();
-            };
-
-            const select = (id, push = true) => {
-                if (!byID.has(id)) return;
-                selection = id;
-                if (push) trail.push({ id, label: byID.get(id).label, kind: byID.get(id).kind });
-                announce(`${byID.get(id).label} selected in ${mode}`);
-                render();
-            };
-            const setMode = (next) => {
-                if (!MODES.includes(next) || next === mode) return;
-                mode = next;
-                announce(`${mode} representation`);
-                render();
-            };
-
-            document.querySelectorAll('[data-mode-button]').forEach((button) => {
-                button.addEventListener('click', () => setMode(button.dataset.modeButton));
-            });
-            el('direction').addEventListener('click', () => {
-                document.body.dir = document.body.dir === 'rtl' ? 'ltr' : 'rtl';
-                render();
-            });
-            window.addEventListener('keydown', (event) => {
-                if (event.key >= '1' && event.key <= '4') setMode(MODES[Number(event.key) - 1]);
-                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                    event.preventDefault();
-                    const at = lines.findIndex((line) => line.id === selection);
-                    const delta = event.key === 'ArrowDown' ? 1 : -1;
-                    select(lines[(at + delta + lines.length) % lines.length].id);
-                }
-                if (event.key === 'Backspace') { const prior = trail.back(); if (prior) select(prior.id, false); }
-                if (event.key === 'Escape') { selection = 'u1'; render(); announce('Selection reset'); }
-            });
-
-            window.__weave = {
-                mode: () => mode,
-                selection: () => selection,
-                modes: () => MODES.slice(),
-                lines: () => lines.map((line) => line.id),
-                edges: () => edges.map((edge) => edge.kind),
-                links: () => neighbours(selection),
-                setMode,
-                select,
-            };
-            trail.push({ id: 'u1', label: 'Operator', kind: 'user' });
-            render();
+            const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
+            const label = (mode) => mode.replace(/-/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+            document.getElementById('mode-buttons').innerHTML = MODES.map((mode, index) =>
+                `<button type="button" data-mode-button="${mode}" aria-pressed="false">${KEYS[index]} · ${label(mode)}</button>`,
+            ).join('');
+            window.__weave = mountWeave(document.getElementById('surface'));
         </script>
     </body>
 </html>
