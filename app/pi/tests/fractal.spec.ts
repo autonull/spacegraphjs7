@@ -13,5 +13,11 @@ test('the opt-in fractal workspace folds the same Pi kernel', async ({ page }) =
     await expect.poll(async () => (await summary(page)).nodes).toBeGreaterThan(0);
     const facts = await summary(page);
     expect(facts.edges).toBeGreaterThan(0);
+    const railButton = page.locator('#surface-fractal');
+    await railButton.click();
+    await expect(page.locator('#fractal-stage')).toBeHidden();
+    expect(new URL(page.url()).searchParams.has('fractal')).toBe(false);
+    await railButton.click();
+    await expect(page.locator('#fractal-stage')).toBeVisible();
     expect(errors).toEqual([]);
 });

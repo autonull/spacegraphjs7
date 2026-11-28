@@ -12,6 +12,7 @@ export type FractalSurface = {
     setModel(model: RenderModel): void;
     model(): RenderModel | null;
     setSelection(ids: readonly string[]): void;
+    getSelection(): readonly string[];
     setViewport(viewport: RendererViewport): void;
     getViewport(): RendererViewport | undefined;
     focus(id: string): void;
@@ -37,10 +38,15 @@ export const mountFractalSurface = async (
     ];
     const range = renderer.capabilities.zoomRange ?? { min: 0, max: 1 };
 
+    let selection: readonly string[] = [];
     return {
         setModel: (model) => renderer.setModel(model),
         model: () => renderer.getModel(),
-        setSelection: (ids) => renderer.setSelection(ids),
+        setSelection: (ids) => {
+            selection = [...ids];
+            renderer.setSelection(selection);
+        },
+        getSelection: () => selection,
         setViewport: (viewport) => renderer.setViewport(viewport),
         getViewport: () => renderer.getViewport?.(),
         focus: (id) => renderer.focus(id),

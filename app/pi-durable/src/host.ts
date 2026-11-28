@@ -892,6 +892,8 @@ export class DurableHost {
     #windowState = new Map<string, GraphWindowState>();
     #windowMax = false;
     #hudTrigger: HTMLElement | undefined;
+    readonly #changeListeners = new Set<() => void>();
+    readonly #selectionListeners = new Set<(id: string) => void>();
     #innerFolded = new Map<string, boolean>();
     #teamEnabled = false;
     #teamState: TeamState = { active: '', scope: [], log: [] };
@@ -1063,6 +1065,16 @@ export class DurableHost {
         return this.#ready;
     }
 
+    onKernelChange(listener: () => void): () => void {
+        this.#changeListeners.add(listener);
+        return () => this.#changeListeners.delete(listener);
+    }
+
+    onSelection(listener: (id: string) => void): () => void {
+        this.#selectionListeners.add(listener);
+        return () => this.#selectionListeners.delete(listener);
+    }
+
     enableLabs(): boolean {
         if (this.#labs) return false;
         this.#labs = true;
@@ -1132,6 +1144,7 @@ export class DurableHost {
         }
         if (isNew) this.renderTabs();
         if (this.registry.activeID() === conversationID) this.refresh();
+        this.#changeListeners.forEach((listener) => listener());
     }
 
     setTab(id: string): boolean {
@@ -1147,6 +1160,7 @@ export class DurableHost {
         }
         if (view?.selection) this.renderer.setSelection([view.selection]);
         this.refresh();
+        this.#changeListeners.forEach((listener) => listener());
         this.announce(`Switched to conversation ${id}`);
         this.#recordHistory();
         return true;
@@ -1163,6 +1177,7 @@ export class DurableHost {
             return;
         }
         if (this.#labs && this.#weaveHandle) this.#weaveHandle.setSelection(id);
+        this.#selectionListeners.forEach((listener) => listener(id));
         const durable: DurableNode = {
             id: node.id,
             kind: node.kind,
@@ -4405,6 +4420,8 @@ export class DurableHost {
         const lines = (): readonly TerminalLine[] => this.#terminalController?.lines() ?? [];
         return {
             ready: () => this.#ready,
+            onKernelChange: (listener: () => void) => this.onKernelChange(listener),
+            onSelection: (listener: (id: string) => void) => this.onSelection(listener),
             ops: () => this.opsCount,
             kernelOps: () => this.registry.active()?.session.entries.map((entry) => entry.op) ?? [],
             kernel: () => {

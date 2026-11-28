@@ -4842,13 +4842,13 @@
           "fileId": "packages/fractal-workspace/src/surface",
           "line": 11,
           "signature": "export type FractalSurface = {",
-          "grain": "};\n\nexport type FractalSurface = {\n    setModel(model: RenderModel): void;\n    model(): RenderModel | null;\n    setSelection(ids: readonly string[]): void;\n    setViewport(viewport: RendererViewport): void;\n    getViewport(): RendererViewport | undefined;\n    focus(id: string): void;\n    zoomBy(delta: number): void;\n    fit(): void;"
+          "grain": "};\n\nexport type FractalSurface = {\n    setModel(model: RenderModel): void;\n    model(): RenderModel | null;\n    setSelection(ids: readonly string[]): void;\n    getSelection(): readonly string[];\n    setViewport(viewport: RendererViewport): void;\n    getViewport(): RendererViewport | undefined;\n    focus(id: string): void;\n    zoomBy(delta: number): void;"
         },
         {
           "name": "mountFractalSurface",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/surface",
-          "line": 23,
+          "line": 24,
           "signature": "mountFractalSurface = async (",
           "grain": "};\n\nexport const mountFractalSurface = async (\n    container: HTMLElement,\n    options: MountFractalOptions,\n): Promise<FractalSurface> => {\n    const renderer = new SpaceGraphRenderer();\n    await renderer.mount(container, {\n        theme: options.theme,\n        projection: '2d',\n        reducedMotion: options.reducedMotion,"
         }

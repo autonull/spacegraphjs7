@@ -12,6 +12,15 @@ installShellTokens(document);
 const clientID = crypto.randomUUID();
 const host = new PiHost();
 
+const toggleFractal = (): void => {
+    const api = (window as unknown as { __fractal?: { toggle: () => boolean } }).__fractal;
+    if (api) api.toggle();
+    else void import('./fractal').then((module) => module.toggle());
+};
+document.getElementById('rail-strip')?.addEventListener('click', (event) => {
+    if ((event.target as HTMLElement).closest('[data-action="fractal"]')) toggleFractal();
+});
+document.getElementById('surface-fractal')?.addEventListener('click', toggleFractal);
 const showError = (message: string): void => {
     renderEvidence([message]);
     host.announce(message);
@@ -70,7 +79,7 @@ const boot = async (): Promise<void> => {
     });
 
     Object.assign(window, { __pi: host.hooks() });
-    if (params.get('fractal') === '1') void import('./fractal');
+    if (params.get('fractal') === '1') void import('./fractal').then((module) => module.activate());
 };
 
 void boot();

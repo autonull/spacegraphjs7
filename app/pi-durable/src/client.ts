@@ -55,6 +55,11 @@ const host = new DurableHost(registry, offline, shot, seed, initialRung, labs);
 const syncLabsButton = (): void =>
     document.querySelector<HTMLButtonElement>('[data-action="labs"]')
         ?.setAttribute('aria-pressed', String(host.weaveEnabled()));
+const toggleFractal = (): void => {
+    const api = (window as unknown as { __fractal?: { toggle: () => boolean } }).__fractal;
+    if (api) api.toggle();
+    else void import('./fractal').then((module) => module.toggle());
+};
 const readOnly = (action: string): boolean => {
     if (!observer && asOf === undefined) return false;
     host.announce(`read-only — ${action} through the owner server`);
@@ -499,6 +504,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: 'd', label: 'Toggle density kit (labs)', match: plainKey('d'), run: () => { host.enableLabs(); host.toggleDensity(); } },
     { keys: 'b', label: 'Toggle conversation branches (labs)', match: plainKey('b'), run: () => { host.enableLabs(); host.toggleTabs(); } },
     { keys: 'w', label: 'Toggle representation weave (labs)', match: plainKey('w'), run: () => { host.enableLabs(); host.toggleWeave(); syncLabsButton(); } },
+    { keys: 'v', label: 'Toggle fractal workspace', match: plainKey('v'), run: toggleFractal },
     { keys: 'f', label: 'Focus selection', match: plainKey('f'), run: focusSelection },
     { keys: 'h', label: 'Toggle HUD follow', match: plainKey('h'), run: () => host.toggleHudFollow() },
     { keys: '0', label: 'Reset view', match: plainKey('0'), run: () => host.resetView() },
@@ -534,6 +540,11 @@ const bindPanelChrome = (): void => {
                 host.enableLabs();
                 host.toggleWeave();
                 syncLabsButton();
+            } else if (button.dataset['action'] === 'fractal') {
+                toggleFractal();
+                button.setAttribute('aria-pressed', String(Boolean(
+                    (window as unknown as { __fractal?: { surface: () => unknown } }).__fractal?.surface(),
+                )));
             }
         });
     }
@@ -673,7 +684,7 @@ const boot = async (): Promise<void> => {
     if (!host.registry.active()) host.loadFeed(localFeed(shot, seed));
     host.refresh();
     Object.assign(window, { __durable: host.hooks() });
-    if (params.get('fractal') === '1') void import('./fractal');
+    if (params.get('fractal') === '1') void import('./fractal').then((module) => module.activate());
 };
 
 void boot();

@@ -133,8 +133,10 @@ observer mode when the source directory must stay untouched.
 
 ## Scenarios and URL state
 
-`?fractal=1` mounts the shared WebGL fractal workspace over the active tab's kernel; the composer,
-Lens and task routes stay usable. `app/pi` mounts the same surface behind the same flag.
+`v` or the **Fractal workspace** rail icon mounts the shared WebGL fractal workspace over the active
+tab's kernel; `+`/`-` zoom, `Alt+0` fits, and the same icon or `v` returns to the graph. The composer,
+Lens and task routes stay usable, and the surface follows new committed facts and selection changes.
+`app/pi` mounts the same surface behind `?fractal=1` or its rail button.
 `?scenario=<id>` boots one named fixture without a server; `?shot=<id>` does the same and selects the
 shot's view. `src/scenarios.ts` is the single catalog: each row names a `Core` or `Next` coverage row
 from the plan, a deterministic view, tasks, expected stable ids and the test that guards it. `?s=<tab>`

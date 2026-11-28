@@ -244,6 +244,8 @@ export class PiHost {
     }
 
     #kernel = new Kernel();
+    readonly #changeListeners = new Set<() => void>();
+    readonly #selectionListeners = new Set<(id: string) => void>();
     #theme: RenderTheme = DEFAULT_THEME;
     #causal: string = DEFAULT_THEME.accent;
     #scopeColors: readonly string[] = [];
@@ -877,6 +879,16 @@ export class PiHost {
         this.renderOverview();
     }
 
+    onKernelChange(listener: () => void): () => void {
+        this.#changeListeners.add(listener);
+        return () => this.#changeListeners.delete(listener);
+    }
+
+    onSelection(listener: (id: string) => void): () => void {
+        this.#selectionListeners.add(listener);
+        return () => this.#selectionListeners.delete(listener);
+    }
+
     consume(op: KernelOp): void {
         if (this.#paused) return;
         const before = new Set(this.#kernel.nodes.map((node) => node.id));
@@ -890,6 +902,7 @@ export class PiHost {
                 status: String(node.data?.status ?? ''),
             }));
         this.refresh();
+        this.#changeListeners.forEach((listener) => listener());
         for (const node of newNodes) {
             this.#activity.set(node.id, 1);
             for (const edge of this.#view.edges) {
@@ -1302,6 +1315,7 @@ export class PiHost {
         this.#trail.push({ id, label: node.label, kind: node.kind });
         this.renderPortalCrumb();
         this.renderer.setSelection([id]);
+        this.#selectionListeners.forEach((listener) => listener(id));
         const qualified = this.#qualifiedByNode.get(id);
         if (this.#pinnedReveal && this.#pinnedReveal !== qualified)
             this.simulation.unpin([this.#pinnedReveal]);
@@ -2225,6 +2239,8 @@ export class PiHost {
 
     hooks(): Record<string, unknown> {
         return {
+            onKernelChange: (listener: () => void) => this.onKernelChange(listener),
+            onSelection: (listener: (id: string) => void) => this.onSelection(listener),
             capabilities: () => CAPABILITIES.map((capability) => capability.id),
             run: (id: string) => this.run(id),
             policy: () => this.policy,
