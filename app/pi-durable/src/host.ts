@@ -212,6 +212,7 @@ import {
     type LayoutName,
 } from './lens';
 import { bandForOctave, octaveFor, octaveSizeFor, sizeForOctave, type OctaveBand } from './octaves';
+import { planDiff, planExplanation, planView } from './plan';
 import { provenanceFor } from './provenance';
 import {
     button,
@@ -843,6 +844,7 @@ export class DurableHost {
     #innerFolded = new Map<string, boolean>();
     #teamEnabled = false;
     #teamState: TeamState = { active: '', scope: [], log: [] };
+    #teamAgentTabs = new Map<string, string>();
     #densityState: DensityState = {
         tool: 'off',
         pinned: false,
@@ -1076,6 +1078,8 @@ export class DurableHost {
         const links = kernel.edges
             .filter((edge) => edge.source === id || edge.target === id)
             .map((edge) => EDGE_LABELS[edge.kind] ?? edge.kind);
+        const plan = planExplanation(planView(kernel), id);
+        const planNote = `<br>plan: why ${plan.why.answerIds.size} · upstream ${plan.upstream.answerIds.size} · downstream ${plan.downstream.answerIds.size}`;
         const provenance = provenanceFor(tab, id);
         const why = provenance
             ? `<br><br>why is this here?<br>commit ${provenance.sequence} · source ${escapeHTML(provenance.source)}${provenance.at ? ` · at ${new Date(provenance.at).toISOString().slice(0, 16)}Z` : ''}${provenance.predecessor ? `<br>after ${escapeHTML(provenance.predecessor)}` : ''}${provenance.successor ? `<br>before ${escapeHTML(provenance.successor)}` : ''}<br>facet ${escapeHTML(provenance.facets.join(', '))}<br>edges ${escapeHTML(provenance.edgeKinds.join(', '))}`
@@ -1084,7 +1088,7 @@ export class DurableHost {
         const summary = summaryForNode(durable);
         const status = String(node.data?.['status'] ?? 'committed');
         el('inspector').innerHTML =
-            `<strong>${escapeHTML(label)}</strong><br>${escapeHTML(node.kind)} · ${escapeHTML(status)}${summary ? `<br>${escapeHTML(summary)}` : ''}<br><code>${escapeHTML(node.id)}</code>${links.length ? `<br>links: ${escapeHTML([...new Set(links)].join(', '))}` : ''}${why}${provenance ? '<br><button type="button" class="action" id="fork-here" title="Fork at this committed entry (Shift+R)">Fork here</button>' : ''}${TRANSCRIPT_KINDS.has(node.kind) ? '<br><button type="button" class="action" id="read-in-transcript" title="Read this passage in the transcript">Read in transcript</button>' : ''}`;
+            `<strong>${escapeHTML(label)}</strong><br>${escapeHTML(node.kind)} · ${escapeHTML(status)}${summary ? `<br>${escapeHTML(summary)}` : ''}<br><code>${escapeHTML(node.id)}</code>${links.length ? `<br>links: ${escapeHTML([...new Set(links)].join(', '))}` : ''}${planNote}${why}${provenance ? '<br><button type="button" class="action" id="fork-here" title="Fork at this committed entry (Shift+R)">Fork here</button>' : ''}${TRANSCRIPT_KINDS.has(node.kind) ? '<br><button type="button" class="action" id="read-in-transcript" title="Read this passage in the transcript">Read in transcript</button>' : ''}`;
     }
 
     reveal(id: string): void {
@@ -1868,9 +1872,10 @@ export class DurableHost {
             const tab = this.registry.active();
             const id = tab?.view.selection;
             const provenance = tab && id ? provenanceFor(tab, id) : undefined;
+            const plan = id ? planExplanation(planView(tabKernel(tab!)), id) : undefined;
             this.announce(
                 provenance
-                    ? `${id} came from commit ${provenance.sequence} via ${provenance.source}`
+                    ? `${id} came from commit ${provenance.sequence} via ${provenance.source} · plan answers ${plan?.why.answerIds.size ?? 0} node(s)`
                     : 'Select a node to ask why it is here',
             );
             return true;
@@ -2451,10 +2456,13 @@ export class DurableHost {
     toggleTeam(): boolean {
         if (!this.#labs) return false;
         this.#teamEnabled = !this.#teamEnabled;
-        if (!this.#teamState.active) this.#teamState = reduceTeam(this.#teamState, {
-            type: 'select',
-            agentID: this.registry.activeID(),
-        });
+        if (!this.#teamState.active) {
+            const agents = this.#teamModel().agents;
+            const active = [...this.#teamAgentTabs].find(
+                ([, tabID]) => tabID === this.registry.activeID(),
+            )?.[0] ?? agents[0]?.id;
+            if (active) this.#teamState = reduceTeam(this.#teamState, { type: 'select', agentID: active });
+        }
         const panel = document.getElementById('lab-team');
         if (panel) panel.hidden = !this.#teamEnabled;
         this.announce(this.#teamEnabled ? 'Agent team view on' : 'Agent team view off');
@@ -2474,7 +2482,7 @@ export class DurableHost {
             if (select?.dataset['teamSelect']) {
                 const agentID = select.dataset['teamSelect'];
                 this.#teamState = reduceTeam(this.#teamState, { type: 'select', agentID });
-                this.setTab(agentID);
+                this.setTab(this.#teamAgentTabs.get(agentID) ?? agentID);
                 this.#renderTeam();
                 return;
             }
@@ -2499,36 +2507,42 @@ export class DurableHost {
         });
     }
 
+    /** Agents are committed run/task nodes; a tab only supplies which sessions to read. */
     #teamModel(): TeamModel {
         const tabs = this.registry.list();
-        const agents: TeamAgent[] = tabs.map((tab) => {
-            const kernel = tab.session.state();
-            const run = kernel.nodes.find(
-                (node) => node.kind === 'run' || node.data?.['role'] === 'agent',
+        const kernels = tabs.map((tab) => tab.session.state());
+        this.#teamAgentTabs = new Map();
+        const agents: TeamAgent[] = kernels.flatMap((kernel, index) => {
+            const node = kernel.nodes.find(
+                (candidate) =>
+                    candidate.kind === 'task' ||
+                    candidate.kind === 'run' ||
+                    candidate.data?.['role'] === 'agent',
             );
-            const task = kernel.nodes.find((node) => node.kind === 'task');
-            const pending = kernel.nodes.some((node) => node.data?.['status'] === 'pending');
-            const files = [
-                ...new Set(
-                    kernel.nodes
-                        .map((node) => node.data?.['path'])
-                        .filter((path): path is string => typeof path === 'string'),
-                ),
-            ].slice(0, 3);
-            return {
-                id: tab.id,
-                label: run?.label ?? tab.id,
-                role: String(run?.data?.['role'] ?? 'agent'),
-                status: pending ? 'blocked' : String(task?.data?.['status'] ?? 'working'),
-                tool: String(run?.data?.['tool'] ?? 'run'),
-                tokens: kernel.nodes.length,
-                files,
-            };
+            if (!node) return [];
+            const data = node.data ?? {};
+            this.#teamAgentTabs.set(node.id, tabs[index]!.id);
+            return [
+                {
+                    id: node.id,
+                    label: node.label,
+                    role: String(data['role'] ?? data['kind'] ?? 'agent'),
+                    status: String(data['status'] ?? 'working'),
+                    tool: String(data['tool'] ?? data['phase'] ?? 'run'),
+                    tokens: typeof data['tokens'] === 'number' ? data['tokens'] : kernel.nodes.length,
+                    files: [
+                        ...new Set(
+                            kernel.edges
+                                .filter((edge) => edge.kind === 'writes' && edge.source === node.id)
+                                .map((edge) => edge.target),
+                        ),
+                    ].slice(0, 3),
+                },
+            ];
         });
-        const links: TeamLink[] = tabs.flatMap((tab) =>
-            tab.session
-                .state()
-                .edges.filter((edge) => (TEAM_EDGE_KINDS as readonly string[]).includes(edge.kind))
+        const links: TeamLink[] = kernels.flatMap((kernel) =>
+            kernel.edges
+                .filter((edge) => (TEAM_EDGE_KINDS as readonly string[]).includes(edge.kind))
                 .map((edge) => ({
                     id: edge.id,
                     source: edge.source,
@@ -2668,7 +2682,7 @@ export class DurableHost {
     }
 
     #teamSteer(text: string): void {
-        const tabID = this.#teamState.active || this.registry.activeID();
+        const tabID = this.#teamAgentTabs.get(this.#teamState.active) ?? (this.#teamState.active || this.registry.activeID());
         const session = this.registry.get(tabID);
         if (!session || !text) return;
         const kernel = session.session.state();
@@ -2689,7 +2703,7 @@ export class DurableHost {
     }
 
     #teamApprove(): void {
-        const tabID = this.#teamState.active || this.registry.activeID();
+        const tabID = this.#teamAgentTabs.get(this.#teamState.active) ?? (this.#teamState.active || this.registry.activeID());
         const session = this.registry.get(tabID);
         if (!session) return;
         const task = session.session
@@ -2886,10 +2900,18 @@ export class DurableHost {
         if (!tab) return [];
         const kernel = tabKernel(tab);
         const nodes = kernel.nodes.filter((node) => TRANSCRIPT_KINDS.has(node.kind));
+        const order = new Map<string, number>();
+        kernel.edges
+            .filter((edge) => edge.kind === 'orders')
+            .forEach((edge, index) => {
+                if (!order.has(edge.target)) order.set(edge.target, index + 1);
+            });
         const events = nodes.map((node, index) => {
-            const parent = kernel.edges.find(
-                (edge) => edge.kind === 'orders' && edge.target === node.id,
-            );
+            const parent =
+                kernel.edges.find((edge) => edge.kind === 'orders' && edge.target === node.id)
+                    ?.source ??
+                kernel.edges.find((edge) => edge.kind === 'checkpoint' && edge.target === node.id)
+                    ?.source;
             const label = labelForNode(node);
             return {
                 id: node.id,
@@ -2897,10 +2919,10 @@ export class DurableHost {
                 status: String(node.data?.['status'] ?? 'complete'),
                 role: typeof node.data?.['role'] === 'string' ? node.data['role'] : '',
                 text: dataText(node) || label || node.kind,
-                turn: typeof node.data?.['turn'] === 'number' ? node.data['turn'] : 1,
-                at: typeof node.data?.['at'] === 'number' ? node.data['at'] : index + 1,
+                turn: order.get(node.id) ?? (typeof node.data?.['turn'] === 'number' ? node.data['turn'] : 1),
+                at: typeof node.data?.['at'] === 'number' ? node.data['at'] : (order.get(node.id) ?? index + 1),
                 label,
-                parent: parent?.source ?? (index > 0 ? nodes[index - 1]!.id : undefined),
+                parent,
             };
         });
         if (this.#asOf === undefined && !this.#atlasScrubbing) this.#atlasEventsCache = events;
@@ -4016,6 +4038,27 @@ export class DurableHost {
             toggleTabs: () => this.toggleTabs(),
             tabState: () => this.tabState(),
             tabDiff: (peerID?: string) => this.tabDiff(peerID),
+            planExplain: (id: string) => {
+                const tab = this.registry.active();
+                if (!tab) return undefined;
+                const view = planView(tabKernel(tab));
+                const explain = planExplanation(view, id);
+                const ids = (values: ReadonlySet<string>) => [...values];
+                return {
+                    root: view.root,
+                    turns: view.turns ?? [],
+                    why: ids(explain.why.answerIds),
+                    ledHere: ids(explain.ledHere.answerIds),
+                    upstream: ids(explain.upstream.answerIds),
+                    downstream: ids(explain.downstream.answerIds),
+                    visibleEdges: ids(explain.overlay.visibleEdgeIds),
+                };
+            },
+            planDiff: (peerID?: string) => {
+                const tab = this.registry.active();
+                const peer = peerID ? this.registry.get(peerID) : undefined;
+                return tab && peer ? planDiff(planView(tabKernel(tab)), planView(tabKernel(peer))) : undefined;
+            },
             openInnerTab: () => this.openInnerTab(),
             toggleDensity: () => this.toggleDensity(),
             densityState: () => this.#densityState,

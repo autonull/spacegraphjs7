@@ -1,8 +1,9 @@
 # TODO21 — Pi Durable as an agentic orchestration workspace
 
-> **Status: in progress — P1 landed.** Extends `TODO20.md` (O1–O8 complete) and `TODO19.md` (complete).
-> This plan does not reopen a landed outcome. P1 is committed as
-> `feat(pi-durable): land durable orchestration facts`; P2–P4 remain open. It starts a new queue: turn the durable workspace from a *navigable
+> **Status: in progress — P1 and P2 landed.** Extends `TODO20.md` (O1–O8 complete) and `TODO19.md`
+> (complete). This plan does not reopen a landed outcome. P1 is committed as
+> `feat(pi-durable): land durable orchestration facts` and P2 as
+> `feat(pi-durable): add one plan read model`; P3–P4 remain open. It starts a new queue: turn the durable workspace from a *navigable
 > session viewer with a single sleeping approval* into a **usable orchestration tool** where plans,
 > delegated agents, steering, approvals, retries and time travel are all committed facts in the one
 > kernel, and where the console and the graph are two views of the same fold.
@@ -574,7 +575,7 @@ desktop integration. Additionally excluded here:
 | # | Slice | Status | First consumer | Proof in repo |
 | - | ----- | ------ | -------------- | ------------- |
 | P1 | Durable orchestration facts | **done** | `src/server.ts` + `src/translator.ts` | `src/orchestration.ts`; `journey.spec.ts`; `resume.spec.ts`; `translator.test.ts` |
-| P2 | One read model, one journey | open | `src/plan.ts` + workflow selectors | not yet started |
+| P2 | One read model, one journey | **done** | `src/plan.ts` + workflow selectors | `src/plan.ts`; `plan.test.ts`; `journey.spec.ts` |
 | P3 | One surface integration | open | `src/profile.ts` + one host pass + pinned HUD | not yet started |
 | P4 | Source code, first pass | open | `@spacegraphjs/source` + scanner snapshot | not yet started |
 
@@ -583,15 +584,13 @@ does not occupy a row until a concrete consumer appears.
 
 ### Remaining work, clarified after P1
 
-- **P2 — start here.** `src/translator.ts` now emits `owns`, `delegates`, `waiting.on`, `sleeps-on`,
-  `retry` and `writes` from committed facts, and `/api/tasks` plus `/api/inspect` expose owner,
-  conversations, abort, block, wake, policy and `retryOf`. Build `src/plan.ts` over those facts:
-  `step`/`run`/`trigger`/`retry`/`artifact` views, `why`/`ledHere`/`upstream`/`downstream`, and the
-  removal of the tab-shaped team inference and heuristic parent walk in the same pass. No new edge
-  kinds are needed; do not change the P1 ids or kinds.
-- **P3 — the one host pass.** Consume the P2 read model, not the raw task list. Mount it through a
-  capability-checked profile registry, bind one selection id across console and graph, apply the
-  `readingOrder(nodes, edges)` fix, and add the single pinned HUD window. Do not revisit server routes.
+- **P2 — landed.** `src/plan.ts` is the only orchestration read model. The remaining work below starts
+  from it: do not rebuild selectors, re-add a team inference from tabs, or change the P1 ids/kinds.
+- **P3 — start here; the one host pass.** Consume `planView` through a capability-checked profile
+  registry, bind one selection id across console and graph, apply the `readingOrder(nodes, edges)`
+  fix, and add the single pinned HUD window. The P2 inspector note and `planExplain`/`planDiff` hooks
+  are provisional bindings; replace them with the mounted profile module, not a second explanation
+  path. Do not revisit server routes.
 - **P4 — source reuse.** Reuse the P2 model and P3 registry/HUD; fold a `SourceSnapshot` into the same
   kernel, caption `contains` apart from dependency, and treat name-based `references` as adjacency only.
 - Deferred work in §5 stays deferred; no new spec per feature — extend the three growing specs.
@@ -606,7 +605,8 @@ Read in this order:
    windows — not separate work items. §1 is the capability audit, §3 the invariants.
 3. `docs/orchestration-patterns.md` for the external pattern decisions.
 4. `app/pi-durable/README.md` for routes, flags and the first-run journey; `src/orchestration.ts`
-   and the `PI_DURABLE_ORCH` routes in `src/server.ts` for the P1 facts now available.
+   and the `PI_DURABLE_ORCH` routes in `src/server.ts` for the P1 facts now available; `src/plan.ts`
+   for the one derived read model the surface must consume in P3.
 5. `docs/semantic-wrappers.md` §2–§4 for the wrapper recipe and the hybrid-surface precedent.
 6. Upstream d.ts files under `app/pi-durable/node_modules/@earendil-works/pi-durable/dist/harness/`
    before writing any task code; the API is pinned at 1.6.0 and changes between releases.
@@ -648,6 +648,16 @@ answer is none, the component is decoration and stays a demo.
   `translator.test.ts` and `scenarios.test.ts`; verified with root `check`, root `test`,
   `check:generated`, `check:labs` and the two isolated-server specs. Default boot keeps its tracked
   captures: the new task definitions and routes are flag-gated, and existing edge ids are unchanged.
+- **2026-11-28 (P2 landed — `feat(pi-durable): add one plan read model`):** added `src/plan.ts`, a
+  pure projection of the folded kernel into `@spacegraphjs/workflow` roles with recorded relations:
+  `owns`→contains, `delegates`→delegates, reversed `waiting.on`→orders, reversed `sleeps-on`→contains,
+  `retry`→retries and `writes`→writes. One explanation path serves `why`, `ledHere`, `upstream`,
+  `downstream` and `classifyTrace`; `terminalDiff` compares two prefixes. Removed the tab-shaped team
+  inference and the array-order atlas parent fallback; both now read committed task/run nodes and
+  recorded edges, with tabs kept only as view handles. Consumers: the Pi Durable inspector/Lens and
+  lab team/atlas panels, and the `planExplain`/`planDiff` hooks used by `journey.spec.ts`. Extended
+  `journey.spec.ts` (plan → why → scrub → diff), `plan.test.ts` and `translator.test.ts`; root `check`,
+  root `test`, `check:generated`, `check:labs` and the affected Playwright specs pass.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 

@@ -90,6 +90,15 @@ scrubbable through `setStory` / `chapters` /
 fact that restores the graph selection. Reader sections are tabbable; `↑`/`↓`, `Home`/`End` and
 `Enter` navigate and reveal without leaving the keyboard. `diff`, `trace` and `docs` re-place the same kernel and are
 represented inside those stories, not as new renderer contracts.
+
+`src/plan.ts` is the one orchestration read model: it projects the same folded kernel into the
+`@spacegraphjs/workflow` vocabulary (task → workflow/step/trigger/retry, recorded `owns`, `delegates`,
+`waiting.on`, `sleeps-on`, `retry` and `writes` → containment, delegation, prerequisite, retry and
+artifact relations) and answers `why`, `ledHere`, `upstream` and `downstream` through one selector path
+plus `classifyTrace`. The lab team cards and atlas chapters read committed run/task nodes and recorded
+edges; tabs are only view handles. `planExplain(id)` and `planDiff(peerID)` are exposed on
+`window.__durable`; `setAsOf` still drives the same replay scrubber over committed steps.
+
 `pnpm --filter pi-durable shots:all` captures heroes and stories; the contact
 sheet keeps before/after pairs without writing a verdict.
 
@@ -166,6 +175,8 @@ of a stack.
   `retry` and `writes` edges only when a relation was committed.
 - `src/orchestration.ts` — gate, worker and orchestrator task definitions plus the approval and steer
   signals; installed only under `PI_DURABLE_ORCH=1`.
+- `src/plan.ts` — derived `WorkflowView`, directional selectors, trace overlay and plan differ over
+  the one folded kernel; no second store, renderer or command registry.
 - `src/scenarios.ts` — one deterministic fixture per coverage row, with expected ids and tests.
 - `src/local-feed.ts` — deterministic ops for the built page and every shot.
 - `src/client.ts` — one `EventSource` demultiplexed on `lastEventId`; DOM and keyboard binding.

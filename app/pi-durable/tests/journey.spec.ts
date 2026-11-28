@@ -1,6 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { rmSync } from 'node:fs';
+import { boot, call, openPanel } from './boot';
 import { startServer } from './server-process';
+
+type PlanExplain = {
+    readonly root: string;
+    readonly turns: readonly string[];
+    readonly why: readonly string[];
+    readonly upstream: readonly string[];
+    readonly visibleEdges: readonly string[];
+};
+
+const explain = (page: Page): Promise<PlanExplain> =>
+    call<PlanExplain>(page, 'planExplain', 'd:1:task:3');
 
 type Task = {
     readonly id: string;
@@ -39,10 +51,21 @@ test('delegate, steer, gate and retry are committed task facts', async () => {
             kind: 'durable.orchestrator',
         });
         await expect
-            .poll(async () => (await tasks(server.base)).some((task) => task.kind === 'durable.worker'), {
-                timeout: 10_000,
-            })
-            .toBe(true);
+            .poll(
+                async () =>
+                    (await tasks(server.base)).find((task) => task.kind === 'durable.worker')?.state
+                        .signals?.length,
+                { timeout: 10_000 },
+            )
+            .toBe(1);
+        await expect
+            .poll(
+                async () =>
+                    (await tasks(server.base)).find((task) => task.kind === 'durable.gate')?.state
+                        .signals?.length,
+                { timeout: 10_000 },
+            )
+            .toBe(1);
 
         const facts = await tasks(server.base);
         const orchestrator = facts.find((task) => task.kind === 'durable.orchestrator')!;
@@ -101,6 +124,38 @@ test('delegate, steer, gate and retry are committed task facts', async () => {
         await server.stop();
         rmSync(server.dir, { recursive: true, force: true });
     }
+});
+
+test('one plan read model explains, scrubs and diffs committed steps', async ({ page }) => {
+    const errors = await boot(page, '?scenario=orchestration');
+    const plan = await explain(page);
+    expect(plan.root).toBe('d:1:task:2');
+    expect(plan.turns).toContain('d:1:task:4');
+    expect(plan.why).toContain('d:1:signal:approve');
+    expect(plan.upstream).toContain('d:1:signal:approve');
+    expect(plan.visibleEdges.length).toBeGreaterThan(0);
+
+    await call(page, 'focus', 'd:1:task:3');
+    await expect(page.locator('#inspector')).toContainText('plan: why');
+    await call(page, 'lens', 'why');
+    await expect(page.locator('#announcer')).toContainText('plan answers');
+
+    await call(page, 'setAsOf', 2);
+    await expect(page.locator('#asof-badge')).toHaveText('as of 2');
+    await call(page, 'setAsOf');
+    await expect(page.locator('#asof-badge')).toBeHidden();
+
+    await call(page, 'focus', 'd:1:entry:1-user');
+    await openPanel(page);
+    await page.click('#fork-button');
+    const peer = (await call<string[]>(page, 'sessions')).find((id) => id !== '1')!;
+    const diff = await call<{ added: readonly string[]; removed: readonly string[] }>(
+        page,
+        'planDiff',
+        peer,
+    );
+    expect(diff).toMatchObject({ added: [], removed: [] });
+    expect(errors).toEqual([]);
 });
 
 test('control routes stay closed on the default boot', async () => {

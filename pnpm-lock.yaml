@@ -423,6 +423,12 @@ importers:
       '@spacegraphjs/spacegraph-renderer':
         specifier: workspace:*
         version: link:../../packages/spacegraph-renderer
+      '@spacegraphjs/trace':
+        specifier: workspace:*
+        version: link:../../packages/trace
+      '@spacegraphjs/workflow':
+        specifier: workspace:*
+        version: link:../../packages/domain/workflow
       pi-kit:
         specifier: workspace:*
         version: link:../pi-kit

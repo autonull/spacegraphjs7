@@ -213,6 +213,13 @@ const docOps = (conversationID: string | number, docs: Readonly<Record<string, J
         };
         if (!known) data.deferred = true;
         if (kind === 'pi.trace') data.trace = doc;
+        if (kind === 'pi.usage' && doc && typeof doc === 'object' && !Array.isArray(doc)) {
+            const usage = doc as Record<string, JsonValue>;
+            for (const key of ['totalTokens', 'inputTokens', 'outputTokens', 'cost']) {
+                const value = usage[key];
+                if (typeof value === 'number') data[key] = value;
+            }
+        }
         if (kind === 'pi.error' && doc && typeof doc === 'object' && !Array.isArray(doc)) {
             if ('reason' in doc) data.error = doc.reason;
             if ('recovery' in doc) data.recovery = doc.recovery;
@@ -252,6 +259,7 @@ const taskOps = (conversationID: string | number, tasks: readonly DurableTask[])
         if (task.blocked !== undefined) data.blocked = task.blocked;
         if (task.conversations) data.conversations = task.conversations.map(String).join(',');
         if (task.reportBack !== undefined) data.reportBack = task.reportBack;
+        if (task.retryOf !== undefined) data.retryOf = String(task.retryOf);
         const ops: KernelOp[] = [addNode(id, 'task', `Task ${task.id}`, data)];
         if (task.writes)
             for (const write of task.writes)

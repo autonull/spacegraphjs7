@@ -44,6 +44,11 @@ describe('Durable translation', () => {
         expect(new Set(ids).size).toBe(ids.length);
     });
 
+    it('keeps committed usage totals as numeric data', () => {
+        const kernel = foldKernelOps(translateView(1, view, tasks));
+        expect(kernel.nodes.find((node) => node.id === 'd:1:usage')?.data?.['totalTokens']).toBe(8);
+    });
+
     it('folds the same stream into the same graph twice', () => {
         const ops = translateView(1, view, tasks);
         const once = foldKernelOps(ops);
