@@ -593,6 +593,16 @@ does not occupy a row until a concrete consumer appears.
 - Deferred work in §5 stays deferred: federation, source `grain`/Monaco, HUD `follow`, density
   stress and the experiment harness. If one is demanded, start a new plan rather than reopen a slice.
 
+### Remaining work — deferred, needs a new plan
+
+| Item | Trigger that would open work | Constraint preserved |
+| ---- | ---------------------------- | -------------------- |
+| Federation across owner processes | Two writable owners must share one team view | Observer stays read-only; SSE id scheme first |
+| Source `grain`: file text and Monaco `CodeEditorNode` | An operator needs the code itself in a HUD pane | Build-time capped snapshot; one kernel; escaped text |
+| HUD `follow` mode and geometry undo/redo | Pinned panes are used while navigating often | Geometry in `TabRegistry`, never the kernel |
+| `fractal` morph, `?n=200` density stress, strobe budgets, experiment harness | A measured layout or policy problem | Lab catalogue stays the source of truth |
+| A new store, renderer, command registry, DSL or engine | Never; redesign against §1 and §6 instead | One kernel, one fold, one grammar |
+
 ## 10. Fresh-session handoff
 
 Read in this order:
@@ -609,6 +619,10 @@ Read in this order:
 6. Upstream d.ts files under `app/pi-durable/node_modules/@earendil-works/pi-durable/dist/harness/`
    before writing any task code; the API is pinned at 1.6.0 and changes between releases.
 7. `AGENTS.md` at both repository roots for repository rules.
+8. E2E ports: the Pi Durable Playwright config uses `SG_DURABLE_PORT` (default 5176) and
+   `PI_DURABLE_SERVER_PORT` (default 8788, observer +12). `resume.spec.ts` starts its own servers on
+   8799 and 8898, and 5176 may be held by a demo vite. Use isolated values, for example
+   `SG_DURABLE_PORT=5196 PI_DURABLE_SERVER_PORT=8971`, so a restart test cannot adopt a dying server.
 
 Before any promotion, answer: *which committed task fact does this read model derive from?* If the
 answer is none, the component is decoration and stays a demo.
@@ -676,6 +690,11 @@ answer is none, the component is decoration and stays a demo.
   the demo's `files|symbols` dropdown was replaced by camera-driven detail. Extended `source-plan.test.ts`
   and `source.spec.ts`; root `check`, root `test`, `@spacegraphjs/source` conformance, `check:generated`,
   `check:labs`, the full Playwright suite and the demo source-graph spec pass.
+- **2026-11-28 (closure re-verification):** clean tree at `0081bf1`; re-ran root `pnpm run check`
+   (34 projects), root `pnpm test` (213 files / 1471 tests), `pnpm --filter pi-durable test`
+   (24 files / 128 tests), `check:generated`, `check:labs`, `test:exports` and the four proof E2E
+   specs (`journey`, `surface`, `source`, `resume`: 8 passed) on isolated ports — all pass. No slice
+   work remains; every row in §9 needs a concrete consumer and a new plan.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 
@@ -685,4 +704,6 @@ answer is none, the component is decoration and stays a demo.
 tree with the isolated-server restart test; the default faux boot still reproduces the tracked hero
 captures; and no new store, index, registry, renderer or workflow engine was introduced. The only new
 surfaces are three pure derived models (`plan.ts`, `profile.ts`, `source-plan.ts`) and one pinned HUD
-placement. Future work starts a new plan rather than reopening a slice here.
+placement. Verification replay is in §11, isolated-port notes in §10, and deferred items with their
+triggers in §9; none is work left in this plan. Future work starts a new plan rather than reopening
+a slice here.
