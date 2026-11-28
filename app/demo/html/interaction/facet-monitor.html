@@ -114,7 +114,7 @@
         </main>
 
         <footer class="statusbar">
-            <span id="status">Ready</span>
+            <span id="status" role="status" aria-live="polite">Ready</span>
             <span class="spacer"></span>
             <span>Click a facet pill to filter. Replay reveals committed prefixes, not new facts.</span>
         </footer>
@@ -278,6 +278,35 @@
                 update();
             });
             el('reduced').addEventListener('change', update);
+
+            document.addEventListener('keydown', (event) => {
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+                const key = event.key.toLowerCase();
+                if (key === 'p') {
+                    replay();
+                    return;
+                }
+                if (key === 's') {
+                    handle?.cancel();
+                    update();
+                    el('status').textContent = 'replay stopped';
+                    return;
+                }
+                if (key === 'r') {
+                    const reduced = el('reduced');
+                    reduced.checked = !reduced.checked;
+                    update();
+                    el('status').textContent = `reduced motion ${reduced.checked ? 'on' : 'off'}`;
+                    return;
+                }
+                const index = Number(event.key) - 1;
+                const filters = ['', ...facets.map(([facet]) => facet)];
+                if (!Number.isInteger(index) || index < 0 || index >= filters.length) return;
+                active = filters[index];
+                update();
+                el('status').textContent = `filter ${active || 'all'}`;
+            });
 
             renderMeter();
             update();

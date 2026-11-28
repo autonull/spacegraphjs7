@@ -83,7 +83,7 @@
     </head>
     <body>
         <div id="app"></div>
-        <div class="panel top"><b id="state">all folded</b><br /><span id="detail">click a cluster to unfold its inner graph</span></div>
+        <div class="panel top"><b id="state" role="status" aria-live="polite">all folded</b><br /><span id="detail">click a cluster to unfold its inner graph</span></div>
         <div class="panel controls" id="controls"></div>
         <div class="panel note">A node is a <b>folded subgraph</b>. Unfolding is reversible, keeps the outer edges, and needs no second renderer.</div>
         <div class="panel foldpane" id="fold-panel"></div>
@@ -202,7 +202,7 @@
                 el('controls').innerHTML = clusters
                     .map((cluster) => {
                         const unfolded = !states.get(cluster.id).folded;
-                        return `<button type="button" data-cluster="${cluster.id}" data-active="${unfolded}">${cluster.label} ${unfolded ? '−' : '+'}</button>`;
+                        return `<button type="button" aria-pressed="${unfolded}" data-cluster="${cluster.id}" data-active="${unfolded}">${cluster.label} ${unfolded ? '−' : '+'}</button>`;
                     })
                     .join('');
                 el('controls').querySelectorAll('[data-cluster]').forEach((button) => {
@@ -291,6 +291,19 @@
                 const action = event.target.closest?.('[data-inner-action]')?.dataset.innerAction;
                 if (!action) return;
                 if (action === 'fold' || action === 'unfold' || action === 'toggle') toggle(focused);
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+                const key = event.key.toLowerCase();
+                if (key === 'f' || key === ' ') {
+                    event.preventDefault();
+                    toggle(focused);
+                    return;
+                }
+                const index = Number(event.key) - 1;
+                const cluster = clusters[index];
+                if (cluster) toggle(cluster.id);
             });
 
             renderControls();

@@ -46,6 +46,12 @@
                 height: 1px;
                 background: currentColor;
             }
+            @media (prefers-reduced-motion: reduce) {
+                * {
+                    transition: none !important;
+                    animation: none !important;
+                }
+            }
             .tick[data-active='true'] {
                 color: #7aa2f7;
             }

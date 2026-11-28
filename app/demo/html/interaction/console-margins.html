@@ -299,6 +299,12 @@
                 scrollbar-color: var(--border) transparent;
             }
 
+            @media (prefers-reduced-motion: reduce) {
+                * {
+                    transition: none !important;
+                    animation: none !important;
+                }
+            }
             .line {
                 height: var(--row);
                 display: flex;
@@ -482,7 +488,7 @@
         </main>
 
         <footer class="statusbar">
-            <span id="status">Ready</span>
+            <span id="status" role="status" aria-live="polite">Ready</span>
             <span id="fidelity"></span>
             <span class="spacer"></span>
             <details class="lift">

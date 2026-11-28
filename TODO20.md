@@ -185,10 +185,13 @@ Every lift candidate is indexed in §4; this section records only promotions wit
   announcer and keys `s`, `a`, `f` (fork), `v` (diff), `r` (replay), `l` (scope) and `Escape` as a
   keyboard brush alternative. The lab catalogue and docs state the new JOB/Lift lines. Pi Durable
   closes labs panels first on `Escape`, lists `t`/`a`/`i`/`d`/`b` in the shortcut overlay, and
-  activates renderer-hosted window, taskbar and inner-widget controls with Enter/Space. All promoted
-  package CSS files snap transitions and animations under `prefers-reduced-motion`; atlas replay and
-  travel pass `reducedMotion()` too. `app/pi-durable/tests/labs-a11y.spec.ts` drives each promoted
-  component from the keyboard and asserts an announcement.
+  activates renderer-hosted window, taskbar and inner-widget controls with Enter/Space. The four
+  experiments without a keyboard path (`console-margins`, `facet-monitor`, `diff-console`,
+  `fold-unfold`) gained shortcuts and polite status regions; `console-margins` and `scale-narrative`
+  gained reduced-motion snaps. All promoted package CSS files snap transitions and animations under
+  `prefers-reduced-motion`; atlas replay and travel pass `reducedMotion()` too.
+  `app/pi-durable/tests/labs-a11y.spec.ts` drives each promoted component from the keyboard, and
+  `test/e2e/keyboard-parity.spec.ts` asserts the four demos by keyboard and computed motion.
 - Effort: medium. Depends on: O2–O7. Risk: low.
 
 ## 6. Sequencing
@@ -220,7 +223,7 @@ script; capture only when visual shape changes; progress recorded in §10.
 - Tier 3: `pnpm run check:generated`, `pnpm run check:labs`, `check:console-shots`, `check:paths`,
   `pnpm --filter pi-durable verify:fast`, `pnpm run build:demo`. Promote the demo side with
   `test:tabs`, `test:team`, `test:session`, `test:inner` and `test:density`; gate a11y with
-  `app/pi-durable/tests/labs-a11y.spec.ts`.
+  `test:a11y-demos` and `app/pi-durable/tests/labs-a11y.spec.ts`.
 - Lab check: `PLAYWRIGHT_BASE_URL=<dev-server> pnpm run test:demo-errors`. The root Playwright
   config hardcodes `http://localhost:5173`; if that port is held by another project, either start
   this repo's dev server there or pass `PLAYWRIGHT_BASE_URL`. `SG_DEMO_PORT` alone does not change
@@ -368,10 +371,12 @@ becomes a durable, reusable capability instead of a good screenshot.
 
 Landed with O1: **job statement** (`JOB:` in all seventeen demo headers), **API smell journal** and
 **rejected-ideas log** (`docs/console-experiments.md`), and **executable docs** (`pnpm run check:labs`).
-The **keyboard/reduced-motion gate** is now a runtime check for promoted components: demo 16 and
-`labs-a11y.spec.ts` drive real keyboard paths, and every promoted CSS module snaps under reduced
-motion. The gate remains per-component for the experiments that are not promoted; do not infer it
-from a source-text assertion. **Labs mode in Pi Durable** now runs six promoted patterns behind
+The **keyboard/reduced-motion gate** is now a runtime check for every experiment: demo 16 and
+`labs-a11y.spec.ts` drive the promoted components; `test:a11y-demos` drives the four demos that had
+no keyboard path (`console-margins`, `facet-monitor`, `diff-console`, `fold-unfold`) and checks live
+regions plus a computed `0s` transition under `prefers-reduced-motion`. `console-margins` and
+`scale-narrative` gained the missing CSS snap; the other demos either import a snapping package
+stylesheet or have no animation to snap. Do not infer this gate from a source-text assertion. **Labs mode in Pi Durable** now runs six promoted patterns behind
 `?labs=1`: `GraphWindow`, the team panel, the session atlas (`a`), inner widgets (`i`), the density
 kit (`d`) and conversation branches (`b`), all against committed kernel facts. O7 added the
 **combination matrix** pairing fork with team scope and replay with diff; the result was positive —

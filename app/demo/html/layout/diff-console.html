@@ -83,7 +83,7 @@
         </main>
 
         <footer class="statusbar">
-            <span id="status">Ready</span>
+            <span id="status" role="status" aria-live="polite">Ready</span>
             <span class="spacer"></span>
             <span>Lift: <b>terminalDiff</b> drives graph tone; no second diff model.</span>
         </footer>
@@ -180,7 +180,7 @@
                     .map((row) => {
                         const base = { id: row.id, kind: row.tone === 'removed' ? 'error' : 'assistant', status: 'complete', label: row.id, text: row.text };
                         const mark = row.tone === 'added' ? '+' : row.tone === 'removed' ? '−' : '~';
-                        return `<div class="row" data-tone="${row.tone}" data-id="${row.id}" data-active="${row.id === selected}"><span class="mark">${mark}</span>${terminalLineHTML(base, undefined, { band: 'detail' })}</div>`;
+                        return `<div class="row" role="option" tabindex="0" aria-selected="${row.id === selected}" data-tone="${row.tone}" data-id="${row.id}" data-active="${row.id === selected}"><span class="mark">${mark}</span>${terminalLineHTML(base, undefined, { band: 'detail' })}</div>`;
                     })
                     .join('');
                 el('diff').querySelectorAll('[data-id]').forEach((row) => {
@@ -205,6 +205,20 @@
                 drawGraph('before', before);
                 drawGraph('after', after);
                 el('status').innerHTML = `${rows.length} changes across ${before.length} → ${after.length} lines`;
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+                if (event.key === 'Escape') {
+                    el('clear').click();
+                    return;
+                }
+                if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+                event.preventDefault();
+                const index = rows.findIndex((row) => row.id === selected);
+                const next = rows[Math.max(0, Math.min(rows.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))];
+                if (next) select(next.id);
             });
 
             renderDiff();
