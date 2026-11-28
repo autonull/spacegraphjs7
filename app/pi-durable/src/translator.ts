@@ -17,6 +17,8 @@ export type DurableTaskState = {
     readonly until?: number;
     readonly signals?: readonly { readonly signal: string; readonly key: string }[];
     readonly on?: readonly (string | number)[];
+    readonly policy?: string;
+    readonly wake?: string;
     readonly outcome?: string;
     readonly attempt?: number;
     readonly failFast?: boolean;
@@ -29,9 +31,14 @@ export type DurableTask = {
     readonly conversationId?: string | number;
     readonly owner?: string | number;
     readonly background?: boolean;
+    readonly abortRequested?: boolean;
+    readonly blocked?: string;
+    readonly conversations?: readonly (string | number)[];
     readonly delegates?: readonly (string | number)[];
     readonly retryOf?: string | number;
     readonly reportBack?: string | number;
+    /** Suffixes of existing nodes in this conversation that the task wrote. */
+    readonly writes?: readonly (string | number)[];
     readonly state: DurableTaskState;
 };
 
@@ -233,13 +240,22 @@ const taskOps = (conversationID: string | number, tasks: readonly DurableTask[])
         };
         if (task.state.until !== undefined) data.until = task.state.until;
         if (task.state.signals) data.signals = task.state.signals.map((signal) => signal.key).join(',');
+        if (task.state.on) data.on = task.state.on.map(String).join(',');
+        if (task.state.policy !== undefined) data.policy = task.state.policy;
+        if (task.state.wake !== undefined) data.wake = task.state.wake;
         if (task.state.outcome !== undefined) data.outcome = task.state.outcome;
         if (task.state.attempt !== undefined) data.attempt = task.state.attempt;
         if (task.state.failFast !== undefined) data.failFast = task.state.failFast;
         if (task.state.mode !== undefined) data.mode = task.state.mode;
         if (task.background !== undefined) data.background = task.background;
+        if (task.abortRequested !== undefined) data.abortRequested = task.abortRequested;
+        if (task.blocked !== undefined) data.blocked = task.blocked;
+        if (task.conversations) data.conversations = task.conversations.map(String).join(',');
         if (task.reportBack !== undefined) data.reportBack = task.reportBack;
         const ops: KernelOp[] = [addNode(id, 'task', `Task ${task.id}`, data)];
+        if (task.writes)
+            for (const write of task.writes)
+                ops.push(addEdge('writes', id, `${prefix}:${String(write)}`));
         if (task.owner !== undefined)
             ops.push(addEdge('owns', `${prefix}:task:${task.owner}`, id));
         if (task.state.on)

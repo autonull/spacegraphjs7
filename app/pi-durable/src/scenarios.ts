@@ -164,6 +164,35 @@ export const SCENARIOS: readonly Scenario[] = [
         expected: { nodes: ['d:1:task:2', 'd:1:signal:approve'], edges: ['sleeps-on'] },
     }),
     scenario({
+        id: 'orchestration', title: 'Orchestration plan', question: 'Can I read a plan as committed tasks?',
+        description: 'An orchestrator, a sleeping gate, a steered worker and a retry successor.', tier: 'Next',
+        row: 'Orchestration', rail: 'tasks',
+        view: base('1', 'Delegate a plan', 'Durable facts, navigable as a graph.', { 'pi.inbox': { items: [] } }),
+        tasks: [
+            {
+                id: '2', kind: 'durable.orchestrator', delegates: ['3', '4', '5'],
+                state: { status: 'waiting', phase: 'synthesize', on: ['3', '4'], policy: 'allSettled' },
+            },
+            {
+                id: '3', kind: 'durable.gate', owner: '2',
+                state: { status: 'sleeping', phase: 'answered', wake: 'signal', signals: [{ signal: 'durable.approval', key: 'approve' }] },
+            },
+            {
+                id: '4', kind: 'durable.worker', owner: '2',
+                state: { status: 'sleeping', phase: 'answer', signals: [{ signal: 'durable.steer', key: 'steer' }] },
+            },
+            {
+                id: '5', kind: 'durable.gate', owner: '2', retryOf: '3',
+                state: { status: 'terminal', phase: 'answered', outcome: 'completed' },
+            },
+        ],
+        test: 'journey.spec.ts',
+        expected: {
+            nodes: ['d:1:task:2', 'd:1:task:3', 'd:1:signal:approve', 'd:1:signal:steer'],
+            edges: ['owns', 'delegates', 'waiting.on', 'sleeps-on', 'retry'],
+        },
+    }),
+    scenario({
         id: 'timeline', title: 'Timeline', question: 'Can I read the committed transcript in order?',
         description: 'The same kernel placed as an ordered timeline.', tier: 'Next', row: 'Watching a Conversation',
         rail: 'timeline', view: base('1', 'What can this workspace show?', 'Durable facts, navigable as a graph.'),

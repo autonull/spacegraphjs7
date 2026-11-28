@@ -17,21 +17,31 @@ import {
     MemoryStorage,
     type Conversation,
     type Storage,
+    type TaskGraphNode,
     type TaskId,
+    type TaskInspection,
+    type WakeReason,
 } from '@earendil-works/pi-durable';
 import { openNodeJsonlStorage } from '@earendil-works/pi-durable/storage/jsonl/node';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { registerStorageConformance } from '@earendil-works/pi-durable/testing';
-import { bool, obj } from '@earendil-works/pi-schema';
 import { KernelCodec, SessionKernel } from '@spacegraphjs/kernel';
 import { escapeXml } from '@spacegraphjs/renderer';
 import { encodeOp, errorMessage, opID, readRawBody, sendJSON, type KernelOp } from 'pi-kit';
+import {
+    APPROVAL_KEY,
+    Approval,
+    createOrchestrationTasks,
+    STEER_KEY,
+    Steer,
+} from './orchestration';
 import { SCENARIOS } from './scenarios';
 import {
     forkOps,
     translateTasks,
     translateView,
     type DurableTask,
+    type DurableTaskState,
     type DurableView,
 } from './translator';
 
@@ -45,6 +55,7 @@ const LOCAL = PROVIDER === 'local' || PROVIDER === 'llamacpp';
 const LIVE = OPENAI || LOCAL;
 const OBSERVER = process.env.PI_DURABLE_OBSERVER === '1';
 const OBSERVER_URL = process.env.PI_DURABLE_OBSERVER_URL;
+const ORCH = process.env.PI_DURABLE_ORCH === '1';
 const MODEL = process.env.PI_DURABLE_MODEL ?? (OPENAI ? 'gpt-4o-mini' : 'local-model');
 const MODEL_PATH = process.env.PI_DURABLE_MODEL_PATH;
 const MODEL_URL = process.env.PI_DURABLE_MODEL_URL ?? 'http://127.0.0.1:9931/v1';
@@ -60,13 +71,6 @@ const PROVIDER_ERROR =
                     'set PI_DURABLE_MODEL_PATH to a readable GGUF or omit it when llama-server is already running',
             }
           : undefined;
-const Approval = defineSignal({
-    name: 'durable.approval',
-    version: 1,
-    schema: obj({ allow: bool() }),
-});
-const APPROVAL_KEY = 'approve';
-
 type ApprovalInput = { readonly question: string };
 type ApprovalState = { readonly phase: 'ask' } | { readonly phase: 'answered' };
 type ApprovalResult = string | null;
@@ -100,6 +104,7 @@ const ApprovalTask = defineTask<ApprovalInput, ApprovalState, ApprovalResult>({
     abort: (_task, runtime, context) =>
         runtime.commit(() => ({ status: 'terminal', outcome: { status: 'aborted' } }), context),
 });
+const { GateTask, OrchestratorTask, WorkerTask } = createOrchestrationTasks(answerFor);
 
 const faux = fauxProvider();
 if (!LIVE) faux.setResponses([fauxAssistantMessage(answerFor('What can this workspace show?'))]);
@@ -144,6 +149,13 @@ const agentModel =
         : { provider: 'faux', modelId: 'faux-1' };
 const registry = createRegistry();
 registry.install(defineExtension({ name: 'durable-workspace', tasks: [ApprovalTask] }));
+if (ORCH)
+    registry.install(
+        defineExtension({
+            name: 'durable-orchestration',
+            tasks: [GateTask, OrchestratorTask, WorkerTask],
+        }),
+    );
 
 /** Optional workshops stay off the default boot path; health advertises what installed. */
 const capabilities = { codemode: false, images: false };
@@ -207,18 +219,73 @@ function answerFor(text: string): string {
         : `Durable facts, navigable as a graph.${seed}`;
 }
 
-const taskList = (): readonly DurableTask[] =>
-    Object.values(taskGraph.tasks).map((task) => ({
-        id: task.id,
-        kind: task.kind,
-        conversationId: task.conversationId,
-        owner: task.owner,
-        background: task.background,
-        state: task.state as DurableTask['state'],
-    }));
+const objectOf = (value: unknown): Record<string, unknown> | undefined =>
+    value && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : undefined;
+const idValue = (value: unknown): string | number | undefined =>
+    typeof value === 'string' || typeof value === 'number' ? value : undefined;
+const idValues = (value: unknown): readonly (string | number)[] | undefined =>
+    Array.isArray(value)
+        ? value.flatMap((item) => {
+              const id = idOf(item);
+              return id === undefined ? [] : [id];
+          })
+        : undefined;
+
+const stateOf = (task: TaskGraphNode, wake: WakeReason | undefined): DurableTaskState => {
+    const state = task.state;
+    const base: DurableTaskState = {
+        status: state.status,
+        phase: 'phase' in state ? state.phase : '',
+        ...(wake ? { wake: wake.reason } : {}),
+    };
+    if (state.status === 'waiting')
+        return { ...base, on: state.on, policy: state.policy, failFast: state.policy === 'failFast' };
+    if (state.status === 'sleeping') return { ...base, until: state.until, signals: state.signals };
+    if (state.status === 'completing') return { ...base, outcome: state.outcome };
+    return base;
+};
+
+const wakeOf = (entry: TaskInspection): WakeReason | undefined =>
+    'wake' in entry.record.state ? entry.record.state.wake : undefined;
+
+/** Enrich the live graph with committed inputs: delegates, retries and writes are facts, not prose. */
+const taskFacts = async (): Promise<readonly DurableTask[]> => {
+    const inspection = await harness.inspect(BACKGROUND_CONTEXT);
+    const byID = new Map(inspection.tasks.map((entry) => [String(entry.record.id), entry]));
+    const nodes = Object.values(taskGraph.tasks);
+    return nodes.map((node) => {
+        const id = String(node.id);
+        const entry = byID.get(id);
+        const input = objectOf(entry?.record.input);
+        const writes = input ? idValues(input.writes) : undefined;
+        return {
+            id: node.id,
+            kind: node.kind,
+            conversationId: node.conversationId,
+            owner: node.owner,
+            background: node.background,
+            abortRequested: node.abortRequested,
+            blocked: node.blocked,
+            conversations: node.conversations,
+            delegates: nodes
+                .filter((child) => child.owner !== undefined && String(child.owner) === id)
+                .map((child) => child.id),
+            ...(input ? { retryOf: idValue(input.retryOf), reportBack: idValue(input.reportBack) } : {}),
+            ...(writes ? { writes } : {}),
+            state: stateOf(node, entry ? wakeOf(entry) : undefined),
+        };
+    });
+};
+
+const refresh = async (): Promise<readonly DurableTask[]> => {
+    tasks = await taskFacts();
+    return tasks;
+};
 
 let taskGraph = (await harness.watchTaskGraph(BACKGROUND_CONTEXT)).value;
-tasks = taskList();
+await refresh();
 approvalTaskID = Object.values(taskGraph.tasks).find(
     (task) => task.kind === ApprovalTask.definition.name,
 )?.id as TaskId<ApprovalResult> | undefined;
@@ -246,6 +313,7 @@ const watchConversation = async (conversation: Conversation): Promise<void> => {
     watch.start(async (call) => {
         if (call.kind !== 'value') return;
         views.set(id, call.value as DurableView);
+        await refresh();
         publish(id);
     });
 };
@@ -301,7 +369,7 @@ if (!OBSERVER)
     graphWatch.start(async (call) => {
         if (call.kind !== 'value') return;
         taskGraph = call.value;
-        tasks = taskList();
+        await refresh();
         for (const id of conversations.keys()) broadcast(id, translateTasks(id, tasks));
     });
 
@@ -429,6 +497,7 @@ const health = () => ({
     readOnly: OBSERVER,
     observerURL: OBSERVER_URL ?? null,
     capabilities: { ...capabilities },
+    orchestration: ORCH,
     conformance: conformance.map((report) => ({
         backend: report.backend,
         passed: report.passed,
@@ -449,6 +518,12 @@ const routes: Record<
     '/api/observer': async (_request, response) =>
         json(response, 200, { url: OBSERVER_URL ?? null, readOnly: OBSERVER }),
     '/api/conformance': async (_request, response) => json(response, 200, conformance),
+    '/api/tasks': async (_request, response) => json(response, 200, await refresh()),
+    '/api/inspect': async (_request, response) => {
+        const inspection = await harness.inspect(BACKGROUND_CONTEXT);
+        await refresh();
+        json(response, 200, { ...inspection, wake: harness.wake(), tasks });
+    },
     '/api/conversations': async (_request, response) =>
         json(
             response,
@@ -644,6 +719,92 @@ const server = createServer(async (request, response) => {
                 });
             await conversation.abort(BACKGROUND_CONTEXT);
             return json(response, 200, { status: 'aborted' });
+        }
+        if (url.pathname === '/api/agents' && request.method === 'POST') {
+            if (!ORCH)
+                return json(response, 404, {
+                    error: 'orchestration-disabled',
+                    recovery: 'set PI_DURABLE_ORCH=1',
+                });
+            const body = await readBody(request);
+            const question = text(body.question).trim();
+            if (!question)
+                return json(response, 400, { error: 'empty-question', recovery: 'type a question' });
+            const owner = text(body.ownerTaskId);
+            const ownerTask = owner ? taskGraph.tasks[owner] : undefined;
+            const id = ownerTask
+                ? await harness.commit(
+                      (tx) =>
+                          tx.createTask(
+                              OrchestratorTask,
+                              { question },
+                              {
+                                  ownership: { kind: 'task', taskId: ownerTask.id },
+                                  conversationId: ownerTask.conversationId,
+                              },
+                          ),
+                      BACKGROUND_CONTEXT,
+                  )
+                : await root.commit(
+                      (tx) =>
+                          tx.createTask(OrchestratorTask, { question }, {
+                              ownership: { kind: 'conversation' },
+                          }),
+                      BACKGROUND_CONTEXT,
+                  );
+            await refresh();
+            for (const conversationID of conversations.keys())
+                broadcast(conversationID, translateTasks(conversationID, tasks));
+            const created = await harness.getTask(id, BACKGROUND_CONTEXT);
+            return json(response, 201, {
+                id: String(id),
+                kind: OrchestratorTask.definition.name,
+                conversationId: String(created?.conversationId ?? idOf(root)),
+            });
+        }
+        const taskSignalMatch = /^\/api\/tasks\/([^/]+)\/signal$/.exec(url.pathname);
+        if (taskSignalMatch && request.method === 'POST') {
+            if (!ORCH)
+                return json(response, 404, {
+                    error: 'orchestration-disabled',
+                    recovery: 'set PI_DURABLE_ORCH=1',
+                });
+            const id = taskSignalMatch[1]!;
+            const task = await harness.getTask(Number(id) as TaskId, BACKGROUND_CONTEXT);
+            if (!task)
+                return json(response, 404, {
+                    error: 'unknown-task',
+                    recovery: 'choose an id from /api/tasks',
+                });
+            const body = await readBody(request);
+            const key = text(body.key);
+            const result =
+                key === APPROVAL_KEY
+                    ? await harness.signal(
+                          task.id,
+                          Approval,
+                          key,
+                          { allow: body.value !== false },
+                          BACKGROUND_CONTEXT,
+                      )
+                    : key === STEER_KEY
+                      ? await harness.signal(
+                            task.id,
+                            Steer,
+                            key,
+                            { text: text(objectOf(body.value)?.text) },
+                            BACKGROUND_CONTEXT,
+                        )
+                      : undefined;
+            if (result === undefined)
+                return json(response, 400, {
+                    error: 'unknown-signal',
+                    recovery: `use ${APPROVAL_KEY} or ${STEER_KEY}`,
+                });
+            await refresh();
+            for (const conversationID of conversations.keys())
+                broadcast(conversationID, translateTasks(conversationID, tasks));
+            return json(response, 200, { status: result, taskId: String(task.id), key });
         }
         const loadMatch = /^\/api\/scenarios\/([^/]+)\/load$/.exec(url.pathname);
         if (loadMatch && request.method === 'POST') {

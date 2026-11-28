@@ -120,6 +120,7 @@ sheet keeps before/after pairs without writing a verdict.
 | `PI_DURABLE_CONFORMANCE` | `0` | Run upstream storage conformance at boot; results at `/api/conformance` |
 | `PI_DURABLE_CODEMODE` | `0` | Install the code-mode workshop in the server registry; advertised by `/api/health` |
 | `PI_DURABLE_IMAGES` | `0` | Install Photon's fit workshop; image artifacts are read from committed `data` |
+| `PI_DURABLE_ORCH` | `0` | Install orchestration tasks and enable the task control routes; `/api/health` reports `orchestration` |
 
 ## Server API (Core)
 
@@ -138,15 +139,33 @@ sheet keeps before/after pairs without writing a verdict.
 | `GET /api/scenarios` / `POST /api/scenarios/:id/load` | Named sessions |
 | `GET /api/export?format=json\|session\|svg\|md` | Model, session document, SVG or transcript |
 
+Orchestration routes are enabled by `PI_DURABLE_ORCH=1` and return `orchestration-disabled` otherwise.
+
+| Route | Purpose |
+| ----- | ------- |
+| `GET /api/tasks` | Live task facts: owner, delegates, waits, signals, wake, abort, block, retry |
+| `GET /api/inspect` | `Harness.inspect()` plus `wake()` and the projected task facts |
+| `POST /api/agents` | `{ question, ownerTaskId? }` delegates an orchestrator in a conversation |
+| `POST /api/tasks/:id/signal` | `{ key: approve\|steer, value }` commits a gate decision or a steer |
+
+`POST /api/agents` installs an orchestrator that commits `plan → delegate → wait → synthesize`. Its gate
+sleeps on `approve`, its worker sleeps on `steer`, and a rejected gate makes the orchestrator commit a
+successor with a recorded `retryOf`. Ownership, waits, signals and retries come from committed task facts;
+no assistant text is parsed into structure. The `orchestration` named scenario is the offline fixture.
+
 Errors are typed (`no-provider`, `unknown-conversation`, `run_failed`, `turn_limit`, `invalid_park`,
-`read-only`) and carry a recovery action instead of a stack.
+`read-only`, `orchestration-disabled`, `unknown-task`, `unknown-signal`) and carry a recovery action instead
+of a stack.
 
 ## Layout
 
 - `src/server.ts` — the only file that imports Pi packages: Harness, faux models, registry, JSONL
   storage, routes and the single SSE stream.
 - `src/translator.ts` — pure `Durable view → AgentEvent → KernelOp` translation. Stable ids,
-  one node per fact, no inferred cause.
+  one node per fact, no inferred cause. Task facts emit `owns`, `delegates`, `waiting.on`, `sleeps-on`,
+  `retry` and `writes` edges only when a relation was committed.
+- `src/orchestration.ts` — gate, worker and orchestrator task definitions plus the approval and steer
+  signals; installed only under `PI_DURABLE_ORCH=1`.
 - `src/scenarios.ts` — one deterministic fixture per coverage row, with expected ids and tests.
 - `src/local-feed.ts` — deterministic ops for the built page and every shot.
 - `src/client.ts` — one `EventSource` demultiplexed on `lastEventId`; DOM and keyboard binding.

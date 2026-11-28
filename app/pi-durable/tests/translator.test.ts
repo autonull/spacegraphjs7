@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { foldKernelOps, opID } from 'pi-kit';
-import { forkOps, translateTasks, translateView, entryText, type DurableView } from '../src/translator';
+import {
+    forkOps,
+    translateTasks,
+    translateView,
+    entryText,
+    type DurableTask,
+    type DurableView,
+} from '../src/translator';
 import { feedTasks, localFeed } from '../src/local-feed';
 
 const view: DurableView = {
@@ -57,6 +64,41 @@ describe('Durable translation', () => {
         expect(task?.data?.['status']).toBe('sleeping');
         expect(task?.data?.['signals']).toBe('approve');
         expect(kernel.edges.every((edge) => edge.kind === 'sleeps-on')).toBe(true);
+    });
+
+    it('records ownership, waits, signals, retries and writes from task facts', () => {
+        const orchestration: readonly DurableTask[] = [
+            {
+                id: '2', kind: 'durable.orchestrator', delegates: ['3'],
+                state: { status: 'waiting', phase: 'synthesize', on: ['3'], policy: 'allSettled' },
+            },
+            {
+                id: '3', kind: 'durable.gate', owner: '2', abortRequested: true,
+                blocked: 'missing_task', conversations: ['7'],
+                state: {
+                    status: 'sleeping', phase: 'answered', wake: 'signal',
+                    signals: [{ signal: 'durable.approval', key: 'approve' }],
+                },
+            },
+            {
+                id: '4', kind: 'durable.gate', owner: '2', retryOf: '3', writes: ['entry:9'],
+                state: { status: 'terminal', phase: 'answered', outcome: 'completed' },
+            },
+        ];
+        const kernel = foldKernelOps(translateTasks(1, orchestration));
+        expect([...new Set(kernel.edges.map((edge) => edge.kind))].sort()).toEqual([
+            'delegates', 'owns', 'retry', 'sleeps-on', 'waiting.on', 'writes',
+        ]);
+        expect(kernel.nodes.find((node) => node.id === 'd:1:task:3')?.data).toMatchObject({
+            status: 'sleeping', wake: 'signal', abortRequested: true,
+            blocked: 'missing_task', conversations: '7',
+        });
+        expect(kernel.edges.find((edge) => edge.kind === 'retry')).toMatchObject({
+            source: 'd:1:task:4', target: 'd:1:task:3',
+        });
+        expect(kernel.edges.find((edge) => edge.kind === 'writes')).toMatchObject({
+            source: 'd:1:task:4', target: 'd:1:entry:9',
+        });
     });
 
     it('forks carry a real edge back to the source entry', () => {
