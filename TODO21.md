@@ -702,6 +702,13 @@ answer is none, the component is decoration and stays a demo.
   and `docs/orchestration-patterns.md` is allowlisted. Root `check`, root `test` (1471),
   `check:generated`, `check:labs`, `check:docs-commands`, `check:console-shots`, `check:paths`,
   `pi-durable verify`, demo build and demo error check (59) pass. No slice was reopened.
+- **2026-11-28 (post-closure re-verification at `0c26fc9`):** re-ran root `pnpm run check` (34
+  projects), `pnpm --filter pi-durable check:fast` (24 files / 128 tests) and the four proof E2E
+  specs (`journey`, `surface`, `source`, `resume`: 8 passed) on isolated ports
+  `SG_DURABLE_PORT=5196 PI_DURABLE_SERVER_PORT=8971` — all pass. Commits after §12 closed
+  (`260113f`, `9a7c2ef`, `050e1f5`, `0c26fc9`) refreshed hero shots and added opt-in weave
+  representations in the demo and the pi-durable lab panel; they neither add nor reopen a slice.
+  §9 deferred items still need a new plan.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 
