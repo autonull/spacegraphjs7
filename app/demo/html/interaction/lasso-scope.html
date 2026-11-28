@@ -109,18 +109,18 @@
         <div class="panel densityhost" id="density"></div>
 
         <script type="module">
+            import { el, eventID, screenPoint } from '../../src/lab-utils.ts';
             import '../../../../packages/domain/agent/src/density.css';
             import {
                 densityPanelHTML,
-                internalEdgeCount,
                 lassoFrame,
                 lassoScope,
                 reduceDensity,
             } from '../../../../packages/domain/agent/src/density';
             import { Vector3 } from 'three';
             import { SpaceGraph } from 'spacegraphjs';
+            import { scopeFromSelection } from 'spacegraphjs/layout';
 
-            const el = (id) => document.getElementById(id);
             const NS = 'http://www.w3.org/2000/svg';
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7];
             const nodes = [];
@@ -162,15 +162,6 @@
             sg.render();
             sg.frame(null, { duration: 0.01 });
 
-            const screenOf = (node) => {
-                sg.camera.updateMatrixWorld();
-                const v = new Vector3(...node.position).project(sg.camera);
-                return {
-                    x: (v.x * 0.5 + 0.5) * window.innerWidth,
-                    y: (-v.y * 0.5 + 0.5) * window.innerHeight,
-                };
-            };
-
             let drag;
             let selected = [];
             const lasso = el('lasso');
@@ -204,7 +195,7 @@
             const applyScope = (ids) => {
                 selected = ids;
                 density = reduceDensity(density, { type: 'scope', ids });
-                const inside = internalEdgeCount(edges, ids);
+                const inside = scopeFromSelection({ nodes, edges }, ids).internalEdges.length;
                 renderDensity(ids, inside);
                 if (sg.hasNode('lasso-frame')) sg.removeNode('lasso-frame');
                 if (!ids.length) {
@@ -246,7 +237,7 @@
             el('app').addEventListener('pointerdown', (event) => {
                 let near = false;
                 for (const node of nodes) {
-                    const p = screenOf(node);
+                    const p = screenPoint(sg.camera, new Vector3(...node.position));
                     if ((p.x - event.clientX) ** 2 + (p.y - event.clientY) ** 2 < 40 * 40) {
                         near = true;
                         break;
@@ -273,12 +264,12 @@
                 const right = Math.max(a.x, b.x);
                 const top = Math.min(a.y, b.y);
                 const bottom = Math.max(a.y, b.y);
-                const points = nodes.map((node) => ({ id: node.id, ...screenOf(node) }));
+                const points = nodes.map((node) => ({ id: node.id, ...screenPoint(sg.camera, new Vector3(...node.position)) }));
                 applyScope(lassoScope(points, { x: left, y: top, width: right - left, height: bottom - top }));
             });
 
             sg.events.on('node:click', (event) => {
-                const id = 'id' in event ? event.id : event.node?.id;
+                const id = eventID(event);
                 if (id && selected.includes(id)) sg.inspect(id);
             });
             el('clear').addEventListener('click', () => applyScope([]));
@@ -292,7 +283,7 @@
                     width,
                     height,
                 };
-                const points = nodes.map((node) => ({ id: node.id, ...screenOf(node) }));
+                const points = nodes.map((node) => ({ id: node.id, ...screenPoint(sg.camera, new Vector3(...node.position)) }));
                 applyScope(lassoScope(points, rect));
                 brushStep = (brushStep + 1) % 4;
             };

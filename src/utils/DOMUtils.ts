@@ -99,4 +99,22 @@ export function createElementNS(
     return el;
 }
 
-export const DOMUtils = { createElement, createElementNS };
+export const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** Builds an SVG element from a tag and plain attributes. */
+export function svgElement<K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attrs: Readonly<Record<string, string | number>> = {},
+): SVGElementTagNameMap[K] {
+    const element = document.createElementNS(SVG_NS, tag) as SVGElementTagNameMap[K];
+    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, String(value));
+    return element;
+}
+
+/** System reduced-motion preference; false where `matchMedia` is unavailable. */
+export const prefersReducedMotion = (): boolean =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export const DOMUtils = { createElement, createElementNS, svgElement, prefersReducedMotion };

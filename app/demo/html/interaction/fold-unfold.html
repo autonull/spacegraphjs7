@@ -89,6 +89,7 @@
         <div class="panel foldpane" id="fold-panel"></div>
 
         <script type="module">
+            import { editableTarget, el, eventID, reducedMotion, runPlayback } from '../../src/lab-utils.ts';
             import '../../../../packages/domain/agent/src/inner-widget.css';
             import {
                 foldPosition,
@@ -100,7 +101,6 @@
             import { innerTree, innerPlacements } from 'spacegraphjs/inspect';
             import { playRepresentationChanges } from 'spacegraphjs/representations';
 
-            const el = (id) => document.getElementById(id);
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7, 0x7dcfff];
             const names = ['inspect', 'select', 'search', 'grow', 'export'];
             const clusters = names.map((name, i) => ({
@@ -229,7 +229,7 @@
                 });
 
                 const change = { id: `fold:${clusterID}`, from: expanding ? 'folded' : 'open', to: expanding ? 'open' : 'folded', duration: 0.5 };
-                const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const reduced = reducedMotion();
                 playback = playRepresentationChanges([change], (_, t) => {
                     const positions = Object.fromEntries(
                         Object.keys(to).map((id) => {
@@ -271,20 +271,15 @@
                 renderControls();
             };
 
-            let lastFrame = performance.now();
-            const tick = (now) => {
-                const dt = (now - lastFrame) / 1000;
-                lastFrame = now;
-                if (playback && !playback.done) {
-                    playback.advance(dt);
-                    if (playback.done) playback = undefined;
-                }
-                requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
+            runPlayback(
+                () => playback,
+                (next) => {
+                    playback = next;
+                },
+            );
 
             sg.events.on('node:click', (event) => {
-                const id = 'id' in event ? event.id : event.node?.id;
+                const id = eventID(event);
                 if (id && clusters.some((cluster) => cluster.id === id)) toggle(id);
             });
             el('fold-panel').addEventListener('click', (event) => {
@@ -294,7 +289,7 @@
             });
             document.addEventListener('keydown', (event) => {
                 if (event.ctrlKey || event.metaKey || event.altKey) return;
-                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+                if (editableTarget(event.target)) return;
                 const key = event.key.toLowerCase();
                 if (key === 'f' || key === ' ') {
                     event.preventDefault();

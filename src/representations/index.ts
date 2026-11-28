@@ -237,8 +237,10 @@ export type {
     LadderSelection,
     RungChange,
 } from './ladder';
-export { REPRESENTATION_EASINGS, playRepresentationChanges } from './playback';
+export { drivePlayback, REPRESENTATION_EASINGS, playRepresentationChanges } from './playback';
 export type {
+    PlaybackClock,
+    PlaybackClockOptions,
     RepresentationEase,
     RepresentationPlayback,
     RepresentationPlaybackOptions,

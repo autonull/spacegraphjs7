@@ -11879,56 +11879,56 @@
           "name": "VERSION",
           "kind": "const",
           "fileId": "src/SpaceGraph",
-          "line": 40,
+          "line": 41,
           "signature": "VERSION = '8.5.0'"
         },
         {
           "name": "FrameOptions",
           "kind": "interface",
           "fileId": "src/SpaceGraph",
-          "line": 42,
+          "line": 43,
           "signature": "export interface FrameOptions {"
         },
         {
           "name": "SpaceGraph",
           "kind": "class",
           "fileId": "src/SpaceGraph",
-          "line": 51,
+          "line": 52,
           "signature": "export class SpaceGraph {"
         },
         {
           "name": "ErgonomicDelegate",
           "kind": "type",
           "fileId": "src/SpaceGraph",
-          "line": 515,
+          "line": 513,
           "signature": "export type ErgonomicDelegate = (typeof ERGONOMIC_DELEGATES)[number];"
         },
         {
           "name": "SpaceGraph",
           "kind": "interface",
           "fileId": "src/SpaceGraph",
-          "line": 517,
+          "line": 515,
           "signature": "export interface SpaceGraph extends Pick<ErgonomicsAPI, ErgonomicDelegate> {}"
         },
         {
           "name": "createSpaceGraph",
           "kind": "const",
           "fileId": "src/SpaceGraph",
-          "line": 532,
+          "line": 530,
           "signature": "createSpaceGraph = (container: HTMLElement, options?: SpaceGraphOptions) =>"
         },
         {
           "name": "SimpleGraphOptions",
           "kind": "interface",
           "fileId": "src/SpaceGraph",
-          "line": 537,
+          "line": 535,
           "signature": "export interface SimpleGraphOptions extends Omit<SpaceGraphOptions, 'chrome' | 'plugins'> {"
         },
         {
           "name": "SimpleGraph",
           "kind": "const",
           "fileId": "src/SpaceGraph",
-          "line": 554,
+          "line": 552,
           "signature": "SimpleGraph = {"
         }
       ],
@@ -12106,6 +12106,14 @@
             "SpaceGraphEvents",
             "SpaceGraphOptions",
             "SpecUpdate"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./utils/DOMUtils",
+          "fileId": "src/utils/DOMUtils",
+          "names": [
+            "prefersReducedMotion"
           ],
           "kind": "import"
         }
@@ -19082,6 +19090,52 @@
       ]
     },
     {
+      "id": "src/layout/group-frame",
+      "path": "src/layout/group-frame.ts",
+      "packageId": "spacegraphjs",
+      "symbols": [
+        {
+          "name": "FrameItem",
+          "kind": "type",
+          "fileId": "src/layout/group-frame",
+          "line": 4,
+          "signature": "export type FrameItem = {",
+          "doc": "An item that can take part in a frame: stable id, world position and optional footprint."
+        },
+        {
+          "name": "GroupFrame",
+          "kind": "type",
+          "fileId": "src/layout/group-frame",
+          "line": 10,
+          "signature": "export type GroupFrame = {"
+        },
+        {
+          "name": "GroupFrameOptions",
+          "kind": "type",
+          "fileId": "src/layout/group-frame",
+          "line": 17,
+          "signature": "export type GroupFrameOptions = {"
+        },
+        {
+          "name": "groupFrame",
+          "kind": "const",
+          "fileId": "src/layout/group-frame",
+          "line": 24,
+          "signature": "groupFrame = ("
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "./bounds",
+          "fileId": "src/layout/bounds",
+          "names": [
+            "boundsFromExtents"
+          ],
+          "kind": "import"
+        }
+      ]
+    },
+    {
       "id": "src/layout/incremental",
       "path": "src/layout/incremental.ts",
       "packageId": "spacegraphjs",
@@ -19203,6 +19257,17 @@
             "GridPlacement",
             "GridConfig",
             "GridMeta"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./group-frame",
+          "fileId": "src/layout/group-frame",
+          "names": [
+            "groupFrame",
+            "FrameItem",
+            "GroupFrame",
+            "GroupFrameOptions"
           ],
           "kind": "export"
         },
@@ -20037,6 +20102,21 @@
           "line": 220,
           "signature": "export function scopeDescendants(tree: ScopeTree, id: string): readonly ScopeEntry[] {",
           "doc": "A scope and all of its descendants in tree order."
+        },
+        {
+          "name": "SelectionScope",
+          "kind": "type",
+          "fileId": "src/layout/scope",
+          "line": 232,
+          "signature": "export type SelectionScope<N, E> = {"
+        },
+        {
+          "name": "scopeFromSelection",
+          "kind": "function",
+          "fileId": "src/layout/scope",
+          "line": 240,
+          "signature": "export function scopeFromSelection<",
+          "doc": "A read model over selected ids: no new store, no rewritten identities."
         }
       ],
       "imports": [
@@ -28441,7 +28521,7 @@
           "name": "Representations",
           "kind": "const",
           "fileId": "src/representations/index",
-          "line": 249,
+          "line": 251,
           "signature": "Representations = {"
         }
       ],
@@ -28502,6 +28582,7 @@
           "specifier": "./playback",
           "fileId": "src/representations/playback",
           "names": [
+            "drivePlayback",
             "REPRESENTATION_EASINGS",
             "playRepresentationChanges"
           ],
@@ -28511,6 +28592,8 @@
           "specifier": "./playback",
           "fileId": "src/representations/playback",
           "names": [
+            "PlaybackClock",
+            "PlaybackClockOptions",
             "RepresentationEase",
             "RepresentationPlayback",
             "RepresentationPlaybackOptions",
@@ -28684,12 +28767,34 @@
           "signature": "export interface RepresentationPlayback {"
         },
         {
+          "name": "PlaybackClock",
+          "kind": "interface",
+          "fileId": "src/representations/playback",
+          "line": 38,
+          "signature": "export interface PlaybackClock {",
+          "doc": "Play stable-id swaps produced by `representationChanges`. `interpolate` receives the change and an"
+        },
+        {
+          "name": "PlaybackClockOptions",
+          "kind": "interface",
+          "fileId": "src/representations/playback",
+          "line": 42,
+          "signature": "export interface PlaybackClockOptions {"
+        },
+        {
+          "name": "drivePlayback",
+          "kind": "function",
+          "fileId": "src/representations/playback",
+          "line": 53,
+          "signature": "export function drivePlayback(",
+          "doc": "The animation clock hosts kept rewriting in `requestAnimationFrame` loops. The playback owns the"
+        },
+        {
           "name": "playRepresentationChanges",
           "kind": "function",
           "fileId": "src/representations/playback",
-          "line": 38,
-          "signature": "export function playRepresentationChanges(",
-          "doc": "Play stable-id swaps produced by `representationChanges`. `interpolate` receives the change and an"
+          "line": 90,
+          "signature": "export function playRepresentationChanges("
         }
       ],
       "imports": [
@@ -29359,84 +29464,84 @@
           "name": "TerminalLine",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 32,
+          "line": 34,
           "signature": "export type TerminalLine = {"
         },
         {
           "name": "TerminalSlot",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 47,
+          "line": 49,
           "signature": "export type TerminalSlot = 'gap' | 'gutter' | 'margin';"
         },
         {
           "name": "TerminalReveal",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 48,
+          "line": 50,
           "signature": "export type TerminalReveal = 'always' | 'zoom' | 'hover' | 'select';"
         },
         {
           "name": "TerminalOverlay",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 50,
+          "line": 52,
           "signature": "export type TerminalOverlay = {"
         },
         {
           "name": "TerminalPoint",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 63,
+          "line": 65,
           "signature": "export type TerminalPoint = { readonly nodeID: string; readonly offset: number };"
         },
         {
           "name": "TerminalRange",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 64,
+          "line": 66,
           "signature": "export type TerminalRange = { readonly anchor: TerminalPoint; readonly focus: TerminalPoint };"
         },
         {
           "name": "TerminalWindow",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 65,
+          "line": 67,
           "signature": "export type TerminalWindow = { readonly start: string; readonly end: string };"
         },
         {
           "name": "terminalRangeKey",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 89,
+          "line": 91,
           "signature": "terminalRangeKey = (range: TerminalRange): string =>"
         },
         {
           "name": "terminalRangeFromKey",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 92,
+          "line": 94,
           "signature": "terminalRangeFromKey = (key: string | undefined): TerminalRange | undefined => {"
         },
         {
           "name": "TerminalGrid",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 100,
+          "line": 102,
           "signature": "export type TerminalGrid = {"
         },
         {
           "name": "terminalGrid",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 108,
+          "line": 110,
           "signature": "terminalGrid = (options: Partial<TerminalGrid> = {}): TerminalGrid => ({"
         },
         {
           "name": "TerminalCharWidth",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 117,
+          "line": 119,
           "signature": "export type TerminalCharWidth = (character: string) => number;",
           "doc": "Code-point width: 1 by default, 2 for wide glyphs, 0 for combining marks."
         },
@@ -29444,14 +29549,14 @@
           "name": "terminalTextWidth",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 120,
+          "line": 122,
           "signature": "terminalTextWidth = ("
         },
         {
           "name": "TerminalWrapRow",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 126,
+          "line": 128,
           "signature": "export type TerminalWrapRow = {",
           "doc": "A wrapped row keeps its character offsets so text spans stay addressable."
         },
@@ -29459,49 +29564,49 @@
           "name": "terminalWrapRows",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 136,
+          "line": 138,
           "signature": "terminalWrapRows = ("
         },
         {
           "name": "terminalWrap",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 167,
+          "line": 169,
           "signature": "terminalWrap = ("
         },
         {
           "name": "terminalColumns",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 174,
+          "line": 176,
           "signature": "terminalColumns = (grid: TerminalGrid = terminalGrid(), octave = 0): number => {"
         },
         {
           "name": "terminalLineSize",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 179,
+          "line": 181,
           "signature": "terminalLineSize = ("
         },
         {
           "name": "TerminalPlacement",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 197,
+          "line": 199,
           "signature": "export type TerminalPlacement = {"
         },
         {
           "name": "TerminalLayout",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 204,
+          "line": 206,
           "signature": "export type TerminalLayout = {"
         },
         {
           "name": "TerminalPlacementRule",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 211,
+          "line": 213,
           "signature": "export type TerminalPlacementRule = TranscriptLaneOptions & {",
           "doc": "One placement contract for every console builder: the lane uses text widths, a fixed-width host"
         },
@@ -29509,238 +29614,238 @@
           "name": "terminalPlace",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 219,
+          "line": 221,
           "signature": "terminalPlace = ("
         },
         {
           "name": "terminalLayout",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 300,
+          "line": 302,
           "signature": "terminalLayout = ("
         },
         {
           "name": "TerminalGap",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 306,
+          "line": 308,
           "signature": "export type TerminalGap = { readonly after: string; readonly lines: number };"
         },
         {
           "name": "terminalOverlayGaps",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 309,
+          "line": 311,
           "signature": "terminalOverlayGaps = ("
         },
         {
           "name": "terminalSlots",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 321,
+          "line": 323,
           "signature": "terminalSlots = ("
         },
         {
           "name": "terminalGaps",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 331,
+          "line": 333,
           "signature": "terminalGaps = ("
         },
         {
           "name": "TerminalWindowConfig",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 346,
+          "line": 348,
           "signature": "export type TerminalWindowConfig = {"
         },
         {
           "name": "terminalWindow",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 353,
+          "line": 355,
           "signature": "terminalWindow = ("
         },
         {
           "name": "TerminalLineDiff",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 382,
+          "line": 384,
           "signature": "export type TerminalLineDiff = {"
         },
         {
           "name": "terminalDiff",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 389,
+          "line": 391,
           "signature": "terminalDiff = ("
         },
         {
           "name": "terminalLink",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 405,
+          "line": 407,
           "signature": "terminalLink = ("
         },
         {
           "name": "terminalVisibleAt",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 422,
+          "line": 424,
           "signature": "terminalVisibleAt = ("
         },
         {
           "name": "TerminalChapter",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 428,
+          "line": 430,
           "signature": "export type TerminalChapter = {"
         },
         {
           "name": "terminalChapters",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 438,
+          "line": 440,
           "signature": "terminalChapters = (lines: readonly TerminalLine[]): readonly TerminalChapter[] => {"
         },
         {
           "name": "terminalChapterTargets",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 469,
+          "line": 471,
           "signature": "terminalChapterTargets = ("
         },
         {
           "name": "terminalReplaySteps",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 478,
+          "line": 480,
           "signature": "terminalReplaySteps = ("
         },
         {
           "name": "TerminalReplayOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 482,
+          "line": 484,
           "signature": "export type TerminalReplayOptions = {"
         },
         {
           "name": "TerminalReplayHandle",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 488,
+          "line": 490,
           "signature": "export type TerminalReplayHandle = {"
         },
         {
           "name": "playTerminalReplay",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 494,
+          "line": 496,
           "signature": "playTerminalReplay = ("
         },
         {
           "name": "TerminalSpan",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 530,
+          "line": 532,
           "signature": "export type TerminalSpan = {"
         },
         {
           "name": "TerminalFlatText",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 538,
+          "line": 540,
           "signature": "export type TerminalFlatText = {"
         },
         {
           "name": "terminalFlatten",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 544,
+          "line": 546,
           "signature": "terminalFlatten = (lines: readonly TerminalLine[]): TerminalFlatText => {"
         },
         {
           "name": "terminalPointAtIndex",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 556,
+          "line": 558,
           "signature": "terminalPointAtIndex = ("
         },
         {
           "name": "terminalIndexOfPoint",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 569,
+          "line": 571,
           "signature": "terminalIndexOfPoint = ("
         },
         {
           "name": "terminalRangeFromIndices",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 578,
+          "line": 580,
           "signature": "terminalRangeFromIndices = ("
         },
         {
           "name": "terminalOrder",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 588,
+          "line": 590,
           "signature": "terminalOrder = (lines: readonly TerminalLine[]): ReadonlyMap<string, number> =>"
         },
         {
           "name": "terminalCompare",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 591,
+          "line": 593,
           "signature": "terminalCompare = ("
         },
         {
           "name": "terminalRange",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 600,
+          "line": 602,
           "signature": "terminalRange = ("
         },
         {
           "name": "terminalRangeIDs",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 607,
+          "line": 609,
           "signature": "terminalRangeIDs = ("
         },
         {
           "name": "terminalRangeText",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 622,
+          "line": 624,
           "signature": "terminalRangeText = ("
         },
         {
           "name": "terminalFocusWeights",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 635,
+          "line": 637,
           "signature": "terminalFocusWeights = ("
         },
         {
           "name": "TERMINAL_MODES",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 656,
+          "line": 658,
           "signature": "TERMINAL_MODES = ['live', 'follow', 'snapshot', 'derived'] as const"
         },
         {
           "name": "TerminalMode",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 657,
+          "line": 659,
           "signature": "export type TerminalMode = (typeof TERMINAL_MODES)[number];"
         },
         {
           "name": "TerminalSelector",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 660,
+          "line": 662,
           "signature": "export type TerminalSelector = {",
           "doc": "One declarative read model: window, filter, search, budget and view mode."
         },
@@ -29748,350 +29853,350 @@
           "name": "TERMINAL_FACET_KEYS",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 673,
+          "line": 675,
           "signature": "TERMINAL_FACET_KEYS = ['kind', 'status', 'role', 'turn', 'at'] as const"
         },
         {
           "name": "TerminalFacetKey",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 674,
+          "line": 676,
           "signature": "export type TerminalFacetKey = (typeof TERMINAL_FACET_KEYS)[number];"
         },
         {
           "name": "TerminalFacetExpr",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 675,
+          "line": 677,
           "signature": "export type TerminalFacetExpr = readonly [TerminalFacetKey, string];"
         },
         {
           "name": "terminalFacets",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 683,
+          "line": 685,
           "signature": "terminalFacets = ("
         },
         {
           "name": "terminalFacetExprs",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 699,
+          "line": 701,
           "signature": "terminalFacetExprs = ("
         },
         {
           "name": "terminalFacetMatch",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 717,
+          "line": 719,
           "signature": "terminalFacetMatch = ("
         },
         {
           "name": "TerminalPresentation",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 727,
+          "line": 729,
           "signature": "export type TerminalPresentation = {"
         },
         {
           "name": "terminalPresentationKey",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 758,
+          "line": 760,
           "signature": "terminalPresentationKey = (presentation: TerminalPresentation): string =>"
         },
         {
           "name": "terminalPresentationFromKey",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 761,
+          "line": 763,
           "signature": "terminalPresentationFromKey = ("
         },
         {
           "name": "TerminalSelection",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 772,
+          "line": 774,
           "signature": "export type TerminalSelection = {"
         },
         {
           "name": "terminalSelect",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 779,
+          "line": 781,
           "signature": "terminalSelect = ("
         },
         {
           "name": "terminalSnapshot",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 822,
+          "line": 824,
           "signature": "terminalSnapshot = ("
         },
         {
           "name": "TerminalConsoleCommandGates",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 836,
+          "line": 838,
           "signature": "export type TerminalConsoleCommandGates = {"
         },
         {
           "name": "terminalConsoleCommands",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 843,
+          "line": 845,
           "signature": "terminalConsoleCommands = ("
         },
         {
           "name": "TerminalMenuItem",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 901,
+          "line": 903,
           "signature": "export type TerminalMenuItem = {"
         },
         {
           "name": "terminalContextMenu",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 911,
+          "line": 913,
           "signature": "terminalContextMenu = ("
         },
         {
           "name": "TerminalSearchOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 929,
+          "line": 931,
           "signature": "export type TerminalSearchOptions = {"
         },
         {
           "name": "terminalSearch",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 937,
+          "line": 939,
           "signature": "terminalSearch = ("
         },
         {
           "name": "terminalMatchFlags",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 985,
+          "line": 987,
           "signature": "terminalMatchFlags = ("
         },
         {
           "name": "terminalDerived",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1002,
+          "line": 1004,
           "signature": "terminalDerived = ("
         },
         {
           "name": "TerminalLensTarget",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1007,
+          "line": 1009,
           "signature": "export type TerminalLensTarget ="
         },
         {
           "name": "TerminalLensRect",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1015,
+          "line": 1017,
           "signature": "export type TerminalLensRect = {"
         },
         {
           "name": "terminalLensKey",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1022,
+          "line": 1024,
           "signature": "terminalLensKey = (target: TerminalLensTarget): string => {"
         },
         {
           "name": "terminalLensFromKey",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1038,
+          "line": 1040,
           "signature": "terminalLensFromKey = (key: string | undefined): TerminalLensTarget | undefined => {"
         },
         {
           "name": "terminalLensIDs",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1062,
+          "line": 1064,
           "signature": "terminalLensIDs = ("
         },
         {
           "name": "terminalLensRect",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1087,
+          "line": 1089,
           "signature": "terminalLensRect = ("
         },
         {
           "name": "TerminalBookmark",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1124,
+          "line": 1126,
           "signature": "export type TerminalBookmark = {"
         },
         {
           "name": "terminalBookmark",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1141,
+          "line": 1143,
           "signature": "terminalBookmark = {"
         },
         {
           "name": "TerminalReadingScope",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1147,
+          "line": 1149,
           "signature": "export type TerminalReadingScope = 'all' | 'selection' | 'current' | 'last' | 'filtered';"
         },
         {
           "name": "terminalReadingLens",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1150,
+          "line": 1152,
           "signature": "terminalReadingLens = ("
         },
         {
           "name": "TerminalProfile",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1185,
+          "line": 1187,
           "signature": "export type TerminalProfile = {"
         },
         {
           "name": "TERMINAL_PROFILES",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1194,
+          "line": 1196,
           "signature": "TERMINAL_PROFILES: readonly TerminalProfile[] = ["
         },
         {
           "name": "terminalProfile",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1244,
+          "line": 1246,
           "signature": "terminalProfile = (id: string): TerminalProfile =>"
         },
         {
           "name": "TerminalRegion",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1247,
+          "line": 1249,
           "signature": "export type TerminalRegion = {"
         },
         {
           "name": "terminalRegions",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1257,
+          "line": 1259,
           "signature": "terminalRegions = ("
         },
         {
           "name": "TerminalAutoZoomOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1306,
+          "line": 1308,
           "signature": "export type TerminalAutoZoomOptions = {"
         },
         {
           "name": "terminalAutoZoom",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1312,
+          "line": 1314,
           "signature": "terminalAutoZoom = ("
         },
         {
           "name": "TerminalGrowth",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1343,
+          "line": 1345,
           "signature": "export type TerminalGrowth = {"
         },
         {
           "name": "terminalGrow",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1351,
+          "line": 1353,
           "signature": "terminalGrow = ("
         },
         {
           "name": "TerminalExportFormat",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1367,
+          "line": 1369,
           "signature": "export type TerminalExportFormat = 'markdown' | 'json';"
         },
         {
           "name": "TerminalExcerptOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1368,
+          "line": 1370,
           "signature": "export type TerminalExcerptOptions = { readonly exact?: boolean };"
         },
         {
           "name": "terminalExcerpt",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1371,
+          "line": 1373,
           "signature": "terminalExcerpt = ("
         },
         {
           "name": "terminalExport",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1399,
+          "line": 1401,
           "signature": "terminalExport = ("
         },
         {
           "name": "terminalMoveLine",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1429,
+          "line": 1431,
           "signature": "terminalMoveLine = ("
         },
         {
           "name": "terminalMovePoint",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1441,
+          "line": 1443,
           "signature": "terminalMovePoint = ("
         },
         {
           "name": "STATUS_GLYPHS",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1452,
+          "line": 1454,
           "signature": "STATUS_GLYPHS: Readonly<Record<string, string>> = {"
         },
         {
           "name": "KIND_GLYPHS",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1457,
+          "line": 1459,
           "signature": "KIND_GLYPHS: Readonly<Record<string, string>> = {"
         },
         {
           "name": "TerminalGlyphs",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1467,
+          "line": 1469,
           "signature": "export type TerminalGlyphs = {"
         },
         {
           "name": "terminalGlyphs",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1472,
+          "line": 1474,
           "signature": "terminalGlyphs = ("
         },
         {
           "name": "TerminalPalette",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1480,
+          "line": 1482,
           "signature": "export type TerminalPalette = {",
           "doc": "Palettes name theme tokens; hosts supply the actual colours in their CSS."
         },
@@ -30099,35 +30204,35 @@
           "name": "TERMINAL_PALETTES",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1500,
+          "line": 1502,
           "signature": "TERMINAL_PALETTES: readonly TerminalPalette[] = ["
         },
         {
           "name": "terminalPalette",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1507,
+          "line": 1509,
           "signature": "terminalPalette = (id: string): TerminalPalette =>"
         },
         {
           "name": "lineGlyph",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1510,
+          "line": 1512,
           "signature": "lineGlyph = (line: TerminalLine, glyphs: TerminalGlyphs = terminalGlyphs()): string =>"
         },
         {
           "name": "statusGlyph",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1512,
+          "line": 1514,
           "signature": "statusGlyph = (line: TerminalLine, glyphs: TerminalGlyphs = terminalGlyphs()): string =>"
         },
         {
           "name": "TerminalLineChrome",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1516,
+          "line": 1518,
           "signature": "export type TerminalLineChrome = {",
           "doc": "Reading chrome added to full-text lines; every field is optional and off by default."
         },
@@ -30135,63 +30240,63 @@
           "name": "TerminalTokenKind",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1524,
+          "line": 1526,
           "signature": "export type TerminalTokenKind = 'code' | 'link' | 'strong' | 'em';"
         },
         {
           "name": "TerminalToken",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1525,
+          "line": 1527,
           "signature": "export type TerminalToken = {"
         },
         {
           "name": "terminalTokens",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1536,
+          "line": 1538,
           "signature": "terminalTokens = (text: string): readonly TerminalToken[] => {"
         },
         {
           "name": "lineHTML",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1627,
+          "line": 1629,
           "signature": "lineHTML = ("
         },
         {
           "name": "TERMINAL_LOD_BANDS",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1652,
+          "line": 1654,
           "signature": "TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const"
         },
         {
           "name": "TerminalLODBand",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1653,
+          "line": 1655,
           "signature": "export type TerminalLODBand = (typeof TERMINAL_LOD_BANDS)[number];"
         },
         {
           "name": "TerminalLODStops",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1655,
+          "line": 1657,
           "signature": "export type TerminalLODStops = {"
         },
         {
           "name": "terminalLODFor",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1664,
+          "line": 1666,
           "signature": "terminalLODFor = ("
         },
         {
           "name": "TerminalFidelity",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1681,
+          "line": 1683,
           "signature": "export type TerminalFidelity = {",
           "doc": "Continuous fidelity from a scale-domain importance sample; never scales node geometry."
         },
@@ -30199,175 +30304,190 @@
           "name": "terminalFidelity",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1686,
+          "line": 1688,
           "signature": "terminalFidelity = ("
+        },
+        {
+          "name": "TerminalFidelitySample",
+          "kind": "type",
+          "fileId": "src/terminal",
+          "line": 1702,
+          "signature": "export type TerminalFidelitySample = {",
+          "doc": "One fidelity sample for a zoom value: domain sample, band and terminal fidelity agree."
+        },
+        {
+          "name": "terminalFidelitySample",
+          "kind": "const",
+          "fileId": "src/terminal",
+          "line": 1709,
+          "signature": "terminalFidelitySample = ("
         },
         {
           "name": "terminalFidelityChange",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1700,
+          "line": 1722,
           "signature": "terminalFidelityChange = ("
         },
         {
           "name": "playTerminalFidelity",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1707,
+          "line": 1729,
           "signature": "playTerminalFidelity = ("
         },
         {
           "name": "TerminalLineHTMLOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1716,
+          "line": 1738,
           "signature": "export type TerminalLineHTMLOptions = {"
         },
         {
           "name": "terminalLineHTML",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1729,
+          "line": 1751,
           "signature": "terminalLineHTML = ("
         },
         {
           "name": "TerminalDetail",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1756,
+          "line": 1778,
           "signature": "export type TerminalDetail = {"
         },
         {
           "name": "TerminalDetailOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1762,
+          "line": 1784,
           "signature": "export type TerminalDetailOptions = {"
         },
         {
           "name": "terminalDetailHTML",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1767,
+          "line": 1789,
           "signature": "terminalDetailHTML = ("
         },
         {
           "name": "terminalDetailSize",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1786,
+          "line": 1808,
           "signature": "terminalDetailSize = ("
         },
         {
           "name": "terminalPromptHTML",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1801,
+          "line": 1823,
           "signature": "terminalPromptHTML = (placeholder = 'Send a message'): string =>"
         },
         {
           "name": "TerminalPromptNodeOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1804,
+          "line": 1826,
           "signature": "export type TerminalPromptNodeOptions = {"
         },
         {
           "name": "terminalPromptNode",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1811,
+          "line": 1833,
           "signature": "terminalPromptNode = ("
         },
         {
           "name": "TerminalPromptOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1831,
+          "line": 1853,
           "signature": "export type TerminalPromptOptions = ComposerOptions & {"
         },
         {
           "name": "TerminalPromptController",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1836,
+          "line": 1858,
           "signature": "export type TerminalPromptController = {"
         },
         {
           "name": "mountTerminalPrompt",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1842,
+          "line": 1864,
           "signature": "mountTerminalPrompt = ("
         },
         {
           "name": "TerminalA11yOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1878,
+          "line": 1900,
           "signature": "export type TerminalA11yOptions = {"
         },
         {
           "name": "mountTerminalA11y",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1891,
+          "line": 1913,
           "signature": "mountTerminalA11y = ("
         },
         {
           "name": "TerminalCameraOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1971,
+          "line": 1993,
           "signature": "export type TerminalCameraOptions = {"
         },
         {
           "name": "TerminalCameraController",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1979,
+          "line": 2001,
           "signature": "export type TerminalCameraController = {"
         },
         {
           "name": "mountTerminalCamera",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1986,
+          "line": 2008,
           "signature": "mountTerminalCamera = ("
         },
         {
           "name": "TerminalRevealState",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2032,
+          "line": 2054,
           "signature": "export type TerminalRevealState = {"
         },
         {
           "name": "terminalVisible",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2038,
+          "line": 2060,
           "signature": "terminalVisible = ("
         },
         {
           "name": "terminalOverlays",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2059,
+          "line": 2081,
           "signature": "terminalOverlays = ("
         },
         {
           "name": "terminalEdges",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2066,
+          "line": 2088,
           "signature": "terminalEdges = ("
         },
         {
           "name": "TerminalGroupNode",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2098,
+          "line": 2120,
           "signature": "export type TerminalGroupNode = {",
           "doc": "A structural group frame around the line nodes addressed by a lens target."
         },
@@ -30375,35 +30495,35 @@
           "name": "TerminalGroup",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2104,
+          "line": 2126,
           "signature": "export type TerminalGroup = {"
         },
         {
           "name": "terminalGroup",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2111,
+          "line": 2133,
           "signature": "terminalGroup = ("
         },
         {
           "name": "TerminalSpecOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2140,
+          "line": 2147,
           "signature": "export type TerminalSpecOptions = {"
         },
         {
           "name": "terminalSpec",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2159,
+          "line": 2166,
           "signature": "terminalSpec = ("
         },
         {
           "name": "TerminalGraph",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2216,
+          "line": 2223,
           "signature": "export type TerminalGraph = {",
           "doc": "The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime."
         },
@@ -30411,7 +30531,7 @@
           "name": "TerminalChurn",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2229,
+          "line": 2236,
           "signature": "export type TerminalChurn = {",
           "doc": "Cumulative window activity; hosts use it to tune mount/unmount hysteresis."
         },
@@ -30419,7 +30539,7 @@
           "name": "TerminalSink",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2236,
+          "line": 2243,
           "signature": "export type TerminalSink<Model = GraphSpec> = {",
           "doc": "A host-owned model sink. `project` may return any model the host can render."
         },
@@ -30427,35 +30547,35 @@
           "name": "TerminalProjectionContext",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2249,
+          "line": 2256,
           "signature": "export type TerminalProjectionContext = {"
         },
         {
           "name": "TerminalHooks",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2266,
+          "line": 2273,
           "signature": "export type TerminalHooks<Model = GraphSpec> = {"
         },
         {
           "name": "TerminalController",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2293,
+          "line": 2300,
           "signature": "export type TerminalController = {"
         },
         {
           "name": "mountTerminalSink",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2327,
+          "line": 2334,
           "signature": "mountTerminalSink = <Model = GraphSpec>("
         },
         {
           "name": "mountTerminal",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2544,
+          "line": 2551,
           "signature": "mountTerminal = ("
         }
       ],
@@ -30509,6 +30629,14 @@
             "InnerPlacement",
             "InnerSourceEdge",
             "InnerSourceNode"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./layout/group-frame",
+          "fileId": "src/layout/group-frame",
+          "names": [
+            "groupFrame"
           ],
           "kind": "import"
         },
@@ -30587,6 +30715,15 @@
           "fileId": "src/view-state",
           "names": [
             "viewStateCodec"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./zoom",
+          "fileId": "src/zoom/index",
+          "names": [
+            "ScaleDomain",
+            "ScaleSample"
           ],
           "kind": "import"
         }
@@ -31906,11 +32043,33 @@
           "signature": "export function createElementNS("
         },
         {
-          "name": "DOMUtils",
+          "name": "SVG_NS",
           "kind": "const",
           "fileId": "src/utils/DOMUtils",
           "line": 102,
-          "signature": "DOMUtils = { createElement, createElementNS }"
+          "signature": "SVG_NS = 'http://www.w3.org/2000/svg'"
+        },
+        {
+          "name": "svgElement",
+          "kind": "function",
+          "fileId": "src/utils/DOMUtils",
+          "line": 105,
+          "signature": "export function svgElement<K extends keyof SVGElementTagNameMap>(",
+          "doc": "Builds an SVG element from a tag and plain attributes."
+        },
+        {
+          "name": "prefersReducedMotion",
+          "kind": "const",
+          "fileId": "src/utils/DOMUtils",
+          "line": 115,
+          "signature": "prefersReducedMotion = (): boolean =>"
+        },
+        {
+          "name": "DOMUtils",
+          "kind": "const",
+          "fileId": "src/utils/DOMUtils",
+          "line": 120,
+          "signature": "DOMUtils = { createElement, createElementNS, svgElement, prefersReducedMotion }"
         }
       ],
       "imports": []
@@ -32303,6 +32462,17 @@
       "symbols": [],
       "imports": [
         {
+          "specifier": "../markup",
+          "fileId": "src/markup",
+          "names": [
+            "escapeHtml",
+            "inlineHTML",
+            "SAFE_HREF",
+            "SAFE_IMAGE"
+          ],
+          "kind": "export"
+        },
+        {
           "specifier": "./CameraUtils",
           "fileId": "src/utils/CameraUtils",
           "names": [
@@ -32369,7 +32539,10 @@
             "DOMUtils",
             "focusableElements",
             "isEditableTarget",
+            "prefersReducedMotion",
             "requireElement",
+            "SVG_NS",
+            "svgElement",
             "trapTabKey"
           ],
           "kind": "export"
@@ -32530,6 +32703,7 @@
           "names": [
             "clientToNdc",
             "projectToNdc",
+            "screenToWorld",
             "worldToClient",
             "worldToScreen"
           ],
@@ -32927,6 +33101,14 @@
           "line": 45,
           "signature": "export function worldToClient(",
           "doc": "A world position in client pixels, measured from the viewport's top left. The canvas' own offset"
+        },
+        {
+          "name": "screenToWorld",
+          "kind": "function",
+          "fileId": "src/utils/projection",
+          "line": 64,
+          "signature": "export function screenToWorld(",
+          "doc": "Screen pixels back to a world point at the given NDC depth. Camera matrices must be current;"
         }
       ],
       "imports": []

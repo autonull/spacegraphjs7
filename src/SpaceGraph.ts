@@ -29,6 +29,7 @@ import type {
     SpecUpdate,
 } from './types';
 import type { CardFacing } from '@spacegraphjs/renderer';
+import { prefersReducedMotion } from './utils/DOMUtils';
 
 // Internal controllers
 import { CameraController } from './spacegraph/CameraController';
@@ -77,10 +78,7 @@ export class SpaceGraph {
     /** Whether animations should be instant. Respects `reducedMotion` option, falls back to system preference. */
     get reducedMotion(): boolean {
         if (this.options.reducedMotion !== undefined) return this.options.reducedMotion;
-        return (
-            typeof window !== 'undefined' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        );
+        return prefersReducedMotion();
     }
 
     constructor(container: HTMLElement, options: SpaceGraphOptions = {}) {

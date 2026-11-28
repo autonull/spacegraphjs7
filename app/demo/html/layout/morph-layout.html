@@ -111,6 +111,7 @@
         <div class="panel note">Zoom is the only input. <b>diffPositions</b> finds what moved; <b>playRepresentationChanges</b> drives the morph. Layout stays arrangement-only.</div>
 
         <script type="module">
+            import { el, reducedMotion, runPlayback } from '../../src/lab-utils.ts';
             import '../../../../packages/domain/agent/src/density.css';
             import {
                 densityPanelHTML,
@@ -121,7 +122,6 @@
             import { diffPositions, interpolatedPositions } from 'spacegraphjs/layout';
             import { playRepresentationChanges } from 'spacegraphjs/representations';
 
-            const el = (id) => document.getElementById(id);
             const count = 12;
             const ids = Array.from({ length: count }, (_, i) => `n${i + 1}`);
             const labels = ['inspect', 'select', 'search', 'facets', 'grow', 'embed', 'frame', 'focus', 'trail', 'lod', 'quality', 'export'];
@@ -168,7 +168,6 @@
             let current = 'ring';
             let previous = mapOf('ring');
             let playback;
-            let lastFrame = performance.now();
             let density = {
                 tool: 'morph',
                 pinned: false,
@@ -203,7 +202,7 @@
                 const target = mapOf(next);
                 const layout = diffPositions(target, previous);
                 const change = { id: `layout:${next}`, from: current, to: next, duration: 0.62 };
-                const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const reduced = reducedMotion();
                 playback = playRepresentationChanges([change], (_, t) => {
                     const positions = interpolatedPositions(layout, t);
                     sg.setPositions(
@@ -222,16 +221,12 @@
                 renderChoices();
             };
 
-            const tick = (now) => {
-                const dt = (now - lastFrame) / 1000;
-                lastFrame = now;
-                if (playback && !playback.done) {
-                    playback.advance(dt);
-                    if (playback.done) playback = undefined;
-                }
-                requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
+            runPlayback(
+                () => playback,
+                (next) => {
+                    playback = next;
+                },
+            );
 
             sg.events.on('zoom:change', ({ zoom }) => {
                 density = reduceDensity(density, { type: 'zoom', value: zoom });

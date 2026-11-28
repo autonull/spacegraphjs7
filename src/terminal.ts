@@ -4,6 +4,7 @@
 import { createAnnouncer } from './a11y/announcer';
 import { CommandRegistry, type Command } from './commands';
 import { mountComposer, type ComposerController, type ComposerOptions } from './composer';
+import { groupFrame } from './layout/group-frame';
 import { transcriptLane, type TranscriptLaneOptions } from './layout/transcript';
 import {
     innerConnectors,
@@ -27,6 +28,7 @@ import type { ReadingNode } from './reading';
 import type { EdgeSpec, GraphSpec, NodeSpec } from './types';
 import { isEditableTarget } from './utils/DOMUtils';
 import { clamp } from './utils/math';
+import type { ScaleDomain, ScaleSample } from './zoom';
 import { viewStateCodec } from './view-state';
 
 export type TerminalLine = {
@@ -1696,6 +1698,26 @@ export const terminalFidelity = (
     };
 };
 
+/** One fidelity sample for a zoom value: domain sample, band and terminal fidelity agree. */
+export type TerminalFidelitySample = {
+    readonly normalized: number;
+    readonly band: string;
+    readonly sample: ScaleSample;
+    readonly fidelity: TerminalFidelity;
+};
+
+export const terminalFidelitySample = (
+    zoom: number,
+    domain: ScaleDomain,
+    ladder: readonly string[] = DEFAULT_RUNG_IDS,
+    stops: TerminalLODStops = DEFAULT_LOD_STOPS,
+): TerminalFidelitySample => {
+    const normalized = domain.normalizedAt(zoom);
+    const sample = domain.sample(normalized);
+    const band = terminalLODFor(normalized, ladder, stops);
+    return { normalized, band, sample, fidelity: terminalFidelity(sample.importance, band) };
+};
+
 /** A stable-id fidelity swap played through the shared representation clock. */
 export const terminalFidelityChange = (
     from: string,
@@ -2115,26 +2137,11 @@ export const terminalGroup = (
     const ids = new Set(terminalLensIDs(target, nodes.map((node) => node.id)));
     const members = nodes.filter((node) => ids.has(node.id));
     if (!members.length) return undefined;
-    const bounds = members.map((node) => {
-        const width = (node.size?.[0] ?? 0) / 2;
-        const height = (node.size?.[1] ?? 0) / 2;
-        return {
-            left: node.position[0] - width,
-            right: node.position[0] + width,
-            top: node.position[1] - height,
-            bottom: node.position[1] + height,
-        };
-    });
-    const left = Math.min(...bounds.map((box) => box.left));
-    const right = Math.max(...bounds.map((box) => box.right));
-    const top = Math.min(...bounds.map((box) => box.top));
-    const bottom = Math.max(...bounds.map((box) => box.bottom));
-    return {
+    const frame = groupFrame(members, members.map((node) => node.id), {
         id: `group:${terminalLensKey(target)}`,
-        members: members.map((node) => node.id),
-        position: [(left + right) / 2, (top + bottom) / 2, 0],
-        size: [right - left + 24, bottom - top + 12],
-    };
+        padding: [24, 12],
+    });
+    return frame ? { ...frame, members: frame.members } : undefined;
 };
 
 export type TerminalSpecOptions = {

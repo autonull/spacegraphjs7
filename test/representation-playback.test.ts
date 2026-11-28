@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    drivePlayback,
     REPRESENTATION_EASINGS,
     playRepresentationChanges,
+    type RepresentationPlayback,
     type RepresentationTween,
 } from 'spacegraphjs/representations';
 
@@ -64,5 +66,43 @@ describe('representation playback (P1.3)', () => {
         expect(REPRESENTATION_EASINGS['power1.out'](0.5)).toBe(0.75);
         expect(REPRESENTATION_EASINGS['power2.out'](1)).toBe(1);
         expect(REPRESENTATION_EASINGS['power2.inOut'](0.5)).toBe(0.5);
+    });
+});
+
+describe('drivePlayback', () => {
+    it('supplies time and clears the active playback on completion', () => {
+        const values: number[] = [];
+        let playback: RepresentationPlayback | undefined = playRepresentationChanges(
+            [change],
+            (_tween, value) => values.push(value),
+        );
+        let frame: ((time: number) => void) | undefined;
+        let scheduled = 0;
+        const clock = drivePlayback(
+            () => playback,
+            (next) => {
+                playback = next;
+            },
+            {
+                now: () => 0,
+                schedule: (callback) => {
+                    frame = callback;
+                    return ++scheduled;
+                },
+                cancel: () => {
+                    frame = undefined;
+                },
+            },
+        );
+
+        frame?.(250);
+        expect(values.at(-1)).toBeCloseTo(0.875);
+        expect(playback?.done).toBe(false);
+        frame?.(500);
+        expect(values.at(-1)).toBe(1);
+        expect(playback).toBeUndefined();
+
+        clock.stop();
+        expect(frame).toBeUndefined();
     });
 });

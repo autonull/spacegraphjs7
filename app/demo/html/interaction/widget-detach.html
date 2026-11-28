@@ -124,6 +124,7 @@
         <div class="hud hint">click ↗ on a widget · drag detached cards · click REATTACH to fold them back</div>
 
         <script type="module">
+            import { editableTarget, el, escape } from '../../src/lab-utils.ts';
             import '../../../../packages/domain/agent/src/inner-widget.css';
             import {
                 innerWidgetEdgeID,
@@ -135,8 +136,6 @@
             import { SpaceGraph } from 'spacegraphjs';
             import { innerPlacements } from 'spacegraphjs/inspect';
 
-            const el = (id) => document.getElementById(id);
-            const esc = (value) => String(value).replaceAll('<', '&lt;').replaceAll('&', '&amp;').replaceAll('"', '&quot;');
             const widgetDefs = [
                 { id: 'latency', label: 'latency', value: '42ms' },
                 { id: 'tokens', label: 'tokens', value: '1.8k' },
@@ -171,8 +170,8 @@
                 </div>`;
             };
 
-            const cardHTML = (widget, size = [210, 130]) => `<div class="widget-card" style="height:${size[1]}px"><b>${esc(widget.label)}</b><span class="value">${esc(widget.value)}</span>
-                <button data-sg-interactive="true" data-inner-action="reattach:${esc(widget.id)}">REATTACH</button></div>`;
+            const cardHTML = (widget, size = [210, 130]) => `<div class="widget-card" style="height:${size[1]}px"><b>${escape(widget.label)}</b><span class="value">${escape(widget.value)}</span>
+                <button data-sg-interactive="true" data-inner-action="reattach:${escape(widget.id)}">REATTACH</button></div>`;
 
             const sg = await SpaceGraph.create(
                 el('app'),
@@ -281,11 +280,7 @@
                 }
             });
             document.addEventListener('keydown', (event) => {
-                if (
-                    event.target instanceof HTMLInputElement ||
-                    event.target instanceof HTMLTextAreaElement
-                )
-                    return;
+                if (editableTarget(event.target)) return;
                 if (event.key === 'f') {
                     innerState = reduceInnerWidgets(innerState, { type: 'toggle' });
                     updateHost();

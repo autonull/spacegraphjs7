@@ -67,6 +67,7 @@
         <div class="panel densityhost" id="density"></div>
 
         <script type="module">
+            import { el, reducedMotion, runPlayback, screenPoint } from '../../src/lab-utils.ts';
             import '../../../../packages/domain/agent/src/density.css';
             import {
                 densityPanelHTML,
@@ -78,7 +79,6 @@
             import { diffPositions, interpolatedPositions } from 'spacegraphjs/layout';
             import { playRepresentationChanges } from 'spacegraphjs/representations';
 
-            const el = (id) => document.getElementById(id);
             const names = ['route', 'lookup', 'format', 'dispatch', 'render', 'commit', 'search', 'facets'];
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7];
             const nodes = [];
@@ -142,18 +142,8 @@
             const fromMap = (map) =>
                 Object.fromEntries([...map].map(([id, p]) => [id, [p.x, p.y, p.z]]));
 
-            const screenOf = (node) => {
-                sg.camera.updateMatrixWorld();
-                const v = new Vector3(...node.position).project(sg.camera);
-                return {
-                    x: (v.x * 0.5 + 0.5) * window.innerWidth,
-                    y: (-v.y * 0.5 + 0.5) * window.innerHeight,
-                };
-            };
-
             let hovered;
             let playback;
-            let last = performance.now();
 
             let density = {
                 tool: 'gather',
@@ -198,7 +188,7 @@
                 const change = { id: `gravity:${id ?? 'reset'}`, from: hovered ?? 'none', to: id ?? 'none', duration: 0.55 };
                 playback = playRepresentationChanges([change], (_, t) => {
                     sg.setPositions(fromMap(interpolatedPositions(layout, t)));
-                }, { ease: 'power2.out', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+                }, { ease: 'power2.out', reducedMotion: reducedMotion() });
 
                 const emphasis = new Map(gathered.map((node) => [node.id, node.weight]));
                 sg.update({
@@ -222,7 +212,7 @@
                 let best;
                 let distance = 60 * 60;
                 for (const node of nodes) {
-                    const point = screenOf(node);
+                    const point = screenPoint(sg.camera, new Vector3(...node.position));
                     const d = (point.x - event.clientX) ** 2 + (point.y - event.clientY) ** 2;
                     if (d < distance) {
                         distance = d;
@@ -240,16 +230,12 @@
                 gravitate(undefined);
             });
 
-            const tick = (now) => {
-                const dt = (now - last) / 1000;
-                last = now;
-                if (playback && !playback.done) {
-                    playback.advance(dt);
-                    if (playback.done) playback = undefined;
-                }
-                requestAnimationFrame(tick);
-            };
-            requestAnimationFrame(tick);
+            runPlayback(
+                () => playback,
+                (next) => {
+                    playback = next;
+                },
+            );
             document.addEventListener('keydown', (event) => {
                 const hubs = names.map((_, index) => `hub-${index}`);
                 const hoverIndex = hubs.indexOf(hovered);

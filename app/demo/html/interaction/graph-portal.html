@@ -104,17 +104,11 @@
         </footer>
 
         <script type="module">
+            import { el, svg } from '../../src/lab-utils.ts';
             import { Trail } from 'spacegraphjs/navigation';
             import { extractSubgraph } from 'spacegraphjs/overlays';
             import { terminalLineHTML, terminalTokens } from 'spacegraphjs/terminal';
 
-            const NS = 'http://www.w3.org/2000/svg';
-            const svg = (tag, attrs = {}) => {
-                const el = document.createElementNS(NS, tag);
-                Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
-                return el;
-            };
-            const el = (id) => document.getElementById(id);
             const nodes = [
                 { id: 'session', label: 'session', kind: 'session', x: 150, y: 40 },
                 { id: 'turn1', label: 'Turn 1', kind: 'turn', x: 80, y: 130 },

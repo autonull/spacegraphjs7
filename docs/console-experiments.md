@@ -262,7 +262,11 @@ kernel facts; none introduces a second store.
 | `extractSubgraph` | 2 | yes (`src/overlays`) |
 | `ScaleDomain`, `terminalLODFor`, `terminalFidelity` | 1, 6, 7 | yes |
 | `diffPositions`, `interpolatedPositions` | 8 | yes (`src/layout`) |
-| `playRepresentationChanges` | 8 | yes (`src/representations`) |
+| `playRepresentationChanges`, `drivePlayback` | 8, 10, 11, 17 | yes (`src/representations`) |
+| `escapeHtml`, `svgElement`, `prefersReducedMotion` | 1, 6–17 | yes (`spacegraphjs/utils`) |
+| `worldToScreen`, `screenToWorld` | 9, 12 | yes (`spacegraphjs/utils`) |
+| `groupFrame`, `scopeFromSelection` | 5, 10, 12, 16 | yes (`spacegraphjs/layout`) |
+| `terminalFidelitySample` | 1, 6, 7 | yes (`src/terminal.ts`) |
 | `GroupNode` + `lodThreshold` | 6, 7 | yes (`src/nodes`) |
 | `zoom:change` telemetry, `setPositions`, `setZoom` | 6, 7, 8, 16, 17 | yes (`src/SpaceGraph`) |
 | `innerTree`, `innerPlacements` | 1, 10, 14, 15 | yes (`src/inspect`) |
@@ -278,13 +282,19 @@ binding. Promote those as one pure model plus one component per experiment, not 
 Where host code reached around the library, write down the missing API instead of the workaround.
 Promote the API with the component; do not leave the workaround in a second consumer.
 
-| Candidate | Felt in | Workaround it replaces |
-| --------- | ------- | ---------------------- |
-| `worldToScreen` / `screenToWorld` | 9, 12 | Projecting world positions through `sg.camera` by hand to find a node under the pointer. |
-| `scopeFromSelection(ids)` | 12, 16 | Rebuilding a scoped read model from raw ids in the host. |
-| `frameGroup(ids)` | 5, 10, 12 | Fitting a `GroupNode` frame after each selection change. |
-| `committedEdge(kind)` | 16, 17 | Separating durable steer/handoff/causal edges from visual-only edges. |
-| `fidelitySample()` | 1, 6, 7 | Calling `terminalLODFor` and `ScaleDomain.sample()` separately for one zoom band. |
+| Candidate | Felt in | Workaround it replaces | Status |
+| --------- | ------- | ---------------------- | ------ |
+| `worldToScreen` / `screenToWorld` | 9, 12 | Projecting world positions through `sg.camera` by hand to find a node under the pointer. | landed (`spacegraphjs/utils`) |
+| `scopeFromSelection(ids)` | 12, 16 | Rebuilding a scoped read model from raw ids in the host. | landed (`spacegraphjs/layout`) |
+| `frameGroup(ids)` | 5, 10, 12 | Fitting a `GroupNode` frame after each selection change. | landed as `groupFrame` (`spacegraphjs/layout`); camera stays `sg.frame` |
+| `committedEdge(kind)` | 16, 17 | Separating durable steer/handoff/causal edges from visual-only edges. | mostly covered by `addEdge` + kernel vocabulary |
+| `fidelitySample()` | 1, 6, 7 | Calling `terminalLODFor` and `ScaleDomain.sample()` separately for one zoom band. | landed as `terminalFidelitySample` (`spacegraphjs/terminal`) |
+| `escapeHtml` / `svgElement` | 1, 14–17 | Six local escapers with divergent ordering and four SVG builders. | landed (`spacegraphjs/utils`) |
+| `prefersReducedMotion()` | 6–17 | Repeating the `matchMedia` check in hosts and demos. | landed (`spacegraphjs/utils`) |
+| Playback clock | 8, 10, 11, 17 | Rewriting the same `requestAnimationFrame` loop in five hosts. | landed as `drivePlayback` (`spacegraphjs/representations`) |
+
+The demo pages share `app/demo/src/lab-utils.ts`: a thin wrapper over those library APIs, not a
+second store or a hidden renderer. Host layout, fixtures and state reducers stay in the pages.
 
 ## Rejected ideas
 

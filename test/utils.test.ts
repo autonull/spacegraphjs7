@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { appendTo, requireElement, seededRandom, seededRandom31 } from 'spacegraphjs/utils';
+import {
+    appendTo,
+    escapeHtml,
+    requireElement,
+    seededRandom,
+    seededRandom31,
+    svgElement,
+} from 'spacegraphjs/utils';
 
 describe('seededRandom', () => {
     const draw = (random: () => number): number[] => [random(), random(), random()];
@@ -33,6 +40,23 @@ describe('requireElement', () => {
 
     it('throws a labelled error when the id is missing', () => {
         expect(() => requireElement('absent', 'demo host')).toThrow('demo host: missing #absent');
+    });
+});
+
+describe('escapeHtml', () => {
+    it('escapes every markup character in one pass', () => {
+        expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
+            '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',
+        );
+    });
+});
+
+describe('svgElement', () => {
+    it('builds an SVG element with plain attributes', () => {
+        const rect = svgElement('rect', { x: 4, y: '6', fill: '#fff' });
+        expect(rect.namespaceURI).toBe('http://www.w3.org/2000/svg');
+        expect(rect.getAttribute('x')).toBe('4');
+        expect(rect.getAttribute('fill')).toBe('#fff');
     });
 });
 

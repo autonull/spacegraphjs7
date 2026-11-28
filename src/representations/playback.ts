@@ -35,6 +35,58 @@ export interface RepresentationPlayback {
  * Play stable-id swaps produced by `representationChanges`. `interpolate` receives the change and an
  * eased value in [0, 1]; the host decides which appearance channel that value drives.
  */
+export interface PlaybackClock {
+    stop(): void;
+}
+
+export interface PlaybackClockOptions {
+    readonly now?: () => number;
+    readonly schedule?: (callback: (time: number) => void) => number;
+    readonly cancel?: (handle: number) => void;
+    readonly onDone?: () => void;
+}
+
+/**
+ * The animation clock hosts kept rewriting in `requestAnimationFrame` loops. The playback owns the
+ * easing; this driver only supplies time, tracks the active playback and clears it on completion.
+ */
+export function drivePlayback(
+    get: () => RepresentationPlayback | undefined,
+    set: (playback: RepresentationPlayback | undefined) => void,
+    options: PlaybackClockOptions = {},
+): PlaybackClock {
+    const now = options.now ?? (() => performance.now());
+    const schedule = options.schedule ?? ((callback) => requestAnimationFrame(callback));
+    const cancel = options.cancel ?? ((handle) => cancelAnimationFrame(handle));
+    let last = now();
+    let stopped = false;
+    let handle = schedule(tick);
+
+    function tick(time: number): void {
+        if (stopped) return;
+        const playback = get();
+        if (!playback || playback.done) {
+            set(undefined);
+            return;
+        }
+        playback.advance(Math.max(0, (time - last) / 1000));
+        last = time;
+        if (playback.done) {
+            set(undefined);
+            options.onDone?.();
+            return;
+        }
+        handle = schedule(tick);
+    }
+
+    return {
+        stop() {
+            stopped = true;
+            cancel(handle);
+        },
+    };
+}
+
 export function playRepresentationChanges(
     changes: readonly RepresentationTween[],
     interpolate: (change: RepresentationTween, value: number) => void,

@@ -56,3 +56,22 @@ export function worldToClient(
     });
     return { x: screen.x + rect.left, y: screen.y + rect.top };
 }
+
+/**
+ * Screen pixels back to a world point at the given NDC depth. Camera matrices must be current;
+ * hosts call `camera.updateMatrixWorld()` before hit-testing.
+ */
+export function screenToWorld(
+    screen: { x: number; y: number },
+    camera: Camera,
+    canvas: { clientWidth: number; clientHeight: number },
+    depth = 0.5,
+): Vector3 {
+    const ndc = clientToNdc(screen.x, screen.y, {
+        left: 0,
+        top: 0,
+        width: canvas.clientWidth,
+        height: canvas.clientHeight,
+    });
+    return new Vector3(ndc.x, ndc.y, depth).unproject(camera);
+}

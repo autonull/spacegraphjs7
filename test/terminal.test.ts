@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
+import { ScaleDomain } from 'spacegraphjs/zoom';
 import {
     KIND_GLYPHS,
     lineGlyph,
@@ -11,6 +12,7 @@ import {
     terminalEdges,
     terminalFidelity,
     terminalFidelityChange,
+    terminalFidelitySample,
     playTerminalFidelity,
     terminalGroup,
     terminalColumns,
@@ -454,6 +456,22 @@ describe('zoom fidelity ladder', () => {
         expect(terminalLODFor(1)).toBe('detail');
         expect(terminalLODFor(1, ['far', 'near'])).toBe('near');
         expect(terminalLODFor(0.5, undefined, { dot: 0.1, glyph: 0.2, detail: 0.4 })).toBe('detail');
+    });
+
+    it('samples domain, band and fidelity from one normalized zoom', () => {
+        const domain = new ScaleDomain({
+            stops: [
+                { at: 0, id: 'dot', importance: 0.1 },
+                { at: 0.5, id: 'card', importance: 0.6 },
+                { at: 1, id: 'detail', importance: 1 },
+            ],
+            range: { min: 1, max: 1000, closerIsLarger: true },
+        });
+        const near = terminalFidelitySample(1000, domain);
+        expect(near.normalized).toBe(1);
+        expect(near.band).toBe('detail');
+        expect(near.fidelity.opacity).toBe(1);
+        expect(terminalFidelitySample(1, domain).band).toBe('dot');
     });
 });
 

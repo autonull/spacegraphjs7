@@ -213,9 +213,11 @@
         <output class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></output>
 
         <script type="module">
+            import { LADDER, editableTarget, el, escape, screenPoint } from '../../src/lab-utils.ts';
             import { Vector3 } from 'three';
-            import { SpaceGraph } from 'spacegraphjs';
             import { terminalLODFor } from 'spacegraphjs/terminal';
+            import { SpaceGraph } from 'spacegraphjs';
+            import { groupFrame } from 'spacegraphjs/layout';
             import { innerPlacements } from 'spacegraphjs/inspect';
             import {
                 reduceTeam,
@@ -229,9 +231,6 @@
             } from '../../../../packages/domain/agent/src/tabs';
             import '../../../../packages/domain/agent/src/tabs.css';
 
-            const el = (id) => document.getElementById(id);
-            const esc = (value) => String(value).replaceAll('<', '&lt;').replaceAll('&', '&amp;').replaceAll('"', '&quot;');
-            const LADDER = ['dot', 'glyph', 'card', 'detail'];
 
             const agents = [
                 { id: 'lead', label: 'lead', role: 'coordinator', status: 'working', tool: 'plan()', tokens: 12400, files: ['AGENTS.md'], tone: '#7aa2f7', pos: [-420, -210], tasks: ['split work', 'review handoffs'] },
@@ -336,7 +335,7 @@
                 return `<div style="position:relative;width:100%;height:100%">${innerPlacements(widgets, 'grid')
                     .map(
                         ({ chip, left, top, width, height }) =>
-                            `<div style="position:absolute;left:${left}%;top:${top}%;width:${width}%;height:${height}%;border:1px solid var(--border);background:var(--surface-2);padding:3px;overflow:hidden"><span class="k">${esc(chip.label)}</span><br /><b class="v">${esc(chip.value)}</b></div>`,
+                            `<div style="position:absolute;left:${left}%;top:${top}%;width:${width}%;height:${height}%;border:1px solid var(--border);background:var(--surface-2);padding:3px;overflow:hidden"><span class="k">${escape(chip.label)}</span><br /><b class="v">${escape(chip.value)}</b></div>`,
                     )
                     .join('')}</div>`;
             };
@@ -344,19 +343,19 @@
             const htmlFor = (agent) => {
                 const s = state.get(agent.id);
                 if (band === 'dot' || band === 'glyph')
-                    return `<div class="compact" style="--tone:${agent.tone};height:190px"><i></i>${esc(agent.label)}<span>${esc(agent.status.slice(0, 1).toUpperCase())}</span></div>`;
+                    return `<div class="compact" style="--tone:${agent.tone};height:190px"><i></i>${escape(agent.label)}<span>${escape(agent.status.slice(0, 1).toUpperCase())}</span></div>`;
                 const body =
                     s.tab === 'tools'
                         ? widgetGrid(agent)
                         : s.tab === 'tasks'
-                          ? agent.tasks.map((task) => `<div>· ${esc(task)}</div>`).join('')
+                          ? agent.tasks.map((task) => `<div>· ${escape(task)}</div>`).join('')
                           : s.tab === 'log'
-                            ? s.log.slice(-4).map((line) => `<div class="logline">${esc(line)}</div>`).join('')
-                            : `<div><span class="k">role</span> <b class="v">${esc(agent.role)}</b></div>
-                               <div><span class="k">tool</span> <b>${esc(agent.tool)}</b></div>
-                               <div><span class="k">files</span> ${agent.files.map((file) => esc(file)).join(', ')}</div>`;
+                            ? s.log.slice(-4).map((line) => `<div class="logline">${escape(line)}</div>`).join('')
+                            : `<div><span class="k">role</span> <b class="v">${escape(agent.role)}</b></div>
+                               <div><span class="k">tool</span> <b>${escape(agent.tool)}</b></div>
+                               <div><span class="k">files</span> ${agent.files.map((file) => escape(file)).join(', ')}</div>`;
                 return `<div class="agent" data-active="${s.active}" style="--tone:${agent.tone};height:190px">
-                    <div class="head"><i></i><b>${esc(agent.label)}</b><span>${esc(agent.status)} · ${agent.tokens}</span></div>
+                    <div class="head"><i></i><b>${escape(agent.label)}</b><span>${escape(agent.status)} · ${agent.tokens}</span></div>
                     <div class="body">${body}</div>
                 </div>`;
             };
@@ -379,7 +378,7 @@
                 el('taskbar').innerHTML = agents
                     .map(
                         (agent) =>
-                            `<button type="button" role="tab" aria-selected="${agent.id === active}" tabindex="${agent.id === active ? 0 : -1}" data-agent="${agent.id}" data-active="${agent.id === active}">${esc(agent.label)} ${esc(agent.status.slice(0, 1).toUpperCase())}</button>`,
+                            `<button type="button" role="tab" aria-selected="${agent.id === active}" tabindex="${agent.id === active ? 0 : -1}" data-agent="${agent.id}" data-active="${agent.id === active}">${escape(agent.label)} ${escape(agent.status.slice(0, 1).toUpperCase())}</button>`,
                     )
                     .join('');
                 el('taskbar').querySelectorAll('[data-agent]').forEach((button) => {
@@ -397,8 +396,8 @@
             const renderInspector = () => {
                 const agent = agents.find((entry) => entry.id === active);
                 const s = state.get(agent.id);
-                el('inspector').innerHTML = `<h3>${esc(agent.label)} · ${esc(agent.role)}</h3>
-                    <div class="k">status <b class="v">${esc(agent.status)}</b> · tokens ${agent.tokens}</div>
+                el('inspector').innerHTML = `<h3>${escape(agent.label)} · ${escape(agent.role)}</h3>
+                    <div class="k">status <b class="v">${escape(agent.status)}</b> · tokens ${agent.tokens}</div>
                     <div class="tools">${['context', 'tools', 'tasks', 'log']
                         .map(
                             (tab) =>
@@ -412,7 +411,7 @@
                         <button id="focus-agent">FOCUS</button>
                     </div>
                     <div class="k">recent log</div>
-                    ${s.log.slice(-3).map((line) => `<div class="logline">${esc(line)}</div>`).join('')}`;
+                    ${s.log.slice(-3).map((line) => `<div class="logline">${escape(line)}</div>`).join('')}`;
                 el('inspector').querySelectorAll('[data-inspector-tab]').forEach((button) => {
                     button.addEventListener('click', () => {
                         state.get(agent.id).tab = button.dataset.inspectorTab;
@@ -459,32 +458,31 @@
                 if (moveCamera) sg.inspect(id);
             };
 
-            const screenOf = (node) => {
-                sg.camera.updateMatrixWorld();
-                const point = new Vector3(...node.position).project(sg.camera);
-                return {
-                    x: (point.x * 0.5 + 0.5) * window.innerWidth,
-                    y: (-point.y * 0.5 + 0.5) * window.innerHeight,
-                };
-            };
-
             const applyScope = (picked) => {
                 if (sg.hasNode('team-scope')) sg.removeNode('team-scope');
                 if (!picked.length) {
                     el('team-stats').textContent = 'no scope · hover or brush to select';
                     return;
                 }
-                const xs = picked.map((agent) => agent.pos[0]);
-                const ys = picked.map((agent) => agent.pos[1]);
+                const items = picked.map((agent) => ({
+                    id: agent.id,
+                    position: [agent.pos[0], agent.pos[1], 0],
+                    size: [300, 190],
+                }));
+                const frame = groupFrame(items, items.map((item) => item.id), {
+                    id: 'team-scope',
+                    padding: [360, 260],
+                    z: -10,
+                });
                 sg.addNode({
                     id: 'team-scope',
                     type: 'GroupNode',
                     label: `team scope · ${picked.length}`,
-                    position: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, -10],
+                    position: frame.position,
                     data: {
                         label: `team scope · ${picked.length}`,
-                        width: Math.max(...xs) - Math.min(...xs) + 360,
-                        height: Math.max(...ys) - Math.min(...ys) + 260,
+                        width: frame.size[0],
+                        height: frame.size[1],
                         depth: 20,
                         color: 0x1b2940,
                         lodThreshold: 5000,
@@ -493,7 +491,7 @@
                 const ids = picked.map((agent) => agent.id);
                 team = reduceTeam(team, { type: 'scope', ids });
                 const stats = teamScopeStats(agents, ids);
-                el('team-stats').innerHTML = `<b>${stats.count} agents</b> · ${stats.tokens.toLocaleString()} tokens · ${stats.blocked} blocked<br />${stats.labels.map(esc).join(' · ')}`;
+                el('team-stats').innerHTML = `<b>${stats.count} agents</b> · ${stats.tokens.toLocaleString()} tokens · ${stats.blocked} blocked<br />${stats.labels.map(escape).join(' · ')}`;
                 announce(`Team scope ${stats.count} agents`);
             };
 
@@ -523,7 +521,7 @@
                 if (Math.abs(b.x - a.x) < 8 || Math.abs(b.y - a.y) < 8) return;
                 const picked = agents.filter((agent) => {
                     const node = sg.graph.nodes.get(agent.id);
-                    const p = screenOf(node);
+                    const p = screenPoint(sg.camera, new Vector3(...node.position));
                     return p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x) && p.y >= Math.min(a.y, b.y) && p.y <= Math.max(a.y, b.y);
                 });
                 applyScope(picked);
@@ -551,7 +549,7 @@
             });
 
             document.addEventListener('keydown', (event) => {
-                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+                if (editableTarget(event.target)) return;
                 if (event.key === 'Escape') {
                     team = reduceTeam(team, { type: 'scope', ids: [] });
                     if (sg.hasNode('team-scope')) sg.removeNode('team-scope');

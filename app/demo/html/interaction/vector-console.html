@@ -85,6 +85,7 @@
         <div class="hud hint">wheel = fly through the log · drag = pan · click a line to focus · 1–4 = jump to chapter</div>
 
         <script type="module">
+            import { LADDER, el, eventID } from '../../src/lab-utils.ts';
             import { SpaceGraph } from 'spacegraphjs';
             import {
                 terminalChapters,
@@ -97,8 +98,6 @@
                 terminalTokens,
             } from 'spacegraphjs/terminal';
 
-            const el = (id) => document.getElementById(id);
-            const LADDER = ['dot', 'glyph', 'card', 'detail'];
             const lines = [
                 ['user', 'complete', 'user', 'How does `router.dispatch()` route?', 1],
                 ['assistant', 'complete', 'assistant', 'Trace the call and cite the file.', 1],
@@ -232,7 +231,7 @@
                 applyBand(terminalLODFor(zoom, LADDER));
             });
             sg.events.on('node:click', (event) => {
-                const id = 'id' in event ? event.id : event.node?.id;
+                const id = eventID(event);
                 if (id && id.startsWith('line-')) focus(id);
             });
             window.addEventListener('keydown', (event) => {

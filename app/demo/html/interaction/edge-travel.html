@@ -93,12 +93,12 @@
         <div class="panel hint">Backspace = previous · edges are roads, the camera is the vehicle</div>
 
         <script type="module">
+            import { el } from '../../src/lab-utils.ts';
             import { SpaceGraph } from 'spacegraphjs';
             import { Trail } from 'spacegraphjs/navigation';
             import { edgePath } from 'spacegraphjs/navigation';
             import { playRepresentationChanges } from 'spacegraphjs/representations';
 
-            const el = (id) => document.getElementById(id);
             const names = ['route', 'lookup', 'format', 'dispatch', 'render', 'commit', 'export', 'inspect'];
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7];
             const nodes = names.map((name, i) => {

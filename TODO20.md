@@ -247,6 +247,14 @@ All seventeen demos are in `app/demo/html/**`; the shared experiment style is
 `docs/console-experiments.md`. The generated registry lists 59 HTML demos (58 experiments/hosts plus
 the labs index). Promotion work lands in small commits; O2 is the first library/package change.
 
+- **Refactor (2026-11-28):** demo plumbing is consolidated in `app/demo/src/lab-utils.ts`, a thin
+  wrapper over library APIs. Sixteen pages dropped their local `el`, four their hand-rolled
+  projection, four their SVG builder, six their editable-target guard, five their escaper and four
+  their animation clock. The journal candidates `screenToWorld`, `groupFrame`, `scopeFromSelection`
+  and `terminalFidelitySample` now exist in `spacegraphjs/utils`, `/layout` and `/terminal`;
+  `escapeHtml`, `svgElement`, `prefersReducedMotion` and `drivePlayback` are public too. Fixtures,
+  markup and reducers stay host-owned. Unit tests cover each new API; all demos pass the
+  console-error harness.
 - **O8 (2026-11-28):** keyboard paths and polite announcements now cover every promoted component.
   Demo 16 guards keystrokes while typing, exposes ARIA tabs and announces every steer, approve, fork,
   diff and replay outcome. Pi Durable closes labs panels first on `Escape`, lists all five labs keys
@@ -357,7 +365,7 @@ becomes a durable, reusable capability instead of a good screenshot.
 | **Job statement before code** | One line: who does what, when, and what would prove it worked. Kills decorative work. | Every new demo starts with a `JOB:` line in the source header. |
 | **Combination matrix** | Deliberately pair two patterns not yet combined (lens + team, replay + gravity, fold + lasso). This is the engine of use-case diversity. | One new pairing per promotion outcome; record the result even when it fails. |
 | **Stress fixtures** | Run each experiment at 10× data (200 agents, 500 events) with fixed seeds. Reveals density problems before promotion. | Demo exposes `?n=200`; interactions still work and stay within budget. |
-| **API smell journal** | When host code gets awkward, record the missing library API. This is where new patterns are discovered. | Log candidates such as `worldToScreen`, `screenToWorld`, `scopeFromSelection`, `frameGroup(id[])`, `committedEdge(kind)`. Promote the API, not the workaround. |
+| **API smell journal** | When host code gets awkward, record the missing library API. This is where new patterns are discovered. | Journal candidates now land: `screenToWorld`, `scopeFromSelection`, `groupFrame`, `terminalFidelitySample`, `escapeHtml`, `svgElement`, `prefersReducedMotion` and `drivePlayback`; `committedEdge(kind)` stays covered by kernel vocabulary. |
 | **Keyboard and reduced motion as a gate** | A gesture that only works with a pointer is not done. Move this from the last outcome into every demo's definition of done. | Each demo has a keyboard path and a reduced-motion snap before it is marked proved. |
 | **Performance budget** | ZUI demos can hide jank behind pretty captures. Budget frame time and DOM size during zoom, morph and replay. | Measure with the strobe tooling; no sustained frame over budget, no DOM-budget regression. |
 | **Negative-case walkthrough** | Empty selection, missing id, canceled replay, unsafe markup, narrow viewport, RTL. | Each demo completes these without console errors or broken state. |

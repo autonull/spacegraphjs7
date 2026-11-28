@@ -228,3 +228,33 @@ export function scopeDescendants(tree: ScopeTree, id: string): readonly ScopeEnt
     visit(entry);
     return result;
 }
+
+export type SelectionScope<N, E> = {
+    readonly ids: readonly string[];
+    readonly nodes: readonly N[];
+    readonly edges: readonly E[];
+    readonly internalEdges: readonly E[];
+};
+
+/** A read model over selected ids: no new store, no rewritten identities. */
+export function scopeFromSelection<
+    N extends { readonly id: string },
+    E extends { readonly source: string; readonly target: string },
+>(
+    model: { readonly nodes: readonly N[]; readonly edges?: readonly E[] },
+    ids: readonly string[],
+): SelectionScope<N, E> {
+    const selected = new Set(ids);
+    const nodes = model.nodes.filter((node) => selected.has(node.id));
+    const edges = (model.edges ?? []).filter(
+        (edge) => selected.has(edge.source) || selected.has(edge.target),
+    );
+    return {
+        ids: nodes.map((node) => node.id),
+        nodes,
+        edges,
+        internalEdges: edges.filter(
+            (edge) => selected.has(edge.source) && selected.has(edge.target),
+        ),
+    };
+}

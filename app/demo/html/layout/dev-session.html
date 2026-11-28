@@ -157,6 +157,14 @@
         <div class="hud hint">wheel = fly through the session · arrows scrub · Enter opens a window · Escape closes it · click an edge to travel it</div>
 
         <script type="module">
+            import {
+                LADDER,
+                editableTarget,
+                el,
+                escape,
+                reducedMotion,
+                runPlayback,
+            } from '../../src/lab-utils.ts';
             import '../../../../packages/domain/agent/src/atlas.css';
             import {
                 atlasModel,
@@ -178,9 +186,6 @@
             } from 'spacegraphjs/terminal';
             import { playRepresentationChanges } from 'spacegraphjs/representations';
 
-            const el = (id) => document.getElementById(id);
-            const LADDER = ['dot', 'glyph', 'card', 'detail'];
-            const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
             const lines = [
                 ['user', 'complete', 'user', 'Refactor `router.dispatch()` and fix the failing test.', 1],
@@ -288,7 +293,6 @@
             let playback;
             window._atlas = () => atlas;
 
-            const esc = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
             const render = () => {
                 el('atlas').innerHTML = sessionAtlasHTML({
@@ -311,7 +315,7 @@
                     label: line.label,
                     position: [source.position.x + 220, source.position.y + 120, 20],
                     data: {
-                        html: `<div style="height:120px;border:1px solid #7aa2f7;background:#111a28;padding:10px;font:13px 'SFMono-Regular',Consolas,monospace"><b>${esc(line.id)}</b><br />${terminalLineHTML(line, undefined, { band: 'detail', tokens: terminalTokens(line.text) })}<button data-sg-interactive="true" data-close="${windowID}" style="margin-top:8px;background:#1f2d41;color:#b8c8dc;border:1px solid #34506f;font:inherit">CLOSE</button></div>`,
+                        html: `<div style="height:120px;border:1px solid #7aa2f7;background:#111a28;padding:10px;font:13px 'SFMono-Regular',Consolas,monospace"><b>${escape(line.id)}</b><br />${terminalLineHTML(line, undefined, { band: 'detail', tokens: terminalTokens(line.text) })}<button data-sg-interactive="true" data-close="${windowID}" style="margin-top:8px;background:#1f2d41;color:#b8c8dc;border:1px solid #34506f;font:inherit">CLOSE</button></div>`,
                         useRawHtml: true,
                         width: 420,
                         height: 120,
@@ -329,24 +333,20 @@
                 const b = { x: to.position.x, y: to.position.y };
                 atlas = reduceAtlas(atlas, { type: 'travel', from: fromID, to: toID });
                 const change = { id: `travel:${fromID}:${toID}`, from: fromID, to: toID, duration: 0.65 };
-                let previous = performance.now();
                 playback = playRepresentationChanges([change], (_, t) => {
                     const point = atlasTravel(a, b, t);
                     sg.center(point.x, point.y);
                 }, { ease: 'power2.inOut', reducedMotion: reducedMotion() });
-                const step = (now) => {
-                    const dt = (now - previous) / 1000;
-                    previous = now;
-                    if (playback && !playback.done) {
-                        playback.advance(dt);
-                        requestAnimationFrame(step);
-                    } else {
-                        playback = undefined;
+                runPlayback(
+                    () => playback,
+                    (next) => {
+                        playback = next;
+                    },
+                    () => {
                         atlas = reduceAtlas(atlas, { type: 'arrive' });
                         render();
-                    }
-                };
-                requestAnimationFrame(step);
+                    },
+                );
             };
 
             const stop = () => {
@@ -439,7 +439,7 @@
             });
 
             document.addEventListener('keydown', (event) => {
-                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+                if (editableTarget(event.target)) return;
                 if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
                     handle?.cancel();
                     atlas = reduceAtlas(atlas, {

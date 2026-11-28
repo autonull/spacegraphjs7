@@ -70,6 +70,7 @@
         <div class="hud taskbar gw-taskbar" id="taskbar"></div>
         <div class="hud hint">drag a title bar · pull the corner to resize · tabs switch inner layout · click a task to focus · keys 1–4 switch tabs</div>
         <script type="module">
+            import { el, escape } from '../../src/lab-utils.ts';
             import '../../../../packages/window-manager/src/graph-window.css';
             import { SpaceGraph } from 'spacegraphjs';
             import { terminalLODFor } from 'spacegraphjs/terminal';
@@ -82,13 +83,6 @@
                 WINDOW_BANDS,
             } from '../../../../packages/window-manager/src/graph-window';
 
-            const el = (id) => document.getElementById(id);
-            const esc = (value) =>
-                String(value)
-                    .replaceAll('&', '&amp;')
-                    .replaceAll('<', '&lt;')
-                    .replaceAll('>', '&gt;')
-                    .replaceAll('"', '&quot;');
             const windows = [
                 { id: 'test-failed', title: 'test failed', tone: '#f07178', status: 'FAILED', x: -420, y: -180, w: 520, h: 330, links: ['turn-5', 'incident'] },
                 { id: 'turn-5', title: 'Turn 5', tone: '#7aa2f7', status: 'COMPLETE', x: 260, y: -230, w: 360, h: 220, links: ['test-failed'] },
@@ -116,7 +110,7 @@
                 return `<div class="gw-grid" style="position:relative;width:100%;height:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px">${placements
                     .map(
                         ({ chip, left, top, width, height }) =>
-                            `<div class="gw-tile" style="position:absolute;left:${left}%;top:${top}%;width:${width}%;height:${height}%"><b>${esc(chip.label)}</b><span>${Math.round(30 + left)}%</span><div class="gw-bar" style="width:${Math.round(20 + left)}%"></div></div>`,
+                            `<div class="gw-tile" style="position:absolute;left:${left}%;top:${top}%;width:${width}%;height:${height}%"><b>${escape(chip.label)}</b><span>${Math.round(30 + left)}%</span><div class="gw-bar" style="width:${Math.round(20 + left)}%"></div></div>`,
                     )
                     .join('')}</div>`;
             };
@@ -126,14 +120,14 @@
                 if (tab === 'signals')
                     return Array.from({ length: 4 }, (_, i) => {
                         const width = 25 + ((i * 37 + win.title.length * 11) % 70);
-                        return `<div class="gw-row"><b>${esc(['latency', 'tokens', 'edges', 'focus'][i])}</b><div class="gw-bar" style="flex:1;width:auto;max-width:none;width:${width}%"></div><span>${width}</span></div>`;
+                        return `<div class="gw-row"><b>${escape(['latency', 'tokens', 'edges', 'focus'][i])}</b><div class="gw-bar" style="flex:1;width:auto;max-width:none;width:${width}%"></div><span>${width}</span></div>`;
                     }).join('');
                 if (tab === 'actions')
                     return `<div class="gw-actions">${['center', 'trace', 'follow', 'pin', 'max', 'close']
                         .map((action) => graphWindowAction(action, win.id, action.toUpperCase()))
                         .join('')}</div><div class="gw-row" style="margin-top:6px">Window actions live inside the node.</div>`;
-                return `<div class="gw-row"><b>${esc(win.status)}</b><span class="gw-pill">${win.links.length} links</span></div>
-                    ${win.links.map((link) => `<div class="gw-row">· ${esc(link)}</div>`).join('')}
+                return `<div class="gw-row"><b>${escape(win.status)}</b><span class="gw-pill">${win.links.length} links</span></div>
+                    ${win.links.map((link) => `<div class="gw-row">· ${escape(link)}</div>`).join('')}
                     <div class="gw-actions">${graphWindowAction('center', win.id, 'CENTER')}${graphWindowAction('follow', win.id, 'FOLLOW')}</div>`;
             };
 

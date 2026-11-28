@@ -99,6 +99,7 @@
         <div class="hint">wheel = zoom · drag = pan · Esc = unpin · the lens has its own camera</div>
 
         <script type="module">
+            import { el, screenPoint } from '../../src/lab-utils.ts';
             import '../../../../packages/domain/agent/src/density.css';
             import {
                 densityPanelHTML,
@@ -109,7 +110,6 @@
             import { Vector3 } from 'three';
             import { SpaceGraph } from 'spacegraphjs';
 
-            const el = (id) => document.getElementById(id);
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7, 0xf07178, 0x7dcfff];
             const names = ['inspect', 'select', 'search', 'facets', 'grow', 'embed'];
 
@@ -197,15 +197,6 @@
                 });
             };
 
-            const screenOf = (node) => {
-                sg.camera.updateMatrixWorld();
-                const v = new Vector3(...node.position).project(sg.camera);
-                return {
-                    x: (v.x * 0.5 + 0.5) * window.innerWidth,
-                    y: (-v.y * 0.5 + 0.5) * window.innerHeight,
-                };
-            };
-
             const specFor = (id) => {
                 const scope = lensScope(model.nodes, model.edges, id, 6);
                 const chosen = new Set(scope.ids);
@@ -268,7 +259,7 @@
                     let best;
                     let distance = 62 * 62;
                     for (const node of nodes) {
-                        const point = screenOf(node);
+                        const point = screenPoint(sg.camera, new Vector3(...node.position));
                         if (!point) continue;
                         const d = (point.x - x) ** 2 + (point.y - y) ** 2;
                         if (d < distance) {

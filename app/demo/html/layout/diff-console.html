@@ -89,15 +89,9 @@
         </footer>
 
         <script type="module">
+            import { editableTarget, el, svg } from '../../src/lab-utils.ts';
             import { terminalDiff, terminalLineHTML } from 'spacegraphjs/terminal';
 
-            const NS = 'http://www.w3.org/2000/svg';
-            const svg = (tag, attrs = {}) => {
-                const el = document.createElementNS(NS, tag);
-                Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
-                return el;
-            };
-            const el = (id) => document.getElementById(id);
 
             const line = (id, text, kind = 'assistant', status = 'complete') => ({
                 id,
@@ -209,7 +203,7 @@
 
             document.addEventListener('keydown', (event) => {
                 if (event.ctrlKey || event.metaKey || event.altKey) return;
-                if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+                if (editableTarget(event.target)) return;
                 if (event.key === 'Escape') {
                     el('clear').click();
                     return;

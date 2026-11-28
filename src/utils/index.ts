@@ -36,7 +36,10 @@ export {
     DOMUtils,
     focusableElements,
     isEditableTarget,
+    prefersReducedMotion,
     requireElement,
+    SVG_NS,
+    svgElement,
     trapTabKey,
 } from './DOMUtils';
 export type { SpaceGraphErrorOptions } from './error';
@@ -95,7 +98,9 @@ export { batch, measure } from './performance';
 // Record utilities
 export { hasMethod, lookup } from './record';
 // Projection helpers
-export { clientToNdc, projectToNdc, worldToClient, worldToScreen } from './projection';
+export { clientToNdc, projectToNdc, screenToWorld, worldToClient, worldToScreen } from './projection';
+// Safe markup helpers
+export { escapeHtml, inlineHTML, SAFE_HREF, SAFE_IMAGE } from '../markup';
 // Vector helpers
 export { directionBetween, latLngToVec3, midpoint, perpendicularTo } from './vector';
 

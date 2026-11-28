@@ -147,13 +147,13 @@
         <div class="hud hint">wheel = zoom · drag = pan · click a node to descend · Esc = back</div>
 
         <script type="module">
+            import { el, eventID } from '../../src/lab-utils.ts';
             import { SpaceGraph } from 'spacegraphjs';
             import { ScaleDomain } from 'spacegraphjs/zoom';
-            import { terminalLODFor } from 'spacegraphjs/terminal';
+            import { terminalFidelitySample } from 'spacegraphjs/terminal';
             import { Trail } from 'spacegraphjs/navigation';
 
             const NS = 'http://www.w3.org/2000/svg';
-            const el = (id) => document.getElementById(id);
             const stops = [
                 { at: 0, id: 'system', label: 'System', importance: 0.15 },
                 { at: 0.22, id: 'service', label: 'Service', importance: 0.35 },
@@ -284,8 +284,7 @@
 
             let lastBand = '';
             sg.events.on('zoom:change', ({ zoom }) => {
-                const sample = scale.sample(zoom);
-                const band = terminalLODFor(zoom, ['dot', 'glyph', 'card', 'detail']);
+                const { sample, band } = terminalFidelitySample(zoom, scale);
                 el('scale-name').textContent = sample.label ?? sample.stop;
                 el('scale-detail').textContent = `importance ${sample.importance.toFixed(2)} · ${band} · zoom ${zoom.toFixed(2)}`;
                 el('scale-bar').style.width = `${Math.round(sample.importance * 100)}%`;
@@ -297,7 +296,7 @@
             });
 
             sg.events.on('node:click', (event) => {
-                const id = 'id' in event ? event.id : event.node?.id;
+                const id = eventID(event);
                 if (!id) return;
                 const stop = stops.find((entry) => anchors[entry.id] === id);
                 if (stop) {

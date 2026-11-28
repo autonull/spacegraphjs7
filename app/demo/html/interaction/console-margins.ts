@@ -2,12 +2,13 @@
 // The console is the primary view; the rails are read models, never a second graph store.
 
 import type { InnerSourceEdge, InnerSourceNode } from 'spacegraphjs/inspect';
+import { escapeHtml, svgElement } from 'spacegraphjs/utils';
 import {
     terminalChapters,
     terminalFacetExprs,
     terminalFacetMatch,
     terminalFacets,
-    terminalFidelity,
+    terminalFidelitySample,
     terminalFocusWeights,
     terminalGrow,
     terminalLineHTML,
@@ -228,15 +229,7 @@ const paletteEl = requireElement('palette', HTMLSelectElement);
 const followEl = requireElement('follow', HTMLButtonElement);
 const resetEl = requireElement('reset', HTMLButtonElement);
 
-const svgNS = 'http://www.w3.org/2000/svg';
-const svg = <K extends keyof SVGElementTagNameMap>(
-    tag: K,
-    attrs: Readonly<Record<string, string | number>> = {},
-): SVGElementTagNameMap[K] => {
-    const element = document.createElementNS(svgNS, tag);
-    Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, String(value)));
-    return element;
-};
+const svg = svgElement;
 
 const ROW = 34;
 const SPINE_W = 232;
@@ -261,14 +254,14 @@ const visibleLines = (): readonly TerminalLine[] => {
 const focusWeights = (lines: readonly TerminalLine[]): ReadonlyMap<string, number> =>
     terminalFocusWeights(FIXTURE, state.focusID);
 
-const escapeAttr = (value: string): string =>
-    value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+const escapeAttr = escapeHtml;
 
 const renderLines = (): void => {
     const lines = visibleLines();
-    const currentBand = band();
-    const sample = scale.sample(state.zoom);
-    const fidelity = terminalFidelity(sample.importance, currentBand);
+    const fidelitySample = terminalFidelitySample(state.zoom, scale, LADDER);
+    const currentBand = fidelitySample.band as Band;
+    const sample = fidelitySample.sample;
+    const fidelity = fidelitySample.fidelity;
     const palette = terminalPalette(state.palette);
     const weights = focusWeights(lines);
 
