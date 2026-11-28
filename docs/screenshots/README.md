@@ -8,7 +8,7 @@ contact sheet are disposable. Pending visual work is indexed in `experiments.jso
 | Path                                                                              | Contents                                                                                                                                                                                                                         | Git            |
 | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | `pi/`                                                                             | Curated flagship shots named by `app/pi/src/shots.ts`                                                                                                                                                                            | tracked        |
-| `pi-durable/`                                                                     | Core durable-workspace shots named by `app/pi-durable/src/shots.ts`                                                                                                                                                              | tracked        |
+| `pi-durable/`                                                                     | Curated durable-workspace shots named by `app/pi-durable/src/shots.ts`                                                                                                                                                              | tracked        |
 | `transcript/`                                                                     | Transcript-emulation demo: vertical spine, attached subgraphs, palettes and prompt states                                                                                                                                        | local captures |
 | `labs/`                                                                           | Generated incumbent/variant pairs (`ui-presets/`, `scenario-workflow-chapters/`, `scale-lab/`)                                                                                                                                   | ignored        |
 | `reports/`                                                                        | Comparison decisions and baselines with stable names (`graph-baseline.json`, `graph-layout-comparison.json`, `scenario-comparison.json`, `motion-comparison.json`, `edges-comparison.json`, `edges-decision.json`, `audit.json`) | tracked        |
@@ -69,8 +69,8 @@ same state in a browser; no screenshot script encodes a special camera path.
 ## Curated Pi Durable shots
 
 `app/pi-durable/src/shots.ts` derives its URL catalog from `src/scenarios.ts`. Each `?shot=<id>` boots
-the same deterministic local feed, so no capture script carries a private camera path. Four Core
-heroes stay at full resolution; `src/stories.ts` defines six composites that show a sequence of
+the same deterministic local feed, so no capture script carries a private camera path. Six
+heroes stay at full resolution; `src/stories.ts` defines seven composites that show a sequence of
 motion instead of one near-duplicate frame per scenario. `SG_DURABLE_SHOTS` redirects output,
 `SG_DURABLE_SHOT` filters heroes and `SG_DURABLE_STORY` filters stories.
 
@@ -80,6 +80,8 @@ motion instead of one near-duplicate frame per scenario. `SG_DURABLE_SHOTS` redi
 | `pi-durable/sleeping-approval.png`      | `sleeping-approval` | Can I see why a task sleeps and wake it?                  |
 | `pi-durable/fork-tabs.png`              | `fork-tabs`         | Can two conversations stay open with independent state?   |
 | `pi-durable/resumed.png`                | `resumed`           | Does a retried request id produce one answer?             |
+| `pi-durable/orchestration.png`          | `orchestration`     | Can I read a plan as committed tasks?                     |
+| `pi-durable/source.png`                 | `source`            | Which file did the tool touch?                            |
 | `pi-durable/stories/turn-flow.png`      | `turn-flow`         | How does a prompt become a durable answer?                |
 | `pi-durable/stories/task-wake.png`      | `task-wake`         | How does a sleeping approval settle?                      |
 | `pi-durable/stories/fork-journey.png`   | `fork-journey`      | How does a child conversation inherit a boundary?         |

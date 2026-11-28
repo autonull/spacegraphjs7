@@ -9,12 +9,16 @@ change.
 
 ![Forked tabs](../../docs/screenshots/pi-durable/fork-tabs.png)
 
+![Orchestration plan](../../docs/screenshots/pi-durable/orchestration.png)
+
+![Source facts](../../docs/screenshots/pi-durable/source.png)
+
 ```bash
 pnpm install
 pnpm --filter pi-durable dev          # server 8788 + Vite 5176 → http://localhost:5176
 pnpm --filter pi-durable check:fast   # types + translator/fold/tab tests
 pnpm --filter pi-durable verify:fast  # check:fast + browser journey
-pnpm --filter pi-durable shots:focus  # four Core heroes + before/after pairs
+pnpm --filter pi-durable shots:focus  # heroes + before/after pairs
 pnpm --filter pi-durable shots:stories # seven story composites
 pnpm --filter pi-durable shots:all    # heroes + stories
 pnpm --filter pi-durable verify:visual

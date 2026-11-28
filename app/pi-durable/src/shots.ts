@@ -80,5 +80,7 @@ export const CONSOLE_SHOTS: readonly ConsoleShot[] = CONSOLE_SHOT_META.map(
     ({ id, source, ...meta }) => consoleShot(id, source, meta),
 );
 
-const HERO_IDS = new Set(['basic-turn', 'sleeping-approval', 'fork-tabs', 'resumed']);
+const HERO_IDS = new Set([
+    'basic-turn', 'sleeping-approval', 'fork-tabs', 'resumed', 'orchestration', 'source',
+]);
 export const HERO_SHOTS = SHOTS.filter((shot) => HERO_IDS.has(shot.id));

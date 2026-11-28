@@ -695,6 +695,13 @@ answer is none, the component is decoration and stays a demo.
    (24 files / 128 tests), `check:generated`, `check:labs`, `test:exports` and the four proof E2E
    specs (`journey`, `surface`, `source`, `resume`: 8 passed) on isolated ports — all pass. No slice
    work remains; every row in §9 needs a concrete consumer and a new plan.
+- **2026-11-28 (integration and screenshots):** full Pi Durable Playwright suite green (136 passed,
+  22 capture-only skips). Added `orchestration` and `source` hero shots to `src/shots.ts` and the
+  README/screenshot catalog, then recaptured all 30 plates. Repaired `scripts/verify.ts`: the Pi
+  boundary is `src/server.ts` plus server-side `src/orchestration.ts` (not `pi-kit/src/server.ts`),
+  and `docs/orchestration-patterns.md` is allowlisted. Root `check`, root `test` (1471),
+  `check:generated`, `check:labs`, `check:docs-commands`, `check:console-shots`, `check:paths`,
+  `pi-durable verify`, demo build and demo error check (59) pass. No slice was reopened.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 
