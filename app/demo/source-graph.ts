@@ -47,8 +47,9 @@ let positions = new Map<string, { x: number; y: number; z: number }>();
 const scope = (): SourceFilter['scope'] =>
     byId<HTMLSelectElement>('scope').value === 'all' ? 'all' : 'public';
 const packageID = (): string => byId<HTMLSelectElement>('package').value;
+/** Zoom is the detail switch: files at survey distance, symbols once the camera closes in. */
 const detail = (): SourceFilter['detail'] =>
-    byId<HTMLSelectElement>('detail').value === 'symbols' ? 'symbols' : 'files';
+    (renderer.getViewport?.().zoom ?? 1) < 0.8 ? 'files' : 'symbols';
 const query = (): string => byId<HTMLInputElement>('query').value;
 const sourceFilter = (): SourceFilter => ({
     scope: scope(),
@@ -304,7 +305,10 @@ async function boot(): Promise<void> {
         fillPackages();
         repaint(true);
     });
-    byId<HTMLSelectElement>('detail').addEventListener('change', () => repaint(true));
+    renderer.on('viewportChange', () => {
+        clearTimeout(repaintTimer);
+        repaintTimer = setTimeout(() => repaint(false), 120);
+    });
     byId<HTMLSelectElement>('package').addEventListener('change', () => {
         syncPackageButtons();
         repaint(true);
@@ -354,8 +358,18 @@ async function boot(): Promise<void> {
             if (next.packageId !== undefined)
                 byId<HTMLSelectElement>('package').value = next.packageId;
             if (next.query !== undefined) byId<HTMLInputElement>('query').value = next.query;
-            if (next.detail) byId<HTMLSelectElement>('detail').value = next.detail;
+            if (next.detail) {
+                const viewport = renderer.getViewport?.() ?? { zoom: 1, center: [0, 0, 0] as [number, number, number] };
+                renderer.setViewport({ ...viewport, zoom: next.detail === 'symbols' ? 2 : 0.4 });
+            }
             repaint(true);
+        },
+        detail: () => detail(),
+        viewport: () => renderer.getViewport?.(),
+        zoom: (value: number) => {
+            const viewport = renderer.getViewport?.() ?? { zoom: 1, center: [0, 0, 0] as [number, number, number] };
+            renderer.setViewport({ ...viewport, zoom: value });
+            repaint(false);
         },
     };
 }

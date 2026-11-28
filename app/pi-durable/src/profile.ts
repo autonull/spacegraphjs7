@@ -53,6 +53,7 @@ const STUDIO = [
     module('density', 'drawer', ['dot', 'chip'], ['gather', 'scope']),
     module('tabs', 'rail', ['dot', 'chip', 'card'], ['tab']),
     module('survey', 'stage', ['dot', 'chip'], ['search', 'minimap']),
+    module('source', 'drawer', ['dot', 'chip', 'card', 'panel'], ['source']),
     module('hud', 'hud', ['card', 'panel', 'monument'], ['window']),
 ];
 

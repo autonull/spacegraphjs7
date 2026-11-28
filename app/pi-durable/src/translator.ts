@@ -306,6 +306,19 @@ export const translateView = (
         ...taskOps(conversationID, tasks),
     ];
     for (const entry of view.entries) {
+        const data = entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)
+            ? (entry.data as Record<string, JsonValue>)
+            : undefined;
+        const path = data?.['path'];
+        if (typeof path !== 'string') continue;
+        const id = entryNodeID(prefix, entry);
+        const index = ops.findIndex((op) => op.op === 'add-node' && op.node.id === id);
+        if (index < 0) continue;
+        const op = ops[index]!;
+        if (op.op === 'add-node')
+            ops[index] = { ...op, node: { ...op.node, data: { ...op.node.data, path } } };
+    }
+    for (const entry of view.entries) {
         if (entryNodeKind(entry) !== 'boundary') continue;
         const boundaryID = entryNodeID(prefix, entry);
         const index = ops.findIndex((op) => op.op === 'add-node' && op.node.id === boundaryID);

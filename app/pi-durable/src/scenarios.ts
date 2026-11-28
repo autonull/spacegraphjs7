@@ -1,4 +1,5 @@
-import { addNode, type KernelOp } from '@spacegraphjs/kernel';
+import { addNode, foldKernelOps, type KernelOp } from '@spacegraphjs/kernel';
+import { sourceJoins, sourceOps } from './source-plan';
 import {
     translateView,
     type DurableEntry,
@@ -191,6 +192,32 @@ export const SCENARIOS: readonly Scenario[] = [
             nodes: ['d:1:task:2', 'd:1:task:3', 'd:1:signal:approve', 'd:1:signal:steer'],
             edges: ['owns', 'delegates', 'waiting.on', 'sleeps-on', 'retry'],
         },
+    }),
+    scenario({
+        id: 'source', title: 'Source facts', question: 'Which file did the tool touch?',
+        description: 'A scanned source file, its symbols, a test adjacency and a recorded tool write.',
+        tier: 'Next', row: 'Source', rail: 'graph',
+        view: {
+            ...base('1', 'Which file did the tool touch?', 'Source facts, folded.'),
+            entries: [
+                message('1-user', 'user', 'Which file did the tool touch?'),
+                {
+                    id: '1-write', kind: 'pi.tool-result',
+                    data: { toolName: 'write', path: 'app/pi-durable/src/translator.ts', status: 'complete' },
+                    model: [{ role: 'tool', content: [{ type: 'text', text: 'Wrote translator.ts' }] }],
+                },
+                message('1-answer', 'assistant', 'Source facts, folded.'),
+            ],
+        },
+        extraOps: sourceOps(),
+        expected: {
+            nodes: [
+                'source:pi-durable:pi-durable:src/translator',
+                'source:pi-durable:pi-durable:src/translator:translateTasks',
+            ],
+            edges: ['contains', 'imports', 'references', 'writes'],
+        },
+        test: 'source.spec.ts',
     }),
     scenario({
         id: 'timeline', title: 'Timeline', question: 'Can I read the committed transcript in order?',
@@ -488,7 +515,10 @@ export const CORE_COVERAGE: readonly { readonly row: string; readonly scenario: 
 ];
 
 /** Translate a scenario without depending on a live server; the test boundary owns the fixtures. */
-export const scenarioOps = (value: Scenario): readonly KernelOp[] => [
-    ...translateView(value.view.conversation.id, value.view, value.tasks),
-    ...(value.extraOps ?? []),
-];
+export const scenarioOps = (value: Scenario): readonly KernelOp[] => {
+    const ops = [
+        ...translateView(value.view.conversation.id, value.view, value.tasks),
+        ...(value.extraOps ?? []),
+    ];
+    return [...ops, ...sourceJoins(foldKernelOps(ops))];
+};

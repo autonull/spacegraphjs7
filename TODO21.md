@@ -1,10 +1,11 @@
 # TODO21 — Pi Durable as an agentic orchestration workspace
 
-> **Status: in progress — P1, P2 and P3 landed.** Extends `TODO20.md` (O1–O8 complete) and
-> `TODO19.md` (complete). This plan does not reopen a landed outcome. P1 is committed as
+> **Status: complete — P1–P4 landed.** Extends `TODO20.md` (O1–O8 complete) and `TODO19.md`
+> (complete). This plan does not reopen a landed outcome. P1 is committed as
 > `feat(pi-durable): land durable orchestration facts`, P2 as
-> `feat(pi-durable): add one plan read model` and P3 as
-> `feat(pi-durable): integrate one surface`; P4 remains open. It starts a new queue: turn the durable workspace from a *navigable
+> `feat(pi-durable): add one plan read model`, P3 as
+> `feat(pi-durable): integrate one surface` and P4 as
+> `feat(pi-durable): fold source facts into one kernel`. It started a new queue: turn the durable workspace from a *navigable
 > session viewer with a single sleeping approval* into a **usable orchestration tool** where plans,
 > delegated agents, steering, approvals, retries and time travel are all committed facts in the one
 > kernel, and where the console and the graph are two views of the same fold.
@@ -571,32 +572,26 @@ desktop integration. Additionally excluded here:
   focus trap only for a gate confirmation.
 - Copying another tool's look, rounded chrome or dark-only theme.
 
-## 9. Queue status — one slice open
+## 9. Queue status — all slices landed
 
 | # | Slice | Status | First consumer | Proof in repo |
 | - | ----- | ------ | -------------- | ------------- |
 | P1 | Durable orchestration facts | **done** | `src/server.ts` + `src/translator.ts` | `src/orchestration.ts`; `journey.spec.ts`; `resume.spec.ts`; `translator.test.ts` |
 | P2 | One read model, one journey | **done** | `src/plan.ts` + workflow selectors | `src/plan.ts`; `plan.test.ts`; `journey.spec.ts` |
 | P3 | One surface integration | **done** | `src/profile.ts` + one host pass + pinned HUD | `src/profile.ts`; `profile.test.ts`; `surface.spec.ts` |
-| P4 | Source code, first pass | open | `@spacegraphjs/source` + scanner snapshot | not yet started |
+| P4 | Source code, first pass | **done** | `@spacegraphjs/source` + scanner snapshot | `src/source-plan.ts`; `source-plan.test.ts`; `source.spec.ts` |
 
 Rows move to `done` only with the §7 proof in the repo, not with a code comment. Deferred work in §5
 does not occupy a row until a concrete consumer appears.
 
-### Remaining work, clarified after P1
+### Closure state
 
-- **P2 — landed.** `src/plan.ts` is the only orchestration read model. The remaining work below starts
-  from it: do not rebuild selectors, re-add a team inference from tabs, or change the P1 ids/kinds.
-- **P3 — landed; do not repeat the host pass.** `src/profile.ts` names the modules, anchors, bands,
-  capabilities, verbs and installed tasks for `chat`/`operator`/`studio`; the host binds zoom to a
-  rung/band, shares one selection id, and routes verbs from the one Lens/console registry. Both
-  `readingOrder` call sites now receive recorded edges. The single pinned HUD uses `graphWindowHTML`
-  with host-owned geometry, RTL-aware drag/resize, 44px handles, focus return and `Esc` priority.
-- **P4 — start here; source reuse.** Reuse `planView` and the P3 module registry/HUD; fold a
-  `SourceSnapshot` into the same kernel with stable ids, caption `contains` apart from dependency,
-  and treat name-based `references` as adjacency only. Open a symbol in the existing pinned HUD as
-  escaped text; do not add a second window, card or parser.
-- Deferred work in §5 stays deferred; no new spec per feature — extend the three growing specs.
+- All four slices are landed. `src/plan.ts` is the only orchestration read model; `src/profile.ts`
+  is the only surface registry; `src/source-plan.ts` is the only source read model. Do not rebuild
+  selectors, re-add tab-shaped team inference, add a second window/store/canvas, or change the P1
+  ids and edge kinds.
+- Deferred work in §5 stays deferred: federation, source `grain`/Monaco, HUD `follow`, density
+  stress and the experiment harness. If one is demanded, start a new plan rather than reopen a slice.
 
 ## 10. Fresh-session handoff
 
@@ -671,11 +666,23 @@ answer is none, the component is decoration and stays a demo.
   `profile`/`scale`/`openHud`/`closeHud` hooks plus `surface.spec.ts`. Extended `surface.spec.ts` and
   `profile.test.ts`; root `check`, root `test`, `check:generated`, `check:labs` and the full Playwright
   suite pass. Recaptured story plates because inspector/Lens chrome changed; hero shots are untouched.
+- **2026-11-28 (P4 landed — `feat(pi-durable): fold source facts into one kernel`):** added
+  `src/source-plan.ts`: a small build-time `SourceSnapshot` folds into the same kernel with stable
+  `source:<snapshot>:…` ids, and path joins come only from recorded tool writes, error paths and test
+  imports (captioned `test-adjacency`). `contains` is captioned apart from dependency, references are
+  never called a call graph, and zoom discloses packages → files → symbols → signature/doc. A focused
+  symbol opens in the P3 pinned HUD as escaped text via `sourceText`. Consumers: the `source` scenario
+  and named shots, and the `sourceAt`/`sourceExplain`/`sourceText` hooks used by `source.spec.ts`;
+  the demo's `files|symbols` dropdown was replaced by camera-driven detail. Extended `source-plan.test.ts`
+  and `source.spec.ts`; root `check`, root `test`, `@spacegraphjs/source` conformance, `check:generated`,
+  `check:labs`, the full Playwright suite and the demo source-graph spec pass.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 
 ## 12. Closure
 
-This plan closes when P1–P4 are `done`, the three growing specs pass on a clean tree, the default
-faux boot still reproduces the tracked captures, and no new store, index, registry, renderer or
-workflow engine was introduced. Future work starts a new plan rather than reopening a slice here.
+**Closed.** P1–P4 are `done`; `journey.spec.ts`, `surface.spec.ts` and `source.spec.ts` pass on a clean
+tree with the isolated-server restart test; the default faux boot still reproduces the tracked hero
+captures; and no new store, index, registry, renderer or workflow engine was introduced. The only new
+surfaces are three pure derived models (`plan.ts`, `profile.ts`, `source-plan.ts`) and one pinned HUD
+placement. Future work starts a new plan rather than reopening a slice here.

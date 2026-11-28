@@ -8,6 +8,7 @@ import { forkOps } from '../src/translator';
 const ALLOWED_EDGES = new Set([
     'orders', 'owns', 'waiting.on', 'sleeps-on', 'delegates', 'retry',
     'checkpoint', 'fork', 'forkedFrom',
+    'contains', 'imports', 'exports', 'references', 'writes',
 ]);
 
 describe('named durable scenarios', () => {

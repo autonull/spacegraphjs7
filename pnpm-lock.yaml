@@ -423,6 +423,9 @@ importers:
       '@spacegraphjs/spacegraph-renderer':
         specifier: workspace:*
         version: link:../../packages/spacegraph-renderer
+      '@spacegraphjs/source':
+        specifier: workspace:*
+        version: link:../../packages/domain/source
       '@spacegraphjs/trace':
         specifier: workspace:*
         version: link:../../packages/trace

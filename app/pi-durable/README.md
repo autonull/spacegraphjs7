@@ -107,6 +107,14 @@ through `scaleAt`; the same verb registry feeds Lens, console and palette (`task
 `graphWindowHTML`, supports drag/resize with RTL-aware clamping and 44px handles, returns focus on
 close, and is first in the `Esc` close order. No second canvas, second registry or second store.
 
+The `source` scenario folds a small build-time `SourceSnapshot` into that same kernel with stable
+`source:<snapshot>:…` ids: packages, files, imports, symbols and name-based references are ordinary
+facts. `src/source-plan.ts` joins only recorded paths (tool writes, error paths, test imports labelled
+`test-adjacency`), captions `contains` apart from dependency, and never calls a reference a call graph.
+Zoom discloses packages → files → symbols → signature/doc; a focused symbol opens in the pinned HUD as
+escaped text. The demo's `files|symbols` dropdown is gone — camera zoom selects the detail band there
+too. The full snapshot stays a fetched build-time artifact; no compiler API enters the browser.
+
 `pnpm --filter pi-durable shots:all` captures heroes and stories; the contact
 sheet keeps before/after pairs without writing a verdict.
 
@@ -187,6 +195,8 @@ of a stack.
   the one folded kernel; no second store, renderer or command registry.
 - `src/profile.ts` — declarative surface presets and zoom scale mapping; the host mounts modules
   through capability checks and generates verbs from the one command catalog.
+- `src/source-plan.ts` — source snapshot ops, recorded path joins, zoom disclosure and symbol text
+  over the one folded kernel.
 - `src/scenarios.ts` — one deterministic fixture per coverage row, with expected ids and tests.
 - `src/local-feed.ts` — deterministic ops for the built page and every shot.
 - `src/client.ts` — one `EventSource` demultiplexed on `lastEventId`; DOM and keyboard binding.

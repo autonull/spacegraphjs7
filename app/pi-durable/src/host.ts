@@ -217,10 +217,12 @@ import {
     profileByID,
     PROFILES,
     scaleAt,
+    type Band,
     type Profile as SurfaceProfile,
     type ProfileID,
 } from './profile';
 import { provenanceFor } from './provenance';
+import { sourceAt, sourceExplain, sourceText, sourceView } from './source-plan';
 import {
     button,
     buildScopes,
@@ -1903,6 +1905,12 @@ export class DurableHost {
             if (retry) this.reveal(retry.id);
             return Boolean(retry);
         }
+        if (verb === 'source') {
+            this.setView('graph');
+            const root = tab ? sourceView(tabKernel(tab)).root : undefined;
+            if (root) this.reveal(root);
+            return Boolean(root);
+        }
         if (verb === 'agent') return this.toggleTeam();
         if (verb === 'steer') {
             this.#teamSteer(rest.join(' '));
@@ -2568,18 +2576,30 @@ export class DurableHost {
         });
     }
 
+    #hudID(): string {
+        const tab = this.registry.active();
+        if (!tab) return '';
+        const kernel = tabKernel(tab);
+        return tab.view.focus && kernel.nodes.some((node) => node.id === tab.view.focus)
+            ? tab.view.focus
+            : planView(kernel).root;
+    }
+
     #hudBody(): string {
         const tab = this.registry.active();
         if (!tab) return '';
         const kernel = tabKernel(tab);
-        const view = planView(kernel);
-        const id = tab.view.focus && kernel.nodes.some((node) => node.id === tab.view.focus)
-            ? tab.view.focus
-            : view.root;
-        const explain = planExplanation(view, id);
-        const line = (label: string, ids: ReadonlySet<string>): string =>
-            `<div><b>${escapeHTML(label)}</b> ${escapeHTML([...ids].join(', ') || 'none')}</div>`;
-        return `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', explain.why.answerIds)}${line('upstream', explain.upstream.answerIds)}${line('downstream', explain.downstream.answerIds)}<button type="button" data-sg-interactive="true" data-hud-action="close">Close</button></div>`;
+        const id = this.#hudID();
+        const close = '<button type="button" data-sg-interactive="true" data-hud-action="close">Close</button>';
+        const line = (label: string, ids: readonly string[]): string =>
+            `<div><b>${escapeHTML(label)}</b> ${escapeHTML(ids.join(', ') || 'none')}</div>`;
+        if (id.startsWith('source:')) {
+            const view = sourceView(kernel);
+            const explain = sourceExplain(view, id);
+            return `<div class="gw-plan" data-hud-kind="source"><code>${escapeHTML(id)}</code><pre>${escapeHTML(sourceText(view, id))}</pre>${line('why', explain.why)}${line('containment', explain.containment)}${line('upstream', explain.upstream)}${line('downstream', explain.downstream)}${close}</div>`;
+        }
+        const explain = planExplanation(planView(kernel), id);
+        return `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', [...explain.why.answerIds])}${line('upstream', [...explain.upstream.answerIds])}${line('downstream', [...explain.downstream.answerIds])}${close}</div>`;
     }
 
     #renderHud(): void {
@@ -2588,7 +2608,7 @@ export class DurableHost {
         const handles = '<button type="button" data-sg-interactive="true" data-hud-handle="move" aria-label="Move window">MOVE</button><button type="button" data-sg-interactive="true" data-hud-handle="resize" aria-label="Resize window">RESIZE</button>';
         pane.innerHTML = handles + graphWindowHTML({
             id: 'hud:plan',
-            title: 'Plan',
+            title: this.#hudID().startsWith('source:') ? 'Source' : 'Plan',
             status: 'pinned',
             tabs: [],
             activeTab: 'plan',
@@ -4258,6 +4278,20 @@ export class DurableHost {
             closeHud: () => this.closeHud(),
             focusHud: () => this.focusHud(),
             hudActive: () => this.hudActive(),
+            sourceAt: (band: string) => {
+                const tab = this.registry.active();
+                return tab
+                    ? sourceAt(sourceView(tabKernel(tab)), band as Band).map((node) => node.id)
+                    : [];
+            },
+            sourceExplain: (id: string) => {
+                const tab = this.registry.active();
+                return tab ? sourceExplain(sourceView(tabKernel(tab)), id) : undefined;
+            },
+            sourceText: (id: string) => {
+                const tab = this.registry.active();
+                return tab ? sourceText(sourceView(tabKernel(tab)), id) : '';
+            },
             planExplain: (id: string) => {
                 const tab = this.registry.active();
                 if (!tab) return undefined;

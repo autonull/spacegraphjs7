@@ -58,9 +58,13 @@ test.describe('source graph browser', () => {
 
     test('selecting a symbol shows its source facts', async ({ page }) => {
         const errors = await boot(page);
-        await page.evaluate(() =>
-            (globalThis as any).__sourceGraph.filter({ detail: 'symbols', scope: 'public' }),
-        );
+        expect(await page.evaluate(() => (globalThis as any).__sourceGraph.detail())).toBe('files');
+        await page.evaluate(() => (globalThis as any).__sourceGraph.zoom(2));
+        const viewport = await page.evaluate(() => (globalThis as any).__sourceGraph.viewport());
+        expect(viewport.zoom).toBeGreaterThan(0.8);
+        await expect
+            .poll(() => page.evaluate(() => (globalThis as any).__sourceGraph.detail()))
+            .toBe('symbols');
         const id = await page.evaluate(() => {
             const graph = (globalThis as any).__sourceGraph;
             return (graph.nodes() as string[]).find((node) => node.split(':').length >= 5);
