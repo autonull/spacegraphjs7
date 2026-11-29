@@ -1,9 +1,8 @@
 # TODO31 — Compact graph, unmistakable arrows
 
-> Status: plan opened from operator feedback after `TODO30.md` (`08b6ab1`) landed. The new grammar
-> helped, but the captures still waste space inside and between cards and arrows still read as faint
-> threads. This slice tightens scale/layout and makes direction explicit without changing committed
-> kinds, grammar, store or public renderer contract.
+> Status: complete — T1–T3 landed in `435f64e` (2026-11-29). The captures now use a compact layout
+> and large, colored arrowheads. No committed kind, grammar, store or public renderer contract
+> changed. Q5–Q7, U3–U6, C6 and F1–F11 keep their own triggers.
 
 ## 0. Outcome
 
@@ -44,7 +43,19 @@ interpretation, and density does not bury the signal.
 
 - **2026-11-29 (opened):** operator asked to focus on results: wasted space inside/outside nodes and
   unclear arrows. No code changed in this pass.
+- **2026-11-29 (T1–T3 landed in `435f64e`):** density target dropped from 0.6 to 0.34, max node size
+  from 1024 to 512, simulation/scope gaps from 300 to 100/120 with tighter padding; card bands use
+  smaller padding. Directed edges now carry a bright theme-selection arrowhead (size 40, inset
+  clamped to half the edge) and an `→` prefix in the existing label channel. `arrowheadColor` joins
+  the internal adapter channels; the public contract is unchanged. Verified with root `check`,
+  root `test` (1523), full Durable E2E (157 passed), `octaves` coverage/density tests, all guards,
+  both shot checks and Durable `verify`. Op-shape digests are unchanged; the source snapshot was
+  regenerated and all shot groups recaptured. Review `sessions/current.png` and `basic-turn.png`.
+- **Remaining work, outside this plan:** a persistent focus overlay and node-anchored inspector are
+  still open; F6 needs a durable source-write boundary, F7/F8 need concrete consumers, F4 needs two
+  writable owners, and Q5–Q7 keep their gates.
 
 ## 6. Closure
 
-Open. T1–T3 are not yet landed; remaining REPL work is listed in `TODO23.md` §14.
+T1–T3 are committed in `435f64e`; each proof is recorded above. Remaining REPL work is listed in
+`TODO23.md` §14.
