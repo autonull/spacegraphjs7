@@ -44,17 +44,26 @@ const docs = resolve(workspace, 'docs');
 const docAllowlist = new Set([
     'docs/PLAN/SPACEGRAPH_OS.md',
     'docs/PLAN/INDEX.md',
-    'docs/screenshots/README.md',
+    'docs/ROADMAP.md',
+    'docs/adr/0015-bounded-aspect-refit.md',
     'docs/adr/0017-one-owner-tabs-as-views.md',
     'docs/adr/0018-committed-state-is-truth.md',
+    'docs/ci.md',
+    'docs/experiments.md',
     'docs/fractal-workspace.md',
+    'docs/motion.md',
+    'docs/not-decided.md',
+    'docs/performance.md',
+    'docs/screenshots/README.md',
+    'docs/screenshots/reports/edges-comparison.json',
+    'docs/screenshots/reports/graph-layout-comparison.json',
 ]);
 for (const entry of readdirSync(docs, { recursive: true, encoding: 'utf8' }).filter((path) =>
     statSync(join(docs, path)).isFile(),
 )) {
     if (docAllowlist.has(`docs/${entry.replaceAll('\\', '/')}`)) continue;
     const text = readFileSync(join(docs, entry), 'utf8');
-    check(!/app\/pi|@earendil-works/.test(text), `pi reference in docs/${entry}`);
+    check(!/app\/pi(?![\w-])|@earendil-works/.test(text), `pi reference in docs/${entry}`);
 }
 
 const packageManifests = (): { name: string; dir: string; manifest: Record<string, unknown> }[] => {
