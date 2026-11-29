@@ -4,12 +4,19 @@ export type SessionShot = {
     readonly question: string;
     readonly file: string;
     readonly search?: string;
-    readonly action?: 'recap' | 'rename';
+    readonly action?: 'recap' | 'rename' | 'focus';
     readonly rtl?: boolean;
 };
 
 /** Captures of the recovered-session operator surfaces against the real isolated server. */
 export const SESSION_SHOTS: readonly SessionShot[] = [
+    {
+        id: 'current',
+        title: 'Graph — current node',
+        question: 'Is the current node unmistakable, and do directed edges show their way?',
+        file: 'pi-durable/sessions/current.png',
+        action: 'focus',
+    },
     {
         id: 'browser',
         title: 'Sessions — recovered browser',

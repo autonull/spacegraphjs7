@@ -134,7 +134,17 @@ export function edgeSpec(edge: RenderEdge, theme: RenderTheme): EdgeSpec {
           }
         | undefined;
     const data = {
-        color: parseColor(ribbon?.color ?? style.color),
+        color: parseColor(
+            typeof edge.data?.['color'] === 'string'
+                ? edge.data['color']
+                : (ribbon?.color ?? style.color),
+        ),
+        ...(typeof edge.data?.['arrowheadInset'] === 'number'
+            ? { arrowheadInset: edge.data['arrowheadInset'] }
+            : {}),
+        ...(typeof edge.data?.['arrowheadSize'] === 'number'
+            ? { arrowheadSize: edge.data['arrowheadSize'] }
+            : {}),
         thickness,
         dashed: style.dashed,
         label: edge.label,

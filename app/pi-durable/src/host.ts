@@ -209,7 +209,7 @@ import {
 } from './address';
 import { consoleModel } from './console-model';
 import { exportURL, type SessionInfo } from './api';
-import { edgeStyleForKind } from './edge-style';
+import { edgeStyleForKind, type EdgeStyleSpec } from './edge-style';
 import { attentionWeights, createScaleDomain, sampleForRung } from './attention';
 import { calloutsFor, type Callout } from './callouts';
 import { chapterCaptions, chapterFrames } from './chapters';
@@ -388,8 +388,8 @@ const DURABLE_TOKENS: DesignTokens = {
         destructive: '#c17d7d',
         edge: '#606a75',
         edgeMuted: '#31363d',
-        selection: '#9aa4b2',
-        ring: '#9aa4b2',
+        selection: '#7cc4ff',
+        ring: '#7cc4ff',
         canvasText: '#c7cdd5',
     },
 };
@@ -413,8 +413,8 @@ const LIGHT_TOKENS: DesignTokens = {
         destructive: '#cf222e',
         edge: '#8c959f',
         edgeMuted: '#d0d7de',
-        selection: '#0969da',
-        ring: '#0969da',
+        selection: '#8250df',
+        ring: '#8250df',
         canvasText: '#1c2128',
     },
 };
@@ -425,6 +425,16 @@ const THEMES = {
     }),
 } as const;
 type ThemeMode = keyof typeof THEMES;
+const TONE_ROLE: Readonly<Record<EdgeStyleSpec['tone'], keyof RenderTheme>> = {
+    muted: 'edgeMuted',
+    ink: 'edge',
+    warning: 'warning',
+    accent: 'accent',
+    error: 'error',
+    success: 'success',
+};
+const toneColor = (tone: EdgeStyleSpec['tone'], theme: RenderTheme): string =>
+    String(theme[TONE_ROLE[tone]]);
 
 /** Derived monitors follow failed committed lines, not a literal word in their text. */
 const CONSOLE_MONITOR_FACET = 'status:failed';
@@ -467,8 +477,9 @@ const VIEW_LABELS: Readonly<Record<ViewName, string>> = {
     transcript: 'console',
 };
 
-const ATTENTION_MAPPING = mappingFor(['opacity', 'labelDensity'], {
+const ATTENTION_MAPPING = mappingFor(['opacity', 'size', 'labelDensity'], {
     opacity: [0.78, 1],
+    size: [1, 1.12],
     labelDensity: [0.6, 1],
 });
 
@@ -614,6 +625,9 @@ const NODE_LABELS: Readonly<Record<string, string>> = {
 const EDGE_LABELS: Readonly<Record<string, string>> = {
     orders: 'order',
     owns: 'owns',
+    contains: 'contains',
+    writes: 'writes',
+    references: 'references',
     'waiting.on': 'waits on',
     'sleeps-on': 'sleeps on',
     delegates: 'delegates',
@@ -703,10 +717,11 @@ const cardTemplate = (node: DurableNode): string => {
         typeof node.data?.['attention'] === 'number' ? node.data['attention'].toFixed(2) : '0.50';
     const workshop = typeof node.data?.['workshop'] === 'string' ? node.data['workshop'] : '';
     const label = labelForNode(node);
-    const name = `${label}${summary ? ` — ${summary}` : ''}`;
     const shortLabel = label.split(/\s+/)[0] ?? label;
     const glyph = NODE_GLYPHS[node.kind] ?? '·';
-    return `<div class="durable-card ${node.importance} band-${node.band}" tabindex="-1" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${node.band}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span><span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
+    const current = node.data?.['current'] === true;
+    const name = `${label}${summary ? ` — ${summary}` : ''}${current ? ' · current' : ''}`;
+    return `<div class="durable-card ${node.importance} band-${node.band}" tabindex="-1" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${node.band}" data-current="${current}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span>${current ? '<span class="card-current" aria-hidden="true">here</span>' : ''}<span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
 };
 
 /** One committed kernel, different captions per landmark: zoom changes detail, never facts. */
@@ -793,16 +808,22 @@ export class DurableHost {
             }),
             extraEdgeData: (edge) => {
                 const style = edgeStyleForKind(edge.kind);
+                const theme = THEMES[this.#theme];
+                const color = style.tone === 'muted' ? theme.edge : toneColor(style.tone, theme);
                 return {
                     label: style.caption
                         ? `${style.glyph} ${EDGE_LABELS[edge.kind] ?? edge.kind}`
                         : undefined,
                     style: style.style,
                     confidence: style.confidence,
+                    directed: style.directed,
                     data: {
                         edgeTone: style.tone,
                         edgeWeight: style.confidence === 'explicit' ? 2 : 1,
-                        ...(style.directed ? { arrowhead: 'target' } : {}),
+                        color,
+                        ...(style.directed
+                            ? { arrowhead: 'target', arrowheadInset: 600, arrowheadSize: 24 }
+                            : {}),
                     },
                 };
             },
@@ -1238,6 +1259,7 @@ export class DurableHost {
             this.#renderHud();
             this.#placeHud();
         }
+        this.renderOverview();
     }
 
     reveal(id: string): void {
@@ -1385,6 +1407,7 @@ export class DurableHost {
                             size: scaledSize(octave, this.#density.scale),
                             muted,
                             pulse: node.id === this.#pulseID,
+                            current: node.id === (tab.view.focus ?? tab.view.selection),
                         },
                     };
                     return { ...sized, label: labelForNode(sized), summary: summaryForNode(sized) };
@@ -1992,11 +2015,13 @@ export class DurableHost {
     #emphasised(model: RenderModel): RenderModel {
         const emphasised = applyModelEmphasis(model, this.#attention, ATTENTION_MAPPING);
         const rung = rungEmphasis(this.#rung);
-        const edges = emphasised.edges.map((edge: RenderEdge) =>
-            rung.mutedEdge(edge.kind)
-                ? { ...edge, emphasis: 0, data: { ...edge.data, muted: true, opacity: 0.2 } }
-                : edge,
-        );
+        const edges = emphasised.edges.map((edge: RenderEdge) => {
+            const floor = edgeStyleForKind(edge.kind).confidence === 'explicit' ? 0.7 : 0.35;
+            const louder = { ...edge, emphasis: Math.max(edge.emphasis ?? 0, floor) };
+            return rung.mutedEdge(edge.kind)
+                ? { ...louder, emphasis: 0, data: { ...louder.data, muted: true, opacity: 0.2 } }
+                : louder;
+        });
         this.#mutedEdges = edges.filter((edge: RenderEdge) => edge.data?.['muted'] === true).length;
         return { ...emphasised, edges };
     }
@@ -5652,10 +5677,13 @@ export class DurableHost {
                 : undefined,
         });
         this.#overviewProjection = projection;
-        const dots = [...positions.values()]
-            .map((point) => {
+        const view = this.registry.active()?.view;
+        const current = view?.focus ?? view?.selection;
+        const dots = [...positions]
+            .map(([id, point]) => {
                 const at = projection.project(point);
-                return `<circle cx="${at.x.toFixed(1)}" cy="${at.y.toFixed(1)}" r="2.2" />`;
+                const here = current !== undefined && (id === current || id.endsWith(`/${current}`));
+                return `<circle data-node="${escapeHTML(id)}" cx="${at.x.toFixed(1)}" cy="${at.y.toFixed(1)}" r="${here ? 4 : 2.2}"${here ? ' class="current"' : ''} />`;
             })
             .join('');
         const rect = projection.viewRect;
@@ -6111,7 +6139,7 @@ export class DurableHost {
         el('legend').replaceChildren(
             ...statuses.map(([label, tone]) => row(label, tone, tone)),
             ...Object.entries(EDGE_LABELS).map(([kind, label]) =>
-                row(`${edgeStyleForKind(kind).glyph} ${label}`, kind),
+                row(`${edgeStyleForKind(kind).glyph} ${label}`, label, edgeStyleForKind(kind).tone),
             ),
         );
     }

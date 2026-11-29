@@ -12340,7 +12340,7 @@
           "name": "parseColor",
           "kind": "function",
           "fileId": "packages/spacegraph-renderer/src/mapping",
-          "line": 177,
+          "line": 187,
           "signature": "export function parseColor(value: string | undefined): number {",
           "grain": "}\n\nexport function parseColor(value: string | undefined): number {\n    return contractParseColor(value) ?? FALLBACK_COLOR;\n}\n"
         }
@@ -18538,13 +18538,13 @@
           "fileId": "src/edges/EdgeArrowheads",
           "line": 46,
           "signature": "export function updateArrowheads(",
-          "grain": "}\n\nexport function updateArrowheads(\n    pair: ArrowheadPair,\n    scene: THREE.Scene | undefined,\n    sourcePos: THREE.Vector3,\n    targetPos: THREE.Vector3,\n): void {\n    const place = (mesh: THREE.Mesh | null, end: THREE.Vector3, start: THREE.Vector3): void => {\n        if (!mesh) return;\n        mesh.position.copy(end);"
+          "grain": "}\n\nexport function updateArrowheads(\n    pair: ArrowheadPair,\n    scene: THREE.Scene | undefined,\n    sourcePos: THREE.Vector3,\n    targetPos: THREE.Vector3,\n): void {\n    const place = (mesh: THREE.Mesh | null, end: THREE.Vector3, start: THREE.Vector3): void => {\n        if (!mesh) return;\n        const inset = Number(mesh.userData['inset'] ?? 0);"
         },
         {
           "name": "disposeArrowheads",
           "kind": "function",
           "fileId": "src/edges/EdgeArrowheads",
-          "line": 65,
+          "line": 66,
           "signature": "export function disposeArrowheads(pair: ArrowheadPair): void {",
           "grain": "}\n\nexport function disposeArrowheads(pair: ArrowheadPair): void {\n    for (const mesh of [pair.source, pair.target]) {\n        mesh?.geometry.dispose();\n        (mesh?.material as THREE.Material | undefined)?.dispose();\n        mesh?.parent?.remove(mesh);\n    }\n    pair.source = null;\n    pair.target = null;\n}"
         }
@@ -34126,7 +34126,7 @@
           "fileId": "src/types/base-data",
           "line": 55,
           "signature": "export interface EdgeData extends BaseEdgeData {",
-          "grain": "\n// ============= Edge Data Types =============\nexport interface EdgeData extends BaseEdgeData {\n    color?: number;\n    gradientColors?: [string, string];\n    thickness?: number;\n    thicknessInstanced?: number;\n    arrowhead?: boolean | 'source' | 'target' | 'both';\n    arrowheadSize?: number;\n    arrowheadColor?: number;\n    dashed?: boolean;"
+          "grain": "\n// ============= Edge Data Types =============\nexport interface EdgeData extends BaseEdgeData {\n    color?: number;\n    gradientColors?: [string, string];\n    thickness?: number;\n    thicknessInstanced?: number;\n    arrowhead?: boolean | 'source' | 'target' | 'both';\n    arrowheadSize?: number;\n    arrowheadColor?: number;\n    /** World-space pullback from the endpoint so the arrow sits outside a card rather than at its centre. */"
         }
       ],
       "imports": [],

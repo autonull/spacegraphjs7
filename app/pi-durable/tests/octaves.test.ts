@@ -53,6 +53,9 @@ describe('edge hierarchy', () => {
         expect(edgeStyleForKind('sleeps-on').style).toBe('dashed');
         expect(edgeStyleForKind('checkpoint').style).toBe('dotted');
         expect(edgeStyleForKind('owns').confidence).toBe('explicit');
+        expect(edgeStyleForKind('writes').tone).toBe('success');
+        expect(edgeStyleForKind('writes').directed).toBe(true);
+        expect(edgeStyleForKind('contains').directed).toBe(true);
         expect(edgeStyleForKind('invented').tone).toBe('muted');
     });
 });

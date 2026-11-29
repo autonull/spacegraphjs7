@@ -52,3 +52,13 @@ test('instrument panel is gated behind ?instruments=1 and matches the model', as
     expect(panel.omitted).toBe(representation.omitted);
     expect(errors).toEqual([]);
 });
+
+test('the current node carries a visible here badge', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await call(page, 'focus', 'd:1:entry:1-user');
+    const current = page.locator('.durable-card[data-current="true"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toContainText('here');
+    await expect(page.locator('#survey circle.current')).toHaveCount(1);
+    expect(errors).toEqual([]);
+});

@@ -23,7 +23,7 @@ export function createArrowheads(
         });
         const mesh = new THREE.Mesh(new THREE.ConeGeometry(size / 2, size, 8), material);
         mesh.renderOrder = renderOrder + 1;
-        mesh.userData = { edgeId, type: 'edge-arrowhead' };
+        mesh.userData = { edgeId, type: 'edge-arrowhead', inset: data.arrowheadInset ?? 0 };
         return mesh;
     };
 
@@ -51,11 +51,12 @@ export function updateArrowheads(
 ): void {
     const place = (mesh: THREE.Mesh | null, end: THREE.Vector3, start: THREE.Vector3): void => {
         if (!mesh) return;
-        mesh.position.copy(end);
-        mesh.quaternion.setFromUnitVectors(
-            ARROWHEAD_AXIS,
-            direction.subVectors(end, start).normalize(),
-        );
+        const inset = Number(mesh.userData['inset'] ?? 0);
+        direction.subVectors(end, start);
+        const distance = direction.length();
+        direction.normalize();
+        mesh.position.copy(end).addScaledVector(direction, -Math.min(inset, distance * 0.8));
+        mesh.quaternion.setFromUnitVectors(ARROWHEAD_AXIS, direction);
         if (scene && mesh.parent !== scene) scene.add(mesh);
     };
     place(pair.target, targetPos, sourcePos);

@@ -160,6 +160,8 @@
                 --text: #c7cdd5;
                 --muted: #8b949e;
                 --accent: #9aa4b2;
+                --selection: #7cc4ff;
+                --ring: #7cc4ff;
                 --ok: #8fae93;
                 --warn: #b6a276;
                 --error: #c17d7d;
@@ -180,6 +182,8 @@
                 --text: #1c2128;
                 --muted: #57606a;
                 --accent: #0969da;
+                --selection: #8250df;
+                --ring: #8250df;
                 --ok: #1a7f37;
                 --warn: #9a6700;
                 --error: #cf222e;
@@ -407,6 +411,7 @@
             #survey svg { display: block; width: 100%; height: 100%; }
             #survey .plate-frame { fill: none; stroke: var(--line); }
             #survey circle { fill: var(--accent); opacity: .65; }
+            #survey circle.current { fill: var(--ring); stroke: var(--bg); stroke-width: 1; opacity: 1; }
             #survey rect:not(.plate-frame) { fill: none; stroke: var(--warn); stroke-width: 1; }
             [dir="rtl"] #survey { right: auto; left: 12px; }
             #rail { width: var(--rail); border-left: 1px solid var(--line); background: var(--panel);
@@ -438,6 +443,10 @@
             .value[data-tone="warn"] { color: var(--warn); }
             .value[data-tone="ok"] { color: var(--ok); }
             .value[data-tone="error"] { color: var(--error); }
+            #legend .value[data-tone="accent"] { color: var(--accent); }
+            #legend .value[data-tone="ink"] { color: var(--text); }
+            #legend .value[data-tone="muted"] { color: var(--muted); }
+            #legend .value[data-tone="success"] { color: var(--ok); }
             #inspector { min-height: 64px; font-size: 12px; color: var(--muted); }
             #inspector strong { color: var(--text); }
             .action { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
@@ -497,6 +506,15 @@
             .durable-card[data-kind="artifact"], .durable-card[data-kind="config"], .durable-card[data-kind="state"] {
                 background: color-mix(in srgb, var(--panel-2) 86%, var(--muted) 14%); }
             .durable-card:is(:hover, :focus-visible) { border-color: var(--accent); }
+            .durable-card[data-current="true"] { border-color: var(--ring); outline: 2px solid var(--ring);
+                outline-offset: 2px; z-index: 5;
+                box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent),
+                    0 0 20px color-mix(in srgb, var(--ring) 35%, transparent); }
+            .card-current { position: absolute; inset-block-start: 4px; inset-inline-end: 4px;
+                padding: 1px 5px; border-radius: 999px; background: var(--ring); color: var(--bg);
+                font: 700 9px ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase;
+                pointer-events: none; }
+            .durable-card.band-dot .card-current, .durable-card.band-chip .card-current { display: none; }
             .durable-card.band-dot .card-summary,
             .durable-card.band-dot .card-status,
             .durable-card.band-chip .card-status { display: none; }

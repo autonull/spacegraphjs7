@@ -60,6 +60,8 @@ export interface EdgeData extends BaseEdgeData {
     arrowhead?: boolean | 'source' | 'target' | 'both';
     arrowheadSize?: number;
     arrowheadColor?: number;
+    /** World-space pullback from the endpoint so the arrow sits outside a card rather than at its centre. */
+    arrowheadInset?: number;
     dashed?: boolean;
     dashScale?: number;
     dashSize?: number;

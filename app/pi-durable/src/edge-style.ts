@@ -3,7 +3,7 @@ import type { EdgeConfidence, RenderEdge } from '@spacegraphjs/renderer';
 export type EdgeStyleSpec = {
     readonly style: RenderEdge['style'];
     readonly confidence: EdgeConfidence;
-    readonly tone: 'muted' | 'ink' | 'warning' | 'accent' | 'error';
+    readonly tone: 'muted' | 'ink' | 'warning' | 'accent' | 'error' | 'success';
     readonly caption: boolean;
     readonly glyph: string;
     readonly directed: boolean;
@@ -17,6 +17,9 @@ const UNKNOWN: EdgeStyleSpec = {
 const EDGE_STYLE: Readonly<Record<string, EdgeStyleSpec>> = {
     orders: { style: 'solid', confidence: 'explicit', tone: 'muted', caption: true, glyph: '→', directed: true },
     owns: { style: 'solid', confidence: 'explicit', tone: 'ink', caption: true, glyph: '◇', directed: true },
+    contains: { style: 'solid', confidence: 'structural', tone: 'ink', caption: false, glyph: '⊂', directed: true },
+    writes: { style: 'solid', confidence: 'explicit', tone: 'success', caption: true, glyph: '↦', directed: true },
+    references: { style: 'dashed', confidence: 'structural', tone: 'accent', caption: false, glyph: '↔', directed: true },
     delegates: { style: 'solid', confidence: 'explicit', tone: 'ink', caption: true, glyph: '↗', directed: true },
     'sleeps-on': { style: 'dashed', confidence: 'structural', tone: 'warning', caption: true, glyph: '◷', directed: true },
     'waiting.on': { style: 'dashed', confidence: 'inferred', tone: 'warning', caption: true, glyph: '⋯', directed: true },

@@ -58,6 +58,18 @@ for (const shot of shots) {
             await row.getByRole('button', { name: /Rename/ }).click();
             await expect(page.locator('#session-name-input')).toBeVisible();
         }
+        if (shot.action === 'focus') {
+            await page.keyboard.press('Escape');
+            const representation = await call<{ readonly nodeIDs: readonly string[] }>(
+                page,
+                'representation',
+            );
+            const target =
+                representation.nodeIDs.find((id) => id.includes('entry')) ??
+                representation.nodeIDs[0];
+            if (target) await call(page, 'focus', target);
+            await expect(page.locator('.durable-card[data-current="true"]')).toHaveCount(1);
+        }
         const file = resolve(OUT, shot.file);
         mkdirSync(dirname(file), { recursive: true });
         await page.screenshot({ path: file, animations: 'disabled' });
