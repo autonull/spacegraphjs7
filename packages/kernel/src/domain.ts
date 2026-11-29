@@ -88,6 +88,41 @@ export const createRunStepOps = (ids: EventMapperIds, v: RunStepVocabulary) => {
     };
 };
 
+/** Parent selector: the first qualified candidate, or the domain root. */
+export const ownerOf = (
+    id: EventMapperIds['id'], rootID: string, rootKind: string,
+): ((...candidates: (string | undefined)[]) => string) =>
+    (...candidates) => id(rootID, candidates.find(Boolean) ?? rootKind);
+
+/** One ordinary binary relation between qualified endpoints. */
+export const relationOp = (
+    id: EventMapperIds['id'], kind: string, rootID: string, sourceID: string, targetID: string,
+): KernelOp => addEdge(kind, id(rootID, sourceID), id(rootID, targetID));
+
+export type ArtifactVocabulary = {
+    readonly rootKey: string;
+    readonly rootID: string;
+    readonly ownerID: string;
+    readonly data?: Record<string, JsonValue>;
+    readonly producerID?: string;
+    readonly producerKind?: string;
+};
+
+/** One artifact node under its owner, with an optional producer edge. */
+export const createArtifactOps = (
+    ids: EventMapperIds, artifactID: string | undefined, path: string, v: ArtifactVocabulary,
+): KernelOp[] => {
+    const target = ids.id(v.rootID, artifactID ?? ids.next());
+    const ops: KernelOp[] = [
+        addNode(target, 'artifact', path, {
+            [v.rootKey]: v.rootID, ...v.data, path, role: 'artifact', status: 'complete',
+        }),
+        addEdge('contains', v.ownerID, target),
+    ];
+    if (v.producerID) ops.push(addEdge(v.producerKind ?? 'writes', v.producerID, target));
+    return ops;
+};
+
 /** Shared id and ordinal conventions for event-to-op mappers across domains. */
 export abstract class DomainEventMapper {
     #ordinal = 0;

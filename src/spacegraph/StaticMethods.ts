@@ -147,9 +147,6 @@ export class StaticMethods {
             spec = await specResponse.json();
         } else throw new Error('Manifest must include spec or spec_url');
 
-        return SpaceGraph.create(container, spec, {
-            ...options,
-            initialLayout: manifest.initial_layout,
-        });
+        return SpaceGraph.create(container, spec, options);
     }
 }

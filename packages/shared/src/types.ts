@@ -410,13 +410,6 @@ export interface GraphSnapshotMeta {
     missing?: readonly { source: string; reason: string }[];
 }
 
-/** Overlay types. */
-export interface ScopedOverlayOptions {
-    container: HTMLElement;
-    onClose: () => void;
-    useCapture?: boolean;
-}
-
 /** Graph diff source type. */
 export type GraphDiffSource = CodeDiffSource;
 

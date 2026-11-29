@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { WorkflowEventMapper, type WorkflowEvent } from './mapping';
-import { fixtureEvents, fixtureOps, foldWorkflowOps } from './fixture';
+import { WorkflowEventMapper } from './mapping';
+import { fixtureOps, foldWorkflowOps } from './fixture';
 import {
     EDGE_KINDS,
     WORKFLOW_KINDS,
@@ -35,16 +35,6 @@ describe('event mapping', () => {
         expect(edgeKinds.has('delegates')).toBe(true);
         expect(edgeKinds.has('inferred-cause')).toBe(false);
         expect(kernel.diagnostics().danglingEdges).toEqual([]);
-    });
-
-    test('is deterministic for a fixed event stream', () => {
-        const mapper = new WorkflowEventMapper();
-        const events: readonly WorkflowEvent[] = fixtureEvents();
-        const first = JSON.stringify(events.flatMap((event) => mapper.map(event)));
-        const second = JSON.stringify(
-            fixtureEvents().flatMap((event) => new WorkflowEventMapper().map(event)),
-        );
-        expect(first).toBe(second);
     });
 });
 

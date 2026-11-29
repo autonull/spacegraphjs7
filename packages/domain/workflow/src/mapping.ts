@@ -1,9 +1,5 @@
 import {
-    addEdge,
-    addNode,
-    createRunStepOps,
-    DomainEventMapper,
-    type KernelOp,
+    addEdge, addNode, createArtifactOps, createRunStepOps, DomainEventMapper, ownerOf, type KernelOp,
 } from '@spacegraphjs/kernel';
 
 export type WorkflowEvent =
@@ -97,12 +93,7 @@ export class WorkflowEventMapper extends DomainEventMapper {
     map(event: WorkflowEvent): readonly KernelOp[] {
         const { id, next } = this;
         const root = id(event.workflowId, 'workflow');
-        const owner = (stepID: string | undefined, subworkflowID: string | undefined): string =>
-            stepID
-                ? id(event.workflowId, stepID)
-                : subworkflowID
-                  ? id(event.workflowId, subworkflowID)
-                  : root;
+        const owner = ownerOf(id, event.workflowId, 'workflow');
         const steps = createRunStepOps({ id, next }, {
             rootKey: 'workflowId',
             rootKind: 'workflow',
@@ -150,7 +141,7 @@ export class WorkflowEventMapper extends DomainEventMapper {
                 ];
             case 'step-start':
                 return steps.stepStart(
-                    event.workflowId, event.stepId, owner(undefined, event.subworkflowId),
+                    event.workflowId, event.stepId, owner(event.subworkflowId),
                     { subworkflowId: event.subworkflowId ?? null },
                 );
             case 'step-end':
@@ -171,24 +162,13 @@ export class WorkflowEventMapper extends DomainEventMapper {
                     addEdge('contains', root, triggerID),
                 ];
             }
-            case 'artifact': {
-                const artifactID = event.id ?? next();
-                const target = id(event.workflowId, artifactID);
-                const ops: KernelOp[] = [
-                    addNode(target, 'artifact', event.path, {
-                        workflowId: event.workflowId,
-                        stepId: event.stepId ?? null,
-                        runId: event.runId ?? null,
-                        path: event.path,
-                        role: 'artifact',
-                        status: 'complete',
-                    }),
-                    addEdge('contains', owner(event.stepId, undefined), target),
-                ];
-                if (event.producerId)
-                    ops.push(addEdge('writes', id(event.workflowId, event.producerId), target));
-                return ops;
-            }
+            case 'artifact':
+                return createArtifactOps({ id, next }, event.id, event.path, {
+                    rootKey: 'workflowId', rootID: event.workflowId,
+                    ownerID: owner(event.stepId),
+                    data: { stepId: event.stepId ?? null, runId: event.runId ?? null },
+                    producerID: event.producerId && id(event.workflowId, event.producerId),
+                });
             case 'retry':
                 return steps.retry(
                     event.workflowId, event.stepId, event.runId, event.id, event.reason,

@@ -1,8 +1,7 @@
 import { copyFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { escapeHtml } from '../src/markup';
 /** Shared review studio: card markup, localStorage review state and capture watching. */
-export const escapeHtml = (value: string): string =>
-    value.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
 export const loadJSON = <T>(file: string): T | undefined => {
     if (!existsSync(file)) return undefined;
     try {

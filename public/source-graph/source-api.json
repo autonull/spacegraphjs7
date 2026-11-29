@@ -2400,15 +2400,15 @@
           "name": "UsageReading",
           "kind": "type",
           "fileId": "packages/domain/agent/src/mapping",
-          "line": 3,
+          "line": 5,
           "signature": "export type UsageReading = {",
-          "grain": "import { addEdge, addNode, DomainEventMapper, type JsonValue, type KernelOp } from '@spacegraphjs/kernel';\n\nexport type UsageReading = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTokens?: number;\n    readonly cost?: number;\n};\n\nexport type AgentEvent =\n    | { readonly type: 'run-start'; readonly runId: string; readonly at?: number }"
+          "grain": "} from '@spacegraphjs/kernel';\n\nexport type UsageReading = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTokens?: number;\n    readonly cost?: number;\n};\n\nexport type AgentEvent =\n    | { readonly type: 'run-start'; readonly runId: string; readonly at?: number }"
         },
         {
           "name": "AgentEvent",
           "kind": "type",
           "fileId": "packages/domain/agent/src/mapping",
-          "line": 10,
+          "line": 12,
           "signature": "export type AgentEvent =",
           "grain": "};\n\nexport type AgentEvent =\n    | { readonly type: 'run-start'; readonly runId: string; readonly at?: number }\n    | { readonly type: 'run-end'; readonly runId: string; readonly willRetry?: boolean; readonly at?: number }\n    | { readonly type: 'run-settled'; readonly runId: string; readonly aborted?: boolean; readonly at?: number }\n    | { readonly type: 'unit-start'; readonly runId: string; readonly unitId?: string; readonly at?: number }\n    | {\n          readonly type: 'unit-end';\n          readonly runId: string;\n          readonly unitId?: string;"
         },
@@ -2416,14 +2416,14 @@
           "name": "AgentEventMapper",
           "kind": "class",
           "fileId": "packages/domain/agent/src/mapping",
-          "line": 70,
+          "line": 72,
           "signature": "export class AgentEventMapper extends DomainEventMapper {",
           "doc": "Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside.",
           "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class AgentEventMapper extends DomainEventMapper {\n    #unit = '';\n\n    constructor(prefix = 'agent') {\n        super(prefix);\n    }\n\n    map(event: AgentEvent): readonly KernelOp[] {\n        const { id, next } = this;"
         }
       ],
       "imports": [],
-      "grain": "import { addEdge, addNode, DomainEventMapper, type JsonValue, type KernelOp } from '@spacegraphjs/kernel';\n\nexport type UsageReading = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTokens?: number;\n    reado"
+      "grain": "import {\n    addEdge, addNode, createArtifactOps, DomainEventMapper, type JsonValue, type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type UsageReading = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTo"
     },
     {
       "id": "packages/domain/agent/src/selectors",
@@ -3056,7 +3056,7 @@
           "name": "DataEvent",
           "kind": "type",
           "fileId": "packages/domain/data/src/mapping",
-          "line": 9,
+          "line": 5,
           "signature": "export type DataEvent =",
           "grain": "} from '@spacegraphjs/kernel';\n\nexport type DataEvent =\n    | {\n          readonly type: 'pipeline-start';\n          readonly pipelineId: string;\n          readonly name?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'pipeline-end';"
         },
@@ -3064,14 +3064,14 @@
           "name": "DataEventMapper",
           "kind": "class",
           "fileId": "packages/domain/data/src/mapping",
-          "line": 99,
+          "line": 95,
           "signature": "export class DataEventMapper extends DomainEventMapper {",
           "doc": "Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside.",
-          "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class DataEventMapper extends DomainEventMapper {\n    constructor(prefix = 'data') {\n        super(prefix);\n    }\n\n    map(event: DataEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.pipelineId, 'pipeline');\n        const owner = (stepID: string | undefined, runID: string | undefined): string =>"
+          "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class DataEventMapper extends DomainEventMapper {\n    constructor(prefix = 'data') {\n        super(prefix);\n    }\n\n    map(event: DataEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.pipelineId, 'pipeline');\n        const owner = ownerOf(id, event.pipelineId, 'pipeline');"
         }
       ],
       "imports": [],
-      "grain": "import {\n    addEdge,\n    addNode,\n    createRunStepOps,\n    DomainEventMapper,\n    type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type DataEvent =\n    | {\n          readonly type: 'pipeline-start';\n          readonly pipelineId: str"
+      "grain": "import {\n    addEdge, addNode, createRunStepOps, DomainEventMapper, ownerOf, relationOp, type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type DataEvent =\n    | {\n          readonly type: 'pipeline-start';\n          readonly pipelineId"
     },
     {
       "id": "packages/domain/data/src/selectors",
@@ -3448,22 +3448,22 @@
           "name": "FilesystemEvent",
           "kind": "type",
           "fileId": "packages/domain/filesystem/src/mapping",
-          "line": 3,
+          "line": 5,
           "signature": "export type FilesystemEvent =",
-          "grain": "import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';\n\nexport type FilesystemEvent =\n    | {\n          readonly type: 'commit';\n          readonly commitId: string;\n          readonly message?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'file';"
+          "grain": "} from '@spacegraphjs/kernel';\n\nexport type FilesystemEvent =\n    | {\n          readonly type: 'commit';\n          readonly commitId: string;\n          readonly message?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'file';"
         },
         {
           "name": "FilesystemEventMapper",
           "kind": "class",
           "fileId": "packages/domain/filesystem/src/mapping",
-          "line": 60,
+          "line": 62,
           "signature": "export class FilesystemEventMapper extends DomainEventMapper {",
           "doc": "Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside.",
-          "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class FilesystemEventMapper extends DomainEventMapper {\n    constructor(prefix = 'filesystem') {\n        super(prefix);\n    }\n\n    map(event: FilesystemEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.commitId, 'commit');\n        const owner = (fileID: string | undefined): string =>"
+          "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class FilesystemEventMapper extends DomainEventMapper {\n    constructor(prefix = 'filesystem') {\n        super(prefix);\n    }\n\n    map(event: FilesystemEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.commitId, 'commit');\n        const owner = ownerOf(id, event.commitId, 'commit');"
         }
       ],
       "imports": [],
-      "grain": "import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';\n\nexport type FilesystemEvent =\n    | {\n          readonly type: 'commit';\n          readonly commitId: string;\n          readonly message?: string;\n "
+      "grain": "import {\n    addEdge, addNode, createArtifactOps, DomainEventMapper, ownerOf, relationOp, type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type FilesystemEvent =\n    | {\n          readonly type: 'commit';\n          readonly commitId: s"
     },
     {
       "id": "packages/domain/filesystem/src/selectors",
@@ -4390,7 +4390,7 @@
           "name": "WorkflowEvent",
           "kind": "type",
           "fileId": "packages/domain/workflow/src/mapping",
-          "line": 9,
+          "line": 5,
           "signature": "export type WorkflowEvent =",
           "grain": "} from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n          readonly workflowId: string;\n          readonly name?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'workflow-end';"
         },
@@ -4398,14 +4398,14 @@
           "name": "WorkflowEventMapper",
           "kind": "class",
           "fileId": "packages/domain/workflow/src/mapping",
-          "line": 92,
+          "line": 88,
           "signature": "export class WorkflowEventMapper extends DomainEventMapper {",
           "doc": "Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside.",
-          "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class WorkflowEventMapper extends DomainEventMapper {\n    constructor(prefix = 'workflow') {\n        super(prefix);\n    }\n\n    map(event: WorkflowEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.workflowId, 'workflow');\n        const owner = (stepID: string | undefined, subworkflowID: string | undefined): string =>"
+          "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class WorkflowEventMapper extends DomainEventMapper {\n    constructor(prefix = 'workflow') {\n        super(prefix);\n    }\n\n    map(event: WorkflowEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.workflowId, 'workflow');\n        const owner = ownerOf(id, event.workflowId, 'workflow');"
         }
       ],
       "imports": [],
-      "grain": "import {\n    addEdge,\n    addNode,\n    createRunStepOps,\n    DomainEventMapper,\n    type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n          readonly workflowId:"
+      "grain": "import {\n    addEdge, addNode, createArtifactOps, createRunStepOps, DomainEventMapper, ownerOf, type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n          readonly"
     },
     {
       "id": "packages/domain/workflow/src/selectors",
@@ -5723,15 +5723,15 @@
           "name": "ConformanceIssue",
           "kind": "type",
           "fileId": "packages/kernel/src/conformance",
-          "line": 3,
+          "line": 5,
           "signature": "export type ConformanceIssue = {",
-          "grain": "import type { Kernel } from './kernel';\n\nexport type ConformanceIssue = {\n    readonly invariant: string;\n    readonly message: string;\n    readonly id?: string;\n};\n\nexport type ConformanceRule = (kernel: Kernel) => readonly ConformanceIssue[];\n\nexport type ConformanceResult = {"
+          "grain": "import type { KernelOp } from './session';\n\nexport type ConformanceIssue = {\n    readonly invariant: string;\n    readonly message: string;\n    readonly id?: string;\n};\n\nexport type ConformanceRule = (kernel: Kernel) => readonly ConformanceIssue[];\n\nexport type ConformanceResult = {"
         },
         {
           "name": "ConformanceRule",
           "kind": "type",
           "fileId": "packages/kernel/src/conformance",
-          "line": 9,
+          "line": 11,
           "signature": "export type ConformanceRule = (kernel: Kernel) => readonly ConformanceIssue[];",
           "grain": "};\n\nexport type ConformanceRule = (kernel: Kernel) => readonly ConformanceIssue[];\n\nexport type ConformanceResult = {\n    readonly ok: boolean;\n    readonly issues: readonly ConformanceIssue[];\n};\n\nexport const danglingEdgesRule: ConformanceRule = (kernel) =>\n    kernel.diagnostics().danglingEdges.map((id) => ({"
         },
@@ -5739,7 +5739,7 @@
           "name": "ConformanceResult",
           "kind": "type",
           "fileId": "packages/kernel/src/conformance",
-          "line": 11,
+          "line": 13,
           "signature": "export type ConformanceResult = {",
           "grain": "export type ConformanceRule = (kernel: Kernel) => readonly ConformanceIssue[];\n\nexport type ConformanceResult = {\n    readonly ok: boolean;\n    readonly issues: readonly ConformanceIssue[];\n};\n\nexport const danglingEdgesRule: ConformanceRule = (kernel) =>\n    kernel.diagnostics().danglingEdges.map((id) => ({\n        invariant: 'no-dangling-edges',\n        message: `Edge ${id} references a missing node`,"
         },
@@ -5747,7 +5747,7 @@
           "name": "danglingEdgesRule",
           "kind": "const",
           "fileId": "packages/kernel/src/conformance",
-          "line": 16,
+          "line": 18,
           "signature": "danglingEdgesRule: ConformanceRule = (kernel) =>",
           "grain": "};\n\nexport const danglingEdgesRule: ConformanceRule = (kernel) =>\n    kernel.diagnostics().danglingEdges.map((id) => ({\n        invariant: 'no-dangling-edges',\n        message: `Edge ${id} references a missing node`,\n        id,\n    }));\n\nexport const duplicateIDsRule: ConformanceRule = (kernel) => {\n    const diagnostics = kernel.diagnostics();"
         },
@@ -5755,7 +5755,7 @@
           "name": "duplicateIDsRule",
           "kind": "const",
           "fileId": "packages/kernel/src/conformance",
-          "line": 23,
+          "line": 25,
           "signature": "duplicateIDsRule: ConformanceRule = (kernel) => {",
           "grain": "    }));\n\nexport const duplicateIDsRule: ConformanceRule = (kernel) => {\n    const diagnostics = kernel.diagnostics();\n    return [\n        ...diagnostics.duplicateNodes.map((id) => ({\n            invariant: 'unique-node-ids',\n            message: `Node ${id} is duplicated`,\n            id,\n        })),\n        ...diagnostics.duplicateEdges.map((id) => ({"
         },
@@ -5763,7 +5763,7 @@
           "name": "hyperedgeNodesRule",
           "kind": "const",
           "fileId": "packages/kernel/src/conformance",
-          "line": 39,
+          "line": 41,
           "signature": "hyperedgeNodesRule: ConformanceRule = (kernel) =>",
           "grain": "};\n\nexport const hyperedgeNodesRule: ConformanceRule = (kernel) =>\n    kernel.diagnostics().hyperedgeMissingNodes.map(({ hyperedge, node }) => ({\n        invariant: 'hyperedge-nodes-exist',\n        message: `Hyperedge ${hyperedge} references missing node ${node}`,\n        id: hyperedge,\n    }));\n\nexport const defaultConformanceRules: readonly ConformanceRule[] = [\n    danglingEdgesRule,"
         },
@@ -5771,7 +5771,7 @@
           "name": "defaultConformanceRules",
           "kind": "const",
           "fileId": "packages/kernel/src/conformance",
-          "line": 46,
+          "line": 48,
           "signature": "defaultConformanceRules: readonly ConformanceRule[] = [",
           "grain": "    }));\n\nexport const defaultConformanceRules: readonly ConformanceRule[] = [\n    danglingEdgesRule,\n    duplicateIDsRule,\n    hyperedgeNodesRule,\n];\n\nexport const runConformance = (\n    kernel: Kernel,\n    rules: readonly ConformanceRule[] = defaultConformanceRules,"
         },
@@ -5779,12 +5779,44 @@
           "name": "runConformance",
           "kind": "const",
           "fileId": "packages/kernel/src/conformance",
-          "line": 52,
+          "line": 54,
           "signature": "runConformance = (",
-          "grain": "];\n\nexport const runConformance = (\n    kernel: Kernel,\n    rules: readonly ConformanceRule[] = defaultConformanceRules,\n): ConformanceResult => {\n    const issues = rules.flatMap((rule) => rule(kernel));\n    return { ok: issues.length === 0, issues };\n};\n"
+          "grain": "];\n\nexport const runConformance = (\n    kernel: Kernel,\n    rules: readonly ConformanceRule[] = defaultConformanceRules,\n): ConformanceResult => {\n    const issues = rules.flatMap((rule) => rule(kernel));\n    return { ok: issues.length === 0, issues };\n};\n\nexport type MapperConformanceCase = {"
+        },
+        {
+          "name": "MapperConformanceCase",
+          "kind": "type",
+          "fileId": "packages/kernel/src/conformance",
+          "line": 62,
+          "signature": "export type MapperConformanceCase = {",
+          "grain": "};\n\nexport type MapperConformanceCase = {\n    readonly name: string;\n    readonly check: () => void;\n};\n\nexport type MapperConformanceInput<Event> = {\n    readonly makeMapper: () => { map(event: Event): readonly KernelOp[] };\n    readonly events: () => readonly Event[];\n    /** Relation kinds allowed to point at symbols outside the fixture, e.g. cross-package links. */"
+        },
+        {
+          "name": "MapperConformanceInput",
+          "kind": "type",
+          "fileId": "packages/kernel/src/conformance",
+          "line": 67,
+          "signature": "export type MapperConformanceInput<Event> = {",
+          "grain": "};\n\nexport type MapperConformanceInput<Event> = {\n    readonly makeMapper: () => { map(event: Event): readonly KernelOp[] };\n    readonly events: () => readonly Event[];\n    /** Relation kinds allowed to point at symbols outside the fixture, e.g. cross-package links. */\n    readonly openEdgeKinds?: readonly string[];\n};\n\n/** The contract every event-to-op mapper shares, independent of its domain vocabulary. */\nexport const mapperConformance = <Event>("
+        },
+        {
+          "name": "mapperConformance",
+          "kind": "const",
+          "fileId": "packages/kernel/src/conformance",
+          "line": 75,
+          "signature": "mapperConformance = <Event>(",
+          "grain": "\n/** The contract every event-to-op mapper shares, independent of its domain vocabulary. */\nexport const mapperConformance = <Event>(\n    input: MapperConformanceInput<Event>,\n): readonly MapperConformanceCase[] => {\n    const ops = (): readonly KernelOp[] => {\n        const mapper = input.makeMapper();\n        return input.events().flatMap((event) => mapper.map(event));\n    };\n    return [\n        {"
         }
       ],
       "imports": [
+        {
+          "specifier": "./domain",
+          "fileId": "packages/kernel/src/domain",
+          "names": [
+            "foldKernelOps"
+          ],
+          "kind": "import"
+        },
         {
           "specifier": "./kernel",
           "fileId": "packages/kernel/src/kernel",
@@ -5792,9 +5824,17 @@
             "Kernel"
           ],
           "kind": "import"
+        },
+        {
+          "specifier": "./session",
+          "fileId": "packages/kernel/src/session",
+          "names": [
+            "KernelOp"
+          ],
+          "kind": "import"
         }
       ],
-      "grain": "import type { Kernel } from './kernel';\n\nexport type ConformanceIssue = {\n    readonly invariant: string;\n    readonly message: string;\n    readonly id?: string;\n};\n\nexport type ConformanceRule = (kernel: Kernel) => readonly ConformanceIssu"
+      "grain": "import { foldKernelOps } from './domain';\nimport type { Kernel } from './kernel';\nimport type { KernelOp } from './session';\n\nexport type ConformanceIssue = {\n    readonly invariant: string;\n    readonly message: string;\n    readonly id?: s"
     },
     {
       "id": "packages/kernel/src/deriver",
@@ -5995,10 +6035,42 @@
           "grain": "\n/** The run/step/retry op shape shared by domains whose events use a root → step → run hierarchy. */\nexport const createRunStepOps = (ids: EventMapperIds, v: RunStepVocabulary) => {\n    const rootData = (rootID: string): Record<string, JsonValue> => ({ [v.rootKey]: rootID });\n    return {\n        start: (rootID: string, name: string | undefined, at: number | undefined): KernelOp[] =>\n            [addNode(ids.id(rootID, v.rootKind), v.rootKind, name ?? v.rootLabel, {\n                ...rootData(rootID), status: 'active', lane: v.rootLane, at: at ?? null,\n            })],\n        end: (rootID: "
         },
         {
+          "name": "ownerOf",
+          "kind": "const",
+          "fileId": "packages/kernel/src/domain",
+          "line": 92,
+          "signature": "ownerOf = (",
+          "grain": "\n/** Parent selector: the first qualified candidate, or the domain root. */\nexport const ownerOf = (\n    id: EventMapperIds['id'], rootID: string, rootKind: string,\n): ((...candidates: (string | undefined)[]) => string) =>\n    (...candidates) => id(rootID, candidates.find(Boolean) ?? rootKind);\n\n/** One ordinary binary relation between qualified endpoints. */\nexport const relationOp = (\n    id: EventMapperIds['id'], kind: string, rootID: string, sourceID: string, targetID: string,\n): KernelOp => addEdge(kind, id(rootID, sourceID), id(rootID, targetID));"
+        },
+        {
+          "name": "relationOp",
+          "kind": "const",
+          "fileId": "packages/kernel/src/domain",
+          "line": 98,
+          "signature": "relationOp = (",
+          "grain": "\n/** One ordinary binary relation between qualified endpoints. */\nexport const relationOp = (\n    id: EventMapperIds['id'], kind: string, rootID: string, sourceID: string, targetID: string,\n): KernelOp => addEdge(kind, id(rootID, sourceID), id(rootID, targetID));\n\nexport type ArtifactVocabulary = {\n    readonly rootKey: string;\n    readonly rootID: string;\n    readonly ownerID: string;\n    readonly data?: Record<string, JsonValue>;"
+        },
+        {
+          "name": "ArtifactVocabulary",
+          "kind": "type",
+          "fileId": "packages/kernel/src/domain",
+          "line": 102,
+          "signature": "export type ArtifactVocabulary = {",
+          "grain": "): KernelOp => addEdge(kind, id(rootID, sourceID), id(rootID, targetID));\n\nexport type ArtifactVocabulary = {\n    readonly rootKey: string;\n    readonly rootID: string;\n    readonly ownerID: string;\n    readonly data?: Record<string, JsonValue>;\n    readonly producerID?: string;\n    readonly producerKind?: string;\n};\n"
+        },
+        {
+          "name": "createArtifactOps",
+          "kind": "const",
+          "fileId": "packages/kernel/src/domain",
+          "line": 112,
+          "signature": "createArtifactOps = (",
+          "grain": "\n/** One artifact node under its owner, with an optional producer edge. */\nexport const createArtifactOps = (\n    ids: EventMapperIds, artifactID: string | undefined, path: string, v: ArtifactVocabulary,\n): KernelOp[] => {\n    const target = ids.id(v.rootID, artifactID ?? ids.next());\n    const ops: KernelOp[] = [\n        addNode(target, 'artifact', path, {\n            [v.rootKey]: v.rootID, ...v.data, path, role: 'artifact', status: 'complete',\n        }),\n        addEdge('contains', v.ownerID, target),"
+        },
+        {
           "name": "DomainEventMapper",
           "kind": "class",
           "fileId": "packages/kernel/src/domain",
-          "line": 92,
+          "line": 127,
           "signature": "export abstract class DomainEventMapper {",
           "doc": "Shared id and ordinal conventions for event-to-op mappers across domains.",
           "grain": "\n/** Shared id and ordinal conventions for event-to-op mappers across domains. */\nexport abstract class DomainEventMapper {\n    #ordinal = 0;\n\n    protected constructor(protected readonly prefix: string) {}\n\n    /** Qualified id, ignoring empty parts. Bound once so call sites can destructure it. */\n    protected readonly id = (...parts: (string | undefined)[]): string =>\n        [this.prefix, ...parts.filter((part): part is string => Boolean(part))].join(':');\n"
@@ -6007,7 +6079,7 @@
           "name": "DomainManifestEntry",
           "kind": "interface",
           "fileId": "packages/kernel/src/domain",
-          "line": 106,
+          "line": 141,
           "signature": "export interface DomainManifestEntry {",
           "doc": "Minimal shape a domain contributes to the capability manifest. Structurally matches ManifestEntry.",
           "grain": "\n/** Minimal shape a domain contributes to the capability manifest. Structurally matches ManifestEntry. */\nexport interface DomainManifestEntry {\n    readonly id: string;\n    readonly values: readonly string[];\n    readonly source: string;\n    readonly capability?: string;\n}\n\n/** Optional semantic capabilities a domain may expose. No field is required. */\nexport interface DomainVocabulary {"
@@ -6016,7 +6088,7 @@
           "name": "DomainVocabulary",
           "kind": "interface",
           "fileId": "packages/kernel/src/domain",
-          "line": 114,
+          "line": 149,
           "signature": "export interface DomainVocabulary {",
           "doc": "Optional semantic capabilities a domain may expose. No field is required.",
           "grain": "\n/** Optional semantic capabilities a domain may expose. No field is required. */\nexport interface DomainVocabulary {\n    readonly lanes?: readonly string[];\n    readonly levels?: readonly string[];\n    readonly laneOf?: (node: {\n        readonly kind: string;\n        readonly data?: Readonly<Record<string, unknown>>;\n    }) => string | undefined;\n    readonly scopeIdOf?: (node: {\n        readonly kind: string;"
@@ -6025,7 +6097,7 @@
           "name": "DomainModule",
           "kind": "interface",
           "fileId": "packages/kernel/src/domain",
-          "line": 141,
+          "line": 176,
           "signature": "export interface DomainModule<M = GraphViewData> {",
           "doc": "A semantic layer over a Kernel. Core owns the Kernel; a domain owns only its meaning.",
           "grain": "\n/** A semantic layer over a Kernel. Core owns the Kernel; a domain owns only its meaning. */\nexport interface DomainModule<M = GraphViewData> {\n    readonly id: string;\n    readonly manifest: () => readonly DomainManifestEntry[];\n    build(kernel: Kernel): M;\n    readonly vocabulary: DomainVocabulary;\n}\n\n/** Identity helper for type inference. Not a framework. */\nexport const defineDomain = <M>(module: DomainModule<M>): DomainModule<M> => module;"
@@ -6034,7 +6106,7 @@
           "name": "defineDomain",
           "kind": "const",
           "fileId": "packages/kernel/src/domain",
-          "line": 149,
+          "line": 184,
           "signature": "defineDomain = <M>(module: DomainModule<M>): DomainModule<M> => module",
           "grain": "\n/** Identity helper for type inference. Not a framework. */\nexport const defineDomain = <M>(module: DomainModule<M>): DomainModule<M> => module;\n\n/** Folds ops into a Kernel, preserving existing entries and advancing the version once per op. */\nexport const foldKernelOps = (ops: Iterable<KernelOp>, into = new Kernel()): Kernel => {\n    const nodes = new Map(into.nodes.map((node) => [node.id, node]));\n    const edges = new Map(into.edges.map((edge) => [edge.id, edge]));\n    const hyperedges = new Map(into.hyperedges.map((hyperedge) => [hyperedge.id, hyperedge]));\n    let version = into.version"
         },
@@ -6042,7 +6114,7 @@
           "name": "foldKernelOps",
           "kind": "const",
           "fileId": "packages/kernel/src/domain",
-          "line": 152,
+          "line": 187,
           "signature": "foldKernelOps = (ops: Iterable<KernelOp>, into = new Kernel()): Kernel => {",
           "grain": "\n/** Folds ops into a Kernel, preserving existing entries and advancing the version once per op. */\nexport const foldKernelOps = (ops: Iterable<KernelOp>, into = new Kernel()): Kernel => {\n    const nodes = new Map(into.nodes.map((node) => [node.id, node]));\n    const edges = new Map(into.edges.map((edge) => [edge.id, edge]));\n    const hyperedges = new Map(into.hyperedges.map((hyperedge) => [hyperedge.id, hyperedge]));\n    let version = into.version;\n\n    for (const op of ops) {\n        version++;\n        switch (op.op) {"
         }
@@ -11111,7 +11183,6 @@
             "TurnStats",
             "EqualizerRuleSet",
             "GraphSnapshotMeta",
-            "ScopedOverlayOptions",
             "AccessibleItem",
             "AccessibleEdge",
             "InlineGraphOptions",
@@ -11841,22 +11912,13 @@
           "fileId": "packages/shared/src/types",
           "line": 408,
           "signature": "export interface GraphSnapshotMeta {",
-          "grain": "}\n\nexport interface GraphSnapshotMeta {\n    asOf?: Record<string, number>;\n    missing?: readonly { source: string; reason: string }[];\n}\n\n/** Overlay types. */\nexport interface ScopedOverlayOptions {\n    container: HTMLElement;\n    onClose: () => void;"
-        },
-        {
-          "name": "ScopedOverlayOptions",
-          "kind": "interface",
-          "fileId": "packages/shared/src/types",
-          "line": 414,
-          "signature": "export interface ScopedOverlayOptions {",
-          "doc": "Overlay types.",
-          "grain": "\n/** Overlay types. */\nexport interface ScopedOverlayOptions {\n    container: HTMLElement;\n    onClose: () => void;\n    useCapture?: boolean;\n}\n\n/** Graph diff source type. */\nexport type GraphDiffSource = CodeDiffSource;\n"
+          "grain": "}\n\nexport interface GraphSnapshotMeta {\n    asOf?: Record<string, number>;\n    missing?: readonly { source: string; reason: string }[];\n}\n\n/** Graph diff source type. */\nexport type GraphDiffSource = CodeDiffSource;\n\n/** Annotation types for notes and traces. */"
         },
         {
           "name": "GraphDiffSource",
           "kind": "type",
           "fileId": "packages/shared/src/types",
-          "line": 421,
+          "line": 414,
           "signature": "export type GraphDiffSource = CodeDiffSource;",
           "doc": "Graph diff source type.",
           "grain": "\n/** Graph diff source type. */\nexport type GraphDiffSource = CodeDiffSource;\n\n/** Annotation types for notes and traces. */\nexport interface UseGraphAnnotationsReturn {\n    notes: Record<string, { body: string }>;\n    editingNote: () => string | undefined;\n    noteTarget: () => string | undefined;\n    traceKind: () => 'why' | 'led-here' | 'related' | undefined;\n    traceWhy: (node: GraphNode) => void;"
@@ -11865,7 +11927,7 @@
           "name": "UseGraphAnnotationsReturn",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 424,
+          "line": 417,
           "signature": "export interface UseGraphAnnotationsReturn {",
           "doc": "Annotation types for notes and traces.",
           "grain": "\n/** Annotation types for notes and traces. */\nexport interface UseGraphAnnotationsReturn {\n    notes: Record<string, { body: string }>;\n    editingNote: () => string | undefined;\n    noteTarget: () => string | undefined;\n    traceKind: () => 'why' | 'led-here' | 'related' | undefined;\n    traceWhy: (node: GraphNode) => void;\n    traceLedHere: (node: GraphNode) => void;\n    traceRelated: (node: GraphNode) => void;\n    clearTrace: () => void;"
@@ -11874,7 +11936,7 @@
           "name": "UseGraphSelectionReturn",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 442,
+          "line": 435,
           "signature": "export interface UseGraphSelectionReturn {",
           "doc": "Selection types.",
           "grain": "\n/** Selection types. */\nexport interface UseGraphSelectionReturn {\n    selectedIds: readonly string[];\n    setSelectedIds: (ids: readonly string[]) => void;\n    toggleSelection: (id: string) => void;\n    clearSelection: () => void;\n}\n\n/** Camera types. */\nexport interface UseGraphCameraReturn {"
@@ -11883,7 +11945,7 @@
           "name": "UseGraphCameraReturn",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 450,
+          "line": 443,
           "signature": "export interface UseGraphCameraReturn {",
           "doc": "Camera types.",
           "grain": "\n/** Camera types. */\nexport interface UseGraphCameraReturn {\n    frame: (ids: readonly string[]) => void;\n    fit: () => void;\n    zoomIn: () => void;\n    zoomOut: () => void;\n    setZoom: (zoom: number) => void;\n    setProjection: (projection: Projection) => void;\n}\n"
@@ -11892,7 +11954,7 @@
           "name": "UseGroupCollapseReturn",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 460,
+          "line": 453,
           "signature": "export interface UseGroupCollapseReturn {",
           "doc": "Group collapse types.",
           "grain": "\n/** Group collapse types. */\nexport interface UseGroupCollapseReturn {\n    collapsedGroups: () => ReadonlySet<string>;\n    collapseOtherGroups: (groupId: string) => void;\n    toggleGroup: (groupId: string) => void;\n}\n\n/** Edge kinds types. */\nexport interface UseEdgeKindsReturn {\n    edgeKinds: () => readonly { kind: string; label: string; color: string; visible: boolean }[];"
@@ -11901,7 +11963,7 @@
           "name": "UseEdgeKindsReturn",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 467,
+          "line": 460,
           "signature": "export interface UseEdgeKindsReturn {",
           "doc": "Edge kinds types.",
           "grain": "\n/** Edge kinds types. */\nexport interface UseEdgeKindsReturn {\n    edgeKinds: () => readonly { kind: string; label: string; color: string; visible: boolean }[];\n    toggleEdgeKind: (kind: string) => void;\n}\n\n/** A11y types. */\nexport interface AccessibleItem {\n    id: string;\n    label: string;"
@@ -11910,7 +11972,7 @@
           "name": "AccessibleItem",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 473,
+          "line": 466,
           "signature": "export interface AccessibleItem {",
           "doc": "A11y types.",
           "grain": "\n/** A11y types. */\nexport interface AccessibleItem {\n    id: string;\n    label: string;\n    kind: string;\n    status: string;\n    interactive: boolean;\n}\n\nexport interface AccessibleEdge {"
@@ -11919,7 +11981,7 @@
           "name": "AccessibleEdge",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 481,
+          "line": 474,
           "signature": "export interface AccessibleEdge {",
           "grain": "}\n\nexport interface AccessibleEdge {\n    id: string;\n    source: string;\n    target: string;\n    kind: string;\n    label: string;\n}\n\n/** Inline graph types. */"
         },
@@ -11927,7 +11989,7 @@
           "name": "InlineGraphOptions",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 490,
+          "line": 483,
           "signature": "export interface InlineGraphOptions {",
           "doc": "Inline graph types.",
           "grain": "\n/** Inline graph types. */\nexport interface InlineGraphOptions {\n    theme?: Partial<RenderTheme>;\n    width?: number;\n    height?: number;\n}\n\n/** Host-owned, sanitized markup for a `card`. Text must be escaped by the template. */\nexport type CardTemplate = (node: GraphNode, level: ZoomLevel) => string;\n"
@@ -11936,7 +11998,7 @@
           "name": "CardTemplate",
           "kind": "type",
           "fileId": "packages/shared/src/types",
-          "line": 497,
+          "line": 490,
           "signature": "export type CardTemplate = (node: GraphNode, level: ZoomLevel) => string;",
           "doc": "Host-owned, sanitized markup for a `card`. Text must be escaped by the template.",
           "grain": "\n/** Host-owned, sanitized markup for a `card`. Text must be escaped by the template. */\nexport type CardTemplate = (node: GraphNode, level: ZoomLevel) => string;\n\n/** Host-owned markup for a turn/phase swimlane band. */\nexport type BandTemplate = (node: GraphNode, count: number, bounds: ClusterBounds) => string;\n\n/** Cluster bounds for swimlane bands. */\nexport interface ClusterBounds {\n    x: number;\n    y: number;"
@@ -11945,7 +12007,7 @@
           "name": "BandTemplate",
           "kind": "type",
           "fileId": "packages/shared/src/types",
-          "line": 500,
+          "line": 493,
           "signature": "export type BandTemplate = (node: GraphNode, count: number, bounds: ClusterBounds) => string;",
           "doc": "Host-owned markup for a turn/phase swimlane band.",
           "grain": "\n/** Host-owned markup for a turn/phase swimlane band. */\nexport type BandTemplate = (node: GraphNode, count: number, bounds: ClusterBounds) => string;\n\n/** Cluster bounds for swimlane bands. */\nexport interface ClusterBounds {\n    x: number;\n    y: number;\n    width: number;\n    height: number;\n}"
@@ -11954,7 +12016,7 @@
           "name": "ClusterBounds",
           "kind": "interface",
           "fileId": "packages/shared/src/types",
-          "line": 503,
+          "line": 496,
           "signature": "export interface ClusterBounds {",
           "doc": "Cluster bounds for swimlane bands.",
           "grain": "\n/** Cluster bounds for swimlane bands. */\nexport interface ClusterBounds {\n    x: number;\n    y: number;\n    width: number;\n    height: number;\n}\n\nexport type BuildRenderModelOptions = {\n    level: ZoomLevel;"
@@ -11963,7 +12025,7 @@
           "name": "BuildRenderModelOptions",
           "kind": "type",
           "fileId": "packages/shared/src/types",
-          "line": 510,
+          "line": 503,
           "signature": "export type BuildRenderModelOptions = {",
           "grain": "}\n\nexport type BuildRenderModelOptions = {\n    level: ZoomLevel;\n    positions: ReadonlyMap<string, Position>;\n    /** Enables turn/phase swimlane bands; their bounds wrap the members visible at the level. */\n    bands?: boolean;\n    /** Emits edges; the ribbon/matrix representations are edge-free summaries. */\n    edges?: boolean;\n    /** Bundles per-activity provenance edges to their owning turn node. */\n    bundle?: boolean;"
         },
@@ -11971,7 +12033,7 @@
           "name": "buildRenderModel",
           "kind": "function",
           "fileId": "packages/shared/src/types",
-          "line": 541,
+          "line": 534,
           "signature": "export function buildRenderModel(",
           "doc": "Builds a RenderModel from GraphViewData. This is a minimal implementation;",
           "grain": " * hosts should provide their own implementation via the adapter pattern.\n */\nexport function buildRenderModel(\n    model: GraphViewData,\n    options: BuildRenderModelOptions,\n): RenderModel {\n    // Minimal implementation - hosts should override with their adapter\n    return {\n        nodes: model.nodes.map((node) => {\n            const position = options.positions.get(node.id);\n            return {"
@@ -11980,7 +12042,7 @@
           "name": "layoutGraph",
           "kind": "function",
           "fileId": "packages/shared/src/types",
-          "line": 574,
+          "line": 567,
           "signature": "export function layoutGraph(model: GraphViewData, options: { level: ZoomLevel }): LayoutResult {",
           "doc": "Deterministic layered layout: recorded edges set depth, model order breaks ties within a level.",
           "grain": "\n/** Deterministic layered layout: recorded edges set depth, model order breaks ties within a level. */\nexport function layoutGraph(model: GraphViewData, options: { level: ZoomLevel }): LayoutResult {\n    const positions = new Map<string, Position>();\n    if (!model.nodes.length) return { positions, bounds: { x: 0, y: 0, width: 0, height: 0 } };\n    const children = new Map<string, string[]>();\n    const parents = new Set<string>();\n    for (const node of model.nodes) children.set(node.id, []);\n    for (const edge of model.edges) {\n        children.get(edge.source)?.push(edge.target);\n        "
@@ -11989,7 +12051,7 @@
           "name": "turnSubgraph",
           "kind": "function",
           "fileId": "packages/shared/src/types",
-          "line": 631,
+          "line": 624,
           "signature": "export function turnSubgraph(",
           "doc": "Breadth-first turn neighbourhood: the turn, its recorded neighbours, up to `limit` nodes.",
           "grain": "\n/** Breadth-first turn neighbourhood: the turn, its recorded neighbours, up to `limit` nodes. */\nexport function turnSubgraph(\n    model: GraphViewData,\n    turnID: string,\n    limit: number,\n): TurnSubgraphResult {\n    const turnNode = model.nodes.find((node) => node.id === turnID);\n    if (!turnNode || limit < 1) return { nodes: [], edges: [] };\n    const ids = new Set(model.nodes.map((node) => node.id));\n    const neighbours = new Map<string, string[]>();"
@@ -15811,13 +15873,13 @@
           "fileId": "src/core/SpaceGraphApp",
           "line": 15,
           "signature": "export interface SpaceGraphAppOptions {",
-          "grain": "import { refreshChrome, setTheme } from './SpaceGraphAppTheme';\n\nexport interface SpaceGraphAppOptions {\n    spec?: GraphSpec;\n    title?: string;\n    description?: string;\n    enableMinimap?: boolean;\n    enableInteraction?: boolean;\n    enableHistory?: boolean;\n    selectionHighlightClass?: string;\n    selectionHighlightColor?: number;"
+          "grain": "import { refreshChrome, setTheme } from './SpaceGraphAppTheme';\n\nexport interface SpaceGraphAppOptions {\n    spec?: GraphSpec;\n    title?: string;\n    description?: string;\n    enableMinimap?: boolean;\n    enableInteraction?: boolean;\n    selectionHighlightClass?: string;\n    selectionHighlightColor?: number;\n    selectionHighlightEdgeColor?: number;"
         },
         {
           "name": "AppButtonConfig",
           "kind": "interface",
           "fileId": "src/core/SpaceGraphApp",
-          "line": 47,
+          "line": 46,
           "signature": "export interface AppButtonConfig {",
           "grain": "}\n\nexport interface AppButtonConfig {\n    id: string;\n    label: string;\n    icon?: string;\n    onClick: () => void;\n}\n\nexport class SpaceGraphApp {\n    public readonly sg: SpaceGraph;"
         },
@@ -15825,7 +15887,7 @@
           "name": "SpaceGraphApp",
           "kind": "class",
           "fileId": "src/core/SpaceGraphApp",
-          "line": 54,
+          "line": 53,
           "signature": "export class SpaceGraphApp {",
           "grain": "}\n\nexport class SpaceGraphApp {\n    public readonly sg: SpaceGraph;\n    public readonly options: SpaceGraphAppOptions;\n    public hud!: HUDPlugin;\n    public currentSelected = new Set<Node>();\n    public currentSelectedEdges = new Set<Edge>();\n    public buttons: AppButtonConfig[] = [];\n    public toolbarActions: AppButtonConfig[] = [];\n    public _zoomSliderHandler?: () => void;"
         }
@@ -34500,7 +34562,7 @@
           "name": "SpaceGraphTheme",
           "kind": "interface",
           "fileId": "src/types/options",
-          "line": 95,
+          "line": 92,
           "signature": "export interface SpaceGraphTheme {",
           "grain": "}\n\nexport interface SpaceGraphTheme {\n    background?: string | number;\n    /** Defaults applied to nodes that do not set their own colour. */\n    node?: {\n        fill?: string | number;\n        stroke?: string | number;\n    };\n    /** Defaults applied to edges that do not set their own colour. */\n    edge?: {"
         },
@@ -34508,7 +34570,7 @@
           "name": "KeyboardScope",
           "kind": "type",
           "fileId": "src/types/options",
-          "line": 122,
+          "line": 119,
           "signature": "export type KeyboardScope = false | 'container' | 'window';",
           "grain": "\n// Camera keyboard input scope: off, the graph container, or the whole window.\nexport type KeyboardScope = false | 'container' | 'window';\n"
         }
@@ -34668,13 +34730,13 @@
           "fileId": "src/types/spec",
           "line": 31,
           "signature": "export interface ZuiManifest {",
-          "grain": "}\n\nexport interface ZuiManifest {\n    spec?: GraphSpec;\n    spec_url?: string;\n    initial_layout?: string;\n}\n\nexport interface SpecUpdate {\n    nodes?: Partial<NodeSpec>[];\n    edges?: Partial<EdgeSpec>[];"
+          "grain": "}\n\nexport interface ZuiManifest {\n    spec?: GraphSpec;\n    spec_url?: string;\n}\n\nexport interface SpecUpdate {\n    nodes?: Partial<NodeSpec>[];\n    edges?: Partial<EdgeSpec>[];\n}"
         },
         {
           "name": "SpecUpdate",
           "kind": "interface",
           "fileId": "src/types/spec",
-          "line": 37,
+          "line": 36,
           "signature": "export interface SpecUpdate {",
           "grain": "}\n\nexport interface SpecUpdate {\n    nodes?: Partial<NodeSpec>[];\n    edges?: Partial<EdgeSpec>[];\n}\n\n// ============= Export/Import Types =============\nexport interface GraphExport {\n    nodes: Array<{\n        id: string;"
         },
@@ -34682,7 +34744,7 @@
           "name": "GraphExport",
           "kind": "interface",
           "fileId": "src/types/spec",
-          "line": 43,
+          "line": 42,
           "signature": "export interface GraphExport {",
           "grain": "\n// ============= Export/Import Types =============\nexport interface GraphExport {\n    nodes: Array<{\n        id: string;\n        type: string;\n        label?: string;\n        position: [number, number, number];\n        data: unknown;\n    }>;\n    edges: Array<{ id: string; source: string; target: string; type: string; data: unknown }>;"
         },
@@ -34690,7 +34752,7 @@
           "name": "GraphImportData",
           "kind": "type",
           "fileId": "src/types/spec",
-          "line": 56,
+          "line": 55,
           "signature": "export type GraphImportData = GraphExport;",
           "grain": "}\n\nexport type GraphImportData = GraphExport;\n"
         }

@@ -206,6 +206,7 @@
         "check:labs": "tsx script/check-lab-catalogue.ts",
         "check:console-shots": "tsx script/check-console-shots.ts",
         "check:paths": "tsx script/check-paths.ts",
+        "check:op-shapes": "tsx script/check-op-shapes.ts",
         "build": "pnpm run build:lib && pnpm run build:packages && pnpm run build:demo",
         "build:demo": "vite build --config app/demo/vite.config.ts",
         "build:lib": "vite build --config vite.lib.config.ts",

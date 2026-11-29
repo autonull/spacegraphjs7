@@ -18,7 +18,6 @@ export interface SpaceGraphAppOptions {
     description?: string;
     enableMinimap?: boolean;
     enableInteraction?: boolean;
-    enableHistory?: boolean;
     selectionHighlightClass?: string;
     selectionHighlightColor?: number;
     selectionHighlightEdgeColor?: number;
@@ -75,7 +74,6 @@ export class SpaceGraphApp {
         const resolvedOptions: SpaceGraphAppOptions = {
             enableMinimap: true,
             enableInteraction: true,
-            enableHistory: true,
             selectionHighlightClass: 'sg-node-selected',
             selectionHighlightColor: 0xffffff,
             ...options,

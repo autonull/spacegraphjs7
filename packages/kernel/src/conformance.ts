@@ -1,4 +1,6 @@
+import { foldKernelOps } from './domain';
 import type { Kernel } from './kernel';
+import type { KernelOp } from './session';
 
 export type ConformanceIssue = {
     readonly invariant: string;
@@ -55,4 +57,44 @@ export const runConformance = (
 ): ConformanceResult => {
     const issues = rules.flatMap((rule) => rule(kernel));
     return { ok: issues.length === 0, issues };
+};
+
+export type MapperConformanceCase = {
+    readonly name: string;
+    readonly check: () => void;
+};
+
+export type MapperConformanceInput<Event> = {
+    readonly makeMapper: () => { map(event: Event): readonly KernelOp[] };
+    readonly events: () => readonly Event[];
+    /** Relation kinds allowed to point at symbols outside the fixture, e.g. cross-package links. */
+    readonly openEdgeKinds?: readonly string[];
+};
+
+/** The contract every event-to-op mapper shares, independent of its domain vocabulary. */
+export const mapperConformance = <Event>(
+    input: MapperConformanceInput<Event>,
+): readonly MapperConformanceCase[] => {
+    const ops = (): readonly KernelOp[] => {
+        const mapper = input.makeMapper();
+        return input.events().flatMap((event) => mapper.map(event));
+    };
+    return [
+        {
+            name: 'is deterministic for a fixed event stream',
+            check: () => {
+                if (JSON.stringify(ops()) !== JSON.stringify(ops()))
+                    throw new Error('mapper output changed between two identical streams');
+            },
+        },
+        {
+            name: 'has no unexpected dangling edges',
+            check: () => {
+                const allowed = new Set(input.openEdgeKinds ?? []);
+                for (const issue of danglingEdgesRule(foldKernelOps(ops()))) {
+                    if (!allowed.has(issue.id?.split(':')[0] ?? '')) throw new Error(issue.message);
+                }
+            },
+        },
+    ];
 };

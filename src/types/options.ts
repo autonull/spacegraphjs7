@@ -64,7 +64,6 @@ export interface SpaceGraphOptions {
             fittsLawTargetSize?: number;
         };
     };
-    initialLayout?: string;
     cameraControls?: Partial<import('../core/CameraControls').CameraControlsConfig>;
     input?: DefaultInputConfig;
     /** Register the instance on `window.SpaceGraph` and `SpaceGraph.instances` for developer tooling
@@ -88,8 +87,6 @@ export interface SpaceGraphOptions {
     /** When true, all camera animations (fit, focus, depth transitions) complete instantly without
      * easing. Respects `prefers-reduced-motion` when not explicitly set. */
     reducedMotion?: boolean;
-
-    [key: string]: unknown;
 }
 
 export interface SpaceGraphTheme {

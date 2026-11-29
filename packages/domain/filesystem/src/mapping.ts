@@ -1,4 +1,6 @@
-import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';
+import {
+    addEdge, addNode, createArtifactOps, DomainEventMapper, ownerOf, relationOp, type KernelOp,
+} from '@spacegraphjs/kernel';
 
 export type FilesystemEvent =
     | {
@@ -65,8 +67,7 @@ export class FilesystemEventMapper extends DomainEventMapper {
     map(event: FilesystemEvent): readonly KernelOp[] {
         const { id, next } = this;
         const root = id(event.commitId, 'commit');
-        const owner = (fileID: string | undefined): string =>
-            fileID ? id(event.commitId, fileID) : root;
+        const owner = ownerOf(id, event.commitId, 'commit');
 
         switch (event.type) {
             case 'commit':
@@ -129,37 +130,16 @@ export class FilesystemEventMapper extends DomainEventMapper {
                     ops.push(addEdge('writes', id(event.commitId, event.producerId), target));
                 return ops;
             }
-            case 'artifact': {
-                const artifactID = event.id ?? next();
-                const target = id(event.commitId, artifactID);
-                const ops: KernelOp[] = [
-                    addNode(target, 'artifact', event.path, {
-                        commitId: event.commitId,
-                        path: event.path,
-                        role: 'artifact',
-                        status: 'complete',
-                    }),
-                    addEdge('contains', root, target),
-                ];
-                if (event.producerId)
-                    ops.push(addEdge('produces', id(event.commitId, event.producerId), target));
-                return ops;
-            }
+            case 'artifact':
+                return createArtifactOps({ id, next }, event.id, event.path, {
+                    rootKey: 'commitId', rootID: event.commitId, ownerID: root,
+                    producerID: event.producerId && id(event.commitId, event.producerId),
+                    producerKind: 'produces',
+                });
             case 'depends':
-                return [
-                    addEdge(
-                        'depends',
-                        id(event.commitId, event.sourceId),
-                        id(event.commitId, event.targetId),
-                    ),
-                ];
             case 'orders':
                 return [
-                    addEdge(
-                        'orders',
-                        id(event.commitId, event.sourceId),
-                        id(event.commitId, event.targetId),
-                    ),
+                    relationOp(id, event.type, event.commitId, event.sourceId, event.targetId),
                 ];
         }
     }

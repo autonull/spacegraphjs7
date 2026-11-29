@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { FilesystemEventMapper, type FilesystemEvent } from './mapping';
-import { fixtureEvents, fixtureOps, foldFilesystemOps } from './fixture';
+import { FilesystemEventMapper } from './mapping';
+import { fixtureOps, foldFilesystemOps } from './fixture';
 import {
     EDGE_KINDS,
     FILESYSTEM_KINDS,
@@ -35,16 +35,6 @@ describe('event mapping', () => {
         expect(edgeKinds.has('produces')).toBe(true);
         expect(edgeKinds.has('inferred-cause')).toBe(false);
         expect(kernel.diagnostics().danglingEdges).toEqual([]);
-    });
-
-    test('is deterministic for a fixed event stream', () => {
-        const mapper = new FilesystemEventMapper();
-        const events: readonly FilesystemEvent[] = fixtureEvents();
-        const first = JSON.stringify(events.flatMap((event) => mapper.map(event)));
-        const second = JSON.stringify(
-            fixtureEvents().flatMap((event) => new FilesystemEventMapper().map(event)),
-        );
-        expect(first).toBe(second);
     });
 });
 

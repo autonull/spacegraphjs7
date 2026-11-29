@@ -48,7 +48,6 @@ export type {
     TurnStats,
     EqualizerRuleSet,
     GraphSnapshotMeta,
-    ScopedOverlayOptions,
     AccessibleItem,
     AccessibleEdge,
     InlineGraphOptions,

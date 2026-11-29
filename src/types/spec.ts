@@ -31,7 +31,6 @@ export interface GraphSpec {
 export interface ZuiManifest {
     spec?: GraphSpec;
     spec_url?: string;
-    initial_layout?: string;
 }
 
 export interface SpecUpdate {

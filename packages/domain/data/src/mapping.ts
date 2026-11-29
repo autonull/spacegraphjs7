@@ -1,9 +1,5 @@
 import {
-    addEdge,
-    addNode,
-    createRunStepOps,
-    DomainEventMapper,
-    type KernelOp,
+    addEdge, addNode, createRunStepOps, DomainEventMapper, ownerOf, relationOp, type KernelOp,
 } from '@spacegraphjs/kernel';
 
 export type DataEvent =
@@ -104,8 +100,7 @@ export class DataEventMapper extends DomainEventMapper {
     map(event: DataEvent): readonly KernelOp[] {
         const { id, next } = this;
         const root = id(event.pipelineId, 'pipeline');
-        const owner = (stepID: string | undefined, runID: string | undefined): string =>
-            runID ? id(event.pipelineId, runID) : stepID ? id(event.pipelineId, stepID) : root;
+        const owner = ownerOf(id, event.pipelineId, 'pipeline');
         const steps = createRunStepOps({ id, next }, {
             rootKey: 'pipelineId',
             rootKind: 'pipeline',
@@ -171,18 +166,14 @@ export class DataEventMapper extends DomainEventMapper {
                         status: 'complete',
                         lane: 'metric',
                     }),
-                    addEdge('contains', owner(event.stepId, event.runId), target),
+                    addEdge('contains', owner(event.runId, event.stepId), target),
                 ];
                 return ops;
             }
             case 'feeds':
             case 'evaluates':
                 return [
-                    addEdge(
-                        event.type,
-                        id(event.pipelineId, event.sourceId),
-                        id(event.pipelineId, event.targetId),
-                    ),
+                    relationOp(id, event.type, event.pipelineId, event.sourceId, event.targetId),
                 ];
             case 'retries':
                 return steps.retry(

@@ -1,4 +1,6 @@
-import { addEdge, addNode, DomainEventMapper, type JsonValue, type KernelOp } from '@spacegraphjs/kernel';
+import {
+    addEdge, addNode, createArtifactOps, DomainEventMapper, type JsonValue, type KernelOp,
+} from '@spacegraphjs/kernel';
 
 export type UsageReading = {
     readonly input?: number;
@@ -192,22 +194,12 @@ export class AgentEventMapper extends DomainEventMapper {
                     ops.push(addEdge('delegates', id(event.runId, event.parentId), id(event.runId, actionID)));
                 return ops;
             }
-            case 'artifact': {
-                const artifactID = event.id ?? next();
-                const ops: KernelOp[] = [
-                    addNode(id(event.runId, artifactID), 'artifact', event.path, {
-                        runId: event.runId,
-                        unitId: unitID,
-                        path: event.path,
-                        role: 'artifact',
-                        status: 'complete',
-                    }),
-                    addEdge('contains', id(event.runId, unitID), id(event.runId, artifactID)),
-                ];
-                if (event.producerId)
-                    ops.push(addEdge('writes', id(event.runId, event.producerId), id(event.runId, artifactID)));
-                return ops;
-            }
+            case 'artifact':
+                return createArtifactOps({ id, next }, event.id, event.path, {
+                    rootKey: 'runId', rootID: event.runId, ownerID: id(event.runId, unitID),
+                    data: { unitId: unitID },
+                    producerID: event.producerId && id(event.runId, event.producerId),
+                });
             case 'state': {
                 const stateID = event.id ?? next();
                 return [

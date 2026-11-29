@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { DataEventMapper, type DataEvent } from './mapping';
-import { fixtureEvents, fixtureOps, foldDataOps } from './fixture';
+import { DataEventMapper } from './mapping';
+import { fixtureOps, foldDataOps } from './fixture';
 import { EDGE_KINDS, DATA_KINDS, buildDataView, dataDomain, roleOf } from './vocabulary';
 import { ledHere, lineage, modelMetrics, regressions, stepInputs, why } from './selectors';
 import { dataFacetAccessors, dataTraceVocabulary } from './facets';
@@ -44,16 +44,6 @@ describe('event mapping', () => {
         expect(retry[2]).toMatchObject({
             edge: { kind: 'retries', source: 'data:p:s:retry:1', target: 'data:p:r' },
         });
-    });
-
-    test('is deterministic for a fixed event stream', () => {
-        const mapper = new DataEventMapper();
-        const events: readonly DataEvent[] = fixtureEvents();
-        const first = JSON.stringify(events.flatMap((event) => mapper.map(event)));
-        const second = JSON.stringify(
-            fixtureEvents().flatMap((event) => new DataEventMapper().map(event)),
-        );
-        expect(first).toBe(second);
     });
 });
 
