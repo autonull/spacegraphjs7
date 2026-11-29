@@ -2,7 +2,9 @@
 
 > Status: complete — T1–T3 landed in `435f64e` (2026-11-29). The captures now use a compact layout
 > and large, colored arrowheads. No committed kind, grammar, store or public renderer contract
-> changed. Q5–Q7, U3–U6, C6 and F1–F11 keep their own triggers.
+> changed. Q5–Q7, U3–U6, C6 and F1–F11 keep their own triggers. Re-verified at `ed802f0`; the later
+> focus and REPL work did not disturb the compaction constants, the arrowhead channel or the label
+> glyph.
 
 ## 0. Outcome
 
@@ -51,11 +53,21 @@ interpretation, and density does not bury the signal.
   root `test` (1523), full Durable E2E (157 passed), `octaves` coverage/density tests, all guards,
   both shot checks and Durable `verify`. Op-shape digests are unchanged; the source snapshot was
   regenerated and all shot groups recaptured. Review `sessions/current.png` and `basic-turn.png`.
-- **Remaining work, outside this plan:** the focus overlay and node-anchored inspector are closed in
-  `TODO32.md`; F6 needs a durable source-write boundary, F7/F8 need concrete consumers, F4 needs two
-  writable owners, and Q5–Q7 keep their gates.
+- **2026-11-29 (re-verified at `ed802f0`):** no further code work was needed. `NODES_AREA_DENSITY`
+  (0.34), `MAX_NODE_SIZE` (512), the 100/90 gap and 8px padding remain in `host.ts`; the
+  `arrowheadColor` pass-through remains in `mapping.ts`; directed labels still carry the `→` prefix.
+  Root `check`, root `test` (226 files / 1526 tests), `test/edge-arrowheads.test.ts` (2 tests),
+  `check:plan-status` and the full Durable E2E (160 passed, 31 skipped) pass on current HEAD. E2E ran
+  on alternate ports because 5176 was occupied. Shots were not recaptured in this pass; the E2E run's
+  story-shot writes were reverted, so committed captures are unchanged.
+- **Remaining work, outside this plan:** the focus overlay and node-anchored inspector landed in
+  `TODO32.md` (`ce999f6`); the plain REPL loop, fractal zoom scrollback and its stabilisation landed in
+  `TODO33.md`–`TODO35.md` (`7cd6186`, `efdcf31`, `96858e5`). F6 still needs a durable source-write
+  boundary, F7/F8 need concrete consumers, F4 needs two writable owners, and Q5–Q7 keep their gates.
+  Triggers and the full inventory live in `TODO23.md` §14.
 
 ## 6. Closure
 
-T1–T3 are committed in `435f64e`; each proof is recorded above. Remaining REPL work is listed in
-`TODO23.md` §14.
+T1–T3 are committed in `435f64e`; each proof is recorded above, including the re-verification at
+`ed802f0`. This plan authorises no further slice; remaining REPL and feature work is tracked in
+`TODO23.md` §14 and `TODO32.md`–`TODO35.md`.
