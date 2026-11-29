@@ -606,13 +606,13 @@ does not occupy a row until a concrete consumer appears.
 | HUD follow mode, geometry undo/redo in view state | `cf4b85c` | `session.ts` `HudGeometry`; `surface.spec.ts` |
 | Source `grain`: capped scanner excerpts in the HUD | `653c175` | `snapshot.ts`; `mapping.ts`; `source-plan.test.ts`; `source.spec.ts` |
 | Shared WebGL fractal workspace in Pi Durable and Pi Agent | `45b77c1`, `cd6ac4c` | `packages/fractal-workspace/`; `fractal.spec.ts` in both apps |
+| Fractal fact detail card, arrow-key panning and host-safe panel display | `8b4e8d1`, `128ce57` | `fractalDetail`/`fractalDetailHTML` in `model.ts`; `fractal.css`; `fractal.spec.ts` in both apps |
 
 ### Open work — needs a new plan, do not reopen a slice
 
 | Item | Trigger that would open work | Constraint preserved |
 | ---- | ---------------------------- | -------------------- |
 | Fractal phase 2: GPU recursion, shader/instanced detail and a recursion budget | A measured layout or rendering problem in the opt-in view | Keep `GraphRenderer`; three.js stays behind `@spacegraphjs/spacegraph-renderer`; one kernel |
-| Fractal detail card and arrow-key panning — **in progress** | Continue from the current working tree; Pi Durable E2E passes, Pi Agent `#fractal-detail` stays hidden after `__pi.reveal(id)` | Escape all text; details come only from `fractalDetail(kernel, id)`; no new store |
 | Fractal phase 3: camera state (`fzoom`/`fcenter`) in the compact address codec and a shareable zoomed view | Operators need to share a zoom level and centre, not just the `fractal=1` flag | Extend `view-state`, never a second store or URL vocabulary |
 | Fractal phase 4: prompt/composer and verb registry inside the zoom surface, replacing the console REPL | An operator drives prompts and gates from the zoom view alone | Reuse the host composer and one command catalog; no second grammar |
 | `?n=200` density stress, strobe budgets and an in-app experiment harness | A measured density or policy problem | `docs/fractal-workspace.md` and the lab catalogue stay the source of truth |
@@ -739,6 +739,14 @@ answer is none, the component is decoration and stays a demo.
   arrow-key camera panning. Package unit tests (9) and Pi Durable fractal E2E pass. Pi Agent fractal
   E2E still fails: `#fractal-detail` remains hidden after `__pi.reveal(id)`, so the host selection
   subscription or the detail update needs diagnosis. Root `check` passes; this item is open in §9.
+- **2026-11-28 (fractal detail card closed — `8b4e8d1`, `128ce57`):** the selection subscription was
+  fine; `reveal(id)` did fire it and `showDetail(id)` cleared the `hidden` attribute. The failure was
+  CSS: Pi Agent's global `aside { display: none; }` in `app/pi/index.html` (the catalog rail rule)
+  still applied to the detail `<aside>`, so the panel had zero box. The shared `fractal.css` now sets
+  `display: block` on `.fractal-workspace .fractal-detail`, while the more specific `[hidden]` rule
+  still hides it. Details come only from `fractalDetail(kernel, id)` and stay escaped; no new store.
+  Verified with package unit tests (9), both apps' `fractal.spec.ts`, and root `pnpm run check`. The
+  item moved from the §9 open backlog to the landed table; remaining fractal phases still need new plans.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 
