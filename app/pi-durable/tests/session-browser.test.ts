@@ -8,6 +8,7 @@ const record = (id: string, values: Partial<SessionInfo> = {}): SessionInfo => (
     agent: null,
     name: '',
     preview: '',
+    content: '',
     messages: 0,
     updatedAt: 0,
     watched: false,
@@ -18,7 +19,13 @@ const record = (id: string, values: Partial<SessionInfo> = {}): SessionInfo => (
 const records = [
     record('1', { name: 'Auth login', preview: 'Find login bug', messages: 4, updatedAt: 100 }),
     record('2', { preview: 'Summarise the report', messages: 2, updatedAt: 300 }),
-    record('9', { name: 'Old run', messages: 9, updatedAt: 50, parentID: '1' }),
+    record('9', {
+        name: 'Old run',
+        content: 'The harbour lights were warm',
+        messages: 9,
+        updatedAt: 50,
+        parentID: '1',
+    }),
 ];
 
 describe('session browser', () => {
@@ -43,5 +50,13 @@ describe('session browser', () => {
         expect(sessionBrowser(records, 'report').map((row) => row.id)).toEqual(['2']);
         expect(sessionBrowser(records, '9').map((row) => row.id)).toEqual(['9']);
         expect(sessionBrowser(records, '   ')).toHaveLength(records.length);
+    });
+
+    it('finds committed message text and labels a message-only match', () => {
+        const rows = sessionBrowser(records, 'HARBOUR');
+        expect(rows.map((row) => row.id)).toEqual(['9']);
+        expect(rows[0]!.matchSource).toBe('message');
+        expect(sessionBrowser(records, 'Old run')[0]!.matchSource).toBe('name');
+        expect(sessionBrowser(records)[0]!.matchSource).toBe('none');
     });
 });

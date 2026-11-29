@@ -280,6 +280,7 @@ const localSessions = (): readonly SessionInfo[] =>
         agent: null,
         name: `Conversation ${tab.id}`,
         preview: '',
+        content: '',
         messages: 0,
         updatedAt: 0,
         watched: true,

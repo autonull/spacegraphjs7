@@ -556,6 +556,7 @@ const sessionInfos = async (): Promise<readonly SessionInfo[]> => {
                 agent: views.get(id)?.docs?.['pi.agent'] ?? null,
                 name: name ?? (preview.slice(0, 64) || `Conversation ${id}`),
                 preview: preview.slice(0, 160),
+                content: messages.map(entryText).join(' ').slice(0, 8000),
                 messages: messages.length,
                 updatedAt: entries.reduce((latest, entry) => Math.max(latest, stampOf(entry)), 0),
                 watched: conversations.has(id),

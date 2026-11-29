@@ -24,6 +24,25 @@ test('the browser lists, searches and sorts committed sessions', async ({ page, 
     expect(errors).toEqual([]);
 });
 
+test('search finds a phrase present only in a committed answer', async ({ page, request }) => {
+    const created = (await (await request.post(`${API}/api/conversations`, { data: { agent: 'faux-1' } })).json()) as { id: string };
+    await request.post(`${API}/api/conversations/${created.id}/prompt`, {
+        data: { text: 'Capital of France?', requestId: `search-${created.id}` },
+    });
+    await expect
+        .poll(async () =>
+            (await sessions(API)).find((row) => row.id === created.id)?.content.includes('Paris.'),
+        )
+        .toBe(true);
+    const errors = await boot(page);
+    await openPanel(page, 'Sessions');
+    await page.fill('#session-search', 'Paris.');
+    const row = page.locator(`#session-list .session-row[data-session="${created.id}"]`);
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('message match');
+    expect(errors).toEqual([]);
+});
+
 test('a name is committed, announced and still present after reload', async ({ page, request }) => {
     const created = (await (await request.post(`${API}/api/conversations`, { data: {} })).json()) as { id: string };
     const errors = await boot(page);

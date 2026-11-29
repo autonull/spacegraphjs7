@@ -5400,6 +5400,7 @@ export class DurableHost {
                 const item = document.createElement('div');
                 item.className = 'session-row';
                 item.setAttribute('role', 'listitem');
+                item.dataset['session'] = row.id;
                 item.dataset['watched'] = String(row.watched);
                 const identity = document.createElement('div');
                 const name = document.createElement('div');
@@ -5410,7 +5411,8 @@ export class DurableHost {
                 const stamp = row.updatedAt
                     ? new Date(row.updatedAt).toISOString().slice(11, 16)
                     : 'no timestamp';
-                meta.textContent = `${row.id} · ${row.messages} messages · ${stamp}${row.parentID ? ` · fork of ${row.parentID}` : ''}`;
+                const match = row.matchSource === 'message' ? ' · message match' : '';
+                meta.textContent = `${row.id} · ${row.messages} messages · ${stamp}${row.parentID ? ` · fork of ${row.parentID}` : ''}${match}`;
                 identity.append(name, meta);
                 if (editing === row.id) {
                     const input = document.createElement('input');
