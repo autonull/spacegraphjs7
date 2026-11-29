@@ -58,6 +58,40 @@ test.describe('configuration explorer (P0.3)', () => {
         expect(await api<string[]>(page, 'axes')).not.toContain('profile');
     });
 
+    test('settings lists only live axes with requested and effective values', async ({ page }) => {
+        type Setting = { axis: string; requested?: string; effective?: string; status: string };
+        const errors = await boot(page, '/explorer.html?cap=sensory-adapter', { viewport: false });
+        const rows = await api<readonly Setting[]>(page, 'settings');
+        expect(rows.map((row) => row.axis)).toEqual(
+            expect.arrayContaining(['lod', 'sensory', 'widgets']),
+        );
+        expect(rows.map((row) => row.axis)).not.toContain('projection');
+        await api(page, 'set', 'sensory', 'haptics');
+        const enabled = (await api<readonly Setting[]>(page, 'settings')).find(
+            (row) => row.axis === 'sensory',
+        )!;
+        expect(enabled).toMatchObject({ requested: 'haptics', effective: 'haptics', status: 'supported' });
+        noErrors(errors);
+
+        await page.goto('/explorer.html');
+        await page.waitForFunction(() => Boolean((window as any).__explorer), undefined, {
+            timeout: 10_000,
+        });
+        await api(page, 'set', 'sensory', 'haptics');
+        const disabled = (await api<readonly Setting[]>(page, 'settings')).find(
+            (row) => row.axis === 'sensory',
+        )!;
+        expect(disabled).toMatchObject({
+            requested: 'haptics',
+            effective: 'haptics',
+            status: 'unsupported',
+        });
+        await expect(page.locator('#settings [data-setting="sensory"]')).toHaveAttribute(
+            'data-status',
+            'unsupported',
+        );
+    });
+
     test('switches the live representation with the lod axis', async ({ page }) => {
         await boot(page, '/explorer.html', { viewport: false });
         await page.locator('[data-axis="lod"][data-value="dot"]').click();

@@ -17,7 +17,11 @@ import {
     type CameraMove,
     type FollowMode,
 } from '@spacegraphjs/navigation/follow';
-import { createAnnouncer } from 'spacegraphjs/a11y';
+import {
+    createAnnouncer,
+    createStatusStrip,
+    type StatusOutcome,
+} from 'spacegraphjs/a11y';
 import { GraphController } from 'spacegraphjs/control';
 import { sampleDepth, type DepthAxis } from 'spacegraphjs/depth';
 import { Trail } from 'spacegraphjs/navigation';
@@ -270,6 +274,7 @@ export class PiHost {
     #attention = { failures: 0, latest: '', changed: 0 };
     #evidence: readonly string[] = [];
     readonly #announcer = createAnnouncer(el('announcer'));
+    readonly #status = createStatusStrip(el('status-strip'));
     #followMode: FollowMode = DEFAULT_LIVE_FOLLOW_MODE;
     #lastFollowFrame: CameraMove | null = null;
     #traceIds: readonly string[] = [];
@@ -547,8 +552,13 @@ export class PiHost {
         this.#commitPolicy();
     }
 
-    announce(message: string): void {
+    announce(message: string, outcome: StatusOutcome = {}): void {
         this.#announcer.announce(message);
+        this.#status.outcome(message, outcome);
+    }
+
+    clearStatus(key: string): void {
+        this.#status.clear(key);
     }
 
     recordEvent(
@@ -1911,7 +1921,7 @@ export class PiHost {
         if (!this.#promptAbort) return false;
         this.#promptAbort.abort();
         this.#promptAbort = undefined;
-        this.announce('Prompt cancelled');
+        this.announce('Prompt cancelled', { tone: 'warn' });
         return true;
     }
 
@@ -2362,7 +2372,7 @@ export class PiHost {
             returnHome: () => this.returnHome(),
             setClientID: (id: string) => this.setClientID(id),
             setFrame: (state: FrameState | null, detail?: string) => this.setFrame(state, detail),
-            announce: (message: string) => this.announce(message),
+            announce: (message: string, outcome?: StatusOutcome) => this.announce(message, outcome),
             help: () => this.help(),
             sendPrompt: (text: string, mode?: 'steer' | 'followUp') => this.sendPrompt(text, mode),
             cancelPrompt: () => this.cancelPrompt(),

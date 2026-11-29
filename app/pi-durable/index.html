@@ -187,12 +187,13 @@
             #app { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr);
                 width: 100%; height: 100vh; }
             header, main, footer { min-width: 0; }
-            header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 12px;
+            header { position: relative; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 5px 12px;
                 border-bottom: 1px solid var(--line); background: var(--panel); }
             .brand { font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; font-size: 13px; }
             .brand span { color: var(--accent); }
             .brand .icon { width: 18px; height: 18px; margin-right: 6px; stroke: var(--accent); }
             #status-strip { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 12px; }
+            #status-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
             .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; min-height: 0;
                 border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); white-space: nowrap; }
             .badge[hidden] { display: none; }
@@ -204,6 +205,17 @@
             .badge[data-tone="ok"] .icon { stroke: var(--ok); }
             .badge[data-tone="warn"] .icon { stroke: var(--warn); }
             .badge[data-tone="error"] .icon { stroke: var(--error); }
+            #status-outcomes { position: absolute; inset-inline-start: 12px; top: 100%; display: flex; flex-wrap: wrap;
+                gap: 4px; max-width: 70%; pointer-events: none; }
+            #status-strip .status-outcome { display: inline-flex; align-items: center; gap: 4px; max-width: 260px;
+                padding-inline-start: 6px; border-inline-start: 2px solid var(--line); overflow: hidden; white-space: nowrap;
+                pointer-events: none; }
+            #status-strip .status-outcome[data-tone="error"] { border-inline-start-color: var(--error); }
+            #status-strip .status-outcome[data-tone="warn"] { border-inline-start-color: var(--warn); }
+            #status-strip .status-outcome[data-tone="ok"] { border-inline-start-color: var(--ok); }
+            #status-strip .status-count { color: var(--muted); }
+            #status-strip .status-actions button { min-height: 24px; padding: 0 6px; border: 1px solid var(--line);
+                border-radius: 4px; background: var(--panel-2); color: var(--text); font-size: 11px; pointer-events: auto; }
             #tab-strip { display: flex; gap: 4px; margin-left: auto; }
             .tab { min-height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius);
                 background: transparent; color: var(--muted); font-size: 12px; }
@@ -658,7 +670,7 @@
                 <div class="brand"><svg class="icon" aria-hidden="true"><use href="#i-survey"/></svg>spacegraph<span>/</span>durable</div>
                 <span id="asof-badge" class="badge" data-tone="warn" hidden></span>
                 <span id="profile-badge" class="badge" hidden></span>
-                <div id="status-strip"></div>
+                <div id="status-strip"><span id="status-badges"></span><div id="status-outcomes"></div></div>
                 <div id="lens-bar">
                     <form id="lens-form" role="search" aria-label="Lens command bar">
                         <input id="lens-input" autocomplete="off" spellcheck="false"

@@ -49,6 +49,9 @@ test('chrome announces every outcome and has no dead control offline', async ({ 
             ),
         )
         .toBeGreaterThanOrEqual(2);
+    await expect(
+        page.locator('#status-strip [data-status-key="tasks view"] .status-count'),
+    ).toHaveText('×2');
     await page.click('#approve-button');
     await expect(announcer).toContainText('Approved');
     await page.click('#fork-button');
@@ -72,6 +75,45 @@ test('chrome announces every outcome and has no dead control offline', async ({ 
         await views.nth(index).click();
         await expect(announcer).toContainText('view');
     }
+    expect(errors).toEqual([]);
+});
+
+test('the status strip keeps outcomes in place and runs their actions', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await page.evaluate(() => {
+        (window as any).__statusAction = '';
+        (window as any).__durable.announce('Event stream interrupted — reconnecting', {
+            tone: 'error',
+            actions: [
+                {
+                    label: 'Retry',
+                    run: () => {
+                        (window as any).__statusAction = 'retry';
+                    },
+                },
+            ],
+        });
+        (window as any).__durable.announce('Sending prompt', {
+            key: 'prompt',
+            actions: [
+                {
+                    label: 'Cancel',
+                    run: () => {
+                        (window as any).__statusAction = 'cancel';
+                    },
+                },
+            ],
+        });
+    });
+    const failure = page.locator('#status-strip [data-status-key="Event stream interrupted — reconnecting"]');
+    await expect(failure).toHaveAttribute('data-tone', 'error');
+    await expect(failure.locator('[data-status-action="retry"]')).toBeVisible();
+    await expect(
+        page.locator('#status-strip [data-status-key="prompt"] [data-status-action="cancel"]'),
+    ).toBeVisible();
+    await failure.locator('[data-status-action="retry"]').click();
+    expect(await page.evaluate(() => (window as any).__statusAction)).toBe('retry');
+    await expect(failure).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 

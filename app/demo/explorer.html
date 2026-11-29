@@ -148,6 +148,21 @@
                 font-size: 12px;
                 margin-top: 6px;
             }
+            .setting-row {
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 3px 0;
+                border-bottom: 1px solid var(--border);
+                font-size: 12px;
+            }
+            .setting-row [data-status] {
+                color: var(--muted);
+            }
+            .setting-row[data-status='degraded-to'] [data-status],
+            .setting-row[data-status='unsupported'] [data-status] {
+                color: var(--accent);
+            }
             #presets {
                 display: flex;
                 flex-wrap: wrap;
@@ -261,6 +276,11 @@
                     aria-label="Filter configuration axes"
                 />
                 <div id="axes"></div>
+                <fieldset>
+                    <legend>Live settings</legend>
+                    <div class="meta">Only axes the demo reads. Requested → effective, after negotiation.</div>
+                    <div id="settings"></div>
+                </fieldset>
                 <fieldset>
                     <legend>Example presets</legend>
                     <div class="meta">Examples, not defaults. Opt-in, editable, removable.</div>

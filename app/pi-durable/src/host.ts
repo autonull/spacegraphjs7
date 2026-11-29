@@ -29,6 +29,8 @@ import {
     AccessibilityLayer,
     bindA11yFocus,
     createAnnouncer,
+    createStatusStrip,
+    type StatusOutcome,
 } from 'spacegraphjs/a11y';
 import { CommandRegistry, matchCommand, type Command } from 'spacegraphjs/commands';
 import type { GraphViewData } from '@spacegraphjs/shared';
@@ -739,6 +741,7 @@ export class DurableHost {
     /** Set by the client so a verb aimed at the hidden graph leaves the fractal view first. */
     onFractalExit?: () => void;
     readonly #announcer = createAnnouncer(el('announcer'));
+    readonly #statusStrip = createStatusStrip(el('status-outcomes'));
     #groups: readonly DurableGroup[] = [];
     readonly #adapter = new DurableAdapter(
         {
@@ -1105,7 +1108,9 @@ export class DurableHost {
                 ...new Set(this.#profile.modules.flatMap((module) => module.capabilities)),
             ].filter((capability) => next[capability] !== true);
             this.setProfile('chat');
-            this.announce(`Profile lowered to chat — ${missing.join(', ')} unavailable`);
+            this.announce(`Profile lowered to chat — ${missing.join(', ')} unavailable`, {
+                tone: 'warn',
+            });
         }
         this.renderProfileBadge();
     }
@@ -2043,8 +2048,13 @@ export class DurableHost {
         requestAnimationFrame(step);
     }
 
-    announce(message: string): void {
+    announce(message: string, outcome: StatusOutcome = {}): void {
         this.#announcer.announce(message);
+        this.#statusStrip.outcome(message, outcome);
+    }
+
+    clearStatus(key: string): void {
+        this.#statusStrip.clear(key);
     }
 
     setAsOf(seq?: number): void {
@@ -4686,6 +4696,7 @@ export class DurableHost {
             modules: () => this.activeModules(),
             setModules: (ids: readonly string[]) => this.setModules(ids),
             policy: () => this.#consolePolicyID,
+            announce: (message: string, outcome?: StatusOutcome) => this.announce(message, outcome),
             capabilities: () => this.capabilities(),
             setCapabilities: (next: Capabilities) => this.setCapabilities(next),
             theme: () => this.theme(),
@@ -5279,7 +5290,7 @@ export class DurableHost {
                   (node) => node.kind === 'task' && node.data?.['status'] === 'sleeping',
               ).length
             : 0;
-        el('status-strip').replaceChildren(
+        el('status-badges').replaceChildren(
             ...[
                 [`provider: ${this.#status.provider}`, 'accent', 'i-signal'],
                 [`storage: ${this.#status.storage}`, 'muted', 'i-docs'],

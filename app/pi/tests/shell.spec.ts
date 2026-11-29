@@ -274,6 +274,20 @@ test.describe('the one-surface shell', () => {
                 ),
             )
             .toBeGreaterThanOrEqual(2);
+        await expect(
+            page.locator('#status-strip [data-status-key="map surface"] .status-count'),
+        ).toHaveText('×2');
+        await page.evaluate(() =>
+            (window as any).__pi.announce('Stream lost', {
+                tone: 'error',
+                actions: [{ label: 'Retry', run: () => {} }],
+            }),
+        );
+        await expect(page.locator('#status-strip [data-status-key="Stream lost"]')).toHaveAttribute(
+            'data-tone',
+            'error',
+        );
+        await expect(page.locator('[data-status-action="retry"]')).toBeVisible();
         expect(errors).toEqual([]);
     });
 
@@ -288,8 +302,12 @@ test.describe('the one-surface shell', () => {
         await page.locator('#prompt-input').fill('Still thinking');
         await page.locator('#prompt-send').click();
         await expect(page.locator('#prompt-cancel')).toBeVisible();
+        await expect(
+            page.locator('#status-strip [data-status-key="prompt"] [data-status-action="cancel"]'),
+        ).toBeVisible();
         await page.locator('#prompt-cancel').click();
         await expect(page.locator('#prompt-cancel')).toBeHidden();
+        await expect(page.locator('#status-strip [data-status-key="prompt"]')).toHaveCount(0);
         await expect(page.locator('#announcer')).toContainText('Prompt cancelled');
         release();
         expect(errors).toEqual([]);

@@ -14239,9 +14239,70 @@
             "AnnouncerConformanceCase"
           ],
           "kind": "export"
+        },
+        {
+          "specifier": "./status-strip",
+          "fileId": "src/a11y/status-strip",
+          "names": [
+            "createStatusStrip",
+            "StatusAction",
+            "StatusOutcome",
+            "StatusStrip",
+            "StatusTone"
+          ],
+          "kind": "export"
         }
       ],
-      "grain": "export {\n    createAnnouncer,\n    type AnnounceScheduler,\n    type Announcer,\n    type AnnouncerOptions,\n} from './announcer';\nexport { announcerConformance, type AnnouncerConformanceCase } from './announcer-conformance';\nexport {\n    Acces"
+      "grain": "export {\n    createAnnouncer,\n    type AnnounceScheduler,\n    type Announcer,\n    type AnnouncerOptions,\n} from './announcer';\nexport { announcerConformance, type AnnouncerConformanceCase } from './announcer-conformance';\nexport {\n    creat"
+    },
+    {
+      "id": "src/a11y/status-strip",
+      "path": "src/a11y/status-strip.ts",
+      "packageId": "spacegraphjs",
+      "symbols": [
+        {
+          "name": "StatusTone",
+          "kind": "type",
+          "fileId": "src/a11y/status-strip",
+          "line": 1,
+          "signature": "export type StatusTone = 'ok' | 'warn' | 'error';",
+          "grain": "export type StatusTone = 'ok' | 'warn' | 'error';\n\nexport interface StatusAction {\n    readonly label: string;\n    readonly run: () => void;\n}\n\nexport interface StatusOutcome {\n    /** Stable id for an in-place update; defaults to the message itself. */"
+        },
+        {
+          "name": "StatusAction",
+          "kind": "interface",
+          "fileId": "src/a11y/status-strip",
+          "line": 3,
+          "signature": "export interface StatusAction {",
+          "grain": "export type StatusTone = 'ok' | 'warn' | 'error';\n\nexport interface StatusAction {\n    readonly label: string;\n    readonly run: () => void;\n}\n\nexport interface StatusOutcome {\n    /** Stable id for an in-place update; defaults to the message itself. */\n    readonly key?: string;\n    readonly tone?: StatusTone;"
+        },
+        {
+          "name": "StatusOutcome",
+          "kind": "interface",
+          "fileId": "src/a11y/status-strip",
+          "line": 8,
+          "signature": "export interface StatusOutcome {",
+          "grain": "}\n\nexport interface StatusOutcome {\n    /** Stable id for an in-place update; defaults to the message itself. */\n    readonly key?: string;\n    readonly tone?: StatusTone;\n    readonly actions?: readonly StatusAction[];\n}\n\nexport interface StatusStrip {\n    outcome(message: string, options?: StatusOutcome): void;"
+        },
+        {
+          "name": "StatusStrip",
+          "kind": "interface",
+          "fileId": "src/a11y/status-strip",
+          "line": 15,
+          "signature": "export interface StatusStrip {",
+          "grain": "}\n\nexport interface StatusStrip {\n    outcome(message: string, options?: StatusOutcome): void;\n    clear(key: string): void;\n    destroy(): void;\n}\n\n/** One visible projection of the announcement channel; the hidden announcer still repeats every outcome. */\nexport const createStatusStrip = (region: HTMLElement): StatusStrip => {\n    const rows = new Map<string, HTMLElement>();"
+        },
+        {
+          "name": "createStatusStrip",
+          "kind": "const",
+          "fileId": "src/a11y/status-strip",
+          "line": 22,
+          "signature": "createStatusStrip = (region: HTMLElement): StatusStrip => {",
+          "grain": "\n/** One visible projection of the announcement channel; the hidden announcer still repeats every outcome. */\nexport const createStatusStrip = (region: HTMLElement): StatusStrip => {\n    const rows = new Map<string, HTMLElement>();\n    const clear = (key: string): void => {\n        rows.get(key)?.remove();\n        rows.delete(key);\n    };\n    return {\n        outcome(message, options = {}) {\n            if (!message) return;"
+        }
+      ],
+      "imports": [],
+      "grain": "export type StatusTone = 'ok' | 'warn' | 'error';\n\nexport interface StatusAction {\n    readonly label: string;\n    readonly run: () => void;\n}\n\nexport interface StatusOutcome {\n    /** Stable id for an in-place update; defaults to the messa"
     },
     {
       "id": "src/activity",

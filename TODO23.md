@@ -4,9 +4,9 @@
 > N11 closure slice as `4a95f47` (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was
 > reopened and no second grammar, composer, command registry or kernel fact was added.
 >
-> Current: Q1–Q4 and Q8 are closed; §20 records the latest slice and the authoritative next step.
-> Q5 needs the geometry decision, Q6 needs published F10 evidence, and Q7 needs a frame-time
-> measurement. U1–U6 are enabled by the foundations but still need their own slices.
+> Current: Q1–Q4, Q8 and U1–U2 are closed; §21 records the latest slices and the authoritative
+> next step. Q5 needs the geometry decision, Q6 needs published F10 evidence, and Q7 needs a
+> frame-time measurement. U3–U6 are enabled by the foundations but still need their own slices.
 
 ## 0. Outcome
 
@@ -422,8 +422,8 @@ a deleted dead option is one less toggle a settings surface must explain.
 
 | ID | Surface | Enabled by | Operator value | Priority / trigger |
 | -- | ------- | ---------- | -------------- | ------------------ |
-| U1 | Typed Settings panel in the demo explorer listing only options with real readers and live values | Q1, P3/P4 | No dead toggles; an operator can tell `enableHistory`/`initialLayout` actually changed something | P1 — after Q1; reuse the existing explorer chrome, do not add a second settings store |
-| U2 | One status/announcement strip with deduplicated outcomes, retry and cancel visible in place | Q4, O4, C4 | Repeated errors are heard; success/failure feedback stops overwriting itself | P1 — proof is both a11y E2E specs |
+| U1 | Typed Settings panel in the demo explorer listing only options with real readers and live values | Q1, P3/P4 | No dead toggles; an operator can tell an option actually changed something | Landed (§21) — reuses the explorer chrome and state, no second store |
+| U2 | One status/announcement strip with deduplicated outcomes, retry and cancel visible in place | Q4, O4, C4 | Repeated errors are heard; success/failure feedback stops overwriting itself | Landed (§21) — proof is both a11y E2E specs |
 | U3 | RTL-complete layout plus an optional `docked` HUD mode at narrow widths | Q5, O5, F7 | Panels mirror correctly and the HUD can dock instead of floating over content | P2 — needs the geometry decision and F7 consumer |
 | U4 | Visible study/evidence card in help or the catalog showing hypothesis, metrics and template status | Q6, O6 | ADR 0008 evidence becomes inspectable without reading source; inert template fields become proof | P1 — opens with F10; no default promoted before publication |
 | U5 | Shareable configuration link with a small frame-time readout in the demo | Q3, Q7, O7, F9 | A copied link restores the same profile/modules/policy; budget regressions are visible to the operator | P2 — needs F9 consumer and target hardware |
@@ -445,9 +445,9 @@ a deleted dead option is one less toggle a settings surface must explain.
 
 ## 16. Closure (final)
 
-R1–R4, N1–N7, N11, the two refactor passes, the Q1–Q4 foundations and Q8 are landed. Section 14 is
-an expanded inventory for future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land
-until a progress entry records it.
+R1–R4, N1–N7, N11, the two refactor passes, the Q1–Q4 foundations, Q8 and U1–U2 are landed.
+Section 14 is an expanded inventory for future plans, not an authorisation. No item in
+F/P/C/S/NG/O/Q/U may land until a progress entry records it.
 
 ## 17. Progress — Q1 and Q2, P0 foundations
 
@@ -543,5 +543,33 @@ until a progress entry records it.
   suites. The source snapshot was regenerated for the new config exports. No new config store, URL
   vocabulary outside `address.ts`, or kernel fact was introduced.
 - **Next:** Q5 needs the geometry decision, Q6 needs published F10 evidence and Q7 needs a
-  measurement. U1/U5 are enabled by Q3 but still need their own slices; A9's `?` button, C6 and the
+  measurement. U5 is enabled by Q3 but still needs its own slice; A9's `?` button, C6 and the C5
+  geometry migration need explicit sign-off. U1 and U2 are closed in §21.
+
+## 21. Progress — U1 and U2, operator-visible foundations
+
+- **2026-11-29 (opened):** the operator selected both U-slices. U1 turns the demo explorer's axis
+  panel into one typed settings surface that shows live requested/effective values and only options
+  with real readers, reusing the existing explorer chrome and state. U2 gives both Pi apps one
+  visible status strip with deduplicated announcements and in-place retry and cancel, built on the
+  shared announcer from Q4. No second settings store, second announcer or new grammar is introduced.
+- **2026-11-29 (U1 landed):** the explorer's left column now has a "Live settings" fieldset beside
+  the axis list. `SETTINGS_READERS` is the typed list of axes the host actually consumes;
+  `test/settings-readers.test.ts` keeps that list honest, and `#settings` shows only those axes with
+  requested → effective values and the negotiation status. The panel reads the same `left`
+  `ConfigState` and negotiated result as the rest of the explorer — no second store, no new URL
+  vocabulary. A repeated outcome is one row with a `×N` count, not a fresh control.
+- **2026-11-29 (U2 landed):** `src/a11y/status-strip.ts` is one visible projection of the shared
+  announcer channel. `createStatusStrip` keeps one row per outcome key with a repeat count, tone and
+  in-place Retry/Cancel buttons; the hidden announcer still repeats every message, so the Q4
+  conformance contract is unchanged. Both hosts feed their one `announce()` into the strip and
+  expose `clearStatus(key)`; stream failures carry Retry, pending prompts carry Cancel, and
+  capability downgrades carry the warn tone. The Durable strip is an overlay below the header with
+  pass-through pointer events so it cannot cover canvas nodes. Verified with root `check`, root
+  `test` (1504), `test/status-strip.test.ts` (3), `test/settings-readers.test.ts` (1), all generated,
+  path, plan-status, op-shape, lab, export, library and dependency guards, the explorer suite (24),
+  and both full Pi (150) and Durable (147) Playwright suites. The source snapshot was regenerated
+  for the new shared module. No second announcer, settings store or grammar was introduced.
+- **Next:** U3–U6 stay unauthorised until their own slices are recorded. Q5 needs the geometry
+  decision, Q6 needs published F10 evidence and Q7 needs a measurement; A9's `?` button, C6 and the
   C5 geometry migration need explicit sign-off.

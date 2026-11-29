@@ -30,7 +30,7 @@ document.getElementById('surface-fractal')?.addEventListener('click', toggleFrac
 host.onFractalCamera = () => fractal()?.camera();
 const showError = (message: string): void => {
     renderEvidence([message]);
-    host.announce(message);
+    host.announce(message, { tone: 'error' });
 };
 
 const boot = async (): Promise<void> => {
@@ -56,7 +56,11 @@ const boot = async (): Promise<void> => {
         };
         events.onerror = () => {
             host.setFrame('failed', 'The event stream stopped — reconnecting.');
-            if (!streamFailed) host.announce('Event stream stopped — reconnecting.');
+            if (!streamFailed)
+                host.announce('Event stream stopped — reconnecting.', {
+                    tone: 'error',
+                    actions: [{ label: 'Retry', run: () => location.reload() }],
+                });
             streamFailed = true;
         };
         events.onmessage = (event) => host.consume(decodeOp(event.data as string));
@@ -76,6 +80,10 @@ const boot = async (): Promise<void> => {
         button.disabled = true;
         button.textContent = 'Sending…';
         cancel.hidden = false;
+        host.announce('Sending prompt', {
+            key: 'prompt',
+            actions: [{ label: 'Cancel', run: () => host.cancelPrompt() }],
+        });
         const mode = el<HTMLSelectElement>('prompt-mode').value;
         try {
             const result = await host.sendPrompt(
@@ -93,10 +101,12 @@ const boot = async (): Promise<void> => {
             button.disabled = false;
             button.textContent = 'Send';
             cancel.hidden = true;
+            host.clearStatus('prompt');
         }
     });
     el('prompt-cancel').addEventListener('click', () => {
         host.cancelPrompt();
+        host.clearStatus('prompt');
     });
 
     Object.assign(window, { __pi: host.hooks() });

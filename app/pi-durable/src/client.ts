@@ -73,16 +73,21 @@ host.onFractalExit = () => {
 };
 const readOnly = (action: string): boolean => {
     if (!observer && asOf === undefined) return false;
-    host.announce(`read-only — ${action} through the owner server`);
+    host.announce(`read-only — ${action} through the owner server`, { tone: 'warn' });
     return true;
 };
 const announceError = (error: unknown): void =>
-    host.announce(errorMessage(error));
+    host.announce(errorMessage(error), { tone: 'error' });
+const announceStreamFailure = (message: string): void =>
+    host.announce(message, {
+        tone: 'error',
+        actions: [{ label: 'Retry', run: () => location.reload() }],
+    });
 const visibleError = (id: 'prompt-error' | 'lens-error', message: string): void => {
     const target = el(id);
     target.textContent = message;
     target.hidden = false;
-    host.announce(message);
+    host.announce(message, { tone: 'error' });
 };
 const clearError = (id: 'prompt-error' | 'lens-error'): void => {
     const target = el(id);
@@ -182,6 +187,10 @@ const submitPrompt = async (text: string): Promise<void> => {
         pendingRequestID = requestID;
         promptInFlight = true;
         setPromptBusy(true);
+        host.announce('Sending prompt', {
+            key: 'prompt',
+            actions: [{ label: 'Cancel', run: () => void cancelPrompt() }],
+        });
     }
     try {
         if (offline) {
@@ -201,6 +210,7 @@ const submitPrompt = async (text: string): Promise<void> => {
         if (requestID) {
             promptInFlight = false;
             setPromptBusy(false);
+            host.clearStatus('prompt');
         }
     }
 };
@@ -679,7 +689,7 @@ const connect = async (): Promise<void> => {
         const events = new EventSource(`${info.url}/events/observe`);
         events.onmessage = (event) =>
             demuxOp({ data: event.data, lastEventId: event.lastEventId }, (id, op) => host.consume(id, op));
-        events.onerror = () => host.announce('Observer stream interrupted — reconnecting');
+        events.onerror = () => announceStreamFailure('Observer stream interrupted — reconnecting');
         host.announce('Observer connected — read-only');
         return;
     }
@@ -717,7 +727,7 @@ const connect = async (): Promise<void> => {
     const events = new EventSource('/events');
     events.onmessage = (event) =>
         demuxOp({ data: event.data, lastEventId: event.lastEventId }, (id, op) => host.consume(id, op));
-    events.onerror = () => host.announce('Event stream interrupted — reconnecting');
+    events.onerror = () => announceStreamFailure('Event stream interrupted — reconnecting');
 };
 
 const boot = async (): Promise<void> => {

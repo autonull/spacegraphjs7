@@ -158,6 +158,13 @@ interface TransitionInfo {
     done: boolean;
 }
 
+interface SettingRow {
+    readonly axis: string;
+    readonly requested: ConfigValue | undefined;
+    readonly effective: ConfigValue | undefined;
+    readonly status: string;
+}
+
 interface ExplorerApi {
     axes: () => readonly string[];
     config: () => Readonly<Record<string, ConfigValue>>;
@@ -168,6 +175,7 @@ interface ExplorerApi {
         capabilities: readonly string[];
         flags: readonly string[];
     };
+    settings: () => readonly SettingRow[];
     set: (axis: string, value: string) => ConfigValue | undefined;
     randomize: () => void;
     reset: () => void;
@@ -248,6 +256,12 @@ const space = manifestSpace({
         },
     ],
 });
+
+/** Axis ids with a live consumer in this host; the settings panel lists no dead toggles. */
+const SETTINGS_READERS = [
+    'cameraVerb', 'depth', 'depthAxis', 'edgeLod', 'emphasis', 'level', 'lod', 'motion',
+    'motionVerb', 'salience', 'sceneFeature', 'sensory', 'shape', 'source', 'view', 'widgets',
+] as const;
 
 const captureMatrix = cartesianMatrix(
     space.axes.map((axis) => ({ id: axis.id, values: axis.values.map(String) })),
@@ -352,6 +366,7 @@ const leftGraph = new InlineGraph(element('left-graph'), { responsive: true });
 const rightGraph = new InlineGraph(element('right-graph'), { responsive: true });
 
 let left = ConfigState.fromSearch(space, location.hash);
+let lastSettings: readonly SettingRow[] = [];
 const right = randomize(space, seededRandom(41));
 let compare = false;
 let previousRungs: ReadonlyMap<string, string> = new Map();
@@ -666,6 +681,39 @@ function renderAxes(result: ReturnType<typeof negotiate>): void {
     }
 }
 
+function renderSettings(result: ReturnType<typeof negotiate>): void {
+    const root = element('settings');
+    const readers: ReadonlySet<string> = new Set(SETTINGS_READERS);
+    lastSettings = space.axes
+        .filter((entry) => readers.has(entry.id))
+        .map((axis) => ({
+            axis: axis.id,
+            requested: left.get(axis.id),
+            effective: result.state.get(axis.id),
+            status: result.axes.find((entry) => entry.axis === axis.id)?.status ?? 'supported',
+        }));
+    root.replaceChildren();
+    for (const setting of lastSettings) {
+        const row = document.createElement('div');
+        row.className = 'setting-row';
+        row.dataset['setting'] = setting.axis;
+        row.dataset['status'] = setting.status;
+        const name = document.createElement('span');
+        name.textContent = AXIS_LABELS[setting.axis] ?? setting.axis;
+        const value = document.createElement('span');
+        value.dataset['value'] = setting.effective ?? '';
+        value.textContent =
+            setting.effective === setting.requested
+                ? (setting.effective ?? '—')
+                : `${setting.requested ?? '—'} → ${setting.effective ?? '—'}`;
+        const state = document.createElement('span');
+        state.dataset['status'] = setting.status;
+        state.textContent = setting.status;
+        row.append(name, value, state);
+        root.append(row);
+    }
+}
+
 function renderPresets(): void {
     const root = element('presets');
     root.replaceChildren();
@@ -789,6 +837,7 @@ function render(): void {
     element('right-title').textContent = `Comparison · ${right.get('source')}`;
 
     renderAxes(result);
+    renderSettings(result);
     renderPresets();
     lastWorld = worldPolicyFor(
         result.state.get('sceneFeature'),
@@ -893,6 +942,7 @@ window.__explorer = {
         capabilities: [...capabilities],
         flags: [...flags],
     }),
+    settings: () => lastSettings,
     set: setAxis,
     randomize: randomizeAll,
     reset: resetAll,
