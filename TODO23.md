@@ -699,7 +699,7 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   verb rail, but the conversation scrollback stays in the Text view. This slice records the work
   before code lands; `TODO34.md` carries the design and proof. The one composer, one catalog,
   reversible view state, one camera and a11y invariants stay in force; no standing gate is opened.
-- **2026-11-29 (landed in COMMIT):** the fractal REPL mounts a read-only scrollback of the last
+- **2026-11-29 (landed in efdcf31):** the fractal REPL mounts a read-only scrollback of the last
   committed lines. Activation reveals the fact and centres the one fractal viewport; selection marks
   its line, and leaving the view removes the panel while restoring the composer. Proof: root `check`
   and `test` (1526), full Durable E2E (160 passed), all Tier 3 guards, both app `verify` guards and a

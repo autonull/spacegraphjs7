@@ -1,6 +1,6 @@
 # TODO34 — REPL scrollback inside the fractal zoom surface
 
-> Status: complete — T1–T3 landed in COMMIT. The fractal REPL now carries a compact, zoom-linked
+> Status: complete — T1–T3 landed in efdcf31. The fractal REPL now carries a compact, zoom-linked
 > scrollback from the one committed kernel fold. Activating a line reveals the fact and centres the
 > fractal camera; selecting a node marks its line. No second composer, catalog, transcript renderer,
 > camera vocabulary or durable fact was introduced. Q5–Q7, U3–U5, C6 and F1–F11 keep their own
@@ -50,7 +50,7 @@ Leaving the fractal view removes the panel and restores the host composer exactl
 - **2026-11-29 (opened):** the operator asked to keep improving Agent REPL UI/UX and to integrate it
   with the fractal SpaceGraphJS zooming surface. The fractal REPL currently hosts only the moved composer
   and verb rail; the conversation scrollback lives in a different view. No code changed in this pass.
-- **2026-11-29 (T1–T3 landed in COMMIT):** the shared fractal REPL mounts a read-only scrollback of the
+- **2026-11-29 (T1–T3 landed in efdcf31):** the shared fractal REPL mounts a read-only scrollback of the
   last eight lines from the host's console projection. Lines are built with `textContent`, carry 44px
   targets and pending markers, and activate through `reveal(id)` plus a surface viewport centre on
   the recorded node position. Selection marks the matching line; `sync()` re-projects after kernel
@@ -65,5 +65,5 @@ Leaving the fractal view removes the panel and restores the host composer exactl
 
 ## 6. Closure
 
-T1–T3 are committed in COMMIT; each proof is recorded above. The fractal REPL scrollback is closed;
+T1–T3 are committed in efdcf31; each proof is recorded above. The fractal REPL scrollback is closed;
 the standing inventory stays in `TODO23.md` §14.
