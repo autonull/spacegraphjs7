@@ -377,7 +377,7 @@ update); **P2** needs sign-off, hardware or publication.
 | ----- | -------- | ------------- | -------------- | ----- |
 | Q1 Type surface first | Landed `8f8057e` | P12 → P1, P2, P11, C3; **O1** | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. O1 keeps that property permanent. Delete dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
 | Q2 Shared op vocabulary | Landed `8f8057e` | C1 + C2; **O2, O3** | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. O2/O3 turn the one-off hash check and repeated conformance tests into committed tooling. | per-domain tests + `check:op-shapes` |
-| Q3 Config/address alignment | Landed `8b2d936` | P3 + P4 + P5 + **F9**; enables U1, U5 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
+| Q3 Config/address alignment | Landed `afd65d0` | P3 + P4 + P5 + **F9**; enables U1, U5 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
 | Q4 One announcement channel | Landed `fd7e99e` | C4 + S5 + the D7 queue note; **O4**; enables U2 | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. O4 gives both apps one conformance spec. | root `test`, both a11y E2E specs |
 | Q5 RTL geometry decision, then CSS | P2 | C5 → C7b → C7a; **O5**; enables U3 | Decide whether committed HUD geometry stays physical before converting positioned panels; O5 is the third option that avoids a storage migration. Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
 | Q6 Evidence and study | P1 | P6 + P7 + P8 + P9 + F10; **O6**; enables U4 | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. O6 renders them; promote no default until F10 publishes. | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
@@ -527,8 +527,9 @@ until a progress entry records it.
   `profile`/`modules`/`policy` axis ids, the demo feeds runtime capabilities and flags into
   `negotiate`, `contractFloor` gains a host reader, and the one compact `Address` codec carries the
   three fields. No new URL vocabulary outside `address.ts`, no new config store and no kernel fact.
-- **2026-11-29 (Q3 landed — `8b2d936`):** `@spacegraphjs/config` gains `SURFACE_AXIS_IDS`, `surfaceEntries()` and
-  `supportsContract()`; `surfaceEntries` is the one declaration of the three host-shareable axes and
+- **2026-11-29 (Q3 landed — `afd65d0`):** `@spacegraphjs/config` gains `SURFACE_AXIS_IDS`,
+  `surfaceEntries()` and `supportsContract()`; `surfaceEntries` is the one declaration of the
+  three host-shareable axes and
   `supportsContract` is the production reader for `contractFloor`. The demo explorer declares those
   axes, reads capabilities from `?cap=` and flags from `?flags=`, gates surface axes on the declared
   contract version, and renders each axis's source and reduced-motion note in its meta line instead
