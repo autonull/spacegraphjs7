@@ -371,8 +371,8 @@ update); **P2** needs sign-off, hardware or publication.
 
 | Slice | Priority | Bundled items | Why this order | Proof |
 | ----- | -------- | ------------- | -------------- | ----- |
-| Q1 Type surface first | P0 | P12 → P1, P2, P11, C3; **O1** | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. O1 keeps that property permanent. Delete dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
-| Q2 Shared op vocabulary | P0 | C1 + C2; **O2, O3** | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. O2/O3 turn the one-off hash check and repeated conformance tests into committed tooling. | per-domain tests + `check:op-shapes` |
+| Q1 Type surface first | Landed `8f8057e` | P12 → P1, P2, P11, C3; **O1** | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. O1 keeps that property permanent. Delete dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
+| Q2 Shared op vocabulary | Landed `8f8057e` | C1 + C2; **O2, O3** | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. O2/O3 turn the one-off hash check and repeated conformance tests into committed tooling. | per-domain tests + `check:op-shapes` |
 | Q3 Config/address alignment | P1 | P3 + P4 + P5 + **F9**; enables U1, U5 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
 | Q4 One announcement channel | P1 | C4 + S5 + the D7 queue note; **O4**; enables U2 | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. O4 gives both apps one conformance spec. | root `test`, both a11y E2E specs |
 | Q5 RTL geometry decision, then CSS | P2 | C5 → C7b → C7a; **O5**; enables U3 | Decide whether committed HUD geometry stays physical before converting positioned panels; O5 is the third option that avoids a storage migration. Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
@@ -385,10 +385,11 @@ established operator flow and committed coordinates; they need explicit sign-off
 pass. F4–F8, F11 stay consumer- or publication-gated. The ADR 0008 stop rule remains: no immersive
 default, release or hosted flagship before F10 evidence.
 
-**Net effect:** Q1–Q2 can land without any trigger and remove dead surface while strengthening type
-safety; Q3–Q8 stay trigger-gated. This is more efficient than the old flat order because the shared
-foundations are paid for once, and no slice has to be reopened when a later one discovers the same
-vocabulary.
+**Net effect:** Q1–Q2 landed without a trigger and removed dead surface while strengthening type
+safety; Q3–Q8 stay trigger-gated. This was more efficient than the old flat order because the shared
+foundations were paid for once, and no slice had to be reopened when a later one discovered the same
+vocabulary. Q3 opens with an F9 consumer, Q4 with the announcement-channel spec update, Q5 with the
+geometry decision, Q6 with F10 evidence, Q7 with a measurement, and Q8 opportunistically.
 
 ### 14.7 New opportunities created by the reconsolidation
 
@@ -440,5 +441,30 @@ a deleted dead option is one less toggle a settings surface must explain.
 
 ## 16. Closure (final)
 
-R1–R4, N1–N7, N11 and the two refactor passes are landed. Section 14 is an expanded inventory for
-future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land until a progress entry records it.
+R1–R4, N1–N7, N11, the two refactor passes and the Q1–Q2 foundations are landed. Section 14 is an
+expanded inventory for future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land until
+a progress entry records it.
+
+## 17. Progress — Q1 and Q2, P0 foundations
+
+- **2026-11-29 (opened):** Q1 (type surface: P12, P1, P2, P11, C3, O1) and Q2 (shared op
+  vocabulary: C1, C2, O2, O3) are the only items marked P0 with no external trigger in §14.6.
+  Both are recorded here before code lands; Q3–Q8 stay trigger-gated.
+- **2026-11-29 (Q1–Q2 landed — `8f8057e`):** `SpaceGraphOptions` no longer has an index signature,
+  so misspelled keys are compile errors; `initialLayout` (option, manifest field and `fromManifest`
+  stamp), `enableHistory` and the duplicate `ScopedOverlayOptions` are deleted. The shot-studio now
+  imports the canonical `escapeHtml` instead of keeping a divergent copy. `test/options-readers.test.ts`
+  (O1) locks both properties: a `@ts-expect-error` typo guard and a source scan that fails if any
+  declared option has no reader. The kernel adds `ownerOf`, `relationOp` and `createArtifactOps`
+  beside `createRunStepOps`; the filesystem, workflow, agent and data mappers now use them. Their four
+  fixture op streams are byte-identical — the committed SHA-256 values (`data e58d3e77…`,
+  `filesystem 247c95fe…`, `source 088f26b4…`, `workflow 4468e492…`) are unchanged. `check:op-shapes`
+  (O2) makes those hashes a repeatable guard, and `mapperConformance` plus
+  `test/domain-mappers.test.ts` (O3) assert determinism and no unexpected dangling edges across all
+  five mappers, replacing three per-domain determinism tests. Source relations to symbols outside a
+  fixture are declared as allowed open ends by the source suite. The source snapshot was regenerated
+  for the new kernel exports. Verified with root `check`, root `test` (1492), kernel tests (164), all
+  domain package tests (18/19/17/34/18), `check:generated`, `check:labs`, `check:paths`,
+  `test:exports`, `check:op-shapes`, `verify:library` and `pnpm --filter pi verify`.
+- **Next:** no P0 slice remains. Q3–Q8 wait on the triggers named in §14.6; C6 and the C5 geometry
+  migration still need explicit sign-off, and the ADR 0008 stop rule is unchanged.
