@@ -4,7 +4,7 @@ import {
     terminalPresentationFromKey,
     type TerminalMode,
 } from 'spacegraphjs/terminal';
-import { viewStateCodec, type ViewStateRecord } from 'spacegraphjs/view-state';
+import { parseViewCenter, viewStateCodec, type ViewStateRecord } from 'spacegraphjs/view-state';
 import { LAYOUT_NAMES, type LayoutName } from './lens';
 import { isRung, type Rung } from './rungs';
 import { VIEW_NAMES, type ViewName } from './scenarios';
@@ -40,6 +40,11 @@ export type Address = {
     readonly lod?: string;
     /** Console reading chrome, encoded by `terminalPresentationKey`. */
     readonly pres?: string;
+    /** Fractal view opt-in, mirrored from the shared `fractal=1` URL key. */
+    readonly fractal?: 'on';
+    /** Fractal camera zoom and centre; the same shared fields Pi Agent's permalink carries. */
+    readonly fzoom?: number;
+    readonly fcenter?: string;
     /** Labs chrome, encoded as `on`. */
     readonly wlabs?: string;
     /** Representation weave mode, from the shared lab catalogue. */
@@ -89,6 +94,9 @@ const flatten = (address: Address): ViewStateRecord => ({
     regions: address.regions,
     lod: address.lod,
     pres: address.pres,
+    fractal: address.fractal,
+    fzoom: address.fzoom,
+    fcenter: address.fcenter,
     wlabs: address.wlabs,
     weave: address.weave,
     wsel: address.wsel,
@@ -98,8 +106,13 @@ const flatten = (address: Address): ViewStateRecord => ({
 const parse = (record: ViewStateRecord): Address | undefined => {
     const {
         view, layout, focus, zoom, asOf, s, shot, sel, tail, pal, det, q, mode, lens, bm, regions,
-        lod, pres, wlabs, weave, wsel, wq,
+        lod, pres, wlabs, weave, wsel, wq, fractal, fzoom, fcenter,
     } = record;
+    if (fractal !== undefined && fractal !== 'on') return undefined;
+    if (fzoom !== undefined && (typeof fzoom !== 'number' || !Number.isFinite(fzoom) || fzoom <= 0))
+        return undefined;
+    if (fcenter !== undefined && (typeof fcenter !== 'string' || !parseViewCenter(fcenter)))
+        return undefined;
     if (pres !== undefined) {
         if (typeof pres !== 'string' || terminalPresentationFromKey(pres) === undefined)
             return undefined;
@@ -112,13 +125,17 @@ const parse = (record: ViewStateRecord): Address | undefined => {
     if (view !== undefined && !VIEW_NAMES.includes(view as ViewName)) return undefined;
     if (band !== undefined && !isRung(band)) return undefined;
     if (layout !== undefined && !LAYOUT_NAMES.includes(layout as LayoutName)) return undefined;
-    for (const value of [s, shot, focus, sel, tail, pal, det, q, lens, bm, regions, lod, pres, wlabs, weave, wsel, wq])
+    for (const value of [
+        s, shot, focus, sel, tail, pal, det, q, lens, bm, regions, lod, pres, fcenter,
+        wlabs, weave, wsel, wq,
+    ])
         if (value !== undefined && typeof value !== 'string') return undefined;
     if (wlabs !== undefined && wlabs !== 'on') return undefined;
     return Object.fromEntries(
         Object.entries({
             s, shot, view, rung: band, layout, asOf, zoom, focus, sel, tail, pal, det, q,
-            mode, lens, bm, regions, lod, pres, wlabs, weave, wsel, wq,
+            mode, lens, bm, regions, lod, pres, fractal, fzoom, fcenter,
+            wlabs, weave, wsel, wq,
         }).filter(([, value]) => value !== undefined),
     ) as Address;
 };
@@ -127,8 +144,8 @@ const codec = viewStateCodec<Address>({
     format: 'compact',
     keys: [
         's', 'shot', 'view', 'band', 'rung', 'layout', 'asOf', 'zoom', 'focus', 'sel', 'tail',
-        'pal', 'det', 'q', 'mode', 'lens', 'bm', 'regions', 'lod', 'pres', 'wlabs', 'weave',
-        'wsel', 'wq', 'version',
+        'pal', 'det', 'q', 'mode', 'lens', 'bm', 'regions', 'lod', 'pres',
+        'fractal', 'fzoom', 'fcenter', 'wlabs', 'weave', 'wsel', 'wq', 'version',
     ],
     flatten,
     parse,

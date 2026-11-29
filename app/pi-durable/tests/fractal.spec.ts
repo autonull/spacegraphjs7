@@ -57,16 +57,25 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     const repl = page.locator('#fractal-stage .fractal-repl');
     await expect(repl).toBeVisible();
     await expect(repl.locator('#prompt-form')).toBeVisible();
-    const catalog: readonly string[] = await page.evaluate(() =>
-        (window as unknown as {
+    const catalog: readonly string[] = await page.evaluate(() => {
+        const commands = (window as unknown as {
             __durable: { consoleCommands: () => readonly {
                 id: string; label: string; disabledReason?: string; run?: () => void;
             }[] };
-        }).__durable.consoleCommands()
-            .filter((command) => command.run && !command.disabledReason)
-            .map((command) => command.label));
+        }).__durable.consoleCommands().filter((command) => command.run && !command.disabledReason);
+        return [...new Map(commands.map((command) => [command.id, command.label])).values()];
+    });
     expect(await repl.locator('.fractal-verb').allTextContents()).toEqual(catalog);
+    await expect(page.locator('[data-action="fractal"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#fractal-stage')).toHaveAttribute('data-reduced-motion', /^(true|false)$/);
     await repl.locator('summary').click();
+    const filter = repl.locator('.fractal-verb-filter');
+    await filter.fill('help');
+    await expect.poll(() => repl.locator('.fractal-verb:visible').count()).toBeGreaterThan(0);
+    expect((await repl.locator('.fractal-verb:visible').allTextContents())
+        .every((label) => label.toLowerCase().includes('help'))).toBe(true);
+    await filter.fill('');
+    await expect(repl.locator('.fractal-verb:visible')).toHaveCount(catalog.length);
     await repl.locator('.fractal-verb', { hasText: 'help' }).first().click();
     await expect(page.locator('#help')).toBeVisible();
     await page.locator('#help-close').click();
@@ -81,10 +90,12 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     const railButton = page.getByRole('button', { name: 'Fractal workspace' });
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeHidden();
+    await expect(railButton).toHaveAttribute('aria-pressed', 'false');
     expect(new URL(page.url()).searchParams.has('fractal')).toBe(false);
     expect(new URL(page.url()).searchParams.has('fzoom')).toBe(false);
     expect(new URL(page.url()).searchParams.has('fcenter')).toBe(false);
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeVisible();
+    await expect(railButton).toHaveAttribute('aria-pressed', 'true');
     expect(errors).toEqual([]);
 });

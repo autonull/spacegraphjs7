@@ -9,6 +9,9 @@ const address: Address = {
     q: 'ERROR', mode: 'derived',
     lens: 'line:d:1:message:2', bm: 'bookmark-token', regions: 'on', lod: 'dot',
     pres: 'wns',
+    fractal: 'on',
+    fzoom: 2.5,
+    fcenter: '-3,4,5',
 };
 
 describe('deep-link codec', () => {
@@ -44,5 +47,8 @@ describe('deep-link codec', () => {
         expect(decodeAddress(btoa('mode=nowhere'))).toBeUndefined();
         expect(decodeAddress(btoa('lod=huge'))).toBeUndefined();
         expect(decodeAddress(btoa('pres=q'))).toBeUndefined();
+        expect(decodeAddress(btoa('fractal=yes'))).toBeUndefined();
+        expect(decodeAddress(btoa('fzoom=0'))).toBeUndefined();
+        expect(decodeAddress(btoa('fcenter=1,2'))).toBeUndefined();
     });
 });

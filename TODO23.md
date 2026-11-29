@@ -1,8 +1,8 @@
 # TODO23 — Prompt and verbs inside the fractal zoom surface
 
-> Status: R1–R4 landed as `072f5d9`; document expanded on 2026-11-28 into the UI/UX audit and
-> collected backlog below. The original phase-4 outcome stays closed. No slice is reopened and no
-> second grammar, composer, command registry or kernel fact was added.
+> Status: R1–R4 landed as `072f5d9`; the audit and backlog in §7–§8 proposed N1–N10, and N1–N4
+> landed as `8532c2a` (2026-11-28). N5–N10 remain proposals; no slice was reopened and no second
+> grammar, composer, command registry or kernel fact was added.
 
 ## 0. Outcome
 
@@ -115,7 +115,8 @@ implemented; this is the input for the next plans.
 `TODO21.md` §5 still lists file-text grain and HUD follow/undo as deferred although §9 records both
 landed. `docs/fractal-workspace.md` still calls GPU recursion "Phase 3" and phases 1–2 "next slice"
 although all four app/plan phases landed. `TODO21.md` §11 still points to "Pi Agent docs guard
-failures listed in §9"; the guard was closed in `b95e5f4`. Reconcile these in the docs item below.
+failures listed in §9"; the guard was closed in `b95e5f4`. N4 reconciled the two `TODO21.md` forward-looking lines and the two fractal docs; the
+landed progress lines and the closed guard note stay untouched.
 
 ### 7.3 Cross-cutting findings (shared surface)
 
@@ -165,10 +166,10 @@ invariants and lands through the existing specs.
 
 | ID | Work | Priority | Trigger | Constraint | Proof |
 | -- | ---- | -------- | ------- | ---------- | ----- |
-| N1 | Fractal toggle truth + reduced motion (X1, X3, A2, D1, D2) | First | Shipped REPL/camera has stale toggle state | One async activation path; no new store | Both `fractal.spec.ts`, `a11y.spec.ts`, `surface.spec.ts` |
-| N2 | Verb rail and detail card quality (X2, X4, X5, A1, D5) | First | 215 inert/duplicate verbs are unusable | Catalog-derived; no second registry or composer | `repl.test.ts`, both `fractal.spec.ts` |
-| N3 | Link fidelity: camera in `Address` + permalink; document fractal link (X6, D3) | First | Copy link silently loses the zoomed view | Extend `view-state`/`Address`; no new URL vocabulary | `address.test.ts`, `fractal.spec.ts` |
-| N4 | Docs reconciliation (X7, backlog drift, `TODO20.md` §9/§10, `ROADMAP.md`) | First | Plans contradict each other and the code | Do not rewrite landed progress lines | `check:paths`, `check:generated`, doc links |
+| N1 | Fractal toggle truth + reduced motion (X1, X3, A2, D1; D2 partly) | Landed `8532c2a` | Shipped REPL/camera had stale toggle state | One async activation path; no new store | Both `fractal.spec.ts`, full E2E suites |
+| N2 | Verb rail and detail card quality (X2, X4, X5, A1, D5) | Landed `8532c2a` | 215 inert/duplicate verbs were unusable | Catalog-derived; no second registry or composer | `repl.test.ts`, `detail.test.ts`, both `fractal.spec.ts` |
+| N3 | Link fidelity: camera in `Address` + permalink; document fractal link (X6) | Landed `8532c2a` | Copy link silently lost the zoomed view | Extend `view-state`/`Address`; no new URL vocabulary | `address.test.ts`, `permalink.test.ts`, both `fractal.spec.ts` |
+| N4 | Docs reconciliation (X7, backlog drift) | Landed `8532c2a` | Plans contradicted each other and the code | Landed progress lines untouched | `check:paths`, `check:generated`, `source:snapshot` |
 | N5 | Keyboard, targets, RTL and error semantics (A3–A8, D2, D7, D8, D10) | Second | Accessibility gate currently partial | Tokens and logical properties only | App a11y/shell specs, RTL/narrow captures |
 | N6 | One composer and one reading surface (D4 item 14, X4) | Second | REPL moved the form but left `#prompt-error` behind | Move the error with the form; never clone | `fractal.spec.ts`, `surface.spec.ts` |
 | N7 | Visible orchestration card and profile selector (D4, D6, backlog churn/`why`) | Second | Gates exist as facts but not as UI | Derive only from committed task facts | `journey.spec.ts`, `surface.spec.ts` |
@@ -176,9 +177,14 @@ invariants and lands through the existing specs.
 | N9 | Federation, writable browsing, Monaco grain, docked HUD, `window pin`, URL profile/modules/policy | Deferred | Concrete consumer | Observer read-only; capped escaped snapshot | New plan per item |
 | N10 | Weave default study, experiment harness, release/hosting | Deferred | Winner, measurement or publication | Existing lab catalogue stays the source of truth | Study protocol / CI gate |
 
-**Recommended next slice:** N1–N4 together as "fractal surface truth and docs", because they repair
-invariants in code just landed, are small, and share one E2E pass. N5–N7 form a second surface-a11y
-slice; N8–N10 stay deferred until their triggers are met.
+**Next slice now:** N5–N7 form the surface-a11y slice — keyboard, targets, RTL, error semantics,
+the remaining D2 roving tabindex/skip link, one composer error region and the visible orchestration
+card. They share one app a11y pass. N8–N10 stay deferred until their triggers are met.
+
+**Clarification on D2 and D3:** N1 closed the authoritative toggle and registered the fractal keys
+in help; the roving tabindex, skip link and the 44px targets outside the fractal stage still belong
+to N5. N3 folded and documented the camera; D3's non-fractal narrow-width overrides also belong to
+N5. No item was silently dropped.
 
 ## 9. Progress (continued)
 
@@ -191,6 +197,30 @@ slice; N8–N10 stay deferred until their triggers are met.
 
 ## 10. Closure (updated)
 
-R1–R4 remain closed. Sections 7–9 are an audit and a proposal: they do not authorise a slice, and no
-item in N1–N10 is implemented until a new plan records it. The `TODO21.md` backlog is unchanged by
-this document.
+R1–R4 and N1–N4 are closed. N5–N10 are still proposals: they do not authorise a slice until a
+progress entry records it. The `TODO21.md` backlog is unchanged except for the two stale forward-
+looking lines reconciled by N4; its landed table and progress lines were not rewritten.
+
+## 11. Progress — N1–N4, "fractal surface truth and docs"
+
+- **2026-11-28 (N1–N4 landed — `8532c2a`):** the two near-identical app entries now configure one
+  `mountFractalApp` handle in `@spacegraphjs/fractal-workspace`. That handle publishes `aria-pressed`
+  to both controls from one async activation result, forwards the host's `matchMedia` reduced-motion
+  value to the renderer and sets `data-reduced-motion`, coalesces URL writes, and leaves the fractal
+  view when Pi Durable switches to a view whose nodes the stage hides. Pi Agent restores focus to
+  `#read-toggle` on closing its reading view and lists the fractal key in help; a non-runnable
+  command now carries `disabledReason` instead of appearing as a verb.
+  The verb rail deduplicates by id, filters by label/hint, re-projects on kernel and selection
+  changes, and uses 44px square-cornered targets; the detail card is a labelled, polite live region
+  with a dismiss button. Dead `fractal-hint`/`fractal-enter`/`fractal-exit` CSS is gone.
+  `fzoom`/`fcenter` are folded into Pi Durable's `Address` and both apps' permalinks, so Copy keeps
+  the zoomed view; both apps rehydrate the camera from their own link format. The shared README,
+  `docs/fractal-workspace.md`, both app READMEs and the two stale `TODO21.md` forward-looking lines
+  were reconciled; landed progress lines were left alone. The source snapshot was regenerated for
+  the two new shared modules. Verified with root `check`, root `test` (1478), package tests (14),
+  both full Playwright suites (148 and 142), `check:generated`, `check:labs`, `check:paths`,
+  `test:exports` and `pnpm --filter pi verify`. No second composer, grammar, registry or kernel fact
+  was introduced.
+- **Remaining, not dropped:** D2's roving tabindex and skip link, D3's narrow-width target overrides
+  outside the stage, D7/D8/D10 error and RTL semantics, and N6–N7's single error region and
+  orchestration card move to the N5–N7 slice. N8–N10 still wait on a measured problem or consumer.

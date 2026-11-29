@@ -466,8 +466,8 @@ pass; keeping it single is the main efficiency win.
   from the one registry for Lens, console and palette. Add announcements and reduced-motion snaps
   here, not in a later a11y pass.
 - Add ONE screen-space HUD window in `pinned` mode: drag, resize, z-order, labelled non-modal region,
-  focus return. Use `WindowState`/`bounds` and `worldToScreen`; `anchorOf` is host-supplied. Defer
-  `follow` mode's rAF projection and geometry undo/redo.
+  focus return. Use `WindowState`/`bounds` and `worldToScreen`; `anchorOf` is host-supplied. `follow`
+  mode's rAF projection and geometry undo/redo landed in `cf4b85c`.
 - **Proof:** one surface E2E walks the six scales, switches preset, runs a verb by keyboard, drags
   and resizes a window, and passes RTL/narrow/reduced-motion/44px. Extend `surface.spec.ts` rather
   than adding per-feature specs.
@@ -502,8 +502,9 @@ Trimmed old O12; reuses the P2 model and P3 registry/HUD, so no new host work.
 
 - Federation across owner processes (old O8): a two-server E2E is expensive and no user need exists
   yet. The observer route stays as-is.
-- File-text scanner field and Monaco `CodeEditorNode` for source `grain`; `follow`-mode HUD windows
-  and geometry undo/redo (old O13 remainder).
+- Monaco `CodeEditorNode` for source `grain` (the capped escaped excerpt landed in `653c175`);
+  `docked` HUD mode and `window pin` still have no consumer. `follow`-mode HUD windows and geometry
+  undo/redo landed in `cf4b85c` and are no longer deferred.
 - `fractal` morph arrangement, `?n=200` density stress, strobe budgets and the experiment harness
   (old O11 remainder). The existing lab catalogue already covers policy experiments.
 - Any new layout, renderer, domain store or command registry.

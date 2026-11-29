@@ -1,4 +1,5 @@
 import { errorMessage } from 'pi-kit';
+import { decodePermalink } from './permalink';
 
 import { ANATOMY_KINDS, anatomyCard } from './anatomy';
 import { registerCardTemplate } from './adapter';
@@ -12,15 +13,21 @@ installShellTokens(document);
 const clientID = crypto.randomUUID();
 const host = new PiHost();
 
+type FractalHandle = {
+    readonly camera: () => { readonly zoom: number; readonly center: readonly [number, number, number] } | undefined;
+};
+const fractal = (): FractalHandle | undefined =>
+    (window as unknown as { __fractal?: FractalHandle }).__fractal;
 const toggleFractal = (): void => {
-    const api = (window as unknown as { __fractal?: { toggle: () => boolean } }).__fractal;
-    if (api) api.toggle();
-    else void import('./fractal').then((module) => module.toggle());
+    const api = (window as unknown as { __fractal?: { toggle: () => Promise<boolean> } }).__fractal;
+    if (api) void api.toggle();
+    else void import('./fractal').then((module) => void module.toggle());
 };
 document.getElementById('rail-strip')?.addEventListener('click', (event) => {
     if ((event.target as HTMLElement).closest('[data-action="fractal"]')) toggleFractal();
 });
 document.getElementById('surface-fractal')?.addEventListener('click', toggleFractal);
+host.onFractalCamera = () => fractal()?.camera();
 const showError = (message: string): void => {
     renderEvidence([message]);
     host.announce(message);
@@ -79,7 +86,8 @@ const boot = async (): Promise<void> => {
     });
 
     Object.assign(window, { __pi: host.hooks() });
-    if (params.get('fractal') === '1') void import('./fractal').then((module) => module.activate());
+    if (params.get('fractal') === '1' || decodePermalink(location.hash)?.fractal === 'on')
+        void import('./fractal').then((module) => void module.activate());
 };
 
 void boot();

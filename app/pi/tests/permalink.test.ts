@@ -58,6 +58,21 @@ describe('full-state permalinks', () => {
         expect(decodePolicyVector(POLICY_SCHEMA, 'p2.bad')).toBeNull();
     });
 
+    test('round-trips the fractal camera and rejects malformed values', () => {
+        const withFractal: PermalinkState = {
+            ...state,
+            fractal: 'on',
+            fzoom: 3.125,
+            fcenter: '-8,16,0',
+        };
+        expect(decodePermalink(encodePermalink(withFractal))).toEqual(withFractal);
+        const raw = (extra: object): string =>
+            `#s=${encodeURIComponent(JSON.stringify({ ...state, ...extra }))}`;
+        expect(decodePermalink(raw({ fractal: 'yes' }))).toBeNull();
+        expect(decodePermalink(raw({ fzoom: 0 }))).toBeNull();
+        expect(decodePermalink(raw({ fcenter: '1,2' }))).toBeNull();
+    });
+
     test('round-trips a UI preset and rejects unknown ids', () => {
         const withUI: PermalinkState = { ...state, ui: 'compact' };
         expect(decodePermalink(encodePermalink(withUI))).toEqual(withUI);

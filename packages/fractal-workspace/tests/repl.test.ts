@@ -39,4 +39,48 @@ describe('fractal REPL', () => {
         buttons[1]!.click();
         expect(runVerb.mock.calls).toEqual([['a'], ['b']]);
     });
+
+    it('collapses duplicate ids and re-projects the one catalog on change', () => {
+        document.body.replaceChildren();
+        const composer = document.createElement('form');
+        const stage = document.createElement('div');
+        const repl = mountFractalRepl(stage, {
+            composer,
+            verbs: [
+                { id: 'a', label: 'Alpha' },
+                { id: 'a', label: 'Again' },
+                { id: 'b', label: 'Beta' },
+            ],
+            runVerb: () => {},
+        });
+        const labels = (): string[] => [...repl.element.querySelectorAll<HTMLButtonElement>('button[data-verb]')]
+            .map((button) => button.textContent!);
+        expect(labels()).toEqual(['Alpha', 'Beta']);
+        expect(repl.element.querySelector('summary')!.textContent).toBe('Verbs (2)');
+
+        repl.setVerbs([{ id: 'c', label: 'Gamma' }]);
+        expect(labels()).toEqual(['Gamma']);
+    });
+
+    it('filters verbs by label or hint without leaving the rail', () => {
+        document.body.replaceChildren();
+        const composer = document.createElement('form');
+        const stage = document.createElement('div');
+        const repl = mountFractalRepl(stage, {
+            composer,
+            verbs: [
+                { id: 'a', label: 'Alpha', hint: 'first' },
+                { id: 'b', label: 'Beta', hint: 'second' },
+            ],
+            runVerb: () => {},
+        });
+        const filter = repl.element.querySelector<HTMLInputElement>('.fractal-verb-filter')!;
+        const visible = (): string[] => [...repl.element.querySelectorAll<HTMLButtonElement>('button[data-verb]')]
+            .filter((button) => !button.hidden)
+            .map((button) => button.textContent!);
+        filter.value = 'second';
+        filter.dispatchEvent(new Event('input'));
+        expect(visible()).toEqual(['Beta']);
+        expect(repl.element.querySelector('summary')!.textContent).toBe('Verbs (1)');
+    });
 });

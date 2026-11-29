@@ -20,6 +20,21 @@ export const cameraOf = (viewport: RendererViewport | undefined): FractalCamera 
         ? { zoom: viewport.zoom, center: [viewport.center[0], viewport.center[1], viewport.center[2]] }
         : undefined;
 
+/** Reads the camera folded into a host address, falling back to the host's plain zoom. */
+export const cameraFromAddress = (address: {
+    readonly zoom?: number;
+    readonly fzoom?: number;
+    readonly fcenter?: string;
+}): FractalCamera | undefined => {
+    if (address.fzoom !== undefined && address.fzoom > 0 && address.fcenter) {
+        const center = parseViewCenter(address.fcenter);
+        if (center) return { zoom: address.fzoom, center };
+    }
+    return address.zoom !== undefined && address.zoom > 0
+        ? { zoom: address.zoom, center: [0, 0, 0] }
+        : undefined;
+};
+
 /** One writer for the opt-in flag and camera; returns whether the URL changed. */
 export const writeFractalURL = (
     url: URL,

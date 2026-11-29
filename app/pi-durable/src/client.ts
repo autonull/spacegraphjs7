@@ -55,10 +55,21 @@ const host = new DurableHost(registry, offline, shot, seed, initialRung, labs);
 const syncLabsButton = (): void =>
     document.querySelector<HTMLButtonElement>('[data-action="labs"]')
         ?.setAttribute('aria-pressed', String(host.weaveEnabled()));
+type FractalHandle = {
+    readonly toggle: () => Promise<boolean>;
+    readonly isActive: () => boolean;
+    readonly camera: () => { readonly zoom: number; readonly center: readonly [number, number, number] } | undefined;
+};
+const fractal = (): FractalHandle | undefined =>
+    (window as unknown as { __fractal?: FractalHandle }).__fractal;
 const toggleFractal = (): void => {
-    const api = (window as unknown as { __fractal?: { toggle: () => boolean } }).__fractal;
-    if (api) api.toggle();
-    else void import('./fractal').then((module) => module.toggle());
+    const api = fractal();
+    if (api) void api.toggle();
+    else void import('./fractal').then((module) => void module.toggle());
+};
+host.onFractalExit = () => {
+    const api = fractal();
+    if (api?.isActive()) void api.toggle();
 };
 const readOnly = (action: string): boolean => {
     if (!observer && asOf === undefined) return false;
@@ -540,12 +551,7 @@ const bindPanelChrome = (): void => {
                 host.enableLabs();
                 host.toggleWeave();
                 syncLabsButton();
-            } else if (button.dataset['action'] === 'fractal') {
-                toggleFractal();
-                button.setAttribute('aria-pressed', String(Boolean(
-                    (window as unknown as { __fractal?: { surface: () => unknown } }).__fractal?.surface(),
-                )));
-            }
+            } else if (button.dataset['action'] === 'fractal') toggleFractal();
         });
     }
     el('drawer-close').addEventListener('click', closeDrawer);
@@ -591,11 +597,14 @@ const bindChrome = (): void => {
         host.export(format);
         host.announce(`Exporting ${format}`);
     });
-    el('permalink-button').addEventListener('click', () => {
-        const link = new URL(host.permalink(), location.href).href;
-        history.replaceState(null, '', link);
+    el('permalink-button').addEventListener('click', async () => {
+        const link = new URL(host.permalink(), location.href);
+        const api = fractal();
+        const { writeFractalURL } = await import('@spacegraphjs/fractal-workspace');
+        writeFractalURL(link, Boolean(api?.isActive()), api?.camera());
+        history.replaceState(null, '', link.href);
         void navigator.clipboard
-            ?.writeText(link)
+            ?.writeText(link.href)
             ?.then(() => host.announce('Permalink copied'))
             ?.catch(() => host.announce('Could not copy permalink'));
     });
@@ -684,7 +693,8 @@ const boot = async (): Promise<void> => {
     if (!host.registry.active()) host.loadFeed(localFeed(shot, seed));
     host.refresh();
     Object.assign(window, { __durable: host.hooks() });
-    if (params.get('fractal') === '1') void import('./fractal').then((module) => module.activate());
+    if (params.get('fractal') === '1' || compact?.fractal === 'on')
+        void import('./fractal').then((module) => void module.activate());
 };
 
 void boot();

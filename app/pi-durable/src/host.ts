@@ -733,6 +733,8 @@ export class DurableHost {
     readonly renderer = new SpaceGraphRenderer();
     readonly viewOps = createViewportController(this.renderer, FREE_ZOOM);
     readonly registry: TabRegistry;
+    /** Set by the client so a verb aimed at the hidden graph leaves the fractal view first. */
+    onFractalExit?: () => void;
     readonly #announcer = createAnnouncer(el('announcer'));
     #groups: readonly DurableGroup[] = [];
     readonly #adapter = new DurableAdapter(
@@ -1426,6 +1428,7 @@ export class DurableHost {
     }
 
     setView(name: ViewName): void {
+        this.onFractalExit?.();
         if (name === this.#viewName) return;
         if (name !== 'transcript') {
             this.#replay?.cancel();

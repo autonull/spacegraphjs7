@@ -137,6 +137,10 @@ observer mode when the source directory must stay untouched.
 tab's kernel; `+`/`-` zoom, `Alt+0` fits, and the same icon or `v` returns to the graph. The composer,
 Lens and task routes stay usable, and the surface follows new committed facts and selection changes.
 `app/pi` mounts the same surface behind `?fractal=1` or its rail button.
+While the view is open, `fzoom` and `fcenter` hold its camera; **Copy** folds them and `fractal=on`
+into this app's address, so `?at=<codec>` and the copied link both reopen the same zoom. A non-fractal
+view switch leaves the zoom surface first. The verb rail filters the host catalog and the detail card
+is dismissible.
 `?scenario=<id>` boots one named fixture without a server; `?shot=<id>` does the same and selects the
 shot's view. `src/scenarios.ts` is the single catalog: each row names a `Core` or `Next` coverage row
 from the plan, a deterministic view, tasks, expected stable ids and the test that guards it. `?s=<tab>`

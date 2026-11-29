@@ -20,6 +20,9 @@ pnpm --filter pi build
 The **Fractal workspace** rail button or `?fractal=1` mounts the shared WebGL fractal workspace over
 the same folded kernel; `+`/`-` zoom, `Alt+0` fits, and the surface follows commits and selection.
 The prompt, Lens and local feed stay in place. `app/pi-durable` uses the same surface and `v` key.
+While the view is open, `fzoom` and `fcenter` in the URL hold its camera; **Copy** writes them into
+the full-state `#s=` permalink together with `fractal=on`, so a shared link reopens the same zoom.
+The verb rail filters the host catalog and the detail card is dismissible.
 The browser check starts both processes itself and replays the local op feed, so no test reaches a
 provider. The publish check packs the library and runs its selectors from a clean consumer; the packed
 agent must have no `@earendil-works/*` dependency.

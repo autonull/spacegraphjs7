@@ -149,6 +149,7 @@ import { focusRoles, scaleForRole, type FocusScales } from './focus';
 import { paletteCausal, paletteScopeColors, paletteTheme, paletteVars, readTheme } from './theme';
 import { SHOTS, shotById, type Shot } from './shots';
 import { decodePermalink, encodePermalink, isRevealHash, type PermalinkState } from './permalink';
+import { formatViewCenter } from 'spacegraphjs/view-state';
 import { UI_PRESETS, applyUIPreset, uiPresetById, type UIPreset } from './ui/presets';
 import {
     mountReading,
@@ -233,6 +234,8 @@ export { el } from './dom';
 export class PiHost {
     readonly renderer = new SpaceGraphRenderer();
     readonly viewOps = createViewportController(this.renderer, { min: 0.1, max: 6 });
+    /** Set by the client so a full-state permalink carries the open fractal camera. */
+    onFractalCamera?: () => { readonly zoom: number; readonly center: readonly [number, number, number] } | undefined;
     readonly simulation: ScopeSimulation;
     readonly director = new MotionDirector();
     readonly playSession: PhysicsPlaySession;
@@ -1796,6 +1799,13 @@ export class PiHost {
         );
     }
 
+    private fractalPermalink(): Pick<PermalinkState, 'fractal' | 'fzoom' | 'fcenter'> | Record<string, never> {
+        const camera = this.onFractalCamera?.();
+        return camera
+            ? { fractal: 'on', fzoom: camera.zoom, fcenter: formatViewCenter(camera.center) }
+            : {};
+    }
+
     permalink(): string {
         const viewport = this.renderer.getViewport();
         const state: PermalinkState = {
@@ -1818,6 +1828,7 @@ export class PiHost {
             ribbonCorridor: this.#ribbonCorridor,
             graphMorph: this.#graphMorph,
             ui: this.#uiPresetID,
+            ...this.fractalPermalink(),
         };
         return encodePermalink(state);
     }
@@ -2304,11 +2315,11 @@ export class PiHost {
             closeCommands: () => this.#commandSurface?.close(),
             commandMode: () => this.#commandSurface?.mode,
             commandCount: () => this.commands().length,
-            commandList: () => this.commands().map(({ id, label, hint, disabledReason }) => ({
+            commandList: () => this.commands().map(({ id, label, hint, run, disabledReason }) => ({
                 id,
                 label,
                 ...(hint ? { hint } : {}),
-                ...(disabledReason ? { disabledReason } : {}),
+                ...(disabledReason ? { disabledReason } : !run ? { disabledReason: 'Reference only' } : {}),
             })),
             runCommand: (id: string) => {
                 const command = this.commands().find((entry) => entry.id === id);
@@ -3204,6 +3215,7 @@ export class PiHost {
         } else {
             this.#readingController?.destroy();
             this.#readingController = undefined;
+            el<HTMLButtonElement>('read-toggle').focus();
         }
         this.recordEvent('reading:toggle', { open });
         this.announce(open ? 'Reading view opened' : 'Reading view closed');

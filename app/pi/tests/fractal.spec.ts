@@ -50,12 +50,24 @@ test('the opt-in fractal workspace folds the same Pi kernel', async ({ page }) =
     const repl = page.locator('#fractal-stage .fractal-repl');
     await expect(repl).toBeVisible();
     await expect(repl.locator('#prompt-form')).toBeVisible();
-    const catalog: readonly string[] = await page.evaluate(() =>
-        (window as unknown as {
-            __pi: { commandList: () => readonly { label: string; disabledReason?: string }[] };
-        }).__pi.commandList().filter((command) => !command.disabledReason).map((command) => command.label));
+    const catalog: readonly string[] = await page.evaluate(() => {
+        const commands = (window as unknown as {
+            __pi: { commandList: () => readonly { id: string; label: string; disabledReason?: string }[] };
+        }).__pi.commandList().filter((command) => !command.disabledReason);
+        return [...new Map(commands.map((command) => [command.id, command.label])).values()];
+    });
     expect(await repl.locator('.fractal-verb').allTextContents()).toEqual(catalog);
+    await expect(page.locator('#surface-fractal')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-action="fractal"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#fractal-stage')).toHaveAttribute('data-reduced-motion', /^(true|false)$/);
     await repl.locator('summary').click();
+    const filter = repl.locator('.fractal-verb-filter');
+    await filter.fill('UI presets');
+    await expect.poll(() => repl.locator('.fractal-verb:visible').count()).toBeGreaterThan(0);
+    expect((await repl.locator('.fractal-verb:visible').allTextContents())
+        .every((label) => label.toLowerCase().includes('ui presets'))).toBe(true);
+    await filter.fill('');
+    await expect(repl.locator('.fractal-verb:visible')).toHaveCount(catalog.length);
     await repl.locator('.fractal-verb', { hasText: 'UI presets' }).click();
     await expect.poll(() => page.evaluate(() =>
         (window as unknown as { __pi: { commandMode: () => string | undefined } }).__pi.commandMode()))
@@ -70,8 +82,20 @@ test('the opt-in fractal workspace folds the same Pi kernel', async ({ page }) =
     expect(new URL(page.url()).searchParams.has('fzoom')).toBe(false);
     expect(new URL(page.url()).searchParams.has('fcenter')).toBe(false);
     await expect(page.locator('footer #prompt-form')).toBeVisible();
+    await expect(railButton).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('[data-action="fractal"]')).toHaveAttribute('aria-pressed', 'false');
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeVisible();
+    await expect(railButton).toHaveAttribute('aria-pressed', 'true');
     await expect(repl.locator('#prompt-form')).toBeVisible();
+    await page.evaluate(() => {
+        const api = (window as unknown as {
+            __pi: { portalNodes: () => readonly string[]; reveal: (id: string) => void };
+        }).__pi;
+        api.reveal(api.portalNodes()[0]!);
+    });
+    await expect(page.locator('#fractal-detail')).toBeVisible();
+    await page.locator('#fractal-detail .fractal-detail-dismiss').click();
+    await expect(page.locator('#fractal-detail')).toBeHidden();
     expect(errors).toEqual([]);
 });

@@ -4698,6 +4698,111 @@
       "grain": "export { GraphExportControl, type GraphExportControlProps } from './GraphExportControl';\n\nexport { exportGraph, standaloneHtml, type ExportFormat, type ExportOptions } from './export';\n"
     },
     {
+      "id": "packages/fractal-workspace/src/app",
+      "path": "packages/fractal-workspace/src/app.ts",
+      "packageId": "@spacegraphjs/fractal-workspace",
+      "symbols": [
+        {
+          "name": "FractalCatalogVerb",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/app",
+          "line": 10,
+          "signature": "export type FractalCatalogVerb = FractalVerb & { readonly disabledReason?: string };",
+          "grain": "import { mountFractalSurface, type FractalSurface } from './surface';\n\nexport type FractalCatalogVerb = FractalVerb & { readonly disabledReason?: string };\n\nexport type FractalAppConfig = {\n    readonly canvas: HTMLElement | null;\n    readonly seed: string;\n    readonly reducedMotion: boolean;\n    readonly kernel: () => Kernel;\n    readonly reveal: (id: string) => void;\n    readonly catalog: () => readonly FractalCatalogVerb[];"
+        },
+        {
+          "name": "FractalAppConfig",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/app",
+          "line": 12,
+          "signature": "export type FractalAppConfig = {",
+          "grain": "export type FractalCatalogVerb = FractalVerb & { readonly disabledReason?: string };\n\nexport type FractalAppConfig = {\n    readonly canvas: HTMLElement | null;\n    readonly seed: string;\n    readonly reducedMotion: boolean;\n    readonly kernel: () => Kernel;\n    readonly reveal: (id: string) => void;\n    readonly catalog: () => readonly FractalCatalogVerb[];\n    readonly runVerb: (id: string) => void;\n    readonly onKernelChange: (listener: () => void) => () => void;"
+        },
+        {
+          "name": "FractalAppSummary",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/app",
+          "line": 26,
+          "signature": "export type FractalAppSummary = {",
+          "grain": "};\n\nexport type FractalAppSummary = {\n    readonly nodes: number;\n    readonly edges: number;\n    readonly groups: readonly string[];\n};\n\nexport type FractalApp = {\n    activate(): Promise<boolean>;\n    deactivate(): boolean;"
+        },
+        {
+          "name": "FractalApp",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/app",
+          "line": 32,
+          "signature": "export type FractalApp = {",
+          "grain": "};\n\nexport type FractalApp = {\n    activate(): Promise<boolean>;\n    deactivate(): boolean;\n    toggle(): Promise<boolean>;\n    isActive(): boolean;\n    camera(): FractalCamera | undefined;\n    viewport(): RendererViewport | undefined;\n    surface(): FractalSurface | undefined;\n    sync(): void;"
+        },
+        {
+          "name": "mountFractalApp",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/app",
+          "line": 46,
+          "signature": "mountFractalApp = (config: FractalAppConfig): FractalApp => {",
+          "grain": "\n/** The one mount, toggle, camera and a11y path shared by both Pi hosts. */\nexport const mountFractalApp = (config: FractalAppConfig): FractalApp => {\n    const host = document.createElement('div');\n    host.id = 'fractal-stage';\n    host.className = 'fractal-workspace';\n    const detail = mountFractalDetail(host);\n    const keys = document.createElement('p');\n    keys.id = 'fractal-keys';\n    keys.className = 'fractal-sr-only';\n    keys.textContent = 'Zoom with plus and minus, fit with Alt+0, pan with arrow keys.';"
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "./camera",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "names": [
+            "cameraOf",
+            "readFractalCamera",
+            "writeFractalURL",
+            "FractalCamera"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./detail",
+          "fileId": "packages/fractal-workspace/src/detail",
+          "names": [
+            "mountFractalDetail"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./model",
+          "fileId": "packages/fractal-workspace/src/model",
+          "names": [
+            "fractalDetail",
+            "fractalModel"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./repl",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "names": [
+            "mountFractalRepl",
+            "FractalRepl",
+            "FractalVerb"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./scale",
+          "fileId": "packages/fractal-workspace/src/scale",
+          "names": [
+            "scaleAtFractal"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./surface",
+          "fileId": "packages/fractal-workspace/src/surface",
+          "names": [
+            "mountFractalSurface",
+            "FractalSurface"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import type { Kernel } from '@spacegraphjs/kernel';\nimport { DEFAULT_THEME, type RendererViewport } from '@spacegraphjs/renderer';\nimport { cameraOf, readFractalCamera, writeFractalURL, type FractalCamera } from './camera';\nimport { mountFr"
+    },
+    {
       "id": "packages/fractal-workspace/src/camera",
       "path": "packages/fractal-workspace/src/camera.ts",
       "packageId": "@spacegraphjs/fractal-workspace",
@@ -4732,13 +4837,21 @@
           "fileId": "packages/fractal-workspace/src/camera",
           "line": 18,
           "signature": "cameraOf = (viewport: RendererViewport | undefined): FractalCamera | undefined =>",
-          "grain": "};\n\nexport const cameraOf = (viewport: RendererViewport | undefined): FractalCamera | undefined =>\n    viewport\n        ? { zoom: viewport.zoom, center: [viewport.center[0], viewport.center[1], viewport.center[2]] }\n        : undefined;\n\n/** One writer for the opt-in flag and camera; returns whether the URL changed. */\nexport const writeFractalURL = (\n    url: URL,\n    active: boolean,"
+          "grain": "};\n\nexport const cameraOf = (viewport: RendererViewport | undefined): FractalCamera | undefined =>\n    viewport\n        ? { zoom: viewport.zoom, center: [viewport.center[0], viewport.center[1], viewport.center[2]] }\n        : undefined;\n\n/** Reads the camera folded into a host address, falling back to the host's plain zoom. */\nexport const cameraFromAddress = (address: {\n    readonly zoom?: number;\n    readonly fzoom?: number;"
+        },
+        {
+          "name": "cameraFromAddress",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "line": 24,
+          "signature": "cameraFromAddress = (address: {",
+          "grain": "\n/** Reads the camera folded into a host address, falling back to the host's plain zoom. */\nexport const cameraFromAddress = (address: {\n    readonly zoom?: number;\n    readonly fzoom?: number;\n    readonly fcenter?: string;\n}): FractalCamera | undefined => {\n    if (address.fzoom !== undefined && address.fzoom > 0 && address.fcenter) {\n        const center = parseViewCenter(address.fcenter);\n        if (center) return { zoom: address.fzoom, center };\n    }"
         },
         {
           "name": "writeFractalURL",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/camera",
-          "line": 24,
+          "line": 39,
           "signature": "writeFractalURL = (",
           "grain": "\n/** One writer for the opt-in flag and camera; returns whether the URL changed. */\nexport const writeFractalURL = (\n    url: URL,\n    active: boolean,\n    camera?: FractalCamera,\n): boolean => {\n    const before = url.href;\n    if (!active) {\n        for (const key of FRACTAL_URL_KEYS) url.searchParams.delete(key);\n        return url.href !== before;"
         }
@@ -4757,15 +4870,70 @@
       "grain": "import type { RendererViewport } from '@spacegraphjs/renderer';\nimport { formatViewCenter, parseViewCenter } from 'spacegraphjs/view-state';\n\nexport type FractalCamera = {\n    readonly zoom: number;\n    readonly center: readonly [number, nu"
     },
     {
+      "id": "packages/fractal-workspace/src/detail",
+      "path": "packages/fractal-workspace/src/detail.ts",
+      "packageId": "@spacegraphjs/fractal-workspace",
+      "symbols": [
+        {
+          "name": "FractalDetailCard",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/detail",
+          "line": 3,
+          "signature": "export type FractalDetailCard = {",
+          "grain": "import { fractalDetailHTML, type FractalDetail } from './model';\n\nexport type FractalDetailCard = {\n    readonly element: HTMLElement;\n    show(detail: FractalDetail | undefined): void;\n    hide(): void;\n    dispose(): void;\n};\n\n/** One labelled, polite live region with an explicit dismiss; facts come from `fractalDetail`. */\nexport const mountFractalDetail = (container: HTMLElement, id = 'fractal-detail'): FractalDetailCard => {"
+        },
+        {
+          "name": "mountFractalDetail",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/detail",
+          "line": 11,
+          "signature": "mountFractalDetail = (container: HTMLElement, id = 'fractal-detail'): FractalDetailCard => {",
+          "grain": "\n/** One labelled, polite live region with an explicit dismiss; facts come from `fractalDetail`. */\nexport const mountFractalDetail = (container: HTMLElement, id = 'fractal-detail'): FractalDetailCard => {\n    const element = document.createElement('aside');\n    element.id = id;\n    element.className = 'fractal-detail';\n    element.setAttribute('role', 'region');\n    element.setAttribute('aria-label', 'Selected committed facts');\n    element.setAttribute('aria-live', 'polite');\n    element.hidden = true;\n    const dismiss = document.createElement('button');"
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "./model",
+          "fileId": "packages/fractal-workspace/src/model",
+          "names": [
+            "fractalDetailHTML",
+            "FractalDetail"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import { fractalDetailHTML, type FractalDetail } from './model';\n\nexport type FractalDetailCard = {\n    readonly element: HTMLElement;\n    show(detail: FractalDetail | undefined): void;\n    hide(): void;\n    dispose(): void;\n};\n\n/** One lab"
+    },
+    {
       "id": "packages/fractal-workspace/src/index",
       "path": "packages/fractal-workspace/src/index.ts",
       "packageId": "@spacegraphjs/fractal-workspace",
       "symbols": [],
       "imports": [
         {
+          "specifier": "./app",
+          "fileId": "packages/fractal-workspace/src/app",
+          "names": [
+            "mountFractalApp"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./app",
+          "fileId": "packages/fractal-workspace/src/app",
+          "names": [
+            "FractalApp",
+            "FractalAppConfig",
+            "FractalAppSummary",
+            "FractalCatalogVerb"
+          ],
+          "kind": "export"
+        },
+        {
           "specifier": "./camera",
           "fileId": "packages/fractal-workspace/src/camera",
           "names": [
+            "cameraFromAddress",
             "cameraOf",
             "FRACTAL_URL_KEYS",
             "readFractalCamera",
@@ -4778,6 +4946,22 @@
           "fileId": "packages/fractal-workspace/src/camera",
           "names": [
             "FractalCamera"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./detail",
+          "fileId": "packages/fractal-workspace/src/detail",
+          "names": [
+            "mountFractalDetail"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./detail",
+          "fileId": "packages/fractal-workspace/src/detail",
+          "names": [
+            "FractalDetailCard"
           ],
           "kind": "export"
         },
@@ -4853,7 +5037,7 @@
           "kind": "export"
         }
       ],
-      "grain": "export { cameraOf, FRACTAL_URL_KEYS, readFractalCamera, writeFractalURL } from './camera';\nexport type { FractalCamera } from './camera';\nexport { fractalDetail, fractalDetailHTML, fractalModel } from './model';\nexport { mountFractalRepl } "
+      "grain": "export { mountFractalApp } from './app';\nexport type { FractalApp, FractalAppConfig, FractalAppSummary, FractalCatalogVerb } from './app';\nexport { cameraFromAddress, cameraOf, FRACTAL_URL_KEYS, readFractalCamera, writeFractalURL } from './"
     },
     {
       "id": "packages/fractal-workspace/src/model",
@@ -4948,15 +5132,15 @@
           "fileId": "packages/fractal-workspace/src/repl",
           "line": 15,
           "signature": "export type FractalRepl = {",
-          "grain": "};\n\nexport type FractalRepl = {\n    readonly element: HTMLElement;\n    dispose(): void;\n};\n\n/** Hosts the existing composer and a catalog-derived verb rail inside the fractal stage. */\nexport const mountFractalRepl = (\n    container: HTMLElement,\n    options: MountFractalReplOptions,"
+          "grain": "};\n\nexport type FractalRepl = {\n    readonly element: HTMLElement;\n    /** Re-projects the one catalog after a kernel or selection change; duplicates collapse by id. */\n    setVerbs(verbs: readonly FractalVerb[]): void;\n    dispose(): void;\n};\n\nconst uniqueVerbs = (verbs: readonly FractalVerb[]): readonly FractalVerb[] => {\n    const seen = new Set<string>();"
         },
         {
           "name": "mountFractalRepl",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/repl",
-          "line": 21,
+          "line": 32,
           "signature": "mountFractalRepl = (",
-          "grain": "\n/** Hosts the existing composer and a catalog-derived verb rail inside the fractal stage. */\nexport const mountFractalRepl = (\n    container: HTMLElement,\n    options: MountFractalReplOptions,\n): FractalRepl => {\n    const parent = options.composer.parentElement;\n    const next = options.composer.nextSibling;\n    const element = document.createElement('div');\n    element.className = 'fractal-repl';\n    element.setAttribute('role', 'group');"
+          "grain": "\n/** Hosts the existing composer and a catalog-derived, filterable verb rail inside the fractal stage. */\nexport const mountFractalRepl = (\n    container: HTMLElement,\n    options: MountFractalReplOptions,\n): FractalRepl => {\n    const parent = options.composer.parentElement;\n    const next = options.composer.nextSibling;\n    const element = document.createElement('div');\n    element.className = 'fractal-repl';\n    element.setAttribute('role', 'group');"
         }
       ],
       "imports": [],

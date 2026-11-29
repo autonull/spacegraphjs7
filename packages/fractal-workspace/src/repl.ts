@@ -14,10 +14,21 @@ export type MountFractalReplOptions = {
 
 export type FractalRepl = {
     readonly element: HTMLElement;
+    /** Re-projects the one catalog after a kernel or selection change; duplicates collapse by id. */
+    setVerbs(verbs: readonly FractalVerb[]): void;
     dispose(): void;
 };
 
-/** Hosts the existing composer and a catalog-derived verb rail inside the fractal stage. */
+const uniqueVerbs = (verbs: readonly FractalVerb[]): readonly FractalVerb[] => {
+    const seen = new Set<string>();
+    return verbs.filter((verb) => {
+        if (seen.has(verb.id)) return false;
+        seen.add(verb.id);
+        return true;
+    });
+};
+
+/** Hosts the existing composer and a catalog-derived, filterable verb rail inside the fractal stage. */
 export const mountFractalRepl = (
     container: HTMLElement,
     options: MountFractalReplOptions,
@@ -31,27 +42,57 @@ export const mountFractalRepl = (
     const rail = document.createElement('details');
     rail.className = 'fractal-verbs';
     const summary = document.createElement('summary');
-    summary.textContent = `Verbs (${options.verbs.length})`;
+    const filter = document.createElement('input');
+    filter.type = 'search';
+    filter.className = 'fractal-verb-filter';
+    filter.placeholder = 'Filter verbs';
+    filter.setAttribute('aria-label', 'Filter verbs');
     const list = document.createElement('div');
     list.className = 'fractal-verb-list';
-    options.verbs.forEach((verb) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'fractal-verb';
-        button.dataset['verb'] = verb.id;
-        button.textContent = verb.label;
-        if (verb.hint) {
-            button.title = verb.hint;
-            button.setAttribute('aria-label', `${verb.label} (${verb.hint})`);
+    const buttons = new Map<string, HTMLButtonElement>();
+    let verbs: readonly FractalVerb[] = [];
+
+    const applyFilter = (): void => {
+        const query = filter.value.trim().toLowerCase();
+        let visible = 0;
+        for (const verb of verbs) {
+            const button = buttons.get(verb.id)!;
+            const matches = !query || `${verb.label} ${verb.hint ?? ''}`.toLowerCase().includes(query);
+            button.hidden = !matches;
+            if (matches) visible += 1;
         }
-        button.addEventListener('click', () => options.runVerb(verb.id));
-        list.append(button);
-    });
-    rail.append(summary, list);
+        summary.textContent = `Verbs (${query ? visible : verbs.length})`;
+    };
+
+    const setVerbs = (nextVerbs: readonly FractalVerb[]): void => {
+        verbs = uniqueVerbs(nextVerbs);
+        buttons.clear();
+        list.replaceChildren();
+        verbs.forEach((verb) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'fractal-verb';
+            button.dataset['verb'] = verb.id;
+            button.textContent = verb.label;
+            if (verb.hint) {
+                button.title = verb.hint;
+                button.setAttribute('aria-label', `${verb.label} (${verb.hint})`);
+            }
+            button.addEventListener('click', () => options.runVerb(verb.id));
+            buttons.set(verb.id, button);
+            list.append(button);
+        });
+        applyFilter();
+    };
+
+    filter.addEventListener('input', applyFilter);
+    rail.append(summary, filter, list);
     element.append(rail, options.composer);
     container.append(element);
+    setVerbs(options.verbs);
     return {
         element,
+        setVerbs,
         dispose: () => {
             if (parent) parent.insertBefore(options.composer, next);
             element.remove();

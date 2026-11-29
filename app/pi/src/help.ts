@@ -15,6 +15,7 @@ export const SHORTCUT_HELP: readonly Command[] = [
     shortcut('survey', 'Survey the graph', 's'),
     shortcut('home', 'Return home, close the surface', 'Home / Esc'),
     shortcut('pan', 'Pan and zoom', 'arrows / +−'),
+    shortcut('fractal', 'Toggle the fractal workspace', 'F'),
     shortcut('focus', 'Center the focused node', 'f'),
     shortcut('preset', 'Filter UI presets', 'u'),
     shortcut('graphView', 'Cycle graph views', 'g'),

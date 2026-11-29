@@ -3,7 +3,7 @@
  * host state. Encoding is URI-safe JSON so a link is readable, round-trips exactly and needs no
  * runtime dependency.
  */
-import { viewStateCodec, type ViewStateRecord } from 'spacegraphjs/view-state';
+import { formatViewCenter, parseViewCenter, viewStateCodec, type ViewStateRecord } from 'spacegraphjs/view-state';
 import type { PinnedNote } from './annotations';
 import { isUIPresetID } from './ui/presets';
 
@@ -32,6 +32,10 @@ export type PermalinkState = {
     readonly graphMorph?: boolean;
     /** Permalink v4: the named UI preset, restored after policy so it wins. */
     readonly ui?: string;
+    /** Permalink v5: the fractal opt-in and its camera, shared through `view-state`. */
+    readonly fractal?: 'on';
+    readonly fzoom?: number;
+    readonly fcenter?: string;
 };
 
 export const PERMALINK_PREFIX = 's=';
@@ -71,7 +75,12 @@ const isPermalinkState = (value: unknown): value is PermalinkState => {
         (value.graphLayoutAligned === undefined || typeof value.graphLayoutAligned === 'boolean') &&
         (value.ribbonCorridor === undefined || typeof value.ribbonCorridor === 'boolean') &&
         (value.graphMorph === undefined || typeof value.graphMorph === 'boolean') &&
-        (value.ui === undefined || (typeof value.ui === 'string' && isUIPresetID(value.ui)))
+        (value.ui === undefined || (typeof value.ui === 'string' && isUIPresetID(value.ui))) &&
+        (value.fractal === undefined || value.fractal === 'on') &&
+        (value.fzoom === undefined ||
+            (typeof value.fzoom === 'number' && Number.isFinite(value.fzoom) && value.fzoom > 0)) &&
+        (value.fcenter === undefined ||
+            (typeof value.fcenter === 'string' && parseViewCenter(value.fcenter) !== undefined))
     );
 };
 
