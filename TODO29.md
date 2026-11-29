@@ -1,8 +1,9 @@
 # TODO29 — Screenshot studio for the operator surfaces
 
-> Status: plan opened at the operator's request to generate screenshots of the new Pi Durable UI so
-> feedback can be given against captured states. This adds capture infrastructure and committed PNGs;
-> it does not add a REPL capability. Q5–Q7, U3–U6, C6 and F1–F11 keep their own triggers.
+> Status: complete — T1–T3 landed in `0ca6b77` (2026-11-29). Captures of the new Pi Durable operator
+> surfaces are committed so the operator can give feedback against real states. This adds capture
+> infrastructure and PNGs; it does not add a REPL capability. Q5–Q7, U3–U6, C6 and F1–F11 keep their
+> own triggers.
 
 ## 0. Outcome
 
@@ -46,7 +47,20 @@ sees, not a mock.
 
 - **2026-11-29 (opened):** operator asked for screenshots including the new Pi Durable functionality
   to give feedback. No code changed in this pass.
+- **2026-11-29 (T1–T3 landed in `0ca6b77`):** five 1600×1000 captures now live in
+  `docs/screenshots/pi-durable/sessions/` — `browser`, `search`, `recap`, `rename` and `rtl`. The
+  capture spec seeds two committed conversations once per run through the real POST routes, then
+  drives only existing UI; session rows now show the already-derived recap line and stack their 44px
+  actions below it. `shots:sessions` and `check:session-shots` join the shared studio and guard set.
+  Review the studio at `docs/screenshots/pi-durable-index.html` (generated locally, gitignored).
+  Verified with root `check`, root `test` (1521), full Durable E2E (156 passed, 29 skipped), all Tier
+  3 guards, `check:console-shots`, `check:session-shots` and Durable `verify`. Story PNGs regenerated
+  by the full E2E run were restored; op-shape digests are unchanged.
+- **Remaining work, outside this plan:** F6 still needs a durable source-write boundary, F7/F8 need
+  concrete consumers, F4 needs two writable owners, and Q5–Q7 keep their sign-off, publication and
+  hardware gates.
 
 ## 6. Closure
 
-Open. T1–T3 are not yet landed; remaining REPL work is listed in `TODO23.md` §14.
+T1–T3 are committed in `0ca6b77`; each proof is recorded above. The screenshot studio covers the new
+operator surfaces; remaining REPL work is listed in `TODO23.md` §14.
