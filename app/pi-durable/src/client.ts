@@ -691,6 +691,7 @@ const connect = async (): Promise<void> => {
         const source = replayID ? 'replay' : asOf !== undefined ? 'as-of' : 'fixture';
         const tasks = SCENARIOS.find((entry) => entry.id === selected)?.tasks.length ?? 0;
         host.setStatus({ provider: 'local feed', storage: source, tasks });
+        host.setCapabilities({ orchestration: true, codemode: true, images: true });
         host.applyShot(selected);
         if (replayID) host.announce(`Replayed ${replayID}`);
         else if (asOf !== undefined) host.announce(`Read-only view as of entry ${asOf}`);
@@ -709,6 +710,7 @@ const connect = async (): Promise<void> => {
     } catch (error) {
         host.loadFeed(localFeed(shot, seed));
         host.setStatus({ provider: 'local feed', storage: 'fixture', tasks: 1 });
+        host.setCapabilities({ orchestration: true, codemode: true, images: true });
         announceError(error);
         return;
     }

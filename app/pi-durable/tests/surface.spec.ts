@@ -72,6 +72,8 @@ test('theme and installed capabilities follow the surface', async ({ page }) => 
 
     await call(page, 'setCapabilities', { orchestration: false, codemode: false, images: false });
     expect(await call<string>(page, 'profile')).toBe('chat');
+    await expect(page.locator('#profile-badge')).toContainText('caps missing: orchestration, codemode, images');
+    await expect(page.locator('#announcer')).toContainText(/Profile lowered to chat/);
     expect(await call<boolean>(page, 'setProfile', 'studio')).toBe(false);
     expect(errors).toEqual([]);
 });

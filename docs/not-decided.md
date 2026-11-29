@@ -16,6 +16,8 @@ These are experiment inputs, not library answers. The explorer exists so a host,
 
 The library also deliberately does not decide node/edge kinds or session vocabulary, budget ceilings inside an algorithm, a winner of the `n >= 5` study, or any WebXR/sound implementation. Those remain host policy or gated scenarios in `SPACEGRAPH.TODO.41.md`.
 
+`SPACEGRAPH.TODO.41.md` is deliberately not in this repository: it is the host's own gated-scenarios note, tracked as a one-line deferred item with no phase. The settled subset lives in `docs/adr/`; this file keeps only the open inputs.
+
 ## Settled by the flagship work (2026-11-20)
 
 The flagship and Phases B–E settled several inputs above as **host policy, not library defaults**. They are recorded as durable ADRs in `docs/adr/` so a reader does not re-litigate them:

@@ -1,7 +1,7 @@
-# Glossary — bands, levels, rungs, scopes
+# Glossary — bands, levels, rungs, fidelity, growth, scopes
 
-The library uses four distinct words for four distinct things. They are often confused because a
-single zoom gesture moves all four at once. Keep them separate in code, docs and experiments.
+The library uses distinct words for distinct things. Several are confused because a single zoom
+gesture moves them at once. Keep them separate in code, docs and experiments.
 
 | Term             | Owned by                    | Question it answers                                                                                                                  | Source                                             |
 | ---------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
@@ -11,6 +11,8 @@ single zoom gesture moves all four at once. Keep them separate in code, docs and
 | **Rung**         | `representationRung`        | How much of one card should I draw? `overview → execution → detail`, chosen from the base level plus activity and a legibility gate. | `src/salience/representation.ts`                   |
 | **Scope**        | scope engine                | Which recursive subtree owns this node? A `ScopeSpec` with a path-qualified id and its own child tree.                               | `src/layout/scope.ts`                              |
 | **Depth**        | host policy (`depth.*`)     | How should scope depth be drawn? Fog, parallax and facing are treatments, not levels.                                                | `src/depth`                                        |
+| **Fidelity**     | terminal zoom policy        | How much of one line is drawn? One zoom sample drives `terminalLODFor`, `terminalFidelity` and the shared band.                      | `src/terminal.ts`                                  |
+| **Growth**       | `terminalGrow`              | Which nearby lines grow around the focused line? A bounded `innerTree`; a chip is a line, not an inferred edge.                     | `src/terminal.ts`                                  |
 | **Widget slot**  | `WidgetLayer`               | Where does an instrument attach? `inside`, `attached` or `pinned`.                                                                   | `src/widgets/layer.ts`                             |
 
 ## How they compose
@@ -22,6 +24,12 @@ know what "session" or "turn" mean. A node's **rung** starts at that level and i
 activity, but only when `legibility >= legibilityGate`; poor legibility demotes it back. Near a
 rung boundary `representationWeights` and `representationLayers` crossfade the two adjacent rungs
 so identity and position never pop.
+
+**Fidelity** is the terminal's zoom treatment, not another level or rung. One normalized zoom value
+selects the ladder stop through `terminalLODFor` and the opacity/stagger through `terminalFidelity`,
+so the console text, causal spine and growth chips cross the same band together. **Growth** is the
+bounded `innerTree` around the focused line: a chip stands for a real line and refocuses the console
+when clicked. Growth never invents an `inferred-cause` edge.
 
 A **scope** is independent of scale: it is structural, not visual. A child scope appears in its
 parent as a **portal** — a rectangle whose frame animates from parent coordinates into child

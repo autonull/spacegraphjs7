@@ -1095,7 +1095,14 @@ export class DurableHost {
 
     setCapabilities(next: Capabilities): void {
         this.#capabilities = next;
-        if (!this.#supportsProfile(this.#profile, next)) this.setProfile('chat');
+        if (!this.#supportsProfile(this.#profile, next)) {
+            const missing = [
+                ...new Set(this.#profile.modules.flatMap((module) => module.capabilities)),
+            ].filter((capability) => next[capability] !== true);
+            this.setProfile('chat');
+            this.announce(`Profile lowered to chat — ${missing.join(', ')} unavailable`);
+        }
+        this.renderProfileBadge();
     }
 
     #supportsProfile(profile: SurfaceProfile, capabilities: Capabilities): boolean {
@@ -1409,7 +1416,10 @@ export class DurableHost {
 
     renderProfileBadge(): void {
         const badge = el('profile-badge');
-        badge.textContent = `profile: ${this.#profile.label}`;
+        const missing = Object.entries(this.#capabilities)
+            .filter(([, enabled]) => enabled !== true)
+            .map(([capability]) => capability);
+        badge.textContent = `profile: ${this.#profile.label}${missing.length ? ` · caps missing: ${missing.join(', ')}` : ''}`;
         badge.hidden = false;
     }
 

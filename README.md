@@ -689,7 +689,7 @@ When adding hot-path code, avoid per-frame allocation, prefer sets for membershi
 | Quality gates and vision checks     | `docs/vision-plugin.md`                           |
 | Component naming and surface rules  | `AGENTS.md`                                       |
 | Recursive scopes and nested layouts | `docs/scopes.md`                                  |
-| Vocabulary (bands/rungs/scopes)     | `docs/glossary.md`                                |
+| Vocabulary (bands/rungs/fidelity/growth/scopes) | `docs/glossary.md`                    |
 | Roadmap and status                  | `docs/ROADMAP.md`                                 |
 | Active plan and progress            | `TODO3.md`                                        |
 | Settled decisions (ADRs)            | `docs/adr/README.md`                              |
