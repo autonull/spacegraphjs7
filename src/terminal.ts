@@ -1652,7 +1652,6 @@ export const lineHTML = (
 };
 
 export const TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const;
-export type TerminalLODBand = (typeof TERMINAL_LOD_BANDS)[number];
 
 export type TerminalLODStops = {
     readonly dot?: number;

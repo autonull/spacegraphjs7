@@ -126,7 +126,8 @@ export class GraphQuery {
         const degrees = new Map<string, number>();
         for (const edge of this.edges.values()) {
             degrees.set(edge.source.id, (degrees.get(edge.source.id) ?? 0) + 1);
-            degrees.set(edge.target.id, (degrees.get(edge.target.id) ?? 0) + 1);
+            if (edge.target.id !== edge.source.id)
+                degrees.set(edge.target.id, (degrees.get(edge.target.id) ?? 0) + 1);
         }
         return degrees;
     }

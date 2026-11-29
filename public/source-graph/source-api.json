@@ -4732,7 +4732,7 @@
           "fileId": "packages/fractal-workspace/src/app",
           "line": 32,
           "signature": "export type FractalApp = {",
-          "grain": "};\n\nexport type FractalApp = {\n    activate(): Promise<boolean>;\n    deactivate(): boolean;\n    toggle(): Promise<boolean>;\n    isActive(): boolean;\n    camera(): FractalCamera | undefined;\n    viewport(): RendererViewport | undefined;\n    surface(): FractalSurface | undefined;\n    sync(): void;"
+          "grain": "};\n\nexport type FractalApp = {\n    activate(): Promise<boolean>;\n    deactivate(): boolean;\n    dispose(): void;\n    toggle(): Promise<boolean>;\n    isActive(): boolean;\n    camera(): FractalCamera | undefined;\n    surface(): FractalSurface | undefined;\n    sync(): void;"
         },
         {
           "name": "mountFractalApp",
@@ -4800,7 +4800,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Kernel } from '@spacegraphjs/kernel';\nimport { DEFAULT_THEME, type RendererViewport } from '@spacegraphjs/renderer';\nimport { cameraOf, readFractalCamera, writeFractalURL, type FractalCamera } from './camera';\nimport { mountFr"
+      "grain": "import type { Kernel } from '@spacegraphjs/kernel';\nimport { DEFAULT_THEME } from '@spacegraphjs/renderer';\nimport { cameraOf, readFractalCamera, writeFractalURL, type FractalCamera } from './camera';\nimport { mountFractalDetail } from './d"
     },
     {
       "id": "packages/fractal-workspace/src/camera",
@@ -4845,7 +4845,7 @@
           "fileId": "packages/fractal-workspace/src/camera",
           "line": 24,
           "signature": "cameraFromAddress = (address: {",
-          "grain": "\n/** Reads the camera folded into a host address, falling back to the host's plain zoom. */\nexport const cameraFromAddress = (address: {\n    readonly zoom?: number;\n    readonly fzoom?: number;\n    readonly fcenter?: string;\n}): FractalCamera | undefined => {\n    if (address.fzoom !== undefined && address.fzoom > 0 && address.fcenter) {\n        const center = parseViewCenter(address.fcenter);\n        if (center) return { zoom: address.fzoom, center };\n    }"
+          "grain": "\n/** Reads the camera folded into a host address, falling back to the host's plain zoom. */\nexport const cameraFromAddress = (address: {\n    readonly zoom?: number;\n    readonly fzoom?: number;\n    readonly fcenter?: string;\n}): FractalCamera | undefined => {\n    if (address.fzoom !== undefined && Number.isFinite(address.fzoom) && address.fzoom > 0 && address.fcenter) {\n        const center = parseViewCenter(address.fcenter);\n        if (center) return { zoom: address.fzoom, center };\n    }"
         },
         {
           "name": "writeFractalURL",
@@ -5066,29 +5066,29 @@
           "fileId": "packages/fractal-workspace/src/model",
           "line": 18,
           "signature": "export type FractalDetail = {",
-          "grain": "    readonly bands: ReadonlyMap<string, string>;\n};\nexport type FractalDetail = {\n    readonly id: string;\n    readonly label: string;\n    readonly kind: string;\n    readonly status: string;\n    readonly links: readonly { readonly id: string; readonly kind: string }[];\n    readonly grain?: string;\n};\nconst escapeHTML = (value: string): string => value.replace(/[&<>\"']/g, (char) => ({"
+          "grain": "    readonly bands: ReadonlyMap<string, string>;\n};\nexport type FractalDetail = {\n    readonly id: string;\n    readonly label: string;\n    readonly kind: string;\n    readonly status: string;\n    readonly links: readonly { readonly id: string; readonly kind: string }[];\n    readonly grain?: string;\n};\n/** Facts only: a detail card never infers a relation or reads a file at runtime. */"
         },
         {
           "name": "fractalDetail",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/model",
-          "line": 30,
+          "line": 27,
           "signature": "fractalDetail = (kernel: Kernel, id: string): FractalDetail | undefined => {",
-          "grain": "}[char]!));\n/** Facts only: a detail card never infers a relation or reads a file at runtime. */\nexport const fractalDetail = (kernel: Kernel, id: string): FractalDetail | undefined => {\n    const node = kernel.nodes.find((candidate) => candidate.id === id);\n    if (!node) return undefined;\n    const data = node.data as Readonly<Record<string, unknown>> | undefined;\n    const text = (key: string): string => (typeof data?.[key] === 'string' ? String(data[key]) : '');\n    return {\n        id: node.id,\n        label: node.label,\n        kind: node.kind,"
+          "grain": "};\n/** Facts only: a detail card never infers a relation or reads a file at runtime. */\nexport const fractalDetail = (kernel: Kernel, id: string): FractalDetail | undefined => {\n    const node = kernel.nodes.find((candidate) => candidate.id === id);\n    if (!node) return undefined;\n    const data = node.data as Readonly<Record<string, unknown>> | undefined;\n    const text = (key: string): string => (typeof data?.[key] === 'string' ? String(data[key]) : '');\n    return {\n        id: node.id,\n        label: node.label,\n        kind: node.kind,"
         },
         {
           "name": "fractalDetailHTML",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/model",
-          "line": 49,
+          "line": 46,
           "signature": "fractalDetailHTML = (detail: FractalDetail | undefined): string => {",
-          "grain": "    };\n};\nexport const fractalDetailHTML = (detail: FractalDetail | undefined): string => {\n    if (!detail) return '<p class=\"fractal-empty\">Select a node to inspect its committed facts.</p>';\n    const links = detail.links.length\n        ? `<ul>${detail.links.map((link) =>\n            `<li><b>${escapeHTML(link.kind)}</b> <code>${escapeHTML(link.id)}</code></li>`).join('')}</ul>`\n        : '<p>no recorded links</p>';\n    return `<header><b>${escapeHTML(detail.label)}</b> <small>${escapeHTML(detail.kind)}</small></header>\n        <div>${escapeHTML(detail.status)} · <code>${escapeHTML(detail.id"
+          "grain": "    };\n};\nexport const fractalDetailHTML = (detail: FractalDetail | undefined): string => {\n    if (!detail) return '<p class=\"fractal-empty\">Select a node to inspect its committed facts.</p>';\n    const links = detail.links.length\n        ? `<ul>${detail.links.map((link) =>\n            `<li><b>${escapeHtml(link.kind)}</b> <code>${escapeHtml(link.id)}</code></li>`).join('')}</ul>`\n        : '<p>no recorded links</p>';\n    return `<header><b>${escapeHtml(detail.label)}</b> <small>${escapeHtml(detail.kind)}</small></header>\n        <div>${escapeHtml(detail.status)} · <code>${escapeHtml(detail.id"
         },
         {
           "name": "fractalModel",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/model",
-          "line": 90,
+          "line": 87,
           "signature": "fractalModel = (kernel: Kernel, snapshotID?: string): FractalModel => {",
           "grain": "\n/** One fold per conversation: only recorded `contains`/`owns` edges become nesting. */\nexport const fractalModel = (kernel: Kernel, snapshotID?: string): FractalModel => {\n    const scoped = (id: string): string => (snapshotID ? `${snapshotID}:${id}` : id);\n    const byID = new Map(kernel.nodes.map((node) => [node.id, node]));\n    const order = new Map(kernel.nodes.map((node, index) => [node.id, index]));\n    const parents = new Map<string, string>();\n\n    for (const edge of kernel.edges) {\n        if (!CONTAINMENT.has(edge.kind)) continue;\n        if (!byID.has(edge.source) || !byID.has(edg"
         }
@@ -5103,7 +5103,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Kernel, Node } from '@spacegraphjs/kernel';\nimport type { RenderEdge, RenderModel, RenderNode } from '@spacegraphjs/renderer';\nimport { scaleAtFractal } from './scale';\n\nexport type FractalGroup = {\n    readonly id: string;\n  "
+      "grain": "import type { Kernel, Node } from '@spacegraphjs/kernel';\nimport { escapeHtml, type RenderEdge, type RenderModel, type RenderNode } from '@spacegraphjs/renderer';\nimport { scaleAtFractal } from './scale';\n\nexport type FractalGroup = {\n    r"
     },
     {
       "id": "packages/fractal-workspace/src/repl",
@@ -26983,7 +26983,7 @@
           "fileId": "src/plugins/HUDPlugin",
           "line": 18,
           "signature": "export class HUDPlugin extends BaseSystemPlugin {",
-          "grain": "}\n\nexport class HUDPlugin extends BaseSystemPlugin {\n    readonly id = 'hud';\n    readonly name = 'Heads Up Display';\n\n    private container: HTMLElement | null = null;\n    private statusBar: HUDStatusBar | null = null;\n    private performanceMetrics: HUDPerformanceMetrics | null = null;\n    private alerts: HUDAlerts | null = null;\n    private modal: HTMLElement | null = null;"
+          "grain": "}\n\nexport class HUDPlugin extends BaseSystemPlugin {\n    readonly id = 'hud';\n    readonly name = 'Heads Up Display';\n\n    private container: HTMLElement | null = null;\n    private readonly timers = new Set<ReturnType<typeof setTimeout>>();\n    private statusBar: HUDStatusBar | null = null;\n    private performanceMetrics: HUDPerformanceMetrics | null = null;\n    private alerts: HUDAlerts | null = null;"
         }
       ],
       "imports": [
@@ -33188,29 +33188,21 @@
           "fileId": "src/terminal",
           "line": 1654,
           "signature": "TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const",
-          "grain": "};\n\nexport const TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const;\nexport type TerminalLODBand = (typeof TERMINAL_LOD_BANDS)[number];\n\nexport type TerminalLODStops = {\n    readonly dot?: number;\n    readonly glyph?: number;\n    readonly detail?: number;\n};\n"
-        },
-        {
-          "name": "TerminalLODBand",
-          "kind": "type",
-          "fileId": "src/terminal",
-          "line": 1655,
-          "signature": "export type TerminalLODBand = (typeof TERMINAL_LOD_BANDS)[number];",
-          "grain": "\nexport const TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const;\nexport type TerminalLODBand = (typeof TERMINAL_LOD_BANDS)[number];\n\nexport type TerminalLODStops = {\n    readonly dot?: number;\n    readonly glyph?: number;\n    readonly detail?: number;\n};\n\nconst DEFAULT_LOD_STOPS: TerminalLODStops = { dot: 0.15, glyph: 0.4, detail: 0.9 };"
+          "grain": "};\n\nexport const TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const;\n\nexport type TerminalLODStops = {\n    readonly dot?: number;\n    readonly glyph?: number;\n    readonly detail?: number;\n};\n\nconst DEFAULT_LOD_STOPS: TerminalLODStops = { dot: 0.15, glyph: 0.4, detail: 0.9 };"
         },
         {
           "name": "TerminalLODStops",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1657,
+          "line": 1656,
           "signature": "export type TerminalLODStops = {",
-          "grain": "export type TerminalLODBand = (typeof TERMINAL_LOD_BANDS)[number];\n\nexport type TerminalLODStops = {\n    readonly dot?: number;\n    readonly glyph?: number;\n    readonly detail?: number;\n};\n\nconst DEFAULT_LOD_STOPS: TerminalLODStops = { dot: 0.15, glyph: 0.4, detail: 0.9 };\n\n/** Map a continuous zoom position (0 far, 1 near) onto the terminal fidelity ladder. */"
+          "grain": "export const TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const;\n\nexport type TerminalLODStops = {\n    readonly dot?: number;\n    readonly glyph?: number;\n    readonly detail?: number;\n};\n\nconst DEFAULT_LOD_STOPS: TerminalLODStops = { dot: 0.15, glyph: 0.4, detail: 0.9 };\n\n/** Map a continuous zoom position (0 far, 1 near) onto the terminal fidelity ladder. */"
         },
         {
           "name": "terminalLODFor",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1666,
+          "line": 1665,
           "signature": "terminalLODFor = (",
           "grain": "\n/** Map a continuous zoom position (0 far, 1 near) onto the terminal fidelity ladder. */\nexport const terminalLODFor = (\n    normalized: number,\n    ladder: readonly string[] = DEFAULT_RUNG_IDS,\n    stops: TerminalLODStops = DEFAULT_LOD_STOPS,\n): string => {\n    const index =\n        normalized < (stops.dot ?? 0.15)\n            ? 0\n            : normalized < (stops.glyph ?? 0.4)"
         },
@@ -33218,7 +33210,7 @@
           "name": "TerminalFidelity",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1683,
+          "line": 1682,
           "signature": "export type TerminalFidelity = {",
           "doc": "Continuous fidelity from a scale-domain importance sample; never scales node geometry.",
           "grain": "\n/** Continuous fidelity from a scale-domain importance sample; never scales node geometry. */\nexport type TerminalFidelity = {\n    readonly opacity: number;\n    readonly stagger: number;\n};\n\nexport const terminalFidelity = (\n    importance: number,\n    band: string = 'card',\n): TerminalFidelity => {"
@@ -33227,7 +33219,7 @@
           "name": "terminalFidelity",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1688,
+          "line": 1687,
           "signature": "terminalFidelity = (",
           "grain": "};\n\nexport const terminalFidelity = (\n    importance: number,\n    band: string = 'card',\n): TerminalFidelity => {\n    const value = clamp(importance, 0, 1);\n    const floors: Readonly<Record<string, number>> = { dot: 0.45, glyph: 0.55, card: 0.7, detail: 1 };\n    const floor = floors[band] ?? 0.7;\n    return {\n        opacity: clamp(floor + value * (1 - floor), 0, 1),"
         },
@@ -33235,7 +33227,7 @@
           "name": "TerminalFidelitySample",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1702,
+          "line": 1701,
           "signature": "export type TerminalFidelitySample = {",
           "doc": "One fidelity sample for a zoom value: domain sample, band and terminal fidelity agree.",
           "grain": "\n/** One fidelity sample for a zoom value: domain sample, band and terminal fidelity agree. */\nexport type TerminalFidelitySample = {\n    readonly normalized: number;\n    readonly band: string;\n    readonly sample: ScaleSample;\n    readonly fidelity: TerminalFidelity;\n};\n\nexport const terminalFidelitySample = (\n    zoom: number,"
@@ -33244,7 +33236,7 @@
           "name": "terminalFidelitySample",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1709,
+          "line": 1708,
           "signature": "terminalFidelitySample = (",
           "grain": "};\n\nexport const terminalFidelitySample = (\n    zoom: number,\n    domain: ScaleDomain,\n    ladder: readonly string[] = DEFAULT_RUNG_IDS,\n    stops: TerminalLODStops = DEFAULT_LOD_STOPS,\n): TerminalFidelitySample => {\n    const normalized = domain.normalizedAt(zoom);\n    const sample = domain.sample(normalized);\n    const band = terminalLODFor(normalized, ladder, stops);"
         },
@@ -33252,7 +33244,7 @@
           "name": "terminalFidelityChange",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1722,
+          "line": 1721,
           "signature": "terminalFidelityChange = (",
           "grain": "\n/** A stable-id fidelity swap played through the shared representation clock. */\nexport const terminalFidelityChange = (\n    from: string,\n    to: string,\n    duration = 0.18,\n): RungChange | undefined =>\n    from === to ? undefined : { id: `fidelity:${to}`, from, to, duration };\n\nexport const playTerminalFidelity = (\n    change: RungChange | undefined,"
         },
@@ -33260,7 +33252,7 @@
           "name": "playTerminalFidelity",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1729,
+          "line": 1728,
           "signature": "playTerminalFidelity = (",
           "grain": "    from === to ? undefined : { id: `fidelity:${to}`, from, to, duration };\n\nexport const playTerminalFidelity = (\n    change: RungChange | undefined,\n    interpolate: (value: number) => void,\n    options: { readonly reducedMotion?: boolean } = {},\n): RepresentationPlayback | undefined =>\n    change\n        ? playRepresentationChanges([change], (_, value) => interpolate(value), options)\n        : undefined;\n"
         },
@@ -33268,7 +33260,7 @@
           "name": "TerminalLineHTMLOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1738,
+          "line": 1737,
           "signature": "export type TerminalLineHTMLOptions = {",
           "grain": "        : undefined;\n\nexport type TerminalLineHTMLOptions = {\n    readonly direction?: 'ltr' | 'rtl';\n    readonly matches?: readonly (readonly [number, number])[];\n    readonly band?: string;\n    readonly ladder?: readonly string[];\n    /** Characters kept in the label stage between glyph and full text. */\n    readonly labelChars?: number;\n    /** Visible reading chrome, applied only in the full-text band. */\n    readonly chrome?: TerminalLineChrome;"
         },
@@ -33276,7 +33268,7 @@
           "name": "terminalLineHTML",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1751,
+          "line": 1750,
           "signature": "terminalLineHTML = (",
           "grain": "\n/** Zoom fidelity: glyph, short label, or full text. Identity and text stay addressable throughout. */\nexport const terminalLineHTML = (\n    line: TerminalLine,\n    glyphs: TerminalGlyphs = terminalGlyphs(),\n    {\n        direction,\n        matches = [],\n        band,\n        ladder = DEFAULT_RUNG_IDS,\n        labelChars = 20,"
         },
@@ -33284,7 +33276,7 @@
           "name": "TerminalDetail",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1778,
+          "line": 1777,
           "signature": "export type TerminalDetail = {",
           "grain": "};\n\nexport type TerminalDetail = {\n    readonly title: string;\n    readonly fields: readonly (readonly [string, string])[];\n    readonly text?: string;\n};\n\nexport type TerminalDetailOptions = {\n    readonly format?: 'text' | 'markdown';\n};"
         },
@@ -33292,7 +33284,7 @@
           "name": "TerminalDetailOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1784,
+          "line": 1783,
           "signature": "export type TerminalDetailOptions = {",
           "grain": "};\n\nexport type TerminalDetailOptions = {\n    readonly format?: 'text' | 'markdown';\n};\n\n/** Safe, escaped markup for an expandable detail card in any of the overlay slots. */\nexport const terminalDetailHTML = (\n    detail: TerminalDetail,\n    { format = 'text' }: TerminalDetailOptions = {},\n): string => {"
         },
@@ -33300,7 +33292,7 @@
           "name": "terminalDetailHTML",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1789,
+          "line": 1788,
           "signature": "terminalDetailHTML = (",
           "grain": "\n/** Safe, escaped markup for an expandable detail card in any of the overlay slots. */\nexport const terminalDetailHTML = (\n    detail: TerminalDetail,\n    { format = 'text' }: TerminalDetailOptions = {},\n): string => {\n    const rows = detail.fields\n        .map(\n            ([key, value]) =>\n                `<span class=\"tg-detail-field\"><b>${escapeHtml(key)}</b> ${escapeHtml(value)}</span>`,\n        )"
         },
@@ -33308,7 +33300,7 @@
           "name": "terminalDetailSize",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1808,
+          "line": 1807,
           "signature": "terminalDetailSize = (",
           "grain": "\n/** Card geometry from parsed block count; text cards keep the compact host dimensions. */\nexport const terminalDetailSize = (\n    detail: TerminalDetail,\n    grid: TerminalGrid = terminalGrid(),\n    format: 'text' | 'markdown' = 'text',\n    mode: 'inline' | 'popup' | 'rail' = 'popup',\n): readonly [number, number] => {\n    if (format === 'text')\n        return [mode === 'inline' ? grid.maxWidth : 360, mode === 'inline' ? 30 : 84];\n    const blocks = parseDocument(detail.text ?? '').length;"
         },
@@ -33316,7 +33308,7 @@
           "name": "terminalPromptHTML",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1823,
+          "line": 1822,
           "signature": "terminalPromptHTML = (placeholder = 'Send a message'): string =>",
           "grain": "\n/** Caret and textarea markup for an `HtmlNode` tail node; the host owns the CSS. */\nexport const terminalPromptHTML = (placeholder = 'Send a message'): string =>\n    `<div class=\"tg-prompt\"><span class=\"tg-caret\">›</span><textarea data-terminal-prompt rows=\"1\" placeholder=\"${escapeHtml(placeholder)}\" aria-label=\"Console prompt\"></textarea></div>`;\n\nexport type TerminalPromptNodeOptions = {\n    readonly id?: string;\n    readonly placeholder?: string;\n    readonly width?: number;\n    readonly height?: number;\n};"
         },
@@ -33324,7 +33316,7 @@
           "name": "TerminalPromptNodeOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1826,
+          "line": 1825,
           "signature": "export type TerminalPromptNodeOptions = {",
           "grain": "    `<div class=\"tg-prompt\"><span class=\"tg-caret\">›</span><textarea data-terminal-prompt rows=\"1\" placeholder=\"${escapeHtml(placeholder)}\" aria-label=\"Console prompt\"></textarea></div>`;\n\nexport type TerminalPromptNodeOptions = {\n    readonly id?: string;\n    readonly placeholder?: string;\n    readonly width?: number;\n    readonly height?: number;\n};\n\nexport const terminalPromptNode = (\n    position: readonly [number, number, number],"
         },
@@ -33332,7 +33324,7 @@
           "name": "terminalPromptNode",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1833,
+          "line": 1832,
           "signature": "terminalPromptNode = (",
           "grain": "};\n\nexport const terminalPromptNode = (\n    position: readonly [number, number, number],\n    options: TerminalPromptNodeOptions = {},\n): NodeSpec => ({\n    id: options.id ?? 'terminal-prompt',\n    type: 'HtmlNode',\n    label: 'Prompt',\n    position: [...position],\n    data: {"
         },
@@ -33340,7 +33332,7 @@
           "name": "TerminalPromptOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1853,
+          "line": 1852,
           "signature": "export type TerminalPromptOptions = ComposerOptions & {",
           "grain": "});\n\nexport type TerminalPromptOptions = ComposerOptions & {\n    /** Selector for the textarea inside the rendered node. */\n    readonly selector?: string;\n};\n\nexport type TerminalPromptController = {\n    readonly composer: () => ComposerController | undefined;\n    destroy(): void;\n};"
         },
@@ -33348,7 +33340,7 @@
           "name": "TerminalPromptController",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1858,
+          "line": 1857,
           "signature": "export type TerminalPromptController = {",
           "grain": "};\n\nexport type TerminalPromptController = {\n    readonly composer: () => ComposerController | undefined;\n    destroy(): void;\n};\n\n/** Waits for the scene textarea to mount, then wires composer behaviour to it. */\nexport const mountTerminalPrompt = (\n    container: HTMLElement,\n    options: TerminalPromptOptions,"
         },
@@ -33356,7 +33348,7 @@
           "name": "mountTerminalPrompt",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1864,
+          "line": 1863,
           "signature": "mountTerminalPrompt = (",
           "grain": "\n/** Waits for the scene textarea to mount, then wires composer behaviour to it. */\nexport const mountTerminalPrompt = (\n    container: HTMLElement,\n    options: TerminalPromptOptions,\n): TerminalPromptController => {\n    const selector = options.selector ?? '[data-terminal-prompt]';\n    let composer: ComposerController | undefined;\n    let observer: MutationObserver | undefined;\n    const attach = (): boolean => {\n        const field = container.querySelector<HTMLTextAreaElement>(selector);"
         },
@@ -33364,7 +33356,7 @@
           "name": "TerminalA11yOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1900,
+          "line": 1899,
           "signature": "export type TerminalA11yOptions = {",
           "grain": "};\n\nexport type TerminalA11yOptions = {\n    /** Selector that identifies addressable line nodes inside the container. */\n    readonly selector?: string;\n    readonly announce?: (message: string) => void;\n    readonly onFocus?: (id: string) => void;\n    /** Current anchored range; Shift+Arrow extends it from the original anchor. */\n    readonly selection?: () => TerminalRange | undefined;\n    readonly onSelect?: (range: TerminalRange) => void;\n    /** Committed lines; enables character-precise Shift+ArrowLeft/Right movement. */"
         },
@@ -33372,7 +33364,7 @@
           "name": "mountTerminalA11y",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 1913,
+          "line": 1912,
           "signature": "mountTerminalA11y = (",
           "grain": "\n/** Roving focus, list roles and announced line navigation over scene-rendered nodes. */\nexport const mountTerminalA11y = (\n    container: HTMLElement,\n    options: TerminalA11yOptions = {},\n): { destroy(): void } => {\n    const selector = options.selector ?? '[data-node-id]';\n    const announcer = options.announce ? undefined : createAnnouncer();\n    const say = (message: string): void => (options.announce ?? announcer?.announce)?.(message);\n    const decorate = (): void => {\n        container.querySelectorAll<HTMLElement>(selector).forEach((node) => {"
         },
@@ -33380,7 +33372,7 @@
           "name": "TerminalCameraOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 1993,
+          "line": 1992,
           "signature": "export type TerminalCameraOptions = {",
           "grain": "};\n\nexport type TerminalCameraOptions = {\n    /** Wheel travel in pixels before the camera is considered user-controlled. */\n    readonly threshold?: number;\n    /** Optional badge; its label and click re-engage tail following. */\n    readonly badge?: HTMLElement;\n    readonly onFollowChange?: (following: boolean) => void;\n};\n\nexport type TerminalCameraController = {"
         },
@@ -33388,7 +33380,7 @@
           "name": "TerminalCameraController",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2001,
+          "line": 2000,
           "signature": "export type TerminalCameraController = {",
           "grain": "};\n\nexport type TerminalCameraController = {\n    /** Re-engage or release tail-follow through the same badge and announcement path. */\n    follow(enabled: boolean): void;\n    destroy(): void;\n};\n\n/** Wheel panning releases tail-follow; End, the badge or a host action restores it. */\nexport const mountTerminalCamera = (\n    container: HTMLElement,"
         },
@@ -33396,7 +33388,7 @@
           "name": "mountTerminalCamera",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2008,
+          "line": 2007,
           "signature": "mountTerminalCamera = (",
           "grain": "\n/** Wheel panning releases tail-follow; End, the badge or a host action restores it. */\nexport const mountTerminalCamera = (\n    container: HTMLElement,\n    controller: TerminalController,\n    options: TerminalCameraOptions = {},\n): TerminalCameraController => {\n    const threshold = Math.max(1, options.threshold ?? 24);\n    let travel = 0;\n    const report = (enabled: boolean): void => {\n        if (options.badge) {"
         },
@@ -33404,7 +33396,7 @@
           "name": "TerminalRevealState",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2054,
+          "line": 2053,
           "signature": "export type TerminalRevealState = {",
           "grain": "};\n\nexport type TerminalRevealState = {\n    readonly band?: string;\n    readonly hovered?: string;\n    readonly selected?: ReadonlySet<string>;\n};\n\nexport const terminalVisible = (\n    overlay: TerminalOverlay,\n    state: TerminalRevealState = {},"
         },
@@ -33412,7 +33404,7 @@
           "name": "terminalVisible",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2060,
+          "line": 2059,
           "signature": "terminalVisible = (",
           "grain": "};\n\nexport const terminalVisible = (\n    overlay: TerminalOverlay,\n    state: TerminalRevealState = {},\n    ladder: readonly string[] = DEFAULT_RUNG_IDS,\n): boolean => {\n    switch (overlay.reveal) {\n        case 'always':\n            return true;\n        case 'hover':"
         },
@@ -33420,7 +33412,7 @@
           "name": "terminalOverlays",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2081,
+          "line": 2080,
           "signature": "terminalOverlays = (",
           "grain": "};\n\nexport const terminalOverlays = (\n    overlays: readonly TerminalOverlay[],\n    state: TerminalRevealState = {},\n    ladder: readonly string[] = DEFAULT_RUNG_IDS,\n): readonly TerminalOverlay[] => overlays.filter((overlay) => terminalVisible(overlay, state, ladder));\n\n/** Structural spine/parent/overlay edges, deduped and restricted to visible endpoints. */\nexport const terminalEdges = (\n    lines: readonly TerminalLine[],"
         },
@@ -33428,7 +33420,7 @@
           "name": "terminalEdges",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2088,
+          "line": 2087,
           "signature": "terminalEdges = (",
           "grain": "\n/** Structural spine/parent/overlay edges, deduped and restricted to visible endpoints. */\nexport const terminalEdges = (\n    lines: readonly TerminalLine[],\n    visible: readonly TerminalLine[],\n    layout: TerminalLayout,\n    overlays: readonly TerminalOverlay[] = [],\n): readonly EdgeSpec[] => {\n    const visibleIDs = new Set(visible.map((line) => line.id));\n    const edges = new Map<string, EdgeSpec>();\n    const add = (edge: EdgeSpec): void => {"
         },
@@ -33436,7 +33428,7 @@
           "name": "TerminalGroupNode",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2120,
+          "line": 2119,
           "signature": "export type TerminalGroupNode = {",
           "doc": "A structural group frame around the line nodes addressed by a lens target.",
           "grain": "\n/** A structural group frame around the line nodes addressed by a lens target. */\nexport type TerminalGroupNode = {\n    readonly id: string;\n    readonly position: readonly [number, number, number];\n    readonly size?: readonly [number, number, number];\n};\n\nexport type TerminalGroup = {\n    readonly id: string;\n    readonly members: readonly string[];"
@@ -33445,7 +33437,7 @@
           "name": "TerminalGroup",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2126,
+          "line": 2125,
           "signature": "export type TerminalGroup = {",
           "grain": "};\n\nexport type TerminalGroup = {\n    readonly id: string;\n    readonly members: readonly string[];\n    readonly position: readonly [number, number, number];\n    readonly size: readonly [number, number];\n};\n\nexport const terminalGroup = (\n    target: TerminalLensTarget,"
         },
@@ -33453,7 +33445,7 @@
           "name": "terminalGroup",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2133,
+          "line": 2132,
           "signature": "terminalGroup = (",
           "grain": "};\n\nexport const terminalGroup = (\n    target: TerminalLensTarget,\n    nodes: readonly TerminalGroupNode[],\n): TerminalGroup | undefined => {\n    const ids = new Set(terminalLensIDs(target, nodes.map((node) => node.id)));\n    const members = nodes.filter((node) => ids.has(node.id));\n    if (!members.length) return undefined;\n    const frame = groupFrame(members, members.map((node) => node.id), {\n        id: `group:${terminalLensKey(target)}`,"
         },
@@ -33461,7 +33453,7 @@
           "name": "TerminalSpecOptions",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2147,
+          "line": 2146,
           "signature": "export type TerminalSpecOptions = {",
           "grain": "};\n\nexport type TerminalSpecOptions = {\n    readonly grid?: TerminalGrid;\n    readonly lane?: TranscriptLaneOptions;\n    readonly window?: TerminalWindowConfig;\n    /** Explicit bounds; wins over the hysteresis-based window derived from `focusID`. */\n    readonly range?: TerminalWindow;\n    readonly gaps?: readonly TerminalGap[];\n    readonly overlays?: readonly TerminalOverlay[];\n    readonly reveal?: TerminalRevealState;"
         },
@@ -33469,7 +33461,7 @@
           "name": "terminalSpec",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2166,
+          "line": 2165,
           "signature": "terminalSpec = (",
           "grain": "};\n\nexport const terminalSpec = (\n    lines: readonly TerminalLine[],\n    options: TerminalSpecOptions = {},\n): {\n    readonly spec: GraphSpec;\n    readonly window: TerminalWindow;\n    readonly layout: TerminalLayout;\n} => {\n    const grid = options.grid ?? terminalGrid();"
         },
@@ -33477,7 +33469,7 @@
           "name": "TerminalGraph",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2223,
+          "line": 2222,
           "signature": "export type TerminalGraph = {",
           "doc": "The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime.",
           "grain": "\n/** The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime. */\nexport type TerminalGraph = {\n    addNode(spec: NodeSpec): unknown;\n    addEdge(spec: EdgeSpec): unknown;\n    removeNode(id: string): void;\n    removeEdge(id: string): void;\n    setPositions(positions: Record<string, [number, number, number]>): unknown;\n    show(id: string, visible?: boolean): unknown;\n    select(target: string | readonly string[] | null): unknown;\n    onNodeClick(callback: (id: string) => void): () => void;"
@@ -33486,7 +33478,7 @@
           "name": "TerminalChurn",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2236,
+          "line": 2235,
           "signature": "export type TerminalChurn = {",
           "doc": "Cumulative window activity; hosts use it to tune mount/unmount hysteresis.",
           "grain": "\n/** Cumulative window activity; hosts use it to tune mount/unmount hysteresis. */\nexport type TerminalChurn = {\n    readonly mounted: number;\n    readonly unmounted: number;\n    readonly slides: number;\n};\n\n/** A host-owned model sink. `project` may return any model the host can render. */\nexport type TerminalSink<Model = GraphSpec> = {\n    render(model: Model): void;"
@@ -33495,7 +33487,7 @@
           "name": "TerminalSink",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2243,
+          "line": 2242,
           "signature": "export type TerminalSink<Model = GraphSpec> = {",
           "doc": "A host-owned model sink. `project` may return any model the host can render.",
           "grain": "\n/** A host-owned model sink. `project` may return any model the host can render. */\nexport type TerminalSink<Model = GraphSpec> = {\n    render(model: Model): void;\n    show(id: string, visible: boolean): void;\n    select(target: string | readonly string[] | null): void;\n    onNodeClick(callback: (id: string) => void): () => void;\n    onZoomBand(callback: (band: string) => void): () => void;\n    /** Reports per-render node diffs when the sink performs incremental diffing. */\n    readonly onChurn?: (\n        listener: (stats: { readonly mounted: number; readonly unmounted: number }) => void,"
@@ -33504,7 +33496,7 @@
           "name": "TerminalProjectionContext",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2256,
+          "line": 2255,
           "signature": "export type TerminalProjectionContext = {",
           "grain": "};\n\nexport type TerminalProjectionContext = {\n    readonly lines: readonly TerminalLine[];\n    readonly visible: readonly TerminalLine[];\n    readonly order: readonly string[];\n    /** Cached id-to-index map; hosts use it instead of rebuilding `terminalOrder`. */\n    readonly index: ReadonlyMap<string, number>;\n    readonly window: TerminalWindow;\n    readonly gaps: readonly TerminalGap[];\n    readonly overlays: readonly TerminalOverlay[];"
         },
@@ -33512,7 +33504,7 @@
           "name": "TerminalHooks",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2273,
+          "line": 2272,
           "signature": "export type TerminalHooks<Model = GraphSpec> = {",
           "grain": "};\n\nexport type TerminalHooks<Model = GraphSpec> = {\n    /** Host projection; defaults to `terminalSpec` driven by the controller's state. */\n    readonly project?: (context: TerminalProjectionContext) => Model;\n    /** Host visibility predicate, re-evaluated by `refresh()`. */\n    readonly filter?: (line: TerminalLine) => boolean;\n    readonly grid?: TerminalGrid;\n    readonly lane?: TranscriptLaneOptions;\n    readonly windowConfig?: TerminalWindowConfig;\n    readonly gaps?: readonly TerminalGap[];"
         },
@@ -33520,7 +33512,7 @@
           "name": "TerminalController",
           "kind": "type",
           "fileId": "src/terminal",
-          "line": 2300,
+          "line": 2299,
           "signature": "export type TerminalController = {",
           "grain": "};\n\nexport type TerminalController = {\n    append(lines: readonly TerminalLine[]): void;\n    /** Replace the whole line set and re-anchor the window at the tail. */\n    setLines(lines: readonly TerminalLine[]): void;\n    setWindow(startID: string, endID: string): void;\n    select(range?: TerminalRange): void;\n    selection(): TerminalRange | undefined;\n    /** Currently focused or followed line id. */\n    tail(): string | undefined;"
         },
@@ -33528,7 +33520,7 @@
           "name": "mountTerminalSink",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2334,
+          "line": 2333,
           "signature": "mountTerminalSink = <Model = GraphSpec>(",
           "grain": "\n/** Drives a windowed line projection through a host-owned model sink. */\nexport const mountTerminalSink = <Model = GraphSpec>(\n    sink: TerminalSink<Model>,\n    hooks: TerminalHooks<Model> = {},\n): TerminalController => {\n    let lines: TerminalLine[] = [];\n    let windowState: TerminalWindow = { start: '', end: '' };\n    let focusID = '';\n    let range: TerminalRange | undefined;\n    let overlays: readonly TerminalOverlay[] = hooks.overlays ?? [];"
         },
@@ -33536,7 +33528,7 @@
           "name": "mountTerminal",
           "kind": "const",
           "fileId": "src/terminal",
-          "line": 2551,
+          "line": 2550,
           "signature": "mountTerminal = (",
           "grain": "\n/** Adapts SpaceGraph-style methods into a sink with incremental node and edge diffing. */\nexport const mountTerminal = (\n    graph: TerminalGraph,\n    hooks: TerminalHooks<GraphSpec> = {},\n): TerminalController => {\n    let nodeIDs: readonly string[] = [];\n    let edgeIDs: readonly string[] = [];\n    const churnListeners: ((stats: { readonly mounted: number; readonly unmounted: number }) => void)[] = [];\n    const sink: TerminalSink<GraphSpec> = {\n        render: (spec) => {"
         }
@@ -36474,7 +36466,7 @@
           "name": "viewStateCodec",
           "kind": "const",
           "fileId": "src/view-state",
-          "line": 132,
+          "line": 133,
           "signature": "viewStateCodec = <S>(options: ViewStateCodecOptions<S>): ViewStateCodec<S> =>",
           "grain": "\n/** One codec for both deep-link formats: compact `?at=` addresses and readable `#s=` JSON. */\nexport const viewStateCodec = <S>(options: ViewStateCodecOptions<S>): ViewStateCodec<S> =>\n    options.format === 'compact' ? compactCodec(options) : jsonCodec(options);\n"
         }

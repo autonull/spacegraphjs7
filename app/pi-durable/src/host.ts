@@ -4049,7 +4049,7 @@ export class DurableHost {
     consoleFindNext(delta = 1): string | undefined {
         const matches = this.#searchMatches();
         if (!matches.length) return undefined;
-        this.#matchIndex = (this.#matchIndex + delta + matches.length) % matches.length;
+        this.#matchIndex = ((this.#matchIndex + delta) % matches.length + matches.length) % matches.length;
         const match = matches[this.#matchIndex]!;
         this.#terminalController?.focusLine(match.lineID);
         this.announce(`Match ${this.#matchIndex + 1} of ${matches.length}`);

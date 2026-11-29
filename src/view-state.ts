@@ -97,7 +97,8 @@ const compactCodec = <S>(options: ViewStateCodecOptions<S>): ViewStateCodec<S> =
                 if (separator < 1) return undefined;
                 const key = pair.slice(0, separator);
                 const value = pair.slice(separator + 1);
-                if (!value || (options.keys && !options.keys.includes(key))) return undefined;
+                if ((!value && NUMERIC.has(key)) || (options.keys && !options.keys.includes(key)))
+                    return undefined;
                 record[key] = NUMERIC.has(key) ? Number(value) : value;
             }
             if (!validCore(record as ViewStateRecord)) return undefined;

@@ -93,7 +93,7 @@ describe('PluginManager.use', () => {
 });
 
 describe('PluginManager render hooks', () => {
-    test('pre and post hooks fire independently, and updateAll stays pre-only', () => {
+    test('pre and post hooks fire independently', () => {
         const plugins = manager();
         const calls: string[] = [];
         const plugin: Plugin = {
@@ -109,7 +109,7 @@ describe('PluginManager render hooks', () => {
         expect(calls).toEqual(['pre']);
         plugins.postRender(1);
         expect(calls).toEqual(['pre', 'post']);
-        plugins.updateAll(1);
+        plugins.preRender(1);
         expect(calls).toEqual(['pre', 'post', 'pre']);
     });
 });

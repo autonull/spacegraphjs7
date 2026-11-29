@@ -318,7 +318,7 @@ describe('SpaceGraphJS v7.0 Integration', () => {
             };
 
             plugins.register('test-plugin', testPlugin);
-            plugins.updateAll(0.016);
+            plugins.preRender(0.016);
 
             expect(preRenderCalled).toBe(true);
         });

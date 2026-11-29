@@ -99,12 +99,13 @@ export class EventEmitter<T extends Record<string, any> = any> {
 
     private flushBatch(): void {
         this.cancelBatch = null;
-        for (const [event, arr] of this.batched) {
+        const pending = [...this.batched];
+        this.batched.clear();
+        for (const [event, arr] of pending) {
             const handlers = this.handlers.get(event);
             if (handlers) {
                 for (const data of arr) this.invokeHandlers(handlers, data);
             }
         }
-        this.batched.clear();
     }
 }

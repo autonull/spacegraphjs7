@@ -1,5 +1,5 @@
 import type { Kernel, Node } from '@spacegraphjs/kernel';
-import type { RenderEdge, RenderModel, RenderNode } from '@spacegraphjs/renderer';
+import { escapeHtml, type RenderEdge, type RenderModel, type RenderNode } from '@spacegraphjs/renderer';
 import { scaleAtFractal } from './scale';
 
 export type FractalGroup = {
@@ -23,9 +23,6 @@ export type FractalDetail = {
     readonly links: readonly { readonly id: string; readonly kind: string }[];
     readonly grain?: string;
 };
-const escapeHTML = (value: string): string => value.replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-}[char]!));
 /** Facts only: a detail card never infers a relation or reads a file at runtime. */
 export const fractalDetail = (kernel: Kernel, id: string): FractalDetail | undefined => {
     const node = kernel.nodes.find((candidate) => candidate.id === id);
@@ -50,11 +47,11 @@ export const fractalDetailHTML = (detail: FractalDetail | undefined): string => 
     if (!detail) return '<p class="fractal-empty">Select a node to inspect its committed facts.</p>';
     const links = detail.links.length
         ? `<ul>${detail.links.map((link) =>
-            `<li><b>${escapeHTML(link.kind)}</b> <code>${escapeHTML(link.id)}</code></li>`).join('')}</ul>`
+            `<li><b>${escapeHtml(link.kind)}</b> <code>${escapeHtml(link.id)}</code></li>`).join('')}</ul>`
         : '<p>no recorded links</p>';
-    return `<header><b>${escapeHTML(detail.label)}</b> <small>${escapeHTML(detail.kind)}</small></header>
-        <div>${escapeHTML(detail.status)} · <code>${escapeHTML(detail.id)}</code></div>
-        ${links}${detail.grain ? `<pre>${escapeHTML(detail.grain)}</pre>` : ''}`;
+    return `<header><b>${escapeHtml(detail.label)}</b> <small>${escapeHtml(detail.kind)}</small></header>
+        <div>${escapeHtml(detail.status)} · <code>${escapeHtml(detail.id)}</code></div>
+        ${links}${detail.grain ? `<pre>${escapeHtml(detail.grain)}</pre>` : ''}`;
 };
 
 const CONTAINMENT = new Set(['contains', 'owns']);

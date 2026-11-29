@@ -44,5 +44,6 @@ describe('GraphQuery coordinate queries', () => {
         expect(query.getNodeDegree('a')).toBe(3);
         expect(query.getNodeDegree('b')).toBe(2);
         expect(query.getNodeDegree('missing')).toBe(0);
+        expect(query.getNodeDegrees()).toEqual(new Map([['a', 3], ['b', 2]]));
     });
 });

@@ -1,6 +1,7 @@
 import '@spacegraphjs/fractal-workspace/fractal.css';
 import type { Kernel } from '@spacegraphjs/kernel';
-import { cameraFromAddress, mountFractalApp, type FractalVerb } from '@spacegraphjs/fractal-workspace';
+import { cameraFromAddress, type FractalVerb } from '@spacegraphjs/fractal-workspace';
+import { mountFractalBridge } from 'pi-kit';
 import { decodePermalink } from './permalink';
 
 type CatalogCommand = FractalVerb & { readonly disabledReason?: string };
@@ -15,10 +16,8 @@ type PiAPI = {
 };
 
 const api = (window as unknown as { __pi: PiAPI }).__pi;
-const app = mountFractalApp({
-    canvas: document.getElementById('canvas'),
+const app = mountFractalBridge({
     seed: 'pi',
-    reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
     kernel: api.kernel,
     reveal: api.reveal,
     catalog: api.commandList,
@@ -34,17 +33,3 @@ const app = mountFractalApp({
 export const activate = app.activate;
 export const deactivate = app.deactivate;
 export const toggle = app.toggle;
-
-Object.assign(window, {
-    __fractal: {
-        activate: app.activate,
-        deactivate: app.deactivate,
-        toggle: app.toggle,
-        sync: app.sync,
-        isActive: app.isActive,
-        camera: app.camera,
-        surface: app.surface,
-        summary: app.summary,
-        scale: app.scale,
-    },
-});

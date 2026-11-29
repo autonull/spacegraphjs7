@@ -185,6 +185,9 @@ export class ErgonomicsPlugin extends BaseSystemPlugin {
 
     dispose(): void {
         this._stopCalibration();
+        if (this.cameraSession?.timeoutHandle !== undefined)
+            clearTimeout(this.cameraSession.timeoutHandle);
+        this.cameraSession = null;
         super.dispose();
     }
 

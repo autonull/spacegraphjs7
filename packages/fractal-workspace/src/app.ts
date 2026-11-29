@@ -1,5 +1,5 @@
 import type { Kernel } from '@spacegraphjs/kernel';
-import { DEFAULT_THEME, type RendererViewport } from '@spacegraphjs/renderer';
+import { DEFAULT_THEME } from '@spacegraphjs/renderer';
 import { cameraOf, readFractalCamera, writeFractalURL, type FractalCamera } from './camera';
 import { mountFractalDetail } from './detail';
 import { fractalDetail, fractalModel } from './model';
@@ -32,10 +32,10 @@ export type FractalAppSummary = {
 export type FractalApp = {
     activate(): Promise<boolean>;
     deactivate(): boolean;
+    dispose(): void;
     toggle(): Promise<boolean>;
     isActive(): boolean;
     camera(): FractalCamera | undefined;
-    viewport(): RendererViewport | undefined;
     surface(): FractalSurface | undefined;
     sync(): void;
     summary(): FractalAppSummary;
@@ -169,7 +169,7 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
         });
     };
 
-    document.addEventListener('keydown', (event) => {
+    const onKeydown = (event: KeyboardEvent): void => {
         if (!surface || event.ctrlKey || event.metaKey) return;
         const target = event.target as HTMLElement | null;
         if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
@@ -184,15 +184,19 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
             else if (event.key === 'ArrowUp') pan(0, -step);
             else pan(0, step);
         }
-    });
+    };
+    document.addEventListener('keydown', onKeydown);
 
     return {
         activate,
         deactivate,
+        dispose: () => {
+            deactivate();
+            document.removeEventListener('keydown', onKeydown);
+        },
         toggle: async () => (surface ? deactivate() : activate()),
         isActive: () => Boolean(surface),
         camera: () => cameraOf(surface?.getViewport()),
-        viewport: () => surface?.getViewport?.(),
         surface: () => surface,
         sync,
         summary: () => {

@@ -48,6 +48,11 @@ describe('view-state codecs', () => {
         expect(json.decode(json.encode(nested))).toEqual(nested);
     });
 
+    it('round-trips an empty textual field instead of rejecting the link', () => {
+        expect(compact.decode(compact.encode({ title: '' }))).toEqual({ title: '' });
+        expect(compact.decode(btoa('title=&version=1'))).toEqual({ title: '' });
+    });
+
     it('normalises the version for legacy records without one', () => {
         const legacy = json.decode(encodeURIComponent(JSON.stringify({ title: 'map' })));
         expect(legacy).toEqual({ title: 'map' });

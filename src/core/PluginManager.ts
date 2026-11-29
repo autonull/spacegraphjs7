@@ -148,11 +148,6 @@ export class PluginManager {
         }
     }
 
-    /** @deprecated Use `preRender`; `postRender` now runs after the draw. */
-    updateAll(delta: number): void {
-        this.preRender(delta);
-    }
-
     disposePlugins(): void {
         for (const plugin of this.plugins.values()) {
             plugin.dispose?.();

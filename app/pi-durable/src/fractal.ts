@@ -2,9 +2,9 @@ import '@spacegraphjs/fractal-workspace/fractal.css';
 import type { Kernel } from '@spacegraphjs/kernel';
 import {
     cameraFromAddress,
-    mountFractalApp,
     type FractalVerb,
 } from '@spacegraphjs/fractal-workspace';
+import { mountFractalBridge } from 'pi-kit';
 
 type CatalogCommand = FractalVerb & {
     readonly run?: () => void;
@@ -28,10 +28,8 @@ type DurableAPI = {
 };
 
 const api = (window as unknown as { __durable: DurableAPI }).__durable;
-const app = mountFractalApp({
-    canvas: document.getElementById('canvas'),
+const app = mountFractalBridge({
     seed: 'pi-durable',
-    reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
     kernel: api.kernel,
     reveal: api.reveal,
     catalog: () => api.consoleCommands()
@@ -45,17 +43,3 @@ const app = mountFractalApp({
 export const activate = app.activate;
 export const deactivate = app.deactivate;
 export const toggle = app.toggle;
-
-Object.assign(window, {
-    __fractal: {
-        activate: app.activate,
-        deactivate: app.deactivate,
-        toggle: app.toggle,
-        sync: app.sync,
-        isActive: app.isActive,
-        camera: app.camera,
-        surface: app.surface,
-        summary: app.summary,
-        scale: app.scale,
-    },
-});

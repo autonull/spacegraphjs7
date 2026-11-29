@@ -475,6 +475,9 @@ importers:
       '@spacegraphjs/agent':
         specifier: workspace:*
         version: link:../../packages/domain/agent
+      '@spacegraphjs/fractal-workspace':
+        specifier: workspace:*
+        version: link:../../packages/fractal-workspace
       '@spacegraphjs/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel

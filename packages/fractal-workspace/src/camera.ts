@@ -26,7 +26,7 @@ export const cameraFromAddress = (address: {
     readonly fzoom?: number;
     readonly fcenter?: string;
 }): FractalCamera | undefined => {
-    if (address.fzoom !== undefined && address.fzoom > 0 && address.fcenter) {
+    if (address.fzoom !== undefined && Number.isFinite(address.fzoom) && address.fzoom > 0 && address.fcenter) {
         const center = parseViewCenter(address.fcenter);
         if (center) return { zoom: address.fzoom, center };
     }

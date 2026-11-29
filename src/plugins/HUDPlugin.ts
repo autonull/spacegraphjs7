@@ -20,6 +20,7 @@ export class HUDPlugin extends BaseSystemPlugin {
     readonly name = 'Heads Up Display';
 
     private container: HTMLElement | null = null;
+    private readonly timers = new Set<ReturnType<typeof setTimeout>>();
     private statusBar: HUDStatusBar | null = null;
     private performanceMetrics: HUDPerformanceMetrics | null = null;
     private alerts: HUDAlerts | null = null;
@@ -313,7 +314,17 @@ export class HUDPlugin extends BaseSystemPlugin {
         this.performanceMetrics?.tick();
     }
 
+    private after(ms: number, run: () => void): void {
+        const timer = setTimeout(() => {
+            this.timers.delete(timer);
+            run();
+        }, ms);
+        this.timers.add(timer);
+    }
+
     dispose(): void {
+        for (const timer of this.timers) clearTimeout(timer);
+        this.timers.clear();
         this.hideModal();
         this.hideLoading();
         this.hideTooltip();
@@ -372,9 +383,9 @@ export class HUDPlugin extends BaseSystemPlugin {
         if (indicator) {
             indicator.textContent = data.label;
             indicator.style.color = HUD_COLORS.primary;
-            setTimeout(() => {
+            this.after(500, () => {
                 indicator.style.color = '#fff';
-            }, 500);
+            });
         }
     }
 
@@ -395,9 +406,9 @@ export class HUDPlugin extends BaseSystemPlugin {
         const progressBar = bar;
         progressBar.style.width = `${progress * 100}%`;
         if (progress >= 1 || progress <= 0) {
-            setTimeout(() => {
+            this.after(200, () => {
                 progressBar.style.width = '0%';
-            }, 200);
+            });
         }
     }
 }

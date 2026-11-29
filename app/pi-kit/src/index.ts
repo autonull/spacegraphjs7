@@ -1,3 +1,4 @@
+export * from './fractal';
 export * from './ops';
 export * from './session';
 export * from './scopes';

@@ -77,4 +77,24 @@ describe('EventEmitter', () => {
         vi.restoreAllMocks();
         vi.useRealTimers();
     });
+
+    it('delivers batched events emitted from inside a batched handler', () => {
+        vi.useFakeTimers();
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) =>
+            setTimeout(() => cb(Date.now()), 16) as any);
+        const system = new EventEmitter();
+        const seen: string[] = [];
+        system.on('first' as any, () => {
+            seen.push('first');
+            system.emitBatched('second' as any, {});
+        });
+        system.on('second' as any, () => seen.push('second'));
+
+        system.emitBatched('first' as any, {});
+        vi.advanceTimersByTime(40);
+        expect(seen).toEqual(['first', 'second']);
+
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+    });
 });
