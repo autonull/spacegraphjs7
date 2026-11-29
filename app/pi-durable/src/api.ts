@@ -21,6 +21,15 @@ export type ConversationInfo = {
     readonly agent: unknown;
 };
 
+export type SessionInfo = ConversationInfo & {
+    readonly name: string;
+    readonly preview: string;
+    readonly messages: number;
+    readonly updatedAt: number;
+    readonly watched: boolean;
+    readonly parentID: string | undefined;
+};
+
 export type Scenario = { readonly id: string; readonly question: string; readonly description: string };
 
 const parse = async <T>(response: Response): Promise<T> => {

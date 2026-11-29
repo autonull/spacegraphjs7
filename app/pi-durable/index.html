@@ -448,6 +448,19 @@
                 border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--muted); }
             #view-switch button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
             #view-switch button .icon { width: 14px; height: 14px; margin-right: 3px; vertical-align: middle; }
+            #session-tools { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-bottom: 8px; }
+            #session-search, #session-sort { width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--line);
+                border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 12px; }
+            #session-list { display: grid; gap: 6px; }
+            .session-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 6px;
+                padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+            .session-row[data-watched="true"] { border-color: var(--accent); }
+            .session-row .session-name { font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+            .session-row .session-meta { font-size: 11px; color: var(--muted); }
+            .session-row .action { min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 11px; }
+            .session-row:has(input) { grid-template-columns: 1fr; }
+            .session-row input { width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--line);
+                border-radius: 8px; background: var(--bg); color: var(--text); font-size: 12px; }
             #view-badge, #rung-badge { display: inline-block; padding: 2px 8px; margin-bottom: 6px;
                 border: 1px solid var(--line); border-radius: 999px; font: 11px ui-monospace, monospace; color: var(--accent); }
             #tasks, #timeline { display: none; }
@@ -671,6 +684,7 @@
             </marker>
             <symbol id="i-survey" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1" transform="rotate(45 12 12)"/><rect x="10" y="10" width="4" height="4"/></symbol>
             <symbol id="i-views" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></symbol>
+            <symbol id="i-sessions" viewBox="0 0 24 24"><path d="M5 4h14M5 10h14M5 16h9"/><path d="m17 20 3-3-3-3"/></symbol>
             <symbol id="i-rung" viewBox="0 0 24 24"><path d="M3 20h18M6 20V9M12 20V4M18 20v-7"/></symbol>
             <symbol id="i-lens" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15 15 6 6"/></symbol>
             <symbol id="i-inspect" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
@@ -724,6 +738,7 @@
                 </section>
                 <aside id="rail" aria-label="Control icons">
                     <button type="button" class="rail-icon" data-drawer="views" aria-label="Views" title="Views" aria-expanded="false" aria-controls="drawer"><svg class="icon" aria-hidden="true"><use href="#i-views"/></svg></button>
+                    <button type="button" class="rail-icon" data-drawer="sessions" aria-label="Sessions" title="Sessions" aria-expanded="false" aria-controls="drawer"><svg class="icon" aria-hidden="true"><use href="#i-sessions"/></svg></button>
                     <button type="button" class="rail-icon" data-drawer="rung" aria-label="Landmarks" title="Landmarks" aria-expanded="false" aria-controls="drawer"><svg class="icon" aria-hidden="true"><use href="#i-rung"/></svg></button>
                     <button type="button" class="rail-icon" data-focus="lens" aria-label="Lens" title="Lens (Ctrl/⌘ K)"><svg class="icon" aria-hidden="true"><use href="#i-lens"/></svg></button>
                     <button type="button" class="rail-icon" data-drawer="inspector" aria-label="Inspector" title="Inspector" aria-expanded="false" aria-controls="drawer"><svg class="icon" aria-hidden="true"><use href="#i-inspect"/></svg></button>
@@ -750,6 +765,18 @@
                             <button type="button" data-orchestration="steer">Steer</button>
                             <button type="button" data-orchestration="approve">Approve</button>
                         </div>
+                    </div>
+                    <div class="rail-section" data-section="sessions">
+                        <h2>Sessions</h2>
+                        <div id="session-tools">
+                            <input id="session-search" type="search" autocomplete="off"
+                                placeholder="Name, id or preview" aria-label="Search sessions" />
+                            <select id="session-sort" aria-label="Sort sessions">
+                                <option value="recent">Recent</option>
+                                <option value="size">Messages</option>
+                            </select>
+                        </div>
+                        <div id="session-list" role="list" aria-label="Recovered conversations"></div>
                     </div>
                     <div class="rail-section" data-section="views">
                         <h2>Views</h2>

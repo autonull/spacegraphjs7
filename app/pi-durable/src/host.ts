@@ -208,7 +208,7 @@ import {
     type ConsoleDetailMode,
 } from './address';
 import { consoleModel } from './console-model';
-import { exportURL } from './api';
+import { exportURL, type SessionInfo } from './api';
 import { edgeStyleForKind } from './edge-style';
 import { attentionWeights, createScaleDomain, sampleForRung } from './attention';
 import { calloutsFor, type Callout } from './callouts';
@@ -239,6 +239,7 @@ import {
     type ProfileID,
 } from './profile';
 import { provenanceFor } from './provenance';
+import { sessionBrowser, type SessionSort } from './session-browser';
 import { turnContext } from './context-model';
 import { opSummary, opTrace } from './op-trace';
 import { sourceAt, sourceExplain, sourceText, sourceView } from './source-plan';
@@ -952,7 +953,12 @@ export class DurableHost {
     onFork: (() => Promise<boolean>) | undefined;
     onAbort: (() => Promise<boolean>) | undefined;
     onNew: (() => Promise<boolean>) | undefined;
+    onOpenSession: ((id: string) => Promise<boolean>) | undefined;
+    onRenameSession: ((id: string, name: string) => Promise<boolean>) | undefined;
     onScrub: ((seq?: number) => void) | undefined;
+    #sessions: readonly SessionInfo[] = [];
+    #sessionQuery = '';
+    #sessionSort: SessionSort = 'recent';
     lensHistorySource: (() => readonly string[]) | undefined;
 
     constructor(
@@ -2065,6 +2071,61 @@ export class DurableHost {
 
     clearStatus(key: string): void {
         this.#statusStrip.clear(key);
+    }
+
+    setSessionBrowser(records: readonly SessionInfo[]): void {
+        this.#sessions = records;
+        this.renderSessionBrowser();
+    }
+
+    setSessionQuery(query: string): void {
+        this.#sessionQuery = query;
+        this.renderSessionBrowser();
+    }
+
+    setSessionSort(sort: string): void {
+        this.#sessionSort = sort === 'size' ? 'size' : 'recent';
+        this.renderSessionBrowser();
+    }
+
+    sessionRows(): readonly ReturnType<typeof sessionBrowser>[number][] {
+        return sessionBrowser(this.#sessions, this.#sessionQuery, this.#sessionSort);
+    }
+
+    async openSession(id: string): Promise<boolean> {
+        if (!this.onOpenSession) {
+            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
+            return false;
+        }
+        try {
+            const ok = await this.onOpenSession(id);
+            if (!ok) this.announce(`Could not open session ${id}`, { key: 'session', tone: 'error' });
+            return ok;
+        } catch (error) {
+            this.announce(error instanceof Error ? error.message : String(error), {
+                key: 'session',
+                tone: 'error',
+            });
+            return false;
+        }
+    }
+
+    async renameSession(id: string, name: string): Promise<boolean> {
+        if (!this.onRenameSession) {
+            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
+            return false;
+        }
+        try {
+            const ok = await this.onRenameSession(id, name);
+            if (!ok) this.announce(`Could not rename session ${id}`, { key: 'session', tone: 'error' });
+            return ok;
+        } catch (error) {
+            this.announce(error instanceof Error ? error.message : String(error), {
+                key: 'session',
+                tone: 'error',
+            });
+            return false;
+        }
     }
 
     usage(): UsageSummary {
@@ -4589,6 +4650,12 @@ export class DurableHost {
                 return tab ? tabKernel(tab) : new Kernel();
             },
             sessions: () => this.registry.list().map((tab) => tab.id),
+            sessionRows: () => this.sessionRows(),
+            setSessionBrowser: (records: readonly SessionInfo[]) => this.setSessionBrowser(records),
+            setSessionQuery: (query: string) => this.setSessionQuery(query),
+            setSessionSort: (sort: string) => this.setSessionSort(sort),
+            openSession: (id: string) => this.openSession(id),
+            renameSession: (id: string, name: string) => this.renameSession(id, name),
             activeTab: () => this.registry.activeID(),
             setTab: (id: string) => this.setTab(id),
             reveal: (id: string) => this.reveal(id),
@@ -5309,6 +5376,79 @@ export class DurableHost {
         return { laneLabels, axisLabels };
     }
 
+    private renderSessionBrowser(): void {
+        const list = el('session-list');
+        const editing = list.dataset['editing'];
+        const rows = this.sessionRows();
+        const action = (
+            label: string,
+            id: string,
+            kind: string,
+            reason: string,
+            run: () => void,
+        ): HTMLButtonElement => {
+            const element = button(label, run, {
+                className: 'action',
+                title: reason,
+                ariaLabel: reason,
+                dataset: { sessionAction: kind, session: id },
+            });
+            return element;
+        };
+        list.replaceChildren(
+            ...rows.map((row) => {
+                const item = document.createElement('div');
+                item.className = 'session-row';
+                item.setAttribute('role', 'listitem');
+                item.dataset['watched'] = String(row.watched);
+                const identity = document.createElement('div');
+                const name = document.createElement('div');
+                name.className = 'session-name';
+                name.textContent = row.displayName;
+                const meta = document.createElement('div');
+                meta.className = 'session-meta';
+                const stamp = row.updatedAt
+                    ? new Date(row.updatedAt).toISOString().slice(11, 16)
+                    : 'no timestamp';
+                meta.textContent = `${row.id} · ${row.messages} messages · ${stamp}${row.parentID ? ` · fork of ${row.parentID}` : ''}`;
+                identity.append(name, meta);
+                if (editing === row.id) {
+                    const input = document.createElement('input');
+                    input.id = 'session-name-input';
+                    input.type = 'text';
+                    input.maxLength = 80;
+                    input.value = row.displayName;
+                    input.setAttribute('aria-label', `New name for session ${row.id}`);
+                    const save = action('Save', row.id, 'save', `Save the name of ${row.displayName}`, () => {
+                        void this.renameSession(row.id, input.value);
+                        delete list.dataset['editing'];
+                        this.renderSessionBrowser();
+                    });
+                    const cancel = action('Cancel', row.id, 'cancel', 'Discard this rename', () => {
+                        delete list.dataset['editing'];
+                        this.renderSessionBrowser();
+                    });
+                    item.append(identity, input, save, cancel);
+                } else {
+                    const open = action('Open', row.id, 'open', `Open session ${row.displayName}`, () => {
+                        void this.openSession(row.id);
+                    });
+                    open.disabled = !this.onOpenSession;
+                    if (open.disabled) open.title = 'Opening is read-only here';
+                    const rename = action('Rename', row.id, 'rename', `Rename session ${row.displayName}`, () => {
+                        list.dataset['editing'] = row.id;
+                        this.renderSessionBrowser();
+                        list.querySelector<HTMLInputElement>('#session-name-input')?.focus();
+                    });
+                    rename.disabled = !this.onRenameSession;
+                    if (rename.disabled) rename.title = 'Renaming is read-only here';
+                    item.append(identity, open, rename);
+                }
+                return item;
+            }),
+        );
+    }
+
     private renderTabs(): void {
         const strip = el('tab-strip');
         strip.replaceChildren(
@@ -5978,6 +6118,11 @@ export class DurableHost {
                 this.setView(element.dataset['view'] as ViewName),
             );
         el('help-close').addEventListener('click', () => this.toggleHelp(false));
+        el<HTMLInputElement>('session-search').addEventListener('input', (event) =>
+            this.setSessionQuery((event.target as HTMLInputElement).value));
+        el<HTMLSelectElement>('session-sort').addEventListener('change', (event) =>
+            this.setSessionSort((event.target as HTMLSelectElement).value));
+        this.renderSessionBrowser();
         el('survey').addEventListener('click', (event) => {
             const projection = this.#overviewProjection;
             if (!projection) return;

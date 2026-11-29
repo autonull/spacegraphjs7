@@ -20,7 +20,7 @@ import {
     type KernelOp,
 } from 'pi-kit';
 import { entryIDFromNode } from './actions';
-import { getJSON, postJSON, type ConversationInfo, type Health, type Scenario } from './api';
+import { getJSON, postJSON, type Health, type Scenario, type SessionInfo } from './api';
 import { decodeAddress } from './address';
 import { DurableHost } from './host';
 import { lensCompletions } from './lens';
@@ -273,6 +273,71 @@ const newConversation = async (): Promise<boolean> => {
     }
 };
 
+const localSessions = (): readonly SessionInfo[] =>
+    registry.list().map((tab) => ({
+        id: tab.id,
+        status: 'idle',
+        agent: null,
+        name: `Conversation ${tab.id}`,
+        preview: '',
+        messages: 0,
+        updatedAt: 0,
+        watched: true,
+        parentID: undefined,
+    }));
+const refreshSessions = async (): Promise<void> => {
+    if (offline) {
+        host.setSessionBrowser(localSessions());
+        return;
+    }
+    try {
+        const sessions = await getJSON<readonly SessionInfo[]>('/api/conversations');
+        for (const session of sessions)
+            if (session.watched && !registry.get(session.id)) registry.add(session.id);
+        host.setSessionBrowser(sessions);
+    } catch (error) {
+        announceError(error);
+    }
+};
+const openSession = async (id: string): Promise<boolean> => {
+    if (readOnly('open')) return false;
+    if (offline) {
+        if (!registry.get(id)) {
+            host.announce(`Unknown local session ${id}`, { tone: 'error' });
+            return false;
+        }
+        host.setTab(id);
+        host.announce(`Opened local session ${id}`);
+        return true;
+    }
+    try {
+        const result = await postJSON<{ readonly id: string }>(`/api/conversations/${id}/open`);
+        if (!registry.get(result.id)) registry.add(result.id);
+        host.setTab(result.id);
+        host.announce(`Opened session ${result.id} in writable mode`);
+        await refreshSessions();
+        return true;
+    } catch (error) {
+        announceError(error);
+        return false;
+    }
+};
+const renameSession = async (id: string, name: string): Promise<boolean> => {
+    if (readOnly('rename')) return false;
+    if (offline) {
+        host.announce('Renaming needs the owner server', { tone: 'warn' });
+        return false;
+    }
+    try {
+        const result = await postJSON<{ readonly name: string }>(`/api/conversations/${id}/name`, { name });
+        host.announce(`Renamed session ${id} to ${result.name}`);
+        await refreshSessions();
+        return true;
+    } catch (error) {
+        announceError(error);
+        return false;
+    }
+};
 const bindFork = (): void => {
     el('fork-button').addEventListener('click', () => void forkConversation());
     el('new-button').addEventListener('click', () => void newConversation());
@@ -631,6 +696,8 @@ const bindChrome = (): void => {
     host.onAbort = cancelPrompt;
     host.onFork = forkConversation;
     host.onNew = newConversation;
+    host.onOpenSession = openSession;
+    host.onRenameSession = renameSession;
     bindPrompt();
     bindLens();
     bindFork();
@@ -686,6 +753,15 @@ const connect = async (): Promise<void> => {
             return;
         }
         host.setStatus({ provider: 'observer', storage: 'read-only', tasks: 0 });
+        host.onOpenSession = undefined;
+        host.onRenameSession = undefined;
+        try {
+            host.setSessionBrowser(
+                await getJSON<readonly SessionInfo[]>(`${info.url}/api/conversations`),
+            );
+        } catch (error) {
+            announceError(error);
+        }
         const events = new EventSource(`${info.url}/events/observe`);
         events.onmessage = (event) =>
             demuxOp({ data: event.data, lastEventId: event.lastEventId }, (id, op) => host.consume(id, op));
@@ -715,8 +791,7 @@ const connect = async (): Promise<void> => {
             codemode: health.capabilities?.codemode === true,
             images: health.capabilities?.images === true,
         });
-        const conversations = await getJSON<readonly ConversationInfo[]>('/api/conversations');
-        for (const conversation of conversations) registry.add(conversation.id);
+        await refreshSessions();
     } catch (error) {
         host.loadFeed(localFeed(shot, seed));
         host.setStatus({ provider: 'local feed', storage: 'fixture', tasks: 1 });

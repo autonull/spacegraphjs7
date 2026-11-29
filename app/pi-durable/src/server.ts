@@ -10,12 +10,16 @@ import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/provid
 import {
     AssistantEntry,
     createRegistry,
+    defineEntry,
     defineExtension,
     defineSignal,
     defineTask,
     Harness,
     MemoryStorage,
     type Conversation,
+    type ConversationRecord,
+    type Cursor,
+    type EntryRecord,
     type Storage,
     type TaskGraphNode,
     type TaskId,
@@ -28,6 +32,7 @@ import { registerStorageConformance } from '@earendil-works/pi-durable/testing';
 import { KernelCodec, SessionKernel } from '@spacegraphjs/kernel';
 import { escapeXml } from '@spacegraphjs/renderer';
 import { encodeOp, errorMessage, opID, readRawBody, sendJSON, type KernelOp } from 'pi-kit';
+import type { SessionInfo } from './api';
 import {
     APPROVAL_KEY,
     Approval,
@@ -487,6 +492,79 @@ const readBody = async (request: IncomingMessage): Promise<Record<string, unknow
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
+const NAME_KIND = 'pi.conversation-name';
+const NameEntry = defineEntry<{ readonly name: string }>(NAME_KIND);
+const scan = async <T>(
+    page: (cursor: Cursor | undefined) => Promise<{ readonly items: readonly T[]; readonly next?: Cursor }>,
+): Promise<readonly T[]> => {
+    const items: T[] = [];
+    let cursor: Cursor | undefined;
+    for (;;) {
+        const result = await page(cursor);
+        items.push(...result.items);
+        if (!result.next) return items;
+        cursor = result.next;
+    }
+};
+const entryText = (entry: EntryRecord): string => {
+    const content = (entry.model as readonly { readonly content?: unknown }[] | undefined)?.[0]?.content;
+    if (typeof content === 'string') return content;
+    if (!Array.isArray(content)) return '';
+    return content
+        .map((part) =>
+            part && typeof part === 'object' && 'text' in part
+                ? text((part as { readonly text?: unknown }).text)
+                : '',
+        )
+        .join('');
+};
+const stampOf = (entry: EntryRecord): number => {
+    const modelTime = (entry.model as readonly { readonly timestamp?: unknown }[] | undefined)?.[0]
+        ?.timestamp;
+    if (typeof modelTime === 'number') return modelTime;
+    return entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)
+        && 'at' in entry.data && typeof entry.data.at === 'number'
+        ? entry.data.at
+        : 0;
+};
+const sessionInfos = async (): Promise<readonly SessionInfo[]> => {
+    const records = await scan((cursor) =>
+        storage.scanConversations({}, 200, cursor, BACKGROUND_CONTEXT),
+    );
+    return Promise.all(
+        records.map(async (record: ConversationRecord) => {
+            const id = String(record.id);
+            const entries = await scan((cursor) =>
+                storage.scanEntries(
+                    { conversationId: record.id, order: 'ascending' },
+                    200,
+                    cursor,
+                    BACKGROUND_CONTEXT,
+                ),
+            );
+            const messages = entries.filter(
+                (entry) => entry.kind === 'pi.user' || entry.kind === 'pi.assistant',
+            );
+            const preview = entryText(messages[0] ?? {
+                id: '', conversationId: record.id, kind: '', fork: 'current',
+            });
+            const named = entries.filter((entry) => NameEntry.is(entry)).at(-1);
+            const name = named && named.data.name.trim() ? named.data.name.trim() : undefined;
+            return {
+                id,
+                status: taskGraph.tasks[id]?.state.status ?? 'idle',
+                agent: views.get(id)?.docs?.['pi.agent'] ?? null,
+                name: name ?? (preview.slice(0, 64) || `Conversation ${id}`),
+                preview: preview.slice(0, 160),
+                messages: messages.length,
+                updatedAt: entries.reduce((latest, entry) => Math.max(latest, stampOf(entry)), 0),
+                watched: conversations.has(id),
+                parentID: record.parent ? String(record.parent.conversationId) : undefined,
+            };
+        }),
+    );
+};
+
 const health = () => ({
     ok: true,
     storage: STORAGE,
@@ -525,15 +603,7 @@ const routes: Record<
         json(response, 200, { ...inspection, wake: harness.wake(), tasks });
     },
     '/api/conversations': async (_request, response) =>
-        json(
-            response,
-            200,
-            [...conversations.values()].map((conversation) => ({
-                id: idOf(conversation),
-                status: taskGraph.tasks[String(conversation.id)]?.state.status ?? 'idle',
-                agent: views.get(idOf(conversation))?.docs?.['pi.agent'] ?? null,
-            })),
-        ),
+        json(response, 200, await sessionInfos()),
     '/api/scenarios': async (_request, response) => json(response, 200, SCENARIOS),
     '/api/export': async (request, response) => {
         const url = new URL(request.url ?? '/', `http://127.0.0.1:${PORT}`);
@@ -619,6 +689,42 @@ const server = createServer(async (request, response) => {
                 translateView(idOf(conversation), views.get(idOf(conversation))!, tasks),
             );
             return json(response, 201, { id: idOf(conversation) });
+        }
+        const openMatch = /^\/api\/conversations\/([^/]+)\/open$/.exec(url.pathname);
+        if (openMatch && request.method === 'POST') {
+            const id = Number(openMatch[1]);
+            const conversation = Number.isFinite(id)
+                ? await harness.conversation(id as never, BACKGROUND_CONTEXT)
+                : undefined;
+            if (!conversation)
+                return json(response, 404, {
+                    error: 'unknown-conversation',
+                    recovery: 'choose another session',
+                });
+            await watchConversation(conversation);
+            return json(response, 200, { id: String(conversation.id), watched: true });
+        }
+        const nameMatch = /^\/api\/conversations\/([^/]+)\/name$/.exec(url.pathname);
+        if (nameMatch && request.method === 'POST') {
+            const id = nameMatch[1]!;
+            const conversation = conversations.get(id);
+            if (!conversation)
+                return json(response, 404, {
+                    error: 'unknown-conversation',
+                    recovery: 'open the session first',
+                });
+            const name = text((await readBody(request))['name']).trim().slice(0, 80);
+            if (!name)
+                return json(response, 400, { error: 'empty-name', recovery: 'enter a name' });
+            await conversation.commit(
+                (tx) =>
+                    tx.appendEntry(conversation.id, {
+                        kind: NAME_KIND,
+                        data: { name },
+                    }),
+                BACKGROUND_CONTEXT,
+            );
+            return json(response, 200, { id, name });
         }
         const promptMatch = /^\/api\/conversations\/([^/]+)\/prompt$/.exec(url.pathname);
         if (promptMatch && request.method === 'POST') {

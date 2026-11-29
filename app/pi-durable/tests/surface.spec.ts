@@ -87,9 +87,9 @@ test('the pinned window follows a selection and undoes its geometry', async ({ p
     const moved = await hud(page);
     expect(moved.left).not.toBe(original.left);
     expect(await call<number>(page, 'hudUndoDepth')).toBe(1);
-    await page.getByRole('button', { name: 'Undo window geometry' }).click();
+    await page.getByRole('button', { name: /Undo the last window move/ }).click();
     expect(await hud(page)).toEqual(original);
-    await page.getByRole('button', { name: 'Redo window geometry' }).click();
+    await page.getByRole('button', { name: /Redo the last window move/ }).click();
     expect(await hud(page)).toEqual(moved);
 
     await page.getByRole('button', { name: 'Follow selection' }).click();
