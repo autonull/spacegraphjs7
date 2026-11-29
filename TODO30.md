@@ -3,8 +3,9 @@
 > Status: plan opened from operator feedback on the screenshot studio: the captured graphs are
 > readable as data but not at a glance. The current node has no dedicated highlight, most directed
 > edges have no arrow, and semantic color is computed then discarded. This slice uses existing
-> SpaceGraphJS emphasis/ribbon/arrow APIs; it adds no renderer, store, grammar or durable fact.
-> Q5–Q7, U3–U6, C6 and F1–F11 keep their own triggers.
+> SpaceGraphJS emphasis/arrow APIs; it adds no public renderer contract, store, grammar or durable
+> fact. Two internal channels (`data.color`, `data.arrowheadInset`/`arrowheadSize`) were extended so
+> arrows clear CSS3D cards. Q5–Q7, U3–U6, C6 and F1–F11 keep their own triggers.
 
 ## 0. Outcome
 
@@ -64,7 +65,21 @@ inspector/HUD, so the canvas tells the story and the panels explain it.
   label and emphasis channels; Pi Durable computes `edgeTone` but mapping drops it; all cards carry
   the same white border and dark `selection` equals `accent`; the minimap marks no current node.
   No code changed in this pass.
+- **2026-11-29 (T1–T3 landed in `08b6ab1`):** the current node now has a distinct selection/ring
+  color, a 2px halo, a `HERE` badge, a modest size lift and a marked minimap dot. Every directed
+  edge carries a semantic token color, an arrowhead pulled back from the target card (clamped to
+  80% of the edge so short edges do not overshoot) and a higher emphasis floor; labels and glyphs
+  are preserved. `contains`, `writes` and `references` joined the committed edge-style table, and
+  the legend colors each relation. The source snapshot was regenerated for the internal `EdgeData`
+  fields. Verified with root `check`, root `test` (1523), full Durable E2E (157 passed), all Tier 3
+  guards, `check:console-shots`, `check:session-shots` and Durable `verify`. All four op-shape digests
+  are unchanged. Every screenshot group was regenerated; review `docs/screenshots/pi-durable-index.html`
+  and the new `sessions/current.png` first.
+- **Remaining work, outside this plan:** the graph still lacks a persistent focus overlay and a
+  node-anchored inspector; F6 needs a durable source-write boundary, F7/F8 need concrete consumers,
+  F4 needs two writable owners, and Q5–Q7 keep their sign-off, publication and hardware gates.
 
 ## 6. Closure
 
-Open. T1–T3 are not yet landed; remaining REPL work is listed in `TODO23.md` §14.
+T1–T3 are committed in `08b6ab1`; each proof is recorded above. The at-a-glance language is in
+place; remaining REPL work is listed in `TODO23.md` §14.
