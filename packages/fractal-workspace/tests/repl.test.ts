@@ -143,4 +143,48 @@ describe('fractal REPL', () => {
         expect(scrollback.element.querySelector('[data-repl-line="c"]')).not.toHaveAttribute('aria-current');
     });
 
+
+    it('uses the declared bounded scrollback class', () => {
+        document.body.replaceChildren();
+        const stage = document.createElement('div');
+        document.body.append(stage);
+        const scrollback = mountFractalScrollback(stage, { lines: [], onActivate: () => {} });
+        expect(scrollback.element).toHaveClass('fractal-scrollback');
+        expect(scrollback.element.id).toBe('fractal-scrollback');
+    });
+
+    it('updates stable lines in place without losing focus or the active marker', () => {
+        document.body.replaceChildren();
+        const stage = document.createElement('div');
+        document.body.append(stage);
+        const scrollback = mountFractalScrollback(stage, {
+            lines: [{ id: 'a', role: 'assistant', text: 'Par', status: 'pending' }],
+            onActivate: () => {},
+        });
+        scrollback.setActive('a');
+        const before = scrollback.element.querySelector('button')!;
+        before.focus();
+        scrollback.render([{ id: 'a', role: 'assistant', text: 'Paris.', status: 'complete' }]);
+        const after = scrollback.element.querySelector('button')!;
+        expect(after).toBe(before);
+        expect(after).toBeFocused();
+        expect(after).toHaveAttribute('aria-current', 'true');
+        expect(after.querySelector('.fractal-repl-text')?.textContent).toBe('Paris.');
+        expect(after.querySelector('.fractal-repl-status')?.textContent).toBe('');
+    });
+
+    it('keeps the reading offset when committed lines change', () => {
+        document.body.replaceChildren();
+        const stage = document.createElement('div');
+        document.body.append(stage);
+        const scrollback = mountFractalScrollback(stage, {
+            lines: [{ id: 'a', text: 'one' }],
+            onActivate: () => {},
+        });
+        scrollback.element.scrollTop = 42;
+        scrollback.render([{ id: 'a', text: 'one' }, { id: 'b', text: 'two' }]);
+        expect(scrollback.element.scrollTop).toBe(42);
+        expect(scrollback.element.querySelectorAll('button')).toHaveLength(2);
+    });
+
 });

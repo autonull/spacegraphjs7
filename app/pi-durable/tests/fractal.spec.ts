@@ -113,6 +113,9 @@ test('the fractal REPL scrollback zooms to a line and follows selection', async 
     const id = (await lines.nth(1).getAttribute('data-repl-line'))!;
     expect(id).toMatch(/^d:1:/);
     expect(await panel.locator('button').first().evaluate((button) => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await expect(panel).toHaveClass(/fractal-scrollback/);
+    expect(await panel.evaluate((element) => getComputedStyle(element).maxBlockSize)).not.toBe('none');
+    expect(await page.locator('.fractal-repl').evaluate((element) => element.firstElementChild?.id)).toBe('fractal-scrollback');
 
     const position = await page.evaluate((target) => {
         const model = (window as unknown as {
@@ -128,7 +131,12 @@ test('the fractal REPL scrollback zooms to a line and follows selection', async 
     ]);
 
     await call(page, 'focus', id);
-    await expect(panel.locator(`[data-repl-line="${id}"]`)).toHaveAttribute('aria-current', 'true');
+    const marked = panel.locator(`[data-repl-line="${id}"]`);
+    await expect(marked).toHaveAttribute('aria-current', 'true');
+    await marked.focus();
+    await page.evaluate(() => (window as unknown as { __fractal: { sync: () => void } }).__fractal.sync());
+    await expect(marked).toBeFocused();
+    await expect(marked).toHaveAttribute('aria-current', 'true');
 
     await page.evaluate(() => (window as unknown as { __fractal: { deactivate: () => boolean } }).__fractal.deactivate());
     await expect(panel).toHaveCount(0);

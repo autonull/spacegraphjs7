@@ -144,8 +144,8 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
             runVerb: config.runVerb,
             ...(promptError ? { companions: [promptError] } : {}),
         });
-        if (config.scrollback)
-            scrollback = mountFractalScrollback(repl?.element ?? host, {
+        if (config.scrollback) {
+            const panel = mountFractalScrollback(repl?.element ?? host, {
                 lines: config.scrollback(),
                 onActivate: (id) => {
                     config.onLineActivate?.(id);
@@ -160,6 +160,9 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
                         });
                 },
             });
+            scrollback = panel;
+            repl?.element.prepend(panel.element);
+        }
         writeAddress();
         syncControls(true);
         return true;

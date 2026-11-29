@@ -706,3 +706,18 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   regenerated source snapshot for the new shared exports. Op-shape digests and screenshots are
   unchanged.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+
+## 28. Progress — stable fractal REPL scrollback
+
+- **2026-11-29 (opened):** the UI/UX follow-up to the fractal REPL found three defects in the scrollback
+  landed just above: its declared CSS class is never set, so the bounded/scrollable rule is dead; it is
+  appended after the composer; and every kernel op rebuilds its buttons, dropping the active marker,
+  keyboard focus and reading position during a live answer. This slice records the fix before code
+  lands; `TODO35.md` carries the design and proof. No standing gate is opened and the one-composer,
+  one-fold and a11y invariants stay in force.
+- **2026-11-29 (landed in COMMIT):** the scrollback uses its bounded CSS and sits above the moved
+  composer. Stable id-based re-projection keeps the active marker, focused line and reading offset
+  through streaming commits. Proof: root `check` and `test` (1526), full Durable E2E (160 passed),
+  all Tier 3 guards, both app `verify` guards and a regenerated source snapshot. Op-shape digests
+  and screenshots are unchanged.
+- **Next:** return to the standing inventory in §14; no gate was opened by this slice.

@@ -5240,7 +5240,7 @@
           "fileId": "packages/fractal-workspace/src/repl",
           "line": 117,
           "signature": "export type MountFractalScrollbackOptions = {",
-          "grain": "};\n\nexport type MountFractalScrollbackOptions = {\n    readonly lines: readonly FractalLine[];\n    readonly onActivate: (id: string) => void;\n};\n\nexport type FractalScrollback = {\n    readonly element: HTMLElement;\n    /** Re-projects the host's one committed fold; no line store is kept here. */\n    render(lines: readonly FractalLine[]): void;"
+          "grain": "};\n\nexport type MountFractalScrollbackOptions = {\n    readonly lines: readonly FractalLine[];\n    readonly onActivate: (id: string) => void;\n};\n\nexport type FractalScrollback = {\n    readonly element: HTMLElement;\n    /** Re-projects the host's fold in place when ids are stable, keeping focus and reading position. */\n    render(lines: readonly FractalLine[]): void;"
         },
         {
           "name": "FractalScrollback",
@@ -5248,7 +5248,7 @@
           "fileId": "packages/fractal-workspace/src/repl",
           "line": 122,
           "signature": "export type FractalScrollback = {",
-          "grain": "};\n\nexport type FractalScrollback = {\n    readonly element: HTMLElement;\n    /** Re-projects the host's one committed fold; no line store is kept here. */\n    render(lines: readonly FractalLine[]): void;\n    setActive(id: string | undefined): void;\n    dispose(): void;\n};\n\n/** Read-only conversation lines beside the moved composer; activation is the one reveal path. */"
+          "grain": "};\n\nexport type FractalScrollback = {\n    readonly element: HTMLElement;\n    /** Re-projects the host's fold in place when ids are stable, keeping focus and reading position. */\n    render(lines: readonly FractalLine[]): void;\n    setActive(id: string | undefined): void;\n    dispose(): void;\n};\n\n/** Read-only conversation lines beside the moved composer; activation is the one reveal path. */"
         },
         {
           "name": "mountFractalScrollback",
@@ -5256,7 +5256,7 @@
           "fileId": "packages/fractal-workspace/src/repl",
           "line": 131,
           "signature": "mountFractalScrollback = (",
-          "grain": "\n/** Read-only conversation lines beside the moved composer; activation is the one reveal path. */\nexport const mountFractalScrollback = (\n    container: HTMLElement,\n    options: MountFractalScrollbackOptions,\n): FractalScrollback => {\n    const element = document.createElement('aside');\n    element.id = 'fractal-scrollback';\n    element.setAttribute('role', 'group');\n    element.setAttribute('aria-label', 'Conversation scrollback');\n    const buttons = new Map<string, HTMLButtonElement>();"
+          "grain": "\n/** Read-only conversation lines beside the moved composer; activation is the one reveal path. */\nexport const mountFractalScrollback = (\n    container: HTMLElement,\n    options: MountFractalScrollbackOptions,\n): FractalScrollback => {\n    const element = document.createElement('aside');\n    element.id = 'fractal-scrollback';\n    element.className = 'fractal-scrollback';\n    element.setAttribute('role', 'group');\n    element.setAttribute('aria-label', 'Conversation scrollback');"
         }
       ],
       "imports": [],

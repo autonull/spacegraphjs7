@@ -121,7 +121,7 @@ export type MountFractalScrollbackOptions = {
 
 export type FractalScrollback = {
     readonly element: HTMLElement;
-    /** Re-projects the host's one committed fold; no line store is kept here. */
+    /** Re-projects the host's fold in place when ids are stable, keeping focus and reading position. */
     render(lines: readonly FractalLine[]): void;
     setActive(id: string | undefined): void;
     dispose(): void;
@@ -134,39 +134,62 @@ export const mountFractalScrollback = (
 ): FractalScrollback => {
     const element = document.createElement('aside');
     element.id = 'fractal-scrollback';
+    element.className = 'fractal-scrollback';
     element.setAttribute('role', 'group');
     element.setAttribute('aria-label', 'Conversation scrollback');
     const buttons = new Map<string, HTMLButtonElement>();
+    let activeID: string | undefined;
+    let renderedIDs: readonly string[] = [];
 
-    const render = (lines: readonly FractalLine[]): void => {
-        buttons.clear();
-        element.replaceChildren();
-        for (const line of lines) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'fractal-repl-line';
-            button.dataset['replLine'] = line.id;
-            button.setAttribute('aria-label', `${line.role ?? 'fact'}: ${line.text}`);
-            const role = document.createElement('span');
-            role.className = 'fractal-repl-role';
-            role.textContent = line.role ?? '·';
-            const text = document.createElement('span');
-            text.className = 'fractal-repl-text';
-            text.textContent = line.text;
-            const status = document.createElement('span');
-            status.className = 'fractal-repl-status';
-            status.textContent = line.status === 'pending' ? '…' : '';
-            button.append(role, text, status);
-            button.addEventListener('click', () => options.onActivate(line.id));
-            buttons.set(line.id, button);
-            element.append(button);
-        }
+    const makeButton = (line: FractalLine): HTMLButtonElement => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'fractal-repl-line';
+        button.dataset['replLine'] = line.id;
+        const role = document.createElement('span');
+        role.className = 'fractal-repl-role';
+        const text = document.createElement('span');
+        text.className = 'fractal-repl-text';
+        const status = document.createElement('span');
+        status.className = 'fractal-repl-status';
+        button.append(role, text, status);
+        button.addEventListener('click', () => options.onActivate(line.id));
+        buttons.set(line.id, button);
+        return button;
+    };
+
+    const updateButton = (button: HTMLButtonElement, line: FractalLine): void => {
+        button.setAttribute('aria-label', `${line.role ?? 'fact'}: ${line.text}`);
+        (button.children[0] as HTMLElement).textContent = line.role ?? '·';
+        (button.children[1] as HTMLElement).textContent = line.text;
+        (button.children[2] as HTMLElement).textContent = line.status === 'pending' ? '…' : '';
     };
 
     const setActive = (id: string | undefined): void => {
+        activeID = id;
         for (const [lineID, button] of buttons)
             if (lineID === id) button.setAttribute('aria-current', 'true');
             else button.removeAttribute('aria-current');
+    };
+
+    const render = (lines: readonly FractalLine[]): void => {
+        const ids = lines.map((line) => line.id);
+        const same =
+            ids.length === renderedIDs.length && ids.every((id, index) => id === renderedIDs[index]);
+        if (same) lines.forEach((line, index) => updateButton(element.children[index] as HTMLButtonElement, line));
+        else {
+            const top = element.scrollTop;
+            const focused = document.activeElement instanceof HTMLElement &&
+                element.contains(document.activeElement)
+                ? document.activeElement.dataset['replLine']
+                : undefined;
+            buttons.clear();
+            element.replaceChildren(...lines.map(makeButton));
+            renderedIDs = ids;
+            element.scrollTop = top;
+            if (focused && buttons.has(focused)) buttons.get(focused)!.focus();
+        }
+        setActive(activeID);
     };
 
     render(options.lines);
