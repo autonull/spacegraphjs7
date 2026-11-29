@@ -422,8 +422,8 @@ a deleted dead option is one less toggle a settings surface must explain.
 
 | ID | Surface | Enabled by | Operator value | Priority / trigger |
 | -- | ------- | ---------- | -------------- | ------------------ |
-| U1 | Typed Settings panel in the demo explorer listing only options with real readers and live values | Q1, P3/P4 | No dead toggles; an operator can tell an option actually changed something | Landed (§21) — reuses the explorer chrome and state, no second store |
-| U2 | One status/announcement strip with deduplicated outcomes, retry and cancel visible in place | Q4, O4, C4 | Repeated errors are heard; success/failure feedback stops overwriting itself | Landed (§21) — proof is both a11y E2E specs |
+| U1 | Typed Settings panel in the demo explorer listing only options with real readers and live values | Q1, P3/P4 | No dead toggles; an operator can tell an option actually changed something | Landed `0fa09a9` — reuses the explorer chrome and state, no second store |
+| U2 | One status/announcement strip with deduplicated outcomes, retry and cancel visible in place | Q4, O4, C4 | Repeated errors are heard; success/failure feedback stops overwriting itself | Landed `0fa09a9` — proof is both a11y E2E specs |
 | U3 | RTL-complete layout plus an optional `docked` HUD mode at narrow widths | Q5, O5, F7 | Panels mirror correctly and the HUD can dock instead of floating over content | P2 — needs the geometry decision and F7 consumer |
 | U4 | Visible study/evidence card in help or the catalog showing hypothesis, metrics and template status | Q6, O6 | ADR 0008 evidence becomes inspectable without reading source; inert template fields become proof | P1 — opens with F10; no default promoted before publication |
 | U5 | Shareable configuration link with a small frame-time readout in the demo | Q3, Q7, O7, F9 | A copied link restores the same profile/modules/policy; budget regressions are visible to the operator | P2 — needs F9 consumer and target hardware |
@@ -553,13 +553,13 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   with real readers, reusing the existing explorer chrome and state. U2 gives both Pi apps one
   visible status strip with deduplicated announcements and in-place retry and cancel, built on the
   shared announcer from Q4. No second settings store, second announcer or new grammar is introduced.
-- **2026-11-29 (U1 landed):** the explorer's left column now has a "Live settings" fieldset beside
+- **2026-11-29 (U1 landed — `0fa09a9`):** the explorer's left column now has a "Live settings" fieldset beside
   the axis list. `SETTINGS_READERS` is the typed list of axes the host actually consumes;
   `test/settings-readers.test.ts` keeps that list honest, and `#settings` shows only those axes with
   requested → effective values and the negotiation status. The panel reads the same `left`
   `ConfigState` and negotiated result as the rest of the explorer — no second store, no new URL
   vocabulary. A repeated outcome is one row with a `×N` count, not a fresh control.
-- **2026-11-29 (U2 landed):** `src/a11y/status-strip.ts` is one visible projection of the shared
+- **2026-11-29 (U2 landed — `0fa09a9`):** `src/a11y/status-strip.ts` is one visible projection of the shared
   announcer channel. `createStatusStrip` keeps one row per outcome key with a repeat count, tone and
   in-place Retry/Cancel buttons; the hidden announcer still repeats every message, so the Q4
   conformance contract is unchanged. Both hosts feed their one `announce()` into the strip and
