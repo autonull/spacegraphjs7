@@ -18,6 +18,7 @@ beforeEach(() => {
 
 afterEach(() => {
     container.remove();
+    vi.useRealTimers();
 });
 
 describe('AccessibilityLayer', () => {
@@ -114,6 +115,7 @@ describe('AccessibilityLayer', () => {
     });
 
     it('invokes Escape and announces selection through the live region', () => {
+        vi.useFakeTimers();
         const onEscape = vi.fn();
         const layer = new AccessibilityLayer(container, { onEscape });
         layer.setItems([
@@ -126,8 +128,10 @@ describe('AccessibilityLayer', () => {
         expect(container.querySelector('li[data-id="b"]')!.getAttribute('aria-selected')).toBe(
             'true',
         );
+        vi.advanceTimersByTime(20);
         expect(container.querySelector('[aria-live="polite"]')!.textContent).toBe('Selected Beta');
         layer.setSelected(null);
+        vi.advanceTimersByTime(20);
         expect(container.querySelector('[aria-live="polite"]')!.textContent).toBe(
             'Selection cleared',
         );
@@ -135,11 +139,13 @@ describe('AccessibilityLayer', () => {
     });
 
     it('lets the host localize the selection announcement', () => {
+        vi.useFakeTimers();
         const layer = new AccessibilityLayer(container, {
             formatSelection: (labels) => `Sélection ${labels.join(', ')}`,
         });
         layer.setItems([{ id: 'a', label: 'Alpha' }]);
         layer.setSelected(['a']);
+        vi.advanceTimersByTime(20);
         expect(container.querySelector('[aria-live="polite"]')!.textContent).toBe(
             'Sélection Alpha',
         );
@@ -183,6 +189,7 @@ describe('AccessibilityLayer', () => {
     });
 
     it('announces the connections of the selected nodes', () => {
+        vi.useFakeTimers();
         const layer = new AccessibilityLayer(container, {
             edgeAnnouncer: (edges) =>
                 edges.length ? `Connections: ${edges.map((edge) => edge.id).join(', ')}` : '',
@@ -197,11 +204,13 @@ describe('AccessibilityLayer', () => {
         ]);
 
         layer.setSelected(['a']);
+        vi.advanceTimersByTime(20);
         expect(container.querySelector('[aria-live="polite"]')!.textContent).toBe(
             'Selected Alpha Connections: e1',
         );
 
         layer.setSelected(null);
+        vi.advanceTimersByTime(20);
         expect(container.querySelector('[aria-live="polite"]')!.textContent).toBe(
             'Selection cleared',
         );
@@ -272,10 +281,12 @@ describe('createAnnouncer', () => {
     it('adopts a host region and clears it on destroy', () => {
         const region = document.createElement('div');
         container.append(region);
-        const announcer = createAnnouncer(region);
+        const tasks: Array<() => void> = [];
+        const announcer = createAnnouncer(region, { schedule: (run) => tasks.push(run) });
         expect(region).toHaveAttribute('role', 'status');
         expect(region).toHaveAttribute('aria-live', 'polite');
         announcer.announce('Shown in graph');
+        tasks.shift()!();
         expect(region.textContent).toBe('Shown in graph');
         announcer.destroy();
         expect(region.textContent).toBe('');
@@ -283,11 +294,13 @@ describe('createAnnouncer', () => {
     });
 
     it('owns a hidden region when the host supplies none', () => {
-        const announcer = createAnnouncer();
+        const tasks: Array<() => void> = [];
+        const announcer = createAnnouncer(undefined, { schedule: (run) => tasks.push(run) });
         const regions = document.body.querySelectorAll('[role="status"][aria-live="polite"]');
         const region = regions[regions.length - 1] as HTMLElement;
         expect(region).toHaveStyle({ position: 'absolute', clipPath: 'inset(50%)' });
         announcer.announce('Reading passage 1 of 2');
+        tasks.shift()!();
         expect(region.textContent).toBe('Reading passage 1 of 2');
         announcer.destroy();
         expect(region.isConnected).toBe(false);

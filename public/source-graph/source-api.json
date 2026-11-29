@@ -14049,6 +14049,40 @@
       "grain": "// Generic accessibility mirror for graph canvases. Renders a visually hidden, ordered node/edge list\n// with roving tabindex, keyboard selection, and an aria-live selection announcement. It accepts a\n// minimal structural item so the core "
     },
     {
+      "id": "src/a11y/announcer-conformance",
+      "path": "src/a11y/announcer-conformance.ts",
+      "packageId": "spacegraphjs",
+      "symbols": [
+        {
+          "name": "AnnouncerConformanceCase",
+          "kind": "type",
+          "fileId": "src/a11y/announcer-conformance",
+          "line": 3,
+          "signature": "export type AnnouncerConformanceCase = {",
+          "grain": "import { createAnnouncer } from './announcer';\n\nexport type AnnouncerConformanceCase = {\n    readonly name: string;\n    readonly check: () => void;\n};\n\ntype Harness = {\n    readonly region: HTMLElement;\n    readonly announce: (message: string) => void;\n    readonly destroy: () => void;"
+        },
+        {
+          "name": "announcerConformance",
+          "kind": "const",
+          "fileId": "src/a11y/announcer-conformance",
+          "line": 37,
+          "signature": "announcerConformance = (): readonly AnnouncerConformanceCase[] => [",
+          "grain": "\n/** The contract of the one polite channel both apps share: queued, repeated and cancellable. */\nexport const announcerConformance = (): readonly AnnouncerConformanceCase[] => [\n    {\n        name: 'queues a message and keeps the last text',\n        check: () => {\n            const h = harness();\n            h.announce('Ready');\n            expectText(h.region, '');\n            h.tick();\n            expectText(h.region, 'Ready');"
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "./announcer",
+          "fileId": "src/a11y/announcer",
+          "names": [
+            "createAnnouncer"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import { createAnnouncer } from './announcer';\n\nexport type AnnouncerConformanceCase = {\n    readonly name: string;\n    readonly check: () => void;\n};\n\ntype Harness = {\n    readonly region: HTMLElement;\n    readonly announce: (message: stri"
+    },
+    {
       "id": "src/a11y/announcer",
       "path": "src/a11y/announcer.ts",
       "packageId": "spacegraphjs",
@@ -14060,19 +14094,36 @@
           "line": 2,
           "signature": "export type Announcer = {",
           "doc": "One polite aria-live channel shared by the graph mirror, reading surface and host chrome.",
-          "grain": "/** One polite aria-live channel shared by the graph mirror, reading surface and host chrome. */\nexport type Announcer = {\n    announce(message: string): void;\n    destroy(): void;\n};\n\nconst HIDDEN_STYLE =\n    'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;' +\n    'clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;';\n"
+          "grain": "/** One polite aria-live channel shared by the graph mirror, reading surface and host chrome. */\nexport type Announcer = {\n    announce(message: string): void;\n    destroy(): void;\n};\n\n/** Separates the clear and the write so screen readers see a fresh mutation of repeated text. */\nexport type AnnounceScheduler = (run: () => void) => void;\n\nexport type AnnouncerOptions = {"
+        },
+        {
+          "name": "AnnounceScheduler",
+          "kind": "type",
+          "fileId": "src/a11y/announcer",
+          "line": 8,
+          "signature": "export type AnnounceScheduler = (run: () => void) => void;",
+          "doc": "Separates the clear and the write so screen readers see a fresh mutation of repeated text.",
+          "grain": "\n/** Separates the clear and the write so screen readers see a fresh mutation of repeated text. */\nexport type AnnounceScheduler = (run: () => void) => void;\n\nexport type AnnouncerOptions = {\n    /** Defaults to a macrotask; tests inject a manual scheduler to observe the queue deterministically. */\n    readonly schedule?: AnnounceScheduler;\n};\n\nconst HIDDEN_STYLE =\n    'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;' +"
+        },
+        {
+          "name": "AnnouncerOptions",
+          "kind": "type",
+          "fileId": "src/a11y/announcer",
+          "line": 10,
+          "signature": "export type AnnouncerOptions = {",
+          "grain": "export type AnnounceScheduler = (run: () => void) => void;\n\nexport type AnnouncerOptions = {\n    /** Defaults to a macrotask; tests inject a manual scheduler to observe the queue deterministically. */\n    readonly schedule?: AnnounceScheduler;\n};\n\nconst HIDDEN_STYLE =\n    'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;' +\n    'clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;';\n"
         },
         {
           "name": "createAnnouncer",
           "kind": "const",
           "fileId": "src/a11y/announcer",
-          "line": 12,
-          "signature": "createAnnouncer = (region?: HTMLElement): Announcer => {",
-          "grain": "\n/** Adopts an existing region, or owns a visually hidden one appended to the document. */\nexport const createAnnouncer = (region?: HTMLElement): Announcer => {\n    const owned = !region;\n    const live = region ?? document.createElement('div');\n    if (owned) {\n        live.setAttribute('style', HIDDEN_STYLE);\n        document.body.append(live);\n    }\n    live.setAttribute('role', 'status');\n    live.setAttribute('aria-live', 'polite');"
+          "line": 20,
+          "signature": "createAnnouncer = (",
+          "grain": "\n/** Adopts an existing region, or owns a visually hidden one appended to the document. */\nexport const createAnnouncer = (\n    region?: HTMLElement,\n    options: AnnouncerOptions = {},\n): Announcer => {\n    const owned = !region;\n    const live = region ?? document.createElement('div');\n    if (owned) {\n        live.setAttribute('style', HIDDEN_STYLE);\n        document.body.append(live);"
         }
       ],
       "imports": [],
-      "grain": "/** One polite aria-live channel shared by the graph mirror, reading surface and host chrome. */\nexport type Announcer = {\n    announce(message: string): void;\n    destroy(): void;\n};\n\nconst HIDDEN_STYLE =\n    'position:absolute;width:1px;h"
+      "grain": "/** One polite aria-live channel shared by the graph mirror, reading surface and host chrome. */\nexport type Announcer = {\n    announce(message: string): void;\n    destroy(): void;\n};\n\n/** Separates the clear and the write so screen readers"
     },
     {
       "id": "src/a11y/index",
@@ -14097,12 +14148,23 @@
           "fileId": "src/a11y/announcer",
           "names": [
             "createAnnouncer",
-            "Announcer"
+            "AnnounceScheduler",
+            "Announcer",
+            "AnnouncerOptions"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./announcer-conformance",
+          "fileId": "src/a11y/announcer-conformance",
+          "names": [
+            "announcerConformance",
+            "AnnouncerConformanceCase"
           ],
           "kind": "export"
         }
       ],
-      "grain": "export { createAnnouncer, type Announcer } from './announcer';\nexport {\n    AccessibilityLayer,\n    bindA11yFocus,\n    type AccessibleEdge,\n    type AccessibleItem,\n    type AccessibilityLayerOptions,\n} from './AccessibilityLayer';\n"
+      "grain": "export {\n    createAnnouncer,\n    type AnnounceScheduler,\n    type Announcer,\n    type AnnouncerOptions,\n} from './announcer';\nexport { announcerConformance, type AnnouncerConformanceCase } from './announcer-conformance';\nexport {\n    Acces"
     },
     {
       "id": "src/activity",

@@ -255,6 +255,25 @@ test.describe('the one-surface shell', () => {
         await page.evaluate(() => (window as any).__pi.setFrame('failed', 'stream gone'));
         await expect(page.locator('#state-frame .state-frame-card')).toHaveAttribute('role', 'alert');
         await expect(page.locator('[data-frame-retry]')).toBeVisible();
+        await page.evaluate(() => {
+            const region = document.querySelector('#announcer')!;
+            (window as any).__announcerMutations = [] as string[];
+            new MutationObserver(() => {
+                (window as any).__announcerMutations.push(region.textContent ?? '');
+            }).observe(region, { childList: true, characterData: true, subtree: true });
+        });
+        await page.click('#surface-map');
+        await page.click('#surface-map');
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        ((window as any).__announcerMutations as string[]).filter(
+                            (text) => text === 'map surface',
+                        ).length,
+                ),
+            )
+            .toBeGreaterThanOrEqual(2);
         expect(errors).toEqual([]);
     });
 

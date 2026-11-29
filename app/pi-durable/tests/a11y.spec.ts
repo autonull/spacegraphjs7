@@ -27,8 +27,28 @@ test('chrome announces every outcome and has no dead control offline', async ({ 
     const announcer = page.locator('#announcer');
     await openPanel(page);
 
+    await page.evaluate(() => {
+        const region = document.querySelector('#announcer')!;
+        (window as any).__announcerMutations = [] as string[];
+        new MutationObserver(() => {
+            (window as any).__announcerMutations.push(region.textContent ?? '');
+        }).observe(region, { childList: true, characterData: true, subtree: true });
+    });
+    await page.click('#view-switch [data-view="timeline"]');
     await page.click('#view-switch [data-view="tasks"]');
     await expect(announcer).toContainText('tasks view');
+    await page.click('#view-switch [data-view="timeline"]');
+    await page.click('#view-switch [data-view="tasks"]');
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    ((window as any).__announcerMutations as string[]).filter(
+                        (text) => text === 'tasks view',
+                    ).length,
+            ),
+        )
+        .toBeGreaterThanOrEqual(2);
     await page.click('#approve-button');
     await expect(announcer).toContainText('Approved');
     await page.click('#fork-button');

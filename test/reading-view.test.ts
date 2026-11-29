@@ -45,17 +45,20 @@ describe('mountReading', () => {
     });
 
     it('announces navigation through its own live region and tears it down', () => {
+        vi.useFakeTimers();
         const container = document.createElement('div');
         document.body.append(container);
         const controller = mountReading(container, readingOrder(nodes, []));
         const section = container.querySelector<HTMLElement>('.reading-section')!;
         section.focus();
         section.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        vi.advanceTimersByTime(20);
         const regions = document.body.querySelectorAll('[role="status"][aria-live="polite"]');
         const region = regions[regions.length - 1] as HTMLElement;
         expect(region.textContent).toBe('Passage 2 of 2: Second');
         controller.destroy();
         expect(region.isConnected).toBe(false);
         container.remove();
+        vi.useRealTimers();
     });
 });
