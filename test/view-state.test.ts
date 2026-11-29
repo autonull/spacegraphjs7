@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { VIEW_STATE_VERSION, viewStateCodec, type ViewStateRecord } from '../src/view-state';
+import {
+    formatViewCenter,
+    parseViewCenter,
+    VIEW_STATE_VERSION,
+    viewStateCodec,
+    type ViewStateRecord,
+} from '../src/view-state';
 
 type HostState = {
     readonly title: string;
@@ -71,5 +77,53 @@ describe('view-state codecs', () => {
 
     it('keeps unknown keys out of the compact allowlist', () => {
         expect(compact.decode(btoa('title=map&secret=1'))).toBeUndefined();
+    });
+});
+
+type FractalCamera = { readonly zoom: number; readonly center: readonly [number, number, number] };
+
+const cameraFlatten = (camera: FractalCamera): ViewStateRecord => ({
+    version: VIEW_STATE_VERSION,
+    fzoom: camera.zoom,
+    fcenter: formatViewCenter(camera.center),
+});
+
+const cameraParse = (record: ViewStateRecord): FractalCamera | undefined => {
+    const zoom = record.fzoom;
+    const center = parseViewCenter(record.fcenter);
+    return typeof zoom === 'number' && center ? { zoom, center } : undefined;
+};
+
+const cameraJSON = viewStateCodec<FractalCamera>({
+    format: 'json',
+    flatten: cameraFlatten,
+    parse: cameraParse,
+});
+const cameraCompact = viewStateCodec<FractalCamera>({
+    format: 'compact',
+    keys: ['version', 'fzoom', 'fcenter'],
+    flatten: cameraFlatten,
+    parse: cameraParse,
+});
+
+describe('fractal camera view state', () => {
+    it('formats and parses the one centre encoding', () => {
+        expect(formatViewCenter([1, -2, 3])).toBe('1,-2,3');
+        expect(parseViewCenter('1,-2,3')).toEqual([1, -2, 3]);
+        for (const bad of ['1,2', '1,,3', 'a,2,3', '1,2,3,4', undefined, 0])
+            expect(parseViewCenter(bad)).toBeUndefined();
+    });
+
+    it('round-trips zoom and centre through both codec formats', () => {
+        const camera: FractalCamera = { zoom: 0.5, center: [12.5, -3, 0] };
+        for (const codec of [cameraJSON, cameraCompact])
+            expect(codec.decode(codec.encode(camera))).toEqual(camera);
+    });
+
+    it('rejects invalid shared camera fields', () => {
+        expect(cameraCompact.decode(btoa('fzoom=NaN&fcenter=1,2,3'))).toBeUndefined();
+        expect(cameraCompact.decode(btoa('fzoom=1&fcenter=1,,3'))).toBeUndefined();
+        expect(cameraJSON.decode(encodeURIComponent(JSON.stringify({ fzoom: 1, fcenter: 'x,y,z' }))))
+            .toBeUndefined();
     });
 });

@@ -5,6 +5,8 @@ export type MountFractalOptions = {
     theme: RenderTheme;
     onSelect?: (id: string) => void;
     onZoom?: (zoom: number) => void;
+    /** Observes the full viewport (zoom + centre) for host view-state persistence. */
+    onViewport?: (viewport: RendererViewport) => void;
     reducedMotion?: boolean;
 };
 
@@ -33,7 +35,10 @@ export const mountFractalSurface = async (
     });
 
     const listeners = [
-        renderer.on('viewportChange', (viewport) => options.onZoom?.(viewport.zoom)),
+        renderer.on('viewportChange', (viewport) => {
+            options.onZoom?.(viewport.zoom);
+            options.onViewport?.(viewport);
+        }),
         renderer.on('nodeClick', ({ id }) => options.onSelect?.(id)),
     ];
     const range = renderer.capabilities.zoomRange ?? { min: 0, max: 1 };

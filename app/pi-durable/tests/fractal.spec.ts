@@ -37,8 +37,23 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     await expect(page.locator('#fractal-detail')).toBeVisible();
     await expect(page.locator('#fractal-detail')).toContainText('d:1:task:3');
     const beforePan = await viewport(page);
+    const centerBefore = new URL(page.url()).searchParams.get('fcenter');
+    await expect.poll(() => new URL(page.url()).searchParams.get('fzoom')).not.toBeNull();
+    await expect.poll(() => Number(new URL(page.url()).searchParams.get('fzoom'))).toBeCloseTo((await viewport(page))!.zoom, 5);
     await page.keyboard.press('ArrowRight');
     expect((await viewport(page))?.center[0]).not.toBe(beforePan?.center[0]);
+    await expect.poll(() => new URL(page.url()).searchParams.get('fcenter')).not.toBe(centerBefore);
+
+    const saved = (await viewport(page))!;
+    await page.reload();
+    await expect(page.locator('#fractal-stage')).toBeVisible();
+    await expect
+        .poll(() => page.evaluate(() => Boolean(
+            (window as unknown as { __fractal?: { surface?: () => unknown } }).__fractal?.surface)))
+        .toBe(true);
+    await expect.poll(async () => (await viewport(page))?.zoom).toBeCloseTo(saved.zoom, 5);
+    expect((await viewport(page))!.center).toEqual(saved.center);
+
     expect(await page.evaluate(() => (window as unknown as { __fractal: { deactivate: () => boolean } }).__fractal.deactivate())).toBe(false);
     await expect(page.locator('#fractal-stage')).toBeHidden();
     expect(await page.evaluate(() => (window as unknown as { __fractal: { activate: () => Promise<boolean> } }).__fractal.activate())).toBe(true);
@@ -47,6 +62,8 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeHidden();
     expect(new URL(page.url()).searchParams.has('fractal')).toBe(false);
+    expect(new URL(page.url()).searchParams.has('fzoom')).toBe(false);
+    expect(new URL(page.url()).searchParams.has('fcenter')).toBe(false);
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeVisible();
     expect(errors).toEqual([]);

@@ -2,11 +2,14 @@ import '@spacegraphjs/fractal-workspace/fractal.css';
 import type { Kernel } from '@spacegraphjs/kernel';
 import { DEFAULT_THEME } from '@spacegraphjs/renderer';
 import {
+    cameraOf,
     fractalDetail,
     fractalDetailHTML,
     fractalModel,
     mountFractalSurface,
+    readFractalCamera,
     scaleAtFractal,
+    writeFractalURL,
     type FractalSurface,
 } from '@spacegraphjs/fractal-workspace';
 
@@ -41,11 +44,18 @@ const sync = (): void => {
     surface.setModel(model);
 };
 
-const setFlag = (on: boolean): void => {
+let writeFrame = 0;
+const writeAddress = (): void => {
     const url = new URL(location.href);
-    if (on) url.searchParams.set('fractal', '1');
-    else url.searchParams.delete('fractal');
-    history.replaceState(null, '', url);
+    if (writeFractalURL(url, Boolean(surface), cameraOf(surface?.getViewport())))
+        history.replaceState(null, '', url);
+};
+const queueWrite = (): void => {
+    if (writeFrame) return;
+    writeFrame = requestAnimationFrame(() => {
+        writeFrame = 0;
+        writeAddress();
+    });
 };
 
 export const activate = async (): Promise<boolean> => {
@@ -63,6 +73,7 @@ export const activate = async (): Promise<boolean> => {
             host.dataset['rung'] = scale.rung;
             host.dataset['band'] = scale.band;
         },
+        onViewport: queueWrite,
     });
     host.append(detail);
     offKernel = api.onKernelChange(sync);
@@ -71,13 +82,17 @@ export const activate = async (): Promise<boolean> => {
         showDetail(id);
     });
     sync();
-    surface.fit();
-    setFlag(true);
+    const camera = readFractalCamera(new URL(location.href).searchParams);
+    if (camera) surface.setViewport({ zoom: camera.zoom, center: [...camera.center] });
+    else surface.fit();
+    writeAddress();
     return true;
 };
 
 export const deactivate = (): boolean => {
     if (!surface) return false;
+    if (writeFrame) cancelAnimationFrame(writeFrame);
+    writeFrame = 0;
     offKernel?.();
     offSelection?.();
     surface.dispose();
@@ -85,7 +100,7 @@ export const deactivate = (): boolean => {
     host.remove();
     detail.hidden = true;
     if (canvas) delete canvas.dataset['fractal'];
-    setFlag(false);
+    writeAddress();
     return false;
 };
 

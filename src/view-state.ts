@@ -13,6 +13,10 @@ export type ViewState = {
     readonly focus?: string;
     readonly zoom?: number;
     readonly asOf?: number;
+    /** Fractal camera zoom, distinct from the host graph `zoom`. */
+    readonly fzoom?: number;
+    /** Fractal camera centre as `x,y,z`, shared by both Pi apps. */
+    readonly fcenter?: string;
 };
 
 export type ViewStateRecord = Readonly<Record<string, unknown>> & ViewState;
@@ -32,17 +36,31 @@ export interface ViewStateCodecOptions<S> {
     readonly keys?: readonly string[];
 }
 
-const NUMERIC = new Set(['version', 'zoom', 'asOf']);
+const NUMERIC = new Set(['version', 'zoom', 'asOf', 'fzoom']);
 const TEXTUAL = new Set(['view', 'band', 'layout', 'focus']);
+const CENTER = new Set(['fcenter']);
+
+/** The one URL encoding for a fractal camera centre; hosts do not re-parse ad-hoc strings. */
+export const formatViewCenter = (center: readonly [number, number, number]): string =>
+    center.join(',');
+
+export const parseViewCenter = (value: unknown): readonly [number, number, number] | undefined => {
+    if (typeof value !== 'string') return undefined;
+    const parts = value.split(',');
+    if (parts.length !== 3 || parts.some((part) => part.trim() === '')) return undefined;
+    const numbers = parts.map(Number);
+    return numbers.every(Number.isFinite) ? [numbers[0]!, numbers[1]!, numbers[2]!] : undefined;
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const validCore = (record: ViewStateRecord): boolean => {
     if (record.version !== undefined && record.version !== VIEW_STATE_VERSION) return false;
-    return [...NUMERIC, ...TEXTUAL].every((key) => {
+    return [...NUMERIC, ...TEXTUAL, ...CENTER].every((key) => {
         const value: unknown = record[key];
         if (value === undefined) return true;
+        if (CENTER.has(key)) return parseViewCenter(value) !== undefined;
         return NUMERIC.has(key)
             ? typeof value === 'number' && Number.isFinite(value)
             : typeof value === 'string';

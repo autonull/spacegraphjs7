@@ -4698,15 +4698,95 @@
       "grain": "export { GraphExportControl, type GraphExportControlProps } from './GraphExportControl';\n\nexport { exportGraph, standaloneHtml, type ExportFormat, type ExportOptions } from './export';\n"
     },
     {
+      "id": "packages/fractal-workspace/src/camera",
+      "path": "packages/fractal-workspace/src/camera.ts",
+      "packageId": "@spacegraphjs/fractal-workspace",
+      "symbols": [
+        {
+          "name": "FractalCamera",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "line": 4,
+          "signature": "export type FractalCamera = {",
+          "grain": "import { formatViewCenter, parseViewCenter } from 'spacegraphjs/view-state';\n\nexport type FractalCamera = {\n    readonly zoom: number;\n    readonly center: readonly [number, number, number];\n};\n\nexport const FRACTAL_URL_KEYS = ['fractal', 'fzoom', 'fcenter'] as const;\n\n/** Read the one shared camera projection; missing or malformed fields restore nothing. */\nexport const readFractalCamera = (params: URLSearchParams): FractalCamera | undefined => {"
+        },
+        {
+          "name": "FRACTAL_URL_KEYS",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "line": 9,
+          "signature": "FRACTAL_URL_KEYS = ['fractal', 'fzoom', 'fcenter'] as const",
+          "grain": "};\n\nexport const FRACTAL_URL_KEYS = ['fractal', 'fzoom', 'fcenter'] as const;\n\n/** Read the one shared camera projection; missing or malformed fields restore nothing. */\nexport const readFractalCamera = (params: URLSearchParams): FractalCamera | undefined => {\n    const zoom = Number(params.get('fzoom'));\n    const center = parseViewCenter(params.get('fcenter'));\n    return Number.isFinite(zoom) && zoom > 0 && center ? { zoom, center } : undefined;\n};\n"
+        },
+        {
+          "name": "readFractalCamera",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "line": 12,
+          "signature": "readFractalCamera = (params: URLSearchParams): FractalCamera | undefined => {",
+          "grain": "\n/** Read the one shared camera projection; missing or malformed fields restore nothing. */\nexport const readFractalCamera = (params: URLSearchParams): FractalCamera | undefined => {\n    const zoom = Number(params.get('fzoom'));\n    const center = parseViewCenter(params.get('fcenter'));\n    return Number.isFinite(zoom) && zoom > 0 && center ? { zoom, center } : undefined;\n};\n\nexport const cameraOf = (viewport: RendererViewport | undefined): FractalCamera | undefined =>\n    viewport\n        ? { zoom: viewport.zoom, center: [viewport.center[0], viewport.center[1], viewport.center[2]] }"
+        },
+        {
+          "name": "cameraOf",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "line": 18,
+          "signature": "cameraOf = (viewport: RendererViewport | undefined): FractalCamera | undefined =>",
+          "grain": "};\n\nexport const cameraOf = (viewport: RendererViewport | undefined): FractalCamera | undefined =>\n    viewport\n        ? { zoom: viewport.zoom, center: [viewport.center[0], viewport.center[1], viewport.center[2]] }\n        : undefined;\n\n/** One writer for the opt-in flag and camera; returns whether the URL changed. */\nexport const writeFractalURL = (\n    url: URL,\n    active: boolean,"
+        },
+        {
+          "name": "writeFractalURL",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "line": 24,
+          "signature": "writeFractalURL = (",
+          "grain": "\n/** One writer for the opt-in flag and camera; returns whether the URL changed. */\nexport const writeFractalURL = (\n    url: URL,\n    active: boolean,\n    camera?: FractalCamera,\n): boolean => {\n    const before = url.href;\n    if (!active) {\n        for (const key of FRACTAL_URL_KEYS) url.searchParams.delete(key);\n        return url.href !== before;"
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "spacegraphjs/view-state",
+          "fileId": "src/view-state",
+          "names": [
+            "formatViewCenter",
+            "parseViewCenter"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import type { RendererViewport } from '@spacegraphjs/renderer';\nimport { formatViewCenter, parseViewCenter } from 'spacegraphjs/view-state';\n\nexport type FractalCamera = {\n    readonly zoom: number;\n    readonly center: readonly [number, nu"
+    },
+    {
       "id": "packages/fractal-workspace/src/index",
       "path": "packages/fractal-workspace/src/index.ts",
       "packageId": "@spacegraphjs/fractal-workspace",
       "symbols": [],
       "imports": [
         {
+          "specifier": "./camera",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "names": [
+            "cameraOf",
+            "FRACTAL_URL_KEYS",
+            "readFractalCamera",
+            "writeFractalURL"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./camera",
+          "fileId": "packages/fractal-workspace/src/camera",
+          "names": [
+            "FractalCamera"
+          ],
+          "kind": "export"
+        },
+        {
           "specifier": "./model",
           "fileId": "packages/fractal-workspace/src/model",
           "names": [
+            "fractalDetail",
+            "fractalDetailHTML",
             "fractalModel"
           ],
           "kind": "export"
@@ -4715,6 +4795,7 @@
           "specifier": "./model",
           "fileId": "packages/fractal-workspace/src/model",
           "names": [
+            "FractalDetail",
             "FractalGroup",
             "FractalModel"
           ],
@@ -4754,7 +4835,7 @@
           "kind": "export"
         }
       ],
-      "grain": "export { fractalModel } from './model';\nexport type { FractalGroup, FractalModel } from './model';\nexport { scaleAtFractal } from './scale';\nexport type { FractalScale } from './scale';\nexport { mountFractalSurface } from './surface';\nexpor"
+      "grain": "export { cameraOf, FRACTAL_URL_KEYS, readFractalCamera, writeFractalURL } from './camera';\nexport type { FractalCamera } from './camera';\nexport { fractalDetail, fractalDetailHTML, fractalModel } from './model';\nexport type { FractalDetail,"
     },
     {
       "id": "packages/fractal-workspace/src/model",
@@ -4775,13 +4856,37 @@
           "fileId": "packages/fractal-workspace/src/model",
           "line": 13,
           "signature": "export type FractalModel = {",
-          "grain": "};\n\nexport type FractalModel = {\n    readonly model: RenderModel;\n    readonly groups: readonly FractalGroup[];\n    readonly bands: ReadonlyMap<string, string>;\n};\n\nconst CONTAINMENT = new Set(['contains', 'owns']);\n\nconst numberAt = ("
+          "grain": "};\n\nexport type FractalModel = {\n    readonly model: RenderModel;\n    readonly groups: readonly FractalGroup[];\n    readonly bands: ReadonlyMap<string, string>;\n};\nexport type FractalDetail = {\n    readonly id: string;\n    readonly label: string;\n    readonly kind: string;"
+        },
+        {
+          "name": "FractalDetail",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/model",
+          "line": 18,
+          "signature": "export type FractalDetail = {",
+          "grain": "    readonly bands: ReadonlyMap<string, string>;\n};\nexport type FractalDetail = {\n    readonly id: string;\n    readonly label: string;\n    readonly kind: string;\n    readonly status: string;\n    readonly links: readonly { readonly id: string; readonly kind: string }[];\n    readonly grain?: string;\n};\nconst escapeHTML = (value: string): string => value.replace(/[&<>\"']/g, (char) => ({"
+        },
+        {
+          "name": "fractalDetail",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/model",
+          "line": 30,
+          "signature": "fractalDetail = (kernel: Kernel, id: string): FractalDetail | undefined => {",
+          "grain": "}[char]!));\n/** Facts only: a detail card never infers a relation or reads a file at runtime. */\nexport const fractalDetail = (kernel: Kernel, id: string): FractalDetail | undefined => {\n    const node = kernel.nodes.find((candidate) => candidate.id === id);\n    if (!node) return undefined;\n    const data = node.data as Readonly<Record<string, unknown>> | undefined;\n    const text = (key: string): string => (typeof data?.[key] === 'string' ? String(data[key]) : '');\n    return {\n        id: node.id,\n        label: node.label,\n        kind: node.kind,"
+        },
+        {
+          "name": "fractalDetailHTML",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/model",
+          "line": 49,
+          "signature": "fractalDetailHTML = (detail: FractalDetail | undefined): string => {",
+          "grain": "    };\n};\nexport const fractalDetailHTML = (detail: FractalDetail | undefined): string => {\n    if (!detail) return '<p class=\"fractal-empty\">Select a node to inspect its committed facts.</p>';\n    const links = detail.links.length\n        ? `<ul>${detail.links.map((link) =>\n            `<li><b>${escapeHTML(link.kind)}</b> <code>${escapeHTML(link.id)}</code></li>`).join('')}</ul>`\n        : '<p>no recorded links</p>';\n    return `<header><b>${escapeHTML(detail.label)}</b> <small>${escapeHTML(detail.kind)}</small></header>\n        <div>${escapeHTML(detail.status)} · <code>${escapeHTML(detail.id"
         },
         {
           "name": "fractalModel",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/model",
-          "line": 49,
+          "line": 90,
           "signature": "fractalModel = (kernel: Kernel, snapshotID?: string): FractalModel => {",
           "grain": "\n/** One fold per conversation: only recorded `contains`/`owns` edges become nesting. */\nexport const fractalModel = (kernel: Kernel, snapshotID?: string): FractalModel => {\n    const scoped = (id: string): string => (snapshotID ? `${snapshotID}:${id}` : id);\n    const byID = new Map(kernel.nodes.map((node) => [node.id, node]));\n    const order = new Map(kernel.nodes.map((node, index) => [node.id, index]));\n    const parents = new Map<string, string>();\n\n    for (const edge of kernel.edges) {\n        if (!CONTAINMENT.has(edge.kind)) continue;\n        if (!byID.has(edge.source) || !byID.has(edg"
         }
@@ -4834,13 +4939,13 @@
           "fileId": "packages/fractal-workspace/src/surface",
           "line": 4,
           "signature": "export type MountFractalOptions = {",
-          "grain": "import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';\n\nexport type MountFractalOptions = {\n    theme: RenderTheme;\n    onSelect?: (id: string) => void;\n    onZoom?: (zoom: number) => void;\n    reducedMotion?: boolean;\n};\n\nexport type FractalSurface = {\n    setModel(model: RenderModel): void;"
+          "grain": "import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';\n\nexport type MountFractalOptions = {\n    theme: RenderTheme;\n    onSelect?: (id: string) => void;\n    onZoom?: (zoom: number) => void;\n    /** Observes the full viewport (zoom + centre) for host view-state persistence. */\n    onViewport?: (viewport: RendererViewport) => void;\n    reducedMotion?: boolean;\n};\n"
         },
         {
           "name": "FractalSurface",
           "kind": "type",
           "fileId": "packages/fractal-workspace/src/surface",
-          "line": 11,
+          "line": 13,
           "signature": "export type FractalSurface = {",
           "grain": "};\n\nexport type FractalSurface = {\n    setModel(model: RenderModel): void;\n    model(): RenderModel | null;\n    setSelection(ids: readonly string[]): void;\n    getSelection(): readonly string[];\n    setViewport(viewport: RendererViewport): void;\n    getViewport(): RendererViewport | undefined;\n    focus(id: string): void;\n    zoomBy(delta: number): void;"
         },
@@ -4848,7 +4953,7 @@
           "name": "mountFractalSurface",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/surface",
-          "line": 24,
+          "line": 26,
           "signature": "mountFractalSurface = async (",
           "grain": "};\n\nexport const mountFractalSurface = async (\n    container: HTMLElement,\n    options: MountFractalOptions,\n): Promise<FractalSurface> => {\n    const renderer = new SpaceGraphRenderer();\n    await renderer.mount(container, {\n        theme: options.theme,\n        projection: '2d',\n        reducedMotion: options.reducedMotion,"
         }
@@ -36080,13 +36185,13 @@
           "fileId": "src/view-state",
           "line": 8,
           "signature": "export type ViewState = {",
-          "grain": "export const VIEW_STATE_VERSION = 1 as const;\n\nexport type ViewState = {\n    readonly version?: typeof VIEW_STATE_VERSION;\n    readonly view?: string;\n    readonly band?: string;\n    readonly layout?: string;\n    readonly focus?: string;\n    readonly zoom?: number;\n    readonly asOf?: number;\n};"
+          "grain": "export const VIEW_STATE_VERSION = 1 as const;\n\nexport type ViewState = {\n    readonly version?: typeof VIEW_STATE_VERSION;\n    readonly view?: string;\n    readonly band?: string;\n    readonly layout?: string;\n    readonly focus?: string;\n    readonly zoom?: number;\n    readonly asOf?: number;\n    /** Fractal camera zoom, distinct from the host graph `zoom`. */"
         },
         {
           "name": "ViewStateRecord",
           "kind": "type",
           "fileId": "src/view-state",
-          "line": 18,
+          "line": 22,
           "signature": "export type ViewStateRecord = Readonly<Record<string, unknown>> & ViewState;",
           "grain": "};\n\nexport type ViewStateRecord = Readonly<Record<string, unknown>> & ViewState;\n\nexport interface ViewStateCodec<S> {\n    encode(state: S): string;\n    decode(raw: string | null | undefined): S | undefined;\n}\n\nexport interface ViewStateCodecOptions<S> {\n    readonly format: 'json' | 'compact';"
         },
@@ -36094,7 +36199,7 @@
           "name": "ViewStateCodec",
           "kind": "interface",
           "fileId": "src/view-state",
-          "line": 20,
+          "line": 24,
           "signature": "export interface ViewStateCodec<S> {",
           "grain": "export type ViewStateRecord = Readonly<Record<string, unknown>> & ViewState;\n\nexport interface ViewStateCodec<S> {\n    encode(state: S): string;\n    decode(raw: string | null | undefined): S | undefined;\n}\n\nexport interface ViewStateCodecOptions<S> {\n    readonly format: 'json' | 'compact';\n    /** Maps a validated shared record to the host's state type. */\n    readonly parse: (record: ViewStateRecord) => S | undefined;"
         },
@@ -36102,15 +36207,31 @@
           "name": "ViewStateCodecOptions",
           "kind": "interface",
           "fileId": "src/view-state",
-          "line": 25,
+          "line": 29,
           "signature": "export interface ViewStateCodecOptions<S> {",
           "grain": "}\n\nexport interface ViewStateCodecOptions<S> {\n    readonly format: 'json' | 'compact';\n    /** Maps a validated shared record to the host's state type. */\n    readonly parse: (record: ViewStateRecord) => S | undefined;\n    /** Maps host state to the shared record; shared aliases are optional. */\n    readonly flatten: (state: S) => ViewStateRecord;\n    /** Compact key order and allowlist. Unknown keys are rejected on decode. */\n    readonly keys?: readonly string[];\n}"
+        },
+        {
+          "name": "formatViewCenter",
+          "kind": "const",
+          "fileId": "src/view-state",
+          "line": 44,
+          "signature": "formatViewCenter = (center: readonly [number, number, number]): string =>",
+          "grain": "\n/** The one URL encoding for a fractal camera centre; hosts do not re-parse ad-hoc strings. */\nexport const formatViewCenter = (center: readonly [number, number, number]): string =>\n    center.join(',');\n\nexport const parseViewCenter = (value: unknown): readonly [number, number, number] | undefined => {\n    if (typeof value !== 'string') return undefined;\n    const parts = value.split(',');\n    if (parts.length !== 3 || parts.some((part) => part.trim() === '')) return undefined;\n    const numbers = parts.map(Number);\n    return numbers.every(Number.isFinite) ? [numbers[0]!, numbers[1]!, numbe"
+        },
+        {
+          "name": "parseViewCenter",
+          "kind": "const",
+          "fileId": "src/view-state",
+          "line": 47,
+          "signature": "parseViewCenter = (value: unknown): readonly [number, number, number] | undefined => {",
+          "grain": "    center.join(',');\n\nexport const parseViewCenter = (value: unknown): readonly [number, number, number] | undefined => {\n    if (typeof value !== 'string') return undefined;\n    const parts = value.split(',');\n    if (parts.length !== 3 || parts.some((part) => part.trim() === '')) return undefined;\n    const numbers = parts.map(Number);\n    return numbers.every(Number.isFinite) ? [numbers[0]!, numbers[1]!, numbers[2]!] : undefined;\n};\n\nconst isRecord = (value: unknown): value is Record<string, unknown> =>"
         },
         {
           "name": "viewStateCodec",
           "kind": "const",
           "fileId": "src/view-state",
-          "line": 114,
+          "line": 132,
           "signature": "viewStateCodec = <S>(options: ViewStateCodecOptions<S>): ViewStateCodec<S> =>",
           "grain": "\n/** One codec for both deep-link formats: compact `?at=` addresses and readable `#s=` JSON. */\nexport const viewStateCodec = <S>(options: ViewStateCodecOptions<S>): ViewStateCodec<S> =>\n    options.format === 'compact' ? compactCodec(options) : jsonCodec(options);\n"
         }

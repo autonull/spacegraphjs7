@@ -31,7 +31,8 @@
     "dependencies": {
         "@spacegraphjs/kernel": "workspace:*",
         "@spacegraphjs/renderer": "workspace:*",
-        "@spacegraphjs/spacegraph-renderer": "workspace:*"
+        "@spacegraphjs/spacegraph-renderer": "workspace:*",
+        "spacegraphjs": "workspace:*"
     },
     "devDependencies": {
         "typescript": "^5.9.2",
