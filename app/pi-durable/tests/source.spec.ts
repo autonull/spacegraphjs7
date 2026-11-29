@@ -42,6 +42,26 @@ test('a source symbol is a committed node with a why and a window', async ({ pag
     ]);
     expect(domains.every((entry) => entry.events > 0 && entry.digest.length === 64)).toBe(true);
 
+    const context = page.locator('#lab-hud .gw-plan[data-hud-kind="context"]');
+    await expect(context).toContainText('Turn context');
+    await expect(context.locator('.turn-context-row').first()).toBeVisible();
+    const summary = await call<{ turnID: string; nodes: number; edges: number }>(page, 'turnContext');
+    expect(summary.turnID.length).toBeGreaterThan(0);
+    expect(summary.nodes).toBeGreaterThan(0);
+    expect(summary.edges).toBeGreaterThanOrEqual(0);
+
+    const replay = page.locator('#lab-hud .gw-plan[data-hud-kind="replay"]');
+    await expect(replay).toContainText('Replay step / branch');
+    await expect(replay.locator('.replay-row').first()).toContainText('step 2/');
+    const projection = await call<{
+        digest: string;
+        steps: readonly unknown[];
+        branch: { readonly at: number };
+    }>(page, 'replayModel');
+    expect(projection.digest).toHaveLength(64);
+    expect(projection.steps.length).toBeGreaterThan(1);
+    expect(projection.branch.at).toBe(2);
+
     await page.keyboard.press('Escape');
     expect(await call<boolean>(page, 'hudActive')).toBe(false);
     expect(await call<{ focus?: string }>(page, 'address')).toMatchObject({ focus: SYMBOL });

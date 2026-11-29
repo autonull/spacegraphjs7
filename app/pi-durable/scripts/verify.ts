@@ -42,6 +42,7 @@ const allowlist = new Set([
     'docs/screenshots/README.md',
     'docs/adr/0017-one-owner-tabs-as-views.md',
     'docs/adr/0018-committed-state-is-truth.md',
+    'docs/capability-map.md',
     'docs/orchestration-patterns.md',
     'docs/fractal-workspace.md',
 ]);

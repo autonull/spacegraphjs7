@@ -50,6 +50,7 @@ export const localOps = (): KernelOp[] => {
             id: 'm2',
             role: 'assistant',
             text: 'The repo is a graph library.',
+            thinking: 'Check the local README before answering.',
             final: true,
             stopReason: 'stop',
             usage: { input: 120, output: 40, totalTokens: 160, cost: 0.001 },

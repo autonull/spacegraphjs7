@@ -48,6 +48,7 @@ const docAllowlist = new Set([
     'docs/adr/0015-bounded-aspect-refit.md',
     'docs/adr/0017-one-owner-tabs-as-views.md',
     'docs/adr/0018-committed-state-is-truth.md',
+    'docs/capability-map.md',
     'docs/ci.md',
     'docs/experiments.md',
     'docs/fractal-workspace.md',

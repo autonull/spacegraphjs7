@@ -30,7 +30,10 @@ import {
     bindA11yFocus,
     createAnnouncer,
     createStatusStrip,
+    formatUsage,
+    usageFromNodes,
     type StatusOutcome,
+    type UsageSummary,
 } from 'spacegraphjs/a11y';
 import { CommandRegistry, matchCommand, type Command } from 'spacegraphjs/commands';
 import type { GraphViewData } from '@spacegraphjs/shared';
@@ -236,6 +239,7 @@ import {
     type ProfileID,
 } from './profile';
 import { provenanceFor } from './provenance';
+import { turnContext } from './context-model';
 import { opSummary, opTrace } from './op-trace';
 import { sourceAt, sourceExplain, sourceText, sourceView } from './source-plan';
 import {
@@ -266,7 +270,7 @@ import { buildScopeForest } from './scopes';
 import { shotById } from './shots';
 import { storyByID, type Story } from './stories';
 import { threadFrom, type ThreadStep } from './thread';
-import { asOfFeed, snapshotsOf } from './time-travel';
+import { asOfFeed, replayModel, snapshotsOf } from './time-travel';
 
 /** Zoom is a free camera control, independent of the explicit rung presets. */
 const FREE_ZOOM = { min: 0.01, max: 100 } as const;
@@ -1900,6 +1904,11 @@ export class DurableHost {
             Math.max(1, Math.min(this.#asOf ?? snapshots.length, snapshots.length)),
         );
         slider.disabled = snapshots.length === 0;
+        const scrubReason = snapshots.length
+            ? 'Scrub to an earlier committed entry'
+            : 'No committed entries to scrub';
+        slider.title = scrubReason;
+        slider.setAttribute('aria-label', scrubReason);
         el('time-ticks').replaceChildren(
             ...snapshots.map((snapshot) => {
                 const option = document.createElement('option');
@@ -2056,6 +2065,11 @@ export class DurableHost {
 
     clearStatus(key: string): void {
         this.#statusStrip.clear(key);
+    }
+
+    usage(): UsageSummary {
+        const tab = this.registry.active();
+        return usageFromNodes(tab ? tabKernel(tab).nodes : []);
     }
 
     setAsOf(seq?: number): void {
@@ -2815,10 +2829,10 @@ export class DurableHost {
         if (id.startsWith('source:')) {
             const view = sourceView(kernel);
             const explain = sourceExplain(view, id);
-            return `<div class="gw-plan" data-hud-kind="source"><code>${escapeHTML(id)}</code><pre>${escapeHTML(sourceText(view, id))}</pre>${line('why', explain.why)}${line('containment', explain.containment)}${line('upstream', explain.upstream)}${line('downstream', explain.downstream)}${close}</div>` + this.#opTraceHTML();
+            return `<div class="gw-plan" data-hud-kind="source"><code>${escapeHTML(id)}</code><pre>${escapeHTML(sourceText(view, id))}</pre>${line('why', explain.why)}${line('containment', explain.containment)}${line('upstream', explain.upstream)}${line('downstream', explain.downstream)}${close}</div>` + this.#opTraceHTML() + this.#contextHTML(id);
         }
         const explain = planExplanation(planView(kernel), id);
-        return `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', [...explain.why.answerIds])}${line('upstream', [...explain.upstream.answerIds])}${line('downstream', [...explain.downstream.answerIds])}${close}</div>` + this.#opTraceHTML();
+        return `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', [...explain.why.answerIds])}${line('upstream', [...explain.upstream.answerIds])}${line('downstream', [...explain.downstream.answerIds])}${close}</div>` + this.#opTraceHTML() + this.#contextHTML(id);
     }
 
     #opTraceHTML(): string {
@@ -2830,14 +2844,41 @@ export class DurableHost {
                 ).join(''),
             )
             .join('');
-        return `<div class="gw-plan op-trace" data-hud-kind="ops"><b>Event → op trace</b>${domains}</div>`;
+        return `<div class="gw-plan op-trace" data-hud-kind="ops"><b>Event → op trace</b>${domains}</div>` + this.#replayHTML();
+    }
+
+    #replayHTML(): string {
+        const rows = ['data', 'filesystem', 'source', 'workflow'].flatMap((domain) => {
+            const model = replayModel(domain, 2);
+            if (!model) return [];
+            return [
+                `<div class="replay-row"><code>${escapeHTML(domain)}</code><span>step ${model.branch.at}/${model.steps.length} · ${model.branch.nodeCount} nodes · fork@${model.branch.at} · ${escapeHTML(model.digest.slice(0, 12))}</span></div>`,
+            ];
+        });
+        return `<div class="gw-plan replay-model" data-hud-kind="replay"><b>Replay step / branch</b>${rows.join('')}</div>`;
+    }
+
+    #contextHTML(id: string): string {
+        const tab = this.registry.active();
+        if (!tab || !id) return '';
+        const view = agentDomain.build(tabKernel(tab));
+        const context = turnContext(view, id) ?? turnContext(view);
+        if (!context) return '';
+        const rows = context.labels
+            .map((label) => `<div class="turn-context-row">${escapeHTML(label)}</div>`)
+            .join('');
+        return `<div class="gw-plan turn-context" data-hud-kind="context"><b>Turn context</b><code>${escapeHTML(context.turnID)}</code><span>${context.nodes} nodes · ${context.edges} edges · ${escapeHTML(context.attention.tone)} ×${context.attention.count}</span>${rows}</div>`;
     }
 
     #renderHud(): void {
         const pane = document.getElementById('lab-hud');
         const view = this.registry.active()?.view;
         if (!pane || pane.hidden || !view?.hud) return;
-        const handles = `<button type="button" data-sg-interactive="true" data-hud-handle="move" aria-label="Move window">MOVE</button><button type="button" data-sg-interactive="true" data-hud-handle="resize" aria-label="Resize window">RESIZE</button><button type="button" data-sg-interactive="true" data-hud-action="follow" aria-label="Follow selection" aria-pressed="${view.hudFollow === true}">FOLLOW</button><button type="button" data-sg-interactive="true" data-hud-action="undo" aria-label="Undo window geometry" ${(view.hudUndo?.length ?? 0) ? '' : 'disabled'}>UNDO</button><button type="button" data-sg-interactive="true" data-hud-action="redo" aria-label="Redo window geometry" ${(view.hudRedo?.length ?? 0) ? '' : 'disabled'}>REDO</button>`;
+        const undoDepth = view.hudUndo?.length ?? 0;
+        const redoDepth = view.hudRedo?.length ?? 0;
+        const undoReason = undoDepth ? 'Undo the last window move or resize' : 'No window geometry to undo';
+        const redoReason = redoDepth ? 'Redo the last window move or resize' : 'No window geometry to redo';
+        const handles = `<button type="button" data-sg-interactive="true" data-hud-handle="move" aria-label="Move window">MOVE</button><button type="button" data-sg-interactive="true" data-hud-handle="resize" aria-label="Resize window">RESIZE</button><button type="button" data-sg-interactive="true" data-hud-action="follow" aria-label="Follow selection" aria-pressed="${view.hudFollow === true}">FOLLOW</button><button type="button" data-sg-interactive="true" data-hud-action="undo" aria-label="${undoReason}" title="${undoReason}" ${undoDepth ? '' : 'disabled'}>UNDO</button><button type="button" data-sg-interactive="true" data-hud-action="redo" aria-label="${redoReason}" title="${redoReason}" ${redoDepth ? '' : 'disabled'}>REDO</button>`;
         pane.innerHTML = handles + graphWindowHTML({
             id: 'hud:plan',
             title: this.#hudID().startsWith('source:') ? 'Source' : 'Plan',
@@ -4710,6 +4751,7 @@ export class DurableHost {
             setModules: (ids: readonly string[]) => this.setModules(ids),
             policy: () => this.#consolePolicyID,
             announce: (message: string, outcome?: StatusOutcome) => this.announce(message, outcome),
+            usage: () => this.usage(),
             capabilities: () => this.capabilities(),
             setCapabilities: (next: Capabilities) => this.setCapabilities(next),
             theme: () => this.theme(),
@@ -4735,6 +4777,20 @@ export class DurableHost {
             opTrace: () => opTrace().map(({ domain, digest, rows, ops }) => ({
                 domain, digest, events: rows.length, ops: ops.length,
             })),
+            replayModel: (domain = 'data', at = 2) => replayModel(domain, at),
+            turnContext: (id?: string) => {
+                const tab = this.registry.active();
+                if (!tab) return undefined;
+                const view = agentDomain.build(tabKernel(tab));
+                const context = turnContext(view, id ?? this.#hudID()) ?? turnContext(view);
+                return context && {
+                    turnID: context.turnID,
+                    nodes: context.nodes,
+                    edges: context.edges,
+                    labels: context.labels,
+                    attention: context.attention,
+                };
+            },
             sourceAt: (band: string) => {
                 const tab = this.registry.active();
                 return tab
@@ -5300,6 +5356,7 @@ export class DurableHost {
     }
 
     private renderStatus(): void {
+        this.#statusStrip.outcome(formatUsage(this.usage()), { key: 'usage', passive: true });
         const tab = this.registry.active() ?? this.registry.list()[0];
         const sleeping = tab
             ? tabKernel(tab).nodes.filter(

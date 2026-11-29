@@ -10,6 +10,8 @@ export interface StatusOutcome {
     readonly key?: string;
     readonly tone?: StatusTone;
     readonly actions?: readonly StatusAction[];
+    /** Replace the message in place without counting a repeat, for passive counters. */
+    readonly passive?: boolean;
 }
 
 export interface StatusStrip {
@@ -43,7 +45,7 @@ export const createStatusStrip = (region: HTMLElement): StatusStrip => {
                 region.append(row);
                 rows.set(key, row);
             }
-            const total = Number(row.dataset['count'] ?? '0') + 1;
+            const total = options.passive ? 1 : Number(row.dataset['count'] ?? '0') + 1;
             row.dataset['count'] = String(total);
             row.dataset['tone'] = options.tone ?? 'ok';
             const count = row.querySelector<HTMLElement>('.status-count')!;

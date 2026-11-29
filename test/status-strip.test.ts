@@ -40,4 +40,14 @@ describe('visible status strip', () => {
         strip.clear('prompt');
         expect(region.children).toHaveLength(0);
     });
+
+    it('replaces a passive counter without counting a repeat', () => {
+        const region = document.createElement('div');
+        const strip = createStatusStrip(region);
+        strip.outcome('1× · 160 tok', { key: 'usage', passive: true });
+        strip.outcome('2× · 260 tok', { key: 'usage', passive: true });
+        expect(region.children).toHaveLength(1);
+        expect(region.querySelector('.status-message')?.textContent).toBe('2× · 260 tok');
+        expect(region.querySelector<HTMLElement>('.status-count')!.hidden).toBe(true);
+    });
 });

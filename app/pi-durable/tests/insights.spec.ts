@@ -6,6 +6,7 @@ test('time scrubber reveals only committed entries and a matching digest', async
     await openPanel(page, 'insights');
     const slider = page.locator('#time-scrub');
     await expect(slider).toHaveAttribute('max', '4');
+    await expect(slider).toHaveAttribute('aria-label', 'Scrub to an earlier committed entry');
     await expect(page.locator('#time-badge')).toHaveText('present');
 
     await slider.fill('2');
@@ -17,6 +18,18 @@ test('time scrubber reveals only committed entries and a matching digest', async
 
     await page.locator('#time-present').click();
     await expect(page.locator('#asof-badge')).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
+test('disabled HUD geometry controls name their reason', async ({ page }) => {
+    const errors = await boot(page, '?scenario=time-travel');
+    await call(page, 'openHud');
+    const undo = page.locator('#lab-hud [data-hud-action="undo"]');
+    const redo = page.locator('#lab-hud [data-hud-action="redo"]');
+    await expect(undo).toBeDisabled();
+    await expect(undo).toHaveAttribute('aria-label', 'No window geometry to undo');
+    await expect(undo).toHaveAttribute('title', 'No window geometry to undo');
+    await expect(redo).toHaveAttribute('aria-label', 'No window geometry to redo');
     expect(errors).toEqual([]);
 });
 

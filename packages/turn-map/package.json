@@ -20,6 +20,11 @@
             "types": "./dist/TurnMapOverlay.d.ts",
             "import": "./dist/TurnMapOverlay.js",
             "default": "./dist/TurnMapOverlay.js"
+        },
+        "./turnMap": {
+            "types": "./dist/turnMap.d.ts",
+            "import": "./dist/turnMap.js",
+            "default": "./dist/turnMap.js"
         }
     },
     "files": [

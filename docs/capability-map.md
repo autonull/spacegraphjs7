@@ -1,0 +1,37 @@
+# Capability map — agent UI survey
+
+> Source: `TODO23.survey.md` (commit `718c2e7`). This is the durable disposition of the survey's 17
+> classes, recorded in `TODO23.md` §24. A row marked `covered` or `partial` must name a real source
+> location; `check:survey-coverage` enforces that and requires one row per survey section.
+
+| Section | Area                             | Status      | Basis                                                                                                   |
+| ------- | -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
+| §1      | Session lifecycle                | partial     | `app/pi-durable/src/host.ts:5256` — tabs, fork, recovery and export; browser and naming stay host-owned |
+| §2      | Composer and commands            | covered     | `src/commands/index.ts:42` — one slash/Lens catalog, one graph palette; no second grammar               |
+| §3      | Transcript                       | partial     | `app/pi/src/pi-events.ts:120` — tool and artifact cards; focus view is `TODO24.md` V2                   |
+| §4      | Context and memory               | partial     | `app/pi-durable/src/context-model.ts` — turn inspector; memory blocks stay host policy                  |
+| §5      | Execution control                | covered     | `app/pi-durable/src/orchestration.ts:36` — gate, worker, retry and approval                             |
+| §6      | History and time travel          | partial     | `app/pi-durable/src/time-travel.ts:5` — read-only snapshots; step/branch is `TODO24.md` V4              |
+| §7      | Permissions and safety           | partial     | `app/pi-durable/src/server.ts:490` — capability negotiation; user auth is out of scope                  |
+| §8      | Tools and environment            | partial     | `app/pi-durable/src/host.ts:2082` — window verbs; MCP and shell need a consumer                         |
+| §9      | Model and agent config           | host-policy | `app/pi-durable/src/translator.ts:180` — config facts are committed, not edited in-app                  |
+| §10     | Multi-agent orchestration        | covered     | `app/pi-durable/src/orchestration.ts:36` — gate/worker/team facts and delegate graph                    |
+| §11     | Visual workflow builder          | non-goal    | `TODO23.md` §14.5 — a second editor and DSL is rejected                                                 |
+| §12     | Debugging and evaluation         | partial     | `app/pi-durable/src/op-trace.ts:50` — golden op streams; the lab catalogue owns evals                   |
+| §13     | Observability and cost           | covered     | `src/a11y/usage.ts` — one passive usage row in the shared status strip                                  |
+| §14     | Automation and cloud             | gated       | `TODO23.md` §14.1 — scheduler and cloud handoff need a consumer                                         |
+| §15     | SDK and protocols                | gated       | `packages/kernel/src/session.ts:95` — checkpoints and fork exist; a wire protocol needs a consumer      |
+| §16     | Collaboration and administration | non-goal    | `docs/ROADMAP.md` — hosted flagship follows published evidence                                          |
+| §17     | UX polish                        | partial     | `app/pi/src/help.ts:11` — themes and `?` help; doctor and localisation have no trigger                  |
+
+## Statuses
+
+- `covered` — the capability is present in the cited source.
+- `partial` — the mechanism is present; the operator surface or a sub-capability is not.
+- `planned` — a `TODO24.md` slice records the work; no operator surface yet.
+- `host-policy` — the host owns the decision; the library does not ship a default.
+- `gated` — a named trigger from `TODO23.md` §14 or ADR 0008 must be met first.
+- `non-goal` — deliberately excluded by `TODO23.md` §14.5.
+
+New slice IDs (`V1`–`V5`) belong to `TODO24.md`. This map records where their inputs already live;
+it does not authorise a feature that the survey lists but `TODO23.md` rejects.

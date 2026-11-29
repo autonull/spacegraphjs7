@@ -20,7 +20,10 @@ import {
 import {
     createAnnouncer,
     createStatusStrip,
+    formatUsage,
+    usageFromNodes,
     type StatusOutcome,
+    type UsageSummary,
 } from 'spacegraphjs/a11y';
 import { GraphController } from 'spacegraphjs/control';
 import { sampleDepth, type DepthAxis } from 'spacegraphjs/depth';
@@ -320,6 +323,7 @@ export class PiHost {
     #resolved: ResolvedPolicy;
     #catalog: Catalog;
     #transcriptCollapsed = false;
+    #transcriptCompact = false;
     #transcriptWidth = 320;
     #transcriptHeight = 200;
     readonly chrome: ChromeController;
@@ -559,6 +563,10 @@ export class PiHost {
 
     clearStatus(key: string): void {
         this.#status.clear(key);
+    }
+
+    usage(): UsageSummary {
+        return usageFromNodes(this.#kernel.nodes);
     }
 
     recordEvent(
@@ -2329,6 +2337,8 @@ export class PiHost {
             ergonomics: () => this.ergonomics(),
             transcriptCollapsed: () => this.#transcriptCollapsed,
             toggleTranscript: () => this.toggleTranscript(),
+            transcriptCompact: () => this.#transcriptCompact,
+            toggleTranscriptCompact: () => this.toggleTranscriptCompact(),
             readingOpen: () => this.#readingOpen,
             toggleReading: (open?: boolean) => this.toggleReading(open),
             toggleCatalog: (open?: boolean) => this.toggleCatalog(open),
@@ -2373,6 +2383,7 @@ export class PiHost {
             setClientID: (id: string) => this.setClientID(id),
             setFrame: (state: FrameState | null, detail?: string) => this.setFrame(state, detail),
             announce: (message: string, outcome?: StatusOutcome) => this.announce(message, outcome),
+            usage: () => this.usage(),
             help: () => this.help(),
             sendPrompt: (text: string, mode?: 'steer' | 'followUp') => this.sendPrompt(text, mode),
             cancelPrompt: () => this.cancelPrompt(),
@@ -2814,6 +2825,7 @@ export class PiHost {
         });
         el('command-open').addEventListener('click', () => this.#commandSurface?.open('palette'));
         el('help-open').addEventListener('click', () => this.#commandSurface?.open('help'));
+        el('transcript-compact').addEventListener('click', () => this.toggleTranscriptCompact());
         const menus = el<HTMLButtonElement>('menus-toggle');
         menus.addEventListener('click', () => {
             const open = document.body.dataset.menusOpen !== 'true';
@@ -3237,6 +3249,19 @@ export class PiHost {
         this.announce(this.#transcriptCollapsed ? 'Transcript collapsed' : 'Transcript expanded');
     }
 
+    toggleTranscriptCompact(): boolean {
+        this.#transcriptCompact = !this.#transcriptCompact;
+        el('surface').dataset.transcriptCompact = String(this.#transcriptCompact);
+        el<HTMLButtonElement>('transcript-compact').setAttribute(
+            'aria-pressed',
+            String(this.#transcriptCompact),
+        );
+        this.transcript.setCompact(this.#transcriptCompact);
+        this.recordEvent('transcript:compact', { compact: this.#transcriptCompact });
+        this.announce(this.#transcriptCompact ? 'Compact transcript' : 'Full transcript');
+        return this.#transcriptCompact;
+    }
+
     toggleReading(open = !this.#readingOpen): boolean {
         this.#readingOpen = open;
         el('reading').toggleAttribute('hidden', !open);
@@ -3310,6 +3335,7 @@ export class PiHost {
     private renderStatus(): void {
         el('status').textContent =
             `${this.#view.nodes.length} nodes · ${this.#view.edges.length} edges · ${this.#specs.length} scopes`;
+        this.#status.outcome(formatUsage(this.usage()), { key: 'usage', passive: true });
     }
 
     /** Show a domain-neutral source frame; null returns to the view-derived state. */
@@ -3403,8 +3429,14 @@ export class PiHost {
 
     private renderTrail(): void {
         const current = this.#trail.current?.id;
-        el<HTMLButtonElement>('trail-back').disabled = !this.#trail.canGoBack;
-        el<HTMLButtonElement>('trail-forward').disabled = !this.#trail.canGoForward;
+        const back = el<HTMLButtonElement>('trail-back');
+        back.disabled = !this.#trail.canGoBack;
+        back.title = back.disabled ? 'No earlier trail point' : 'Back to the previous trail point';
+        back.setAttribute('aria-label', back.title);
+        const forward = el<HTMLButtonElement>('trail-forward');
+        forward.disabled = !this.#trail.canGoForward;
+        forward.title = forward.disabled ? 'No later trail point' : 'Forward to the next trail point';
+        forward.setAttribute('aria-label', forward.title);
         el('trail-list').replaceChildren(
             ...this.#trail.entries.map((entry, index) =>
                 button(`${index + 1}. ${entry.label ?? entry.id}`, () => this.trailTo(entry.id), {

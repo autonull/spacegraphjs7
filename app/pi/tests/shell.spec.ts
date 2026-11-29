@@ -252,6 +252,9 @@ test.describe('the one-surface shell', () => {
         await expect(page.locator('#announcer')).toHaveAttribute('role', 'status');
         await expect(page.locator('#announcer')).toHaveAttribute('aria-live', 'polite');
         await expect(page.locator('#status')).toHaveAttribute('aria-live', 'off');
+        await expect(page.locator('#status-strip [data-status-key="usage"] .status-message')).toContainText('tok');
+        await expect(page.locator('#status-strip [data-status-key="usage"] .status-count')).toBeHidden();
+        expect(await page.evaluate(() => (window as any).__pi.usage().totalTokens)).toBeGreaterThan(0);
         await page.evaluate(() => (window as any).__pi.setFrame('failed', 'stream gone'));
         await expect(page.locator('#state-frame .state-frame-card')).toHaveAttribute('role', 'alert');
         await expect(page.locator('[data-frame-retry]')).toBeVisible();
@@ -288,6 +291,22 @@ test.describe('the one-surface shell', () => {
             'error',
         );
         await expect(page.locator('[data-status-action="retry"]')).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('focus collapses the transcript to one row per turn and reveals thinking', async ({ page }) => {
+        const errors = await boot(page);
+        const full = await page.locator('#transcript-list .spine-row').count();
+        await page.click('#transcript-compact');
+        await expect(page.locator('#transcript-compact')).toHaveAttribute('aria-pressed', 'true');
+        expect(await page.evaluate(() => (window as any).__pi.transcriptCompact())).toBe(true);
+        const compact = await page.locator('#transcript-list .spine-row').count();
+        expect(compact).toBeLessThan(full);
+        await page.locator('.spine-expand').first().click();
+        await expect(page.locator('.transcript-detail').first()).toContainText('thinking:');
+        await page.click('#transcript-compact');
+        await expect(page.locator('#transcript-compact')).toHaveAttribute('aria-pressed', 'false');
+        await expect(page.locator('#transcript-list .spine-row')).toHaveCount(full);
         expect(errors).toEqual([]);
     });
 
@@ -382,7 +401,7 @@ test.describe('the one-surface shell', () => {
         });
         await expect(page.locator('.focus-button').first()).toBeVisible();
         const smallest = await page.evaluate(() =>
-            ['#command-open', '#help-open', '#depth-mode', '#rail #vision-loop-toggle', '.focus-button']
+            ['#command-open', '#help-open', '#transcript-compact', '#depth-mode', '#rail #vision-loop-toggle', '.focus-button']
                 .map((selector) => {
                     const rect = document.querySelector(selector)!.getBoundingClientRect();
                     return Math.min(rect.width, rect.height);

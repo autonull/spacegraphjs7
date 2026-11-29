@@ -375,6 +375,12 @@ test.describe('the Pi reference app', () => {
         );
         await expect(page.locator('#trail-back')).toBeEnabled();
         await expect(page.locator('#trail-forward')).toBeDisabled();
+        await expect(page.locator('#trail-forward')).toHaveAttribute('aria-label', 'No later trail point');
+        await expect(page.locator('#trail-forward')).toHaveAttribute('title', 'No later trail point');
+        await expect(page.locator('#trail-back')).toHaveAttribute(
+            'aria-label',
+            'Back to the previous trail point',
+        );
 
         await page.locator('#trail-back').click();
         expect(await page.evaluate(() => (window as any).__pi.revealed())).toBe(first);

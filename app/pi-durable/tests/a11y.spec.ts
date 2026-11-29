@@ -25,6 +25,9 @@ test('tablist exposes selection, roving focus and RTL arrows', async ({ page }) 
 test('chrome announces every outcome and has no dead control offline', async ({ page }) => {
     const errors = await boot(page, '?shot=basic-turn');
     const announcer = page.locator('#announcer');
+    await expect(page.locator('#status-strip [data-status-key="usage"] .status-message')).toContainText('tok');
+    await expect(page.locator('#status-strip [data-status-key="usage"] .status-count')).toBeHidden();
+    expect((await call<{ totalTokens: number }>(page, 'usage')).totalTokens).toBeGreaterThan(0);
     await openPanel(page);
 
     await page.evaluate(() => {

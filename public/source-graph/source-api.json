@@ -14251,9 +14251,22 @@
             "StatusTone"
           ],
           "kind": "export"
+        },
+        {
+          "specifier": "./usage",
+          "fileId": "src/a11y/usage",
+          "names": [
+            "formatUsage",
+            "usageFromNodes",
+            "usageSummary",
+            "UsageNode",
+            "UsageSample",
+            "UsageSummary"
+          ],
+          "kind": "export"
         }
       ],
-      "grain": "export {\n    createAnnouncer,\n    type AnnounceScheduler,\n    type Announcer,\n    type AnnouncerOptions,\n} from './announcer';\nexport { announcerConformance, type AnnouncerConformanceCase } from './announcer-conformance';\nexport {\n    creat"
+      "grain": "export {\n    createAnnouncer,\n    type AnnounceScheduler,\n    type Announcer,\n    type AnnouncerOptions,\n} from './announcer';\nexport { announcerConformance, type AnnouncerConformanceCase } from './announcer-conformance';\nexport {\n    forma"
     },
     {
       "id": "src/a11y/status-strip",
@@ -14282,13 +14295,13 @@
           "fileId": "src/a11y/status-strip",
           "line": 8,
           "signature": "export interface StatusOutcome {",
-          "grain": "}\n\nexport interface StatusOutcome {\n    /** Stable id for an in-place update; defaults to the message itself. */\n    readonly key?: string;\n    readonly tone?: StatusTone;\n    readonly actions?: readonly StatusAction[];\n}\n\nexport interface StatusStrip {\n    outcome(message: string, options?: StatusOutcome): void;"
+          "grain": "}\n\nexport interface StatusOutcome {\n    /** Stable id for an in-place update; defaults to the message itself. */\n    readonly key?: string;\n    readonly tone?: StatusTone;\n    readonly actions?: readonly StatusAction[];\n    /** Replace the message in place without counting a repeat, for passive counters. */\n    readonly passive?: boolean;\n}\n"
         },
         {
           "name": "StatusStrip",
           "kind": "interface",
           "fileId": "src/a11y/status-strip",
-          "line": 15,
+          "line": 17,
           "signature": "export interface StatusStrip {",
           "grain": "}\n\nexport interface StatusStrip {\n    outcome(message: string, options?: StatusOutcome): void;\n    clear(key: string): void;\n    destroy(): void;\n}\n\n/** One visible projection of the announcement channel; the hidden announcer still repeats every outcome. */\nexport const createStatusStrip = (region: HTMLElement): StatusStrip => {\n    const rows = new Map<string, HTMLElement>();"
         },
@@ -14296,13 +14309,71 @@
           "name": "createStatusStrip",
           "kind": "const",
           "fileId": "src/a11y/status-strip",
-          "line": 22,
+          "line": 24,
           "signature": "createStatusStrip = (region: HTMLElement): StatusStrip => {",
           "grain": "\n/** One visible projection of the announcement channel; the hidden announcer still repeats every outcome. */\nexport const createStatusStrip = (region: HTMLElement): StatusStrip => {\n    const rows = new Map<string, HTMLElement>();\n    const clear = (key: string): void => {\n        rows.get(key)?.remove();\n        rows.delete(key);\n    };\n    return {\n        outcome(message, options = {}) {\n            if (!message) return;"
         }
       ],
       "imports": [],
       "grain": "export type StatusTone = 'ok' | 'warn' | 'error';\n\nexport interface StatusAction {\n    readonly label: string;\n    readonly run: () => void;\n}\n\nexport interface StatusOutcome {\n    /** Stable id for an in-place update; defaults to the messa"
+    },
+    {
+      "id": "src/a11y/usage",
+      "path": "src/a11y/usage.ts",
+      "packageId": "spacegraphjs",
+      "symbols": [
+        {
+          "name": "UsageSample",
+          "kind": "type",
+          "fileId": "src/a11y/usage",
+          "line": 2,
+          "signature": "export type UsageSample = {",
+          "doc": "Neutral usage shape; hosts project their own event vocabulary into it at the boundary.",
+          "grain": "/** Neutral usage shape; hosts project their own event vocabulary into it at the boundary. */\nexport type UsageSample = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTokens?: number;\n    readonly cost?: number;\n    readonly durationMs?: number;\n};\n\nexport type UsageSummary = {"
+        },
+        {
+          "name": "UsageSummary",
+          "kind": "type",
+          "fileId": "src/a11y/usage",
+          "line": 10,
+          "signature": "export type UsageSummary = {",
+          "grain": "};\n\nexport type UsageSummary = {\n    readonly requests: number;\n    readonly input: number;\n    readonly output: number;\n    readonly totalTokens: number;\n    readonly cost: number;\n    readonly lastDurationMs: number | undefined;\n};\n"
+        },
+        {
+          "name": "usageSummary",
+          "kind": "const",
+          "fileId": "src/a11y/usage",
+          "line": 26,
+          "signature": "usageSummary = (samples: readonly UsageSample[]): UsageSummary => ({",
+          "grain": "\n/** Deterministic fold over the usage-bearing events a host has already captured. */\nexport const usageSummary = (samples: readonly UsageSample[]): UsageSummary => ({\n    requests: samples.length,\n    input: sum(samples.map((sample) => sample.input)),\n    output: sum(samples.map((sample) => sample.output)),\n    totalTokens: sum(samples.map((sample) => sample.totalTokens)),\n    cost: sum(samples.map((sample) => sample.cost)),\n    lastDurationMs: samples.filter((sample) => typeof sample.durationMs === 'number').at(-1)\n        ?.durationMs,\n});"
+        },
+        {
+          "name": "formatUsage",
+          "kind": "const",
+          "fileId": "src/a11y/usage",
+          "line": 36,
+          "signature": "formatUsage = (summary: UsageSummary): string =>",
+          "grain": "});\n\nexport const formatUsage = (summary: UsageSummary): string =>\n    `${summary.requests}× · ${summary.totalTokens} tok · $${summary.cost.toFixed(4)}` +\n    (summary.lastDurationMs === undefined ? '' : ` · ${summary.lastDurationMs}ms`);\n\nexport type UsageNode = { readonly data?: Readonly<Record<string, unknown>> | undefined };\n\nconst number = (value: unknown): number | undefined =>\n    typeof value === 'number' && Number.isFinite(value) ? value : undefined;\n"
+        },
+        {
+          "name": "UsageNode",
+          "kind": "type",
+          "fileId": "src/a11y/usage",
+          "line": 40,
+          "signature": "export type UsageNode = { readonly data?: Readonly<Record<string, unknown>> | undefined };",
+          "grain": "    (summary.lastDurationMs === undefined ? '' : ` · ${summary.lastDurationMs}ms`);\n\nexport type UsageNode = { readonly data?: Readonly<Record<string, unknown>> | undefined };\n\nconst number = (value: unknown): number | undefined =>\n    typeof value === 'number' && Number.isFinite(value) ? value : undefined;\n\nconst parseUsage = (value: unknown): Readonly<Record<string, unknown>> | undefined => {\n    if (typeof value !== 'string') return undefined;\n    try {\n        const parsed: unknown = JSON.parse(value);"
+        },
+        {
+          "name": "usageFromNodes",
+          "kind": "const",
+          "fileId": "src/a11y/usage",
+          "line": 71,
+          "signature": "usageFromNodes = (nodes: readonly UsageNode[]): UsageSummary =>",
+          "grain": "\n/** Reads both hosts' committed shapes: a JSON `data.usage` string or numeric `data` fields. */\nexport const usageFromNodes = (nodes: readonly UsageNode[]): UsageSummary =>\n    usageSummary(\n        nodes.flatMap((node) => {\n            const sample = sampleOf(node.data);\n            return Object.values(sample).some((value) => value !== undefined) ? [sample] : [];\n        }),\n    );\n"
+        }
+      ],
+      "imports": [],
+      "grain": "/** Neutral usage shape; hosts project their own event vocabulary into it at the boundary. */\nexport type UsageSample = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTokens?: number;\n    readonly cost?: numb"
     },
     {
       "id": "src/activity",

@@ -4,9 +4,10 @@
 > N11 closure slice as `4a95f47` (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was
 > reopened and no second grammar, composer, command registry or kernel fact was added.
 >
-> Current: Q1–Q4, Q8, U1–U2 and U6 are closed and the visible `?` help entry is added; §23 records the
-> latest slice and the authoritative next step. Q5 needs the geometry decision, Q6 needs published F10
-> evidence, and Q7 needs a frame-time measurement. U3–U5 still need their own slices.
+> Current: Q1–Q4, Q8, U1–U2 and U6 are closed and the visible `?` help entry is added. §24 records the
+> survey disposition that completes this plan; `TODO24.md` holds the authoritative next step. Q5 needs
+> the geometry decision, Q6 needs published F10 evidence, and Q7 needs a frame-time measurement. U3–U5
+> still need their own slices.
 
 ## 0. Outcome
 
@@ -613,3 +614,42 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
 - **Next:** C6 and the C5 geometry migration still need explicit sign-off; U3–U5 need their own
   slices, and Q5, Q6 and Q7 wait on the geometry decision, published F10 evidence and a frame-time
   measurement. No immersive default ships before F10.
+
+## 24. Progress — survey disposition and completion
+
+- **2026-11-29 (opened):** `TODO23.survey.md` (commit `718c2e7`) inventories 17 capability classes
+  across agent REPLs, orchestration UIs and agent SDKs. It was read against both apps and the shared
+  library, then used to revise the remaining work in §14. No code changed in this pass; the
+  disposition below is the authoritative reading of the survey, and `TODO24.md` holds the work it
+  authorises.
+- **2026-11-29 (disposition):** each survey class was mapped to what already exists, to a standing
+  `TODO23.md` gate, or to an explicit non-goal. Only five items became new, untriggered slices.
+
+| Survey area | Disposition | Basis |
+| ----------- | ----------- | ----- |
+| §1 Session lifecycle | Partly present; rest stays host-owned | Pi Durable has conversation tabs, fork, recovery and export (`app/pi-durable/src/host.ts:5256-5292`, `client.ts:218-274,718-729`); Pi Agent is a graph reference app, not a REPL (`app/pi/README.md:3-7`). A browser, naming and cross-project search need a new server name field and have no consumer. |
+| §2 Composer and commands | Present; new grammar rejected | One slash/Lens catalog (`src/commands/index.ts:42-61`, `app/pi-durable/src/lens.ts:65-98`), one graph palette (`app/pi/src/shell/command-surface.ts:6,165`) and steer/queue (`app/pi/index.html:2737-2741`). Multiline, `@`, `!` and voice would add a second grammar — barred by §1.3. |
+| §3 Transcript | Partly present → `TODO24.md` V2 | Tool, artifact and thinking facts render as cards (`app/pi/src/pi-events.ts:120-195`); focus/compact view and a thinking disclosure are absent. |
+| §4 Context and memory | Absent → `TODO24.md` V3 | `turn-map` and `trace` are ready (`packages/turn-map/src/turnMap.ts`, `packages/trace/src/types.ts`, `packages/domain/agent/src/selectors.ts:11-20`); editable memory blocks stay host policy. |
+| §5 Execution control | Present | Cancel/steer (`app/pi/src/host.ts:1920-1926`), gate/team/retry (`app/pi-durable/src/orchestration.ts:36-156`) and approval (`client.ts:281-307`). Real permission modes need host auth, a §14.5 non-goal. |
+| §6 History and time travel | Partly present → `TODO24.md` V4 | HUD undo/redo (`app/pi-kit/src/session.ts:17-22`), kernel checkpoints and fork (`packages/kernel/src/session.ts:95-128`), read-only snapshots (`app/pi-durable/src/time-travel.ts:5-25`) and golden op streams (`op-trace.ts:50-54`) exist; no step/branch read model is exposed. |
+| §7 Permissions and safety | Capability gating present; auth absent | `PI_DURABLE_ORCH` (`app/pi-durable/src/server.ts:58,490-511`) and the profile badge (`host.ts:1428-1435`); user-facing auth is deliberately out of scope. |
+| §8 Tools and environment | Facts present; no new boundary | Window verbs (`host.ts:2082-2088`) and a filesystem fixture domain (`op-trace.ts:2,52`); MCP and shell execution are new capability boundaries that need a consumer. |
+| §9 Model and agent config | Config facts present; no picker | Per-conversation config (`app/pi-durable/src/translator.ts:180-190`); keys stay env-only. A model picker is host work, not library work. |
+| §10 Multi-agent orchestration | Present | Gate/worker/teams (`orchestration.ts:36-156`, `host.ts:3036-3079`) and the delegate graph (`app/pi/src/scopes.ts:44-104`). A kanban board has no consumer. |
+| §11 Visual workflow builder | Non-goal | Canvas authoring would add a second editor and DSL; see §14.5. |
+| §12 Debugging and evaluation | Partly present → `TODO24.md` V3/V4 | Event-to-op trace (`op-trace.ts`), the lab catalogue and the study protocol are the source of truth; datasets and evals stay there. |
+| §13 Observability and cost | Data present, display absent → `TODO24.md` V1 | Usage is captured (`app/pi/src/pi-events.ts:8-12,106-111`, `app/pi-durable/src/translator.ts:216-221`) but never shown. |
+| §14 Automation and cloud | Deferred | No scheduler or cloud handoff; an external consumer or publication is required. |
+| §15 SDK and protocols | Mechanisms present; wire protocol stays gated | `KernelOp`, `SessionKernel`, `KernelCodec` and checkpoint/fork already exist; an AG-UI-style wire protocol needs a consumer and is not a library answer. |
+| §16 Collaboration and administration | Non-goal or F10-gated | Shared threads and org admin follow the published study, per ADR 0008 and §14.5. |
+| §17 UX polish | Themes and help present; rest deferred | The `?` entry (§23), light/dark tokens (Q8) and key maps (`app/pi/src/help.ts:11-30`) exist; doctor, mobile and localisation have no trigger. |
+- **Revised remaining work:** the survey adds no new deferred feature to §14. F1–F11, P1–P12, C1–C9,
+  S1–S9, N8–N10, Q5–Q7 and U3–U5 keep their triggers and dispositions; §14.5 stays intact. The survey
+  adds one new family of operator instruments — V1–V5 in `TODO24.md` — whose inputs are all already
+  committed and whose proof uses the guards this plan established. V5 makes this disposition durable
+  so the inventory cannot drift the way the stale `TODO21.md` rows did.
+- **Completion:** this plan is complete at the planning level. R1–R4, N1–N7, N11, Q1–Q4, Q8, U1–U2,
+  U6 and the help entry each have a recorded commit and proof; §14 is the standing inventory and this
+  section is its survey revision. The authoritative next step is `TODO24.md`. No slice was reopened,
+  and no second composer, grammar, catalog, renderer or kernel fact was introduced.

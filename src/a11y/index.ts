@@ -6,6 +6,14 @@ export {
 } from './announcer';
 export { announcerConformance, type AnnouncerConformanceCase } from './announcer-conformance';
 export {
+    formatUsage,
+    usageFromNodes,
+    usageSummary,
+    type UsageNode,
+    type UsageSample,
+    type UsageSummary,
+} from './usage';
+export {
     createStatusStrip,
     type StatusAction,
     type StatusOutcome,

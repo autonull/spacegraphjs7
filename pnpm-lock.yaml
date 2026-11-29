@@ -444,6 +444,9 @@ importers:
       '@spacegraphjs/trace':
         specifier: workspace:*
         version: link:../../packages/trace
+      '@spacegraphjs/turn-map':
+        specifier: workspace:*
+        version: link:../../packages/turn-map
       '@spacegraphjs/weave':
         specifier: workspace:*
         version: link:../../packages/weave
