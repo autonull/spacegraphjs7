@@ -366,16 +366,19 @@ already landed in §15, and config/address semantics (P3–P5, F9) would be dupl
 before the config surface is settled. **Delete by default** where no consumer exists; add a consumer
 only when a trigger is met.
 
-| Slice | Bundled items | Why this order | Proof |
-| ----- | ------------- | -------------- | ----- |
-| Q1 Type surface first | P12 → P1, P2, P11, C3 | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. Delete the dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
-| Q2 Shared op vocabulary | C1 + C2 | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. Byte-identical fixture hashes, as in §15. | per-domain tests + SHA-256 fixture comparison |
-| Q3 Config/address alignment | P3 + P4 + P5 + F9 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
-| Q4 One announcement channel | C4 + S5 + the D7 queue note | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. Async assertions need an updated `test/a11y.test.ts`. | root `test`, both a11y E2E specs |
-| Q5 RTL geometry decision, then CSS | C5 → C7b → C7a | Decide whether committed HUD geometry stays physical before converting positioned panels; then convert safe margins/borders/text-align (C7a). Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
-| Q6 Evidence and study | P6 + P7 + P8 + P9 + F10 | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. Feed them into one flow; promote no default until F10 publishes. | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
-| Q7 Measure, then render | F2 + S7 → F1 | The render budget cannot be set without F2/S7 measurement. Gating F1 behind a measured problem prevents speculative GPU work. | strobe budget + lab catalogue |
-| Q8 Docs and small debt | S1 + S4 + S9 (S3 already fixed) | Opportunistic; no code coupling, so it can ride alongside any slice. | `check:paths`, doc links |
+Priorities: **P0** can land now (no external trigger, low risk); **P1** next (named trigger or spec
+update); **P2** needs sign-off, hardware or publication.
+
+| Slice | Priority | Bundled items | Why this order | Proof |
+| ----- | -------- | ------------- | -------------- | ----- |
+| Q1 Type surface first | P0 | P12 → P1, P2, P11, C3; **O1** | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. O1 keeps that property permanent. Delete dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
+| Q2 Shared op vocabulary | P0 | C1 + C2; **O2, O3** | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. O2/O3 turn the one-off hash check and repeated conformance tests into committed tooling. | per-domain tests + `check:op-shapes` |
+| Q3 Config/address alignment | P1 | P3 + P4 + P5 + **F9**; enables U1, U5 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
+| Q4 One announcement channel | P1 | C4 + S5 + the D7 queue note; **O4**; enables U2 | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. O4 gives both apps one conformance spec. | root `test`, both a11y E2E specs |
+| Q5 RTL geometry decision, then CSS | P2 | C5 → C7b → C7a; **O5**; enables U3 | Decide whether committed HUD geometry stays physical before converting positioned panels; O5 is the third option that avoids a storage migration. Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
+| Q6 Evidence and study | P1 | P6 + P7 + P8 + P9 + F10; **O6**; enables U4 | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. O6 renders them; promote no default until F10 publishes. | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
+| Q7 Measure, then render | P2 | F2 + S7 → F1; **O7**; enables U5 | The render budget cannot be set without F2/S7 measurement. O7 makes that measurement repeatable; F1 stays speculative otherwise. | strobe budget + lab catalogue |
+| Q8 Docs and small debt | P2 opportunistic | S1 + S4 + S9 (S3 already fixed); **O8** | Opportunistic; no code coupling, so it can ride alongside any slice. O8 catches the next stale status note. | `check:paths`, doc links |
 
 **Deliberately not early:** C6 (one-letter keys from button focus) and the C5 geometry migration change
 established operator flow and committed coordinates; they need explicit sign-off, not a foundational
@@ -403,8 +406,23 @@ out of doing the foundations first. They are proposals, not authorised work.
 | O7 | Strobe frame-time budget as a repeatable CI gate instead of a one-off measurement | Q7; F2, S7 | Sequencing measurement before F1 implies the measurement must be repeatable to guard later render work |
 | O8 | Plan-drift guard: flag backlog rows whose status is contradicted by progress tables | Q8; S3, `TODO21.md:11` | S3 showed stale "unused" notes survive across plans; a small check can catch the next one |
 
-O1–O3 and O8 are low-risk tooling. O5 needs the same sign-off as C5; O7 needs target hardware. None
-changes the stop rule in §14.5.
+Priorities follow §14.6: **O1, O2, O3, O8 are P0** and fold into Q1/Q2/Q8; **O4, O6 are P1** with
+their Q slices; **O5, O7 are P2** (sign-off and target hardware). None changes the stop rule in §14.5.
+
+### 14.8 High-level UI/UX surfaces the foundations enable
+
+These are operator-visible outcomes, not hidden tooling. Each becomes cheap only after its Q slice;
+none is authorised here. They are the reason to prefer consume-or-delete over speculative features:
+a deleted dead option is one less toggle a settings surface must explain.
+
+| ID | Surface | Enabled by | Operator value | Priority / trigger |
+| -- | ------- | ---------- | -------------- | ------------------ |
+| U1 | Typed Settings panel in the demo explorer listing only options with real readers and live values | Q1, P3/P4 | No dead toggles; an operator can tell `enableHistory`/`initialLayout` actually changed something | P1 — after Q1; reuse the existing explorer chrome, do not add a second settings store |
+| U2 | One status/announcement strip with deduplicated outcomes, retry and cancel visible in place | Q4, O4, C4 | Repeated errors are heard; success/failure feedback stops overwriting itself | P1 — proof is both a11y E2E specs |
+| U3 | RTL-complete layout plus an optional `docked` HUD mode at narrow widths | Q5, O5, F7 | Panels mirror correctly and the HUD can dock instead of floating over content | P2 — needs the geometry decision and F7 consumer |
+| U4 | Visible study/evidence card in help or the catalog showing hypothesis, metrics and template status | Q6, O6 | ADR 0008 evidence becomes inspectable without reading source; inert template fields become proof | P1 — opens with F10; no default promoted before publication |
+| U5 | Shareable configuration link with a small frame-time readout in the demo | Q3, Q7, O7, F9 | A copied link restores the same profile/modules/policy; budget regressions are visible to the operator | P2 — needs F9 consumer and target hardware |
+| U6 | Event-to-op trace inspector beside the source panel, using the shared golden op shapes | Q2, O2, O3 | An operator can see which committed op a host event produced, with deterministic output | P1 — reuses `source.spec.ts` and the op-shape guard |
 
 ## 15. Progress — refactor passes (not N-slices)
 
@@ -423,4 +441,4 @@ changes the stop rule in §14.5.
 ## 16. Closure (final)
 
 R1–R4, N1–N7, N11 and the two refactor passes are landed. Section 14 is an expanded inventory for
-future plans, not an authorisation. No item in F/P/C/S/NG/O/Q may land until a progress entry records it.
+future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land until a progress entry records it.
