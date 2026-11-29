@@ -374,7 +374,7 @@ update); **P2** needs sign-off, hardware or publication.
 | Q1 Type surface first | Landed `8f8057e` | P12 → P1, P2, P11, C3; **O1** | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. O1 keeps that property permanent. Delete dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
 | Q2 Shared op vocabulary | Landed `8f8057e` | C1 + C2; **O2, O3** | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. O2/O3 turn the one-off hash check and repeated conformance tests into committed tooling. | per-domain tests + `check:op-shapes` |
 | Q3 Config/address alignment | P1 | P3 + P4 + P5 + **F9**; enables U1, U5 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
-| Q4 One announcement channel | P1 | C4 + S5 + the D7 queue note; **O4**; enables U2 | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. O4 gives both apps one conformance spec. | root `test`, both a11y E2E specs |
+| Q4 One announcement channel | Landed `fd7e99e` | C4 + S5 + the D7 queue note; **O4**; enables U2 | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. O4 gives both apps one conformance spec. | root `test`, both a11y E2E specs |
 | Q5 RTL geometry decision, then CSS | P2 | C5 → C7b → C7a; **O5**; enables U3 | Decide whether committed HUD geometry stays physical before converting positioned panels; O5 is the third option that avoids a storage migration. Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
 | Q6 Evidence and study | P1 | P6 + P7 + P8 + P9 + F10; **O6**; enables U4 | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. O6 renders them; promote no default until F10 publishes. | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
 | Q7 Measure, then render | P2 | F2 + S7 → F1; **O7**; enables U5 | The render budget cannot be set without F2/S7 measurement. O7 makes that measurement repeatable; F1 stays speculative otherwise. | strobe budget + lab catalogue |
@@ -441,9 +441,9 @@ a deleted dead option is one less toggle a settings surface must explain.
 
 ## 16. Closure (final)
 
-R1–R4, N1–N7, N11, the two refactor passes and the Q1–Q2 foundations are landed. Section 14 is an
-expanded inventory for future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land until
-a progress entry records it.
+R1–R4, N1–N7, N11, the two refactor passes, the Q1–Q2 foundations and Q4 are landed. Section 14 is
+an expanded inventory for future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land
+until a progress entry records it.
 
 ## 17. Progress — Q1 and Q2, P0 foundations
 
@@ -468,3 +468,29 @@ a progress entry records it.
   `test:exports`, `check:op-shapes`, `verify:library` and `pnpm --filter pi verify`.
 - **Next:** no P0 slice remains. Q3–Q8 wait on the triggers named in §14.6; C6 and the C5 geometry
   migration still need explicit sign-off, and the ADR 0008 stop rule is unchanged.
+
+## 18. Progress — Q4, one announcement channel
+
+- **2026-11-29 (opened):** Q4 records C4 and the D7 queue note — the shared
+  `createAnnouncer` overwrites identical messages, so a repeated outcome is never announced — plus
+  O4, one conformance spec for the channel both apps use. Three of S5's four items were checked
+  before opening: `#hud` is live in Pi Agent's shell tests, both fractal controls are unified by N1
+  and exercised by `fractal.spec.ts`, and no hidden-node banner remains. They need no change here.
+- **2026-11-29 (Q4 landed — `fd7e99e`):** both apps' `createAnnouncer` now queues messages and clears
+  the region before each write, so an identical outcome is a fresh DOM mutation instead of a silent
+  overwrite; rapid outcomes are delivered in order and `destroy()` drops pending work. `announcerConformance`
+  in `src/a11y/announcer-conformance.ts` is the one spec for the shared channel: it covers a queued
+  message, a repeated message, rapid messages and cancellation, with an injected scheduler so the
+  assertions are deterministic. `test/announcer-conformance.test.ts` registers it; the three affected
+  `test/a11y.test.ts` cases and the reading-view live-region case are now async-safe with fake timers
+  or an injected scheduler. Both apps' a11y E2E specs observe the same fresh mutation when an
+  identical view/surface outcome is announced twice. Verified with root `check`, root `test`
+  (1497), both app unit suites (191 Pi, 131 Durable), both changed E2E specs (24 Pi shell, 12
+  Durable a11y), both full E2E suites (150 Pi, 145 Durable), all generated/path/lab/export/op-shape
+  guards and `verify:library`.
+- **S5 status:** three of its four items need no change: `#hud` carries live layout/telemetry
+  assertions, both fractal controls remain one N1-unified state, and no hidden-node banner exists.
+  The visible `?` help button from A9 is still open and is not part of this slice.
+- **Next:** Q3 (config/address alignment) needs an F9 consumer, Q5 needs the geometry decision, Q6
+  needs published F10 evidence, Q7 needs a measurement and Q8 is opportunistic. C6 and the C5
+  migration still need explicit sign-off; no immersive default ships before F10.
