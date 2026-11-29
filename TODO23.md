@@ -387,6 +387,25 @@ safety; Q3–Q8 stay trigger-gated. This is more efficient than the old flat ord
 foundations are paid for once, and no slice has to be reopened when a later one discovers the same
 vocabulary.
 
+### 14.7 New opportunities created by the reconsolidation
+
+These did not appear in the flat inventory: each is a reusable guard or a cheaper design that falls
+out of doing the foundations first. They are proposals, not authorised work.
+
+| ID | Opportunity | Fits | Why it became visible |
+| -- | ----------- | ---- | --------------------- |
+| O1 | Option-reader guard: a type test or lint rule that every declared `SpaceGraphOptions` field has a reader, so P1/P2 cannot recur | Q1; `src/types/options.ts:92` | Narrowing the index signature makes the audit compiler-guided; a guard makes it permanent |
+| O2 | Committed op-shape golden check: promote the ad-hoc SHA-256 fixture comparison used in §15 into a reusable `check:op-shapes` helper | Q2 and every future mapper change | §15 proved byte-identical refactors are cheap to verify, but the script lived in `/tmp` |
+| O3 | Domain-mapper conformance suite: one spec asserting every mapper is deterministic and yields no dangling edges | Q2, new domains | The per-domain `conformance.test.ts` files repeat the same properties; one shared suite removes that repetition |
+| O4 | Shared announcer conformance spec covering repeated and rapid messages, used by both apps | Q4; `src/a11y/announcer.ts:22-25` | Treating the announcer as one cross-app channel makes one spec sufficient instead of two app-local ones |
+| O5 | Logical geometry projection: translate committed physical HUD coordinates to logical insets at the render boundary, avoiding a storage migration | Q5/C5 | Deciding the geometry model first exposes a third option between "leave RTL broken" and "migrate stored coords" |
+| O6 | Generated ADR-0008 evidence card from `metrics`, `hypothesis` and the experiment templates | Q6; P6–P9 | The inert metadata is already the study report's input; rendering it turns dead fields into proof |
+| O7 | Strobe frame-time budget as a repeatable CI gate instead of a one-off measurement | Q7; F2, S7 | Sequencing measurement before F1 implies the measurement must be repeatable to guard later render work |
+| O8 | Plan-drift guard: flag backlog rows whose status is contradicted by progress tables | Q8; S3, `TODO21.md:11` | S3 showed stale "unused" notes survive across plans; a small check can catch the next one |
+
+O1–O3 and O8 are low-risk tooling. O5 needs the same sign-off as C5; O7 needs target hardware. None
+changes the stop rule in §14.5.
+
 ## 15. Progress — refactor passes (not N-slices)
 
 - **2026-11-29 (`341faff`):** survey-driven cleanup. Consolidated the two app fractal bridges into
@@ -404,4 +423,4 @@ vocabulary.
 ## 16. Closure (final)
 
 R1–R4, N1–N7, N11 and the two refactor passes are landed. Section 14 is an expanded inventory for
-future plans, not an authorisation. No item in F/P/C/S/NG may land until a progress entry records it.
+future plans, not an authorisation. No item in F/P/C/S/NG/O/Q may land until a progress entry records it.
