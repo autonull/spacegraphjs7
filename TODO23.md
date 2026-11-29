@@ -94,7 +94,7 @@ implemented; this is the input for the next plans.
 | Churn telemetry in `/why` | `TODO19.md` §8 | Host reading channel undecided; `consoleQuality()`/`consoleChurn()` exist | Open (hook only) |
 | Fidelity/growth vocabulary in README + glossary | `TODO19.md` §8 | Docs ownership; no docs E2E | Open |
 | Pixel-level portal click test | `TODO19.md` §8 | Frames not independently hit-testable | Open |
-| `logLayout`, `chapterPacking`, `LaneLayout`, `diffPositions` unused | `TODO19.md` §8 | No outcome needed a new band vocabulary | Idle by choice |
+| `logLayout`, `chapterPacking`, `LaneLayout`, `diffPositions` unused | `TODO19.md` §8 | Stale — all four are live; see §14.4 S3 | Corrected |
 | `?n=200` density stress | `TODO20.md` §12; `TODO21.md` §5/§9 | No measured density problem | Open |
 | Strobe / frame-time budgets | `TODO20.md` §12; `TODO21.md` §9 | No measured rendering problem | Open |
 | In-app experiment harness | `TODO20.md` §12; `TODO21.md` §4A | Lab catalogue already covers policy experiments | Open |
