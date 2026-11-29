@@ -4,9 +4,9 @@
 > N11 closure slice as `4a95f47` (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was
 > reopened and no second grammar, composer, command registry or kernel fact was added.
 >
-> Current: Q1–Q4, Q8 and U1–U2 are closed; §21 records the latest slices and the authoritative
+> Current: Q1–Q4, Q8, U1–U2 and U6 are closed; §22 records the latest slice and the authoritative
 > next step. Q5 needs the geometry decision, Q6 needs published F10 evidence, and Q7 needs a
-> frame-time measurement. U3–U6 are enabled by the foundations but still need their own slices.
+> frame-time measurement. U3–U5 are enabled by the foundations but still need their own slices.
 
 ## 0. Outcome
 
@@ -427,7 +427,7 @@ a deleted dead option is one less toggle a settings surface must explain.
 | U3 | RTL-complete layout plus an optional `docked` HUD mode at narrow widths | Q5, O5, F7 | Panels mirror correctly and the HUD can dock instead of floating over content | P2 — needs the geometry decision and F7 consumer |
 | U4 | Visible study/evidence card in help or the catalog showing hypothesis, metrics and template status | Q6, O6 | ADR 0008 evidence becomes inspectable without reading source; inert template fields become proof | P1 — opens with F10; no default promoted before publication |
 | U5 | Shareable configuration link with a small frame-time readout in the demo | Q3, Q7, O7, F9 | A copied link restores the same profile/modules/policy; budget regressions are visible to the operator | P2 — needs F9 consumer and target hardware |
-| U6 | Event-to-op trace inspector beside the source panel, using the shared golden op shapes | Q2, O2, O3 | An operator can see which committed op a host event produced, with deterministic output | P1 — reuses `source.spec.ts` and the op-shape guard |
+| U6 | Event-to-op trace inspector beside the source panel, using the shared golden op shapes | Q2, O2, O3 | An operator can see which committed op a host event produced, with deterministic output | Landed `5658188` — reuses `source.spec.ts` and the op-shape guard |
 
 ## 15. Progress — refactor passes (not N-slices)
 
@@ -572,7 +572,7 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   for the new shared module. No second announcer, settings store or grammar was introduced.
 - **Next:** U3–U5 stay unauthorised until their own slices are recorded. Q5 needs the geometry
   decision, Q6 needs published F10 evidence and Q7 needs a measurement; A9's `?` button, C6 and the
-  C5 geometry migration need explicit sign-off. U6 opens in §22.
+  C5 geometry migration need explicit sign-off. U6 closes in §22.
 
 ## 22. Progress — U6, event-to-op trace inspector
 
@@ -583,3 +583,14 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   streams and committed digests that `check:op-shapes` guards; it introduces no second catalog, store
   or URL field. Q5, Q6, Q7 and U3–U5 stay gated as recorded in §21; A9's `?` button, C6 and the C5
   geometry migration still need explicit sign-off.
+- **2026-11-29 (U6 landed — `5658188`):** the pinned HUD carries an event-to-op trace beside the source
+  panel. One read model projects each golden fixture stream one event at a time with fresh mappers and
+  shows the digest committed by `check:op-shapes`; no second catalog, store or URL field was added.
+  `test/op-trace.test.ts` asserts deterministic output and that every stream hashes to its committed
+  digest; `source.spec.ts` asserts the panel and the bridge summary. Verified with root `check`, root
+  `test` (1507), package `check:fast` (135), both full Playwright suites (150 Pi, 147 Durable),
+  `check:generated`, `check:paths`, `check:plan-status`, `check:op-shapes`, `check:labs`, `test:exports`,
+  `verify:library` and `pnpm --filter pi verify`. The app-local module needs no source snapshot change.
+- **Next:** U3–U5 stay unauthorised until their own slices are recorded. Q5 still needs the geometry
+  decision, Q6 published F10 evidence and Q7 a frame-time measurement; A9's `?` button, C6 and the C5
+  geometry migration need explicit sign-off. No immersive default ships before F10.
