@@ -326,6 +326,13 @@ test.describe('the one-surface shell', () => {
         await page.keyboard.press('Escape');
         await expect(page.locator('#command-surface')).toBeHidden();
 
+        await expect(page.getByRole('button', { name: 'Keyboard help' })).toBeVisible();
+        await page.locator('#help-open').click();
+        expect(await page.evaluate(() => (window as any).__pi.commandMode())).toBe('help');
+        await expect(page.locator('#command-input')).toHaveAttribute('placeholder', 'Search shortcuts…');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#command-surface')).toBeHidden();
+
         await page.locator('#command-open').click();
         await page.locator('#command-input').fill('Toggle catalog');
         const matches = await page.locator('.command-row').count();
@@ -375,7 +382,7 @@ test.describe('the one-surface shell', () => {
         });
         await expect(page.locator('.focus-button').first()).toBeVisible();
         const smallest = await page.evaluate(() =>
-            ['#command-open', '#depth-mode', '#rail #vision-loop-toggle', '.focus-button']
+            ['#command-open', '#help-open', '#depth-mode', '#rail #vision-loop-toggle', '.focus-button']
                 .map((selector) => {
                     const rect = document.querySelector(selector)!.getBoundingClientRect();
                     return Math.min(rect.width, rect.height);

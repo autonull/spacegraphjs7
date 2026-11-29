@@ -594,3 +594,11 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
 - **Next:** U3–U5 stay unauthorised until their own slices are recorded. Q5 still needs the geometry
   decision, Q6 published F10 evidence and Q7 a frame-time measurement; A9's `?` button, C6 and the C5
   geometry migration need explicit sign-off. No immersive default ships before F10.
+
+## 23. Progress — help entry point
+
+- **2026-11-29 (opened):** A9's `?` help button is the one cosmetic leftover with no study, hardware
+  or geometry dependency, so this slice supplies the explicit sign-off the earlier sections require.
+  Pi Agent already has the help overlay and the `?` key; only the visible entry point is missing. One
+  button in the command bar opens the same surface through the same `open('help')` path, with no second
+  help catalog, overlay or key binding. C6, the C5 geometry migration, U3–U5 and Q5–Q7 stay gated.

@@ -2813,6 +2813,7 @@ export class PiHost {
             if (button?.dataset.railPanel) this.openRailPanel(button.dataset.railPanel);
         });
         el('command-open').addEventListener('click', () => this.#commandSurface?.open('palette'));
+        el('help-open').addEventListener('click', () => this.#commandSurface?.open('help'));
         const menus = el<HTMLButtonElement>('menus-toggle');
         menus.addEventListener('click', () => {
             const open = document.body.dataset.menusOpen !== 'true';
