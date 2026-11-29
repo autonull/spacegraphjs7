@@ -612,6 +612,7 @@ does not occupy a row until a concrete consumer appears.
 | Item | Trigger that would open work | Constraint preserved |
 | ---- | ---------------------------- | -------------------- |
 | Fractal phase 2: GPU recursion, shader/instanced detail and a recursion budget | A measured layout or rendering problem in the opt-in view | Keep `GraphRenderer`; three.js stays behind `@spacegraphjs/spacegraph-renderer`; one kernel |
+| Fractal detail card and arrow-key panning — **in progress** | Continue from the current working tree; Pi Durable E2E passes, Pi Agent `#fractal-detail` stays hidden after `__pi.reveal(id)` | Escape all text; details come only from `fractalDetail(kernel, id)`; no new store |
 | Fractal phase 3: camera state (`fzoom`/`fcenter`) in the compact address codec and a shareable zoomed view | Operators need to share a zoom level and centre, not just the `fractal=1` flag | Extend `view-state`, never a second store or URL vocabulary |
 | Fractal phase 4: prompt/composer and verb registry inside the zoom surface, replacing the console REPL | An operator drives prompts and gates from the zoom view alone | Reuse the host composer and one command catalog; no second grammar |
 | `?n=200` density stress, strobe budgets and an in-app experiment harness | A measured density or policy problem | `docs/fractal-workspace.md` and the lab catalogue stay the source of truth |
@@ -733,6 +734,11 @@ answer is none, the component is decoration and stays a demo.
   flag. The four slices stayed closed. Root `check`, root `test` (1474), both app Playwright suites
   (142 and 148 passed), generated/lab/path/evidence guards and both app boundary guards pass except
   the pre-existing Pi Agent docs guard failures now listed in §9.
+- **2026-11-28 (in progress, next session):** added `fractalDetail`/`fractalDetailHTML` to
+  `@spacegraphjs/fractal-workspace`, a floating committed-fact card in both fractal entries, and
+  arrow-key camera panning. Package unit tests (9) and Pi Durable fractal E2E pass. Pi Agent fractal
+  E2E still fails: `#fractal-detail` remains hidden after `__pi.reveal(id)`, so the host selection
+  subscription or the detail update needs diagnosis. Root `check` passes; this item is open in §9.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 

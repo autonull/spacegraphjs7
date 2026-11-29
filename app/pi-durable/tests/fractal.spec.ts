@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { boot, call } from './boot';
 
 type Summary = { readonly nodes: number; readonly edges: number; readonly groups: readonly string[] };
-type Viewport = { readonly zoom: number };
+type Viewport = { readonly zoom: number; readonly center: readonly [number, number, number] };
 
 const summary = (page: Page): Promise<Summary> =>
     page.evaluate(() => (window as unknown as { __fractal: { summary: () => Summary } }).__fractal.summary());
@@ -34,6 +34,11 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
 
     await call(page, 'focus', 'd:1:task:3');
     expect(await selection(page)).toContain('d:1:task:3');
+    await expect(page.locator('#fractal-detail')).toBeVisible();
+    await expect(page.locator('#fractal-detail')).toContainText('d:1:task:3');
+    const beforePan = await viewport(page);
+    await page.keyboard.press('ArrowRight');
+    expect((await viewport(page))?.center[0]).not.toBe(beforePan?.center[0]);
     expect(await page.evaluate(() => (window as unknown as { __fractal: { deactivate: () => boolean } }).__fractal.deactivate())).toBe(false);
     await expect(page.locator('#fractal-stage')).toBeHidden();
     expect(await page.evaluate(() => (window as unknown as { __fractal: { activate: () => Promise<boolean> } }).__fractal.activate())).toBe(true);

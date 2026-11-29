@@ -1,6 +1,6 @@
 import { Kernel } from '@spacegraphjs/kernel';
 import { describe, expect, it } from 'vitest';
-import { fractalModel } from '../src/model';
+import { fractalDetail, fractalDetailHTML, fractalModel } from '../src/model';
 import { scaleAtFractal } from '../src/scale';
 
 const recordedKernel = (): Kernel =>
@@ -8,7 +8,12 @@ const recordedKernel = (): Kernel =>
         nodes: [
             { id: 'world', kind: 'conversation', label: 'World', data: { position: [0, 0, 0] } },
             { id: 'cluster', kind: 'task', label: 'Cluster', data: { lodThreshold: 0.6 } },
-            { id: 'leaf', kind: 'fact', label: 'Leaf' },
+            {
+                id: 'leaf',
+                kind: 'fact',
+                label: 'Leaf',
+                data: { status: 'complete', grain: '<script>x</script>' },
+            },
             { id: 'peer', kind: 'fact', label: 'Peer' },
         ],
         edges: [
@@ -19,6 +24,19 @@ const recordedKernel = (): Kernel =>
         hyperedges: [],
         version: 1,
     });
+
+describe('fractalDetail', () => {
+    it('lists recorded links and escaped grain without inferring relations', () => {
+        const detail = fractalDetail(recordedKernel(), 'leaf');
+        expect(detail).toMatchObject({ id: 'leaf', status: 'complete', grain: '<script>x</script>' });
+        expect(detail?.links).toEqual([
+            { id: 'cluster', kind: 'owns' },
+            { id: 'peer', kind: 'delegates' },
+        ]);
+        expect(fractalDetailHTML(detail)).toContain('&lt;script&gt;');
+        expect(fractalDetail(recordedKernel(), 'missing')).toBeUndefined();
+    });
+});
 
 describe('fractalModel', () => {
     it('nests groups from recorded containment and ownership edges only', () => {

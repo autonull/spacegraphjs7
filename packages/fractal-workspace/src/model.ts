@@ -15,6 +15,47 @@ export type FractalModel = {
     readonly groups: readonly FractalGroup[];
     readonly bands: ReadonlyMap<string, string>;
 };
+export type FractalDetail = {
+    readonly id: string;
+    readonly label: string;
+    readonly kind: string;
+    readonly status: string;
+    readonly links: readonly { readonly id: string; readonly kind: string }[];
+    readonly grain?: string;
+};
+const escapeHTML = (value: string): string => value.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+}[char]!));
+/** Facts only: a detail card never infers a relation or reads a file at runtime. */
+export const fractalDetail = (kernel: Kernel, id: string): FractalDetail | undefined => {
+    const node = kernel.nodes.find((candidate) => candidate.id === id);
+    if (!node) return undefined;
+    const data = node.data as Readonly<Record<string, unknown>> | undefined;
+    const text = (key: string): string => (typeof data?.[key] === 'string' ? String(data[key]) : '');
+    return {
+        id: node.id,
+        label: node.label,
+        kind: node.kind,
+        status: text('status') || 'committed',
+        links: kernel.edges
+            .filter((edge) => edge.source === id || edge.target === id)
+            .map((edge) => ({
+                id: edge.source === id ? edge.target : edge.source,
+                kind: edge.kind,
+            })),
+        ...(text('grain') ? { grain: text('grain') } : {}),
+    };
+};
+export const fractalDetailHTML = (detail: FractalDetail | undefined): string => {
+    if (!detail) return '<p class="fractal-empty">Select a node to inspect its committed facts.</p>';
+    const links = detail.links.length
+        ? `<ul>${detail.links.map((link) =>
+            `<li><b>${escapeHTML(link.kind)}</b> <code>${escapeHTML(link.id)}</code></li>`).join('')}</ul>`
+        : '<p>no recorded links</p>';
+    return `<header><b>${escapeHTML(detail.label)}</b> <small>${escapeHTML(detail.kind)}</small></header>
+        <div>${escapeHTML(detail.status)} · <code>${escapeHTML(detail.id)}</code></div>
+        ${links}${detail.grain ? `<pre>${escapeHTML(detail.grain)}</pre>` : ''}`;
+};
 
 const CONTAINMENT = new Set(['contains', 'owns']);
 
