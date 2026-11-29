@@ -1,8 +1,8 @@
 # TODO23 — Prompt and verbs inside the fractal zoom surface
 
-> Status: complete — R1–R4 landed as `072f5d9`. Opens and closes the "Fractal phase 4" item from
-> `TODO21.md` §9. It does not reopen any slice and adds no second grammar, composer, command registry
-> or kernel fact.
+> Status: R1–R4 landed as `072f5d9`; document expanded on 2026-11-28 into the UI/UX audit and
+> collected backlog below. The original phase-4 outcome stays closed. No slice is reopened and no
+> second grammar, composer, command registry or kernel fact was added.
 
 ## 0. Outcome
 
@@ -77,3 +77,120 @@ prompt delivery, approval or Lens grammar changes.
 
 Closed at R1–R4. The prompt field is the host's own form at every moment; the verb rail is a view over
 the host catalog and dispatches through the host runner. The remaining `TODO21.md` backlog is untouched.
+
+## 7. Extended scope — UI/UX audit and collected backlog
+
+### 7.1 Method
+
+Three read-only passes on 2026-11-28: Pi Agent (`app/pi`), Pi Durable (`app/pi-durable`), and the
+planning set (`TODO19.md`–`TODO23.md`, `docs/not-decided.md`, `docs/ROADMAP.md`,
+`docs/orchestration-patterns.md`). Each finding names a source location. Nothing in §7–§8 is
+implemented; this is the input for the next plans.
+
+### 7.2 Collected remaining work (deduplicated)
+
+| Item | Origin | Trigger / why open | Status |
+| ---- | ------ | ------------------ | ------ |
+| Churn telemetry in `/why` | `TODO19.md` §8 | Host reading channel undecided; `consoleQuality()`/`consoleChurn()` exist | Open (hook only) |
+| Fidelity/growth vocabulary in README + glossary | `TODO19.md` §8 | Docs ownership; no docs E2E | Open |
+| Pixel-level portal click test | `TODO19.md` §8 | Frames not independently hit-testable | Open |
+| `logLayout`, `chapterPacking`, `LaneLayout`, `diffPositions` unused | `TODO19.md` §8 | No outcome needed a new band vocabulary | Idle by choice |
+| `?n=200` density stress | `TODO20.md` §12; `TODO21.md` §5/§9 | No measured density problem | Open |
+| Strobe / frame-time budgets | `TODO20.md` §12; `TODO21.md` §9 | No measured rendering problem | Open |
+| In-app experiment harness | `TODO20.md` §12; `TODO21.md` §4A | Lab catalogue already covers policy experiments | Open |
+| Five-task study to choose a weave default | `TODO20.md` §4/§11; `not-decided.md` | No winner, recruitment or publication | Open; blocks opt-in defaults |
+| Fractal GPU recursion, shaders, recursion budget | `TODO21.md` §9; `fractal-workspace.md` Ph3 | Needs measured layout/render problem | Open |
+| Federation between writable owners | `TODO21.md` §5/§9 | Needs two writable owners; SSE id scheme first | Open |
+| Browse all recovered conversations in writable mode | `TODO21.md` §9 | UI shows only root conversation | Open |
+| Monaco / editable source grain | `TODO21.md` §5/§9 | Operator demand for syntax-aware HUD editing | Open; capped excerpt landed |
+| Full file-text scanner field | `TODO21.md` §5 | Capped build-time excerpt supersedes it | Superseded (`653c175`) |
+| HUD `follow` + geometry undo/redo | `TODO21.md` §5 | Consumer appeared and landed | Landed (`cf4b85c`) |
+| Continuous `fractal` morph arrangement | `TODO21.md` §4A #4 | Opt-in WebGL view landed instead | Partly superseded |
+| `docked` HUD mode | `TODO21.md` §4B | Only `pinned` and `follow` were built | Open (UI/UX never built) |
+| `window pin` subverb | `TODO21.md` §4B | Catalog has only open/focus/close | Open |
+| URL `profile`/`modules`/`policy` | `TODO21.md` §4A | Compact address has none of them | Open |
+| npm release, hosted flagship, naming/beta→1.0 | `ROADMAP.md` | Waits on published study evidence | Deferred |
+| XR/sound/haptics, second position authority, inferred-cause edges, new store/DSL/engine | `ROADMAP.md`, `not-decided.md`, `TODO21.md` §8 | Settled invariants or no demand | Rejected — redesign instead |
+
+`TODO21.md` §5 still lists file-text grain and HUD follow/undo as deferred although §9 records both
+landed. `docs/fractal-workspace.md` still calls GPU recursion "Phase 3" and phases 1–2 "next slice"
+although all four app/plan phases landed. `TODO21.md` §11 still points to "Pi Agent docs guard
+failures listed in §9"; the guard was closed in `b95e5f4`. Reconcile these in the docs item below.
+
+### 7.3 Cross-cutting findings (shared surface)
+
+| # | Finding | Source | Proposed fix |
+| - | ------- | ------ | ------------ |
+| X1 | Neither fractal entry passes `reducedMotion` or sets `data-reduced-motion`; the shared option and CSS are inert | `packages/fractal-workspace/src/surface.ts:10,34`, `fractal.css:115-117`, both `fractal.ts` `activate()` | Pass the host's `matchMedia` value and set the dataset flag |
+| X2 | `.fractal-hint`, `.fractal-enter`, `.fractal-exit` have no producers | `fractal.css:92-118` | Delete the dead rules |
+| X3 | Fractal toggle state is not authoritative: bound in two places, stale after keyboard/boot/failed mount | `app/pi/index.html:2364,2536`, `app/pi/src/fractal.ts:69,111`; `app/pi-durable/index.html:676`, `app/pi-durable/src/client.ts:507,543-547` | One async activation result sets `aria-pressed` on every control and path |
+| X4 | Verb rail is a one-time snapshot with ~215 entries, duplicates, and non-runnable commands; Pi Agent does not filter by runnability | `app/pi/src/fractal.ts:97-105`, `app/pi/src/host.ts:2307`, `packages/fractal-workspace/src/repl.ts:31-34`, `app/pi-durable/src/lens.ts:98` | Filter runnable + dedupe by id, add a filter field, re-project on selection/kernel change |
+| X5 | Detail card is inert: aria-label only, no role/live region/dismiss and no announcement | `app/pi/src/fractal.ts:35-43`, `packages/fractal-workspace/src/model.ts:49` | Labelled region, polite announcement, dismiss button |
+| X6 | Camera URL params are rewritten per viewport frame and are undocumented; Pi Durable permalink erases them | both `fractal.ts` `queueWrite`, `app/pi-durable/src/host.ts:2160-2197`, `app/pi-durable/src/client.ts:594-601`, `app/pi/README.md` | Fold camera into `Address` + permalink, debounce writes, document the link |
+| X7 | Shared README/docs are stale (no `onViewport`, no `cameraOf`/REPL, `spacegraphjs` dependency, old phase numbering) | `packages/fractal-workspace/README.md`, `docs/fractal-workspace.md` | Refresh in the docs item below |
+
+### 7.4 Pi Agent findings
+
+| # | Severity | Finding | Source | Proposed fix |
+| - | -------- | ------- | ------ | ------------ |
+| A1 | High | Canvas is focusable but unlabelled; verbs live only in a closed drawer | `app/pi/src/host.ts:2874`, `app/pi/index.html:2473`, `app/pi/src/help.ts:11` | `aria-label` + `aria-describedby` to the keyboard map |
+| A2 | High | Reading view moves focus to its close button but never restores it | `app/pi/src/host.ts:3201-3207` | Return focus to `#read-toggle` |
+| A3 | High | Multiple live regions chatter (announcer, status, frames, hint, palette empty state) | `index.html:2340-2341,2485,2489`, `shell/frames.ts:19`, `command-surface.ts:96`, `host.ts:3265`, `client.ts:46` | One announcer; passive counts `aria-live="off"`; dedupe stream errors |
+| A4 | Medium | 44px targets missing on expanders, toggles, resizer, minimap dots | `index.html:1989,1832,559,2211,2014,1841`, `src/minimap.ts:59` | Extend the 44px rule; enlarge SVG hit circles |
+| A5 | Medium | No narrow-width layout: fixed rail, transcript and log columns | `index.html:16,1273,1903,2315` | One ≤700px breakpoint that closes the rail and stacks the transcript |
+| A6 | Medium | RTL asymmetry in minimap, canvas pan, fractal arrow-pan, hull labels | `src/minimap.ts:92`, `host.ts:2884`, `fractal.ts:151`, `index.html:1385` | Derive direction from computed `direction` and use logical properties |
+| A7 | Medium | Failed frame and pending prompt have no Retry/Cancel; errors are muted and not `alert` | `shell/frames.ts:13`, `index.html:1224,2648,2650`, `client.ts:53-79` | Add Retry/Cancel and a `role="alert"` error line |
+| A8 | Medium | Stream re-render replaces transcript children and drops row focus | `src/transcript.ts:76-92`, `host.ts:3342` | Restore focus to the focused row id |
+| A9 | Low | Graph layout keys change silently; help has no visible entry point; duplicate fractal controls; one-letter keys fire from toolbar focus; dead `#hud` and hidden-node banner | `host.ts:2809-2820,1686,2229,2790-2822,3322,3303`, `index.html:504,2485` | Announce layout changes, add a `?` button, consolidate controls, gate keys, remove/deaden chrome |
+
+### 7.5 Pi Durable findings
+
+| # | Severity | Finding | Source | Proposed fix |
+| - | -------- | ------- | ------ | ------------ |
+| D1 | High | Fractal mode decouples other surfaces: `setView`, Lens `find/why/profile`, console search and sidecar still target hidden nodes | `index.html:193`, `host.ts:1428-1443,3992-4007` | Deactivate fractal or show an explicit notice on non-fractal verbs |
+| D2 | High | Giant tab order: every card `tabindex="0"` before rail/footer, no skip link; fractal keys absent from help | `host.ts:698`, `index.html:664-677,783-796`, `fractal.ts:153-168`, `client.ts:469-522` | Roving tabindex, skip link, register fractal keys in `KEY_BINDINGS` |
+| D3 | High | 44px targets fail outside ≤600px (Lens input/Go, drawer close, view switches, chapter pills, scrubber) | `index.html:329-333,369,384-390,480-483,199-204,526,533-534,598-602` | Apply the narrow-width overrides at all widths |
+| D4 | Medium | Orchestration is dictionary-driven: profile declares plan/gate/team modules but the drawer has none; `retry` only reveals | `profile.ts:41-57`, `index.html:683-780`, `host.ts:2005-2031,3122-3140` | Visible gate card with committed delegate/steer/retry actions |
+| D5 | Medium | Verbs buried: completions cap at 8, REPL behind `<details>`, console menu right-click-only | `lens.ts:93-96`, `host.ts:3902,3934-3966,4046`, `repl.ts:31-34` | One keyboard-openable searchable palette for the full catalog |
+| D6 | Medium | Two `profile` meanings (surface chrome vs console fidelity), neither visibly active | `lens.ts:83-86,98`, `host.ts:3818-3820,4219-4230`, `profile.ts:60-79` | Rename console verb to `/fidelity`; show the active profile |
+| D7 | Medium | Errors use `role="status"` and are overwritten; unsafe images styled only | `index.html:335,795,810,222`, `src/a11y/announcer.ts:19-25` | `role="alert"`, queue announcements, add text for unsafe images |
+| D8 | Medium | Dead/empty controls are silent; RTL/narrow leaks in tables, completions, lab panels, survey pan | `host.ts:1673-1675,1662-1663,1822,1756,5255-5258,5814-5815`, `index.html:220,562,565,39-89` | Disable with a reason; logical properties; mirror under `[dir=rtl]` |
+| D9 | Medium | Light theme leaks dark chrome; offline feed assumes all capabilities while live without `PI_DURABLE_ORCH` falls back silently | `index.html:550,571,386,509,178-184`, `host.ts:1098-1101`, `client.ts:641-661` | Tokenize colours; explicit capabilities and a visible badge |
+| D10 | Low | Completions use `listbox` without `option` semantics; a11y spec omits many bindings; console diff has no narrow reflow | `index.html:797`, `host.ts:3901-3914`, `tests/a11y.spec.ts:85-95`, `host.ts:5709-5721` | Add option semantics, assert every binding, stack diff columns |
+
+## 8. Proposed implementation queue
+
+These are **new plans**, not reopened slices. Each keeps the one-kernel/one-catalog/one-composer
+invariants and lands through the existing specs.
+
+| ID | Work | Priority | Trigger | Constraint | Proof |
+| -- | ---- | -------- | ------- | ---------- | ----- |
+| N1 | Fractal toggle truth + reduced motion (X1, X3, A2, D1, D2) | First | Shipped REPL/camera has stale toggle state | One async activation path; no new store | Both `fractal.spec.ts`, `a11y.spec.ts`, `surface.spec.ts` |
+| N2 | Verb rail and detail card quality (X2, X4, X5, A1, D5) | First | 215 inert/duplicate verbs are unusable | Catalog-derived; no second registry or composer | `repl.test.ts`, both `fractal.spec.ts` |
+| N3 | Link fidelity: camera in `Address` + permalink; document fractal link (X6, D3) | First | Copy link silently loses the zoomed view | Extend `view-state`/`Address`; no new URL vocabulary | `address.test.ts`, `fractal.spec.ts` |
+| N4 | Docs reconciliation (X7, backlog drift, `TODO20.md` §9/§10, `ROADMAP.md`) | First | Plans contradict each other and the code | Do not rewrite landed progress lines | `check:paths`, `check:generated`, doc links |
+| N5 | Keyboard, targets, RTL and error semantics (A3–A8, D2, D7, D8, D10) | Second | Accessibility gate currently partial | Tokens and logical properties only | App a11y/shell specs, RTL/narrow captures |
+| N6 | One composer and one reading surface (D4 item 14, X4) | Second | REPL moved the form but left `#prompt-error` behind | Move the error with the form; never clone | `fractal.spec.ts`, `surface.spec.ts` |
+| N7 | Visible orchestration card and profile selector (D4, D6, backlog churn/`why`) | Second | Gates exist as facts but not as UI | Derive only from committed task facts | `journey.spec.ts`, `surface.spec.ts` |
+| N8 | Fractal GPU recursion + `?n=200` stress + budgets | Deferred | A measured layout/render problem | `GraphRenderer`; three.js stays behind the renderer package | Strobe budget + lab catalogue |
+| N9 | Federation, writable browsing, Monaco grain, docked HUD, `window pin`, URL profile/modules/policy | Deferred | Concrete consumer | Observer read-only; capped escaped snapshot | New plan per item |
+| N10 | Weave default study, experiment harness, release/hosting | Deferred | Winner, measurement or publication | Existing lab catalogue stays the source of truth | Study protocol / CI gate |
+
+**Recommended next slice:** N1–N4 together as "fractal surface truth and docs", because they repair
+invariants in code just landed, are small, and share one E2E pass. N5–N7 form a second surface-a11y
+slice; N8–N10 stay deferred until their triggers are met.
+
+## 9. Progress (continued)
+
+- **2026-11-28 (audit and backlog development):** expanded this document with three read-only audits
+  and a deduplicated backlog from `TODO19.md`–`TODO23.md` and the design docs. Confirmed directly:
+  hard-coded/stale fractal `aria-pressed` in both apps, omitted `reducedMotion`, dead shared CSS,
+  non-runnable and duplicated verbs in the Pi Agent rail, camera loss through Pi Durable's permalink,
+  missing `window pin` and address `profile`/`modules`/`policy`, and phase-number drift in
+  `docs/fractal-workspace.md`. Proposed N1–N10; no code changed in this pass.
+
+## 10. Closure (updated)
+
+R1–R4 remain closed. Sections 7–9 are an audit and a proposal: they do not authorise a slice, and no
+item in N1–N10 is implemented until a new plan records it. The `TODO21.md` backlog is unchanged by
+this document.
