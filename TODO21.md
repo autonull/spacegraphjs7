@@ -572,7 +572,7 @@ desktop integration. Additionally excluded here:
   focus trap only for a gate confirmation.
 - Copying another tool's look, rounded chrome or dark-only theme.
 
-## 9. Queue status — all slices landed
+## 9. Queue status — all slices landed, follow-up backlog tracked below
 
 | # | Slice | Status | First consumer | Proof in repo |
 | - | ----- | ------ | -------------- | ------------- |
@@ -590,17 +590,35 @@ does not occupy a row until a concrete consumer appears.
   is the only surface registry; `src/source-plan.ts` is the only source read model. Do not rebuild
   selectors, re-add tab-shaped team inference, add a second window/store/canvas, or change the P1
   ids and edge kinds.
-- Deferred work in §5 stays deferred: federation, source `grain`/Monaco, HUD `follow`, density
-  stress and the experiment harness. If one is demanded, start a new plan rather than reopen a slice.
+- Post-closure work did not reopen a slice: the weave module moved to `@spacegraphjs/weave`, HUD
+  `follow`/geometry undo landed in `TabRegistry`, source `grain` became a capped build-time excerpt,
+  and `@spacegraphjs/fractal-workspace` added one opt-in WebGL view to both apps. Every one derives
+  from the same committed fold.
+- Deferred work in §5 that has not landed stays deferred. If one is demanded, start a new plan rather
+  than reopen a slice.
 
-### Remaining work — deferred, needs a new plan
+### Landed after §12 — not new slices
+
+| Work | Commit | Proof in repo |
+| ---- | ------ | ------------- |
+| Weave lab made usable: rail affordance, keyboard, one selection, permalink; shared package | `654accf`, `cf4b85c` | `packages/weave/`; `address.ts`; `labs-weave.spec.ts` |
+| Real-session workflow and directory validator | `654accf` | `README.md` §Use an existing session; `scripts/session.ts`; `session-dir.test.ts` |
+| HUD follow mode, geometry undo/redo in view state | `cf4b85c` | `session.ts` `HudGeometry`; `surface.spec.ts` |
+| Source `grain`: capped scanner excerpts in the HUD | `653c175` | `snapshot.ts`; `mapping.ts`; `source-plan.test.ts`; `source.spec.ts` |
+| Shared WebGL fractal workspace in Pi Durable and Pi Agent | `45b77c1`, `cd6ac4c` | `packages/fractal-workspace/`; `fractal.spec.ts` in both apps |
+
+### Open work — needs a new plan, do not reopen a slice
 
 | Item | Trigger that would open work | Constraint preserved |
 | ---- | ---------------------------- | -------------------- |
-| Federation across owner processes | Two writable owners must share one team view | Observer stays read-only; SSE id scheme first |
-| Source `grain`: file text and Monaco `CodeEditorNode` | An operator needs the code itself in a HUD pane | Build-time capped snapshot; one kernel; escaped text |
-| HUD `follow` mode and geometry undo/redo | Pinned panes are used while navigating often | Geometry in `TabRegistry`, never the kernel |
-| `fractal` morph, `?n=200` density stress, strobe budgets, experiment harness | A measured layout or policy problem | Lab catalogue stays the source of truth |
+| Fractal phase 2: GPU recursion, shader/instanced detail and a recursion budget | A measured layout or rendering problem in the opt-in view | Keep `GraphRenderer`; three.js stays behind `@spacegraphjs/spacegraph-renderer`; one kernel |
+| Fractal phase 3: camera state (`fzoom`/`fcenter`) in the compact address codec and a shareable zoomed view | Operators need to share a zoom level and centre, not just the `fractal=1` flag | Extend `view-state`, never a second store or URL vocabulary |
+| Fractal phase 4: prompt/composer and verb registry inside the zoom surface, replacing the console REPL | An operator drives prompts and gates from the zoom view alone | Reuse the host composer and one command catalog; no second grammar |
+| `?n=200` density stress, strobe budgets and an in-app experiment harness | A measured density or policy problem | `docs/fractal-workspace.md` and the lab catalogue stay the source of truth |
+| Monaco `CodeEditorNode` and editable source `grain` | An operator needs syntax-aware editing in the HUD | Capped build-time snapshot stays escaped; no compiler API in the browser |
+| Federation across writable owner processes | Two writable owners must share one team view | Observer stays read-only; SSE id scheme first |
+| Browse every recovered conversation, not only the root, in writable mode | An operator needs all sessions without observer mode | Observer stays read-only; do not add inference to the team read model |
+| Pi Agent `verify` guard: ten pre-existing docs entries flagged for `app/pi` paths | The guard must be green in CI | Narrow the docs regex or maintain an allowlist; library code stays Pi-free |
 | A new store, renderer, command registry, DSL or engine | Never; redesign against §1 and §6 instead | One kernel, one fold, one grammar |
 
 ## 10. Fresh-session handoff
@@ -709,15 +727,22 @@ answer is none, the component is decoration and stays a demo.
   (`260113f`, `9a7c2ef`, `050e1f5`, `0c26fc9`) refreshed hero shots and added opt-in weave
   representations in the demo and the pi-durable lab panel; they neither add nor reopen a slice.
   §9 deferred items still need a new plan.
+- **2026-11-28 (post-closure tool pass):** landed `654accf` through `cd6ac4c`: usable weave lab and
+  real-session workflow, HUD follow/undo in `TabRegistry`, capped source `grain`, and a live shared
+  WebGL fractal workspace with two-way selection, rail/keyboard toggles and a shareable `fractal=1`
+  flag. The four slices stayed closed. Root `check`, root `test` (1474), both app Playwright suites
+  (142 and 148 passed), generated/lab/path/evidence guards and both app boundary guards pass except
+  the pre-existing Pi Agent docs guard failures now listed in §9.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 
 ## 12. Closure
 
-**Closed.** P1–P4 are `done`; `journey.spec.ts`, `surface.spec.ts` and `source.spec.ts` pass on a clean
-tree with the isolated-server restart test; the default faux boot still reproduces the tracked hero
+**Closed for P1–P4.** `journey.spec.ts`, `surface.spec.ts` and `source.spec.ts` pass on a clean tree
+with the isolated-server restart test; the default faux boot still reproduces the tracked hero
 captures; and no new store, index, registry, renderer or workflow engine was introduced. The only new
 surfaces are three pure derived models (`plan.ts`, `profile.ts`, `source-plan.ts`) and one pinned HUD
-placement. Verification replay is in §11, isolated-port notes in §10, and deferred items with their
-triggers in §9; none is work left in this plan. Future work starts a new plan rather than reopening
-a slice here.
+placement. Verification replay is in §11 and isolated-port notes in §10. §9 now tracks both the work
+landed after closure and the **open backlog** — fractal phases, density stress, Monaco, federation,
+writable session browsing and the Pi Agent docs guard. Those items are not slices in this plan; each
+needs its own plan before work starts.
