@@ -25,6 +25,7 @@
     outline: none;
 }
 .fractal-workspace .fractal-detail {
+    display: block;
     position: absolute;
     inset-inline-end: 12px;
     inset-block-start: 12px;
