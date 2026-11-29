@@ -1,4 +1,10 @@
-import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';
+import {
+    addEdge,
+    addNode,
+    createRunStepOps,
+    DomainEventMapper,
+    type KernelOp,
+} from '@spacegraphjs/kernel';
 
 export type DataEvent =
     | {
@@ -100,25 +106,20 @@ export class DataEventMapper extends DomainEventMapper {
         const root = id(event.pipelineId, 'pipeline');
         const owner = (stepID: string | undefined, runID: string | undefined): string =>
             runID ? id(event.pipelineId, runID) : stepID ? id(event.pipelineId, stepID) : root;
+        const steps = createRunStepOps({ id, next }, {
+            rootKey: 'pipelineId',
+            rootKind: 'pipeline',
+            rootLabel: 'Pipeline',
+            rootLane: 'pipeline',
+            stepLane: 'step',
+            runLane: 'run',
+        });
 
         switch (event.type) {
             case 'pipeline-start':
-                return [
-                    addNode(root, 'pipeline', event.name ?? 'Pipeline', {
-                        pipelineId: event.pipelineId,
-                        status: 'active',
-                        lane: 'pipeline',
-                        at: event.at ?? null,
-                    }),
-                ];
+                return steps.start(event.pipelineId, event.name, event.at);
             case 'pipeline-end':
-                return [
-                    addNode(root, 'pipeline', 'Pipeline', {
-                        pipelineId: event.pipelineId,
-                        status: event.status ?? 'complete',
-                        lane: 'pipeline',
-                    }),
-                ];
+                return steps.end(event.pipelineId, event.status);
             case 'dataset': {
                 const target = id(event.pipelineId, event.id);
                 return [
@@ -132,54 +133,14 @@ export class DataEventMapper extends DomainEventMapper {
                     addEdge('contains', root, target),
                 ];
             }
-            case 'step-start': {
-                const target = id(event.pipelineId, event.stepId);
-                return [
-                    addNode(target, 'step', event.stepId, {
-                        pipelineId: event.pipelineId,
-                        stepId: event.stepId,
-                        status: 'active',
-                        lane: 'step',
-                    }),
-                    addEdge('contains', root, target),
-                ];
-            }
+            case 'step-start':
+                return steps.stepStart(event.pipelineId, event.stepId, root, {});
             case 'step-end':
-                return [
-                    addNode(id(event.pipelineId, event.stepId), 'step', event.stepId, {
-                        pipelineId: event.pipelineId,
-                        stepId: event.stepId,
-                        status: event.status ?? 'complete',
-                        lane: 'step',
-                    }),
-                ];
-            case 'run-start': {
-                const runID = event.runId ?? next();
-                const target = id(event.pipelineId, runID);
-                return [
-                    addNode(target, 'run', runID, {
-                        pipelineId: event.pipelineId,
-                        stepId: event.stepId,
-                        runId: runID,
-                        status: 'active',
-                        lane: 'run',
-                        at: event.at ?? null,
-                    }),
-                    addEdge('contains', id(event.pipelineId, event.stepId), target),
-                ];
-            }
-            case 'run-end': {
-                const runID = event.runId ?? next();
-                return [
-                    addNode(id(event.pipelineId, runID), 'run', runID, {
-                        pipelineId: event.pipelineId,
-                        stepId: event.stepId,
-                        runId: runID,
-                        status: event.status ?? 'complete',
-                        lane: 'run',
-                    }),
-                ];
-            }
+                return steps.stepEnd(event.pipelineId, event.stepId, event.status);
+            case 'run-start':
+                return steps.runStart(event.pipelineId, event.stepId, event.runId ?? next(), event.at);
+            case 'run-end':
+                return steps.runEnd(event.pipelineId, event.stepId, event.runId ?? next(), event.status);
             case 'model': {
                 const target = id(event.pipelineId, event.id);
                 const ops: KernelOp[] = [
@@ -223,21 +184,10 @@ export class DataEventMapper extends DomainEventMapper {
                         id(event.pipelineId, event.targetId),
                     ),
                 ];
-            case 'retries': {
-                const retryID = id(event.pipelineId, event.stepId, 'retry', event.id ?? next());
-                return [
-                    addNode(retryID, 'retry', 'Retry', {
-                        pipelineId: event.pipelineId,
-                        stepId: event.stepId,
-                        reason: event.reason ?? null,
-                        role: 'retry',
-                        status: 'pending',
-                        lane: 'step',
-                    }),
-                    addEdge('contains', id(event.pipelineId, event.stepId), retryID),
-                    addEdge('retries', retryID, id(event.pipelineId, event.runId)),
-                ];
-            }
+            case 'retries':
+                return steps.retry(
+                    event.pipelineId, event.stepId, event.runId, event.id, event.reason,
+                );
         }
     }
 }

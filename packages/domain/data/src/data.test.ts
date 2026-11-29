@@ -21,6 +21,31 @@ describe('event mapping', () => {
         expect(kernel.diagnostics().danglingEdges).toEqual([]);
     });
 
+    test('keeps the committed op shape for shared run/step/retry cases', () => {
+        const mapper = new DataEventMapper();
+        expect(mapper.map({ type: 'step-start', pipelineId: 'p', stepId: 's' })).toEqual([
+            {
+                op: 'add-node',
+                node: {
+                    id: 'data:p:s', kind: 'step', label: 's',
+                    data: { pipelineId: 'p', stepId: 's', status: 'active', lane: 'step' },
+                },
+            },
+            {
+                op: 'add-edge',
+                edge: {
+                    id: 'contains:data:p:pipeline:data:p:s', kind: 'contains',
+                    source: 'data:p:pipeline', target: 'data:p:s',
+                },
+            },
+        ]);
+        const retry = mapper.map({ type: 'retries', pipelineId: 'p', stepId: 's', runId: 'r' });
+        expect(retry.map((op) => op.op)).toEqual(['add-node', 'add-edge', 'add-edge']);
+        expect(retry[2]).toMatchObject({
+            edge: { kind: 'retries', source: 'data:p:s:retry:1', target: 'data:p:r' },
+        });
+    });
+
     test('is deterministic for a fixed event stream', () => {
         const mapper = new DataEventMapper();
         const events: readonly DataEvent[] = fixtureEvents();

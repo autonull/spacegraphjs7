@@ -1,4 +1,10 @@
-import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';
+import {
+    addEdge,
+    addNode,
+    createRunStepOps,
+    DomainEventMapper,
+    type KernelOp,
+} from '@spacegraphjs/kernel';
 
 export type WorkflowEvent =
     | {
@@ -97,25 +103,20 @@ export class WorkflowEventMapper extends DomainEventMapper {
                 : subworkflowID
                   ? id(event.workflowId, subworkflowID)
                   : root;
+        const steps = createRunStepOps({ id, next }, {
+            rootKey: 'workflowId',
+            rootKind: 'workflow',
+            rootLabel: 'Workflow',
+            rootLane: 'workflow',
+            stepLane: 'step',
+            runLane: 'run',
+        });
 
         switch (event.type) {
             case 'workflow-start':
-                return [
-                    addNode(root, 'workflow', event.name ?? 'Workflow', {
-                        workflowId: event.workflowId,
-                        status: 'active',
-                        lane: 'workflow',
-                        at: event.at ?? null,
-                    }),
-                ];
+                return steps.start(event.workflowId, event.name, event.at);
             case 'workflow-end':
-                return [
-                    addNode(root, 'workflow', 'Workflow', {
-                        workflowId: event.workflowId,
-                        status: event.status ?? 'complete',
-                        lane: 'workflow',
-                    }),
-                ];
+                return steps.end(event.workflowId, event.status);
             case 'subworkflow-start': {
                 const parent = event.parentId ? id(event.workflowId, event.parentId) : root;
                 return [
@@ -147,58 +148,17 @@ export class WorkflowEventMapper extends DomainEventMapper {
                         },
                     ),
                 ];
-            case 'step-start': {
-                const parent = owner(undefined, event.subworkflowId);
-                return [
-                    addNode(id(event.workflowId, event.stepId), 'step', event.stepId, {
-                        workflowId: event.workflowId,
-                        stepId: event.stepId,
-                        subworkflowId: event.subworkflowId ?? null,
-                        status: 'active',
-                        lane: 'step',
-                    }),
-                    addEdge('contains', parent, id(event.workflowId, event.stepId)),
-                ];
-            }
+            case 'step-start':
+                return steps.stepStart(
+                    event.workflowId, event.stepId, owner(undefined, event.subworkflowId),
+                    { subworkflowId: event.subworkflowId ?? null },
+                );
             case 'step-end':
-                return [
-                    addNode(id(event.workflowId, event.stepId), 'step', event.stepId, {
-                        workflowId: event.workflowId,
-                        stepId: event.stepId,
-                        status: event.status ?? 'complete',
-                        lane: 'step',
-                    }),
-                ];
-            case 'run-start': {
-                const runID = event.runId ?? next();
-                return [
-                    addNode(id(event.workflowId, runID), 'run', runID, {
-                        workflowId: event.workflowId,
-                        stepId: event.stepId,
-                        runId: runID,
-                        status: 'active',
-                        lane: 'run',
-                        at: event.at ?? null,
-                    }),
-                    addEdge(
-                        'contains',
-                        id(event.workflowId, event.stepId),
-                        id(event.workflowId, runID),
-                    ),
-                ];
-            }
-            case 'run-end': {
-                const runID = event.runId ?? next();
-                return [
-                    addNode(id(event.workflowId, runID), 'run', runID, {
-                        workflowId: event.workflowId,
-                        stepId: event.stepId,
-                        runId: runID,
-                        status: event.status ?? 'complete',
-                        lane: 'run',
-                    }),
-                ];
-            }
+                return steps.stepEnd(event.workflowId, event.stepId, event.status);
+            case 'run-start':
+                return steps.runStart(event.workflowId, event.stepId, event.runId ?? next(), event.at);
+            case 'run-end':
+                return steps.runEnd(event.workflowId, event.stepId, event.runId ?? next(), event.status);
             case 'trigger': {
                 const triggerID = id(event.workflowId, 'trigger', next());
                 return [
@@ -229,21 +189,10 @@ export class WorkflowEventMapper extends DomainEventMapper {
                     ops.push(addEdge('writes', id(event.workflowId, event.producerId), target));
                 return ops;
             }
-            case 'retry': {
-                const retryID = id(event.workflowId, event.stepId, 'retry', event.id ?? next());
-                return [
-                    addNode(retryID, 'retry', 'Retry', {
-                        workflowId: event.workflowId,
-                        stepId: event.stepId,
-                        reason: event.reason ?? null,
-                        role: 'retry',
-                        status: 'pending',
-                        lane: 'step',
-                    }),
-                    addEdge('contains', id(event.workflowId, event.stepId), retryID),
-                    addEdge('retries', retryID, id(event.workflowId, event.runId)),
-                ];
-            }
+            case 'retry':
+                return steps.retry(
+                    event.workflowId, event.stepId, event.runId, event.id, event.reason,
+                );
         }
     }
 }

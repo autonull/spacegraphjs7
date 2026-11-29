@@ -3056,22 +3056,22 @@
           "name": "DataEvent",
           "kind": "type",
           "fileId": "packages/domain/data/src/mapping",
-          "line": 3,
+          "line": 9,
           "signature": "export type DataEvent =",
-          "grain": "import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';\n\nexport type DataEvent =\n    | {\n          readonly type: 'pipeline-start';\n          readonly pipelineId: string;\n          readonly name?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'pipeline-end';"
+          "grain": "} from '@spacegraphjs/kernel';\n\nexport type DataEvent =\n    | {\n          readonly type: 'pipeline-start';\n          readonly pipelineId: string;\n          readonly name?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'pipeline-end';"
         },
         {
           "name": "DataEventMapper",
           "kind": "class",
           "fileId": "packages/domain/data/src/mapping",
-          "line": 93,
+          "line": 99,
           "signature": "export class DataEventMapper extends DomainEventMapper {",
           "doc": "Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside.",
           "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class DataEventMapper extends DomainEventMapper {\n    constructor(prefix = 'data') {\n        super(prefix);\n    }\n\n    map(event: DataEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.pipelineId, 'pipeline');\n        const owner = (stepID: string | undefined, runID: string | undefined): string =>"
         }
       ],
       "imports": [],
-      "grain": "import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';\n\nexport type DataEvent =\n    | {\n          readonly type: 'pipeline-start';\n          readonly pipelineId: string;\n          readonly name?: string;\n"
+      "grain": "import {\n    addEdge,\n    addNode,\n    createRunStepOps,\n    DomainEventMapper,\n    type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type DataEvent =\n    | {\n          readonly type: 'pipeline-start';\n          readonly pipelineId: str"
     },
     {
       "id": "packages/domain/data/src/selectors",
@@ -4390,22 +4390,22 @@
           "name": "WorkflowEvent",
           "kind": "type",
           "fileId": "packages/domain/workflow/src/mapping",
-          "line": 3,
+          "line": 9,
           "signature": "export type WorkflowEvent =",
-          "grain": "import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n          readonly workflowId: string;\n          readonly name?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'workflow-end';"
+          "grain": "} from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n          readonly workflowId: string;\n          readonly name?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'workflow-end';"
         },
         {
           "name": "WorkflowEventMapper",
           "kind": "class",
           "fileId": "packages/domain/workflow/src/mapping",
-          "line": 86,
+          "line": 92,
           "signature": "export class WorkflowEventMapper extends DomainEventMapper {",
           "doc": "Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside.",
           "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class WorkflowEventMapper extends DomainEventMapper {\n    constructor(prefix = 'workflow') {\n        super(prefix);\n    }\n\n    map(event: WorkflowEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.workflowId, 'workflow');\n        const owner = (stepID: string | undefined, subworkflowID: string | undefined): string =>"
         }
       ],
       "imports": [],
-      "grain": "import { addEdge, addNode, DomainEventMapper, type KernelOp } from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n          readonly workflowId: string;\n          readonly name?: stri"
+      "grain": "import {\n    addEdge,\n    addNode,\n    createRunStepOps,\n    DomainEventMapper,\n    type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n          readonly workflowId:"
     },
     {
       "id": "packages/domain/workflow/src/selectors",
@@ -5967,13 +5967,38 @@
           "fileId": "packages/kernel/src/domain",
           "line": 14,
           "signature": "addEdge = (kind: string, source: string, target: string): KernelOp => ({",
-          "grain": "\n/** Adds an edge keyed by its kind and endpoints. */\nexport const addEdge = (kind: string, source: string, target: string): KernelOp => ({\n    op: 'add-edge',\n    edge: { id: `${kind}:${source}:${target}`, kind, source, target },\n});\n\n/** Shared id and ordinal conventions for event-to-op mappers across domains. */\nexport abstract class DomainEventMapper {\n    #ordinal = 0;\n"
+          "grain": "\n/** Adds an edge keyed by its kind and endpoints. */\nexport const addEdge = (kind: string, source: string, target: string): KernelOp => ({\n    op: 'add-edge',\n    edge: { id: `${kind}:${source}:${target}`, kind, source, target },\n});\n\n/** Bound id and ordinal functions from a `DomainEventMapper`, for vocabulary-free op builders. */\nexport type EventMapperIds = {\n    readonly id: (...parts: (string | undefined)[]) => string;\n    readonly next: () => string;"
+        },
+        {
+          "name": "EventMapperIds",
+          "kind": "type",
+          "fileId": "packages/kernel/src/domain",
+          "line": 20,
+          "signature": "export type EventMapperIds = {",
+          "doc": "Bound id and ordinal functions from a `DomainEventMapper`, for vocabulary-free op builders.",
+          "grain": "\n/** Bound id and ordinal functions from a `DomainEventMapper`, for vocabulary-free op builders. */\nexport type EventMapperIds = {\n    readonly id: (...parts: (string | undefined)[]) => string;\n    readonly next: () => string;\n};\n\nexport type RunStepVocabulary = {\n    readonly rootKey: string;\n    readonly rootKind: string;\n    readonly rootLabel: string;"
+        },
+        {
+          "name": "RunStepVocabulary",
+          "kind": "type",
+          "fileId": "packages/kernel/src/domain",
+          "line": 25,
+          "signature": "export type RunStepVocabulary = {",
+          "grain": "};\n\nexport type RunStepVocabulary = {\n    readonly rootKey: string;\n    readonly rootKind: string;\n    readonly rootLabel: string;\n    readonly rootLane: string;\n    readonly stepLane: string;\n    readonly runLane: string;\n};\n"
+        },
+        {
+          "name": "createRunStepOps",
+          "kind": "const",
+          "fileId": "packages/kernel/src/domain",
+          "line": 35,
+          "signature": "createRunStepOps = (ids: EventMapperIds, v: RunStepVocabulary) => {",
+          "grain": "\n/** The run/step/retry op shape shared by domains whose events use a root → step → run hierarchy. */\nexport const createRunStepOps = (ids: EventMapperIds, v: RunStepVocabulary) => {\n    const rootData = (rootID: string): Record<string, JsonValue> => ({ [v.rootKey]: rootID });\n    return {\n        start: (rootID: string, name: string | undefined, at: number | undefined): KernelOp[] =>\n            [addNode(ids.id(rootID, v.rootKind), v.rootKind, name ?? v.rootLabel, {\n                ...rootData(rootID), status: 'active', lane: v.rootLane, at: at ?? null,\n            })],\n        end: (rootID: "
         },
         {
           "name": "DomainEventMapper",
           "kind": "class",
           "fileId": "packages/kernel/src/domain",
-          "line": 20,
+          "line": 92,
           "signature": "export abstract class DomainEventMapper {",
           "doc": "Shared id and ordinal conventions for event-to-op mappers across domains.",
           "grain": "\n/** Shared id and ordinal conventions for event-to-op mappers across domains. */\nexport abstract class DomainEventMapper {\n    #ordinal = 0;\n\n    protected constructor(protected readonly prefix: string) {}\n\n    /** Qualified id, ignoring empty parts. Bound once so call sites can destructure it. */\n    protected readonly id = (...parts: (string | undefined)[]): string =>\n        [this.prefix, ...parts.filter((part): part is string => Boolean(part))].join(':');\n"
@@ -5982,7 +6007,7 @@
           "name": "DomainManifestEntry",
           "kind": "interface",
           "fileId": "packages/kernel/src/domain",
-          "line": 34,
+          "line": 106,
           "signature": "export interface DomainManifestEntry {",
           "doc": "Minimal shape a domain contributes to the capability manifest. Structurally matches ManifestEntry.",
           "grain": "\n/** Minimal shape a domain contributes to the capability manifest. Structurally matches ManifestEntry. */\nexport interface DomainManifestEntry {\n    readonly id: string;\n    readonly values: readonly string[];\n    readonly source: string;\n    readonly capability?: string;\n}\n\n/** Optional semantic capabilities a domain may expose. No field is required. */\nexport interface DomainVocabulary {"
@@ -5991,7 +6016,7 @@
           "name": "DomainVocabulary",
           "kind": "interface",
           "fileId": "packages/kernel/src/domain",
-          "line": 42,
+          "line": 114,
           "signature": "export interface DomainVocabulary {",
           "doc": "Optional semantic capabilities a domain may expose. No field is required.",
           "grain": "\n/** Optional semantic capabilities a domain may expose. No field is required. */\nexport interface DomainVocabulary {\n    readonly lanes?: readonly string[];\n    readonly levels?: readonly string[];\n    readonly laneOf?: (node: {\n        readonly kind: string;\n        readonly data?: Readonly<Record<string, unknown>>;\n    }) => string | undefined;\n    readonly scopeIdOf?: (node: {\n        readonly kind: string;"
@@ -6000,7 +6025,7 @@
           "name": "DomainModule",
           "kind": "interface",
           "fileId": "packages/kernel/src/domain",
-          "line": 69,
+          "line": 141,
           "signature": "export interface DomainModule<M = GraphViewData> {",
           "doc": "A semantic layer over a Kernel. Core owns the Kernel; a domain owns only its meaning.",
           "grain": "\n/** A semantic layer over a Kernel. Core owns the Kernel; a domain owns only its meaning. */\nexport interface DomainModule<M = GraphViewData> {\n    readonly id: string;\n    readonly manifest: () => readonly DomainManifestEntry[];\n    build(kernel: Kernel): M;\n    readonly vocabulary: DomainVocabulary;\n}\n\n/** Identity helper for type inference. Not a framework. */\nexport const defineDomain = <M>(module: DomainModule<M>): DomainModule<M> => module;"
@@ -6009,7 +6034,7 @@
           "name": "defineDomain",
           "kind": "const",
           "fileId": "packages/kernel/src/domain",
-          "line": 77,
+          "line": 149,
           "signature": "defineDomain = <M>(module: DomainModule<M>): DomainModule<M> => module",
           "grain": "\n/** Identity helper for type inference. Not a framework. */\nexport const defineDomain = <M>(module: DomainModule<M>): DomainModule<M> => module;\n\n/** Folds ops into a Kernel, preserving existing entries and advancing the version once per op. */\nexport const foldKernelOps = (ops: Iterable<KernelOp>, into = new Kernel()): Kernel => {\n    const nodes = new Map(into.nodes.map((node) => [node.id, node]));\n    const edges = new Map(into.edges.map((edge) => [edge.id, edge]));\n    const hyperedges = new Map(into.hyperedges.map((hyperedge) => [hyperedge.id, hyperedge]));\n    let version = into.version"
         },
@@ -6017,7 +6042,7 @@
           "name": "foldKernelOps",
           "kind": "const",
           "fileId": "packages/kernel/src/domain",
-          "line": 80,
+          "line": 152,
           "signature": "foldKernelOps = (ops: Iterable<KernelOp>, into = new Kernel()): Kernel => {",
           "grain": "\n/** Folds ops into a Kernel, preserving existing entries and advancing the version once per op. */\nexport const foldKernelOps = (ops: Iterable<KernelOp>, into = new Kernel()): Kernel => {\n    const nodes = new Map(into.nodes.map((node) => [node.id, node]));\n    const edges = new Map(into.edges.map((edge) => [edge.id, edge]));\n    const hyperedges = new Map(into.hyperedges.map((hyperedge) => [hyperedge.id, hyperedge]));\n    let version = into.version;\n\n    for (const op of ops) {\n        version++;\n        switch (op.op) {"
         }

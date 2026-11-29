@@ -16,6 +16,78 @@ export const addEdge = (kind: string, source: string, target: string): KernelOp 
     edge: { id: `${kind}:${source}:${target}`, kind, source, target },
 });
 
+/** Bound id and ordinal functions from a `DomainEventMapper`, for vocabulary-free op builders. */
+export type EventMapperIds = {
+    readonly id: (...parts: (string | undefined)[]) => string;
+    readonly next: () => string;
+};
+
+export type RunStepVocabulary = {
+    readonly rootKey: string;
+    readonly rootKind: string;
+    readonly rootLabel: string;
+    readonly rootLane: string;
+    readonly stepLane: string;
+    readonly runLane: string;
+};
+
+/** The run/step/retry op shape shared by domains whose events use a root → step → run hierarchy. */
+export const createRunStepOps = (ids: EventMapperIds, v: RunStepVocabulary) => {
+    const rootData = (rootID: string): Record<string, JsonValue> => ({ [v.rootKey]: rootID });
+    return {
+        start: (rootID: string, name: string | undefined, at: number | undefined): KernelOp[] =>
+            [addNode(ids.id(rootID, v.rootKind), v.rootKind, name ?? v.rootLabel, {
+                ...rootData(rootID), status: 'active', lane: v.rootLane, at: at ?? null,
+            })],
+        end: (rootID: string, status: string | undefined): KernelOp[] =>
+            [addNode(ids.id(rootID, v.rootKind), v.rootKind, v.rootLabel, {
+                ...rootData(rootID), status: status ?? 'complete', lane: v.rootLane,
+            })],
+        stepStart: (
+            rootID: string, stepID: string, parent: string, extra: Record<string, JsonValue>,
+        ): KernelOp[] => [
+            addNode(ids.id(rootID, stepID), 'step', stepID, {
+                ...rootData(rootID), stepId: stepID, ...extra, status: 'active', lane: v.stepLane,
+            }),
+            addEdge('contains', parent, ids.id(rootID, stepID)),
+        ],
+        stepEnd: (rootID: string, stepID: string, status: string | undefined): KernelOp[] =>
+            [addNode(ids.id(rootID, stepID), 'step', stepID, {
+                ...rootData(rootID), stepId: stepID, status: status ?? 'complete', lane: v.stepLane,
+            })],
+        runStart: (
+            rootID: string, stepID: string, runID: string, at: number | undefined,
+        ): KernelOp[] => [
+            addNode(ids.id(rootID, runID), 'run', runID, {
+                ...rootData(rootID), stepId: stepID, runId: runID,
+                status: 'active', lane: v.runLane, at: at ?? null,
+            }),
+            addEdge('contains', ids.id(rootID, stepID), ids.id(rootID, runID)),
+        ],
+        runEnd: (
+            rootID: string, stepID: string, runID: string, status: string | undefined,
+        ): KernelOp[] =>
+            [addNode(ids.id(rootID, runID), 'run', runID, {
+                ...rootData(rootID), stepId: stepID, runId: runID,
+                status: status ?? 'complete', lane: v.runLane,
+            })],
+        retry: (
+            rootID: string, stepID: string, runID: string, id: string | undefined,
+            reason: string | undefined,
+        ): KernelOp[] => {
+            const retryID = ids.id(rootID, stepID, 'retry', id ?? ids.next());
+            return [
+                addNode(retryID, 'retry', 'Retry', {
+                    ...rootData(rootID), stepId: stepID, reason: reason ?? null,
+                    role: 'retry', status: 'pending', lane: v.stepLane,
+                }),
+                addEdge('contains', ids.id(rootID, stepID), retryID),
+                addEdge('retries', retryID, ids.id(rootID, runID)),
+            ];
+        },
+    };
+};
+
 /** Shared id and ordinal conventions for event-to-op mappers across domains. */
 export abstract class DomainEventMapper {
     #ordinal = 0;
