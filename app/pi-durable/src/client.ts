@@ -281,6 +281,7 @@ const localSessions = (): readonly SessionInfo[] =>
         name: `Conversation ${tab.id}`,
         preview: '',
         content: '',
+        recap: 'No committed messages',
         messages: 0,
         updatedAt: 0,
         watched: true,

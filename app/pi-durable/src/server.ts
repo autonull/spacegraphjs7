@@ -550,6 +550,12 @@ const sessionInfos = async (): Promise<readonly SessionInfo[]> => {
             });
             const named = entries.filter((entry) => NameEntry.is(entry)).at(-1);
             const name = named && named.data.name.trim() ? named.data.name.trim() : undefined;
+            const asked = messages.find((entry) => entry.kind === 'pi.user');
+            const answered = [...messages].reverse().find((entry) => entry.kind === 'pi.assistant');
+            const parts = [
+                asked && `Asked: ${entryText(asked).slice(0, 80)}`,
+                answered && `Answered: ${entryText(answered).slice(0, 80)}`,
+            ].filter((part): part is string => Boolean(part));
             return {
                 id,
                 status: taskGraph.tasks[id]?.state.status ?? 'idle',
@@ -557,6 +563,7 @@ const sessionInfos = async (): Promise<readonly SessionInfo[]> => {
                 name: name ?? (preview.slice(0, 64) || `Conversation ${id}`),
                 preview: preview.slice(0, 160),
                 content: messages.map(entryText).join(' ').slice(0, 8000),
+                recap: parts.join(' · ') || 'No committed messages',
                 messages: messages.length,
                 updatedAt: entries.reduce((latest, entry) => Math.max(latest, stampOf(entry)), 0),
                 watched: conversations.has(id),

@@ -25,6 +25,7 @@ export type SessionInfo = ConversationInfo & {
     readonly name: string;
     readonly preview: string;
     readonly content: string;
+    readonly recap: string;
     readonly messages: number;
     readonly updatedAt: number;
     readonly watched: boolean;

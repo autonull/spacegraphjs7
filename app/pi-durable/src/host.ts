@@ -5432,6 +5432,9 @@ export class DurableHost {
                     });
                     item.append(identity, input, save, cancel);
                 } else {
+                    const recap = action('Recap', row.id, 'recap', `Recap session ${row.displayName}`, () => {
+                        this.announce(`Recap for session ${row.id}: ${row.recap}`, { key: 'session' });
+                    });
                     const open = action('Open', row.id, 'open', `Open session ${row.displayName}`, () => {
                         void this.openSession(row.id);
                     });
@@ -5444,7 +5447,7 @@ export class DurableHost {
                     });
                     rename.disabled = !this.onRenameSession;
                     if (rename.disabled) rename.title = 'Renaming is read-only here';
-                    item.append(identity, open, rename);
+                    item.append(identity, recap, open, rename);
                 }
                 return item;
             }),

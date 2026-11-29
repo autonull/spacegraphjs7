@@ -43,6 +43,38 @@ test('search finds a phrase present only in a committed answer', async ({ page, 
     expect(errors).toEqual([]);
 });
 
+test('recap reports the first prompt and last answer from committed entries', async ({ page, request }) => {
+    const created = (await (await request.post(`${API}/api/conversations`, { data: { agent: 'faux-1' } })).json()) as { id: string };
+    await request.post(`${API}/api/conversations/${created.id}/prompt`, {
+        data: { text: 'Capital of France?', requestId: `recap-${created.id}` },
+    });
+    await expect
+        .poll(async () =>
+            (await sessions(API)).find((row) => row.id === created.id)?.content.includes('Paris.'),
+        )
+        .toBe(true);
+    const errors = await boot(page);
+    await openPanel(page, 'Sessions');
+    await page.fill('#session-search', created.id);
+    await page.locator(`#session-list .session-row[data-session="${created.id}"]`)
+        .getByRole('button', { name: /Recap/ }).click();
+    await expect(page.locator('#announcer')).toContainText(`Recap for session ${created.id}`);
+    await expect(page.locator('#announcer')).toContainText('Asked: Capital of France?');
+    await expect(page.locator('#announcer')).toContainText('Answered: Paris.');
+    expect(errors).toEqual([]);
+});
+
+test('recap reports an empty session honestly', async ({ page, request }) => {
+    const created = (await (await request.post(`${API}/api/conversations`, { data: {} })).json()) as { id: string };
+    const errors = await boot(page);
+    await openPanel(page, 'Sessions');
+    await page.fill('#session-search', created.id);
+    await page.locator(`#session-list .session-row[data-session="${created.id}"]`)
+        .getByRole('button', { name: /Recap/ }).click();
+    await expect(page.locator('#announcer')).toContainText('No committed messages');
+    expect(errors).toEqual([]);
+});
+
 test('a name is committed, announced and still present after reload', async ({ page, request }) => {
     const created = (await (await request.post(`${API}/api/conversations`, { data: {} })).json()) as { id: string };
     const errors = await boot(page);

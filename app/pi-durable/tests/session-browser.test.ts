@@ -9,6 +9,7 @@ const record = (id: string, values: Partial<SessionInfo> = {}): SessionInfo => (
     name: '',
     preview: '',
     content: '',
+    recap: 'No committed messages',
     messages: 0,
     updatedAt: 0,
     watched: false,
