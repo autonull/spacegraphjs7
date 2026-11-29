@@ -676,3 +676,18 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   Proof: root `check` and `test` (1523), full Durable E2E (158 passed), all Tier 3 guards, Durable
   `verify` and a regenerated `sessions/focus-inspector.png` capture. Op-shape digests are unchanged.
 - **Next:** return to the gated inventory in §14; the standing gates there are untouched.
+
+## 26. Progress — baseline Agent REPL loop
+
+- **2026-11-29 (opened):** the operator asked to keep a lowest-common-denominator Agent REPL in the
+  system in addition to the graph and operator surfaces. The durable prompt→answer loop, recovery,
+  steering, fork and approval are already proven; the missing REPL property is an in-progress answer
+  in the text transcript, since today the assistant text is committed once after the run settles.
+  This slice records the work before code lands; `TODO33.md` carries the design and proof. No new
+  grammar, store, provider or durable fact is introduced, and the gates in §14 stay as they are.
+- **2026-11-29 (landed in COMMIT):** the text view keeps a plain prompt→answer→repeat loop and the
+  `pi.live` partial projects as one pending assistant line that the committed answer replaces. The
+  stable live id is removed on settle and a committed answer always suppresses a stale partial.
+  Proof: root `check` and `test` (1526), full Durable E2E (159 passed), all Tier 3 guards and Durable
+  `verify`; op-shape digests and screenshots are unchanged.
+- **Next:** return to the standing inventory in §14; no gate was opened by this slice.

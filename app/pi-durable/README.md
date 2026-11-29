@@ -71,6 +71,15 @@ targets, glossary tooltips and a narrow layout are part of the gate, not polish.
 `tests/a11y.spec.ts` checks all of them; `tests/resume.spec.ts` stops and restarts a server on an
 isolated JSONL directory to prove recovery without a duplicate answer.
 
+### Baseline Agent REPL
+
+The text view is the lowest-common-denominator Agent REPL: prompt, answer, repeat, with no graph
+action required. `tests/repl.spec.ts` drives that loop offline from the composer and asserts the
+answer in the transcript and prompt recall. While a live provider is answering, the already-committed
+`pi.live` partial projects as one pending assistant line with growing text; the committed answer
+replaces it and the pending line is removed. Nothing in that path writes a new durable fact or adds a
+command.
+
 ## Use an existing session
 
 `PI_DURABLE_DIR` opens the JSONL directory another Pi Durable process wrote. `Harness.open` recovers

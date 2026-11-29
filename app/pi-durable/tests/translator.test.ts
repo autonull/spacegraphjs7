@@ -125,4 +125,45 @@ describe('Durable translation', () => {
         }
         expect(feedTasks('1', 'resumed').length).toBeGreaterThan(0);
     });
+
+    it('projects the live partial as one stable pending answer', () => {
+        const partial: DurableView = {
+            conversation: { id: 9 },
+            entries: [{ id: 7, kind: 'pi.user', model: [{ role: 'user', content: 'Capital of France?' }] }],
+            docs: { 'pi.live': { message: { role: 'assistant', content: [{ type: 'text', text: 'Pari' }] } } },
+        };
+        const kernel = foldKernelOps(translateView(9, partial));
+        const live = kernel.nodes.find((node) => node.id === 'd:9:live:answer');
+        expect(live?.data?.['status']).toBe('pending');
+        expect(live?.data?.['text']).toBe('Pari');
+        expect(kernel.nodes.filter((node) => node.id === 'd:9:live:answer')).toHaveLength(1);
+    });
+
+    it('removes the live row once the answer is committed', () => {
+        const partial: DurableView = {
+            conversation: { id: 10 },
+            entries: [],
+            docs: { 'pi.live': { message: { content: 'Pari' } } },
+        };
+        const settled: DurableView = {
+            conversation: { id: 10 },
+            entries: [{ id: 8, kind: 'pi.assistant', model: [{ role: 'assistant', content: 'Paris.' }] }],
+            docs: { 'pi.live': {} },
+        };
+        const kernel = foldKernelOps([...translateView(10, partial), ...translateView(10, settled)]);
+        expect(kernel.nodes.find((node) => node.id === 'd:10:live:answer')).toBeUndefined();
+        expect(kernel.nodes.find((node) => node.id === 'd:10:entry:8')?.data?.['text']).toBe('Paris.');
+    });
+
+    it('never shows a stale partial beside a committed answer', () => {
+        const stale: DurableView = {
+            conversation: { id: 11 },
+            entries: [{ id: 8, kind: 'pi.assistant', model: [{ role: 'assistant', content: 'Paris.' }] }],
+            docs: { 'pi.live': { message: { content: 'Pari' } } },
+        };
+        const kernel = foldKernelOps(translateView(11, stale));
+        expect(kernel.nodes.find((node) => node.id === 'd:11:live:answer')).toBeUndefined();
+        expect(kernel.nodes.filter((node) => node.data?.['role'] === 'assistant')).toHaveLength(1);
+    });
+
 });

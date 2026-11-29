@@ -79,6 +79,14 @@ const entryNodeKind = (entry: DurableEntry): string => {
 export const entryNodeID = (prefix: string, entry: DurableEntry): string =>
     `${prefix}:${entryNodeKind(entry) === 'action' ? 'tool' : 'entry'}:${entry.id}`;
 
+const liveAnswer = (view: DurableView): string | undefined => {
+    const live = view.docs?.['pi.live'];
+    if (!live || typeof live !== 'object' || Array.isArray(live)) return undefined;
+    const message = (live as Record<string, JsonValue>)['message'];
+    if (!message || typeof message !== 'object' || Array.isArray(message)) return undefined;
+    return textOf((message as Record<string, JsonValue>)['content']) || undefined;
+};
+
 /** Every fact first becomes an AgentEvent; no Durable type crosses into the browser. */
 export const toAgentEvents = (view: DurableView): readonly AgentEvent[] => {
     const runId = String(view.conversation.id);
@@ -114,6 +122,11 @@ export const toAgentEvents = (view: DurableView): readonly AgentEvent[] => {
             events.push({ type: 'state', runId, id, reason: entry.kind, level: text });
         }
     }
+    const partial = view.entries.some((entry) => entry.kind === 'pi.assistant')
+        ? undefined
+        : liveAnswer(view);
+    if (partial)
+        events.push({ type: 'message', runId, id: 'live:answer', role: 'assistant', text: partial, final: false });
     events.push({ type: 'run-settled', runId });
     return events;
 };
@@ -131,16 +144,22 @@ const eventOps = (conversationID: string | number, events: readonly AgentEvent[]
                 ops.push(addNode(runID, 'run', 'Conversation run', { runId: String(conversationID), status: 'settled', lane: 'run' }));
                 break;
             case 'message': {
+                const streaming = event.final === false;
                 const id = `${prefix}:${event.id ?? event.role}`;
                 ops.push(
-                    addNode(id, 'message', event.text || `${event.role} message`, {
-                        runId: String(conversationID),
-                        role: event.role,
-                        text: event.text ?? '',
-                        status: 'complete',
-                        lane: 'message',
-                        ...(event.at === undefined ? {} : { at: event.at }),
-                    }),
+                    addNode(
+                        id,
+                        'message',
+                        event.text || (streaming ? 'Answering…' : `${event.role} message`),
+                        {
+                            runId: String(conversationID),
+                            role: event.role,
+                            text: event.text ?? '',
+                            status: streaming ? 'pending' : 'complete',
+                            lane: 'message',
+                            ...(event.at === undefined ? {} : { at: event.at }),
+                        },
+                    ),
                 );
                 break;
             }
@@ -305,6 +324,13 @@ export const translateView = (
         ...docOps(conversationID, view.docs ?? {}),
         ...taskOps(conversationID, tasks),
     ];
+    const liveID = `${prefix}:live:answer`;
+    if (
+        view.docs &&
+        'pi.live' in view.docs &&
+        !ops.some((op) => op.op === 'add-node' && op.node.id === liveID)
+    )
+        ops.push({ op: 'remove-node', id: liveID });
     for (const entry of view.entries) {
         const data = entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)
             ? (entry.data as Record<string, JsonValue>)
