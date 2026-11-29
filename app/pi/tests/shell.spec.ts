@@ -258,6 +258,24 @@ test.describe('the one-surface shell', () => {
         expect(errors).toEqual([]);
     });
 
+    test('a pending prompt can be cancelled before it resolves', async ({ page }) => {
+        const errors = await boot(page);
+        let release!: () => void;
+        const pending = new Promise<void>((resolve) => { release = resolve; });
+        await page.route('**/prompt', async (route) => {
+            await pending;
+            await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+        });
+        await page.locator('#prompt-input').fill('Still thinking');
+        await page.locator('#prompt-send').click();
+        await expect(page.locator('#prompt-cancel')).toBeVisible();
+        await page.locator('#prompt-cancel').click();
+        await expect(page.locator('#prompt-cancel')).toBeHidden();
+        await expect(page.locator('#announcer')).toContainText('Prompt cancelled');
+        release();
+        expect(errors).toEqual([]);
+    });
+
     test('keyboard opens verbs, knobs and help, and Enter runs a command', async ({ page }) => {
         const errors = await boot(page);
         await page.locator('#canvas').focus();

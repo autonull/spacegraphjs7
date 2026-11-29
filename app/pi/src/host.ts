@@ -336,6 +336,7 @@ export class PiHost {
     #hover?: { id: string; at: number };
     #dissolving?: string;
     #clientID = '';
+    #promptAbort?: AbortController;
     #baselineKernel = fixtureKernel();
     #shotReady = true;
     #fit?: FitMetrics;
@@ -1906,6 +1907,14 @@ export class PiHost {
         this.#clientID = id;
     }
 
+    cancelPrompt(): boolean {
+        if (!this.#promptAbort) return false;
+        this.#promptAbort.abort();
+        this.#promptAbort = undefined;
+        this.announce('Prompt cancelled');
+        return true;
+    }
+
     /** C2 prompt/steer: one seam for the form and every graph affordance; transcript parity is mandatory. */
     async sendPrompt(
         text: string,
@@ -1914,8 +1923,11 @@ export class PiHost {
         const prompt = text.trim();
         if (!prompt) return { ok: false, error: 'empty prompt' };
         this.recordEvent(mode ?? 'prompt', { text: prompt.slice(0, 120) });
+        const abort = new AbortController();
+        this.#promptAbort = abort;
         try {
             const response = await fetch('/prompt', {
+                signal: abort.signal,
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({
@@ -1933,9 +1945,12 @@ export class PiHost {
             this.showEvidence([`prompt${mode ? ` · ${mode}` : ''}: ${prompt}`]);
             return { ok: true };
         } catch (error) {
+            if (abort.signal.aborted) return { ok: false, error: 'cancelled' };
             const message = errorMessage(error);
             this.showEvidence([`prompt: ${message}`]);
             return { ok: false, error: message };
+        } finally {
+            if (this.#promptAbort === abort) this.#promptAbort = undefined;
         }
     }
 
@@ -2350,6 +2365,7 @@ export class PiHost {
             announce: (message: string) => this.announce(message),
             help: () => this.help(),
             sendPrompt: (text: string, mode?: 'steer' | 'followUp') => this.sendPrompt(text, mode),
+            cancelPrompt: () => this.cancelPrompt(),
             approve: (target: string, decision: 'approve' | 'reject' = 'approve') =>
                 this.approve(target, decision),
             reject: (target: string) => this.approve(target, 'reject'),

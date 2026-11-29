@@ -2312,7 +2312,9 @@
             .command-row,
             #command-input,
             .focus-button,
-            #minimap {
+            #minimap,
+            #prompt-send,
+            #prompt-cancel {
                 min-width: var(--sg-spacing-target);
                 min-height: var(--sg-spacing-target);
             }
@@ -2705,6 +2707,7 @@
                     <option value="followUp">follow up</option>
                 </select>
                 <button type="submit" id="prompt-send">Send</button>
+                <button type="button" id="prompt-cancel" hidden>Cancel</button>
             </form>
         </footer>
         <script type="module" src="./src/client.ts"></script>

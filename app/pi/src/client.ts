@@ -69,18 +69,20 @@ const boot = async (): Promise<void> => {
         submit.preventDefault();
         const input = el<HTMLInputElement>('prompt-input');
         const button = el<HTMLButtonElement>('prompt-send');
+        const cancel = el<HTMLButtonElement>('prompt-cancel');
         const text = input.value.trim();
         if (!text || button.disabled) return;
         input.value = '';
         button.disabled = true;
         button.textContent = 'Sending…';
+        cancel.hidden = false;
         const mode = el<HTMLSelectElement>('prompt-mode').value;
         try {
             const result = await host.sendPrompt(
                 text,
                 mode ? (mode as 'steer' | 'followUp') : undefined,
             );
-            if (!result.ok) {
+            if (!result.ok && result.error !== 'cancelled') {
                 input.value = text;
                 showError(result.error ?? 'prompt failed');
             }
@@ -90,7 +92,11 @@ const boot = async (): Promise<void> => {
         } finally {
             button.disabled = false;
             button.textContent = 'Send';
+            cancel.hidden = true;
         }
+    });
+    el('prompt-cancel').addEventListener('click', () => {
+        host.cancelPrompt();
     });
 
     Object.assign(window, { __pi: host.hooks() });

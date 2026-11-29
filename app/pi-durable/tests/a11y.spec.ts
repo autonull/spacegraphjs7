@@ -87,8 +87,12 @@ test('shortcut overlay lists the real bindings behind every control', async ({ p
     await page.keyboard.press('?');
     await expect(page.locator('#help')).toBeVisible();
     const text = await page.locator('#help-shortcuts').innerText();
-    for (const label of ['Ctrl/⌘ K', 'Shift+F', 'Alt+← / →', 'Esc', 'g', 't', 'a', 'i', 'd', 'b', 'f', '0', 'Ctrl+Enter', 'Shift+R', 'n'])
-        expect(text).toContain(label);
+    const bindings = [
+        '1–0 · - = _ · [ ] · ↑↓', 'Ctrl/⌘ K', 'Ctrl/⌘ F', 'F3 / Shift+F3', 'Esc',
+        'Alt+← / →', '/', '?', 'Shift+F', 'g', 't', 'a', 'i', 'd', 'b', 'w', 'v',
+        'f', 'h', '0', 'm', 'e', 'x', 'Ctrl+Enter', 'Shift+R', 'n', '[ / ]',
+    ];
+    for (const binding of bindings) expect(text).toContain(binding);
     await page.locator('#help-close').click();
     await expect(page.locator('#help')).toBeHidden();
     expect(errors).toEqual([]);
@@ -148,6 +152,18 @@ test('orchestration facts are visible in the drawer', async ({ page }) => {
     await expect(page.locator('#orchestration-body')).toContainText('gates:');
     await expect(page.locator('#orchestration-body')).toContainText('retries:');
     await expect(page.locator('[data-orchestration="approve"]')).toHaveCSS('min-height', '44px');
+    expect(errors).toEqual([]);
+});
+
+test('lab panels mirror their physical offsets under RTL', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn&labs=1');
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    await page.keyboard.press('t');
+    await expect(page.locator('#lab-team')).toBeVisible();
+    await expect(page.locator('#lab-team')).toHaveCSS('inset-inline-end', '12px');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('a');
+    await expect(page.locator('#lab-atlas')).toHaveCSS('inset-inline-start', '12px');
     expect(errors).toEqual([]);
 });
 

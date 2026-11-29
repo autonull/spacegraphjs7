@@ -1,8 +1,8 @@
 # TODO23 — Prompt and verbs inside the fractal zoom surface
 
-> Status: R1–R4 landed as `072f5d9`; N1–N4 landed as `8532c2a` and N5–N7 landed as `3ebd421`
-> (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was reopened and no second grammar,
-> composer, command registry or kernel fact was added.
+> Status: R1–R4 landed as `072f5d9`; N1–N4 landed as `8532c2a`, N5–N7 as `9810608`, and the
+> N11 closure slice as `9e47198` (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was
+> reopened and no second grammar, composer, command registry or kernel fact was added.
 
 ## 0. Outcome
 
@@ -170,15 +170,17 @@ invariants and lands through the existing specs.
 | N2 | Verb rail and detail card quality (X2, X4, X5, A1, D5) | Landed `8532c2a` | 215 inert/duplicate verbs were unusable | Catalog-derived; no second registry or composer | `repl.test.ts`, `detail.test.ts`, both `fractal.spec.ts` |
 | N3 | Link fidelity: camera in `Address` + permalink; document fractal link (X6) | Landed `8532c2a` | Copy link silently lost the zoomed view | Extend `view-state`/`Address`; no new URL vocabulary | `address.test.ts`, `permalink.test.ts`, both `fractal.spec.ts` |
 | N4 | Docs reconciliation (X7, backlog drift) | Landed `8532c2a` | Plans contradicted each other and the code | Landed progress lines untouched | `check:paths`, `check:generated`, `source:snapshot` |
-| N5 | Keyboard, targets, RTL and error semantics (A3–A8, D2, D7, D8, D10) | Landed `3ebd421` | Accessibility gate was partial | Tokens and logical properties only | App a11y/shell specs, RTL/narrow captures |
-| N6 | One composer and one reading surface (D4 item 14, X4) | Landed `3ebd421` | REPL moved the form but left `#prompt-error` behind | Move the error with the form; never clone | `repl.test.ts`, both `fractal.spec.ts` |
-| N7 | Visible orchestration card and profile selector (D4, D6, backlog churn/`why`) | Landed `3ebd421` | Gates existed as facts but not as UI | Derive only from committed task facts | `a11y.spec.ts`, `surface.spec.ts` |
+| N5 | Keyboard, targets, RTL and error semantics (A3–A8, D2, D7, D8, D10) | Landed `9810608` | Accessibility gate was partial | Tokens and logical properties only | App a11y/shell specs, RTL/narrow captures |
+| N6 | One composer and one reading surface (D4 item 14, X4) | Landed `9810608` | REPL moved the form but left `#prompt-error` behind | Move the error with the form; never clone | `repl.test.ts`, both `fractal.spec.ts` |
+| N7 | Visible orchestration card and profile selector (D4, D6, backlog churn/`why`) | Landed `9810608` | Gates existed as facts but not as UI | Derive only from committed task facts | `a11y.spec.ts`, `surface.spec.ts` |
 | N8 | Fractal GPU recursion + `?n=200` stress + budgets | Deferred | A measured layout/render problem | `GraphRenderer`; three.js stays behind the renderer package | Strobe budget + lab catalogue |
 | N9 | Federation, writable browsing, Monaco grain, docked HUD, `window pin`, URL profile/modules/policy | Deferred | Concrete consumer | Observer read-only; capped escaped snapshot | New plan per item |
 | N10 | Weave default study, experiment harness, release/hosting | Deferred | Winner, measurement or publication | Existing lab catalogue stays the source of truth | Study protocol / CI gate |
+| N11 | Remaining a11y closure: prompt Cancel, lab-panel RTL, binding coverage | Landed `9e47198` | Three explicit leftovers from N5 | Abort the one POST, no new store; logical properties only | `shell.spec.ts`, `a11y.spec.ts` |
 
-**Next slice now:** none. N8–N10 stay deferred until their triggers (measured render problem, a
-concrete consumer, or a published study) are met. Any new slice must be recorded here first.
+**Next slice now:** none. N11 closed the last explicit leftovers; N8–N10 stay deferred until their
+triggers (measured render problem, a concrete consumer, or a published study) are met. Any new slice
+must be recorded here first.
 
 **Scope actually closed in N5:** one announcer with passive counters `aria-live="off"`, retry on a
 failed frame, transcript focus restored after re-render, enlarged minimap hit circles, RTL-derived
@@ -188,9 +190,9 @@ and completions, logical properties for tables and completions, and option seman
 completions listbox. The composer error line moved with the form in N6; N7 added the derived
 orchestration card, the active-profile badge, the `/fidelity` verb name and `/why` churn telemetry.
 **Deliberately not changed:** one-letter keys still work after a command-bar button click — gating
-only summary/listbox/resizer focus preserves the established operator flow. The frame-level Cancel
-button, remaining lab-panel RTL offsets and the D10 "assert every binding" spec extension stay open
-for a later, separately planned slice.
+only summary/listbox/resizer focus preserves the established operator flow. The three leftovers
+listed above were closed by N11; HUD geometry stays physical because its committed coordinates are
+physical and mirroring them needs a separate migration.
 
 ## 9. Progress (continued)
 
@@ -203,7 +205,7 @@ for a later, separately planned slice.
 
 ## 10. Closure (updated)
 
-R1–R4, N1–N4 and N5–N7 are closed. N8–N10 are still proposals: they do not authorise a slice until
+R1–R4, N1–N4, N5–N7 and N11 are closed. N8–N10 are still proposals: they do not authorise a slice until
 a progress entry records it. The `TODO21.md` backlog is unchanged except for the two stale forward-
 looking lines reconciled by N4; its landed table and progress lines were not rewritten.
 
@@ -233,7 +235,7 @@ looking lines reconciled by N4; its landed table and progress lines were not rew
 
 ## 12. Progress — N5–N7, surface a11y and visible orchestration
 
-- **2026-11-29 (N5–N7 landed — `3ebd421`):** the composer's `#prompt-error` is now a companion of
+- **2026-11-29 (N5–N7 landed — `9810608`):** the composer's `#prompt-error` is now a companion of
   `#prompt-form` in the shared REPL and returns with it on dispose; Pi Durable's two error spans use
   `role="alert"`. Pi Agent has one polite announcer with passive counters `aria-live="off"`, a
   retryable `role="alert"` failure frame with deduplicated stream errors, transcript row focus
@@ -248,7 +250,18 @@ looking lines reconciled by N4; its landed table and progress lines were not rew
   Verified with root `check`, root `test` (1478), `check:generated`, `check:labs`, `check:paths`,
   `test:exports`, `pnpm --filter pi verify`, and both full Playwright suites (149 Pi, 144 Durable).
   The source snapshot was regenerated for the shared REPL change.
-- **Still open, needs its own plan:** a pending-prompt Cancel in Pi Agent (the POST has no abort yet),
-  remaining lab-panel physical RTL offsets, and the D10 assertion that every documented binding is
-  present in the shortcut overlay. One-letter keys continue to work from command-bar buttons by
-  design; only summary, listbox and overview focus suppresses them.
+- **Closed by N11:** the three items above landed in the next slice; one-letter keys continue to work
+  from command-bar buttons by design, and only summary, listbox and overview focus suppresses them.
+
+## 13. Progress — N11, remaining a11y closure
+
+- **2026-11-29 (N11 landed — `9e47198`):** Pi Agent's `sendPrompt` owns an `AbortController`; the
+  form shows a `#prompt-cancel` button only while a request is pending, cancellation announces on the
+  one announcer, and the input is not restored as an error. Pi Durable's lab taskbar, team, atlas,
+  tabs and weave panels now use logical insets with an RTL taskbar transform mirror; the survey pan,
+  console menu and HUD geometry writes were checked, and only the committed-physical HUD geometry
+  stayed unchanged. The a11y spec now asserts every key binding in `KEY_BINDINGS`, not a subset.
+  Verified with root `check`, root `test` (1478), `check:generated`, `check:labs`, `check:paths`,
+  `test:exports`, `pnpm --filter pi verify`, and both full Playwright suites (150 Pi, 145 Durable).
+- **Next:** no planned slice remains. N8–N10 require a measured render problem, a concrete consumer,
+  or a published study before a plan is opened.

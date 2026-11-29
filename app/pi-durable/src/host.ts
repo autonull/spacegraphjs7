@@ -4003,7 +4003,7 @@ export class DurableHost {
             }),
         );
         menu.hidden = false;
-        menu.style.left = `${x ?? 120}px`;
+        menu.style.insetInlineStart = `${x ?? 120}px`;
         menu.style.top = `${y ?? 120}px`;
         this.#openOverlay(
             'menu',
@@ -5859,7 +5859,8 @@ export class DurableHost {
             const projection = this.#overviewProjection;
             if (!projection) return;
             const rect = projection.viewRect;
-            const dx = event.key === 'ArrowRight' ? 8 : event.key === 'ArrowLeft' ? -8 : 0;
+            const flip = getComputedStyle(el('survey')).direction === 'rtl' ? -1 : 1;
+            const dx = (event.key === 'ArrowRight' ? 8 : event.key === 'ArrowLeft' ? -8 : 0) * flip;
             const dy = event.key === 'ArrowDown' ? 8 : event.key === 'ArrowUp' ? -8 : 0;
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
