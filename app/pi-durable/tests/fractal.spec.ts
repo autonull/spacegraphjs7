@@ -54,10 +54,30 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     await expect.poll(async () => (await viewport(page))?.zoom).toBeCloseTo(saved.zoom, 5);
     expect((await viewport(page))!.center).toEqual(saved.center);
 
+    const repl = page.locator('#fractal-stage .fractal-repl');
+    await expect(repl).toBeVisible();
+    await expect(repl.locator('#prompt-form')).toBeVisible();
+    const catalog: readonly string[] = await page.evaluate(() =>
+        (window as unknown as {
+            __durable: { consoleCommands: () => readonly {
+                id: string; label: string; disabledReason?: string; run?: () => void;
+            }[] };
+        }).__durable.consoleCommands()
+            .filter((command) => command.run && !command.disabledReason)
+            .map((command) => command.label));
+    expect(await repl.locator('.fractal-verb').allTextContents()).toEqual(catalog);
+    await repl.locator('summary').click();
+    await repl.locator('.fractal-verb', { hasText: 'help' }).first().click();
+    await expect(page.locator('#help')).toBeVisible();
+    await page.locator('#help-close').click();
+    await expect(page.locator('#help')).toBeHidden();
+
     expect(await page.evaluate(() => (window as unknown as { __fractal: { deactivate: () => boolean } }).__fractal.deactivate())).toBe(false);
     await expect(page.locator('#fractal-stage')).toBeHidden();
+    await expect(page.locator('footer #prompt-form')).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __fractal: { activate: () => Promise<boolean> } }).__fractal.activate())).toBe(true);
     await expect(page.locator('#fractal-stage')).toBeVisible();
+    await expect(repl.locator('#prompt-form')).toBeVisible();
     const railButton = page.getByRole('button', { name: 'Fractal workspace' });
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeHidden();

@@ -4802,6 +4802,24 @@
           "kind": "export"
         },
         {
+          "specifier": "./repl",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "names": [
+            "mountFractalRepl"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./repl",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "names": [
+            "FractalRepl",
+            "FractalVerb",
+            "MountFractalReplOptions"
+          ],
+          "kind": "export"
+        },
+        {
           "specifier": "./scale",
           "fileId": "packages/fractal-workspace/src/scale",
           "names": [
@@ -4835,7 +4853,7 @@
           "kind": "export"
         }
       ],
-      "grain": "export { cameraOf, FRACTAL_URL_KEYS, readFractalCamera, writeFractalURL } from './camera';\nexport type { FractalCamera } from './camera';\nexport { fractalDetail, fractalDetailHTML, fractalModel } from './model';\nexport type { FractalDetail,"
+      "grain": "export { cameraOf, FRACTAL_URL_KEYS, readFractalCamera, writeFractalURL } from './camera';\nexport type { FractalCamera } from './camera';\nexport { fractalDetail, fractalDetailHTML, fractalModel } from './model';\nexport { mountFractalRepl } "
     },
     {
       "id": "packages/fractal-workspace/src/model",
@@ -4902,6 +4920,47 @@
         }
       ],
       "grain": "import type { Kernel, Node } from '@spacegraphjs/kernel';\nimport type { RenderEdge, RenderModel, RenderNode } from '@spacegraphjs/renderer';\nimport { scaleAtFractal } from './scale';\n\nexport type FractalGroup = {\n    readonly id: string;\n  "
+    },
+    {
+      "id": "packages/fractal-workspace/src/repl",
+      "path": "packages/fractal-workspace/src/repl.ts",
+      "packageId": "@spacegraphjs/fractal-workspace",
+      "symbols": [
+        {
+          "name": "FractalVerb",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "line": 1,
+          "signature": "export type FractalVerb = {",
+          "grain": "export type FractalVerb = {\n    readonly id: string;\n    readonly label: string;\n    readonly hint?: string;\n};\n\nexport type MountFractalReplOptions = {\n    /** The host's own composer; it is moved, never cloned. */\n    readonly composer: HTMLElement;"
+        },
+        {
+          "name": "MountFractalReplOptions",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "line": 7,
+          "signature": "export type MountFractalReplOptions = {",
+          "grain": "};\n\nexport type MountFractalReplOptions = {\n    /** The host's own composer; it is moved, never cloned. */\n    readonly composer: HTMLElement;\n    /** Verbs projected from the host's one command catalog. */\n    readonly verbs: readonly FractalVerb[];\n    readonly runVerb: (id: string) => void;\n};\n\nexport type FractalRepl = {"
+        },
+        {
+          "name": "FractalRepl",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "line": 15,
+          "signature": "export type FractalRepl = {",
+          "grain": "};\n\nexport type FractalRepl = {\n    readonly element: HTMLElement;\n    dispose(): void;\n};\n\n/** Hosts the existing composer and a catalog-derived verb rail inside the fractal stage. */\nexport const mountFractalRepl = (\n    container: HTMLElement,\n    options: MountFractalReplOptions,"
+        },
+        {
+          "name": "mountFractalRepl",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "line": 21,
+          "signature": "mountFractalRepl = (",
+          "grain": "\n/** Hosts the existing composer and a catalog-derived verb rail inside the fractal stage. */\nexport const mountFractalRepl = (\n    container: HTMLElement,\n    options: MountFractalReplOptions,\n): FractalRepl => {\n    const parent = options.composer.parentElement;\n    const next = options.composer.nextSibling;\n    const element = document.createElement('div');\n    element.className = 'fractal-repl';\n    element.setAttribute('role', 'group');"
+        }
+      ],
+      "imports": [],
+      "grain": "export type FractalVerb = {\n    readonly id: string;\n    readonly label: string;\n    readonly hint?: string;\n};\n\nexport type MountFractalReplOptions = {\n    /** The host's own composer; it is moved, never cloned. */\n    readonly composer: H"
     },
     {
       "id": "packages/fractal-workspace/src/scale",

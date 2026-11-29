@@ -6,18 +6,28 @@ import {
     fractalDetail,
     fractalDetailHTML,
     fractalModel,
+    mountFractalRepl,
     mountFractalSurface,
     readFractalCamera,
     scaleAtFractal,
     writeFractalURL,
+    type FractalRepl,
     type FractalSurface,
+    type FractalVerb,
 } from '@spacegraphjs/fractal-workspace';
 import { el } from 'pi-kit';
+
+type CatalogCommand = FractalVerb & {
+    readonly run?: () => void;
+    readonly disabledReason?: string;
+};
 
 type DurableAPI = {
     readonly kernel: () => Kernel;
     readonly reveal: (id: string) => void;
     readonly address: () => { readonly zoom?: number };
+    readonly consoleCommands: () => readonly CatalogCommand[];
+    readonly consoleCommand: (id: string) => boolean;
     readonly onKernelChange: (listener: () => void) => () => void;
     readonly onSelection: (listener: (id: string) => void) => () => void;
 };
@@ -37,6 +47,7 @@ const showDetail = (id: string): void => {
     detail.hidden = false;
 };
 let surface: FractalSurface | undefined;
+let repl: FractalRepl | undefined;
 let offKernel: (() => void) | undefined;
 let offSelection: (() => void) | undefined;
 
@@ -91,6 +102,17 @@ export const activate = async (): Promise<boolean> => {
         if (zoom !== undefined) surface.setViewport({ zoom, center: [0, 0, 0] });
         else surface.fit();
     }
+    const composer = document.getElementById('prompt-form');
+    if (composer) {
+        const verbs = api.consoleCommands()
+            .filter((command) => command.run && !command.disabledReason)
+            .map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) }));
+        repl = mountFractalRepl(host, {
+            composer,
+            verbs,
+            runVerb: (id) => { api.consoleCommand(id); },
+        });
+    }
     writeAddress();
     return true;
 };
@@ -99,6 +121,8 @@ export const deactivate = (): boolean => {
     if (!surface) return false;
     if (writeFrame) cancelAnimationFrame(writeFrame);
     writeFrame = 0;
+    repl?.dispose();
+    repl = undefined;
     offKernel?.();
     offSelection?.();
     surface.dispose();

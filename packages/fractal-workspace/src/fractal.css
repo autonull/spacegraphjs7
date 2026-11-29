@@ -44,6 +44,46 @@
 .fractal-workspace .fractal-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .fractal-workspace .fractal-detail[hidden] { display: none; }
 
+.fractal-workspace .fractal-repl {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border-block-start: 1px solid var(--line, #30353c);
+    background: var(--panel, #16191d);
+}
+.fractal-workspace .fractal-verbs > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+}
+.fractal-workspace .fractal-verb-list {
+    display: flex;
+    gap: 4px;
+    padding-block-start: 6px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+}
+.fractal-workspace .fractal-verb {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--line, #30353c);
+    background: var(--panel-2, var(--panel, #16191d));
+    color: var(--text, #c7cdd5);
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.fractal-workspace .fractal-repl :focus-visible {
+    outline: 2px solid var(--focus, var(--accent));
+    outline-offset: 2px;
+}
+
 .fractal-workspace :focus-visible {
     outline: 2px solid var(--focus, var(--accent));
     outline-offset: 2px;

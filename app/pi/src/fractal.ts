@@ -6,16 +6,23 @@ import {
     fractalDetail,
     fractalDetailHTML,
     fractalModel,
+    mountFractalRepl,
     mountFractalSurface,
     readFractalCamera,
     scaleAtFractal,
     writeFractalURL,
+    type FractalRepl,
     type FractalSurface,
+    type FractalVerb,
 } from '@spacegraphjs/fractal-workspace';
+
+type CatalogCommand = FractalVerb & { readonly disabledReason?: string };
 
 type PiAPI = {
     readonly kernel: () => Kernel;
     readonly reveal: (id: string) => void;
+    readonly commandList: () => readonly CatalogCommand[];
+    readonly runCommand: (id: string) => boolean;
     readonly onKernelChange: (listener: () => void) => () => void;
     readonly onSelection: (listener: (id: string) => void) => () => void;
 };
@@ -35,6 +42,7 @@ const showDetail = (id: string): void => {
     detail.hidden = false;
 };
 let surface: FractalSurface | undefined;
+let repl: FractalRepl | undefined;
 let offKernel: (() => void) | undefined;
 let offSelection: (() => void) | undefined;
 
@@ -85,6 +93,17 @@ export const activate = async (): Promise<boolean> => {
     const camera = readFractalCamera(new URL(location.href).searchParams);
     if (camera) surface.setViewport({ zoom: camera.zoom, center: [...camera.center] });
     else surface.fit();
+    const composer = document.getElementById('prompt-form');
+    if (composer) {
+        const verbs = api.commandList()
+            .filter((command) => !command.disabledReason)
+            .map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) }));
+        repl = mountFractalRepl(host, {
+            composer,
+            verbs,
+            runVerb: (id) => { api.runCommand(id); },
+        });
+    }
     writeAddress();
     return true;
 };
@@ -93,6 +112,8 @@ export const deactivate = (): boolean => {
     if (!surface) return false;
     if (writeFrame) cancelAnimationFrame(writeFrame);
     writeFrame = 0;
+    repl?.dispose();
+    repl = undefined;
     offKernel?.();
     offSelection?.();
     surface.dispose();

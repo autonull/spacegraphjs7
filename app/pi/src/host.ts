@@ -2304,6 +2304,18 @@ export class PiHost {
             closeCommands: () => this.#commandSurface?.close(),
             commandMode: () => this.#commandSurface?.mode,
             commandCount: () => this.commands().length,
+            commandList: () => this.commands().map(({ id, label, hint, disabledReason }) => ({
+                id,
+                label,
+                ...(hint ? { hint } : {}),
+                ...(disabledReason ? { disabledReason } : {}),
+            })),
+            runCommand: (id: string) => {
+                const command = this.commands().find((entry) => entry.id === id);
+                if (!command?.run || command.disabledReason) return false;
+                command.run();
+                return true;
+            },
             focusPrimary: () => this.focusPrimary(),
             setInspectorTab: (tab: InspectorTab) => this.#inspector?.setTab(tab),
             inspectorTab: () => this.#inspector?.tab,

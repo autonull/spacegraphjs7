@@ -1,0 +1,42 @@
+import { describe, expect, it, vi } from 'vitest';
+import { mountFractalRepl } from '../src/repl';
+
+describe('fractal REPL', () => {
+    it('moves the host composer into the stage and restores it on dispose', () => {
+        document.body.replaceChildren();
+        const footer = document.createElement('footer');
+        const composer = document.createElement('form');
+        const sibling = document.createElement('span');
+        footer.append(composer, sibling);
+        const stage = document.createElement('div');
+        document.body.append(footer, stage);
+
+        const repl = mountFractalRepl(stage, { composer, verbs: [], runVerb: () => {} });
+        expect(composer.parentElement).toBe(repl.element);
+        expect(repl.element.parentElement).toBe(stage);
+
+        repl.dispose();
+        expect(footer.children[0]).toBe(composer);
+        expect(footer.children[1]).toBe(sibling);
+        expect(repl.element.parentElement).toBeNull();
+    });
+
+    it('renders catalog verbs and dispatches their ids through the host runner', () => {
+        document.body.replaceChildren();
+        const composer = document.createElement('form');
+        const stage = document.createElement('div');
+        const runVerb = vi.fn();
+        const repl = mountFractalRepl(stage, {
+            composer,
+            verbs: [{ id: 'a', label: 'Alpha', hint: 'a' }, { id: 'b', label: 'Beta' }],
+            runVerb,
+        });
+        const buttons = [...repl.element.querySelectorAll<HTMLButtonElement>('button[data-verb]')];
+        expect(buttons.map((button) => button.textContent)).toEqual(['Alpha', 'Beta']);
+        expect(buttons[0]!.title).toBe('a');
+
+        buttons[0]!.click();
+        buttons[1]!.click();
+        expect(runVerb.mock.calls).toEqual([['a'], ['b']]);
+    });
+});
