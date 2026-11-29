@@ -669,7 +669,7 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `getNodeScreenPosition` anchor seam and the one inspector read model; no new renderer contract,
   command, URL field or durable fact is introduced. N8–N10, Q5–Q7, U3–U5, C6 and the C5 geometry
   migration keep their existing gates. `TODO32.md` carries the design and proof.
-- **2026-11-29 (landed in COMMIT):** the stage keeps a focus chip and a node-anchored facts card.
+- **2026-11-29 (landed in ce999f6):** the stage keeps a focus chip and a node-anchored facts card.
   The card reads the renderer's documented node screen position, uses the real card rectangle to pick
   a side, clamps to the stage and draws a connector; the rail and anchored inspector share one
   template and one action handler. The chip toggle hides the card without changing the selection.

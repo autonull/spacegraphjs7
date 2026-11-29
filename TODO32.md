@@ -1,6 +1,6 @@
 # TODO32 — Persistent focus, node-anchored inspector
 
-> Status: complete — T1–T3 landed in COMMIT. A focused node now keeps a stage chip and an anchored
+> Status: complete — T1–T3 landed in ce999f6. A focused node now keeps a stage chip and an anchored
 > facts card that follows it through camera moves. Both read the renderer's documented anchor seam
 > and one inspector template; no renderer contract, command, URL field, store kind or durable fact
 > changed. Q5–Q7, U3–U5, C6 and F1–F11 keep their own triggers.
@@ -56,7 +56,7 @@ hide the card from the chip without changing the selection.
   feedback. The current node already has a ring, halo and `HERE` badge, and the rail inspector already
   renders committed facts, but nothing in the stage names the focus or puts those facts at the node.
   No code changed in this pass.
-- **2026-11-29 (T1–T3 landed in COMMIT):** the stage carries a focus chip at its lower left and a
+- **2026-11-29 (T1–T3 landed in ce999f6):** the stage carries a focus chip at its lower left and a
   280px card placed beside the focused node's real card rectangle, with four candidate sides, stage
   clamping and a connector to the node center. `getNodeScreenPosition` is the only anchor source; the
   rail and anchored cards come from one parameterized template and share one action handler. The
@@ -71,5 +71,5 @@ hide the card from the chip without changing the selection.
 
 ## 6. Closure
 
-T1–T3 are committed in COMMIT; each proof is recorded above. The focus overlay and node-anchored
+T1–T3 are committed in ce999f6; each proof is recorded above. The focus overlay and node-anchored
 inspector are closed; the standing inventory stays in `TODO23.md` §14.

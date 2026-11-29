@@ -75,9 +75,9 @@ inspector/HUD, so the canvas tells the story and the panels explain it.
   guards, `check:console-shots`, `check:session-shots` and Durable `verify`. All four op-shape digests
   are unchanged. Every screenshot group was regenerated; review `docs/screenshots/pi-durable-index.html`
   and the new `sessions/current.png` first.
-- **Remaining work, outside this plan:** the graph still lacks a persistent focus overlay and a
-  node-anchored inspector; F6 needs a durable source-write boundary, F7/F8 need concrete consumers,
-  F4 needs two writable owners, and Q5–Q7 keep their sign-off, publication and hardware gates.
+- **Remaining work, outside this plan:** the focus overlay and node-anchored inspector are closed in
+  `TODO32.md`; F6 needs a durable source-write boundary, F7/F8 need concrete consumers, F4 needs two
+  writable owners, and Q5–Q7 keep their sign-off, publication and hardware gates.
 
 ## 6. Closure
 

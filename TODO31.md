@@ -51,8 +51,8 @@ interpretation, and density does not bury the signal.
   root `test` (1523), full Durable E2E (157 passed), `octaves` coverage/density tests, all guards,
   both shot checks and Durable `verify`. Op-shape digests are unchanged; the source snapshot was
   regenerated and all shot groups recaptured. Review `sessions/current.png` and `basic-turn.png`.
-- **Remaining work, outside this plan:** a persistent focus overlay and node-anchored inspector are
-  still open; F6 needs a durable source-write boundary, F7/F8 need concrete consumers, F4 needs two
+- **Remaining work, outside this plan:** the focus overlay and node-anchored inspector are closed in
+  `TODO32.md`; F6 needs a durable source-write boundary, F7/F8 need concrete consumers, F4 needs two
   writable owners, and Q5–Q7 keep their gates.
 
 ## 6. Closure
