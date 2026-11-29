@@ -4,9 +4,9 @@
 > N11 closure slice as `4a95f47` (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was
 > reopened and no second grammar, composer, command registry or kernel fact was added.
 >
-> Current: Q1–Q4, Q8, U1–U2 and U6 are closed; §22 records the latest slice and the authoritative
-> next step. Q5 needs the geometry decision, Q6 needs published F10 evidence, and Q7 needs a
-> frame-time measurement. U3–U5 are enabled by the foundations but still need their own slices.
+> Current: Q1–Q4, Q8, U1–U2 and U6 are closed and the visible `?` help entry is added; §23 records the
+> latest slice and the authoritative next step. Q5 needs the geometry decision, Q6 needs published F10
+> evidence, and Q7 needs a frame-time measurement. U3–U5 still need their own slices.
 
 ## 0. Outcome
 
@@ -344,7 +344,7 @@ Intentionally physical and excluded from C7: Pi Agent canvas/lens geometry
 | S2 | Pixel-level portal click test (needs independently hit-testable frames) | `TODO19.md:347-349` |
 | S3 | `logLayout`/`chapterPacking`/`LaneLayout`/`diffPositions` "unused" note is stale — all are live (`src/layout/grid.ts:1,31,36`; `src/layout/index.ts:9`; `src/representations/index.ts:194,255`) | `TODO23.md:97` |
 | S4 | Light-theme chrome leaks and silent `PI_DURABLE_ORCH` capability fallback | `TODO23.md:159` (D9) |
-| S5 | Cosmetic Pi Agent leftovers: visible `?` entry, duplicate fractal controls, dead `#hud`/hidden-node banner | `TODO23.md:145` (A9) |
+| S5 | Cosmetic Pi Agent leftovers: duplicate fractal controls, dead `#hud`/hidden-node banner (the `?` entry is closed in §23) | `TODO23.md:145` (A9) |
 | S6 | Continuous `fractal` morph arrangement, partly superseded by the opt-in WebGL view | `TODO21.md:508` |
 | S7 | Physical display-backed GPU frame-time measurement; workerization/realtime transport stay deferred | `docs/performance.md:97-101,127-131` |
 | S8 | ONNX/hybrid vision strategies remain experimental pending model weights | `docs/vision-plugin.md:39` |
@@ -494,7 +494,7 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   guards and `verify:library`.
 - **S5 status:** three of its four items need no change: `#hud` carries live layout/telemetry
   assertions, both fractal controls remain one N1-unified state, and no hidden-node banner exists.
-  The visible `?` help button from A9 is still open and is not part of this slice.
+  The visible `?` help button from A9 was not part of this slice; it is closed in §23.
 - **Next:** Q3 (config/address alignment) needs an F9 consumer, Q5 needs the geometry decision, Q6
   needs published F10 evidence, Q7 needs a measurement and Q8 is opportunistic. C6 and the C5
   migration still need explicit sign-off; no immersive default ships before F10.
@@ -517,8 +517,8 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `check:paths`, `check:plan-status`, `check:op-shapes`, `check:labs`, `test:exports` and
   `verify:library`.
 - **Next (after Q3):** Q5 needs the geometry decision, Q6 needs published F10 evidence and Q7 needs
-  a measurement. The visible `?` help button from A9, C6 and the C5 geometry migration need explicit
-  sign-off; no immersive default ships before F10.
+  a measurement. C6 and the C5 geometry migration still need explicit sign-off; the visible `?` help
+  entry is closed in §23. No immersive default ships before F10.
 
 ## 20. Progress — Q3, config and address alignment
 
@@ -543,8 +543,8 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   suites. The source snapshot was regenerated for the new config exports. No new config store, URL
   vocabulary outside `address.ts`, or kernel fact was introduced.
 - **Next:** Q5 needs the geometry decision, Q6 needs published F10 evidence and Q7 needs a
-  measurement. U5 is enabled by Q3 but still needs its own slice; A9's `?` button, C6 and the C5
-  geometry migration need explicit sign-off. U1 and U2 are closed in §21.
+  measurement. U5 is enabled by Q3 but still needs its own slice; C6 and the C5 geometry migration
+  need explicit sign-off. U1 and U2 are closed in §21 and the `?` help entry in §23.
 
 ## 21. Progress — U1 and U2, operator-visible foundations
 
@@ -571,8 +571,8 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   and both full Pi (150) and Durable (147) Playwright suites. The source snapshot was regenerated
   for the new shared module. No second announcer, settings store or grammar was introduced.
 - **Next:** U3–U5 stay unauthorised until their own slices are recorded. Q5 needs the geometry
-  decision, Q6 needs published F10 evidence and Q7 needs a measurement; A9's `?` button, C6 and the
-  C5 geometry migration need explicit sign-off. U6 closes in §22.
+  decision, Q6 needs published F10 evidence and Q7 needs a measurement; C6 and the C5 geometry
+  migration need explicit sign-off. U6 closes in §22 and the `?` help entry in §23.
 
 ## 22. Progress — U6, event-to-op trace inspector
 
@@ -581,8 +581,8 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   fixture event produced. The inspector belongs beside Pi Durable's source panel, which already owns
   the source grain HUD, `source.spec.ts` and the `kernelOps()` bridge. It reads the same four fixture
   streams and committed digests that `check:op-shapes` guards; it introduces no second catalog, store
-  or URL field. Q5, Q6, Q7 and U3–U5 stay gated as recorded in §21; A9's `?` button, C6 and the C5
-  geometry migration still need explicit sign-off.
+  or URL field. Q5, Q6, Q7 and U3–U5 stay gated as recorded in §21; C6 and the C5 geometry migration
+  still need explicit sign-off.
 - **2026-11-29 (U6 landed — `5658188`):** the pinned HUD carries an event-to-op trace beside the source
   panel. One read model projects each golden fixture stream one event at a time with fresh mappers and
   shows the digest committed by `check:op-shapes`; no second catalog, store or URL field was added.
@@ -592,8 +592,8 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `check:generated`, `check:paths`, `check:plan-status`, `check:op-shapes`, `check:labs`, `test:exports`,
   `verify:library` and `pnpm --filter pi verify`. The app-local module needs no source snapshot change.
 - **Next:** U3–U5 stay unauthorised until their own slices are recorded. Q5 still needs the geometry
-  decision, Q6 published F10 evidence and Q7 a frame-time measurement; A9's `?` button, C6 and the C5
-  geometry migration need explicit sign-off. No immersive default ships before F10.
+  decision, Q6 published F10 evidence and Q7 a frame-time measurement; C6 and the C5 geometry
+  migration need explicit sign-off. No immersive default ships before F10.
 
 ## 23. Progress — help entry point
 
@@ -602,3 +602,14 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   Pi Agent already has the help overlay and the `?` key; only the visible entry point is missing. One
   button in the command bar opens the same surface through the same `open('help')` path, with no second
   help catalog, overlay or key binding. C6, the C5 geometry migration, U3–U5 and Q5–Q7 stay gated.
+- **2026-11-29 (A9 landed — `388259f`):** a visible `?` button sits in the command bar beside the
+  command control. It opens the existing help surface through the same `open('help')` path as the
+  keyboard binding, keeps the 44px target and accessible name, and adds no second catalog, overlay or
+  key. `shell.spec.ts` asserts the button is visible, opens help, restores focus on Escape and keeps
+  the 44px hit area. Verified with root `check`, root `test` (1507), package `check:fast` (191), the
+  full Pi Playwright suite (150), `check:generated`, `check:paths`, `check:plan-status`,
+  `check:op-shapes`, `check:labs`, `test:exports`, `verify:library` and `pnpm --filter pi verify`.
+  No source snapshot change was needed.
+- **Next:** C6 and the C5 geometry migration still need explicit sign-off; U3–U5 need their own
+  slices, and Q5, Q6 and Q7 wait on the geometry decision, published F10 evidence and a frame-time
+  measurement. No immersive default ships before F10.
