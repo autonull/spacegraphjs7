@@ -378,7 +378,7 @@ update); **P2** needs sign-off, hardware or publication.
 | Q5 RTL geometry decision, then CSS | P2 | C5 → C7b → C7a; **O5**; enables U3 | Decide whether committed HUD geometry stays physical before converting positioned panels; O5 is the third option that avoids a storage migration. Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
 | Q6 Evidence and study | P1 | P6 + P7 + P8 + P9 + F10; **O6**; enables U4 | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. O6 renders them; promote no default until F10 publishes. | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
 | Q7 Measure, then render | P2 | F2 + S7 → F1; **O7**; enables U5 | The render budget cannot be set without F2/S7 measurement. O7 makes that measurement repeatable; F1 stays speculative otherwise. | strobe budget + lab catalogue |
-| Q8 Docs and small debt | P2 opportunistic | S1 + S4 + S9 (S3 already fixed); **O8** | Opportunistic; no code coupling, so it can ride alongside any slice. O8 catches the next stale status note. | `check:paths`, doc links |
+| Q8 Docs and small debt | Landed `4293e3d` | S1 + S4 + S9 (S3 already fixed); **O8** | Opportunistic; no code coupling, so it can ride alongside any slice. O8 catches the next stale status note. | `check:paths`, doc links |
 
 **Deliberately not early:** C6 (one-letter keys from button focus) and the C5 geometry migration change
 established operator flow and committed coordinates; they need explicit sign-off, not a foundational
@@ -441,8 +441,8 @@ a deleted dead option is one less toggle a settings surface must explain.
 
 ## 16. Closure (final)
 
-R1–R4, N1–N7, N11, the two refactor passes, the Q1–Q2 foundations and Q4 are landed. Section 14 is
-an expanded inventory for future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land
+R1–R4, N1–N7, N11, the two refactor passes, the Q1–Q2 foundations, Q4 and Q8 are landed. Section 14
+is an expanded inventory for future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land
 until a progress entry records it.
 
 ## 17. Progress — Q1 and Q2, P0 foundations
@@ -494,3 +494,24 @@ until a progress entry records it.
 - **Next:** Q3 (config/address alignment) needs an F9 consumer, Q5 needs the geometry decision, Q6
   needs published F10 evidence, Q7 needs a measurement and Q8 is opportunistic. C6 and the C5
   migration still need explicit sign-off; no immersive default ships before F10.
+
+## 19. Progress — Q8, docs and small debt
+
+- **2026-11-29 (opened):** Q8 bundles S1 (fidelity/growth vocabulary in README and glossary), S4
+  (Durable light-theme tokens and an explicit capability fallback), S9 (the dangling
+  `SPACEGRAPH.TODO.41.md` reference) and O8 (a plan-drift guard for status rows contradicted by
+  progress entries). No other slice is trigger-free; Q3/Q5/Q6/Q7 stay gated.
+- **2026-11-29 (Q8 landed — `4293e3d`):** fidelity and growth are now defined in `docs/glossary.md`
+  and named in the README's glossary row. Durable tokenizes its scrim and shadows in both themes,
+  so the light theme no longer keeps dark chrome; the offline local feed now declares all three
+  capabilities explicitly instead of silently inheriting `{}`, and a lost capability announces the
+  downgrade and shows in the existing profile badge rather than adding a header badge that would
+  cover canvas lines. `docs/not-decided.md` now states that `SPACEGRAPH.TODO.41.md` is the host's
+  intentionally absent note. O8 is `check:plan-status`: it compares status rows in `TODO23.md` with
+  landed progress entries and covers the 19 Q/N rows. Verified with root `check`, root `test`
+  (1497), Durable unit tests (131), both full E2E suites (150 Pi, 145 Durable), `check:generated`,
+  `check:paths`, `check:plan-status`, `check:op-shapes`, `check:labs`, `test:exports` and
+  `verify:library`.
+- **Next:** no trigger-free slice remains. Q3 needs an F9 consumer, Q5 needs the geometry decision,
+  Q6 needs published F10 evidence and Q7 needs a measurement. The visible `?` help button from A9,
+  C6 and the C5 geometry migration need explicit sign-off; no immersive default ships before F10.
