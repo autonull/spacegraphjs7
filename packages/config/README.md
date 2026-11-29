@@ -43,3 +43,15 @@ const next = applyPreset(space, preset, result.state);
 
 `applyPreset` ignores axes the space does not declare, so removing any preset
 leaves the explorer complete.
+
+## Shareable surface axes
+
+`surfaceEntries(values)` declares the three host-owned axes carried by permalinks —
+`profile`, `modules` and `policy`. `SURFACE_AXIS_IDS` is the one id list used by config
+UI and codecs; hosts supply the values. `supportsContract(manifest, version)` is the
+host-side gate over `contractFloor(manifest)`.
+
+`source` and `reducedMotion` are documentation metadata: `source` names the registry
+that owns an axis and `reducedMotion` explains its motion behavior. They are shown to
+operators, never read to drive motion — hosts read `SpaceGraph.reducedMotion` at
+runtime.

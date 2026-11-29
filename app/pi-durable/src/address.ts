@@ -1,11 +1,13 @@
 import {
     TERMINAL_LOD_BANDS,
     TERMINAL_MODES,
+    TERMINAL_PROFILES,
     terminalPresentationFromKey,
     type TerminalMode,
 } from 'spacegraphjs/terminal';
 import { parseViewCenter, viewStateCodec, type ViewStateRecord } from 'spacegraphjs/view-state';
 import { LAYOUT_NAMES, type LayoutName } from './lens';
+import { PROFILES } from './profile';
 import { isRung, type Rung } from './rungs';
 import { VIEW_NAMES, type ViewName } from './scenarios';
 
@@ -53,7 +55,24 @@ export type Address = {
     readonly wsel?: string;
     /** Representation weave query. */
     readonly wq?: string;
+    /** Surface profile id, from `profile/PROFILES`. */
+    readonly profile?: string;
+    /** Comma-joined module-id override over the profile's declared modules. */
+    readonly modules?: string;
+    /** Named console policy preset, from `terminal/TERMINAL_PROFILES`. */
+    readonly policy?: string;
 };
+
+const PROFILE_IDS: ReadonlySet<string> = new Set(PROFILES.map((profile) => profile.id));
+const MODULE_IDS: ReadonlySet<string> = new Set(
+    PROFILES.flatMap((profile) => profile.modules.map((module) => module.id)),
+);
+const POLICY_IDS: ReadonlySet<string> = new Set(TERMINAL_PROFILES.map((profile) => profile.id));
+
+const parseModuleIDs = (value: unknown): boolean =>
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.split(',').every((id) => id.length > 0 && MODULE_IDS.has(id));
 
 export const CONSOLE_DETAIL_MODES = ['inline', 'popup', 'rail'] as const;
 export type ConsoleDetailMode = (typeof CONSOLE_DETAIL_MODES)[number];
@@ -101,12 +120,16 @@ const flatten = (address: Address): ViewStateRecord => ({
     weave: address.weave,
     wsel: address.wsel,
     wq: address.wq,
+    profile: address.profile,
+    modules: address.modules,
+    policy: address.policy,
 });
 
 const parse = (record: ViewStateRecord): Address | undefined => {
     const {
         view, layout, focus, zoom, asOf, s, shot, sel, tail, pal, det, q, mode, lens, bm, regions,
         lod, pres, wlabs, weave, wsel, wq, fractal, fzoom, fcenter,
+        profile, modules, policy,
     } = record;
     if (fractal !== undefined && fractal !== 'on') return undefined;
     if (fzoom !== undefined && (typeof fzoom !== 'number' || !Number.isFinite(fzoom) || fzoom <= 0))
@@ -131,11 +154,16 @@ const parse = (record: ViewStateRecord): Address | undefined => {
     ])
         if (value !== undefined && typeof value !== 'string') return undefined;
     if (wlabs !== undefined && wlabs !== 'on') return undefined;
+    if (profile !== undefined && (typeof profile !== 'string' || !PROFILE_IDS.has(profile)))
+        return undefined;
+    if (modules !== undefined && !parseModuleIDs(modules)) return undefined;
+    if (policy !== undefined && (typeof policy !== 'string' || !POLICY_IDS.has(policy)))
+        return undefined;
     return Object.fromEntries(
         Object.entries({
             s, shot, view, rung: band, layout, asOf, zoom, focus, sel, tail, pal, det, q,
             mode, lens, bm, regions, lod, pres, fractal, fzoom, fcenter,
-            wlabs, weave, wsel, wq,
+            wlabs, weave, wsel, wq, profile, modules, policy,
         }).filter(([, value]) => value !== undefined),
     ) as Address;
 };
@@ -145,7 +173,8 @@ const codec = viewStateCodec<Address>({
     keys: [
         's', 'shot', 'view', 'band', 'rung', 'layout', 'asOf', 'zoom', 'focus', 'sel', 'tail',
         'pal', 'det', 'q', 'mode', 'lens', 'bm', 'regions', 'lod', 'pres',
-        'fractal', 'fzoom', 'fcenter', 'wlabs', 'weave', 'wsel', 'wq', 'version',
+        'fractal', 'fzoom', 'fcenter', 'wlabs', 'weave', 'wsel', 'wq',
+        'profile', 'modules', 'policy', 'version',
     ],
     flatten,
     parse,
@@ -156,3 +185,7 @@ export const encodeAddress = (address: Address): string => codec.encode(address)
 
 export const decodeAddress = (value: string | null | undefined): Address | undefined =>
     codec.decode(value);
+
+export const isProfileID = (value: string): boolean => PROFILE_IDS.has(value);
+export const isModuleList = (value: string): boolean => parseModuleIDs(value);
+export const isPolicyID = (value: string): boolean => POLICY_IDS.has(value);

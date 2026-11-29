@@ -3,6 +3,10 @@
 > Status: R1–R4 landed as `072f5d9`; N1–N4 landed as `8532c2a`, N5–N7 as `9810608`, and the
 > N11 closure slice as `4a95f47` (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was
 > reopened and no second grammar, composer, command registry or kernel fact was added.
+>
+> Current: Q1–Q4 and Q8 are closed; §20 records the latest slice and the authoritative next step.
+> Q5 needs the geometry decision, Q6 needs published F10 evidence, and Q7 needs a frame-time
+> measurement. U1–U6 are enabled by the foundations but still need their own slices.
 
 ## 0. Outcome
 
@@ -284,7 +288,7 @@ entry like N1–N11 before code lands. Sources are cited so a future plan can ve
 | F6 | Monaco `CodeEditorNode` for editable source `grain` | `TODO21.md:505,621` | Operator demand; capped escaped excerpt landed in `653c175`; no browser compiler |
 | F7 | `docked` HUD mode | `TODO21.md:381,506`; `docs/fractal-workspace.md:58-60` | Concrete consumer |
 | F8 | `window pin` subverb | `TODO21.md:386,506` | Concrete consumer; catalog currently has open/focus/close |
-| F9 | URL `profile`/`modules`/`policy` fields | `TODO21.md:287-288` | Concrete consumer; extend the one `Address` codec |
+| F9 | URL `profile`/`modules`/`policy` fields | `TODO21.md:287-288` | Closed by Q3 — the one `Address` codec carries all three; Pi Durable applies them |
 | F10 | Five-task study to choose a weave/immersive default | `docs/not-decided.md:8,12,29`; `docs/ROADMAP.md:25`; ADR 0008 | Winner, recruitment and publication; blocks any opt-in default |
 | F11 | npm release, hosted flagship, naming/beta→1.0 | `docs/ROADMAP.md:22,91,96`; `TODO3.md:74-76,88-92` | Published study evidence; G3/G4 precede G5 |
 
@@ -298,9 +302,9 @@ monorepo described in `AGENTS.md`. The nearest surfaces are `packages/config`, `
 | -- | ------- | ------ | ------------------ |
 | P1 | `initialLayout` is declared and stamped from `ZuiManifest.initial_layout` but never read | `src/types/options.ts:67`; `src/types/spec.ts:34`; `src/spacegraph/StaticMethods.ts:152` | Consume in `LifecycleController.createCoreObjects()` or remove both fields |
 | P2 | `enableHistory` defaults to `true` but never gates `HistoryPlugin`, which is registered unconditionally | `src/core/SpaceGraphApp.ts:21,78`; `src/core/defaults.ts:181` | Gate registration on the option or delete it |
-| P3 | Config `flag`/`capability`/`valueFlags` negotiation only runs with empty sets in the demo | `packages/config/src/types.ts:11-13`; `packages/config/src/negotiate.ts:17-21`; `app/demo/explorer.ts:233-234,368,757,824` | Feed runtime detection into both sets or delete the gating fields |
-| P4 | Config axis `source` and `reducedMotion` are tooltip-only; hosts read motion from `SpaceGraph.reducedMotion` | `packages/config/src/types.ts:10,14`; `packages/config/src/library.ts:40-136`; `app/demo/explorer.ts:629` | Surface in Pi config UI or mark explicitly docs-only |
-| P5 | `manifestIds`/`minContractVersion`/`contractFloor` have no production reader | `packages/config/src/manifest.ts:18,23,28` | Use `contractFloor()` in a host capability gate or remove |
+| P3 | Config `flag`/`capability`/`valueFlags` negotiation only runs with empty sets in the demo | `packages/config/src/types.ts:11-13`; `packages/config/src/negotiate.ts:17-21`; `app/demo/explorer.ts:233-234,368,757,824` | Closed by Q3 — `?cap=` / `?flags=` feed both sets; `valueFlags` gates `studio` |
+| P4 | Config axis `source` and `reducedMotion` are tooltip-only; hosts read motion from `SpaceGraph.reducedMotion` | `packages/config/src/types.ts:10,14`; `packages/config/src/library.ts:40-136`; `app/demo/explorer.ts:629` | Closed by Q3 — source and motion notes render in every axis meta; docs state motion is host-read |
+| P5 | `manifestIds`/`minContractVersion`/`contractFloor` have no production reader | `packages/config/src/manifest.ts:18,23,28` | Closed by Q3 — `supportsContract()` reads `contractFloor()` in the demo gate |
 | P6 | `PolicyExperiment.metrics` is set on all experiments but never rendered | `src/policy/experiment.ts:19`; `app/pi/src/policy/experiments.ts:22,37,54` | Render in catalog/report or drop |
 | P7 | `UIPreset.hypothesis` is set on every preset but never shown | `app/pi/src/ui/presets.ts:21`; `app/pi/src/ui/evidence.ts:31-41` | Print in the ADR-0008 evidence card or remove |
 | P8 | `reaction` and `ab-config` experiment templates are production-unreachable | `src/experiments/templates.ts:12,35`; `app/pi/src/study.ts:221` | Wire into study/catalog or delete; the module header admits they are inert |
@@ -373,7 +377,7 @@ update); **P2** needs sign-off, hardware or publication.
 | ----- | -------- | ------------- | -------------- | ----- |
 | Q1 Type surface first | Landed `8f8057e` | P12 → P1, P2, P11, C3; **O1** | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. O1 keeps that property permanent. Delete dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
 | Q2 Shared op vocabulary | Landed `8f8057e` | C1 + C2; **O2, O3** | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. O2/O3 turn the one-off hash check and repeated conformance tests into committed tooling. | per-domain tests + `check:op-shapes` |
-| Q3 Config/address alignment | P1 | P3 + P4 + P5 + **F9**; enables U1, U5 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
+| Q3 Config/address alignment | Landed `8b2d936` | P3 + P4 + P5 + **F9**; enables U1, U5 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
 | Q4 One announcement channel | Landed `fd7e99e` | C4 + S5 + the D7 queue note; **O4**; enables U2 | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. O4 gives both apps one conformance spec. | root `test`, both a11y E2E specs |
 | Q5 RTL geometry decision, then CSS | P2 | C5 → C7b → C7a; **O5**; enables U3 | Decide whether committed HUD geometry stays physical before converting positioned panels; O5 is the third option that avoids a storage migration. Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
 | Q6 Evidence and study | P1 | P6 + P7 + P8 + P9 + F10; **O6**; enables U4 | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. O6 renders them; promote no default until F10 publishes. | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
@@ -385,11 +389,11 @@ established operator flow and committed coordinates; they need explicit sign-off
 pass. F4–F8, F11 stay consumer- or publication-gated. The ADR 0008 stop rule remains: no immersive
 default, release or hosted flagship before F10 evidence.
 
-**Net effect:** Q1–Q2 landed without a trigger and removed dead surface while strengthening type
-safety; Q3–Q8 stay trigger-gated. This was more efficient than the old flat order because the shared
-foundations were paid for once, and no slice had to be reopened when a later one discovered the same
-vocabulary. Q3 opens with an F9 consumer, Q4 with the announcement-channel spec update, Q5 with the
-geometry decision, Q6 with F10 evidence, Q7 with a measurement, and Q8 opportunistically.
+**Net effect:** Q1–Q4 and Q8 are closed; the shared foundations were paid for once and no slice had to
+be reopened when a later one discovered the same vocabulary. Q3 opened when the operator supplied
+the F9 consumer and closed the config/address vocabulary in one pass. Q5 opens with the geometry
+decision, Q6 with F10 evidence and Q7 with a measurement; U1–U6 stay enabled but unauthorised until
+their own slices are recorded.
 
 ### 14.7 New opportunities created by the reconsolidation
 
@@ -441,8 +445,8 @@ a deleted dead option is one less toggle a settings surface must explain.
 
 ## 16. Closure (final)
 
-R1–R4, N1–N7, N11, the two refactor passes, the Q1–Q2 foundations, Q4 and Q8 are landed. Section 14
-is an expanded inventory for future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land
+R1–R4, N1–N7, N11, the two refactor passes, the Q1–Q4 foundations and Q8 are landed. Section 14 is
+an expanded inventory for future plans, not an authorisation. No item in F/P/C/S/NG/O/Q/U may land
 until a progress entry records it.
 
 ## 17. Progress — Q1 and Q2, P0 foundations
@@ -512,6 +516,31 @@ until a progress entry records it.
   (1497), Durable unit tests (131), both full E2E suites (150 Pi, 145 Durable), `check:generated`,
   `check:paths`, `check:plan-status`, `check:op-shapes`, `check:labs`, `test:exports` and
   `verify:library`.
-- **Next:** no trigger-free slice remains. Q3 needs an F9 consumer, Q5 needs the geometry decision,
-  Q6 needs published F10 evidence and Q7 needs a measurement. The visible `?` help button from A9,
-  C6 and the C5 geometry migration need explicit sign-off; no immersive default ships before F10.
+- **Next (after Q3):** Q5 needs the geometry decision, Q6 needs published F10 evidence and Q7 needs
+  a measurement. The visible `?` help button from A9, C6 and the C5 geometry migration need explicit
+  sign-off; no immersive default ships before F10.
+
+## 20. Progress — Q3, config and address alignment
+
+- **2026-11-29 (opened):** the operator's continuation directive supplies the F9 consumer, so Q3
+  opens with P3, P4, P5 and F9 together. One declaration in `@spacegraphjs/config` owns the
+  `profile`/`modules`/`policy` axis ids, the demo feeds runtime capabilities and flags into
+  `negotiate`, `contractFloor` gains a host reader, and the one compact `Address` codec carries the
+  three fields. No new URL vocabulary outside `address.ts`, no new config store and no kernel fact.
+- **2026-11-29 (Q3 landed — `8b2d936`):** `@spacegraphjs/config` gains `SURFACE_AXIS_IDS`, `surfaceEntries()` and
+  `supportsContract()`; `surfaceEntries` is the one declaration of the three host-shareable axes and
+  `supportsContract` is the production reader for `contractFloor`. The demo explorer declares those
+  axes, reads capabilities from `?cap=` and flags from `?flags=`, gates surface axes on the declared
+  contract version, and renders each axis's source and reduced-motion note in its meta line instead
+  of a tooltip. Pi Durable's one compact `Address` codec now carries `profile`, `modules` and
+  `policy`, validated against the profile registry and the console policy presets; `applyAddress`
+  applies all three, `address()` and both permalink formats carry them, and the `modules` override
+  narrows `activeModules()` and the profile badge. Verified with root `check`, root `test` (1500),
+  `address.test.ts` (5), `test/manifest.test.ts` (7), config unit tests (12), `check:generated`,
+  `check:paths`, `check:plan-status`, `check:op-shapes`, `check:labs`, `test:exports`,
+  `verify:library`, the explorer suite (23), and both full Pi (150) and Durable (146) Playwright
+  suites. The source snapshot was regenerated for the new config exports. No new config store, URL
+  vocabulary outside `address.ts`, or kernel fact was introduced.
+- **Next:** Q5 needs the geometry decision, Q6 needs published F10 evidence and Q7 needs a
+  measurement. U1/U5 are enabled by Q3 but still need their own slices; A9's `?` button, C6 and the
+  C5 geometry migration need explicit sign-off.

@@ -195,6 +195,9 @@ import {
     decodeAddress,
     detailKey,
     encodeAddress,
+    isModuleList,
+    isPolicyID,
+    isProfileID,
     parseDetailKey,
     type Address,
     type ConsoleDetailMode,
@@ -815,6 +818,8 @@ export class DurableHost {
     };
     #viewName: ViewName = 'graph';
     #profile: SurfaceProfile = profileByID('studio');
+    #modules: readonly string[] = [];
+    #consolePolicyID = 'logs';
     #capabilities: Capabilities = {};
     #theme: ThemeMode = 'dark';
     #rung: Rung = 'fact';
@@ -1419,7 +1424,8 @@ export class DurableHost {
         const missing = Object.entries(this.#capabilities)
             .filter(([, enabled]) => enabled !== true)
             .map(([capability]) => capability);
-        badge.textContent = `profile: ${this.#profile.label}${missing.length ? ` · caps missing: ${missing.join(', ')}` : ''}`;
+        const modules = this.#modules.length ? ` · modules: ${this.#modules.join(', ')}` : '';
+        badge.textContent = `profile: ${this.#profile.label}${missing.length ? ` · caps missing: ${missing.join(', ')}` : ''}${modules}`;
         badge.hidden = false;
     }
 
@@ -1471,6 +1477,25 @@ export class DurableHost {
         this.announce(`${profile.label} profile`);
         this.#recordHistory();
         return true;
+    }
+
+    setModules(ids: readonly string[]): boolean {
+        const next = [...new Set(ids)];
+        if (next.some((id) => !isModuleList(id))) return false;
+        if (next.join(',') === this.#modules.join(',')) return false;
+        this.#modules = next;
+        this.renderProfileBadge();
+        this.refresh();
+        this.announce(next.length ? `Modules: ${next.join(', ')}` : 'Modules: profile default');
+        this.#recordHistory();
+        return true;
+    }
+
+    /** Module ids narrowed by the shareable override; an empty override means profile default. */
+    activeModules(): readonly string[] {
+        return this.#modules.length
+            ? this.#modules
+            : this.#profile.modules.map((module) => module.id);
     }
 
     setView(name: ViewName): void {
@@ -2215,6 +2240,9 @@ export class DurableHost {
         if (this.#viewName !== 'graph') params.set('view', this.#viewName);
         if (this.#rung !== 'fact') params.set('rung', this.#rung);
         if (this.#layoutName !== 'grid') params.set('layout', this.#layoutName);
+        if (this.#profile.id !== 'studio') params.set('profile', this.#profile.id);
+        if (this.#modules.length) params.set('modules', this.#modules.join(','));
+        if (this.#consolePolicyID !== 'logs') params.set('policy', this.#consolePolicyID);
         if (this.#asOf !== undefined) params.set('asOf', String(this.#asOf));
         if (this.#seed !== 'fixed') params.set('seed', this.#seed);
         if (tab?.view.focus) params.set('focus', tab.view.focus);
@@ -2282,6 +2310,9 @@ export class DurableHost {
             weave: params.get('weave') ?? undefined,
             wsel: params.get('wsel') ?? undefined,
             wq: params.get('wq') ?? undefined,
+            profile: params.get('profile') ?? undefined,
+            modules: params.get('modules') ?? undefined,
+            policy: params.get('policy') ?? undefined,
         });
     }
 
@@ -2317,6 +2348,9 @@ export class DurableHost {
             weave: this.#labs ? this.#weaveHandle?.mode() : undefined,
             wsel: this.#labs ? this.#weaveHandle?.selection() : undefined,
             wq: this.#labs && this.#weaveHandle?.query() ? this.#weaveHandle.query() : undefined,
+            profile: this.#profile.id,
+            modules: this.#modules.join(',') || undefined,
+            policy: this.#consolePolicyID === 'logs' ? undefined : this.#consolePolicyID,
         };
     }
 
@@ -4280,6 +4314,7 @@ export class DurableHost {
             return terminalProfile('logs').id;
         }
         const profile = terminalProfile(id);
+        this.#consolePolicyID = profile.id;
         Object.assign(this.#consoleGrid, CONSOLE_GRID, profile.grid);
         Object.assign(this.#consolePresentation, profile.presentation);
         this.#terminal()?.setPalette(profile.palette);
@@ -4409,6 +4444,9 @@ export class DurableHost {
     applyAddress(address: Address): boolean {
         this.#history.suppress(true);
         if (address.shot) this.applyShot(address.shot);
+        if (address.profile && isProfileID(address.profile)) this.setProfile(address.profile);
+        this.setModules(address.modules ? address.modules.split(',') : []);
+        if (address.policy && isPolicyID(address.policy)) this.setConsoleProfile(address.policy);
         if (address.view) this.setView(address.view);
         if (address.rung) this.setRung(address.rung);
         if (address.layout) this.setLayout(address.layout);
@@ -4645,6 +4683,9 @@ export class DurableHost {
             tabDiff: (peerID?: string) => this.tabDiff(peerID),
             profile: () => this.#profile.id,
             setProfile: (id: string) => this.setProfile(id),
+            modules: () => this.activeModules(),
+            setModules: (ids: readonly string[]) => this.setModules(ids),
+            policy: () => this.#consolePolicyID,
             capabilities: () => this.capabilities(),
             setCapabilities: (next: Capabilities) => this.setCapabilities(next),
             theme: () => this.theme(),

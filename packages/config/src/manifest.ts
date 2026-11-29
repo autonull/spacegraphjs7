@@ -35,6 +35,11 @@ export function contractFloor(manifest: Manifest): string {
     );
 }
 
+/** Whether a consumer version can discover every capability in the manifest. */
+export function supportsContract(manifest: Manifest, version: string): boolean {
+    return compareVersions(version, contractFloor(manifest)) >= 0;
+}
+
 function compareVersions(a: string, b: string): number {
     const left = a.split('.').map(Number);
     const right = b.split('.').map(Number);

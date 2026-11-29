@@ -12,6 +12,9 @@ const address: Address = {
     fractal: 'on',
     fzoom: 2.5,
     fcenter: '-3,4,5',
+    profile: 'operator',
+    modules: 'console,gateCard,survey',
+    policy: 'high-contrast',
 };
 
 describe('deep-link codec', () => {
@@ -50,5 +53,14 @@ describe('deep-link codec', () => {
         expect(decodeAddress(btoa('fractal=yes'))).toBeUndefined();
         expect(decodeAddress(btoa('fzoom=0'))).toBeUndefined();
         expect(decodeAddress(btoa('fcenter=1,2'))).toBeUndefined();
+        expect(decodeAddress(btoa('profile=nowhere'))).toBeUndefined();
+        expect(decodeAddress(btoa('modules=console,unknown'))).toBeUndefined();
+        expect(decodeAddress(btoa('modules=console,,lens'))).toBeUndefined();
+        expect(decodeAddress(btoa('policy=nowhere'))).toBeUndefined();
+    });
+
+    it('round-trips the shareable surface axes independently', () => {
+        const shared: Address = { profile: 'chat', modules: 'lens', policy: 'logs' };
+        expect(decodeAddress(encodeAddress(shared))).toEqual(shared);
     });
 });

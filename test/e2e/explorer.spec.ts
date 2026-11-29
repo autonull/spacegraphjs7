@@ -26,6 +26,38 @@ test.describe('configuration explorer (P0.3)', () => {
         noErrors(errors);
     });
 
+    test('negotiates runtime flags and gates the shareable surface axes', async ({ page }) => {
+        const errors = await boot(page, '/explorer.html?cap=sensory-adapter&flags=studio-profile', {
+            viewport: false,
+        });
+        const axes = await api<string[]>(page, 'axes');
+        expect(axes).toEqual(expect.arrayContaining(['profile', 'modules', 'policy']));
+        const negotiation = await api<{
+            capabilities: string[];
+            flags: string[];
+            surfaceSupported: boolean;
+        }>(page, 'negotiation');
+        expect(negotiation.capabilities).toContain('sensory-adapter');
+        expect(negotiation.flags).toContain('studio-profile');
+        expect(negotiation.surfaceSupported).toBe(true);
+        await api(page, 'set', 'profile', 'studio');
+        expect((await api<Record<string, string>>(page, 'effective')).profile).toBe('studio');
+        await expect(page.locator('#axes fieldset:has([data-axis="profile"]) .meta')).toContainText(
+            'profile/PROFILES',
+        );
+        noErrors(errors);
+
+        await page.goto('/explorer.html?contract=1.3.0');
+        await page.waitForFunction(() => Boolean((window as any).__explorer), undefined, {
+            timeout: 10_000,
+        });
+        const older = await api<{
+            surfaceSupported: boolean;
+        }>(page, 'negotiation');
+        expect(older.surfaceSupported).toBe(false);
+        expect(await api<string[]>(page, 'axes')).not.toContain('profile');
+    });
+
     test('switches the live representation with the lod axis', async ({ page }) => {
         await boot(page, '/explorer.html', { viewport: false });
         await page.locator('[data-axis="lod"][data-value="dot"]').click();

@@ -857,6 +857,14 @@
           "kind": "export"
         },
         {
+          "specifier": "./surface",
+          "fileId": "packages/config/src/surface",
+          "names": [
+            "*"
+          ],
+          "kind": "export"
+        },
+        {
           "specifier": "./types",
           "fileId": "packages/config/src/types",
           "names": [
@@ -865,7 +873,7 @@
           "kind": "export"
         }
       ],
-      "grain": "export * from './types';\nexport * from './space';\nexport * from './state';\nexport * from './negotiate';\nexport * from './manifest';\nexport * from './preset';\nexport * from './explorer';\n"
+      "grain": "export * from './types';\nexport * from './space';\nexport * from './state';\nexport * from './negotiate';\nexport * from './manifest';\nexport * from './preset';\nexport * from './explorer';\nexport * from './surface';\n"
     },
     {
       "id": "packages/config/src/library",
@@ -1027,6 +1035,15 @@
           "signature": "export function contractFloor(manifest: Manifest): string {",
           "doc": "Lowest version a consumer must support to discover every capability in the manifest.",
           "grain": "\n/** Lowest version a consumer must support to discover every capability in the manifest. */\nexport function contractFloor(manifest: Manifest): string {\n    return manifest.entries.reduce(\n        (floor, entry) =>\n            compareVersions(entry.minContractVersion ?? floor, floor) > 0\n                ? (entry.minContractVersion ?? floor)\n                : floor,\n        '0.0.0',\n    );\n}"
+        },
+        {
+          "name": "supportsContract",
+          "kind": "function",
+          "fileId": "packages/config/src/manifest",
+          "line": 39,
+          "signature": "export function supportsContract(manifest: Manifest, version: string): boolean {",
+          "doc": "Whether a consumer version can discover every capability in the manifest.",
+          "grain": "\n/** Whether a consumer version can discover every capability in the manifest. */\nexport function supportsContract(manifest: Manifest, version: string): boolean {\n    return compareVersions(version, contractFloor(manifest)) >= 0;\n}\n\nfunction compareVersions(a: string, b: string): number {\n    const left = a.split('.').map(Number);\n    const right = b.split('.').map(Number);\n    for (let index = 0; index < 3; index++) {\n        const difference = (left[index] ?? 0) - (right[index] ?? 0);"
         }
       ],
       "imports": [
@@ -1226,6 +1243,66 @@
         }
       ],
       "grain": "import { ConfigSpace } from './space';\nimport type { ConfigValue } from './types';\n\n/** Immutable, URL-encodable snapshot of one value per axis. */\nexport class ConfigState {\n    readonly #values: ReadonlyMap<string, ConfigValue>;\n    reado"
+    },
+    {
+      "id": "packages/config/src/surface",
+      "path": "packages/config/src/surface.ts",
+      "packageId": "@spacegraphjs/config",
+      "symbols": [
+        {
+          "name": "SURFACE_AXIS_IDS",
+          "kind": "const",
+          "fileId": "packages/config/src/surface",
+          "line": 5,
+          "signature": "SURFACE_AXIS_IDS = ['profile', 'modules', 'policy'] as const",
+          "grain": "\n/** The three host-owned axes a permalink can share; codecs and config UI use the same ids. */\nexport const SURFACE_AXIS_IDS = ['profile', 'modules', 'policy'] as const;\nexport type SurfaceAxisID = (typeof SURFACE_AXIS_IDS)[number];\n\n/** Host-owned values for the shareable axes. */\nexport interface SurfaceValues {\n    readonly profiles: readonly string[];\n    readonly modules: readonly string[];\n    readonly policies: readonly string[];\n}"
+        },
+        {
+          "name": "SurfaceAxisID",
+          "kind": "type",
+          "fileId": "packages/config/src/surface",
+          "line": 6,
+          "signature": "export type SurfaceAxisID = (typeof SURFACE_AXIS_IDS)[number];",
+          "grain": "/** The three host-owned axes a permalink can share; codecs and config UI use the same ids. */\nexport const SURFACE_AXIS_IDS = ['profile', 'modules', 'policy'] as const;\nexport type SurfaceAxisID = (typeof SURFACE_AXIS_IDS)[number];\n\n/** Host-owned values for the shareable axes. */\nexport interface SurfaceValues {\n    readonly profiles: readonly string[];\n    readonly modules: readonly string[];\n    readonly policies: readonly string[];\n}\n"
+        },
+        {
+          "name": "SurfaceValues",
+          "kind": "interface",
+          "fileId": "packages/config/src/surface",
+          "line": 9,
+          "signature": "export interface SurfaceValues {",
+          "doc": "Host-owned values for the shareable axes.",
+          "grain": "\n/** Host-owned values for the shareable axes. */\nexport interface SurfaceValues {\n    readonly profiles: readonly string[];\n    readonly modules: readonly string[];\n    readonly policies: readonly string[];\n}\n\n/** One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed. */\nexport function surfaceEntries(values: SurfaceValues): ManifestEntry[] {\n    return ["
+        },
+        {
+          "name": "surfaceEntries",
+          "kind": "function",
+          "fileId": "packages/config/src/surface",
+          "line": 16,
+          "signature": "export function surfaceEntries(values: SurfaceValues): ManifestEntry[] {",
+          "doc": "One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed.",
+          "grain": "\n/** One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed. */\nexport function surfaceEntries(values: SurfaceValues): ManifestEntry[] {\n    return [\n        {\n            id: 'profile',\n            values: values.profiles,\n            source: 'profile/PROFILES',\n            default: values.profiles[0],\n            minContractVersion: LIBRARY_CONTRACT_VERSION,\n        },"
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "./library",
+          "fileId": "packages/config/src/library",
+          "names": [
+            "LIBRARY_CONTRACT_VERSION"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./types",
+          "fileId": "packages/config/src/types",
+          "names": [
+            "ManifestEntry"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import { LIBRARY_CONTRACT_VERSION } from './library';\nimport type { ManifestEntry } from './types';\n\n/** The three host-owned axes a permalink can share; codecs and config UI use the same ids. */\nexport const SURFACE_AXIS_IDS = ['profile', "
     },
     {
       "id": "packages/config/src/types",

@@ -6,15 +6,18 @@
 import {
     applyPreset,
     axisDiff,
+    buildManifest,
     ConfigState,
     EXAMPLE_PRESETS,
     manifestSpace,
     negotiate,
     randomize,
     resetToBaseline,
+    surfaceEntries,
+    supportsContract,
     type ConfigValue,
 } from '@spacegraphjs/config';
-import { libraryManifest } from '@spacegraphjs/config/library';
+import { LIBRARY_CONTRACT_VERSION, libraryManifest } from '@spacegraphjs/config/library';
 import { exportGraph } from '@spacegraphjs/export';
 import { sampleDepth, type DepthAxis, type DepthMode } from 'spacegraphjs/depth';
 import { cartesianMatrix, type CaptureMatrix } from 'spacegraphjs/experiments';
@@ -159,6 +162,12 @@ interface ExplorerApi {
     axes: () => readonly string[];
     config: () => Readonly<Record<string, ConfigValue>>;
     effective: () => Readonly<Record<string, ConfigValue>>;
+    negotiation: () => {
+        contractVersion: string;
+        surfaceSupported: boolean;
+        capabilities: readonly string[];
+        flags: readonly string[];
+    };
     set: (axis: string, value: string) => ConfigValue | undefined;
     randomize: () => void;
     reset: () => void;
@@ -199,10 +208,25 @@ declare global {
 
 const library = libraryManifest();
 const levelNames = Object.keys(LEVELS.levelRank) as BuildLevel[];
+const query = new URLSearchParams(location.search);
+const contractVersion = query.get('contract') ?? LIBRARY_CONTRACT_VERSION;
+const surface = surfaceEntries({
+    profiles: ['chat', 'operator', 'studio'],
+    modules: [
+        'console', 'composer', 'breadcrumb', 'lens', 'taskPanel', 'inspector', 'scrubber',
+        'gateCard', 'plan', 'team', 'density', 'tabs', 'survey', 'source', 'hud',
+    ],
+    policies: ['logs', 'presentation', 'high-contrast', 'big-text', 'fractal', 'documents'],
+}).map((entry) =>
+    entry.id === 'profile' ? { ...entry, valueFlags: { studio: 'studio-profile' } } : entry,
+);
+const surfaceManifest = buildManifest(LIBRARY_CONTRACT_VERSION, surface);
+const surfaceSupported = supportsContract(surfaceManifest, contractVersion);
 const space = manifestSpace({
     contractVersion: library.contractVersion,
     entries: [
         ...library.entries,
+        ...(surfaceSupported ? surface : []),
         {
             id: 'source',
             values: ['contract', 'demo'],
@@ -230,8 +254,8 @@ const captureMatrix = cartesianMatrix(
     { seed: 41, maxCells: 24 },
 );
 
-const capabilities = new Set<string>();
-const flags = new Set<string>();
+const capabilities = new Set((query.get('cap') ?? '').split(',').filter(Boolean));
+const flags = new Set((query.get('flags') ?? '').split(',').filter(Boolean));
 const APPEARANCE: Readonly<Record<string, Appearance>> = {
     dot: { shape: 'dot', size: [18, 18, 0] },
     glyph: { shape: 'badge', size: [96, 24, 0] },
@@ -623,10 +647,11 @@ function renderAxes(result: ReturnType<typeof negotiate>): void {
         const status = result.axes.find((entry) => entry.axis === axis.id);
         const meta = document.createElement('div');
         meta.className = 'meta';
+        const details = [axis.source, axis.reducedMotion].filter(Boolean).join(' · ');
         meta.textContent =
             status && status.status !== 'supported'
-                ? `${status.status}: ${status.reason}${status.value !== status.requested ? ` → ${status.value}` : ''}`
-                : `${axis.source}${axis.reducedMotion ? ` · ${axis.reducedMotion}` : ''}`;
+                ? `${status.status}: ${status.reason}${status.value !== status.requested ? ` → ${status.value}` : ''} · ${details}`
+                : details;
         field.append(meta);
         root.append(field);
     }
@@ -862,6 +887,12 @@ window.__explorer = {
     axes: () => space.ids(),
     config: () => left.toRecord(),
     effective: () => effective(left).toRecord(),
+    negotiation: () => ({
+        contractVersion,
+        surfaceSupported,
+        capabilities: [...capabilities],
+        flags: [...flags],
+    }),
     set: setAxis,
     randomize: randomizeAll,
     reset: resetAll,

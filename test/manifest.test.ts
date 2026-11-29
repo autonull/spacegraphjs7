@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { RENDERER_STRATEGIES } from '@spacegraphjs/adapter';
-import { contractFloor, EXAMPLE_PRESETS, minContractVersion } from '@spacegraphjs/config';
-import { libraryManifest } from '@spacegraphjs/config/library';
+import {
+    buildManifest,
+    contractFloor,
+    EXAMPLE_PRESETS,
+    minContractVersion,
+    surfaceEntries,
+    supportsContract,
+    SURFACE_AXIS_IDS,
+} from '@spacegraphjs/config';
+import { LIBRARY_CONTRACT_VERSION, libraryManifest } from '@spacegraphjs/config/library';
 import { CARD_FACINGS, DEPTH_MODES, EMPHASIS_CHANNELS, PROJECTIONS } from '@spacegraphjs/renderer';
 import { DEPTH_AXES } from 'spacegraphjs/depth';
 import { EDGE_RUNG_IDS } from 'spacegraphjs/edges/ladder';
@@ -56,6 +64,34 @@ describe('library capability manifest', () => {
         expect(minContractVersion(manifest, 'widgets')).toBe('1.2.0');
         expect(minContractVersion(manifest, 'motionVerb')).toBe('1.3.0');
         expect(contractFloor(manifest)).toBe('1.3.0');
+    });
+
+    it('declares the shareable surface axes once for codecs and config UI', () => {
+        const surface = surfaceEntries({
+            profiles: ['chat', 'operator', 'studio'],
+            modules: ['console', 'lens'],
+            policies: ['logs', 'documents'],
+        });
+        expect(surface.map((entry) => entry.id)).toEqual([...SURFACE_AXIS_IDS]);
+        expect(surface[0]?.values).toEqual(['chat', 'operator', 'studio']);
+        expect(surface[0]?.default).toBe('chat');
+        expect(surface[1]?.values).toEqual(['console', 'lens']);
+        expect(surface[2]?.values).toEqual(['logs', 'documents']);
+        for (const entry of surface) {
+            expect(entry.source.length).toBeGreaterThan(0);
+            expect(entry.minContractVersion).toBe(LIBRARY_CONTRACT_VERSION);
+        }
+    });
+
+    it('gates host versions with the manifest contract floor', () => {
+        expect(supportsContract(libraryManifest(), '1.3.0')).toBe(true);
+        expect(supportsContract(libraryManifest(), '1.2.0')).toBe(false);
+        const surface = buildManifest(LIBRARY_CONTRACT_VERSION, surfaceEntries({
+            profiles: ['chat'], modules: ['console'], policies: ['logs'],
+        }));
+        expect(contractFloor(surface)).toBe(LIBRARY_CONTRACT_VERSION);
+        expect(supportsContract(surface, '1.3.0')).toBe(false);
+        expect(supportsContract(surface, LIBRARY_CONTRACT_VERSION)).toBe(true);
     });
 
     it('reflects a registry addition without library manifest edits', () => {
