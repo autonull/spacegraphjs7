@@ -1,6 +1,6 @@
 # TODO35 — Stable fractal REPL scrollback
 
-> Status: complete — T1–T3 landed in COMMIT. The fractal scrollback now uses its declared bounded CSS,
+> Status: complete — T1–T3 landed in 96858e5. The fractal scrollback now uses its declared bounded CSS,
 > sits above the moved composer, and re-projects the host fold in place so the active marker, keyboard
 > focus and reading offset survive streaming commits. No new control, catalog, grammar, camera state
 > or durable fact was introduced. Q5–Q7, U3–U5, C6 and F1–F11 keep their own triggers.
@@ -44,7 +44,7 @@ An operator can read a long answer without the panel squeezing the canvas or jum
   no `fractal-scrollback` class, so its bounded/scrollable CSS never applies; it is appended after the
   composer; and `replaceChildren()` on every `sync()` drops `aria-current`, focus and scroll offset.
   No code changed in this pass.
-- **2026-11-29 (T1–T3 landed in COMMIT):** the scrollback now carries its class and is prepended to
+- **2026-11-29 (T1–T3 landed in 96858e5):** the scrollback now carries its class and is prepended to
   the REPL group, so the declared max-block-size, overflow and separator apply above the host form.
   `render()` compares line ids: identical ids update the role, text and status spans in place, while a
   changed set rebuilds the buttons and restores `scrollTop`, the focused line and `aria-current`.
@@ -58,5 +58,5 @@ An operator can read a long answer without the panel squeezing the canvas or jum
 
 ## 6. Closure
 
-T1–T3 are committed in COMMIT; each proof is recorded above. The fractal REPL scrollback is stable;
+T1–T3 are committed in 96858e5; each proof is recorded above. The fractal REPL scrollback is stable;
 the standing inventory stays in `TODO23.md` §14.
