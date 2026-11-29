@@ -5,10 +5,10 @@
 > reopened and no second grammar, composer, command registry or kernel fact was added.
 >
 > Current: Q1–Q4, Q8, U1–U2 and U6 are closed and the visible `?` help entry is added. §24 records the
-> survey disposition; `TODO24.md` (V1–V5) and `TODO25.md` (C8) closed in `ee75db3`, and `TODO26.md`
-> (F5, session browser) closed in `d0e7fcd`. §14 is again the standing inventory and the remaining
-> work. Q5 needs the geometry decision, Q6 needs published F10 evidence, and Q7 needs a frame-time
-> measurement. U3–U5 still need their own slices.
+> survey disposition; `TODO24.md` (V1–V5) and `TODO25.md` (C8) closed in `ee75db3`, `TODO26.md`
+> (F5, session browser) in `d0e7fcd`, and `TODO27.md` (full-text session search) in `8157c5b`. §14 is
+> again the standing inventory and the remaining work. Q5 needs the geometry decision, Q6 needs
+> published F10 evidence, and Q7 needs a frame-time measurement. U3–U5 still need their own slices.
 
 ## 0. Outcome
 
@@ -656,5 +656,6 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
 - **Completion:** this plan is complete at the planning level. R1–R4, N1–N7, N11, Q1–Q4, Q8, U1–U2,
   U6 and the help entry each have a recorded commit and proof; §14 is the standing inventory and this
   section is its survey revision. `TODO24.md` and `TODO25.md` are closed in `ee75db3`; `TODO26.md`
-  closes F5 in `d0e7fcd`; §14 holds the standing remaining work. No slice was reopened, and no second
-  composer, grammar, catalog, renderer or kernel fact was introduced.
+  closes F5 in `d0e7fcd` and `TODO27.md` closes survey §1 full-text search in `8157c5b`; §14 holds
+  the standing remaining work. No slice was reopened, and no second composer, grammar, catalog,
+  renderer or kernel fact was introduced.
