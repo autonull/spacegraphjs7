@@ -259,6 +259,26 @@
                 border: 1px solid var(--border); border-radius: 4px; background: var(--panel);
                 color: var(--muted); font: 11px ui-monospace, monospace; cursor: pointer; }
             #follow-badge[hidden] { display: none; }
+            #focus-overlay { position: absolute; inset-block-end: 12px; inset-inline-start: 12px; z-index: 4;
+                display: flex; align-items: center; gap: 6px; min-width: 240px; max-width: calc(100% - 24px); padding: 4px 5px 4px 12px;
+                border: 1px solid var(--ring); border-radius: 8px;
+                background: var(--panel); font-size: 12px; }
+            #focus-overlay[hidden], #focus-inspector[hidden], #focus-connector[hidden] { display: none; }
+            #focus-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                color: var(--text); }
+            #focus-overlay button { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid var(--line);
+                border-radius: 6px; background: var(--panel-2); color: var(--muted); font-size: 11px; cursor: pointer; }
+            #focus-overlay button[aria-pressed="true"] { color: var(--ring); border-color: var(--ring); }
+            #focus-inspector { position: absolute; z-index: 4; width: 280px; max-width: calc(100% - 24px);
+                max-height: 300px; overflow: auto; padding: 10px 12px; border: 1px solid var(--ring);
+                border-radius: 8px; background: var(--panel);
+                box-shadow: 0 8px 24px var(--shadow); color: var(--muted); font-size: 12px; line-height: 1.5; }
+            #focus-inspector strong { color: var(--text); }
+            #focus-inspector code { font-size: 11px; overflow-wrap: anywhere; }
+            #focus-inspector .action { min-height: 44px; margin-block-start: 8px; }
+            #focus-connector { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3;
+                pointer-events: none; }
+            #focus-connector line { stroke: var(--ring); stroke-width: 1.5; opacity: .8; }
             #chapter-rail { position: absolute; top: 10px; right: 12px; z-index: 2; display: flex; gap: 4px;
                 max-width: 60%; overflow-x: auto; }
             #chapter-rail[hidden] { display: none; }
@@ -745,6 +765,13 @@
             <main>
                 <section id="stage" role="tabpanel">
                     <div id="canvas" aria-label="Conversation graph"></div>
+                    <svg id="focus-connector" aria-hidden="true" hidden><line /></svg>
+                    <div id="focus-overlay" role="group" aria-label="Focused node" hidden>
+                        <span id="focus-label"></span>
+                        <button type="button" id="focus-inspect-toggle" aria-pressed="true"
+                            title="Show or hide the inspector at the focused node">Inspect</button>
+                    </div>
+                    <aside id="focus-inspector" role="region" aria-label="Focused node facts" hidden></aside>
                     <button type="button" id="follow-badge" aria-pressed="true" hidden>tail: follow</button>
                     <div id="chapter-rail" role="group" aria-label="Console chapters" hidden></div>
                     <aside id="console-sidecar" role="region" aria-label="Console monitor" hidden></aside>

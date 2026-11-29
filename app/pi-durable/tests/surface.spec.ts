@@ -119,3 +119,48 @@ test('the surface keeps one selection at RTL, narrow width and reduced motion', 
     expect(await call<{ focus?: string }>(page, 'address')).toMatchObject({ focus: 'd:1:task:3' });
     expect(errors).toEqual([]);
 });
+
+
+test('a focused node keeps a chip and an anchored facts card', async ({ page }) => {
+    const errors = await boot(page, '?scenario=orchestration');
+    const id = 'd:1:task:3';
+    await call(page, 'focus', id);
+
+    const chip = page.locator('#focus-overlay');
+    const card = page.locator('#focus-inspector');
+    await expect(chip).toBeVisible();
+    await expect(chip).toContainText('FOCUS ·');
+    await expect(card).toBeVisible();
+    await expect(card).toContainText(id);
+    await expect(page.locator('#inspector')).toContainText(id);
+    await expect(page.locator('#focus-connector')).toBeVisible();
+    expect(Number(await page.locator('#focus-connector line').getAttribute('x1'))).toBeGreaterThan(0);
+
+    const position = (): Promise<string> =>
+        card.evaluate((element) => `${element.style.insetInlineStart}:${element.style.top}`);
+    const before = await position();
+    await call(page, 'zoomBy', 1.4);
+    await expect.poll(position).not.toBe(before);
+
+    await call(page, 'setView', 'tasks');
+    await expect(chip).toBeVisible();
+    await call(page, 'setView', 'graph');
+    await page.locator('#focus-inspect-toggle').click();
+    await expect(card).toBeHidden();
+    await expect(chip).toBeVisible();
+    await expect(page.locator('#announcer')).toContainText('Node inspector off');
+    await page.locator('#focus-inspect-toggle').click();
+    await expect(card).toBeVisible();
+
+    await call(page, 'setDirection', 'rtl');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    expect(await position()).not.toBe(before);
+    const within = await page.evaluate(() => {
+        const stage = document.getElementById('stage')!.getBoundingClientRect();
+        const pane = document.getElementById('focus-inspector')!.getBoundingClientRect();
+        return pane.left >= stage.left - 1 && pane.right <= stage.right + 1 &&
+            pane.top >= stage.top - 1 && pane.bottom <= stage.bottom + 1;
+    });
+    expect(within).toBe(true);
+    expect(errors).toEqual([]);
+});

@@ -732,11 +732,17 @@ const bindChrome = (): void => {
     el('compare-pin').addEventListener('click', () => host.pinCompare());
     el('compare-clear').addEventListener('click', () => host.clearCompare());
     el('filter-reset').addEventListener('click', () => host.resetFilters());
-    el('inspector').addEventListener('click', (event) => {
-        const target = event.target as HTMLElement;
-        if (target.id === 'fork-here') void forkConversation();
-        if (target.id === 'read-in-transcript') host.readInTranscript();
-    });
+    const inspectorAction = (event: MouseEvent): void => {
+        const action = (event.target as HTMLElement).closest<HTMLElement>('[data-inspector-action]')
+            ?.dataset['inspectorAction'];
+        if (action === 'fork') void forkConversation();
+        if (action === 'read') host.readInTranscript();
+    };
+    el('inspector').addEventListener('click', inspectorAction);
+    el('focus-inspector').addEventListener('click', inspectorAction);
+    el<HTMLButtonElement>('focus-inspect-toggle').addEventListener('click', () =>
+        host.toggleFocusInspector(),
+    );
     el('thread-follow').addEventListener('click', () => {
         const id = host.address().focus;
         if (id) host.followThread(id);

@@ -660,3 +660,19 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   closes F5 in `d0e7fcd`, `TODO27.md` closes survey §1 full-text search in `8157c5b`, and `TODO28.md`
   closes its one-line recap in `04f4fb6`; §14 holds the standing remaining work. No slice was reopened,
   and no second composer, grammar, catalog, renderer or kernel fact was introduced.
+
+## 25. Progress — persistent focus and node-anchored inspector
+
+- **2026-11-29 (opened):** `TODO30.md` §5 and `TODO31.md` §5 both leave a persistent focus overlay and
+  a node-anchored inspector open after the operator reviewed the graph captures. This is the next
+  graph slice, recorded here before code lands as §5 requires. It reuses the renderer's documented
+  `getNodeScreenPosition` anchor seam and the one inspector read model; no new renderer contract,
+  command, URL field or durable fact is introduced. N8–N10, Q5–Q7, U3–U5, C6 and the C5 geometry
+  migration keep their existing gates. `TODO32.md` carries the design and proof.
+- **2026-11-29 (landed in COMMIT):** the stage keeps a focus chip and a node-anchored facts card.
+  The card reads the renderer's documented node screen position, uses the real card rectangle to pick
+  a side, clamps to the stage and draws a connector; the rail and anchored inspector share one
+  template and one action handler. The chip toggle hides the card without changing the selection.
+  Proof: root `check` and `test` (1523), full Durable E2E (158 passed), all Tier 3 guards, Durable
+  `verify` and a regenerated `sessions/focus-inspector.png` capture. Op-shape digests are unchanged.
+- **Next:** return to the gated inventory in §14; the standing gates there are untouched.

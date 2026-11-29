@@ -880,6 +880,7 @@ export class DurableHost {
     #thread: readonly ThreadStep[] = [];
     #threadPrior: Address | undefined;
     #focusNeighbours: ReadonlySet<string> | undefined;
+    #focusInspectorOn = true;
     #pinnedID: string | undefined;
     #comparePrior: ViewName | undefined;
     #chapter = -1;
@@ -1032,6 +1033,7 @@ export class DurableHost {
             this.regrade();
             this.renderOverview();
             if (this.hudActive()) this.#placeHud();
+            this.#syncFocusChrome();
         });
         this.renderer.on('bandChange', ({ band }) => this.patchView({ band }));
         el('canvas').addEventListener('pointerover', (event) => {
@@ -1217,6 +1219,7 @@ export class DurableHost {
         }
         if (view?.selection) this.renderer.setSelection([view.selection]);
         this.refresh();
+        this.#syncFocusChrome();
         this.#changeListeners.forEach((listener) => listener());
         this.announce(`Switched to conversation ${id}`);
         this.#recordHistory();
@@ -1231,6 +1234,7 @@ export class DurableHost {
         const node = kernel.nodes.find((candidate) => candidate.id === id);
         if (!node) {
             el('inspector').innerHTML = 'Select a node to inspect its committed facts.';
+            el('focus-inspector').innerHTML = '';
             return;
         }
         if (this.#labs && this.#weaveHandle) this.#weaveHandle.setSelection(id);
@@ -1258,13 +1262,102 @@ export class DurableHost {
         const label = labelForNode(durable);
         const summary = summaryForNode(durable);
         const status = String(node.data?.['status'] ?? 'committed');
-        el('inspector').innerHTML =
-            `<strong>${escapeHTML(label)}</strong><br>${escapeHTML(node.kind)} · ${escapeHTML(status)}${summary ? `<br>${escapeHTML(summary)}` : ''}<br><code>${escapeHTML(node.id)}</code>${links.length ? `<br>links: ${escapeHTML([...new Set(links)].join(', '))}` : ''}${planNote}${why}${provenance ? '<br><button type="button" class="action" id="fork-here" title="Fork at this committed entry (Shift+R)">Fork here</button>' : ''}${TRANSCRIPT_KINDS.has(node.kind) ? '<br><button type="button" class="action" id="read-in-transcript" title="Read this passage in the transcript">Read in transcript</button>' : ''}`;
+        const inspectorHTML = (scope: 'rail' | 'focus'): string => {
+            const prefix = scope === 'focus' ? 'focus-' : '';
+            return `<strong>${escapeHTML(label)}</strong><br>${escapeHTML(node.kind)} · ${escapeHTML(status)}${summary ? `<br>${escapeHTML(summary)}` : ''}<br><code>${escapeHTML(node.id)}</code>${links.length ? `<br>links: ${escapeHTML([...new Set(links)].join(', '))}` : ''}${planNote}${why}${provenance ? `<br><button type="button" class="action" id="${prefix}fork-here" data-inspector-action="fork" title="Fork at this committed entry (Shift+R)">Fork here</button>` : ''}${TRANSCRIPT_KINDS.has(node.kind) ? `<br><button type="button" class="action" id="${prefix}read-in-transcript" data-inspector-action="read" title="Read this passage in the transcript">Read in transcript</button>` : ''}`;
+        };
+        el('inspector').innerHTML = inspectorHTML('rail');
+        el('focus-inspector').innerHTML = inspectorHTML('focus');
         if (this.hudActive()) {
             this.#renderHud();
             this.#placeHud();
         }
         this.renderOverview();
+        this.#syncFocusChrome();
+    }
+
+    #appendInspector(html: string): void {
+        el('inspector').insertAdjacentHTML('beforeend', html);
+        el('focus-inspector').insertAdjacentHTML('beforeend', html);
+    }
+
+    #syncFocusChrome(): void {
+        const overlay = el('focus-overlay');
+        const card = el('focus-inspector');
+        const connector = el('focus-connector');
+        const focus = this.#viewName === 'docs' ? undefined : this.registry.active()?.view.focus;
+        if (!focus) {
+            overlay.hidden = true;
+            card.hidden = true;
+            connector.toggleAttribute('hidden', true);
+            return;
+        }
+        el('focus-label').textContent = `FOCUS · ${this.#presented.nodes.find((node) => node.id === focus)?.label ?? focus}`;
+        overlay.hidden = false;
+        const point = this.#focusInspectorOn ? this.renderer.getNodeScreenPosition?.(focus) : undefined;
+        if (!point) {
+            card.hidden = true;
+            connector.toggleAttribute('hidden', true);
+            return;
+        }
+        card.hidden = false;
+        const stage = el('stage');
+        const canvas = el('canvas');
+        const margin = 12;
+        const width = Math.min(card.offsetWidth, stage.clientWidth - margin * 2);
+        const height = card.offsetHeight;
+        const nodeRect = canvas
+            .querySelector<HTMLElement>(`[data-node-id="${focus}"]`)
+            ?.getBoundingClientRect();
+        const canvasRect = canvas.getBoundingClientRect();
+        const node = nodeRect
+            ? {
+                  left: nodeRect.left - canvasRect.left,
+                  right: nodeRect.right - canvasRect.left,
+                  top: nodeRect.top - canvasRect.top,
+                  bottom: nodeRect.bottom - canvasRect.top,
+              }
+            : { left: point.x - 100, right: point.x + 100, top: point.y - 50, bottom: point.y + 50 };
+        const centerX = (node.left + node.right) / 2;
+        const centerY = (node.top + node.bottom) / 2;
+        const spots = [
+            { x: node.right + margin, y: centerY - height / 2 },
+            { x: node.left - width - margin, y: centerY - height / 2 },
+            { x: centerX - width / 2, y: node.bottom + margin },
+            { x: centerX - width / 2, y: node.top - height - margin },
+        ];
+        const fits = ({ x, y }: { x: number; y: number }): boolean =>
+            x >= margin && y >= margin && x + width <= stage.clientWidth - margin && y + height <= stage.clientHeight - margin;
+        const limit = (value: number, max: number): number =>
+            Math.min(Math.max(margin, value), Math.max(margin, max));
+        const spot = spots.find(fits) ?? spots[0]!;
+        const x = limit(spot.x, stage.clientWidth - width - margin);
+        const y = limit(spot.y, stage.clientHeight - height - margin);
+        const rtl = getComputedStyle(stage).direction === 'rtl';
+        card.style.insetInlineStart = `${Math.round(rtl ? stage.clientWidth - x - width : x)}px`;
+        card.style.top = `${Math.round(y)}px`;
+        const line = connector.querySelector('line')!;
+        const horizontal = Math.abs(point.x - (x + width / 2)) / Math.max(width / 2, 1) >
+            Math.abs(point.y - (y + height / 2)) / Math.max(height / 2, 1);
+        line.setAttribute('x1', String(Math.round(point.x)));
+        line.setAttribute('y1', String(Math.round(point.y)));
+        line.setAttribute(
+            'x2',
+            String(Math.round(horizontal ? (point.x < x + width / 2 ? x : x + width) : Math.min(Math.max(point.x, x), x + width))),
+        );
+        line.setAttribute(
+            'y2',
+            String(Math.round(horizontal ? Math.min(Math.max(point.y, y), y + height) : point.y < y + height / 2 ? y : y + height)),
+        );
+        connector.toggleAttribute('hidden', false);
+    }
+
+    toggleFocusInspector(): boolean {
+        this.#focusInspectorOn = !this.#focusInspectorOn;
+        el<HTMLButtonElement>('focus-inspect-toggle').setAttribute('aria-pressed', String(this.#focusInspectorOn));
+        this.#syncFocusChrome();
+        this.announce(`Node inspector ${this.#focusInspectorOn ? 'on' : 'off'}`, { key: 'focus' });
+        return this.#focusInspectorOn;
     }
 
     reveal(id: string): void {
@@ -1461,6 +1554,7 @@ export class DurableHost {
         if (consoleDiff) this.#renderConsoleDiff(full);
         this.renderOrchestration(full);
         this.opsCount = kernel.nodes.length + kernel.edges.length;
+        this.#syncFocusChrome();
     }
 
     renderProfileBadge(): void {
@@ -2343,7 +2437,7 @@ export class DurableHost {
         }
         this.#chapter = index;
         const caption = `Chapter ${index + 1}: ${frame.caption}`;
-        el('inspector').insertAdjacentHTML('beforeend', `<br>route: ${escapeHTML(caption)}`);
+        this.#appendInspector(`<br>route: ${escapeHTML(caption)}`);
         this.renderRoute();
         this.announce(caption);
         return true;
@@ -4634,6 +4728,7 @@ export class DurableHost {
         else {
             this.patchView({ focus: undefined, selection: undefined });
             this.renderer.setSelection([]);
+            this.#syncFocusChrome();
         }
         if (this.#viewName === 'transcript') {
             if (address.tail) this.#terminalController?.focusLine(address.tail);

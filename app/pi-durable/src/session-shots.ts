@@ -18,6 +18,13 @@ export const SESSION_SHOTS: readonly SessionShot[] = [
         action: 'focus',
     },
     {
+        id: 'focus-inspector',
+        title: 'Graph — focused node inspector',
+        question: 'Does the focused node stay named, with its committed facts anchored beside it?',
+        file: 'pi-durable/sessions/focus-inspector.png',
+        action: 'focus',
+    },
+    {
         id: 'browser',
         title: 'Sessions — recovered browser',
         question: 'Can an operator see every recovered conversation, not just open tabs?',
