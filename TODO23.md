@@ -357,13 +357,35 @@ without a published study (ADR 0008); network auth, fenced clustering and leader
 (`TODO21.md:183-184,561-562`). The eleven open experiment inputs in `docs/not-decided.md:5-14`
 stay host knobs, not library answers.
 
-### 14.6 Suggested ordering, still unauthorised
+### 14.6 Reprioritised, reconsolidated execution order — still unauthorised
 
-1. **Consume-or-delete pass:** P1, P2, P5, P10, P11, P12, C3 — small, verifiable by existing guards.
-2. **Shared-op cleanup:** C1, C2 — extend the `createRunStepOps` pattern with byte-identical fixture hashes, as in §13.
-3. **A11y parity:** C4 and C7 — both need updated specs; C5/C6 need explicit sign-off because they change established flows or committed geometry.
-4. **Features:** F1–F11 only when their trigger is met. S1–S9 are opportunistic doc/test debt.
-5. **Stop rule:** no immersive default, release or hosted flagship until F10/F11 evidence exists.
+The flat §14.1–§14.4 lists overstate the work: 41 items collapse into eight slices when shared
+foundations land first. Foundations before features is cheaper here because three of the inert
+options (P1, P2, P12) are in the same type surface, the op builders (C1, C2) are the same pattern
+already landed in §15, and config/address semantics (P3–P5, F9) would be duplicated if F9 landed
+before the config surface is settled. **Delete by default** where no consumer exists; add a consumer
+only when a trigger is met.
+
+| Slice | Bundled items | Why this order | Proof |
+| ----- | ------------- | -------------- | ----- |
+| Q1 Type surface first | P12 → P1, P2, P11, C3 | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. Delete the dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
+| Q2 Shared op vocabulary | C1 + C2 | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. Byte-identical fixture hashes, as in §15. | per-domain tests + SHA-256 fixture comparison |
+| Q3 Config/address alignment | P3 + P4 + P5 + F9 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
+| Q4 One announcement channel | C4 + S5 + the D7 queue note | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. Async assertions need an updated `test/a11y.test.ts`. | root `test`, both a11y E2E specs |
+| Q5 RTL geometry decision, then CSS | C5 → C7b → C7a | Decide whether committed HUD geometry stays physical before converting positioned panels; then convert safe margins/borders/text-align (C7a). Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
+| Q6 Evidence and study | P6 + P7 + P8 + P9 + F10 | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. Feed them into one flow; promote no default until F10 publishes. | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
+| Q7 Measure, then render | F2 + S7 → F1 | The render budget cannot be set without F2/S7 measurement. Gating F1 behind a measured problem prevents speculative GPU work. | strobe budget + lab catalogue |
+| Q8 Docs and small debt | S1 + S4 + S9 (S3 already fixed) | Opportunistic; no code coupling, so it can ride alongside any slice. | `check:paths`, doc links |
+
+**Deliberately not early:** C6 (one-letter keys from button focus) and the C5 geometry migration change
+established operator flow and committed coordinates; they need explicit sign-off, not a foundational
+pass. F4–F8, F11 stay consumer- or publication-gated. The ADR 0008 stop rule remains: no immersive
+default, release or hosted flagship before F10 evidence.
+
+**Net effect:** Q1–Q2 can land without any trigger and remove dead surface while strengthening type
+safety; Q3–Q8 stay trigger-gated. This is more efficient than the old flat order because the shared
+foundations are paid for once, and no slice has to be reopened when a later one discovers the same
+vocabulary.
 
 ## 15. Progress — refactor passes (not N-slices)
 
