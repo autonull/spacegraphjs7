@@ -609,13 +609,13 @@ does not occupy a row until a concrete consumer appears.
 | Fractal fact detail card, arrow-key panning and host-safe panel display | `8b4e8d1`, `128ce57` | `fractalDetail`/`fractalDetailHTML` in `model.ts`; `fractal.css`; `fractal.spec.ts` in both apps |
 | Pi Agent one-way dependency guard green | `b95e5f4` | `app/pi/scripts/verify.ts`; `pnpm --filter pi verify` |
 | Fractal camera state in one shared address (`TODO22.md`) | `ed61e52` | `src/view-state.ts`; `packages/fractal-workspace/src/camera.ts`; `fractal.spec.ts` in both apps |
+| Fractal composer and verb rail in the zoom surface (`TODO23.md`) | `072f5d9` | `packages/fractal-workspace/src/repl.ts`; `app/pi/src/host.ts`; `fractal.spec.ts` in both apps |
 
 ### Open work — needs a new plan, do not reopen a slice
 
 | Item | Trigger that would open work | Constraint preserved |
 | ---- | ---------------------------- | -------------------- |
 | Fractal phase 2: GPU recursion, shader/instanced detail and a recursion budget | A measured layout or rendering problem in the opt-in view | Keep `GraphRenderer`; three.js stays behind `@spacegraphjs/spacegraph-renderer`; one kernel |
-| Fractal phase 4: prompt/composer and verb registry inside the zoom surface, replacing the console REPL | An operator drives prompts and gates from the zoom view alone | Reuse the host composer and one command catalog; no second grammar |
 | `?n=200` density stress, strobe budgets and an in-app experiment harness | A measured density or policy problem | `docs/fractal-workspace.md` and the lab catalogue stay the source of truth |
 | Monaco `CodeEditorNode` and editable source `grain` | An operator needs syntax-aware editing in the HUD | Capped build-time snapshot stays escaped; no compiler API in the browser |
 | Federation across writable owner processes | Two writable owners must share one team view | Observer stays read-only; SSE id scheme first |
@@ -758,8 +758,15 @@ answer is none, the component is decoration and stays a demo.
   one triplet encoder; both fractal entries restore and persist the camera through one URL helper with
   frame-coalesced `replaceState`. Consumers: Pi Agent and Pi Durable `fractal.ts`; both `fractal.spec.ts`
   grew zoom → URL → pan → reload → restore → clear checks. Root `check`, root `test` (1477), generated,
-  lab, exports, path and dependency guards pass. Phase 3 moved to the landed table; phases 2 and 4 stay
-  open in §9.
+  lab, exports, path and dependency guards pass. Phase 3 moved to the landed table; phase 2 stays open
+  in §9.
+- **2026-11-28 (fractal phase 4 closed — `072f5d9`, `TODO23.md`):** opened a new plan for prompting and
+  verbs inside the zoom surface. The host's own `#prompt-form` moves into a collapsible, catalog-derived
+  verb rail and is restored on exit; Pi Agent gained two thin hooks over its existing command array and
+  Pi Durable reused its existing catalog hooks. Consumers: both apps' `fractal.ts`; both `fractal.spec.ts`
+  grew composer-relocation, catalog-parity, verb-run and restore checks. Root `check`, root `test` (1477),
+  package tests (11), both fractal E2E specs and all generated/lab/path/export/dependency guards pass.
+  Phase 4 moved to the landed table; phase 2 and the rest of §9 stay open.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 
