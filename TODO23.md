@@ -1,7 +1,7 @@
 # TODO23 — Prompt and verbs inside the fractal zoom surface
 
 > Status: R1–R4 landed as `072f5d9`; N1–N4 landed as `8532c2a`, N5–N7 as `9810608`, and the
-> N11 closure slice as `9e47198` (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was
+> N11 closure slice as `4a95f47` (2026-11-28 → 2026-11-29). N8–N10 remain proposals; no slice was
 > reopened and no second grammar, composer, command registry or kernel fact was added.
 
 ## 0. Outcome
@@ -176,7 +176,7 @@ invariants and lands through the existing specs.
 | N8 | Fractal GPU recursion + `?n=200` stress + budgets | Deferred | A measured layout/render problem | `GraphRenderer`; three.js stays behind the renderer package | Strobe budget + lab catalogue |
 | N9 | Federation, writable browsing, Monaco grain, docked HUD, `window pin`, URL profile/modules/policy | Deferred | Concrete consumer | Observer read-only; capped escaped snapshot | New plan per item |
 | N10 | Weave default study, experiment harness, release/hosting | Deferred | Winner, measurement or publication | Existing lab catalogue stays the source of truth | Study protocol / CI gate |
-| N11 | Remaining a11y closure: prompt Cancel, lab-panel RTL, binding coverage | Landed `9e47198` | Three explicit leftovers from N5 | Abort the one POST, no new store; logical properties only | `shell.spec.ts`, `a11y.spec.ts` |
+| N11 | Remaining a11y closure: prompt Cancel, lab-panel RTL, binding coverage | Landed `4a95f47` | Three explicit leftovers from N5 | Abort the one POST, no new store; logical properties only | `shell.spec.ts`, `a11y.spec.ts` |
 
 **Next slice now:** none. N11 closed the last explicit leftovers; N8–N10 stay deferred until their
 triggers (measured render problem, a concrete consumer, or a published study) are met. Any new slice
@@ -255,7 +255,7 @@ looking lines reconciled by N4; its landed table and progress lines were not rew
 
 ## 13. Progress — N11, remaining a11y closure
 
-- **2026-11-29 (N11 landed — `9e47198`):** Pi Agent's `sendPrompt` owns an `AbortController`; the
+- **2026-11-29 (N11 landed — `4a95f47`):** Pi Agent's `sendPrompt` owns an `AbortController`; the
   form shows a `#prompt-cancel` button only while a request is pending, cancellation announces on the
   one announcer, and the input is not restored as an error. Pi Durable's lab taskbar, team, atlas,
   tabs and weave panels now use logical insets with an RTL taskbar transform mirror; the survey pan,
