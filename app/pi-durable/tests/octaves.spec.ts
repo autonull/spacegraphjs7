@@ -46,7 +46,7 @@ test('node-area density stays inside the measured working band', async ({ page }
     expect(coverage).toBeGreaterThanOrEqual(0.20);
     expect(coverage).toBeLessThanOrEqual(0.35);
     const density = await call<{ readonly scale: number; readonly measured: number; readonly target: number }>(page, 'density');
-    expect(density.target).toBeCloseTo(0.6);
+    expect(density.target).toBeCloseTo(0.34);
     expect(density.scale).toBeGreaterThan(1);
     expect(errors).toEqual([]);
 });

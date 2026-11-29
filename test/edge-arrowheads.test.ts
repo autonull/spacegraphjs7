@@ -12,7 +12,7 @@ describe('edge arrowheads', () => {
         );
         const target = new Vector3(100, 0, 0);
         updateArrowheads(pair, undefined, new Vector3(0, 0, 0), target);
-        expect(pair.target!.position.x).toBeCloseTo(20);
+        expect(pair.target!.position.x).toBeCloseTo(50);
     });
 
     it('honours a small inset on a long edge', () => {

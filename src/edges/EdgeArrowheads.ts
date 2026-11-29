@@ -55,7 +55,7 @@ export function updateArrowheads(
         direction.subVectors(end, start);
         const distance = direction.length();
         direction.normalize();
-        mesh.position.copy(end).addScaledVector(direction, -Math.min(inset, distance * 0.8));
+        mesh.position.copy(end).addScaledVector(direction, -Math.min(inset, distance * 0.5));
         mesh.quaternion.setFromUnitVectors(ARROWHEAD_AXIS, direction);
         if (scene && mesh.parent !== scene) scene.add(mesh);
     };

@@ -145,6 +145,9 @@ export function edgeSpec(edge: RenderEdge, theme: RenderTheme): EdgeSpec {
         ...(typeof edge.data?.['arrowheadSize'] === 'number'
             ? { arrowheadSize: edge.data['arrowheadSize'] }
             : {}),
+        ...(typeof edge.data?.['arrowheadColor'] === 'string'
+            ? { arrowheadColor: parseColor(edge.data['arrowheadColor']) }
+            : {}),
         thickness,
         dashed: style.dashed,
         label: edge.label,

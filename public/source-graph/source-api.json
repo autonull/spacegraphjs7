@@ -12340,7 +12340,7 @@
           "name": "parseColor",
           "kind": "function",
           "fileId": "packages/spacegraph-renderer/src/mapping",
-          "line": 187,
+          "line": 190,
           "signature": "export function parseColor(value: string | undefined): number {",
           "grain": "}\n\nexport function parseColor(value: string | undefined): number {\n    return contractParseColor(value) ?? FALLBACK_COLOR;\n}\n"
         }

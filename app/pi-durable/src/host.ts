@@ -276,13 +276,13 @@ import { asOfFeed, replayModel, snapshotsOf } from './time-travel';
 /** Zoom is a free camera control, independent of the explicit rung presets. */
 const FREE_ZOOM = { min: 0.01, max: 100 } as const;
 /** Core layout hint: how much of the surface the node boxes should cover. */
-const NODES_AREA_DENSITY = 0.6;
+const NODES_AREA_DENSITY = 0.34;
 const DENSITY_STOPS = [
     { id: 'radial', at: 0 },
     { id: 'grid', at: 0.34 },
     { id: 'timeline', at: 0.7 },
 ] as const;
-const MAX_NODE_SIZE = 1024;
+const MAX_NODE_SIZE = 512;
 /** Eased reveal delay per band; reduced motion bypasses the morph entirely. */
 const BAND_DELAY: Readonly<Record<string, number>> = {
     dot: 0,
@@ -812,7 +812,7 @@ export class DurableHost {
                 const color = style.tone === 'muted' ? theme.edge : toneColor(style.tone, theme);
                 return {
                     label: style.caption
-                        ? `${style.glyph} ${EDGE_LABELS[edge.kind] ?? edge.kind}`
+                        ? `${style.directed ? '→ ' : ''}${style.glyph} ${EDGE_LABELS[edge.kind] ?? edge.kind}`
                         : undefined,
                     style: style.style,
                     confidence: style.confidence,
@@ -822,7 +822,12 @@ export class DurableHost {
                         edgeWeight: style.confidence === 'explicit' ? 2 : 1,
                         color,
                         ...(style.directed
-                            ? { arrowhead: 'target', arrowheadInset: 600, arrowheadSize: 24 }
+                            ? {
+                                  arrowhead: 'target',
+                                  arrowheadInset: 600,
+                                  arrowheadSize: 40,
+                                  arrowheadColor: theme.selection,
+                              }
                             : {}),
                     },
                 };
@@ -968,7 +973,7 @@ export class DurableHost {
     #edgeLabels: readonly string[] = [];
     readonly #simulation = new ScopeSimulation({
         instant: true,
-        layout: { seed: 7, strategy: 'grid', gap: 300, depthStep: 170, nodePadding: 28 },
+        layout: { seed: 7, strategy: 'grid', gap: 100, depthStep: 90, nodePadding: 8 },
     });
 
     onFork: (() => Promise<boolean>) | undefined;
@@ -5103,7 +5108,7 @@ export class DurableHost {
         const buckets = octaves.map(bandForOctave).join(',');
         const key = `${this.#layoutName}|${buckets}|${this.#density.scale.toFixed(2)}|${nodes.map((node) => node.id).join(',')}|${placed.map((edge) => edge.id).join(',')}`;
         if (key !== this.#scopeKey || !this.#scopes) {
-            this.#scopes = buildScopes(nodes, contains, 300);
+            this.#scopes = buildScopes(nodes, contains, 120);
             this.#scopeKey = key;
         }
         const sizes = octaves.map((octave) => scaledSize(octave, this.#density.scale));
