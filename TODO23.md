@@ -265,3 +265,121 @@ looking lines reconciled by N4; its landed table and progress lines were not rew
   `test:exports`, `pnpm --filter pi verify`, and both full Playwright suites (150 Pi, 145 Durable).
 - **Next:** no planned slice remains. N8–N10 require a measured render problem, a concrete consumer,
   or a published study before a plan is opened.
+
+## 14. Remaining work — expanded inventory (2026-11-29)
+
+Three read-only surveys produced this inventory: planning/design docs, declared-but-inert options and
+config, and code-level opportunities. **Nothing here authorises a slice.** Each item needs a progress
+entry like N1–N11 before code lands. Sources are cited so a future plan can verify them directly.
+
+### 14.1 Deferred features with named triggers
+
+| ID | Work | Source | Trigger / guard |
+| -- | ---- | ------ | --------------- |
+| F1 | GPU recursion: `packages/fractal-renderer`, bounded budget, instanced detail | `TODO21.md:619`; `docs/fractal-workspace.md:54-57` | Measured layout/render problem; `GraphRenderer` contract; three.js behind the renderer package |
+| F2 | `?n=200` density stress and strobe/frame-time budgets | `TODO21.md:508,620`; `TODO20.md:371,374` | Measured density problem; lab catalogue stays the source of truth |
+| F3 | In-app experiment harness for policy comparison | `TODO21.md:509` | Measurement; existing lab catalogue already covers policy experiments |
+| F4 | Federation across two writable owner processes | `TODO21.md:503,622` | Two writable owners; SSE id scheme first; observer stays read-only |
+| F5 | Browse every recovered conversation in writable mode | `TODO21.md:623` | Operator demand; no inferred edges |
+| F6 | Monaco `CodeEditorNode` for editable source `grain` | `TODO21.md:505,621` | Operator demand; capped escaped excerpt landed in `653c175`; no browser compiler |
+| F7 | `docked` HUD mode | `TODO21.md:381,506`; `docs/fractal-workspace.md:58-60` | Concrete consumer |
+| F8 | `window pin` subverb | `TODO21.md:386,506` | Concrete consumer; catalog currently has open/focus/close |
+| F9 | URL `profile`/`modules`/`policy` fields | `TODO21.md:287-288` | Concrete consumer; extend the one `Address` codec |
+| F10 | Five-task study to choose a weave/immersive default | `docs/not-decided.md:8,12,29`; `docs/ROADMAP.md:25`; ADR 0008 | Winner, recruitment and publication; blocks any opt-in default |
+| F11 | npm release, hosted flagship, naming/beta→1.0 | `docs/ROADMAP.md:22,91,96`; `TODO3.md:74-76,88-92` | Published study evidence; G3/G4 precede G5 |
+
+### 14.2 Inert or partially wired options
+
+No `packages/schema/src/config/flag.ts` exists in this repo — that path belongs to the opencode
+monorepo described in `AGENTS.md`. The nearest surfaces are `packages/config`, `src/policy`,
+`src/experiments` and the host URL/options types.
+
+| ID | Finding | Source | Complete or delete |
+| -- | ------- | ------ | ------------------ |
+| P1 | `initialLayout` is declared and stamped from `ZuiManifest.initial_layout` but never read | `src/types/options.ts:67`; `src/types/spec.ts:34`; `src/spacegraph/StaticMethods.ts:152` | Consume in `LifecycleController.createCoreObjects()` or remove both fields |
+| P2 | `enableHistory` defaults to `true` but never gates `HistoryPlugin`, which is registered unconditionally | `src/core/SpaceGraphApp.ts:21,78`; `src/core/defaults.ts:181` | Gate registration on the option or delete it |
+| P3 | Config `flag`/`capability`/`valueFlags` negotiation only runs with empty sets in the demo | `packages/config/src/types.ts:11-13`; `packages/config/src/negotiate.ts:17-21`; `app/demo/explorer.ts:233-234,368,757,824` | Feed runtime detection into both sets or delete the gating fields |
+| P4 | Config axis `source` and `reducedMotion` are tooltip-only; hosts read motion from `SpaceGraph.reducedMotion` | `packages/config/src/types.ts:10,14`; `packages/config/src/library.ts:40-136`; `app/demo/explorer.ts:629` | Surface in Pi config UI or mark explicitly docs-only |
+| P5 | `manifestIds`/`minContractVersion`/`contractFloor` have no production reader | `packages/config/src/manifest.ts:18,23,28` | Use `contractFloor()` in a host capability gate or remove |
+| P6 | `PolicyExperiment.metrics` is set on all experiments but never rendered | `src/policy/experiment.ts:19`; `app/pi/src/policy/experiments.ts:22,37,54` | Render in catalog/report or drop |
+| P7 | `UIPreset.hypothesis` is set on every preset but never shown | `app/pi/src/ui/presets.ts:21`; `app/pi/src/ui/evidence.ts:31-41` | Print in the ADR-0008 evidence card or remove |
+| P8 | `reaction` and `ab-config` experiment templates are production-unreachable | `src/experiments/templates.ts:12,35`; `app/pi/src/study.ts:221` | Wire into study/catalog or delete; the module header admits they are inert |
+| P9 | `STUDY_COUNTER_KINDS`/`StudyCounterKind` have zero consumers; recorder uses arbitrary strings | `src/experiments/metrics.ts:17-24`; `app/pi/src/study.ts:159` | Validate recorder marks or delete |
+| P10 | Deep-link codec is test-only; both hosts own their permalink codecs | `packages/navigation/src/deep-link.ts:16-55` | Adopt in one host or remove from the public API |
+| P11 | Duplicate dead `ScopedOverlayOptions`; live type is in `src/overlays/ScopedOverlay.ts` | `packages/shared/src/types.ts:414-418` | Delete the shared copy |
+| P12 | `SpaceGraphOptions` `[key: string]: unknown` silently accepts typos and masks P1/P2 | `src/types/options.ts:92` | Narrow to a documented plugin-options bag |
+
+Checked and fully wired, no action: every `POLICY_SCHEMA` knob, every Pi URL flag
+(`graphLayout`, `graphColumns`, `graphAligned`, `octavePalette`, `ribbonCorridor`, `graphMorph`,
+`debug`, `vision`, `visionLoop`, `policy`, `preset`, `ui`, `shot`, `scenario`, `fractal`, `study*`)
+and every Pi Durable `Address` field in `applyAddress()`.
+
+### 14.3 Code-level opportunities
+
+| ID | Opportunity | Source | Risk / payoff |
+| -- | ----------- | ------ | ------------- |
+| C1 | Shared `createArtifactOp` for the three near-identical artifact branches; unifies `produces` vs `writes` | `packages/domain/filesystem/src/mapping.ts:132-147`; `packages/domain/workflow/src/mapping.ts:174-191`; `packages/domain/agent/src/mapping.ts:195-210` | Low / medium (~40 lines) |
+| C2 | Shared `relationOp` and parameterized `ownerOf` for binary-relation events | `packages/domain/data/src/mapping.ts:178-186`; `packages/domain/filesystem/src/mapping.ts:148-163` | Low / low-medium |
+| C3 | `script/shot-studio.ts` has a divergent escape helper that omits apostrophe escaping | `script/shot-studio.ts:4-5` | Minimal / low-medium |
+| C4 | Announcer overwrites identical messages, so repeated announcements are silent; D7's queue was never built | `src/a11y/announcer.ts:22-25`; `test/a11y.test.ts:272-294` | Low-medium / medium-high — needs async-safe test update |
+| C5 | HUD follow placement and resize remain physical under RTL; committed geometry is physical by design | `app/pi-durable/src/host.ts:2791,2812-2817,2856,2935-2945` | Medium-high / low-medium — needs buy-in and migration plan |
+| C6 | One-letter keys still fire from command-bar button focus | `app/pi/src/host.ts:2825,2837-2843` | Medium / low-medium — deliberately deferred; breaks "click then shortcut" |
+| C7 | Remaining physical CSS offsets in Pi Durable (margins, borders, text-align, `#catalog`, `#follow-badge`, `#console-sidecar`) | `app/pi-durable/index.html:188,201,211,293,295,330,342,352,354,358,394,407,420,456,465,486,508,561,581,593` | Low / medium — verify with RTL screenshot gate |
+| C8 | Disabled controls give no reason: HUD UNDO/REDO, scrubber, Pi trail back/forward | `app/pi-durable/src/host.ts:2773,1861`; `app/pi/src/host.ts:3395-3396` | Low / low-medium |
+| C9 | No `TODO`/`FIXME`/`HACK` markers remain in source; backlog lives in `TODO*.md` | — | No action |
+
+Intentionally physical and excluded from C7: Pi Agent canvas/lens geometry
+(`app/pi/index.html:691-699,933,944,1398-1444,1534-1566`) and the Pi Durable terminal gutter
+(`app/pi-durable/index.html:265,267`).
+
+### 14.4 Small open debt without a trigger
+
+| ID | Item | Source |
+| -- | ---- | ------ |
+| S1 | Fidelity/growth vocabulary in README + glossary | `TODO19.md:342-344` |
+| S2 | Pixel-level portal click test (needs independently hit-testable frames) | `TODO19.md:347-349` |
+| S3 | `logLayout`/`chapterPacking`/`LaneLayout`/`diffPositions` "unused" note is stale — all are live (`src/layout/grid.ts:1,31,36`; `src/layout/index.ts:9`; `src/representations/index.ts:194,255`) | `TODO23.md:97` |
+| S4 | Light-theme chrome leaks and silent `PI_DURABLE_ORCH` capability fallback | `TODO23.md:159` (D9) |
+| S5 | Cosmetic Pi Agent leftovers: visible `?` entry, duplicate fractal controls, dead `#hud`/hidden-node banner | `TODO23.md:145` (A9) |
+| S6 | Continuous `fractal` morph arrangement, partly superseded by the opt-in WebGL view | `TODO21.md:508` |
+| S7 | Physical display-backed GPU frame-time measurement; workerization/realtime transport stay deferred | `docs/performance.md:97-101,127-131` |
+| S8 | ONNX/hybrid vision strategies remain experimental pending model weights | `docs/vision-plugin.md:39` |
+| S9 | Missing `SPACEGRAPH.TODO.41.md` gated-scenarios one-liner | `docs/not-decided.md:17` |
+
+### 14.5 Deliberate non-goals — do not implement
+
+Library XR/sound/haptics/gamepad defaults, second position authority, `inferred-cause` edges, new
+store/DSL/renderer/engine (`docs/ROADMAP.md:111-119`; ADR 0005); workerization, text-renderer swaps,
+realtime transport and ten scheduled domains (`TODO3.md:136`); retro/rounded chrome, renderer
+hit-testing, second command registry, second console store, PTY/VT/ANSI, plugin VM and permission
+system (`docs/console-experiments.md:343-352`); promoted immersive defaults or recommended presets
+without a published study (ADR 0008); network auth, fenced clustering and leader election
+(`TODO21.md:183-184,561-562`). The eleven open experiment inputs in `docs/not-decided.md:5-14`
+stay host knobs, not library answers.
+
+### 14.6 Suggested ordering, still unauthorised
+
+1. **Consume-or-delete pass:** P1, P2, P5, P10, P11, P12, C3 — small, verifiable by existing guards.
+2. **Shared-op cleanup:** C1, C2 — extend the `createRunStepOps` pattern with byte-identical fixture hashes, as in §13.
+3. **A11y parity:** C4 and C7 — both need updated specs; C5/C6 need explicit sign-off because they change established flows or committed geometry.
+4. **Features:** F1–F11 only when their trigger is met. S1–S9 are opportunistic doc/test debt.
+5. **Stop rule:** no immersive default, release or hosted flagship until F10/F11 evidence exists.
+
+## 15. Progress — refactor passes (not N-slices)
+
+- **2026-11-29 (`341faff`):** survey-driven cleanup. Consolidated the two app fractal bridges into
+  `app/pi-kit/src/fractal.ts`; fixed self-loop degree counting, compact-codec empty strings,
+  re-entrant batched events, negative modulo in console search, caller-option mutation, and leaked
+  timers/listeners in Ergonomics/HUD/fractal; deleted dead CSS, the deprecated `PluginManager.updateAll`,
+  an unused type alias and a duplicate escape helper.
+- **2026-11-29 (`4c2cecf`):** added `createRunStepOps` to `@spacegraphjs/kernel` and rewired the Data
+  and Workflow mappers. SHA-256 hashes of both fixture-mapped op streams are unchanged
+  (`data e58d3e77…`, `workflow 4468e492…`); a golden op-shape test locks the contract.
+- Both passes verified with root `check`, root `test` (1480), package tests, all generated/path/lab/
+  export/dependency guards and both full Playwright suites (150 Pi, 145 Durable). No planned slice
+  was reopened; these changes are recorded here only for traceability.
+
+## 16. Closure (final)
+
+R1–R4, N1–N7, N11 and the two refactor passes are landed. Section 14 is an expanded inventory for
+future plans, not an authorisation. No item in F/P/C/S/NG may land until a progress entry records it.
