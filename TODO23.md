@@ -685,7 +685,7 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   in the text transcript, since today the assistant text is committed once after the run settles.
   This slice records the work before code lands; `TODO33.md` carries the design and proof. No new
   grammar, store, provider or durable fact is introduced, and the gates in §14 stay as they are.
-- **2026-11-29 (landed in COMMIT):** the text view keeps a plain prompt→answer→repeat loop and the
+- **2026-11-29 (landed in 7cd6186):** the text view keeps a plain prompt→answer→repeat loop and the
   `pi.live` partial projects as one pending assistant line that the committed answer replaces. The
   stable live id is removed on settle and a committed answer always suppresses a stale partial.
   Proof: root `check` and `test` (1526), full Durable E2E (159 passed), all Tier 3 guards and Durable

@@ -1,6 +1,6 @@
 # TODO33 — Baseline Agent REPL loop
 
-> Status: complete — T1–T3 landed in COMMIT. Pi Durable now keeps a plain prompt→answer→repeat loop
+> Status: complete — T1–T3 landed in 7cd6186. Pi Durable now keeps a plain prompt→answer→repeat loop
 > in the text view and projects the already-committed `pi.live` partial as a pending assistant line,
 > replaced by the committed answer. No provider, store, command grammar, durable fact or renderer
 > contract changed. Q5–Q7, U3–U5, C6 and F1–F11 keep their own triggers.
@@ -54,7 +54,7 @@ instruments stay exactly as they are.
   system alongside the graph work. The durable prompt→answer loop, recovery, steering, fork and
   approval already exist; the missing REPL property is an incremental answer in the text transcript
   instead of one finished node after the run settles. No code changed in this pass.
-- **2026-11-29 (T1–T3 landed in COMMIT):** `translateView` now reads the partial assistant message
+- **2026-11-29 (T1–T3 landed in 7cd6186):** `translateView` now reads the partial assistant message
   from `pi.live` while the run has no committed answer, emits one stable `d:<id>:live:answer` message
   node with `pending` status, and removes that node on the next view after the answer commits. A
   committed `pi.assistant` always suppresses a stale partial, so the transcript has exactly one
@@ -68,5 +68,5 @@ instruments stay exactly as they are.
 
 ## 6. Closure
 
-T1–T3 are committed in COMMIT; each proof is recorded above. The baseline Agent REPL is closed; the
+T1–T3 are committed in 7cd6186; each proof is recorded above. The baseline Agent REPL is closed; the
 standing inventory stays in `TODO23.md` §14.
