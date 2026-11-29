@@ -8,10 +8,10 @@
 | ------- | -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
 | §1      | Session lifecycle                | partial     | `app/pi-durable/src/host.ts:5256` — tabs, fork, recovery and export; browser and naming stay host-owned |
 | §2      | Composer and commands            | covered     | `src/commands/index.ts:42` — one slash/Lens catalog, one graph palette; no second grammar               |
-| §3      | Transcript                       | partial     | `app/pi/src/pi-events.ts:120` — tool and artifact cards; focus view is `TODO24.md` V2                   |
-| §4      | Context and memory               | partial     | `app/pi-durable/src/context-model.ts` — turn inspector; memory blocks stay host policy                  |
+| §3      | Transcript                       | covered     | `app/pi/src/compact-turns.ts` — tool cards and V2 focus rows with thinking detail                        |
+| §4      | Context and memory               | partial     | `app/pi-durable/src/context-model.ts` — V3 turn inspector; editable memory stays host policy            |
 | §5      | Execution control                | covered     | `app/pi-durable/src/orchestration.ts:36` — gate, worker, retry and approval                             |
-| §6      | History and time travel          | partial     | `app/pi-durable/src/time-travel.ts:5` — read-only snapshots; step/branch is `TODO24.md` V4              |
+| §6      | History and time travel          | covered     | `app/pi-durable/src/time-travel.ts:58` — read-only snapshots and V4 replay step/branch                  |
 | §7      | Permissions and safety           | partial     | `app/pi-durable/src/server.ts:490` — capability negotiation; user auth is out of scope                  |
 | §8      | Tools and environment            | partial     | `app/pi-durable/src/host.ts:2082` — window verbs; MCP and shell need a consumer                         |
 | §9      | Model and agent config           | host-policy | `app/pi-durable/src/translator.ts:180` — config facts are committed, not edited in-app                  |
@@ -28,10 +28,10 @@
 
 - `covered` — the capability is present in the cited source.
 - `partial` — the mechanism is present; the operator surface or a sub-capability is not.
-- `planned` — a `TODO24.md` slice records the work; no operator surface yet.
+- `planned` — reserved for a future slice; no row uses it now that `TODO24.md` is closed.
 - `host-policy` — the host owns the decision; the library does not ship a default.
 - `gated` — a named trigger from `TODO23.md` §14 or ADR 0008 must be met first.
 - `non-goal` — deliberately excluded by `TODO23.md` §14.5.
 
-New slice IDs (`V1`–`V5`) belong to `TODO24.md`. This map records where their inputs already live;
-it does not authorise a feature that the survey lists but `TODO23.md` rejects.
+Slice IDs (`V1`–`V5`) belong to `TODO24.md` and landed in `ee75db3`. This map records their operator
+surfaces and inputs; it does not authorise a feature that the survey lists but `TODO23.md` rejects.

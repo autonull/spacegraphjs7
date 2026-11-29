@@ -1,10 +1,11 @@
 # TODO24 — Operator-visible usage, context and replay surfaces
 
-> Status: V1–V5 are implemented (uncommitted); no slice remains open in this plan. The survey in
-> `TODO23.survey.md` was considered when `TODO23.md` was completed; this plan keeps only the items
-> that are cheap against the foundations that plan already landed. Q5, Q6, Q7, U3–U5, C6 and the C5
-> geometry migration keep their `TODO23.md` triggers and are **not** reopened here. The ADR 0008 stop
-> rule is unchanged: no immersive default, release or hosted flagship before published evidence.
+> Status: complete. V1–V5 landed in `ee75db3` (2026-11-29); no slice remains open in this plan. The
+> survey in `TODO23.survey.md` was considered when `TODO23.md` was completed; this plan kept only the
+> items that were cheap against the foundations that plan already landed. Q5, Q6, Q7, U3–U5, C6 and
+> the C5 geometry migration keep their `TODO23.md` triggers and are **not** reopened here. The ADR
+> 0008 stop rule is unchanged: no immersive default, release or hosted flagship before published
+> evidence.
 
 ## 0. Outcome
 
@@ -89,54 +90,49 @@ renderer, registry or durable fact is introduced.
   because Q1–Q4, Q8, U1–U2, U6 and the help entry already landed. V1 uses usage data that is captured
   but never displayed; V2 uses thinking text that is captured but never revealed; V3 and V4 reuse
   `turn-map`, `trace`, the golden streams and the HUD that U6 built; V5 keeps the survey disposition
-  from drifting the way §14 inventory rows did. No code has changed in this pass.
-- **2026-11-29 (V1 + V5 implemented — uncommitted):** `usageSummary`/`formatUsage`/`usageFromNodes`
-  in `src/a11y/usage.ts` fold the usage both hosts already commit into one neutral record; both
-  hosts write one passive `usage` row to the U2 status strip and expose a read-only `usage()` hook.
+  from drifting the way §14 inventory rows did. No code changed in this pass.
+- **2026-11-29 (V1 + V5 landed in `ee75db3`):** `usageSummary`/`formatUsage`/`usageFromNodes` in
+  `src/a11y/usage.ts` fold the usage both hosts already commit into one neutral record; both hosts
+  write one passive `usage` row to the U2 status strip and expose a read-only `usage()` hook.
   `status-strip.ts` gains a `passive` option so a counter replaces its message without a `×N` repeat.
   V5 commits `docs/capability-map.md` with the 17-section survey disposition and
   `check:survey-coverage`, which fails when a covered or partial row loses its source citation; the
   two app dependency guards allowlist the map because it is a cross-app doc. No kernel fact, event
-  field, command or renderer changed. Verified with root `check`, root `test` (1511), both app unit
-  suites, `shell.spec.ts` (24), Durable `a11y.spec.ts` (13), `check:generated`, `check:paths`,
+  field, command or renderer changed. Verified with root `check`, root `test` (1517), both app unit
+  suites, Pi `shell.spec.ts` (24), Durable `a11y.spec.ts` (13), `check:generated`, `check:paths`,
   `check:plan-status`, `check:survey-coverage`, `check:op-shapes`, `check:labs`, `test:exports`,
   `verify:library` and both app `verify` guards. The source snapshot was regenerated for the new
-  shared module. Add the commit hash here when the slice is committed.
-- **Ordering:** V2 and V3 follow in either order. V4 follows V3 so both share one HUD read-model
-  style.
-- **Next:** land V2 (focus/compact transcript) and V3 (turn context inspector) as separate slices,
-  then V4. Q5 still needs the geometry decision, Q6 published F10 evidence and Q7 a frame-time
-  measurement; U3–U5 need their own slices; C6 and the C5 migration still need explicit sign-off.
-  No immersive default ships before F10.
-
-## 6. Closure
-
-All five slices are implemented and await their commit hashes; each progress entry records its own
-proof. Nothing in this plan reopens a `TODO23.md` slice, adds a durable fact or changes the stop rule.
-
-- **2026-11-29 (V2 implemented — uncommitted):** `app/pi/src/compact-turns.ts` groups one unit's
-  transcript facts into prompt, tool summary, answer and captured thinking. `TranscriptView` gains a
-  compact mode that reuses its existing row, disclosure and overview anatomy; a `#transcript-compact`
-  command-bar button toggles it through one `toggleTranscriptCompact()` path with `aria-pressed`, a
-  44px target and one announcement. No new key binding, node kind or transcript store was added.
-  Verified with Pi `typecheck`, `tests/compact-turns.test.ts` (2), Pi `shell.spec.ts` (25, including
-  the new focus case and the 44px control list). Add the commit hash here when committed.
-- **2026-11-29 (V3 implemented — uncommitted):** `app/pi-durable/src/context-model.ts` projects one
-  turn's neighbourhood with `turnGraphModel`/`buildTurnRenderModel` and the ready-made attention
-  selector. The pinned HUD appends a labelled turn-context panel beside the source and op-trace
-  panels, and a read-only `turnContext()` hook exposes the same summary. `@spacegraphjs/turn-map`
-  gains a pure `./turnMap` subpath so the read model does not pull the Solid overlay into node tests.
-  Verified with Durable `typecheck`, `tests/context-model.test.ts` (2) and `source.spec.ts` (1).
-  Add the commit hash here when committed.
-- **2026-11-29 (V4 implemented — uncommitted):** `app/pi-durable/src/time-travel.ts` gains
+  shared module.
+- **2026-11-29 (V2 landed in `ee75db3`):** `app/pi/src/compact-turns.ts` groups one unit's transcript
+  facts into prompt, tool summary, answer and captured thinking. `TranscriptView` gains a compact mode
+  that reuses its existing row, disclosure and overview anatomy; a `#transcript-compact` command-bar
+  button toggles it through one `toggleTranscriptCompact()` path with `aria-pressed`, a 44px target
+  and one announcement. No new key binding, node kind or transcript store was added. Verified with Pi
+  `typecheck`, `tests/compact-turns.test.ts` (2) and Pi `shell.spec.ts` (25, including the new focus
+  case and the 44px control list).
+- **2026-11-29 (V3 landed in `ee75db3`):** `app/pi-durable/src/context-model.ts` projects one turn's
+  neighbourhood with `turnGraphModel`/`buildTurnRenderModel` and the ready-made attention selector.
+  The pinned HUD appends a labelled turn-context panel beside the source and op-trace panels, and a
+  read-only `turnContext()` hook exposes the same summary. `@spacegraphjs/turn-map` gains a pure
+  `./turnMap` subpath so the read model does not pull the Solid overlay into node tests. Verified with
+  Durable `typecheck`, `tests/context-model.test.ts` (2) and `source.spec.ts` (1).
+- **2026-11-29 (V4 landed in `ee75db3`):** `app/pi-durable/src/time-travel.ts` gains
   `replayModel(domain, at)`: it steps each golden stream into `SessionKernel` versions, forks the
   prefix read-only and returns the committed op-shape digest. The HUD shows one `Replay step / branch`
   row per domain and a read-only `replayModel()` hook exposes the projection. No fixture, mapper,
   digest, writer or kernel fact changed. Verified with Durable `typecheck`,
   `tests/replay-model.test.ts` (2), `source.spec.ts` (1) and `check:op-shapes` (four digests unchanged).
-  Add the commit hash here when committed.
-- **Ordering:** all five slices are implemented. V2 stayed app-local; V3 and V4 share one HUD
-  read-model style and one op-trace source of truth.
-- **Next:** no planned slice remains. Q5 needs the geometry decision, Q6 published F10 evidence and
-  Q7 a frame-time measurement; U3–U5 need their own slices; C6 and the C5 migration still need
-  explicit sign-off. No immersive default ships before F10.
+- **2026-11-29 (final pass):** after `ee75db3`, root `check`, root `test`, both app unit suites,
+  Pi `shell.spec.ts` + `browser.spec.ts` (43) and Durable `insights.spec.ts` + `source.spec.ts` +
+  `a11y.spec.ts` (17) all pass on the isolated ports; all Tier 3 guards pass. V2 stayed app-local;
+  V3 and V4 share one HUD read-model style and one op-trace source of truth.
+- **Remaining work, outside this plan:** Q5 needs the C5 geometry decision; Q6 needs published F10
+  evidence; Q7 needs a display-backed frame-time measurement (`strobe` refuses frame metrics without
+  a display, as `docs/performance.md` records). U3–U5 need their own slices; C6 and the C5 migration
+  still need explicit sign-off. No immersive default ships before F10.
+
+## 6. Closure
+
+All five slices are committed in `ee75db3`; each progress entry records its proof. Nothing in this
+plan reopens a `TODO23.md` slice, adds a durable fact or changes the stop rule. The remaining work is
+listed above and stays governed by `TODO23.md` §14.

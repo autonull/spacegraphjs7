@@ -5,9 +5,9 @@
 > reopened and no second grammar, composer, command registry or kernel fact was added.
 >
 > Current: Q1–Q4, Q8, U1–U2 and U6 are closed and the visible `?` help entry is added. §24 records the
-> survey disposition that completes this plan; `TODO24.md` holds the authoritative next step. Q5 needs
-> the geometry decision, Q6 needs published F10 evidence, and Q7 needs a frame-time measurement. U3–U5
-> still need their own slices.
+> survey disposition; `TODO24.md` (V1–V5) and `TODO25.md` (C8) closed in `ee75db3`, so §14 is again
+> the standing inventory and the remaining work. Q5 needs the geometry decision, Q6 needs published
+> F10 evidence, and Q7 needs a frame-time measurement. U3–U5 still need their own slices.
 
 ## 0. Outcome
 
@@ -620,8 +620,8 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
 - **2026-11-29 (opened):** `TODO23.survey.md` (commit `718c2e7`) inventories 17 capability classes
   across agent REPLs, orchestration UIs and agent SDKs. It was read against both apps and the shared
   library, then used to revise the remaining work in §14. No code changed in this pass; the
-  disposition below is the authoritative reading of the survey, and `TODO24.md` holds the work it
-  authorises.
+  disposition below is the authoritative reading of the survey; `TODO24.md` held the work it
+  authorised and is now closed in `ee75db3`.
 - **2026-11-29 (disposition):** each survey class was mapped to what already exists, to a standing
   `TODO23.md` gate, or to an explicit non-goal. Only five items became new, untriggered slices.
 
@@ -651,5 +651,6 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   so the inventory cannot drift the way the stale `TODO21.md` rows did.
 - **Completion:** this plan is complete at the planning level. R1–R4, N1–N7, N11, Q1–Q4, Q8, U1–U2,
   U6 and the help entry each have a recorded commit and proof; §14 is the standing inventory and this
-  section is its survey revision. The authoritative next step is `TODO24.md`. No slice was reopened,
-  and no second composer, grammar, catalog, renderer or kernel fact was introduced.
+  section is its survey revision. `TODO24.md` and `TODO25.md` are closed in `ee75db3`; §14 holds the
+  standing remaining work. No slice was reopened, and no second composer, grammar, catalog, renderer
+  or kernel fact was introduced.
