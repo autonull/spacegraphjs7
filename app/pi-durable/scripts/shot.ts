@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { SESSION_SHOTS } from '../src/session-shots';
 import { CONSOLE_SHOTS, HERO_SHOTS } from '../src/shots';
 import { STORIES } from '../src/stories';
 import {
@@ -21,28 +22,36 @@ mkdirSync(out, { recursive: true });
 const heroIDs = HERO_SHOTS.map((shot) => shot.id);
 const consoleIDs = CONSOLE_SHOTS.map((shot) => shot.id);
 const storyIDs = STORIES.map((story) => story.id);
-const known = new Set([...heroIDs, ...consoleIDs, ...storyIDs]);
+const sessionIDs = SESSION_SHOTS.map((shot) => shot.id);
+const known = new Set([...heroIDs, ...consoleIDs, ...storyIDs, ...sessionIDs]);
 const consolesOnly = requested[0] === 'console';
+const sessionsOnly = requested[0] === 'sessions';
 if (
     requested[0] !== 'all' &&
     requested[0] !== 'stories' &&
     !consolesOnly &&
+    !sessionsOnly &&
     requested.some((id) => !known.has(id))
 ) {
     console.error(`Unknown shot: ${requested.join(',')}`);
     process.exit(1);
 }
 const heroes =
-    requested[0] === 'all' ? heroIDs : storiesOnly || consolesOnly ? [] : requested.filter((id) => heroIDs.includes(id));
+    requested[0] === 'all' ? heroIDs : storiesOnly || consolesOnly || sessionsOnly ? [] : requested.filter((id) => heroIDs.includes(id));
 const consoles =
     requested[0] === 'all' || consolesOnly
         ? consoleIDs
-        : storiesOnly
+        : storiesOnly || sessionsOnly
           ? []
           : requested.filter((id) => consoleIDs.includes(id));
 const stories = requested[0] === 'all' || storiesOnly
     ? requested[0] === 'stories' && requested.length > 1 ? requested.slice(1) : storyIDs
-    : requested.filter((id) => storyIDs.includes(id));
+    : sessionsOnly || consolesOnly
+      ? []
+      : requested.filter((id) => storyIDs.includes(id));
+const sessions = requested[0] === 'all' || sessionsOnly
+    ? requested[0] === 'sessions' && requested.length > 1 ? requested.slice(1) : sessionIDs
+    : requested.filter((id) => sessionIDs.includes(id));
 const review = loadJSON<Record<string, { verdict?: string; note?: string }>>(resolve(out, 'pi-durable-review.json')) ?? {};
 const play = (spec: string, env: Record<string, string>): boolean =>
     spawnSync('pnpm', ['exec', 'playwright', 'test', '--config', 'playwright.config.ts', spec], {
@@ -65,12 +74,18 @@ const capture = (): boolean => {
         backupFiles(stories.map((id) => resolve(out, `pi-durable/stories/${id}.png`)));
         if (!play('tests/stories.spec.ts', { ...env, SG_DURABLE_STORY: stories.join(',') })) return false;
     }
+    if (sessions.length) {
+        backupFiles(sessions.map((id) => resolve(out, `pi-durable/sessions/${id}.png`)));
+        if (!play('tests/session-screenshots.spec.ts', { ...env, SG_DURABLE_SESSION_SHOT: sessions.join(',') }))
+            return false;
+    }
     return true;
 };
 const cards: readonly StudioCard[] = [
     ...HERO_SHOTS.map((shot) => ({ id: shot.id, title: shot.title, question: shot.question, file: shot.file })),
     ...CONSOLE_SHOTS.map((shot) => ({ id: shot.id, title: shot.title, question: shot.question, file: shot.file })),
     ...STORIES.map((story) => ({ id: story.id, title: story.title, question: story.question, file: story.file })),
+    ...SESSION_SHOTS.map((shot) => ({ id: shot.id, title: shot.title, question: shot.question, file: shot.file })),
 ];
 const sheet = (): void =>
     writeStudio({

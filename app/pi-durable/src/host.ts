@@ -5413,7 +5413,12 @@ export class DurableHost {
                     : 'no timestamp';
                 const match = row.matchSource === 'message' ? ' · message match' : '';
                 meta.textContent = `${row.id} · ${row.messages} messages · ${stamp}${row.parentID ? ` · fork of ${row.parentID}` : ''}${match}`;
-                identity.append(name, meta);
+                const summary = document.createElement('div');
+                summary.className = 'session-recap';
+                summary.textContent = row.recap;
+                identity.append(name, meta, summary);
+                const actions = document.createElement('div');
+                actions.className = 'session-actions';
                 if (editing === row.id) {
                     const input = document.createElement('input');
                     input.id = 'session-name-input';
@@ -5430,7 +5435,8 @@ export class DurableHost {
                         delete list.dataset['editing'];
                         this.renderSessionBrowser();
                     });
-                    item.append(identity, input, save, cancel);
+                    actions.append(save, cancel);
+                    item.append(identity, input, actions);
                 } else {
                     const recap = action('Recap', row.id, 'recap', `Recap session ${row.displayName}`, () => {
                         this.announce(`Recap for session ${row.id}: ${row.recap}`, { key: 'session' });
@@ -5447,7 +5453,8 @@ export class DurableHost {
                     });
                     rename.disabled = !this.onRenameSession;
                     if (rename.disabled) rename.title = 'Renaming is read-only here';
-                    item.append(identity, recap, open, rename);
+                    actions.append(recap, open, rename);
+                    item.append(identity, actions);
                 }
                 return item;
             }),
