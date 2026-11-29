@@ -1,10 +1,10 @@
 # TODO26 — Recovered session browser
 
-> Status: plan opened from `TODO23.md` §14.1 F5 at the operator's direction — "whatever reaches a
-> fully capable Agent REPL UI". This is the first slice that opens F5; its trigger is operator
-> demand plus the "no inferred edges" constraint (`TODO23.md:288`). It closes the §24 finding that a
-> session browser needs a name field and had no consumer (`TODO23.md:630`). Q5–Q7, U3–U6, C6 and
-> F1–F11 keep their own triggers; the ADR 0008 stop rule is unchanged.
+> Status: complete — T1–T4 landed in `d0e7fcd` (2026-11-29). F5 is closed at the operator's
+> direction — "whatever reaches a fully capable Agent REPL UI"; its trigger was operator demand plus
+> the "no inferred edges" constraint (`TODO23.md:288`). This closes the §24 finding that a session
+> browser needs a name field and had no consumer (`TODO23.md:630`). Q5–Q7, U3–U6, C6 and F1–F11 keep
+> their own triggers; the ADR 0008 stop rule is unchanged.
 
 ## 0. Outcome
 
@@ -71,7 +71,25 @@ hosted handoff is added.
   REPL gap; F5's named trigger is now met. This slice keeps the durable-state and one-store rules by
   deriving the browser from committed records and committing names as entries. No code changed in
   this pass.
+- **2026-11-29 (T1–T4 landed in `d0e7fcd`):** `GET /api/conversations` now folds every recovered
+  conversation from `scanConversations`/`scanEntries` into a name, first-prompt preview, message
+  count, model timestamp and fork parent; `POST .../open` reuses `watchConversation`, and
+  `POST .../name` appends a committed `pi.conversation-name` entry. `session-browser.ts` is the pure
+  filter/sort read model; the existing drawer gains a Sessions panel with 44px Open/Rename actions,
+  one announcer and disabled controls with reasons in observer mode. No grammar, auth, second store,
+  golden fixture or durable type changed. Verified with root `check`, root `test` (1520), Durable
+  unit tests (142), full Durable E2E (153 passed, 24 skipped), `session-browser.test.ts` (3),
+  `sessions.spec.ts` (5, including a server restart that proves an unwatched conversation is
+  browsable and opens writable), `check:generated`, `check:paths`, `check:plan-status`,
+  `check:survey-coverage`, `check:op-shapes`, `check:labs`, `test:exports`, `verify:library` and
+  Durable `verify`. The four committed op-shape digests are unchanged. Full E2E regenerated story
+  screenshots; those test byproducts were restored before commit.
+- **Remaining work, outside this plan:** Q5 still needs the C5 geometry decision; Q6 needs published
+  F10 evidence; Q7 needs a display-backed frame-time measurement. U3–U5 need their own slices; C6
+  and the C5 migration need explicit sign-off. F4, F6–F8 and F11 keep their consumer or publication
+  triggers; no immersive default ships before F10.
 
 ## 6. Closure
 
-Open. T1–T4 are not yet landed; remaining work is listed in `TODO23.md` §14.
+T1–T4 are committed in `d0e7fcd`; each proof is recorded above. The session-browser gap from
+`TODO23.md` §24 is closed; nothing here reopens a `TODO23.md` slice or changes the stop rule.
