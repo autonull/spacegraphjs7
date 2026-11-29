@@ -644,6 +644,19 @@
                 stroke: var(--sg-colors-ring);
                 stroke-width: 2;
             }
+            #minimap circle[data-minimap-node] {
+                pointer-events: all;
+            }
+            .state-frame-card button {
+                pointer-events: auto;
+                min-width: var(--sg-spacing-target);
+                min-height: var(--sg-spacing-target);
+                border: 1px solid currentColor;
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                cursor: pointer;
+            }
             [data-portal][data-descending='true'] {
                 opacity: 0.15;
             }
@@ -2298,7 +2311,8 @@
             #rail input,
             .command-row,
             #command-input,
-            .focus-button {
+            .focus-button,
+            #minimap {
                 min-width: var(--sg-spacing-target);
                 min-height: var(--sg-spacing-target);
             }
@@ -2324,6 +2338,37 @@
                     display: none;
                 }
             }
+            @media (max-width: 700px) {
+                .spine-expand,
+                #transcript-toggle,
+                #transcript-overview,
+                .first-run-hint button {
+                    min-width: var(--sg-spacing-target);
+                    min-height: var(--sg-spacing-target);
+                }
+                body,
+                body[data-catalog='open'] {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                body:not([data-catalog='open']) #rail,
+                #instrument-kit {
+                    display: none;
+                }
+                body[data-catalog='open'] #rail {
+                    position: absolute;
+                    inset-block: 0;
+                    inset-inline-start: 0;
+                    z-index: 8;
+                    overflow: auto;
+                }
+                #transcript {
+                    position: absolute;
+                    inset-inline: 0;
+                    inset-block-end: 0;
+                    block-size: 40%;
+                    z-index: 6;
+                }
+            }
             @media (prefers-reduced-motion: reduce) {
                 *, *::before, *::after {
                     animation-duration: 0.01ms !important;
@@ -2338,7 +2383,7 @@
         <header id="command-bar">
             <h1>pi · SpaceGraphJS</h1>
             <div id="announcer"></div>
-            <span id="status" aria-live="polite">connecting…</span>
+            <span id="status" aria-live="off">connecting…</span>
             <button
                 type="button"
                 id="command-open"
@@ -2482,11 +2527,11 @@
                 </div>
                 <div id="reading-content"></div>
             </section>
-            <div id="first-run-hint" class="first-run-hint" role="status" hidden>
+            <div id="first-run-hint" class="first-run-hint" role="note" hidden>
                 <span>Double-click an edge to travel · <kbd>/</kbd> lists every verb</span>
                 <button type="button" aria-label="Dismiss hint">×</button>
             </div>
-            <div id="history-banner" role="status" hidden></div>
+            <div id="history-banner" role="note" hidden></div>
             <section id="transcript" aria-label="Transcript">
                 <div id="transcript-bar">
                     <strong>Transcript</strong>

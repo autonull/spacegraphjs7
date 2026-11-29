@@ -1647,6 +1647,7 @@ export class PiHost {
         el('transcript-list').scrollTop = scroll;
         this.alignTranscript();
         this.renderHud();
+        this.announce(`${mode} layout`);
         return mode;
     }
 
@@ -1660,6 +1661,7 @@ export class PiHost {
         this.#graphLayoutAligned = aligned;
         this.alignTranscript();
         this.renderHud();
+        this.announce(aligned ? 'Transcript aligned to graph' : 'Transcript alignment off');
         return this.#graphLayoutAligned;
     }
 
@@ -1667,6 +1669,7 @@ export class PiHost {
         this.#ribbonCorridor = enabled;
         this.paint();
         this.renderHud();
+        this.announce(enabled ? 'Ribbon corridor on' : 'Ribbon corridor off');
         return this.#ribbonCorridor;
     }
 
@@ -2803,6 +2806,8 @@ export class PiHost {
             const target = event.target as HTMLElement | null;
             const editing = target?.closest('input, textarea, select, [contenteditable="true"]');
             if (editing && editing.id !== 'command-input') return;
+            const onControl = target?.closest('summary, [role="option"], #minimap, #transcript-overview');
+            if (onControl && event.key.length === 1) return;
             const mode =
                 event.key === '/'
                     ? 'palette'
@@ -2891,9 +2896,10 @@ export class PiHost {
     }
 
     private onKey(event: KeyboardEvent, global = false): void {
+        const flip = getComputedStyle(el('canvas')).direction === 'rtl' ? -1 : 1;
         const steps: Record<string, () => void> = {
-            ArrowLeft: () => this.pan(80, 0),
-            ArrowRight: () => this.pan(-80, 0),
+            ArrowLeft: () => this.pan(80 * flip, 0),
+            ArrowRight: () => this.pan(-80 * flip, 0),
             ArrowUp: () => this.pan(0, 80),
             ArrowDown: () => this.pan(0, -80),
             '+': () => this.zoomBy(1.2),

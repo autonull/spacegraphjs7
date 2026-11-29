@@ -48,14 +48,22 @@ const boot = async (): Promise<void> => {
 
     if (!shotID && params.get('scenario') !== 'rich') {
         host.setFrame('pending');
+        let streamFailed = false;
         const events = new EventSource(`/events?client=${clientID}`);
-        events.onopen = () => host.setFrame(null);
+        events.onopen = () => {
+            streamFailed = false;
+            host.setFrame(null);
+        };
         events.onerror = () => {
             host.setFrame('failed', 'The event stream stopped — reconnecting.');
-            host.announce('Event stream stopped — reconnecting.');
+            if (!streamFailed) host.announce('Event stream stopped — reconnecting.');
+            streamFailed = true;
         };
         events.onmessage = (event) => host.consume(decodeOp(event.data as string));
     }
+    el('canvas').addEventListener('click', (event) => {
+        if ((event.target as HTMLElement).closest('[data-frame-retry]')) location.reload();
+    });
 
     el<HTMLFormElement>('prompt-form').addEventListener('submit', async (submit) => {
         submit.preventDefault();

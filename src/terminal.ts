@@ -872,9 +872,9 @@ export const terminalConsoleCommands = (
         entry('pin.snapshot', 'pin snapshot', '/pin snapshot', ['freeze']),
         entry('pin.matches', 'pin matches', '/pin matches', ['snapshot', 'find']),
         entry(
-            'profile',
-            'profile',
-            '/profile <logs|presentation|high-contrast|big-text|fractal|documents>',
+            'fidelity',
+            'fidelity',
+            '/fidelity <logs|presentation|high-contrast|big-text|fractal|documents>',
             ['theme'],
         ),
         entry('asOf', 'as of', '/as of <seq>', ['asof', 'history']),

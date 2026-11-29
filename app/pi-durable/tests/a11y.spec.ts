@@ -129,6 +129,28 @@ test('dot-band cards expose the committed summary and raise on keyboard focus', 
     expect(errors).toEqual([]);
 });
 
+test('skip link, roving cards and visible profile replace a giant tab order', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await expect(page.locator('.skip-link')).toHaveAttribute('href', '#canvas');
+    const cards = page.locator('.durable-card');
+    expect(await cards.count()).toBeGreaterThan(0);
+    const tabbable = page.locator('.durable-card[tabindex="0"]');
+    await expect.poll(() => tabbable.count()).toBe(1);
+    await expect(page.locator('#profile-badge')).toBeVisible();
+    await expect(page.locator('#profile-badge')).toContainText('profile:');
+    expect(errors).toEqual([]);
+});
+
+test('orchestration facts are visible in the drawer', async ({ page }) => {
+    const errors = await boot(page, '?scenario=orchestration');
+    await openPanel(page);
+    await expect(page.locator('#orchestration-section')).toBeVisible();
+    await expect(page.locator('#orchestration-body')).toContainText('gates:');
+    await expect(page.locator('#orchestration-body')).toContainText('retries:');
+    await expect(page.locator('[data-orchestration="approve"]')).toHaveCSS('min-height', '44px');
+    expect(errors).toEqual([]);
+});
+
 test('narrow viewport keeps controls at touch-target size', async ({ page }) => {
     const errors = await boot(page, '?shot=basic-turn');
     await page.setViewportSize({ width: 375, height: 812 });

@@ -3,7 +3,7 @@ import { boot } from './boot';
 
 test('the overview reaches every node by keyboard', async ({ page }) => {
     await boot(page);
-    const dots = page.locator('#minimap [data-minimap-node]');
+    const dots = page.locator('#minimap [data-minimap-node]:not([data-minimap-hit])');
     expect(await dots.count()).toBeGreaterThan(1);
 
     const container = page.locator('#minimap');

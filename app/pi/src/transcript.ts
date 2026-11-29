@@ -27,6 +27,9 @@ export class TranscriptView {
     constructor(private readonly host: TranscriptHost) {}
 
     render(): void {
+        const focused = document.activeElement as HTMLElement | null;
+        const restoreNode = focused?.closest<HTMLElement>('[data-node]')?.dataset.node;
+        const restoreExpand = focused?.dataset.expand;
         const view = this.host.view();
         const messages = view.nodes.filter((node) => TRANSCRIPT_KINDS.has(node.kind));
         const byID = new Map(view.nodes.map((node) => [node.id, node]));
@@ -74,21 +77,22 @@ export class TranscriptView {
             return row;
         });
         el('transcript-list').replaceChildren(...rows);
+        const list = el('transcript-list');
+        const selector = restoreNode
+            ? `.transcript-row[data-node="${CSS.escape(restoreNode)}"]`
+            : restoreExpand
+              ? `.spine-expand[data-expand="${CSS.escape(restoreExpand)}"]`
+              : undefined;
+        if (selector) list.querySelector<HTMLButtonElement>(selector)?.focus();
         this.#renderOverview(messages.map((node) => node.id));
         this.host.align();
     }
 
     toggle(id: string): void {
-        const focused = document.activeElement as HTMLElement | null;
-        const restore = focused?.dataset.expand === id ? id : undefined;
         if (this.#expanded.has(id)) this.#expanded.delete(id);
         else this.#expanded.add(id);
         this.host.record('transcript:expand', { node: id, expanded: this.#expanded.has(id) });
         this.render();
-        if (restore)
-            [...el('transcript-list').querySelectorAll<HTMLButtonElement>('.spine-expand')]
-                .find((node) => node.dataset.expand === restore)
-                ?.focus();
     }
 
     updateOverview(): void {

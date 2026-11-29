@@ -10,6 +10,8 @@ export type MountFractalReplOptions = {
     /** Verbs projected from the host's one command catalog. */
     readonly verbs: readonly FractalVerb[];
     readonly runVerb: (id: string) => void;
+    /** Host nodes that belong to the composer, such as its error line; moved, never cloned. */
+    readonly companions?: readonly HTMLElement[];
 };
 
 export type FractalRepl = {
@@ -33,8 +35,11 @@ export const mountFractalRepl = (
     container: HTMLElement,
     options: MountFractalReplOptions,
 ): FractalRepl => {
-    const parent = options.composer.parentElement;
-    const next = options.composer.nextSibling;
+    const relocated = [options.composer, ...(options.companions ?? [])].map((node) => ({
+        node,
+        parent: node.parentElement,
+        next: node.nextSibling,
+    }));
     const element = document.createElement('div');
     element.className = 'fractal-repl';
     element.setAttribute('role', 'group');
@@ -87,14 +92,15 @@ export const mountFractalRepl = (
 
     filter.addEventListener('input', applyFilter);
     rail.append(summary, filter, list);
-    element.append(rail, options.composer);
+    element.append(rail, options.composer, ...(options.companions ?? []));
     container.append(element);
     setVerbs(options.verbs);
     return {
         element,
         setVerbs,
         dispose: () => {
-            if (parent) parent.insertBefore(options.composer, next);
+            for (const { node, parent, next } of [...relocated].reverse())
+                if (parent) parent.insertBefore(node, next);
             element.remove();
         },
     };

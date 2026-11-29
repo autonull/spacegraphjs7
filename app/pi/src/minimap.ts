@@ -67,6 +67,14 @@ export function drawMinimap(
         dot.setAttribute('aria-selected', String(id === activeID));
         dot.setAttribute('aria-label', `Reveal ${labels.get(id) || id}`);
         svg.append(dot);
+        const hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        hit.dataset.minimapNode = id;
+        hit.dataset.minimapHit = 'true';
+        hit.setAttribute('cx', projected.x.toFixed(1));
+        hit.setAttribute('cy', projected.y.toFixed(1));
+        hit.setAttribute('r', '6');
+        hit.setAttribute('fill', 'transparent');
+        svg.append(hit);
     }
     const container = el('minimap');
     container.replaceChildren(svg);
@@ -76,7 +84,7 @@ export function drawMinimap(
 /** Roving overview selection: arrows move the active dot, Enter reveals it. */
 export function installMinimapKeys(reveal: (id: string) => void): void {
     const container = el('minimap');
-    const dots = () => [...container.querySelectorAll<SVGElement>('[data-minimap-node]')];
+    const dots = () => [...container.querySelectorAll<SVGElement>('[data-minimap-node]:not([data-minimap-hit])')];
     const select = (id: string) => {
         activeID = id;
         container.setAttribute('aria-activedescendant', id ? dotID(id) : '');
@@ -89,12 +97,14 @@ export function installMinimapKeys(reveal: (id: string) => void): void {
     container.addEventListener('keydown', (event) => {
         const list = dots().map((dot) => dot.dataset.minimapNode ?? '');
         const index = list.indexOf(activeID);
-        const step =
+        const flip = getComputedStyle(container).direction === 'rtl' ? -1 : 1;
+        const step = (
             event.key === 'ArrowRight' || event.key === 'ArrowDown'
                 ? 1
                 : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
                   ? -1
-                  : 0;
+                  : 0
+        ) * flip;
         if (step) select(list[(index + step + list.length) % list.length] ?? '');
         else if (event.key === 'Home') select(list[0] ?? '');
         else if (event.key === 'End') select(list.at(-1) ?? '');

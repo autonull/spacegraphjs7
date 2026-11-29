@@ -124,10 +124,12 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
         if (camera) surface.setViewport({ zoom: camera.zoom, center: [...camera.center] });
         else surface.fit();
         const composer = document.getElementById('prompt-form');
+        const promptError = document.getElementById('prompt-error');
         if (composer) repl = mountFractalRepl(host, {
             composer,
             verbs: projectVerbs(),
             runVerb: config.runVerb,
+            ...(promptError ? { companions: [promptError] } : {}),
         });
         writeAddress();
         syncControls(true);
@@ -159,6 +161,8 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
         const viewport = surface?.getViewport();
         if (!viewport) return;
         const scale = 1 / Math.max(0.01, viewport.zoom);
+        const flip = getComputedStyle(host).direction === 'rtl' ? -1 : 1;
+        dx *= flip;
         surface?.setViewport({
             ...viewport,
             center: [viewport.center[0] + dx * scale, viewport.center[1] - dy * scale, viewport.center[2]],

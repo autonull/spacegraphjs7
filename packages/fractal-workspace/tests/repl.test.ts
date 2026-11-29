@@ -21,6 +21,27 @@ describe('fractal REPL', () => {
         expect(repl.element.parentElement).toBeNull();
     });
 
+    it('moves the composer error line with the form and restores both in order', () => {
+        document.body.replaceChildren();
+        const footer = document.createElement('footer');
+        const composer = document.createElement('form');
+        const error = document.createElement('p');
+        const tail = document.createElement('span');
+        footer.append(composer, error, tail);
+        const stage = document.createElement('div');
+        document.body.append(footer, stage);
+
+        const repl = mountFractalRepl(stage, {
+            composer,
+            companions: [error],
+            verbs: [],
+            runVerb: () => {},
+        });
+        expect(repl.element.contains(error)).toBe(true);
+        repl.dispose();
+        expect([...footer.children]).toEqual([composer, error, tail]);
+    });
+
     it('renders catalog verbs and dispatches their ids through the host runner', () => {
         document.body.replaceChildren();
         const composer = document.createElement('form');

@@ -5124,13 +5124,13 @@
           "fileId": "packages/fractal-workspace/src/repl",
           "line": 7,
           "signature": "export type MountFractalReplOptions = {",
-          "grain": "};\n\nexport type MountFractalReplOptions = {\n    /** The host's own composer; it is moved, never cloned. */\n    readonly composer: HTMLElement;\n    /** Verbs projected from the host's one command catalog. */\n    readonly verbs: readonly FractalVerb[];\n    readonly runVerb: (id: string) => void;\n};\n\nexport type FractalRepl = {"
+          "grain": "};\n\nexport type MountFractalReplOptions = {\n    /** The host's own composer; it is moved, never cloned. */\n    readonly composer: HTMLElement;\n    /** Verbs projected from the host's one command catalog. */\n    readonly verbs: readonly FractalVerb[];\n    readonly runVerb: (id: string) => void;\n    /** Host nodes that belong to the composer, such as its error line; moved, never cloned. */\n    readonly companions?: readonly HTMLElement[];\n};"
         },
         {
           "name": "FractalRepl",
           "kind": "type",
           "fileId": "packages/fractal-workspace/src/repl",
-          "line": 15,
+          "line": 17,
           "signature": "export type FractalRepl = {",
           "grain": "};\n\nexport type FractalRepl = {\n    readonly element: HTMLElement;\n    /** Re-projects the one catalog after a kernel or selection change; duplicates collapse by id. */\n    setVerbs(verbs: readonly FractalVerb[]): void;\n    dispose(): void;\n};\n\nconst uniqueVerbs = (verbs: readonly FractalVerb[]): readonly FractalVerb[] => {\n    const seen = new Set<string>();"
         },
@@ -5138,9 +5138,9 @@
           "name": "mountFractalRepl",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/repl",
-          "line": 32,
+          "line": 34,
           "signature": "mountFractalRepl = (",
-          "grain": "\n/** Hosts the existing composer and a catalog-derived, filterable verb rail inside the fractal stage. */\nexport const mountFractalRepl = (\n    container: HTMLElement,\n    options: MountFractalReplOptions,\n): FractalRepl => {\n    const parent = options.composer.parentElement;\n    const next = options.composer.nextSibling;\n    const element = document.createElement('div');\n    element.className = 'fractal-repl';\n    element.setAttribute('role', 'group');"
+          "grain": "\n/** Hosts the existing composer and a catalog-derived, filterable verb rail inside the fractal stage. */\nexport const mountFractalRepl = (\n    container: HTMLElement,\n    options: MountFractalReplOptions,\n): FractalRepl => {\n    const relocated = [options.composer, ...(options.companions ?? [])].map((node) => ({\n        node,\n        parent: node.parentElement,\n        next: node.nextSibling,\n    }));"
         }
       ],
       "imports": [],

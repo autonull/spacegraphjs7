@@ -57,6 +57,8 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     const repl = page.locator('#fractal-stage .fractal-repl');
     await expect(repl).toBeVisible();
     await expect(repl.locator('#prompt-form')).toBeVisible();
+    await expect(repl.locator('#prompt-error')).toHaveCount(1);
+    await expect(repl.locator('#prompt-error')).toHaveAttribute('role', 'alert');
     const catalog: readonly string[] = await page.evaluate(() => {
         const commands = (window as unknown as {
             __durable: { consoleCommands: () => readonly {
@@ -84,6 +86,7 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     expect(await page.evaluate(() => (window as unknown as { __fractal: { deactivate: () => boolean } }).__fractal.deactivate())).toBe(false);
     await expect(page.locator('#fractal-stage')).toBeHidden();
     await expect(page.locator('footer #prompt-form')).toBeVisible();
+    await expect(page.locator('footer #prompt-error')).toHaveCount(1);
     expect(await page.evaluate(() => (window as unknown as { __fractal: { activate: () => Promise<boolean> } }).__fractal.activate())).toBe(true);
     await expect(page.locator('#fractal-stage')).toBeVisible();
     await expect(repl.locator('#prompt-form')).toBeVisible();

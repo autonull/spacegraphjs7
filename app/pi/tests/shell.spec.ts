@@ -247,6 +247,17 @@ test.describe('the one-surface shell', () => {
         expect(errors).toEqual([]);
     });
 
+    test('one announcer, passive counters and retryable failures', async ({ page }) => {
+        const errors = await boot(page);
+        await expect(page.locator('#announcer')).toHaveAttribute('role', 'status');
+        await expect(page.locator('#announcer')).toHaveAttribute('aria-live', 'polite');
+        await expect(page.locator('#status')).toHaveAttribute('aria-live', 'off');
+        await page.evaluate(() => (window as any).__pi.setFrame('failed', 'stream gone'));
+        await expect(page.locator('#state-frame .state-frame-card')).toHaveAttribute('role', 'alert');
+        await expect(page.locator('[data-frame-retry]')).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
     test('keyboard opens verbs, knobs and help, and Enter runs a command', async ({ page }) => {
         const errors = await boot(page);
         await page.locator('#canvas').focus();

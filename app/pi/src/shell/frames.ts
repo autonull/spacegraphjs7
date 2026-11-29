@@ -16,7 +16,10 @@ const COPY: Readonly<Record<FrameState, readonly [string, string]>> = {
 /** Domain-neutral markup for the three non-happy-path frames. */
 export const stateFrameMarkup = (state: FrameState, detail = ''): string => {
     const [title, fallback] = COPY[state];
-    return `<div class="state-frame-card" role="status" aria-live="polite"><strong>${title}</strong><span>${escapeHtml(detail || fallback)}</span></div>`;
+    const role = state === 'failed' ? 'alert' : 'status';
+    const live = state === 'failed' ? '' : ' aria-live="off"';
+    const retry = state === 'failed' ? '<button type="button" data-frame-retry>Retry</button>' : '';
+    return `<div class="state-frame-card" role="${role}"${live}><strong>${title}</strong><span>${escapeHtml(detail || fallback)}</span>${retry}</div>`;
 };
 
 /** One centered frame over the canvas; hidden whenever the graph has content. */

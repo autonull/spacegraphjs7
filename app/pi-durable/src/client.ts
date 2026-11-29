@@ -554,6 +554,12 @@ const bindPanelChrome = (): void => {
             } else if (button.dataset['action'] === 'fractal') toggleFractal();
         });
     }
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-orchestration]')) {
+        button.addEventListener('click', () => {
+            const verb = button.dataset['orchestration'];
+            if (verb) host.consoleCommand(`/${verb}`);
+        });
+    }
     el('drawer-close').addEventListener('click', closeDrawer);
     el('console-reading-close').addEventListener('click', () => host.closeConsoleReading());
     el('menu-button').addEventListener('click', () => toggleRailMenu());
@@ -562,15 +568,45 @@ const bindPanelChrome = (): void => {
 
 const raisedDots = new Set<string>();
 const bindCardFocus = (): void => {
-    el('canvas').addEventListener('focusin', (event) => {
+    const canvas = el('canvas');
+    const cards = (): readonly HTMLElement[] => [...canvas.querySelectorAll<HTMLElement>('.durable-card')];
+    const focusCard = (card: HTMLElement): void => {
+        for (const other of cards()) other.tabIndex = -1;
+        card.tabIndex = 0;
+        card.focus();
+    };
+    document.querySelector('.skip-link')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        const first = cards()[0];
+        if (first) focusCard(first);
+    });
+    new MutationObserver(() => {
+        const list = cards();
+        if (list.length && !list.some((card) => card.tabIndex === 0)) list[0]!.tabIndex = 0;
+    }).observe(canvas, { childList: true, subtree: true });
+    canvas.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        const current = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.durable-card');
+        if (!current) return;
+        const list = cards();
+        const step = getComputedStyle(canvas).direction === 'rtl' ? -1 : 1;
+        const next = list[(list.indexOf(current) + (event.key === 'ArrowRight' ? step : -step) + list.length) % list.length];
+        if (!next) return;
+        event.preventDefault();
+        focusCard(next);
+    });
+    canvas.addEventListener('focusin', (event) => {
         const card = (event.target as HTMLElement).closest<HTMLElement>('.durable-card');
+        if (card) {
+            for (const other of cards()) other.tabIndex = other === card ? 0 : -1;
+        }
         const band = card?.dataset['band'];
         const id = card?.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'];
         if (!id || !card || (band !== 'dot' && band !== 'chip') || raisedDots.has(id)) return;
         raisedDots.add(id);
         host.focus(id);
         queueMicrotask(() => {
-            el('canvas').querySelector<HTMLElement>(`[data-node-id="${CSS.escape(id)}"] .durable-card`)?.focus();
+            canvas.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(id)}"] .durable-card`)?.focus();
             raisedDots.delete(id);
         });
     });

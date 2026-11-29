@@ -21,8 +21,8 @@ test('cards and inspector expose committed detail, not just kind labels', async 
     await expect(page.locator('#canvas .card-glyph').first()).toBeVisible();
     await expect(page.locator('#canvas [data-lane]').first()).toBeVisible();
     const heroLabel = page.locator('#canvas .durable-card.hero .card-label').first();
-    const labelSize = await heroLabel.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
-    expect(labelSize).toBeGreaterThanOrEqual(18);
+    await expect.poll(() => heroLabel.evaluate((node) =>
+        parseFloat(getComputedStyle(node).fontSize) || 0)).toBeGreaterThanOrEqual(18);
 
     const cards = page.locator('#canvas .durable-card');
     const tiers = await cards.evaluateAll((nodes) => [...new Set(nodes.map((node) => (node as HTMLElement).dataset['importance']))]);

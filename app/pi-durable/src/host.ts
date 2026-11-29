@@ -695,7 +695,7 @@ const cardTemplate = (node: DurableNode): string => {
     const name = `${label}${summary ? ` — ${summary}` : ''}`;
     const shortLabel = label.split(/\s+/)[0] ?? label;
     const glyph = NODE_GLYPHS[node.kind] ?? '·';
-    return `<div class="durable-card ${node.importance} band-${node.band}" tabindex="0" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${node.band}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span><span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
+    return `<div class="durable-card ${node.importance} band-${node.band}" tabindex="-1" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${node.band}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span><span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
 };
 
 /** One committed kernel, different captions per landmark: zoom changes detail, never facts. */
@@ -961,6 +961,7 @@ export class DurableHost {
 
     async mount(container: HTMLElement): Promise<void> {
         await this.renderer.mount(container, { theme: THEMES[this.#theme], projection: '2d' });
+        this.renderProfileBadge();
         this.#consoleLOD = terminalLODFor(
             this.#scale.normalizedAt(this.renderer.getViewport().zoom),
         );
@@ -1402,7 +1403,41 @@ export class DurableHost {
             this.#renderWeave(full);
         }
         if (consoleDiff) this.#renderConsoleDiff(full);
+        this.renderOrchestration(full);
         this.opsCount = kernel.nodes.length + kernel.edges.length;
+    }
+
+    renderProfileBadge(): void {
+        const badge = el('profile-badge');
+        badge.textContent = `profile: ${this.#profile.label}`;
+        badge.hidden = false;
+    }
+
+    /** One derived card: only committed task and signal facts, never a second orchestration store. */
+    renderOrchestration(kernel: Kernel): void {
+        const dataOf = (node: Kernel['nodes'][number]): Readonly<Record<string, unknown>> =>
+            (node.data ?? {}) as Readonly<Record<string, unknown>>;
+        const tasks = kernel.nodes.filter((node) => node.kind === 'task');
+        const gates = tasks.filter((node) => String(dataOf(node)['kind'] ?? '').endsWith('.gate'));
+        const workers = tasks.filter((node) => String(dataOf(node)['kind'] ?? '').endsWith('.worker'));
+        const retries = tasks.filter((node) => dataOf(node)['retryOf'] !== undefined);
+        const signals = kernel.nodes.filter((node) => {
+            const signal = dataOf(node)['signal'];
+            return signal === 'durable.approval' || signal === 'durable.steer';
+        });
+        const lines = [
+            `gates: ${gates.length}`,
+            `workers: ${workers.length}`,
+            `retries: ${retries.length}`,
+            `signals: ${signals.map((node) => String(dataOf(node)['signal'])).join(', ') || 'none'}`,
+        ];
+        el('orchestration-body').replaceChildren(...lines.map((line) => {
+            const paragraph = document.createElement('p');
+            paragraph.textContent = line;
+            return paragraph;
+        }));
+        el('orchestration-section').hidden =
+            gates.length + workers.length + retries.length + signals.length === 0;
     }
 
     opsCount = 0;
@@ -1419,6 +1454,7 @@ export class DurableHost {
         }
         if (profile.id === this.#profile.id) return false;
         this.#profile = profile;
+        this.renderProfileBadge();
         this.setRung(profile.rung);
         this.setLayout(profile.layout);
         this.refresh();
@@ -2052,9 +2088,11 @@ export class DurableHost {
             const id = tab?.view.selection;
             const provenance = tab && id ? provenanceFor(tab, id) : undefined;
             const plan = id ? planExplanation(planView(tabKernel(tab!)), id) : undefined;
+            const churn = this.#terminal()?.churn();
+            const telemetry = churn ? ` · churn ${churn.mounted} mounted / ${churn.unmounted} unmounted / ${churn.slides} slides` : '';
             this.announce(
                 provenance
-                    ? `${id} came from commit ${provenance.sequence} via ${provenance.source} · plan answers ${plan?.why.answerIds.size ?? 0} node(s)`
+                    ? `${id} came from commit ${provenance.sequence} via ${provenance.source} · plan answers ${plan?.why.answerIds.size ?? 0} node(s)${telemetry}`
                     : 'Select a node to ask why it is here',
             );
             return true;
@@ -3818,7 +3856,7 @@ export class DurableHost {
             if (Number.isFinite(index)) this.consoleBookmark(index);
             else this.announce('Usage: /bookmark <0-9>');
         });
-        action('profile', (rest) => {
+        action('fidelity', (rest) => {
             this.setConsoleProfile(rest);
         });
         action('read.lens', (rest) => {
@@ -3898,13 +3936,17 @@ export class DurableHost {
         if (!prefix) {
             box.hidden = true;
             box.replaceChildren();
+            this.#terminalPrompt?.composer()?.element.removeAttribute('aria-activedescendant');
             return;
         }
         box.hidden = false;
         box.replaceChildren(
-            ...matches.slice(0, 8).map((command) => {
+            ...matches.slice(0, 8).map((command, index) => {
                 const item = document.createElement('button');
                 item.type = 'button';
+                item.id = `console-completion-${index}`;
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', String(index === 0));
                 item.textContent = command.hint ?? `/${command.label}`;
                 item.addEventListener('click', () => {
                     const field = this.#terminalPrompt?.composer()?.element;
@@ -3916,6 +3958,9 @@ export class DurableHost {
                 return item;
             }),
         );
+        const field = this.#terminalPrompt?.composer()?.element;
+        field?.setAttribute('aria-controls', 'console-completions');
+        field?.setAttribute('aria-activedescendant', 'console-completion-0');
     }
 
     #openOverlay(
@@ -4221,7 +4266,7 @@ export class DurableHost {
 
     setConsoleProfile(id: string): string {
         if (!TERMINAL_PROFILES.some((entry) => entry.id === id)) {
-            this.announce(`Unknown console profile: ${id}`);
+            this.announce(`Unknown fidelity preset: ${id}`);
             return terminalProfile('logs').id;
         }
         const profile = terminalProfile(id);
