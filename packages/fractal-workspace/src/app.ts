@@ -4,7 +4,14 @@ import { cameraOf, readFractalCamera, writeFractalURL, type FractalCamera } from
 import { mountFractalDetail } from './detail';
 import { fractalDetail, fractalModel } from './model';
 import { scaleAtFractal } from './scale';
-import { mountFractalRepl, type FractalRepl, type FractalVerb } from './repl';
+import {
+    mountFractalRepl,
+    mountFractalScrollback,
+    type FractalLine,
+    type FractalRepl,
+    type FractalScrollback,
+    type FractalVerb,
+} from './repl';
 import { mountFractalSurface, type FractalSurface } from './surface';
 
 export type FractalCatalogVerb = FractalVerb & { readonly disabledReason?: string };
@@ -17,6 +24,9 @@ export type FractalAppConfig = {
     readonly reveal: (id: string) => void;
     readonly catalog: () => readonly FractalCatalogVerb[];
     readonly runVerb: (id: string) => void;
+    /** Optional read-only conversation lines, projected from the host's one kernel fold. */
+    readonly scrollback?: () => readonly FractalLine[];
+    readonly onLineActivate?: (id: string) => void;
     readonly onKernelChange: (listener: () => void) => () => void;
     readonly onSelection: (listener: (id: string) => void) => () => void;
     /** Host address fallback when the URL carries no camera. */
@@ -54,6 +64,7 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
     keys.textContent = 'Zoom with plus and minus, fit with Alt+0, pan with arrow keys.';
     let surface: FractalSurface | undefined;
     let repl: FractalRepl | undefined;
+    let scrollback: FractalScrollback | undefined;
     let offKernel: (() => void) | undefined;
     let offSelection: (() => void) | undefined;
     let writeTimer = 0;
@@ -84,6 +95,7 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
         const { model } = fractalModel(config.kernel(), config.seed);
         surface.setModel(model);
         repl?.setVerbs(projectVerbs());
+        scrollback?.render(config.scrollback?.() ?? []);
     };
 
     const activate = async (): Promise<boolean> => {
@@ -118,6 +130,7 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
             surface?.setSelection([id]);
             detail.show(fractalDetail(config.kernel(), id));
             repl?.setVerbs(projectVerbs());
+            scrollback?.setActive(id);
         });
         sync();
         const camera = readFractalCamera(new URL(location.href).searchParams) ?? config.camera?.();
@@ -131,6 +144,22 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
             runVerb: config.runVerb,
             ...(promptError ? { companions: [promptError] } : {}),
         });
+        if (config.scrollback)
+            scrollback = mountFractalScrollback(repl?.element ?? host, {
+                lines: config.scrollback(),
+                onActivate: (id) => {
+                    config.onLineActivate?.(id);
+                    const position = surface?.model()?.nodes.find(
+                        (node) => node.id === id || node.id === `${config.seed}:${id}`,
+                    )?.position;
+                    const viewport = surface?.getViewport();
+                    if (position && viewport)
+                        surface?.setViewport({
+                            ...viewport,
+                            center: [position[0], position[1], position[2]],
+                        });
+                },
+            });
         writeAddress();
         syncControls(true);
         return true;
@@ -143,6 +172,8 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
             syncControls(false);
             return false;
         }
+        scrollback?.dispose();
+        scrollback = undefined;
         repl?.dispose();
         repl = undefined;
         offKernel?.();

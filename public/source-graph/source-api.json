@@ -4783,7 +4783,7 @@
           "name": "FractalCatalogVerb",
           "kind": "type",
           "fileId": "packages/fractal-workspace/src/app",
-          "line": 10,
+          "line": 17,
           "signature": "export type FractalCatalogVerb = FractalVerb & { readonly disabledReason?: string };",
           "grain": "import { mountFractalSurface, type FractalSurface } from './surface';\n\nexport type FractalCatalogVerb = FractalVerb & { readonly disabledReason?: string };\n\nexport type FractalAppConfig = {\n    readonly canvas: HTMLElement | null;\n    readonly seed: string;\n    readonly reducedMotion: boolean;\n    readonly kernel: () => Kernel;\n    readonly reveal: (id: string) => void;\n    readonly catalog: () => readonly FractalCatalogVerb[];"
         },
@@ -4791,15 +4791,15 @@
           "name": "FractalAppConfig",
           "kind": "type",
           "fileId": "packages/fractal-workspace/src/app",
-          "line": 12,
+          "line": 19,
           "signature": "export type FractalAppConfig = {",
-          "grain": "export type FractalCatalogVerb = FractalVerb & { readonly disabledReason?: string };\n\nexport type FractalAppConfig = {\n    readonly canvas: HTMLElement | null;\n    readonly seed: string;\n    readonly reducedMotion: boolean;\n    readonly kernel: () => Kernel;\n    readonly reveal: (id: string) => void;\n    readonly catalog: () => readonly FractalCatalogVerb[];\n    readonly runVerb: (id: string) => void;\n    readonly onKernelChange: (listener: () => void) => () => void;"
+          "grain": "export type FractalCatalogVerb = FractalVerb & { readonly disabledReason?: string };\n\nexport type FractalAppConfig = {\n    readonly canvas: HTMLElement | null;\n    readonly seed: string;\n    readonly reducedMotion: boolean;\n    readonly kernel: () => Kernel;\n    readonly reveal: (id: string) => void;\n    readonly catalog: () => readonly FractalCatalogVerb[];\n    readonly runVerb: (id: string) => void;\n    /** Optional read-only conversation lines, projected from the host's one kernel fold. */"
         },
         {
           "name": "FractalAppSummary",
           "kind": "type",
           "fileId": "packages/fractal-workspace/src/app",
-          "line": 26,
+          "line": 36,
           "signature": "export type FractalAppSummary = {",
           "grain": "};\n\nexport type FractalAppSummary = {\n    readonly nodes: number;\n    readonly edges: number;\n    readonly groups: readonly string[];\n};\n\nexport type FractalApp = {\n    activate(): Promise<boolean>;\n    deactivate(): boolean;"
         },
@@ -4807,7 +4807,7 @@
           "name": "FractalApp",
           "kind": "type",
           "fileId": "packages/fractal-workspace/src/app",
-          "line": 32,
+          "line": 42,
           "signature": "export type FractalApp = {",
           "grain": "};\n\nexport type FractalApp = {\n    activate(): Promise<boolean>;\n    deactivate(): boolean;\n    dispose(): void;\n    toggle(): Promise<boolean>;\n    isActive(): boolean;\n    camera(): FractalCamera | undefined;\n    surface(): FractalSurface | undefined;\n    sync(): void;"
         },
@@ -4815,7 +4815,7 @@
           "name": "mountFractalApp",
           "kind": "const",
           "fileId": "packages/fractal-workspace/src/app",
-          "line": 46,
+          "line": 56,
           "signature": "mountFractalApp = (config: FractalAppConfig): FractalApp => {",
           "grain": "\n/** The one mount, toggle, camera and a11y path shared by both Pi hosts. */\nexport const mountFractalApp = (config: FractalAppConfig): FractalApp => {\n    const host = document.createElement('div');\n    host.id = 'fractal-stage';\n    host.className = 'fractal-workspace';\n    const detail = mountFractalDetail(host);\n    const keys = document.createElement('p');\n    keys.id = 'fractal-keys';\n    keys.className = 'fractal-sr-only';\n    keys.textContent = 'Zoom with plus and minus, fit with Alt+0, pan with arrow keys.';"
         }
@@ -4854,7 +4854,10 @@
           "fileId": "packages/fractal-workspace/src/repl",
           "names": [
             "mountFractalRepl",
+            "mountFractalScrollback",
+            "FractalLine",
             "FractalRepl",
+            "FractalScrollback",
             "FractalVerb"
           ],
           "kind": "import"
@@ -5066,7 +5069,8 @@
           "specifier": "./repl",
           "fileId": "packages/fractal-workspace/src/repl",
           "names": [
-            "mountFractalRepl"
+            "mountFractalRepl",
+            "mountFractalScrollback"
           ],
           "kind": "export"
         },
@@ -5074,9 +5078,12 @@
           "specifier": "./repl",
           "fileId": "packages/fractal-workspace/src/repl",
           "names": [
+            "FractalLine",
             "FractalRepl",
+            "FractalScrollback",
             "FractalVerb",
-            "MountFractalReplOptions"
+            "MountFractalReplOptions",
+            "MountFractalScrollbackOptions"
           ],
           "kind": "export"
         },
@@ -5218,6 +5225,38 @@
           "line": 34,
           "signature": "mountFractalRepl = (",
           "grain": "\n/** Hosts the existing composer and a catalog-derived, filterable verb rail inside the fractal stage. */\nexport const mountFractalRepl = (\n    container: HTMLElement,\n    options: MountFractalReplOptions,\n): FractalRepl => {\n    const relocated = [options.composer, ...(options.companions ?? [])].map((node) => ({\n        node,\n        parent: node.parentElement,\n        next: node.nextSibling,\n    }));"
+        },
+        {
+          "name": "FractalLine",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "line": 110,
+          "signature": "export type FractalLine = {",
+          "grain": "\n\nexport type FractalLine = {\n    readonly id: string;\n    readonly role?: string;\n    readonly text: string;\n    readonly status?: string;\n};\n\nexport type MountFractalScrollbackOptions = {\n    readonly lines: readonly FractalLine[];"
+        },
+        {
+          "name": "MountFractalScrollbackOptions",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "line": 117,
+          "signature": "export type MountFractalScrollbackOptions = {",
+          "grain": "};\n\nexport type MountFractalScrollbackOptions = {\n    readonly lines: readonly FractalLine[];\n    readonly onActivate: (id: string) => void;\n};\n\nexport type FractalScrollback = {\n    readonly element: HTMLElement;\n    /** Re-projects the host's one committed fold; no line store is kept here. */\n    render(lines: readonly FractalLine[]): void;"
+        },
+        {
+          "name": "FractalScrollback",
+          "kind": "type",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "line": 122,
+          "signature": "export type FractalScrollback = {",
+          "grain": "};\n\nexport type FractalScrollback = {\n    readonly element: HTMLElement;\n    /** Re-projects the host's one committed fold; no line store is kept here. */\n    render(lines: readonly FractalLine[]): void;\n    setActive(id: string | undefined): void;\n    dispose(): void;\n};\n\n/** Read-only conversation lines beside the moved composer; activation is the one reveal path. */"
+        },
+        {
+          "name": "mountFractalScrollback",
+          "kind": "const",
+          "fileId": "packages/fractal-workspace/src/repl",
+          "line": 131,
+          "signature": "mountFractalScrollback = (",
+          "grain": "\n/** Read-only conversation lines beside the moved composer; activation is the one reveal path. */\nexport const mountFractalScrollback = (\n    container: HTMLElement,\n    options: MountFractalScrollbackOptions,\n): FractalScrollback => {\n    const element = document.createElement('aside');\n    element.id = 'fractal-scrollback';\n    element.setAttribute('role', 'group');\n    element.setAttribute('aria-label', 'Conversation scrollback');\n    const buttons = new Map<string, HTMLButtonElement>();"
         }
       ],
       "imports": [],

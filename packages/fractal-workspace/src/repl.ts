@@ -105,3 +105,76 @@ export const mountFractalRepl = (
         },
     };
 };
+
+
+export type FractalLine = {
+    readonly id: string;
+    readonly role?: string;
+    readonly text: string;
+    readonly status?: string;
+};
+
+export type MountFractalScrollbackOptions = {
+    readonly lines: readonly FractalLine[];
+    readonly onActivate: (id: string) => void;
+};
+
+export type FractalScrollback = {
+    readonly element: HTMLElement;
+    /** Re-projects the host's one committed fold; no line store is kept here. */
+    render(lines: readonly FractalLine[]): void;
+    setActive(id: string | undefined): void;
+    dispose(): void;
+};
+
+/** Read-only conversation lines beside the moved composer; activation is the one reveal path. */
+export const mountFractalScrollback = (
+    container: HTMLElement,
+    options: MountFractalScrollbackOptions,
+): FractalScrollback => {
+    const element = document.createElement('aside');
+    element.id = 'fractal-scrollback';
+    element.setAttribute('role', 'group');
+    element.setAttribute('aria-label', 'Conversation scrollback');
+    const buttons = new Map<string, HTMLButtonElement>();
+
+    const render = (lines: readonly FractalLine[]): void => {
+        buttons.clear();
+        element.replaceChildren();
+        for (const line of lines) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'fractal-repl-line';
+            button.dataset['replLine'] = line.id;
+            button.setAttribute('aria-label', `${line.role ?? 'fact'}: ${line.text}`);
+            const role = document.createElement('span');
+            role.className = 'fractal-repl-role';
+            role.textContent = line.role ?? '·';
+            const text = document.createElement('span');
+            text.className = 'fractal-repl-text';
+            text.textContent = line.text;
+            const status = document.createElement('span');
+            status.className = 'fractal-repl-status';
+            status.textContent = line.status === 'pending' ? '…' : '';
+            button.append(role, text, status);
+            button.addEventListener('click', () => options.onActivate(line.id));
+            buttons.set(line.id, button);
+            element.append(button);
+        }
+    };
+
+    const setActive = (id: string | undefined): void => {
+        for (const [lineID, button] of buttons)
+            if (lineID === id) button.setAttribute('aria-current', 'true');
+            else button.removeAttribute('aria-current');
+    };
+
+    render(options.lines);
+    container.append(element);
+    return {
+        element,
+        render,
+        setActive,
+        dispose: () => element.remove(),
+    };
+};

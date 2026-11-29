@@ -102,3 +102,36 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     await expect(railButton).toHaveAttribute('aria-pressed', 'true');
     expect(errors).toEqual([]);
 });
+
+
+test('the fractal REPL scrollback zooms to a line and follows selection', async ({ page }) => {
+    const errors = await boot(page, '?scenario=orchestration&fractal=1');
+    const panel = page.locator('#fractal-scrollback');
+    await expect(panel).toBeVisible();
+    const lines = panel.locator('button');
+    expect(await lines.count()).toBeGreaterThanOrEqual(2);
+    const id = (await lines.nth(1).getAttribute('data-repl-line'))!;
+    expect(id).toMatch(/^d:1:/);
+    expect(await panel.locator('button').first().evaluate((button) => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+
+    const position = await page.evaluate((target) => {
+        const model = (window as unknown as {
+            __fractal: { surface: () => { model: () => { nodes: readonly { id: string; position: readonly [number, number, number] }[] } | null } };
+        }).__fractal.surface().model();
+        return model?.nodes.find((node) => node.id === target || node.id.endsWith(`:${target}`))?.position ?? null;
+    }, id);
+    expect(position).not.toBeNull();
+    await lines.nth(1).click();
+    await expect.poll(() => selection(page)).toContain(id);
+    await expect.poll(async () => (await viewport(page))?.center).toEqual([
+        position![0], position![1], position![2],
+    ]);
+
+    await call(page, 'focus', id);
+    await expect(panel.locator(`[data-repl-line="${id}"]`)).toHaveAttribute('aria-current', 'true');
+
+    await page.evaluate(() => (window as unknown as { __fractal: { deactivate: () => boolean } }).__fractal.deactivate());
+    await expect(panel).toHaveCount(0);
+    await expect(page.locator('footer #prompt-form')).toBeVisible();
+    expect(errors).toEqual([]);
+});

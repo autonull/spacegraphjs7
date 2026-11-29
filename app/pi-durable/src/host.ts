@@ -4791,6 +4791,7 @@ export class DurableHost {
             },
             copyConsole: () => this.#terminalController?.copy(),
             consoleText: () => this.#terminalController?.text(),
+            replLines: () => this.replLines(),
             consoleChurn: () => this.#terminal()?.churn(),
             consoleSelect: (selector: TerminalSelector) => this.consoleSelect(selector),
             consoleMode: (mode: TerminalMode) => this.consoleMode(mode),
@@ -5980,6 +5981,22 @@ export class DurableHost {
                 })),
             this.#asOf,
         );
+    }
+
+    replLines(): readonly {
+        readonly id: string;
+        readonly role?: string;
+        readonly text: string;
+        readonly status: string;
+    }[] {
+        const tab = this.registry.active();
+        if (!tab) return [];
+        return this.#consoleLines(tabKernel(tab)).map((line) => ({
+            id: line.id,
+            ...(line.role ? { role: line.role } : {}),
+            text: line.text,
+            status: line.status,
+        }));
     }
 
     #consoleDetail(kernel: Kernel, line: TerminalLine): TerminalDetail {

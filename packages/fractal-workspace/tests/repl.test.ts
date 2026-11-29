@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mountFractalRepl } from '../src/repl';
+import { mountFractalRepl, mountFractalScrollback } from '../src/repl';
 
 describe('fractal REPL', () => {
     it('moves the host composer into the stage and restores it on dispose', () => {
@@ -104,4 +104,43 @@ describe('fractal REPL', () => {
         expect(visible()).toEqual(['Beta']);
         expect(repl.element.querySelector('summary')!.textContent).toBe('Verbs (1)');
     });
+
+    it('renders committed lines as accessible controls without interpolating host text', () => {
+        document.body.replaceChildren();
+        const stage = document.createElement('div');
+        document.body.append(stage);
+        const activated: string[] = [];
+        const scrollback = mountFractalScrollback(stage, {
+            lines: [
+                { id: 'd:1:entry:1-user', role: 'user', text: '<b>prompt</b>' },
+                { id: 'd:1:entry:2', role: 'assistant', text: 'Answer', status: 'pending' },
+            ],
+            onActivate: (id) => { activated.push(id); },
+        });
+        const buttons = scrollback.element.querySelectorAll<HTMLButtonElement>('button');
+        expect(buttons).toHaveLength(2);
+        expect(buttons[0]!.textContent).toContain('<b>prompt</b>');
+        expect(buttons[0]!.querySelector('b')).toBeNull();
+        expect(buttons[0]!.getAttribute('aria-label')).toBe('user: <b>prompt</b>');
+        expect(buttons[1]!.querySelector('.fractal-repl-status')?.textContent).toBe('…');
+        buttons[0]!.click();
+        expect(activated).toEqual(['d:1:entry:1-user']);
+        scrollback.dispose();
+        expect(scrollback.element.parentElement).toBeNull();
+    });
+
+    it('re-projects lines and marks the selected one', () => {
+        document.body.replaceChildren();
+        const stage = document.createElement('div');
+        document.body.append(stage);
+        const scrollback = mountFractalScrollback(stage, { lines: [], onActivate: () => {} });
+        scrollback.render([{ id: 'a', text: 'one' }, { id: 'b', role: 'assistant', text: 'two' }]);
+        scrollback.setActive('b');
+        expect(scrollback.element.querySelectorAll('button')).toHaveLength(2);
+        expect(scrollback.element.querySelector('[data-repl-line="b"]')).toHaveAttribute('aria-current', 'true');
+        scrollback.render([{ id: 'c', text: 'three' }]);
+        expect(scrollback.element.querySelector('[data-repl-line="b"]')).toBeNull();
+        expect(scrollback.element.querySelector('[data-repl-line="c"]')).not.toHaveAttribute('aria-current');
+    });
+
 });

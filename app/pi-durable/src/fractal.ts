@@ -25,6 +25,12 @@ type DurableAPI = {
     readonly consoleCommand: (id: string) => boolean;
     readonly onKernelChange: (listener: () => void) => () => void;
     readonly onSelection: (listener: (id: string) => void) => () => void;
+    readonly replLines?: () => readonly {
+        readonly id: string;
+        readonly role?: string;
+        readonly text: string;
+        readonly status: string;
+    }[];
 };
 
 const api = (window as unknown as { __durable: DurableAPI }).__durable;
@@ -37,6 +43,12 @@ const app = mountFractalBridge({
     runVerb: (id) => { api.consoleCommand(id); },
     onKernelChange: api.onKernelChange,
     onSelection: api.onSelection,
+    ...(api.replLines
+        ? {
+              scrollback: () => api.replLines!().slice(-8),
+              onLineActivate: (id: string) => { api.reveal(id); },
+          }
+        : {}),
     camera: () => cameraFromAddress(api.address()),
 });
 

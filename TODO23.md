@@ -691,3 +691,18 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   Proof: root `check` and `test` (1526), full Durable E2E (159 passed), all Tier 3 guards and Durable
   `verify`; op-shape digests and screenshots are unchanged.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+
+## 27. Progress — REPL scrollback in the fractal zoom surface
+
+- **2026-11-29 (opened):** the operator asked to improve Agent REPL UI/UX and integrate it with the
+  fractal SpaceGraphJS zooming surface. The shared fractal REPL already moves the host composer and
+  verb rail, but the conversation scrollback stays in the Text view. This slice records the work
+  before code lands; `TODO34.md` carries the design and proof. The one composer, one catalog,
+  reversible view state, one camera and a11y invariants stay in force; no standing gate is opened.
+- **2026-11-29 (landed in COMMIT):** the fractal REPL mounts a read-only scrollback of the last
+  committed lines. Activation reveals the fact and centres the one fractal viewport; selection marks
+  its line, and leaving the view removes the panel while restoring the composer. Proof: root `check`
+  and `test` (1526), full Durable E2E (160 passed), all Tier 3 guards, both app `verify` guards and a
+  regenerated source snapshot for the new shared exports. Op-shape digests and screenshots are
+  unchanged.
+- **Next:** return to the standing inventory in §14; no gate was opened by this slice.

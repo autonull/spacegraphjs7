@@ -47,6 +47,45 @@
     border-block-start: 1px solid var(--line, #30353c);
     background: var(--panel, #16191d);
 }
+.fractal-workspace .fractal-scrollback {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-block-size: min(28vh, 200px);
+    overflow: auto;
+    padding-block-end: 6px;
+    border-block-end: 1px solid var(--line, #30353c);
+}
+.fractal-workspace .fractal-repl-line {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-height: 44px;
+    padding: 4px 6px;
+    border: 0;
+    border-inline-start: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted, #8c949e);
+    font: inherit;
+    font-size: 12px;
+    text-align: start;
+    cursor: pointer;
+}
+.fractal-workspace .fractal-repl-line:hover { background: var(--panel-2, #20252b); }
+.fractal-workspace .fractal-repl-line[aria-current="true"] {
+    border-inline-start-color: var(--accent, #7cc4ff);
+    color: var(--text, #c7cdd5);
+}
+.fractal-workspace .fractal-repl-role,
+.fractal-workspace .fractal-repl-status { color: var(--accent, #7cc4ff); }
+.fractal-workspace .fractal-repl-text {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .fractal-workspace .fractal-verbs > summary {
     display: flex;
     align-items: center;

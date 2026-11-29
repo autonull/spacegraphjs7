@@ -145,6 +145,8 @@ observer mode when the source directory must stay untouched.
 `v` or the **Fractal workspace** rail icon mounts the shared WebGL fractal workspace over the active
 tab's kernel; `+`/`-` zoom, `Alt+0` fits, and the same icon or `v` returns to the graph. The composer,
 Lens and task routes stay usable, and the surface follows new committed facts and selection changes.
+A compact scrollback beside the prompt lists the last committed lines; activating a line centres the
+fractal camera on that fact and selecting a node marks its line.
 `app/pi` mounts the same surface behind `?fractal=1` or its rail button.
 While the view is open, `fzoom` and `fcenter` hold its camera; **Copy** folds them and `fractal=on`
 into this app's address, so `?at=<codec>` and the copied link both reopen the same zoom. A non-fractal
