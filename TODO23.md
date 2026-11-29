@@ -570,6 +570,16 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   path, plan-status, op-shape, lab, export, library and dependency guards, the explorer suite (24),
   and both full Pi (150) and Durable (147) Playwright suites. The source snapshot was regenerated
   for the new shared module. No second announcer, settings store or grammar was introduced.
-- **Next:** U3–U6 stay unauthorised until their own slices are recorded. Q5 needs the geometry
+- **Next:** U3–U5 stay unauthorised until their own slices are recorded. Q5 needs the geometry
   decision, Q6 needs published F10 evidence and Q7 needs a measurement; A9's `?` button, C6 and the
-  C5 geometry migration need explicit sign-off.
+  C5 geometry migration need explicit sign-off. U6 opens in §22.
+
+## 22. Progress — U6, event-to-op trace inspector
+
+- **2026-11-29 (opened):** U6 is the only operator-visible item with no external trigger: the Q2/O2/O3
+  foundations are in place, so one deterministic read model can show which committed op each host
+  fixture event produced. The inspector belongs beside Pi Durable's source panel, which already owns
+  the source grain HUD, `source.spec.ts` and the `kernelOps()` bridge. It reads the same four fixture
+  streams and committed digests that `check:op-shapes` guards; it introduces no second catalog, store
+  or URL field. Q5, Q6, Q7 and U3–U5 stay gated as recorded in §21; A9's `?` button, C6 and the C5
+  geometry migration still need explicit sign-off.

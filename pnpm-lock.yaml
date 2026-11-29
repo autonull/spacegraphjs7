@@ -414,6 +414,12 @@ importers:
       '@spacegraphjs/agent':
         specifier: workspace:*
         version: link:../../packages/domain/agent
+      '@spacegraphjs/data':
+        specifier: workspace:*
+        version: link:../../packages/domain/data
+      '@spacegraphjs/filesystem':
+        specifier: workspace:*
+        version: link:../../packages/domain/filesystem
       '@spacegraphjs/fractal-workspace':
         specifier: workspace:*
         version: link:../../packages/fractal-workspace

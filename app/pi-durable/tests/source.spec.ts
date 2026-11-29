@@ -31,6 +31,17 @@ test('a source symbol is a committed node with a why and a window', async ({ pag
     await expect(body).toContainText('translateTasks');
     await expect(body).toContainText('Project durable task facts');
     await expect(body).toContainText('containment');
+
+    const trace = page.locator('#lab-hud .gw-plan[data-hud-kind="ops"]');
+    await expect(trace).toContainText('Event → op trace');
+    await expect(trace).toContainText('DATA');
+    await expect(trace.locator('.op-trace-row').first()).toContainText('pipeline-start');
+    const domains = await call<{ domain: string; digest: string; events: number }[]>(page, 'opTrace');
+    expect(domains.map((entry) => entry.domain)).toEqual([
+        'data', 'filesystem', 'source', 'workflow',
+    ]);
+    expect(domains.every((entry) => entry.events > 0 && entry.digest.length === 64)).toBe(true);
+
     await page.keyboard.press('Escape');
     expect(await call<boolean>(page, 'hudActive')).toBe(false);
     expect(await call<{ focus?: string }>(page, 'address')).toMatchObject({ focus: SYMBOL });

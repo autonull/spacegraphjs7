@@ -236,6 +236,7 @@ import {
     type ProfileID,
 } from './profile';
 import { provenanceFor } from './provenance';
+import { opSummary, opTrace } from './op-trace';
 import { sourceAt, sourceExplain, sourceText, sourceView } from './source-plan';
 import {
     button,
@@ -2814,10 +2815,22 @@ export class DurableHost {
         if (id.startsWith('source:')) {
             const view = sourceView(kernel);
             const explain = sourceExplain(view, id);
-            return `<div class="gw-plan" data-hud-kind="source"><code>${escapeHTML(id)}</code><pre>${escapeHTML(sourceText(view, id))}</pre>${line('why', explain.why)}${line('containment', explain.containment)}${line('upstream', explain.upstream)}${line('downstream', explain.downstream)}${close}</div>`;
+            return `<div class="gw-plan" data-hud-kind="source"><code>${escapeHTML(id)}</code><pre>${escapeHTML(sourceText(view, id))}</pre>${line('why', explain.why)}${line('containment', explain.containment)}${line('upstream', explain.upstream)}${line('downstream', explain.downstream)}${close}</div>` + this.#opTraceHTML();
         }
         const explain = planExplanation(planView(kernel), id);
-        return `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', [...explain.why.answerIds])}${line('upstream', [...explain.upstream.answerIds])}${line('downstream', [...explain.downstream.answerIds])}${close}</div>`;
+        return `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', [...explain.why.answerIds])}${line('upstream', [...explain.upstream.answerIds])}${line('downstream', [...explain.downstream.answerIds])}${close}</div>` + this.#opTraceHTML();
+    }
+
+    #opTraceHTML(): string {
+        const domains = opTrace()
+            .map(({ domain, digest, rows, ops }) =>
+                `<div class="op-trace-domain"><b>${escapeHTML(domain.toUpperCase())}</b> <code>${escapeHTML(digest.slice(0, 12))}</code> <span>${rows.length} events · ${ops.length} ops</span></div>`
+                + rows.map((row) =>
+                    `<div class="op-trace-row"><code>${escapeHTML(row.event)}</code><span>${row.ops.map((op) => escapeHTML(opSummary(op))).join(', ') || '—'}</span></div>`,
+                ).join(''),
+            )
+            .join('');
+        return `<div class="gw-plan op-trace" data-hud-kind="ops"><b>Event → op trace</b>${domains}</div>`;
     }
 
     #renderHud(): void {
@@ -4719,6 +4732,9 @@ export class DurableHost {
             hudRedoDepth: () => this.registry.active()?.view.hudRedo?.length ?? 0,
             focusHud: () => this.focusHud(),
             hudActive: () => this.hudActive(),
+            opTrace: () => opTrace().map(({ domain, digest, rows, ops }) => ({
+                domain, digest, events: rows.length, ops: ops.length,
+            })),
             sourceAt: (band: string) => {
                 const tab = this.registry.active();
                 return tab
