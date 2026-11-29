@@ -607,6 +607,7 @@ does not occupy a row until a concrete consumer appears.
 | Source `grain`: capped scanner excerpts in the HUD | `653c175` | `snapshot.ts`; `mapping.ts`; `source-plan.test.ts`; `source.spec.ts` |
 | Shared WebGL fractal workspace in Pi Durable and Pi Agent | `45b77c1`, `cd6ac4c` | `packages/fractal-workspace/`; `fractal.spec.ts` in both apps |
 | Fractal fact detail card, arrow-key panning and host-safe panel display | `8b4e8d1`, `128ce57` | `fractalDetail`/`fractalDetailHTML` in `model.ts`; `fractal.css`; `fractal.spec.ts` in both apps |
+| Pi Agent one-way dependency guard green | `b95e5f4` | `app/pi/scripts/verify.ts`; `pnpm --filter pi verify` |
 
 ### Open work — needs a new plan, do not reopen a slice
 
@@ -619,7 +620,6 @@ does not occupy a row until a concrete consumer appears.
 | Monaco `CodeEditorNode` and editable source `grain` | An operator needs syntax-aware editing in the HUD | Capped build-time snapshot stays escaped; no compiler API in the browser |
 | Federation across writable owner processes | Two writable owners must share one team view | Observer stays read-only; SSE id scheme first |
 | Browse every recovered conversation, not only the root, in writable mode | An operator needs all sessions without observer mode | Observer stays read-only; do not add inference to the team read model |
-| Pi Agent `verify` guard: ten pre-existing docs entries flagged for `app/pi` paths | The guard must be green in CI | Narrow the docs regex or maintain an allowlist; library code stays Pi-free |
 | A new store, renderer, command registry, DSL or engine | Never; redesign against §1 and §6 instead | One kernel, one fold, one grammar |
 
 ## 10. Fresh-session handoff
@@ -747,6 +747,12 @@ answer is none, the component is decoration and stays a demo.
   still hides it. Details come only from `fractalDetail(kernel, id)` and stay escaped; no new store.
   Verified with package unit tests (9), both apps' `fractal.spec.ts`, and root `pnpm run check`. The
   item moved from the §9 open backlog to the landed table; remaining fractal phases still need new plans.
+- **2026-11-28 (Pi Agent `verify` guard closed — `b95e5f4`):** the guard failed on ten docs whose only
+  offence was citing app paths as evidence. Expanded the existing `docAllowlist` for the nine genuine
+  `app/pi/...` citations and narrowed the regex to `app/pi(?![\w-])`, so sibling packages `app/pi-durable`
+  and `app/pi-kit` no longer match. Source and manifest checks still enforce the one-way dependency; a
+  probe doc with a real `app/pi/src/...` reference is still rejected. `pnpm --filter pi verify` and root
+  `pnpm run check` pass. The item moved out of §9 open work; no slice was reopened.
 - Add one line per landed **slice** with the commit, the two consumers and the spec extended. Do not
   rewrite earlier lines.
 
@@ -757,6 +763,6 @@ with the isolated-server restart test; the default faux boot still reproduces th
 captures; and no new store, index, registry, renderer or workflow engine was introduced. The only new
 surfaces are three pure derived models (`plan.ts`, `profile.ts`, `source-plan.ts`) and one pinned HUD
 placement. Verification replay is in §11 and isolated-port notes in §10. §9 now tracks both the work
-landed after closure and the **open backlog** — fractal phases, density stress, Monaco, federation,
-writable session browsing and the Pi Agent docs guard. Those items are not slices in this plan; each
-needs its own plan before work starts.
+landed after closure and the **open backlog** — fractal phases, density stress, Monaco, federation and
+writable session browsing. Those items are not slices in this plan; each needs its own plan before work
+starts, and none currently has a satisfied trigger.
