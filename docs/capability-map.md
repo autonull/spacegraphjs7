@@ -6,7 +6,7 @@
 
 | Section | Area                             | Status      | Basis                                                                                                   |
 | ------- | -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------- |
-| §1      | Session lifecycle                | partial     | `app/pi-durable/src/session-browser.ts` — tabs, fork, recovery, browser, naming and full-text search; remote handoff and sharing stay gated |
+| §1      | Session lifecycle                | partial     | `app/pi-durable/src/session-browser.ts` — tabs, fork, recovery, browser, naming, full-text search and recap; remote handoff and sharing stay gated |
 | §2      | Composer and commands            | covered     | `src/commands/index.ts:42` — one slash/Lens catalog, one graph palette; no second grammar               |
 | §3      | Transcript                       | covered     | `app/pi/src/compact-turns.ts` — tool cards and V2 focus rows with thinking detail                        |
 | §4      | Context and memory               | partial     | `app/pi-durable/src/context-model.ts` — V3 turn inspector; editable memory stays host policy            |
