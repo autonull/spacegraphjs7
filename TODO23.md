@@ -768,3 +768,15 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   full Durable E2E (170), root `check` and `test` (1531), both app `verify` guards, all Tier 3 guards
   and `verify:library`. No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 33. Progress — legible edge kinds and subgraph frames
+- **2026-11-30 (opened):** operator feedback said the graph's edges read as near-identical lines and
+  its subgraphs do not organise the flow. Pi Durable already has a committed-kind edge table and
+  recorded group frames; this slice records work before code lands in `TODO44.md`. Variation stays in
+  existing `RenderEdge` fields and opaque data, and frame kinds come from the same recorded edges that
+  already form membership. No standing gate is opened.
+- **2026-11-30 (landed):** the committed-kind table now gives causal edges renderer emphasis while
+  transcript order is muted and uncaptioned; recorded group frames carry their kind into the one band
+  template and CSS. Proof: focused edge/frame E2E (5), Durable E2E (170), root `check` and `test`
+  (1531), both app `verify` guards, all Tier 3 guards and `verify:library`. No op-shape digest or shot
+  group changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.
