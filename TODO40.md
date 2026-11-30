@@ -1,6 +1,7 @@
 # TODO40 — About and docs shortcuts in Agent help
-> Status: plan opened (2026-11-30) from `TODO23.survey.md` §17 (in-app help, docs links, version
-> info). Pi Durable closes this in `TODO38.md`; Pi Agent has the `?` command-surface help but no
+> Status: complete — T1–T2 landed in this pass (2026-11-30), from `TODO23.survey.md` §17 (in-app
+> help, docs links, version info). Pi Durable closes this in `TODO38.md`; Pi Agent has the `?`
+> command-surface help but no
 > version entry and no shortcuts to its in-app Reference, Catalog and Navigate surfaces. This slice
 > adds read-only help entries that open those existing surfaces. No external URL, copied docs,
 > second help surface, command registry or durable fact is added. Q5–Q7, U3–U5, C5/C6 and F4–F11

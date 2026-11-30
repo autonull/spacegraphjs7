@@ -756,3 +756,15 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `test` (1530), app `verify`, all Tier 3 guards, `verify:library` and all recaptured shot groups.
   Op-shape digests are unchanged.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+## 32. Progress — child attribution in the Durable transcript
+- **2026-11-30 (opened):** a survey audit found one remaining §3 transcript item whose fact is
+  already committed but unread: `DurableEntry.byTaskId` names the child task that produced an entry.
+  The owning task is already folded into the kernel through `owner` and `delegates`. This slice
+  records the work before code lands; `TODO43.md` carries the design and proof. One pure guard and
+  two fields in the existing detail card are enough; no standing gate is opened.
+- **2026-11-30 (landed):** the Durable translator projects `entry.byTaskId` and the owning task onto
+  the stable message node; the existing detail card shows `child Task 3` and `owner Task 2` for the
+  committed `subagent-report` answer. Proof: `attribution.spec.ts` (1), `repl-fidelity.test.ts` (4),
+  full Durable E2E (170), root `check` and `test` (1531), both app `verify` guards, all Tier 3 guards
+  and `verify:library`. No op-shape digest or shot group changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.

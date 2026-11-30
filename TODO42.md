@@ -1,6 +1,7 @@
 # TODO42 — REPL fidelity in Pi Durable
-> Status: plan opened (2026-11-30) from `TODO23.survey.md` §3 (transcript richness, live views and
-> status line). Three already-committed fact families are currently discarded or hidden: assistant
+> Status: complete — T1–T3 landed in `2bfc19b` (2026-11-30), from `TODO23.survey.md` §3 (transcript
+> richness, live views and status line). Three already-committed fact families are currently
+> discarded or hidden: assistant
 > thinking parts, tool-call arguments/result/timing/diff details, and the agent identity document.
 > This slice projects them into the existing detail cards and status strip. No new durable fact,
 > server route, command grammar, store, provider or product default is added. Q5–Q7, U3–U5, C5/C6
