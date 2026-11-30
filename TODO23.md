@@ -811,3 +811,11 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   count. Proof: Durable `check:fast` (151), full E2E (172 passed), root `check` + `test` (1532),
   `verify:library` all pass. No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 37. Progress — pending inbox count on the status bar
+- **2026-11-30 (opened):** the translator commits `pending` nodes for `pi.inbox` items; the status
+  bar reads tasks but not pending. This slice adds a conditional badge; `TODO48.md` carries the
+  design and proof. No standing gate is opened.
+- **2026-11-30 (landed):** `renderStatus()` counts `kind === 'pending'` nodes and emits a badge
+  after the task badge. Proof: Durable `check:fast` (151), `verify`, root `check` + `test` (1532),
+  `verify:library` all pass. Focused E2E cases pass. No op-shape digest or shot group changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.

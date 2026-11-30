@@ -5724,11 +5724,11 @@ export class DurableHost {
         this.#statusStrip.outcome(formatUsage(this.usage()), { key: 'usage', passive: true });
         const tab = this.registry.active() ?? this.registry.list()[0];
         const identity = tab ? agentIdentity(tabKernel(tab).nodes) : {};
-        const sleeping = tab
-            ? tabKernel(tab).nodes.filter(
-                  (node) => node.kind === 'task' && node.data?.['status'] === 'sleeping',
-              ).length
-            : 0;
+        const kernel = tab ? tabKernel(tab) : { nodes: [] };
+        const sleeping = kernel.nodes.filter(
+            (node) => node.kind === 'task' && node.data?.['status'] === 'sleeping',
+        ).length;
+        const pending = kernel.nodes.filter((node) => node.kind === 'pending').length;
         el('status-badges').replaceChildren(
             ...[
                 [`provider: ${this.#status.provider}`, 'accent', 'i-signal'],
@@ -5740,6 +5740,9 @@ export class DurableHost {
                     sleeping ? 'warn' : 'ok',
                     'i-tasks',
                 ],
+                ...(pending
+                    ? [[`${pending} pending`, 'warn', 'i-docs']]
+                    : []),
                 [`tab ${this.registry.activeID()}`, 'ok', 'i-views'],
                 ...(this.#omitted
                     ? [[`${this.#omitted} omitted by budget`, 'warn', 'i-lens']]
