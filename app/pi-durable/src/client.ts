@@ -32,6 +32,7 @@ import { SCENARIOS } from './scenarios';
 import { STORIES } from './stories';
 import { asOfFeed } from './time-travel';
 import { forkOps } from './translator';
+import { version } from '../../../package.json';
 
 const params = new URLSearchParams(location.search);
 const theme = params.get('theme');
@@ -52,6 +53,7 @@ const offline = Boolean(shot) || Boolean(scenario) || Boolean(replayID)
 const registry = new TabRegistry();
 const labs = params.get('labs') === '1';
 const host = new DurableHost(registry, offline, shot, seed, initialRung, labs);
+el('help-version').textContent = version;
 const syncLabsButton = (): void =>
     document.querySelector<HTMLButtonElement>('[data-action="labs"]')
         ?.setAttribute('aria-pressed', String(host.weaveEnabled()));
@@ -634,6 +636,19 @@ const bindPanelChrome = (): void => {
             else if (button.dataset['action'] === 'help') {
                 closeDrawer();
                 host.toggleHelp(true);
+            }
+        });
+    }
+    for (const button of document.querySelectorAll<HTMLButtonElement>('#help-docs button[data-drawer]')) {
+        button.addEventListener('click', () => {
+            const section = button.dataset['drawer'];
+            host.toggleHelp(false);
+            const trigger = section
+                ? document.querySelector<HTMLButtonElement>(`#rail .rail-icon[data-drawer="${section}"]`)
+                : undefined;
+            if (section && trigger) {
+                openDrawer(section, trigger);
+                if (!el('drawer').contains(document.activeElement)) trigger.focus();
             }
         });
     }
