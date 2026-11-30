@@ -195,6 +195,7 @@ import {
     type TerminalSelector,
     type TerminalSink,
 } from 'spacegraphjs/terminal';
+import { parseDocument } from 'spacegraphjs/documents';
 import { type ScaleSample } from 'spacegraphjs/zoom';
 import {
     decodeAddress,
@@ -6062,7 +6063,8 @@ export class DurableHost {
         const detail = (line: TerminalLine): TerminalOverlay[] => {
             const mode = this.#detailMode;
             const content = this.#consoleDetail(kernel, line);
-            const format = this.#consolePresentation.markdownDetail ? 'markdown' : 'text';
+            const code = line.text.includes('```') && parseDocument(line.text).some((block) => block.kind === 'code');
+            const format = code || this.#consolePresentation.markdownDetail ? 'markdown' : 'text';
             const [width, height] = terminalDetailSize(content, this.#consoleGrid, format, mode);
             return [
                 {
@@ -6076,7 +6078,10 @@ export class DurableHost {
                         type: 'HtmlNode',
                         label: 'detail',
                         data: {
-                            html: terminalDetailHTML(content, { format }),
+                            html: terminalDetailHTML(content, {
+                                format,
+                                ...(code ? { codeCopy: true } : {}),
+                            }),
                             width,
                             height,
                         },

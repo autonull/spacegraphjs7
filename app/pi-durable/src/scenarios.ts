@@ -446,7 +446,7 @@ export const SCENARIOS: readonly Scenario[] = [
         id: 'code-mode', title: 'Code workshop', question: 'Can a code call keep nested results?',
         description: 'A code() call with nested tool results and a committed artifact.', tier: 'Next',
         row: 'Hooks', rail: 'graph', test: 'workshop.test.ts',
-        view: base('1', 'Run a code call', 'Nested results committed.', {
+        view: base('1', 'Run a code call', 'Nested results committed.\n```ts\nconst note = "read";\n```', {
             'app.code': {
                 version: 1, call: 'code()',
                 nested: [{ name: 'read', path: 'docs/PLAN/INDEX.md' }, { name: 'summarize', bytes: 412 }],

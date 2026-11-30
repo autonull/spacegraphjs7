@@ -34,6 +34,7 @@ export const CONSOLE_SHOT_META: readonly ConsoleShotMeta[] = [
     { id: 'console-detail-inline', source: 'basic-turn', detailMode: 'inline', detailLine: 1 },
     { id: 'console-detail-popup', source: 'basic-turn', detailMode: 'popup', detailLine: 1 },
     { id: 'console-detail-rail', source: 'basic-turn', detailMode: 'rail', detailLine: 1 },
+    { id: 'console-code-block', source: 'code-mode', detailMode: 'popup', detailLine: 1 },
     { id: 'console-search', source: 'basic-turn', query: 'q=France' },
     { id: 'console-regions', source: 'basic-turn', regions: true },
     { id: 'console-fractal', source: 'basic-turn', profile: 'fractal' },

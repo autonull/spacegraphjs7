@@ -1782,12 +1782,13 @@ export type TerminalDetail = {
 
 export type TerminalDetailOptions = {
     readonly format?: 'text' | 'markdown';
+    readonly codeCopy?: boolean;
 };
 
 /** Safe, escaped markup for an expandable detail card in any of the overlay slots. */
 export const terminalDetailHTML = (
     detail: TerminalDetail,
-    { format = 'text' }: TerminalDetailOptions = {},
+    { format = 'text', codeCopy = false }: TerminalDetailOptions = {},
 ): string => {
     const rows = detail.fields
         .map(
@@ -1797,7 +1798,7 @@ export const terminalDetailHTML = (
         .join('');
     const body = detail.text
         ? format === 'markdown'
-            ? safeDocumentHTML(detail.text)
+            ? safeDocumentHTML(detail.text, { codeCopy })
             : `<p>${escapeHtml(detail.text)}</p>`
         : '';
     return `<div class="tg-detail"><strong>${escapeHtml(detail.title)}</strong>${body}<div class="tg-detail-fields">${rows}</div></div>`;

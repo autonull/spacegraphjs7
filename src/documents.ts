@@ -91,8 +91,9 @@ export const parseDocument = (source: string): readonly DocumentBlock[] => {
 const cellHTML = (value: string, tag: 'th' | 'td'): string =>
     `<${tag}>${inlineHTML(value)}</${tag}>`;
 
+export type DocumentHTMLOptions = { readonly codeCopy?: boolean };
 /** Escape-first HTML for the parsed subset. No host string is trusted as markup. */
-export const documentHTML = (blocks: readonly DocumentBlock[]): string =>
+export const documentHTML = (blocks: readonly DocumentBlock[], options: DocumentHTMLOptions = {}): string =>
     blocks.map((block) => {
         switch (block.kind) {
             case 'heading': {
@@ -100,8 +101,13 @@ export const documentHTML = (blocks: readonly DocumentBlock[]): string =>
                 return `<h${level}>${inlineHTML(block.text)}</h${level}>`;
             }
             case 'paragraph': return `<p>${inlineHTML(block.text)}</p>`;
-            case 'code':
-                return `<pre><code${block.language ? ` class="language-${escapeHtml(block.language)}"` : ''}>${escapeHtml(block.text)}</code></pre>`;
+            case 'code': {
+                const language = block.language ? ` class="language-${escapeHtml(block.language)}"` : '';
+                const copy = options.codeCopy
+                    ? '<button type="button" class="sg-code-copy" data-code-copy aria-label="Copy code block">Copy</button>'
+                    : '';
+                return `<pre>${copy}<code${language}>${escapeHtml(block.text)}</code></pre>`;
+            }
             case 'quote': return `<blockquote><p>${inlineHTML(block.text)}</p></blockquote>`;
             case 'list': {
                 const tag = block.ordered ? 'ol' : 'ul';
@@ -117,4 +123,5 @@ export const documentHTML = (blocks: readonly DocumentBlock[]): string =>
         }
     }).join('');
 
-export const safeDocumentHTML = (source: string): string => documentHTML(parseDocument(source));
+export const safeDocumentHTML = (source: string, options: DocumentHTMLOptions = {}): string =>
+    documentHTML(parseDocument(source), options);

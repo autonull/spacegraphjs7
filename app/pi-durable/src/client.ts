@@ -740,6 +740,23 @@ const bindPanelChrome = (): void => {
             }
         });
     }
+    const copyCodeBlock = (target: EventTarget | null): void => {
+        const button = (target as HTMLElement).closest<HTMLButtonElement>('[data-code-copy]');
+        if (!button) return;
+        const code = button.parentElement?.querySelector('code')?.textContent ?? '';
+        if (!navigator.clipboard) {
+            host.announce('Clipboard unavailable');
+            return;
+        }
+        void navigator.clipboard
+            .writeText(code)
+            .then(() => host.announce('Code block copied'))
+            .catch(() => host.announce('Could not copy code block'));
+    };
+    document.addEventListener('pointerdown', (event) => copyCodeBlock(event.target), true);
+    document.addEventListener('click', (event) => {
+        if (event.detail === 0) copyCodeBlock(event.target);
+    }, true);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-orchestration]')) {
         button.addEventListener('click', () => {
             const verb = button.dataset['orchestration'];

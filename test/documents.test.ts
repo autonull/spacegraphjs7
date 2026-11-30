@@ -41,4 +41,14 @@ describe('safeDocumentHTML', () => {
         expect(html).toContain('href="/docs"');
         expect(html).toContain('class="sg-unsafe-image"');
     });
+
+    it('adds a copy control to code blocks only when asked', () => {
+        const source = '```ts\nconst x = 1 < 2;\n```';
+        expect(safeDocumentHTML(source)).toBe(
+            '<pre><code class="language-ts">const x = 1 &lt; 2;</code></pre>',
+        );
+        const copy = safeDocumentHTML(source, { codeCopy: true });
+        expect(copy).toContain('data-code-copy');
+        expect(copy).toContain('const x = 1 &lt; 2;');
+    });
 });
