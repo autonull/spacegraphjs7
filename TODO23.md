@@ -744,3 +744,15 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   (3), full Durable E2E (167), root `check` and `test` (1527), both app `verify` guards, all Tier 3
   guards, `verify:library` and 18 console captures. Op-shape digests are unchanged.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+## 31. Progress — REPL fidelity (thinking, tools, live status)
+- **2026-11-30 (opened):** a survey audit rated the remaining §3 items against committed data.
+  Three families were YES with no new boundary: assistant thinking parts, tool-call args/result/
+  timing/diff details, and the agent identity document. This slice records the work before code
+  lands; `TODO42.md` carries the design and proof. No standing gate is opened.
+- **2026-11-30 (landed):** the Durable translator projects those facts onto stable nodes; the
+  existing detail card gains a native thinking disclosure, tool fields and an escaped diff; the
+  status strip shows model and effort and one keyed run outcome with elapsed time. Proof:
+  `repl-fidelity.test.ts` (3), `repl-fidelity.spec.ts` (2), full Durable E2E (169), root `check` and
+  `test` (1530), app `verify`, all Tier 3 guards, `verify:library` and all recaptured shot groups.
+  Op-shape digests are unchanged.
+- **Next:** return to the standing inventory in §14; no gate was opened by this slice.
