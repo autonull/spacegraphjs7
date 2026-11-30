@@ -6055,6 +6055,8 @@ export class DurableHost {
             add('recovery', node.data['recovery']);
         }
         add('role', node?.data?.['role']);
+        add('child', typeof node?.data?.['byTaskId'] === 'string' ? `Task ${node.data['byTaskId']}` : undefined);
+        add('owner', typeof node?.data?.['ownerTaskId'] === 'string' ? `Task ${node.data['ownerTaskId']}` : undefined);
         add('turn', node?.data?.['turn']);
         add('at', typeof node?.data?.['at'] === 'number' ? new Date(node.data['at']).toISOString() : '');
         add('commit', provenance?.sequence

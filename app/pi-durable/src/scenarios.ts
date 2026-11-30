@@ -349,9 +349,13 @@ export const SCENARIOS: readonly Scenario[] = [
     scenario({
         id: 'subagent-report', title: 'Subagent report', question: 'Does a child report back to its owner?',
         description: 'A foreground child with a delegates edge and a report-back id.', tier: 'Next',
-        row: 'Abort and Subagents', rail: 'tasks', view: base('1', 'Delegate a question', 'Reported.', {
-            'pi.inbox': { items: [] },
-        }), tasks: [
+        row: 'Abort and Subagents', rail: 'tasks', view: {
+            ...base('1', 'Delegate a question', 'Reported.', { 'pi.inbox': { items: [] } }),
+            entries: [
+                message('1-user', 'user', 'Delegate a question'),
+                { ...message('1-answer', 'assistant', 'Reported.'), byTaskId: '3' },
+            ],
+        }, tasks: [
             { id: '2', kind: 'durable.research', state: { status: 'running', mode: 'foreground' }, delegates: ['3'], reportBack: '2' },
             { id: '3', kind: 'durable.research', state: { status: 'complete', outcome: 'reported' }, owner: '2', reportBack: '2' },
         ], test: 'scenarios.test.ts',

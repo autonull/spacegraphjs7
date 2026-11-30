@@ -3,6 +3,7 @@ import { opID } from 'pi-kit';
 import { agentIdentity } from '../src/agent-status';
 import { SCENARIOS } from '../src/scenarios';
 import {
+    attributionOf,
     entryNodeID,
     thinkingOf,
     toolFactsOf,
@@ -64,5 +65,19 @@ describe('REPL fidelity', () => {
             op.op === 'add-node' ? [op.node] : [],
         );
         expect(agentIdentity(nodes)).toEqual({ model: 'faux-repl', effort: 'medium' });
+    });
+
+    it('attributes a committed answer to its child task and owner', () => {
+        const child = SCENARIOS.find((entry) => entry.id === 'subagent-report')!;
+        const answer = child.view.entries[1]!;
+        expect(attributionOf(answer, child.tasks)).toEqual({ child: '3', owner: '2' });
+        expect(attributionOf(child.view.entries[0]!, child.tasks)).toBeUndefined();
+        const op = translateView(1, child.view, child.tasks).find(
+            (candidate) => opID(candidate) === `node:${entryNodeID('d:1', answer)}`,
+        );
+        expect(op?.op === 'add-node' && op.node.data).toMatchObject({
+            byTaskId: '3',
+            ownerTaskId: '2',
+        });
     });
 });

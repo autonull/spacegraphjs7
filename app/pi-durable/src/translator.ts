@@ -133,6 +133,18 @@ export const toolFactsOf = (entry: DurableEntry): ToolFacts => {
     };
 };
 
+export type Attribution = { readonly child: string; readonly owner?: string };
+/** The child id is committed on the entry; nesting comes from its task, never from prose. */
+export const attributionOf = (
+    entry: DurableEntry,
+    tasks: readonly DurableTask[],
+): Attribution | undefined => {
+    if (entry.byTaskId === undefined || entry.byTaskId === '') return undefined;
+    const child = String(entry.byTaskId);
+    const owner = tasks.find((task) => String(task.id) === child)?.owner;
+    return { child, ...(owner === undefined ? {} : { owner: String(owner) }) };
+};
+
 const entryNodeKind = (entry: DurableEntry): string => {
     if (entry.kind === 'pi.user' || entry.kind === 'pi.assistant') return 'message';
     if (entry.kind === 'pi.tool-result' || entry.kind.startsWith('pi.tool')) return 'action';
@@ -401,6 +413,11 @@ export const translateView = (
         if (tool.durationMs !== undefined) facts['durationMs'] = tool.durationMs;
         if (tool.isError !== undefined) facts['isError'] = tool.isError;
         if (tool.diff !== undefined) facts['diff'] = tool.diff;
+        const attribution = attributionOf(entry, tasks);
+        if (attribution) {
+            facts['byTaskId'] = attribution.child;
+            if (attribution.owner !== undefined) facts['ownerTaskId'] = attribution.owner;
+        }
         if (!Object.keys(facts).length) continue;
         const id = entryNodeID(prefix, entry);
         const index = ops.findIndex((op) => op.op === 'add-node' && op.node.id === id);
