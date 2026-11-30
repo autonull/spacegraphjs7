@@ -5986,18 +5986,26 @@ export class DurableHost {
     #consoleLines(kernel: Kernel): readonly TerminalLine[] {
         return terminalVisibleAt(
             kernel.nodes
-                .filter((node) => TRANSCRIPT_KINDS.has(node.kind))
-                .map((node): TerminalLine => ({
-                    id: node.id,
-                    kind: node.kind,
-                    status: String(node.data?.['status'] ?? 'complete'),
-                    label: labelForNode(node),
-                    text: dataText(node) || labelForNode(node) || node.kind,
-                    turn: typeof node.data?.['turn'] === 'number' ? node.data['turn'] : undefined,
-                    role: typeof node.data?.['role'] === 'string' ? node.data['role'] : undefined,
-                    at: typeof node.data?.['at'] === 'number' ? node.data['at'] : undefined,
-                    octave: 0,
-                })),
+                .filter((node) => TRANSCRIPT_KINDS.has(node.kind)
+                    || (node.kind === 'config' && node.data?.['doc'] === 'pi.error'))
+                .map((node): TerminalLine => {
+                    const error = node.kind === 'config' && node.data?.['doc'] === 'pi.error'
+                        ? [node.data['error'], node.data['recovery']]
+                            .filter((value): value is string => typeof value === 'string' && value.length > 0)
+                            .join(' · ')
+                        : '';
+                    return {
+                        id: node.id,
+                        kind: node.kind,
+                        status: String(node.data?.['status'] ?? 'complete'),
+                        label: labelForNode(node),
+                        text: short(error) || dataText(node) || labelForNode(node) || node.kind,
+                        turn: typeof node.data?.['turn'] === 'number' ? node.data['turn'] : undefined,
+                        role: typeof node.data?.['role'] === 'string' ? node.data['role'] : undefined,
+                        at: typeof node.data?.['at'] === 'number' ? node.data['at'] : undefined,
+                        octave: 0,
+                    };
+                }),
             this.#asOf,
         );
     }
@@ -6020,15 +6028,27 @@ export class DurableHost {
 
     #consoleDetail(kernel: Kernel, line: TerminalLine): TerminalDetail {
         const node = kernel.nodes.find((entry) => entry.id === line.id);
+        const tab = this.registry.active();
+        const provenance = tab ? provenanceFor(tab, line.id) : undefined;
         const fields: (readonly [string, string])[] = [];
         const add = (key: string, value: unknown): void => {
             if (value !== undefined && value !== '') fields.push([key, String(value)]);
         };
         add('kind', node?.kind);
         add('status', node?.data?.['status']);
+        add('tool', node?.data?.['toolName']);
+        add('path', node?.data?.['path']);
+        add('doc', node?.data?.['doc']);
+        if (node?.data?.['doc'] === 'pi.error') {
+            add('error', node.data['error']);
+            add('recovery', node.data['recovery']);
+        }
         add('role', node?.data?.['role']);
         add('turn', node?.data?.['turn']);
         add('at', typeof node?.data?.['at'] === 'number' ? new Date(node.data['at']).toISOString() : '');
+        add('commit', provenance?.sequence
+            ? `#${provenance.sequence}${provenance.at ? ` · ${new Date(provenance.at).toISOString()}` : ''}`
+            : undefined);
         return { title: line.label, fields, text: line.text };
     }
 
