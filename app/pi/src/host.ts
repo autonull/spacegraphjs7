@@ -187,6 +187,7 @@ import {
     type StateFrame,
 } from './shell';
 import { MOUSE_HELP, SHORTCUT_HELP } from './help';
+import { version } from '../../../package.json';
 import { ChromeController, installPulldowns } from './chrome';
 import { errorMessage } from 'pi-kit';
 import { downloadBlob } from 'pi-kit/download';
@@ -2245,6 +2246,23 @@ export class PiHost {
             : [];
         return [
             ...uiHelp,
+            {
+                id: 'help.about',
+                label: `SpaceGraphJS Pi Agent · v${version}`,
+                group: 'about',
+            },
+            {
+                id: 'help.docs.reference',
+                label: 'Open the in-app Reference (questions, mouse and keys)',
+                group: 'docs',
+                run: () => this.openRailPanel('rail-learn'),
+            },
+            {
+                id: 'help.docs.catalog',
+                label: 'Open the Catalog (experiments and knobs)',
+                group: 'docs',
+                run: () => this.openQuestions(),
+            },
             {
                 id: 'help.navigate',
                 label: 'Navigate drawer is closed at boot — press n to open any secondary index',
