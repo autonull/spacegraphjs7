@@ -134,7 +134,6 @@ export class FilesystemEventMapper extends DomainEventMapper {
                 return createArtifactOps({ id, next }, event.id, event.path, {
                     rootKey: 'commitId', rootID: event.commitId, ownerID: root,
                     producerID: event.producerId && id(event.commitId, event.producerId),
-                    producerKind: 'produces',
                 });
             case 'depends':
             case 'orders':

@@ -119,7 +119,7 @@ export const createArtifactOps = (
         }),
         addEdge('contains', v.ownerID, target),
     ];
-    if (v.producerID) ops.push(addEdge(v.producerKind ?? 'writes', v.producerID, target));
+    if (v.producerID) ops.push(addEdge(v.producerKind ?? 'produces', v.producerID, target));
     return ops;
 };
 

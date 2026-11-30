@@ -9,11 +9,11 @@ import { AGENT_RELATIONS, dataString, roleOf, type AgentView } from './vocabular
 export type AgentTrace = Trace;
 
 const TRACE_KINDS: Readonly<Record<string, readonly string[]>> = {
-    why: ['writes', 'delegates', 'contains'],
+    why: ['produces', 'delegates', 'contains'],
     'led-here': ['orders'],
-    downstream: ['orders', 'writes', 'delegates'],
+    downstream: ['orders', 'produces', 'delegates'],
     upstream: ['contains', 'orders'],
-    related: ['contains', 'writes', 'delegates', 'orders'],
+    related: ['contains', 'produces', 'delegates', 'orders'],
 };
 
 export const { why, ledHere, downstream, upstream, related } =

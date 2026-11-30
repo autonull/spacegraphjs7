@@ -2513,7 +2513,7 @@
           "fileId": "packages/domain/agent/src/selectors",
           "line": 9,
           "signature": "export type AgentTrace = Trace;",
-          "grain": "import { AGENT_RELATIONS, dataString, roleOf, type AgentView } from './vocabulary';\n\nexport type AgentTrace = Trace;\n\nconst TRACE_KINDS: Readonly<Record<string, readonly string[]>> = {\n    why: ['writes', 'delegates', 'contains'],\n    'led-here': ['orders'],\n    downstream: ['orders', 'writes', 'delegates'],\n    upstream: ['contains', 'orders'],\n    related: ['contains', 'writes', 'delegates', 'orders'],\n};"
+          "grain": "import { AGENT_RELATIONS, dataString, roleOf, type AgentView } from './vocabulary';\n\nexport type AgentTrace = Trace;\n\nconst TRACE_KINDS: Readonly<Record<string, readonly string[]>> = {\n    why: ['produces', 'delegates', 'contains'],\n    'led-here': ['orders'],\n    downstream: ['orders', 'produces', 'delegates'],\n    upstream: ['contains', 'orders'],\n    related: ['contains', 'produces', 'delegates', 'orders'],\n};"
         },
         {
           "name": "AgentFailure",

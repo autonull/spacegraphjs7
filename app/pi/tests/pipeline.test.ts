@@ -51,7 +51,7 @@ describe('Pi event translation', () => {
         expect(kinds.has('action')).toBe(true);
         expect(kinds.has('artifact')).toBe(true);
         expect(kinds.has('retry')).toBe(true);
-        expect(kernel.edges.some((edge) => edge.kind === 'writes')).toBe(true);
+        expect(kernel.edges.some((edge) => edge.kind === 'produces')).toBe(true);
         expect(kernel.edges.some((edge) => edge.kind === 'delegates')).toBe(false);
         expect(kernel.diagnostics().danglingEdges).toEqual([]);
     });
