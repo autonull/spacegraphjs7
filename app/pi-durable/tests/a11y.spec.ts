@@ -132,7 +132,7 @@ test('icon rail keeps every control named, tabbable and off hover only', async (
     await page.setViewportSize({ width: 1600, height: 1000 });
     const errors = await boot(page, '?shot=basic-turn');
     const icons = page.locator('#rail .rail-icon');
-    expect(await icons.count()).toBe(13);
+    expect(await icons.count()).toBe(14);
     for (let index = 0; index < (await icons.count()); index++) {
         const icon = icons.nth(index);
         await expect(icon).toHaveAttribute('aria-label', /\S/);

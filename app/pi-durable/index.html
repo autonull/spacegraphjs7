@@ -481,6 +481,8 @@
             #session-search, #session-sort { width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--line);
                 border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 12px; }
             #session-list { display: grid; gap: 6px; min-width: 0; }
+            #session-state { font-size: 11px; color: var(--muted); padding-block: 4px; }
+            #session-state[hidden] { display: none; }
             .session-row { display: grid; grid-template-columns: 1fr; gap: 6px; min-width: 0;
                 padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
             .session-row > div { min-width: 0; }
@@ -793,6 +795,7 @@
                     <button type="button" class="rail-icon" data-drawer="controls" aria-label="Controls" title="Controls" aria-expanded="false" aria-controls="drawer"><svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg></button>
                     <button type="button" class="rail-icon" data-drawer="legend" aria-label="Legend" title="Legend" aria-expanded="false" aria-controls="drawer"><svg class="icon" aria-hidden="true"><use href="#i-legend"/></svg></button>
                     <button type="button" class="rail-icon" data-drawer="glossary" aria-label="Glossary" title="Glossary" aria-expanded="false" aria-controls="drawer"><svg class="icon" aria-hidden="true"><use href="#i-glossary"/></svg></button>
+                    <button type="button" class="rail-icon" data-action="help" aria-label="Keyboard help" title="Keyboard help (?)"><svg class="icon" aria-hidden="true"><use href="#i-docs"/></svg></button>
                     <button type="button" class="rail-icon" data-drawer="insights" aria-label="Insights" title="Insights" aria-expanded="false" aria-controls="drawer"><svg class="icon" aria-hidden="true"><use href="#i-insight"/></svg></button>
                     <button type="button" class="rail-icon" data-action="present" aria-label="Presentation mode" title="Presentation mode (Shift+F)" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-present"/></svg></button>
                     <button type="button" class="rail-icon" data-action="labs" aria-label="Representation weave" title="Representation weave (w)" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-labs"/></svg></button>
@@ -825,6 +828,7 @@
                             </select>
                         </div>
                         <div id="session-list" role="list" aria-label="Recovered conversations"></div>
+                        <div id="session-state" role="status" aria-live="polite" hidden></div>
                     </div>
                     <div class="rail-section" data-section="views">
                         <h2>Views</h2>

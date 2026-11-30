@@ -984,6 +984,7 @@ export class DurableHost {
     onRenameSession: ((id: string, name: string) => Promise<boolean>) | undefined;
     onScrub: ((seq?: number) => void) | undefined;
     #sessions: readonly SessionInfo[] = [];
+    #sessionsLoading = false;
     #sessionQuery = '';
     #sessionSort: SessionSort = 'recent';
     lensHistorySource: (() => readonly string[]) | undefined;
@@ -2199,6 +2200,12 @@ export class DurableHost {
 
     setSessionBrowser(records: readonly SessionInfo[]): void {
         this.#sessions = records;
+        this.#sessionsLoading = false;
+        this.renderSessionBrowser();
+    }
+
+    setSessionBrowserLoading(loading: boolean): void {
+        this.#sessionsLoading = loading;
         this.renderSessionBrowser();
     }
 
@@ -4777,6 +4784,7 @@ export class DurableHost {
             sessions: () => this.registry.list().map((tab) => tab.id),
             sessionRows: () => this.sessionRows(),
             setSessionBrowser: (records: readonly SessionInfo[]) => this.setSessionBrowser(records),
+            setSessionBrowserLoading: (loading: boolean) => this.setSessionBrowserLoading(loading),
             setSessionQuery: (query: string) => this.setSessionQuery(query),
             setSessionSort: (sort: string) => this.setSessionSort(sort),
             openSession: (id: string) => this.openSession(id),
@@ -5506,6 +5514,17 @@ export class DurableHost {
         const list = el('session-list');
         const editing = list.dataset['editing'];
         const rows = this.sessionRows();
+        const state = el('session-state');
+        const message = this.#sessionsLoading
+            ? 'Loading recovered conversations…'
+            : rows.length
+                ? ''
+                : this.#sessionQuery
+                    ? `No conversations match “${this.#sessionQuery}”.`
+                    : 'No recovered conversations yet. Start one to see it here.';
+        state.textContent = message;
+        state.hidden = !message;
+        list.setAttribute('aria-busy', String(this.#sessionsLoading));
         const action = (
             label: string,
             id: string,

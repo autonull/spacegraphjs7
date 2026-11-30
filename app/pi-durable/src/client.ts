@@ -292,12 +292,14 @@ const refreshSessions = async (): Promise<void> => {
         host.setSessionBrowser(localSessions());
         return;
     }
+    host.setSessionBrowserLoading(true);
     try {
         const sessions = await getJSON<readonly SessionInfo[]>('/api/conversations');
         for (const session of sessions)
             if (session.watched && !registry.get(session.id)) registry.add(session.id);
         host.setSessionBrowser(sessions);
     } catch (error) {
+        host.setSessionBrowserLoading(false);
         announceError(error);
     }
 };
@@ -629,6 +631,10 @@ const bindPanelChrome = (): void => {
                 host.toggleWeave();
                 syncLabsButton();
             } else if (button.dataset['action'] === 'fractal') toggleFractal();
+            else if (button.dataset['action'] === 'help') {
+                closeDrawer();
+                host.toggleHelp(true);
+            }
         });
     }
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-orchestration]')) {
