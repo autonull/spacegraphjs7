@@ -624,8 +624,10 @@
             #prompt-submit { min-width: 96px; border: 0; border-radius: var(--radius); background: var(--accent);
                 color: #241a0d; font-weight: 700; }
             #prompt-submit[data-busy="true"] { opacity: 0.65; }
-            #prompt-cancel { min-height: 44px; padding: 0 12px; border: 1px solid var(--line);
-                border-radius: var(--radius); background: var(--panel); color: var(--text); }
+            #prompt-cancel, #prompt-rewind, #prompt-redo { min-height: 44px; padding: 0 12px;
+                border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+                color: var(--text); }
+            #prompt-rewind:disabled, #prompt-redo:disabled { color: var(--muted); }
             #app[data-observer="true"] #prompt-form,
             #app[data-observer="true"] #fork-button,
             #app[data-observer="true"] #new-button,
@@ -935,6 +937,8 @@
                 <p id="readonly-banner"><span id="readonly-message"></span><button type="button" id="readonly-return">Return to present</button></p>
                 <form id="prompt-form">
                     <textarea id="prompt-input" rows="1" autocomplete="off" placeholder="Ask something — no API key needed (Enter sends, Shift+Enter adds a line)" aria-label="Prompt"></textarea>
+                    <button id="prompt-rewind" type="button" title="Undo the last user turn by recording a fork" aria-label="Undo the last user turn">Undo</button>
+                    <button id="prompt-redo" type="button" title="No rewind to redo in this tab" aria-label="Redo the last rewind" disabled>Redo</button>
                     <select id="prompt-mode" aria-label="Prompt mode while busy"
                         title="While an answer is active: Interrupt replaces it; Queue waits behind it">
                         <option value="steer" title="Replace the active answer">Interrupt</option>

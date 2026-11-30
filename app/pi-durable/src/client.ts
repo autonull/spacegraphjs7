@@ -169,11 +169,22 @@ const cancelPrompt = async (): Promise<boolean> => {
 
 let composer: ComposerController | undefined;
 
+const fillComposer = (value: string): void => {
+    const field = composer?.element;
+    if (!field) return;
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
 const bindPrompt = (): void => {
     el('prompt-cancel').addEventListener('click', () => void cancelPrompt());
+    el('prompt-rewind').addEventListener('click', () => void rewindTurn());
+    el('prompt-redo').addEventListener('click', () => redoTurn());
     composer = mountComposer(el<HTMLTextAreaElement>('prompt-input'), {
         onSubmit: (text) => void submitPrompt(text),
     });
+    host.onKernelChange(() => syncTurnControls());
+    syncTurnControls();
     el<HTMLFormElement>('prompt-form').addEventListener('submit', (event) => {
         event.preventDefault();
         void submitPrompt(composer?.value().trim() ?? '');
@@ -217,8 +228,35 @@ const submitPrompt = async (text: string): Promise<void> => {
     }
 };
 
+type ForkResult = { readonly id: string; readonly entryID?: string } | undefined;
+
+const rewinds = new Map<string, string>();
+
+const forkAt = async (entryID: string | undefined, version: number | undefined): Promise<ForkResult> => {
+    if (readOnly('fork')) return undefined;
+    const from = registry.activeID();
+    const to = String(Number(from) + Math.max(10, registry.list().length * 10));
+    try {
+        if (offline) {
+            registry.fork(from, to, version);
+            if (entryID) for (const op of forkOps(from, to, entryID)) host.consume(to, op);
+            host.setTab(to);
+            return { id: to, entryID };
+        }
+        const result = await postJSON<{ id: string; entryId: string }>(
+            `/api/conversations/${from}/fork`,
+            entryID ? { entryId: entryID } : {},
+        );
+        if (!registry.get(result.id)) registry.add(result.id);
+        host.setTab(result.id);
+        return { id: result.id, entryID: result.entryId };
+    } catch (error) {
+        announceError(error);
+        return undefined;
+    }
+};
+
 const forkConversation = async (): Promise<boolean> => {
-    if (readOnly('fork')) return false;
     const from = registry.activeID();
     const focus = host.address().focus;
     const tab = registry.get(from);
@@ -227,30 +265,80 @@ const forkConversation = async (): Promise<boolean> => {
         .filter((id): id is string => Boolean(id))
         .at(-1);
     const entryID = entryIDFromNode(focus) ?? committedEntry;
-    const version = focus ? provenanceFor(tab!, focus)?.sequence : undefined;
-    const to = String(Number(from) + Math.max(10, registry.list().length * 10));
-    try {
-        if (offline) {
-            registry.fork(from, to, version);
-            if (entryID) for (const op of forkOps(from, to, entryID)) host.consume(to, op);
-            host.setTab(to);
-            host.announce(entryID
-                ? `Forked conversation ${from} at ${entryID}`
-                : `Forked conversation ${from} at the current entry`);
-        } else {
-            const result = await postJSON<{ id: string; entryId: string }>(
-                `/api/conversations/${from}/fork`,
-                entryID ? { entryId: entryID } : {},
-            );
-            if (!registry.get(result.id)) registry.add(result.id);
-            host.setTab(result.id);
-            host.announce(`Forked conversation ${from} at ${result.entryId}`);
-        }
-        return true;
-    } catch (error) {
-        announceError(error);
+    const version = focus && tab ? provenanceFor(tab, focus)?.sequence : undefined;
+    const result = await forkAt(entryID, version);
+    if (!result) return false;
+    host.announce(`Forked conversation ${from} at ${result.entryID ?? 'the current entry'}`);
+    return true;
+};
+
+const lastUserTurn = (): { readonly entryID: string | undefined; readonly text: string } | undefined => {
+    const tab = registry.get(registry.activeID());
+    const node = tab?.session.state().nodes
+        .filter((entry) => entry.kind === 'message' && entry.data?.['role'] === 'user')
+        .at(-1);
+    if (!tab || !node) return undefined;
+    const index = tab.session.entries.findIndex((entry) =>
+        entry.op.op === 'add-node' && entry.op.node.id === node.id);
+    const entryID = index > 0
+        ? tab.session.entries.slice(0, index)
+            .map((entry) => entryIDFromNode(entry.id))
+            .filter((value): value is string => Boolean(value))
+            .at(-1)
+        : undefined;
+    return { entryID, text: typeof node.data?.['text'] === 'string' ? node.data['text'] : '' };
+};
+
+const syncTurnControls = (): void => {
+    const rewind = el<HTMLButtonElement>('prompt-rewind');
+    const redo = el<HTMLButtonElement>('prompt-redo');
+    const locked = Boolean(readOnly('fork'));
+    const hasTurn = Boolean(lastUserTurn());
+    const parent = rewinds.get(registry.activeID());
+    const canRedo = Boolean(parent && registry.get(parent));
+    const rewindReason = locked
+        ? 'Rewinding is read-only here'
+        : hasTurn
+            ? 'Undo the last user turn by recording a fork at the previous entry'
+            : 'No user turn to undo here';
+    const redoReason = canRedo
+        ? `Return to conversation ${parent}`
+        : 'No rewind to redo in this tab';
+    rewind.disabled = locked || !hasTurn;
+    rewind.title = rewindReason;
+    rewind.setAttribute('aria-label', rewindReason);
+    redo.disabled = !canRedo;
+    redo.title = redoReason;
+    redo.setAttribute('aria-label', redoReason);
+};
+
+const rewindTurn = async (): Promise<boolean> => {
+    if (readOnly('fork')) return false;
+    const from = registry.activeID();
+    const turn = lastUserTurn();
+    if (!turn) {
+        host.announce('No user turn to undo here', { tone: 'warn' });
         return false;
     }
+    const result = await forkAt(turn.entryID, undefined);
+    if (!result) return false;
+    rewinds.set(result.id, from);
+    fillComposer(turn.text);
+    composer?.focus();
+    syncTurnControls();
+    host.announce(
+        `Rewound before your last prompt — a fork at ${result.entryID ?? 'the start'} was recorded. Edit the prompt and send to continue.`,
+    );
+    return true;
+};
+
+const redoTurn = (): boolean => {
+    const parent = rewinds.get(registry.activeID());
+    if (!parent || !registry.get(parent)) return false;
+    host.setTab(parent);
+    syncTurnControls();
+    host.announce(`Returned to conversation ${parent}`);
+    return true;
 };
 
 const newConversation = async (): Promise<boolean> => {
@@ -844,6 +932,7 @@ const boot = async (): Promise<void> => {
     if (compact) host.applyAddress(compact);
     if (!host.registry.active()) host.loadFeed(localFeed(shot, seed));
     host.refresh();
+    syncTurnControls();
     Object.assign(window, { __durable: host.hooks() });
     if (params.get('fractal') === '1' || compact?.fractal === 'on')
         void import('./fractal').then((module) => void module.activate());
