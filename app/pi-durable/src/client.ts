@@ -195,6 +195,7 @@ const submitPrompt = async (text: string): Promise<void> => {
     if (!text || promptInFlight || readOnly('commit')) return;
     clearError('prompt-error');
     const mode = el<HTMLSelectElement>('prompt-mode').value as 'steer' | 'followUp';
+    const started = performance.now();
     const requestID = offline ? undefined : `ui-${crypto.randomUUID()}`;
     if (requestID) {
         pendingRequestID = requestID;
@@ -208,13 +209,19 @@ const submitPrompt = async (text: string): Promise<void> => {
     try {
         if (offline) {
             localPrompt(registry.activeID(), text);
-            host.announce(`Local answer accepted ui-local-${localOrdinal}`);
+            host.announce(
+                `Local answer accepted ui-local-${localOrdinal} · ${Math.round(performance.now() - started)}ms`,
+                { key: 'run' },
+            );
         } else {
             const result = await postJSON<{ status: string; requestId: string }>(
                 `/api/conversations/${registry.activeID()}/prompt`,
                 { text, mode, requestId: requestID },
             );
-            host.announce(`Prompt ${result.status} ${result.requestId}`);
+            host.announce(
+                `Prompt ${result.status} ${result.requestId} · ${Math.round(performance.now() - started)}ms`,
+                { key: 'run', tone: result.status === 'failed' ? 'error' : 'ok' },
+            );
         }
         composer?.clear();
     } catch (error) {

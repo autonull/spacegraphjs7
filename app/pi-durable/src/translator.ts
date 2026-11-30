@@ -6,7 +6,11 @@ export type DurableEntry = {
     readonly id: string | number;
     readonly kind: string;
     readonly data?: JsonValue;
-    readonly model?: readonly { readonly role?: string; readonly content?: JsonValue }[];
+    readonly model?: readonly {
+        readonly role?: string;
+        readonly content?: JsonValue;
+        readonly [key: string]: JsonValue | undefined;
+    }[];
     readonly head?: JsonValue;
     readonly byTaskId?: string | number;
 };
@@ -68,6 +72,66 @@ const textOf = (content: JsonValue | undefined): string => {
 };
 
 export const entryText = (entry: DurableEntry): string => textOf(entry.model?.[0]?.content);
+
+const recordOf = (value: unknown): Record<string, JsonValue> | undefined =>
+    value && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, JsonValue>)
+        : undefined;
+
+const contentParts = (entry: DurableEntry): readonly Record<string, JsonValue>[] => {
+    const content = entry.model?.[0]?.content;
+    return Array.isArray(content)
+        ? content.flatMap((part): readonly Record<string, JsonValue>[] => {
+              const record = recordOf(part);
+              return record ? [record] : [];
+          })
+        : [];
+};
+
+export type ThinkingFact = { readonly text: string; readonly redacted: boolean };
+/** Thinking is committed but never part of the visible message text; redacted payloads stay opaque. */
+export const thinkingOf = (entry: DurableEntry): readonly ThinkingFact[] =>
+    contentParts(entry)
+        .filter((part) => part['type'] === 'thinking')
+        .map((part) => ({
+            text: typeof part['thinking'] === 'string' ? part['thinking'] : '',
+            redacted: part['redacted'] === true,
+        }))
+        .filter((fact) => fact.text.length > 0 || fact.redacted);
+
+export type ToolFacts = {
+    readonly toolArgs?: string;
+    readonly toolResult?: string;
+    readonly durationMs?: number;
+    readonly isError?: boolean;
+    readonly diff?: string;
+};
+/** Structured tool facts already carried by the view; the node currently keeps only the name. */
+export const toolFactsOf = (entry: DurableEntry): ToolFacts => {
+    const data = recordOf(entry.data) ?? {};
+    const message = recordOf(entry.model?.[0]);
+    const parts = contentParts(entry);
+    const call = parts.find((part) => part['type'] === 'toolCall');
+    const result = message?.['role'] === 'toolResult' ? message : undefined;
+    const details = recordOf(result?.['details']) ?? {};
+    const content = result?.['content'];
+    const resultText = Array.isArray(content)
+        ? content.flatMap((part) => {
+              const record = recordOf(part);
+              return record && typeof record['text'] === 'string' ? [record['text']] : [];
+          }).join('\n')
+        : undefined;
+    const duration = result?.['durationMs'] ?? data['durationMs'];
+    const isError = result?.['isError'] ?? data['isError'];
+    const diff = details['diff'] ?? data['diff'];
+    return {
+        ...(call?.['arguments'] !== undefined ? { toolArgs: JSON.stringify(call['arguments']) } : {}),
+        ...(resultText ? { toolResult: resultText } : {}),
+        ...(typeof duration === 'number' ? { durationMs: duration } : {}),
+        ...(typeof isError === 'boolean' ? { isError } : {}),
+        ...(typeof diff === 'string' ? { diff } : {}),
+    };
+};
 
 const entryNodeKind = (entry: DurableEntry): string => {
     if (entry.kind === 'pi.user' || entry.kind === 'pi.assistant') return 'message';
@@ -324,6 +388,26 @@ export const translateView = (
         ...docOps(conversationID, view.docs ?? {}),
         ...taskOps(conversationID, tasks),
     ];
+    for (const entry of view.entries) {
+        const facts: Record<string, JsonValue> = {};
+        const thoughts = thinkingOf(entry);
+        if (thoughts.length) {
+            facts['thinking'] = thoughts.map((fact) => fact.text).filter(Boolean).join('\n');
+            facts['redacted'] = thoughts.some((fact) => fact.redacted);
+        }
+        const tool = toolFactsOf(entry);
+        if (tool.toolArgs !== undefined) facts['toolArgs'] = tool.toolArgs;
+        if (tool.toolResult !== undefined) facts['toolResult'] = tool.toolResult;
+        if (tool.durationMs !== undefined) facts['durationMs'] = tool.durationMs;
+        if (tool.isError !== undefined) facts['isError'] = tool.isError;
+        if (tool.diff !== undefined) facts['diff'] = tool.diff;
+        if (!Object.keys(facts).length) continue;
+        const id = entryNodeID(prefix, entry);
+        const index = ops.findIndex((op) => op.op === 'add-node' && op.node.id === id);
+        const op = ops[index];
+        if (op?.op === 'add-node')
+            ops[index] = { ...op, node: { ...op.node, data: { ...op.node.data, ...facts } } };
+    }
     const liveID = `${prefix}:live:answer`;
     if (
         view.docs &&

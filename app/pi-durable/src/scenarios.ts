@@ -246,8 +246,30 @@ export const SCENARIOS: readonly Scenario[] = [
         id: 'tool-call', title: 'Tool call', question: 'Does a tool result become an action node?',
         description: 'One committed tool call with a text result.', tier: 'Next', row: 'Tools',
         rail: 'graph', view: {
-            ...base('1', 'Read a file', 'Read.'),
-            entries: [message('1-user', 'user', 'Read a file'), tool('1-tool', 'read'), message('1-answer', 'assistant', 'Read.')],
+            ...base('1', 'Read a file', 'Read.', {
+                'pi.agent': {
+                    model: { provider: 'faux', modelId: 'faux-repl' },
+                    thinkingLevel: 'medium',
+                },
+            }),
+            entries: [
+                message('1-user', 'user', 'Read a file'),
+                {
+                    id: '1-answer', kind: 'pi.assistant',
+                    model: [{ role: 'assistant', content: [
+                        { type: 'thinking', thinking: 'Check the file, then answer briefly.', redacted: false },
+                        { type: 'text', text: 'Read.' },
+                        { type: 'toolCall', id: 'call-1', name: 'read', arguments: { path: 'docs/PLAN/INDEX.md' } },
+                    ] }],
+                },
+                {
+                    id: '1-tool', kind: 'pi.tool-result',
+                    data: { toolName: 'read', path: 'docs/PLAN/INDEX.md', status: 'complete' },
+                    model: [{ role: 'toolResult', toolCallId: 'call-1', toolName: 'read',
+                        content: [{ type: 'text', text: 'File read.' }],
+                        isError: false, durationMs: 12, details: { diff: '- old line\n+ new line' } }],
+                },
+            ],
         }, test: 'scenarios.test.ts',
         expected: { nodes: ['d:1:tool:1-tool'], edges: ['orders'] },
     }),

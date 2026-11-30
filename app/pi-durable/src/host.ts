@@ -208,6 +208,7 @@ import {
     type Address,
     type ConsoleDetailMode,
 } from './address';
+import { agentIdentity } from './agent-status';
 import { consoleModel } from './console-model';
 import { exportURL, type SessionInfo } from './api';
 import { edgeStyleForKind, type EdgeStyleSpec } from './edge-style';
@@ -5656,6 +5657,7 @@ export class DurableHost {
     private renderStatus(): void {
         this.#statusStrip.outcome(formatUsage(this.usage()), { key: 'usage', passive: true });
         const tab = this.registry.active() ?? this.registry.list()[0];
+        const identity = tab ? agentIdentity(tabKernel(tab).nodes) : {};
         const sleeping = tab
             ? tabKernel(tab).nodes.filter(
                   (node) => node.kind === 'task' && node.data?.['status'] === 'sleeping',
@@ -5664,6 +5666,8 @@ export class DurableHost {
         el('status-badges').replaceChildren(
             ...[
                 [`provider: ${this.#status.provider}`, 'accent', 'i-signal'],
+                ...(identity.model ? [[`model: ${identity.model}`, 'accent', 'i-signal']] : []),
+                ...(identity.effort ? [[`effort: ${identity.effort}`, 'muted', 'i-labs']] : []),
                 [`storage: ${this.#status.storage}`, 'muted', 'i-docs'],
                 [
                     `${this.#status.tasks} task${this.#status.tasks === 1 ? '' : 's'}`,
@@ -6040,6 +6044,12 @@ export class DurableHost {
         add('tool', node?.data?.['toolName']);
         add('path', node?.data?.['path']);
         add('doc', node?.data?.['doc']);
+        add('args', node?.data?.['toolArgs']);
+        add('result', node?.data?.['toolResult']);
+        add('duration', typeof node?.data?.['durationMs'] === 'number'
+            ? `${node.data['durationMs']}ms`
+            : undefined);
+        add('outcome', node?.data?.['isError'] === true ? 'failed' : undefined);
         if (node?.data?.['doc'] === 'pi.error') {
             add('error', node.data['error']);
             add('recovery', node.data['recovery']);
@@ -6050,7 +6060,16 @@ export class DurableHost {
         add('commit', provenance?.sequence
             ? `#${provenance.sequence}${provenance.at ? ` · ${new Date(provenance.at).toISOString()}` : ''}`
             : undefined);
-        return { title: line.label, fields, text: line.text };
+        const thinking = typeof node?.data?.['thinking'] === 'string' ? node.data['thinking'] : undefined;
+        const redacted = node?.data?.['redacted'] === true;
+        const diff = typeof node?.data?.['diff'] === 'string' ? node.data['diff'] : undefined;
+        return {
+            title: line.label,
+            fields,
+            text: line.text,
+            ...(thinking !== undefined || redacted ? { thinking: thinking ?? '', redacted } : {}),
+            ...(diff ? { diff } : {}),
+        };
     }
 
     #consoleOverlays(kernel: Kernel, lines: readonly TerminalLine[]): readonly TerminalOverlay[] {

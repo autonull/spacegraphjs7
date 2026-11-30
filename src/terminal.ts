@@ -1778,6 +1778,9 @@ export type TerminalDetail = {
     readonly title: string;
     readonly fields: readonly (readonly [string, string])[];
     readonly text?: string;
+    readonly thinking?: string;
+    readonly redacted?: boolean;
+    readonly diff?: string;
 };
 
 export type TerminalDetailOptions = {
@@ -1801,7 +1804,12 @@ export const terminalDetailHTML = (
             ? safeDocumentHTML(detail.text, { codeCopy })
             : `<p>${escapeHtml(detail.text)}</p>`
         : '';
-    return `<div class="tg-detail"><strong>${escapeHtml(detail.title)}</strong>${body}<div class="tg-detail-fields">${rows}</div></div>`;
+    const thinking =
+        detail.thinking === undefined && detail.redacted !== true
+            ? ''
+            : `<details class="tg-thinking"${detail.redacted ? ' data-redacted="true"' : ''}><summary>${detail.redacted ? 'Thinking · redacted' : 'Thinking'}</summary><p>${escapeHtml(detail.thinking || 'Opaque payload preserved by the provider.')}</p></details>`;
+    const diff = detail.diff ? `<pre class="tg-diff">${escapeHtml(detail.diff)}</pre>` : '';
+    return `<div class="tg-detail"><strong>${escapeHtml(detail.title)}</strong>${body}${thinking}${diff}<div class="tg-detail-fields">${rows}</div></div>`;
 };
 
 /** Card geometry from parsed block count; text cards keep the compact host dimensions. */
@@ -1814,8 +1822,10 @@ export const terminalDetailSize = (
     if (format === 'text')
         return [mode === 'inline' ? grid.maxWidth : 360, mode === 'inline' ? 30 : 84];
     const blocks = parseDocument(detail.text ?? '').length;
+    const extra = (detail.thinking === undefined && detail.redacted !== true ? 0 : 2)
+        + (detail.diff ? detail.diff.split('\n').length : 0);
     const width = clamp(grid.maxWidth * 0.55, grid.minWidth, grid.maxWidth);
-    const height = Math.max(mode === 'inline' ? 30 : 84, blocks * grid.lineHeight + grid.gutter);
+    const height = Math.max(mode === 'inline' ? 30 : 84, (blocks + extra) * grid.lineHeight + grid.gutter);
     return [width, clamp(height, grid.lineHeight, grid.maxWidth)];
 };
 
