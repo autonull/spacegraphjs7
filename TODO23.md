@@ -721,3 +721,26 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   all Tier 3 guards, both app `verify` guards and a regenerated source snapshot. Op-shape digests
   and screenshots are unchanged.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+## 29. Progress — Agent help About and docs shortcuts
+- **2026-11-30 (opened):** survey §17 in-app help, docs links and version info was closed for Pi
+  Durable in `TODO38.md`; Pi Agent still had only the command-surface help with no version entry
+  and no shortcuts to its in-app Reference and Catalog surfaces. This slice records the work before
+  code lands; `TODO40.md` carries the design and proof. One help catalog, one docs source and one
+  manifest source stay in force; no standing gate is opened.
+- **2026-11-30 (landed):** `PiHost.help()` now prepends one About entry from the root manifest and
+  two docs entries that open the existing Reference and Catalog through the host openers. Proof:
+  new `help-about.spec.ts` (1), Agent full E2E (152), root `check` and `test` (1527), Agent
+  `verify`, all Tier 3 guards and `verify:library`. No shot group changed.
+- **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+## 30. Progress — copyable code blocks in Durable transcript
+- **2026-11-30 (opened):** survey §3 code rendering and copy-block actions was the one transcript
+  item with no durable-fact or write-boundary dependency. This slice records the work before proof;
+  `TODO41.md` carries the design. Committed text, one document parser, one announcement channel and
+  the existing `HtmlNode` seam stay in force; no standing gate is opened.
+- **2026-11-30 (landed):** fenced blocks in committed message text render as escaped `<pre><code>`
+  in the detail card with one Copy button; the copy handler uses `pointerdown` capture and keyboard
+  `click`, because the card can be re-projected between pointer events. The `code-mode` fixture and
+  a new `console-code-block` capture prove it. Proof: `code-blocks.spec.ts` (1), `documents.test.ts`
+  (3), full Durable E2E (167), root `check` and `test` (1527), both app `verify` guards, all Tier 3
+  guards, `verify:library` and 18 console captures. Op-shape digests are unchanged.
+- **Next:** return to the standing inventory in §14; no gate was opened by this slice.
