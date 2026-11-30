@@ -413,20 +413,25 @@
             .sg-code-copy { flex: none; min-height: 24px; padding: 0 6px; border: 1px solid var(--line);
                 border-radius: 4px; background: var(--panel); color: var(--muted); font: inherit; }
             .sg-code-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-            .sg-terminal-line[data-expanded] { position: relative; overflow: hidden;
-                border-color: var(--line); background: color-mix(in srgb, var(--panel) 60%, transparent); }
-            .tg-node-detail { position: absolute; inset-inline: 0; bottom: 0; overflow: hidden;
+            .sg-terminal-line[data-expanded], .sg-terminal-line[data-peek], .sg-terminal-line[data-grown] {
+                position: relative; overflow: hidden; border-color: var(--line);
+                background: color-mix(in srgb, var(--panel) 60%, transparent); }
+            .tg-node-expansions { position: absolute; inset-inline: 0; bottom: 0; display: flex;
+                flex-direction: column; overflow: hidden; box-sizing: border-box; }
+            .tg-node-detail, .tg-node-peek, .tg-node-grown { flex: none; overflow: hidden;
                 box-sizing: border-box; border-top: 1px solid var(--line); background: var(--panel-2); }
-            .tg-node-detail .tg-detail { background: transparent; border-inline-start: 0; padding: 2px 8px; }
-            .tg-node-detail .tg-detail strong { display: none; }
-            .tg-node-detail .tg-detail-fields { gap: 2px 6px; }
-            .tg-node-detail .tg-detail-field { padding: 0 4px; border: 1px solid var(--line);
-                border-radius: 3px; background: var(--panel); }
-            .tg-node-detail-count { display: none; padding: 2px 8px; color: var(--muted); font-size: 10px; }
-            .sg-terminal-line[data-lod='dot'] .tg-node-detail .tg-detail,
-            .sg-terminal-line[data-lod='glyph'] .tg-node-detail .tg-detail { display: none; }
-            .sg-terminal-line[data-lod='dot'] .tg-node-detail-count,
-            .sg-terminal-line[data-lod='glyph'] .tg-node-detail-count { display: block; }
+            .tg-node-detail .tg-detail, .tg-node-peek .tg-detail { background: transparent;
+                border-inline-start: 0; padding: 2px 8px; }
+            .tg-node-detail .tg-detail strong, .tg-node-peek .tg-detail strong { display: none; }
+            .tg-node-detail .tg-detail-fields, .tg-node-peek .tg-detail-fields { gap: 2px 6px; }
+            .tg-node-detail .tg-detail-field, .tg-node-peek .tg-detail-field { padding: 0 4px;
+                border: 1px solid var(--line); border-radius: 3px; background: var(--panel); }
+            .tg-node-grown .sg-grow { padding: 2px 8px; }
+            .tg-node-count { display: none; padding: 2px 8px; color: var(--muted); font-size: 10px; }
+            .sg-terminal-line[data-lod='dot'] .tg-node-expansions > div > :is(.tg-detail, .sg-grow),
+            .sg-terminal-line[data-lod='glyph'] .tg-node-expansions > div > :is(.tg-detail, .sg-grow) { display: none; }
+            .sg-terminal-line[data-lod='dot'] .tg-node-count,
+            .sg-terminal-line[data-lod='glyph'] .tg-node-count { display: block; }
             #lens-bar { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; max-width: 420px;
                 padding-left: 8px; border-left: 1px solid var(--line); }
             #lens-input::placeholder { color: var(--muted); opacity: .8; }

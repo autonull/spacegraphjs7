@@ -55,18 +55,21 @@ test('expanded detail collapses to a subcomponent count at far fidelity', async 
     await expect(detail.locator('.tg-detail-field').first()).toBeVisible();
 
     await call(page, 'consoleLOD', 'dot');
-    await expect(detail.locator('.tg-node-detail-count')).toBeVisible();
+    await expect(detail.locator('.tg-node-count')).toBeVisible();
     await expect(detail.locator('.tg-detail-field').first()).toBeHidden();
 
     await call(page, 'consoleLOD', 'detail');
-    await expect(detail.locator('.tg-node-detail-count')).toBeHidden();
+    await expect(detail.locator('.tg-node-count')).toBeHidden();
     await expect(detail.locator('.tg-detail-field').first()).toBeVisible();
     expect(errors).toEqual([]);
 });
 
-test('hovering a console line reveals a safe peek card', async ({ page }) => {
+test('hovering a console line reveals a safe in-node hint', async ({ page }) => {
     const errors = await bootConsole(page);
-    await page.locator('#canvas .sg-terminal-line').first().hover();
-    await expect(page.locator('#canvas [data-node-id^="hover-"]').first()).toBeVisible();
+    const line = page.locator('#canvas .sg-terminal-line').first();
+    await expect(line.locator('.tg-node-peek')).toHaveCount(0);
+    await line.hover();
+    await expect(line.locator('.tg-node-peek')).toBeVisible();
+    await expect(page.locator('#canvas [data-node-id^="hover-"]')).toHaveCount(0);
     expect(errors).toEqual([]);
 });

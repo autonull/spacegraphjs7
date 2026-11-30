@@ -927,6 +927,7 @@ export class DurableHost {
     #consoleSelector: TerminalSelector = {};
     #consolePresentation: TerminalPresentation = {};
     #expandedLine: string | undefined;
+    #growChipClick = false;
     readonly #overlays = new Map<'menu' | 'reading' | 'help', ScopedOverlay>();
     #commandValue = '';
     #terminalPrompt: TerminalPromptController | undefined;
@@ -1060,6 +1061,27 @@ export class DurableHost {
             this.#hoveredLine = undefined;
             if (this.#viewName === 'transcript') this.#terminalController?.refresh();
         });
+        for (const type of ['pointerdown', 'pointerup', 'click'] as const)
+            el('canvas').addEventListener(
+                type,
+                (event) => {
+                    const target = event.target as HTMLElement;
+                    const chip = target.closest<HTMLElement>('[data-grow-id]');
+                    const close = target.closest('.sg-grow-close');
+                    if (!chip?.dataset['growId'] && !close) return;
+                    event.stopPropagation();
+                    if (type !== 'pointerdown') return;
+                    this.#growChipClick = true;
+                    setTimeout(() => {
+                        this.#growChipClick = false;
+                    }, 0);
+                    if (chip?.dataset['growId']) {
+                        this.setView('graph');
+                        this.reveal(chip.dataset['growId']);
+                    } else this.consoleGrow();
+                },
+                true,
+            );
         el('canvas').addEventListener('pointerdown', (event) => {
             const target = event.target as HTMLElement;
             const action = target.closest<HTMLElement>('[data-gw-action]');
@@ -1074,17 +1096,6 @@ export class DurableHost {
                 this.#innerAction(inner.dataset['innerAction']);
                 return;
             }
-            const chip = target.closest<HTMLElement>('[data-grow-id]');
-            if (chip?.dataset['growId']) {
-                event.stopPropagation();
-                this.setView('graph');
-                this.reveal(chip.dataset['growId']);
-                return;
-            }
-            if (target.closest('.sg-grow-close')) {
-                event.stopPropagation();
-                this.consoleGrow();
-            }
         });
         el('canvas').addEventListener('keydown', (event) => {
             if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -1097,6 +1108,18 @@ export class DurableHost {
                     windowAction.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'] ??
                     '';
                 this.#windowAction(windowAction.dataset['gwAction'], windowID);
+                return;
+            }
+            const growChip = target.closest<HTMLElement>('[data-grow-id]');
+            if (growChip?.dataset['growId']) {
+                event.preventDefault();
+                this.setView('graph');
+                this.reveal(growChip.dataset['growId']);
+                return;
+            }
+            if (target.closest('.sg-grow-close')) {
+                event.preventDefault();
+                this.consoleGrow();
                 return;
             }
             const inner = target.closest<HTMLElement>('[data-inner-action]');
@@ -5921,7 +5944,7 @@ export class DurableHost {
                 });
             },
             onReveal: (id) => {
-                if (id.startsWith('grow-')) return;
+                if (this.#growChipClick || id.startsWith('grow-')) return;
                 if (id.startsWith('chapter-group-')) {
                     const lens = (this.#consoleModel.nodes.find((node) => node.id === id)?.data?.[
                         'lens'

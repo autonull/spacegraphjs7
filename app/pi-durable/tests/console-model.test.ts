@@ -90,6 +90,25 @@ describe('consoleModel', () => {
         );
     });
 
+    it('embeds growth chips in the anchor line without a floating card', () => {
+        const grown = {
+            ...overlay('grow-a', 'a', 'margin'),
+            mode: 'popup' as const,
+            node: {
+                id: 'grow-a',
+                type: 'HtmlNode',
+                label: 'grown graph',
+                data: { html: '<button data-grow-id="b">neighbour</button>', width: 360, height: 260 },
+            },
+        };
+        const model = consoleModel(context([grown]), state);
+        expect(model.nodes.map((node) => node.id)).not.toContain('grow-a');
+        const line = model.nodes.find((node) => node.id === 'a')!;
+        expect(line.html).toContain('data-grown="true"');
+        expect(line.html).toContain('tg-node-grown');
+        expect(line.html).toContain('data-grow-id="b"');
+    });
+
     it('projects selector output, highlight spans and presentation flags', () => {
         const selection = terminalSelect(lines, { search: 'ALPHA' });
         const model = consoleModel(
@@ -208,9 +227,12 @@ describe('consoleModel', () => {
         const hidden = consoleModel(contextWith, state);
         expect(hidden.nodes.map((node) => node.id)).not.toContain('hover-a');
         expect(hidden.nodes.map((node) => node.id)).not.toContain('chapter-a');
+        expect(hidden.nodes[0]!.html).not.toContain('data-peek');
 
         const hovered = consoleModel(contextWith, { ...state, hovered: 'a' });
-        expect(hovered.nodes.map((node) => node.id)).toContain('hover-a');
+        expect(hovered.nodes.map((node) => node.id)).not.toContain('hover-a');
+        expect(hovered.nodes[0]!.html).toContain('data-peek="true"');
+        expect(hovered.nodes[0]!.html).toContain('tg-node-peek');
         expect(hovered.nodes.map((node) => node.id)).not.toContain('chapter-a');
 
         const zoomed = consoleModel(contextWith, {
@@ -219,7 +241,7 @@ describe('consoleModel', () => {
             presentation: { zoomLOD: true },
         });
         expect(zoomed.nodes.map((node) => node.id)).toContain('chapter-a');
-        expect(zoomed.nodes.map((node) => node.id)).not.toContain('hover-a');
+        expect(zoomed.nodes[0]!.html).not.toContain('data-peek');
     });
 
     it('drops selector-hidden lines from the rendered projection', () => {

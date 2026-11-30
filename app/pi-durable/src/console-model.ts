@@ -97,30 +97,49 @@ export const consoleModel = (
         hovered: state.hovered,
         selected,
     });
-    const details = new Map(
-        revealed.flatMap((entry) => {
-            const html = entry.node?.data?.['html'];
-            if (!entry.id.startsWith('detail-') || !html) return [];
-            const height = Number(entry.node?.data?.['height']);
-            const fieldCount = Number(entry.node?.data?.['fieldCount']);
-            return [[entry.lineID, {
-                html: String(html),
-                height: Number.isFinite(height) ? height : 84,
-                count: Number.isFinite(fieldCount) ? fieldCount : 0,
-            }] as const];
-        }),
-    );
+    type Carrier = {
+        readonly kind: 'detail' | 'peek' | 'grow';
+        readonly html: string;
+        readonly height: number;
+        readonly count: number;
+    };
+    const expansions = new Map<string, Carrier[]>();
+    for (const entry of revealed) {
+        const html = entry.node?.data?.['html'];
+        const kind = entry.id.startsWith('detail-')
+            ? 'detail'
+            : entry.id.startsWith('hover-')
+              ? 'peek'
+              : entry.id.startsWith('grow-')
+                ? 'grow'
+                : undefined;
+        if (!kind || !html) continue;
+        const height = Number(entry.node?.data?.['height']);
+        const fieldCount = Number(entry.node?.data?.['fieldCount']);
+        const carriers = expansions.get(entry.lineID) ?? [];
+        carriers.push({
+            kind,
+            html: String(html),
+            height: Number.isFinite(height) ? height : grid.lineHeight * 2,
+            count: Number.isFinite(fieldCount) ? fieldCount : 0,
+        });
+        expansions.set(entry.lineID, carriers);
+    }
     const nearDetail = !flags?.zoomLOD || !state.lod || !['dot', 'glyph'].includes(state.lod);
-    const extraFor = (id: string): number => {
-        const detail = details.get(id);
-        if (!detail) return 0;
-        const full = Math.min(Math.max(Math.round(detail.height), grid.lineHeight * 2), grid.lineHeight * 6);
+    const carrierExtra = (carrier: Carrier): number => {
+        const cap = carrier.kind === 'grow' ? 8 : 6;
+        const full = Math.min(
+            Math.max(Math.round(carrier.height), grid.lineHeight * 2),
+            grid.lineHeight * cap,
+        );
         return nearDetail ? full : grid.lineHeight * 2;
     };
+    const extraFor = (id: string): number =>
+        (expansions.get(id) ?? []).reduce((sum, carrier) => sum + carrierExtra(carrier), 0);
     const gapUnits = new Map<string, number>();
     for (const gap of terminalOverlayGaps(revealed, 3))
         gapUnits.set(gap.after, (gapUnits.get(gap.after) ?? 0) + gap.lines);
-    for (const id of details.keys())
+    for (const id of expansions.keys())
         gapUnits.set(id, (gapUnits.get(id) ?? 0) + extraFor(id) / grid.lineHeight);
     const offsets = terminalGaps(
         order,
@@ -148,16 +167,40 @@ export const consoleModel = (
                 ? { rows: terminalWrapRows(entry.text, terminalColumns(grid, placement.octave)) }
                 : {}),
         };
+        const carriers = expansions.get(entry.id) ?? [];
+        const carrierAttrs = [
+            carriers.some((carrier) => carrier.kind === 'detail') ? 'data-expanded="true"' : '',
+            carriers.some((carrier) => carrier.kind === 'peek') ? 'data-peek="true"' : '',
+            carriers.some((carrier) => carrier.kind === 'grow') ? 'data-grown="true"' : '',
+        ]
+            .filter(Boolean)
+            .join(' ');
         const attrs = `data-selected="${selected.has(entry.id)}" data-kind="${escapeHtml(
             entry.kind,
         )}" data-status="${escapeHtml(entry.status)}" data-role="${escapeHtml(entry.role ?? '')}"${
             flags?.zoomLOD && state.lod ? ` data-lod="${escapeHtml(state.lod)}"` : ''
         }${flags?.lineNumbers ? ` data-line-no="${number}"` : ''}${
             chrome.source ? ` data-source="${escapeHtml(chrome.source)}"` : ''
-        }${details.has(entry.id) ? ' data-expanded="true"' : ''}`;
+        }${carrierAttrs ? ` ${carrierAttrs}` : ''}`;
         const className = `sg-terminal-line${flags?.wrap ? ' sg-terminal-wrap' : ''}${
             flags?.reflow ? ' sg-terminal-reflow' : ''
         }`;
+        const strips = carriers
+            .map((carrier) => {
+                const unit = carrierExtra(carrier);
+                const label =
+                    carrier.kind === 'detail'
+                        ? `${carrier.count} facts`
+                        : carrier.kind === 'peek'
+                          ? 'identity'
+                          : 'links';
+                const name = carrier.kind === 'grow' ? 'grown' : carrier.kind;
+                return `<div class="tg-node-${name}" style="height:${unit}px"><span class="tg-node-count">${label}</span>${carrier.html}</div>`;
+            })
+            .join('');
+        const expansionHTML = strips
+            ? `<div class="tg-node-expansions" style="height:${extra}px">${strips}</div>`
+            : '';
         return {
             id: entry.id,
             kind: entry.kind,
@@ -168,7 +211,7 @@ export const consoleModel = (
                 band: flags?.zoomLOD ? state.lod : undefined,
                 chrome,
                 tokens,
-            })}${details.has(entry.id) ? `<div class="tg-node-detail" style="height:${extraFor(entry.id)}px"><span class="tg-node-detail-count">${details.get(entry.id)!.count} facts</span>${details.get(entry.id)!.html}</div>` : ''}</div>`,
+            })}${expansionHTML}</div>`,
             position: [
                 placement.position[0],
                 placement.position[1] + (offsets.get(entry.id) ?? 0) - extra / 2,
@@ -245,7 +288,11 @@ export const consoleModel = (
     });
 
     revealed
-        .filter((entry) => entry.node && !entry.id.startsWith('detail-'))
+        .filter(
+            (entry) =>
+                entry.node &&
+                !['detail-', 'hover-', 'grow-'].some((prefix) => entry.id.startsWith(prefix)),
+        )
         .forEach((entry) => {
             const anchor = byID.get(entry.lineID);
             const spec = entry.node!;
