@@ -819,3 +819,11 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   after the task badge. Proof: Durable `check:fast` (151), `verify`, root `check` + `test` (1532),
   `verify:library` all pass. Focused E2E cases pass. No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 38. Progress — live plan/todo progress in the orchestration card
+- **2026-11-30 (opened):** the `app.todos` doc is committed with todo items in `json`; `plan.ts`
+  derives per-step status. This slice adds a plan summary line to the orchestration card;
+  `TODO49.md` carries the design and proof. No standing gate is opened.
+- **2026-11-30 (landed):** `renderOrchestration()` parses `app.todos` json, counts done items,
+  shows next pending. Proof: Durable `check:fast` (151), `verify`, root `check` + `test` (1532),
+  `verify:library` all pass. No op-shape digest or shot group changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.

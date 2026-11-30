@@ -1641,6 +1641,26 @@ export class DurableHost {
         const background = tasks.filter((node) => dataOf(node)['background'] === true).length;
         const retryCount = retries.length;
 
+        // Plan/todo progress from committed app.todos doc
+        const todosNode = kernel.nodes.find(
+            (node) => dataOf(node)['doc'] === 'app.todos',
+        );
+        let planLine = '';
+        if (todosNode) {
+            const json = String(dataOf(todosNode)['json'] ?? '');
+            try {
+                const parsed = JSON.parse(json);
+                const items = Array.isArray(parsed?.items) ? parsed.items : [];
+                const total = items.length;
+                const done = items.filter((it: unknown) => it && typeof it === 'object' && 'done' in it && (it as { done: boolean }).done).length;
+                const nextItem = items.find((it: unknown) => it && typeof it === 'object' && 'done' in it && !(it as { done: boolean }).done);
+                const nextText = nextItem && typeof nextItem === 'object' && 'text' in nextItem ? String(nextItem.text) : '';
+                planLine = `plan: ${done}/${total} done${nextText ? ` · next: ${nextText}` : ''}`;
+            } catch {
+                // ignore malformed json
+            }
+        }
+
         const lines = [
             `gates: ${gates.length}`,
             `workers: ${workers.length}`,
@@ -1649,6 +1669,7 @@ export class DurableHost {
             `running: ${running} · sleeping: ${sleeping} · waiting: ${waiting} · terminal: ${terminal} (ok:${completed} err:${failed})`,
             `waiting policy: ${policySummary}`,
             background ? `background: ${background}` : '',
+            planLine,
         ].filter(Boolean);
 
         el('orchestration-body').replaceChildren(...lines.map((line) => {
