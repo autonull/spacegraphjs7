@@ -791,3 +791,13 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `console-model`/`zoom-lod` cases, both app `verify` guards, all Tier 3 guards, `verify:library` and
   four recaptured detail shots. No op-shape digest changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 35. Progress — in-node peek and growth chips
+- **2026-11-30 (opened):** the operator asked to keep enhancing UI/UX. `TODO45.md:68` left hover peek
+  and `consoleGrow` as floating margin cards; this slice folds both into the line node as small
+  subcomponents and records the work before code lands in `TODO46.md`. Chapter plates stay as zoom
+  labels; no standing gate is opened.
+- **2026-11-30 (landed):** hover peek and growth chips now render as nested strips in the line node,
+  with summed placement heights and keyboard parity for growth chips. Proof: Durable E2E (172),
+  root `check` and `test` (1532), in-node projection cases, both app `verify` guards, all Tier 3
+  guards and `verify:library`. No shot group or op-shape digest changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.
