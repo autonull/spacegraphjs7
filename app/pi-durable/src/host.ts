@@ -1613,12 +1613,44 @@ export class DurableHost {
             const signal = dataOf(node)['signal'];
             return signal === 'durable.approval' || signal === 'durable.steer';
         });
+
+        // Task state breakdown
+        const running = tasks.filter((node) => dataOf(node)['status'] === 'running').length;
+        const sleeping = tasks.filter((node) => dataOf(node)['status'] === 'sleeping').length;
+        const waiting = tasks.filter((node) => dataOf(node)['status'] === 'waiting').length;
+        const terminal = tasks.filter((node) => dataOf(node)['status'] === 'terminal').length;
+        const completed = tasks.filter((node) =>
+            dataOf(node)['status'] === 'terminal' && dataOf(node)['outcome'] === 'completed',
+        ).length;
+        const failed = tasks.filter((node) =>
+            dataOf(node)['status'] === 'terminal' && dataOf(node)['outcome'] === 'failed',
+        ).length;
+
+        // Policy breakdown for waiting tasks
+        const waitingTasks = tasks.filter((node) => dataOf(node)['status'] === 'waiting');
+        const policies = new Map<string, number>();
+        for (const task of waitingTasks) {
+            const policy = String(dataOf(task)['policy'] ?? 'none');
+            policies.set(policy, (policies.get(policy) ?? 0) + 1);
+        }
+        const policySummary = [...policies.entries()]
+            .map(([policy, count]) => `${policy}:${count}`)
+            .join(', ') || 'none';
+
+        // Background / retry summary
+        const background = tasks.filter((node) => dataOf(node)['background'] === true).length;
+        const retryCount = retries.length;
+
         const lines = [
             `gates: ${gates.length}`,
             `workers: ${workers.length}`,
-            `retries: ${retries.length}`,
+            `retries: ${retryCount}`,
             `signals: ${signals.map((node) => String(dataOf(node)['signal'])).join(', ') || 'none'}`,
-        ];
+            `running: ${running} · sleeping: ${sleeping} · waiting: ${waiting} · terminal: ${terminal} (ok:${completed} err:${failed})`,
+            `waiting policy: ${policySummary}`,
+            background ? `background: ${background}` : '',
+        ].filter(Boolean);
+
         el('orchestration-body').replaceChildren(...lines.map((line) => {
             const paragraph = document.createElement('p');
             paragraph.textContent = line;
@@ -5739,14 +5771,54 @@ export class DurableHost {
         const tasks = nodes.filter((node) => node.kind === 'task');
         el('tasks').replaceChildren(
             ...(tasks.length
-                ? tasks.map((node) => {
-                      const status = String(node.data?.['status'] ?? 'pending');
-                      const signals = node.data?.['signals'];
-                      return row(
-                          node.label,
-                          signals ? `${status}\n${String(signals)}` : status,
-                          toneOf(node.kind, status),
-                      );
+                ? tasks.flatMap((node) => {
+                      const data = node.data ?? {};
+                      const status = String(data['status'] ?? 'pending');
+                      const signals = data['signals'];
+                      const phase = data['phase'];
+                      const on = data['on'];
+                      const policy = data['policy'];
+                      const wake = data['wake'];
+                      const retryOf = data['retryOf'];
+                      const attempt = data['attempt'];
+                      const outcome = data['outcome'];
+                      const failFast = data['failFast'];
+                      const background = data['background'];
+                      const blocked = data['blocked'];
+                      const until = data['until'];
+                      const abortRequested = data['abortRequested'];
+                      const mode = data['mode'];
+
+                      const detailParts: string[] = [];
+                      if (phase) detailParts.push(`phase:${phase}`);
+                      if (on) detailParts.push(`waits:${String(on)}`);
+                      if (policy) detailParts.push(`policy:${policy}`);
+                      if (wake) detailParts.push(`wake:${wake}`);
+                      if (retryOf) detailParts.push(`retry-of:${retryOf}`);
+                      if (attempt !== undefined) detailParts.push(`attempt:${attempt}`);
+                      if (outcome) detailParts.push(`outcome:${outcome}`);
+                      if (failFast) detailParts.push('fail-fast');
+                      if (background) detailParts.push('background');
+                      if (blocked) detailParts.push(`blocked:${blocked}`);
+                      if (abortRequested) detailParts.push('abort-requested');
+                      if (mode) detailParts.push(`mode:${mode}`);
+                      if (until !== undefined) {
+                          const when = new Date(Number(until));
+                          if (!Number.isNaN(when.getTime()))
+                              detailParts.push(`until:${when.toISOString().slice(11, 16)}Z`);
+                      }
+
+                      const firstLine = signals
+                          ? `${status}\n${String(signals)}`
+                          : status;
+                      const secondLine = detailParts.length ? detailParts.join(' · ') : '';
+
+                      return secondLine
+                          ? [
+                                row(node.label, firstLine, toneOf(node.kind, status)),
+                                row('', secondLine, toneOf(node.kind, status)),
+                            ]
+                          : [row(node.label, firstLine, toneOf(node.kind, status))];
                   })
                 : [row('No live tasks')]),
         );

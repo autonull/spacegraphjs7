@@ -801,3 +801,13 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   root `check` and `test` (1532), in-node projection cases, both app `verify` guards, all Tier 3
   guards and `verify:library`. No shot group or op-shape digest changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 36. Progress — committed task state on the Tasks rail
+- **2026-11-30 (opened):** the Tasks rail reads only `status` and `signals` from committed task
+  nodes, while `translateTasks()` already records phase, waits, policy, wake, outcome, attempt,
+  retry, background and abort facts. This slice surfaces them in the existing rail and orchestration
+  card; `TODO47.md` carries the design and proof. No standing gate is opened.
+- **2026-11-30 (landed):** `renderTasks()` derives a second detail line per task from committed
+  fields; `renderOrchestration()` adds task-state breakdown, waiting-policy summary and background
+  count. Proof: Durable `check:fast` (151), full E2E (172 passed), root `check` + `test` (1532),
+  `verify:library` all pass. No op-shape digest or shot group changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.
