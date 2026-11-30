@@ -885,10 +885,11 @@ export class DurableHost {
         () => this.#groups,
         () => this.#activeGroups,
     );
-    #status: { readonly provider: string; readonly storage: string; readonly tasks: number } = {
+    #status: { readonly provider: string; readonly storage: string; readonly tasks: number; readonly contextWindow?: number } = {
         provider: 'local feed',
         storage: 'fixture',
         tasks: 0,
+        contextWindow: undefined,
     };
     #viewName: ViewName = 'graph';
     #profile: SurfaceProfile = profileByID('studio');
@@ -1254,6 +1255,7 @@ export class DurableHost {
         readonly provider: string;
         readonly storage: string;
         readonly tasks: number;
+        readonly contextWindow?: number;
     }): void {
         this.#status = status;
         this.renderStatus();
@@ -5795,7 +5797,8 @@ export class DurableHost {
     }
 
     private renderStatus(): void {
-        this.#statusStrip.outcome(formatUsage(this.usage()), { key: 'usage', passive: true });
+        const usage = this.usage();
+        this.#statusStrip.outcome(formatUsage(usage), { key: 'usage', passive: true });
         const tab = this.registry.active() ?? this.registry.list()[0];
         const identity = tab ? agentIdentity(tabKernel(tab).nodes) : {};
         const kernel = tab ? tabKernel(tab) : { nodes: [] };
@@ -5803,9 +5806,13 @@ export class DurableHost {
             (node) => node.kind === 'task' && node.data?.['status'] === 'sleeping',
         ).length;
         const pending = kernel.nodes.filter((node) => node.kind === 'pending').length;
+        const ctxPct = this.#status.contextWindow && this.#status.contextWindow > 0
+            ? Math.round((usage.totalTokens / this.#status.contextWindow) * 100)
+            : undefined;
         el('status-badges').replaceChildren(
             ...[
                 [`provider: ${this.#status.provider}`, 'accent', 'i-signal'],
+                [formatUsage(usage), 'accent', 'i-signal'],
                 ...(identity.model ? [[`model: ${identity.model}`, 'accent', 'i-signal']] : []),
                 ...(identity.effort ? [[`effort: ${identity.effort}`, 'muted', 'i-labs']] : []),
                 [`storage: ${this.#status.storage}`, 'muted', 'i-docs'],
@@ -5816,6 +5823,9 @@ export class DurableHost {
                 ],
                 ...(pending
                     ? [[`${pending} pending`, 'warn', 'i-docs']]
+                    : []),
+                ...(ctxPct !== undefined
+                    ? [[`ctx: ${ctxPct}%`, ctxPct >= 90 ? 'error' : ctxPct >= 75 ? 'warn' : 'ok', 'i-lens']]
                     : []),
                 ...(this.#focusMode
                     ? [['FOCUS', 'warn', 'i-inspect']]

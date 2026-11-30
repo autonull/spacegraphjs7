@@ -926,7 +926,7 @@ const connect = async (): Promise<void> => {
     }
     try {
         const health = await getJSON<Health>('/api/health');
-        host.setStatus({ provider: health.provider, storage: health.storage, tasks: health.sleepingTasks });
+        host.setStatus({ provider: health.provider, storage: health.storage, tasks: health.sleepingTasks, contextWindow: health.contextWindow });
         host.setCapabilities({
             orchestration: health.orchestration === true,
             codemode: health.capabilities?.codemode === true,

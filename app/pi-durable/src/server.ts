@@ -594,6 +594,7 @@ const health = () => ({
     conversations: conversations.size,
     sleepingTasks: tasks.filter((task) => task.state.status === 'sleeping').length,
     recovered: tasks.length,
+    contextWindow: CONTEXT_WINDOW,
 });
 
 const routes: Record<

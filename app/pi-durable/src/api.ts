@@ -13,6 +13,7 @@ export type Health = {
     readonly observerURL?: string | null;
     readonly orchestration?: boolean;
     readonly capabilities?: { readonly codemode: boolean; readonly images: boolean };
+    readonly contextWindow?: number;
 };
 
 export type ConversationInfo = {
