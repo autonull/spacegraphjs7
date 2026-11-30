@@ -55,18 +55,21 @@ test('one selector drives search, highlight, derived view and permalink', async 
     expect(link).toContain('mode=derived');
     expect(errors).toEqual([]);
 });
-test('clicking a line toggles detail in inline, popup and rail modes', async ({ page }) => {
+test('clicking a line expands it in place in every detail mode', async ({ page }) => {
     const errors = await bootConsole(page);
     const line = page.locator('#canvas [data-node-id]').nth(1);
     await line.click();
-    await expect(page.locator('#canvas [data-node-id^="detail-"]').first()).toBeVisible();
-    expect(await call<string | undefined>(page, 'consoleExpanded')).toBeTruthy();
-    await call(page, 'setConsoleDetailMode', 'popup');
-    await expect(page.locator('.terminal-detail-popup').first()).toBeVisible();
-    await call(page, 'setConsoleDetailMode', 'rail');
-    await expect(page.locator('.terminal-detail-rail').first()).toBeVisible();
-    await page.locator('#canvas [data-node-id]').nth(1).click();
+    const expanded = page.locator('.sg-terminal-line[data-expanded]');
+    await expect(expanded.first()).toBeVisible();
     await expect(page.locator('#canvas [data-node-id^="detail-"]')).toHaveCount(0);
+    expect(await call<string | undefined>(page, 'consoleExpanded')).toBeTruthy();
+    for (const mode of ['popup', 'rail', 'inline']) {
+        await call(page, 'setConsoleDetailMode', mode);
+        await expect(expanded.first()).toBeVisible();
+        await expect(page.locator('#canvas [data-node-id^="detail-"]')).toHaveCount(0);
+    }
+    await line.click();
+    await expect(expanded).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 
@@ -168,7 +171,7 @@ test('palette and detail state survive a compact permalink', async ({ page }) =>
     await call(page, 'setConsolePalette', 'retro');
     await call(page, 'setConsoleDetailMode', 'popup');
     await call(page, 'toggleConsoleDetail', id);
-    await expect(page.locator('.terminal-detail-popup').first()).toBeVisible();
+    await expect(page.locator('.sg-terminal-line[data-expanded] .tg-node-detail').first()).toBeVisible();
     const before = await call<{ pal?: string; det?: string }>(page, 'address');
     expect(before.pal).toBe('retro');
     expect(before.det).toBe(`popup~${id}`);

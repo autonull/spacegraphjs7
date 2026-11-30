@@ -17,7 +17,7 @@ test('a tool line carries its committed name and sequence in the detail card', a
     expect(tool).toBeDefined();
     await openDetail(page, tool!.id);
 
-    const detail = page.locator('.terminal-detail-popup').first();
+    const detail = page.locator('.sg-terminal-line[data-expanded] .tg-node-detail').first();
     await expect(detail).toBeVisible();
     await expect(detail).toContainText('tool');
     await expect(detail).toContainText(tool!.label);
@@ -32,7 +32,7 @@ test('a typed error is visible in the transcript with its recovery text', async 
     expect(error).toBeDefined();
     await openDetail(page, error!.id);
 
-    const detail = page.locator('.terminal-detail-popup').first();
+    const detail = page.locator('.sg-terminal-line[data-expanded] .tg-node-detail').first();
     await expect(detail).toBeVisible();
     await expect(detail).toContainText('error');
     await expect(detail).toContainText('turn_limit');

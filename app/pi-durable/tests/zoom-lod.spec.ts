@@ -47,6 +47,23 @@ test('a pinned fidelity band survives a permalink', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
+test('expanded detail collapses to a subcomponent count at far fidelity', async ({ page }) => {
+    const errors = await bootConsole(page);
+    await page.locator('#canvas .sg-terminal-line').nth(1).click();
+    const detail = page.locator('.sg-terminal-line[data-expanded] .tg-node-detail');
+    await expect(detail).toBeVisible();
+    await expect(detail.locator('.tg-detail-field').first()).toBeVisible();
+
+    await call(page, 'consoleLOD', 'dot');
+    await expect(detail.locator('.tg-node-detail-count')).toBeVisible();
+    await expect(detail.locator('.tg-detail-field').first()).toBeHidden();
+
+    await call(page, 'consoleLOD', 'detail');
+    await expect(detail.locator('.tg-node-detail-count')).toBeHidden();
+    await expect(detail.locator('.tg-detail-field').first()).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
 test('hovering a console line reveals a safe peek card', async ({ page }) => {
     const errors = await bootConsole(page);
     await page.locator('#canvas .sg-terminal-line').first().hover();

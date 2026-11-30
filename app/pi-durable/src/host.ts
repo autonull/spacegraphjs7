@@ -1673,7 +1673,7 @@ export class DurableHost {
             insets: {
                 left: 0,
                 top: 0,
-                right: this.#detailMode === 'inline' || !this.#expandedLine ? 48 : 24,
+                right: 48,
                 bottom: 48,
             },
         });
@@ -6093,18 +6093,17 @@ export class DurableHost {
             { id: `gutter-${line.id}`, lineID: line.id, slot: 'gutter', reveal: 'always' },
         ];
         const detail = (line: TerminalLine): TerminalOverlay[] => {
-            const mode = this.#detailMode;
             const content = this.#consoleDetail(kernel, line);
             const code = line.text.includes('```') && parseDocument(line.text).some((block) => block.kind === 'code');
             const format = code || this.#consolePresentation.markdownDetail ? 'markdown' : 'text';
-            const [width, height] = terminalDetailSize(content, this.#consoleGrid, format, mode);
+            const [width, height] = terminalDetailSize(content, this.#consoleGrid, format, 'inline');
             return [
                 {
                     id: `detail-${line.id}`,
                     lineID: line.id,
-                    slot: mode === 'inline' ? 'gap' : 'margin',
+                    slot: 'margin',
                     reveal: 'always',
-                    mode,
+                    mode: 'inline',
                     node: {
                         id: `detail-${line.id}`,
                         type: 'HtmlNode',
@@ -6116,6 +6115,7 @@ export class DurableHost {
                             }),
                             width,
                             height,
+                            fieldCount: content.fields.length,
                         },
                     } as NodeSpec,
                 },

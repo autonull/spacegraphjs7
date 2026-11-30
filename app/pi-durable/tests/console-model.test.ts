@@ -63,23 +63,30 @@ describe('consoleModel', () => {
         expect(gapped.nodes[0]?.html).toContain('data-selected="true"');
     });
 
-    it('places gutter and detail overlays relative to their anchor line', () => {
+    it('embeds expanded detail in the anchor line and grows it in place', () => {
         const detail = {
-            ...overlay('detail-a', 'a', 'gap'),
-            mode: 'popup' as const,
+            ...overlay('detail-a', 'a', 'margin'),
+            mode: 'inline' as const,
             node: {
                 id: 'detail-a',
                 type: 'HtmlNode',
                 label: 'detail',
-                data: { html: '<b>detail</b>', width: 360, height: 84 },
+                data: { html: '<b>detail</b>', width: 360, height: 84, fieldCount: 2 },
             },
         };
+        const plain = consoleModel(context(), state);
         const model = consoleModel(context([overlay('gutter-a', 'a', 'gutter'), detail]), state);
         const ids = model.nodes.map((node) => node.id);
         expect(ids).toContain('gutter-a');
-        expect(ids).toContain('detail-a');
-        expect(model.nodes.find((node) => node.id === 'detail-a')?.position[0]).toBeGreaterThan(
-            model.nodes[0]!.position[0],
+        expect(ids).not.toContain('detail-a');
+        const line = model.nodes.find((node) => node.id === 'a')!;
+        expect(line.html).toContain('data-expanded="true"');
+        expect(line.html).toContain('tg-node-detail');
+        expect(line.html).toContain('2 facts');
+        expect(line.html).toContain('<b>detail</b>');
+        expect(line.size![1]).toBeGreaterThan(plain.nodes[0]!.size![1]);
+        expect(model.nodes.find((node) => node.id === 'b')!.position[1]).toBeLessThan(
+            plain.nodes[1]!.position[1],
         );
     });
 

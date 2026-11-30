@@ -413,9 +413,20 @@
             .sg-code-copy { flex: none; min-height: 24px; padding: 0 6px; border: 1px solid var(--line);
                 border-radius: 4px; background: var(--panel); color: var(--muted); font: inherit; }
             .sg-code-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-            .spacegraph-html-node.terminal-detail-popup .tg-detail,
-            .spacegraph-html-node.terminal-detail-rail .tg-detail { padding: 8px 12px; font-size: 12px; }
-            .spacegraph-html-node.terminal-detail-popup { box-shadow: 0 12px 32px var(--shadow-strong) !important; }
+            .sg-terminal-line[data-expanded] { position: relative; overflow: hidden;
+                border-color: var(--line); background: color-mix(in srgb, var(--panel) 60%, transparent); }
+            .tg-node-detail { position: absolute; inset-inline: 0; bottom: 0; overflow: hidden;
+                box-sizing: border-box; border-top: 1px solid var(--line); background: var(--panel-2); }
+            .tg-node-detail .tg-detail { background: transparent; border-inline-start: 0; padding: 2px 8px; }
+            .tg-node-detail .tg-detail strong { display: none; }
+            .tg-node-detail .tg-detail-fields { gap: 2px 6px; }
+            .tg-node-detail .tg-detail-field { padding: 0 4px; border: 1px solid var(--line);
+                border-radius: 3px; background: var(--panel); }
+            .tg-node-detail-count { display: none; padding: 2px 8px; color: var(--muted); font-size: 10px; }
+            .sg-terminal-line[data-lod='dot'] .tg-node-detail .tg-detail,
+            .sg-terminal-line[data-lod='glyph'] .tg-node-detail .tg-detail { display: none; }
+            .sg-terminal-line[data-lod='dot'] .tg-node-detail-count,
+            .sg-terminal-line[data-lod='glyph'] .tg-node-detail-count { display: block; }
             #lens-bar { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; max-width: 420px;
                 padding-left: 8px; border-left: 1px solid var(--line); }
             #lens-input::placeholder { color: var(--muted); opacity: .8; }

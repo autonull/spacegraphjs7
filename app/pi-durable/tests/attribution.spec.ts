@@ -12,7 +12,7 @@ test('child attribution is inspectable from the committed transcript', async ({ 
 
     await call(page, 'setConsoleDetailMode', 'popup');
     await call(page, 'toggleConsoleDetail', answer!.id);
-    const fields = page.locator('.terminal-detail-popup .tg-detail-fields');
+    const fields = page.locator('.sg-terminal-line[data-expanded] .tg-node-detail .tg-detail-fields');
     await expect(fields).toContainText('child Task 3');
     await expect(fields).toContainText('owner Task 2');
     expect(errors).toEqual([]);

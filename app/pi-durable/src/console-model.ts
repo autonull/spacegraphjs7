@@ -83,7 +83,7 @@ export const consoleModel = (
     }: TerminalProjectionContext,
     state: ConsoleModelState,
 ): RenderModel => {
-    const { grid, glyphs, lines, detailMode } = state;
+    const { grid, glyphs, lines } = state;
     const flags = presentation ?? state.presentation;
     const projected = selection?.lines ?? visible;
     const rangesByLine = terminalMatchFlags(committed, matches ?? []);
@@ -97,9 +97,34 @@ export const consoleModel = (
         hovered: state.hovered,
         selected,
     });
+    const details = new Map(
+        revealed.flatMap((entry) => {
+            const html = entry.node?.data?.['html'];
+            if (!entry.id.startsWith('detail-') || !html) return [];
+            const height = Number(entry.node?.data?.['height']);
+            const fieldCount = Number(entry.node?.data?.['fieldCount']);
+            return [[entry.lineID, {
+                html: String(html),
+                height: Number.isFinite(height) ? height : 84,
+                count: Number.isFinite(fieldCount) ? fieldCount : 0,
+            }] as const];
+        }),
+    );
+    const nearDetail = !flags?.zoomLOD || !state.lod || !['dot', 'glyph'].includes(state.lod);
+    const extraFor = (id: string): number => {
+        const detail = details.get(id);
+        if (!detail) return 0;
+        const full = Math.min(Math.max(Math.round(detail.height), grid.lineHeight * 2), grid.lineHeight * 6);
+        return nearDetail ? full : grid.lineHeight * 2;
+    };
+    const gapUnits = new Map<string, number>();
+    for (const gap of terminalOverlayGaps(revealed, 3))
+        gapUnits.set(gap.after, (gapUnits.get(gap.after) ?? 0) + gap.lines);
+    for (const id of details.keys())
+        gapUnits.set(id, (gapUnits.get(id) ?? 0) + extraFor(id) / grid.lineHeight);
     const offsets = terminalGaps(
         order,
-        terminalOverlayGaps(revealed, detailMode === 'inline' ? 3 : 2),
+        [...gapUnits].map(([after, lines]) => ({ after, lines })),
         grid.lineHeight,
     );
     const lineWidth = grid.maxWidth;
@@ -111,6 +136,7 @@ export const consoleModel = (
     const lineNodes: RenderNode[] = projected.map((entry) => {
         const placement = layout.placements.get(entry.id)!;
         const [width, height] = placement.size;
+        const extra = extraFor(entry.id);
         const ranges = flags?.highlightMatches ? (rangesByLine.get(entry.id) ?? []) : [];
         const number = (index.get(entry.id) ?? 0) + 1;
         const source = entry.at === undefined ? undefined : new Date(entry.at).toISOString();
@@ -128,7 +154,7 @@ export const consoleModel = (
             flags?.zoomLOD && state.lod ? ` data-lod="${escapeHtml(state.lod)}"` : ''
         }${flags?.lineNumbers ? ` data-line-no="${number}"` : ''}${
             chrome.source ? ` data-source="${escapeHtml(chrome.source)}"` : ''
-        }`;
+        }${details.has(entry.id) ? ' data-expanded="true"' : ''}`;
         const className = `sg-terminal-line${flags?.wrap ? ' sg-terminal-wrap' : ''}${
             flags?.reflow ? ' sg-terminal-reflow' : ''
         }`;
@@ -142,13 +168,13 @@ export const consoleModel = (
                 band: flags?.zoomLOD ? state.lod : undefined,
                 chrome,
                 tokens,
-            })}</div>`,
+            })}${details.has(entry.id) ? `<div class="tg-node-detail" style="height:${extraFor(entry.id)}px"><span class="tg-node-detail-count">${details.get(entry.id)!.count} facts</span>${details.get(entry.id)!.html}</div>` : ''}</div>`,
             position: [
                 placement.position[0],
-                placement.position[1] + (offsets.get(entry.id) ?? 0),
+                placement.position[1] + (offsets.get(entry.id) ?? 0) - extra / 2,
                 placement.position[2],
             ],
-            size: [width, height, 1],
+            size: [width, height + extra, 1],
             status: lineStatus(entry.status),
             interactive: true,
             data: { terminal: true, useRawHtml: true },
@@ -219,7 +245,7 @@ export const consoleModel = (
     });
 
     revealed
-        .filter((entry) => entry.node)
+        .filter((entry) => entry.node && !entry.id.startsWith('detail-'))
         .forEach((entry) => {
             const anchor = byID.get(entry.lineID);
             const spec = entry.node!;

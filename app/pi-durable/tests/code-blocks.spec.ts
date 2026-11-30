@@ -17,7 +17,7 @@ test('a committed code block renders with a working copy control', async ({ page
 
     await call(page, 'setConsoleDetailMode', 'popup');
     await call(page, 'toggleConsoleDetail', answer!.id);
-    const detail = page.locator('.terminal-detail-popup');
+    const detail = page.locator('.sg-terminal-line[data-expanded] .tg-node-detail');
     await expect(detail.locator('pre code.language-ts')).toHaveText(CODE);
     const copy = detail.locator('[data-code-copy]');
     await expect(copy).toBeVisible();

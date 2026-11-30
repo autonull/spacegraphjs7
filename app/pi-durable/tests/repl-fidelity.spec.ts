@@ -22,12 +22,12 @@ test('thinking and tool details are inspectable from the committed transcript', 
     expect(tool).toBeDefined();
 
     await openDetail(page, answer!.id);
-    const thinking = page.locator('.terminal-detail-popup .tg-thinking');
+    const thinking = page.locator('.sg-terminal-line[data-expanded] .tg-node-detail .tg-thinking');
     await expect(thinking).toContainText('Thinking');
     await expect(thinking).toContainText('Check the file, then answer briefly.');
 
     await openDetail(page, tool!.id);
-    const detail = page.locator('.terminal-detail-popup');
+    const detail = page.locator('.sg-terminal-line[data-expanded] .tg-node-detail');
     await expect(detail).toContainText('docs/PLAN/INDEX.md');
     await expect(detail).toContainText('File read.');
     await expect(detail).toContainText('12ms');
