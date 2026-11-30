@@ -827,3 +827,12 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   shows next pending. Proof: Durable `check:fast` (151), `verify`, root `check` + `test` (1532),
   `verify:library` all pass. No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 39. Progress — focus/compact transcript view
+- **2026-11-30 (opened):** the transcript has a `TerminalSelector.filter` mechanism; the operator
+  asked for a one-key focus toggle. This slice adds it via `f` key and a filter; `TODO50.md`
+  carries the design and proof. No standing gate is opened.
+- **2026-11-30 (landed):** `toggleFocusMode()` keeps last user/assistant messages and tools
+  between them; `f` key toggles; "FOCUS" badge in status. Proof: Durable `check:fast` (151),
+  `verify`, root `check` + `test` (1532), `verify:library` pass. 4 pre-existing flaky tests
+  timeout (unrelated). No op-shape digest or shot group changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.

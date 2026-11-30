@@ -552,6 +552,35 @@ const groupDetail = (group: DurableGroup): string =>
         .map((kind) => `${kind} ${group.counts[kind]}`)
         .join(' · ');
 
+/** Build a filter that keeps only the last user message, last assistant message, and tools between them. */
+const makeFocusFilter = (lines: readonly TerminalLine[]): ((line: TerminalLine) => boolean) => {
+    const userIDs: string[] = [];
+    const assistantIDs: string[] = [];
+    for (let i = lines.length - 1; i >= 0; i--) {
+        const line = lines[i];
+        if (line.role === 'user' && userIDs.length === 0) userIDs.push(line.id);
+        if (line.role === 'assistant' && assistantIDs.length === 0) assistantIDs.push(line.id);
+        if (userIDs.length && assistantIDs.length) break;
+    }
+    const lastUserID = userIDs[0];
+    const lastAssistantID = assistantIDs[0];
+    if (!lastUserID || !lastAssistantID) return () => true;
+    const startIdx = Math.min(
+        lines.findIndex((l) => l.id === lastUserID),
+        lines.findIndex((l) => l.id === lastAssistantID),
+    );
+    const endIdx = Math.max(
+        lines.findIndex((l) => l.id === lastUserID),
+        lines.findIndex((l) => l.id === lastAssistantID),
+    );
+    const allowedIDs = new Set(
+        lines.slice(startIdx, endIdx + 1)
+            .filter((l) => l.role === 'user' || l.role === 'assistant' || l.kind === 'tool' || l.kind === 'boundary')
+            .map((l) => l.id),
+    );
+    return (line: TerminalLine) => allowedIDs.has(line.id);
+};
+
 /** Emits recorded subgraphs as frames; the adapter still owns member parenting and counts. */
 class DurableAdapter extends VocabularyAdapter<DurableNode> {
     readonly #groups: () => readonly DurableGroup[];
@@ -927,6 +956,7 @@ export class DurableHost {
     #consoleSelector: TerminalSelector = {};
     #consolePresentation: TerminalPresentation = {};
     #expandedLine: string | undefined;
+    #focusMode = false;
     #growChipClick = false;
     readonly #overlays = new Map<'menu' | 'reading' | 'help', ScopedOverlay>();
     #commandValue = '';
@@ -1127,6 +1157,13 @@ export class DurableHost {
                 event.preventDefault();
                 this.#innerAction(inner.dataset['innerAction']);
             }
+        });
+        el('canvas').addEventListener('keydown', (event) => {
+            if (event.key !== 'f') return;
+            const target = event.target as HTMLElement;
+            if (target.closest('input, textarea, [contenteditable]')) return;
+            event.preventDefault();
+            this.toggleFocusMode();
         });
         if (this.#labs) {
             this.#mountLabTaskbar();
@@ -2678,6 +2715,22 @@ export class DurableHost {
         this.#refreshConsoleSidecar();
         this.refresh();
         return selector;
+    }
+
+    /** Toggle focus/compact view: last user prompt, tool summary, final answer. */
+    toggleFocusMode(): boolean {
+        this.#focusMode = !this.#focusMode;
+        if (this.#focusMode) {
+            const lines = this.#terminalController?.view().lines ?? [];
+            const filter = makeFocusFilter(lines);
+            this.consoleSelect({ ...this.#consoleSelector, filter });
+            this.announce('Focus view on');
+        } else {
+            this.consoleSelect({ ...this.#consoleSelector, filter: undefined });
+            this.announce('Focus view off');
+        }
+        this.renderStatus();
+        return this.#focusMode;
     }
 
     consoleMode(mode?: TerminalMode): TerminalMode {
@@ -5763,6 +5816,9 @@ export class DurableHost {
                 ],
                 ...(pending
                     ? [[`${pending} pending`, 'warn', 'i-docs']]
+                    : []),
+                ...(this.#focusMode
+                    ? [['FOCUS', 'warn', 'i-inspect']]
                     : []),
                 [`tab ${this.registry.activeID()}`, 'ok', 'i-views'],
                 ...(this.#omitted
