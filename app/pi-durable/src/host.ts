@@ -5809,45 +5809,60 @@ export class DurableHost {
         const ctxPct = this.#status.contextWindow && this.#status.contextWindow > 0
             ? Math.round((usage.totalTokens / this.#status.contextWindow) * 100)
             : undefined;
-        el('status-badges').replaceChildren(
-            ...[
-                [`provider: ${this.#status.provider}`, 'accent', 'i-signal'],
-                [formatUsage(usage), 'accent', 'i-signal'],
-                ...(identity.model ? [[`model: ${identity.model}`, 'accent', 'i-signal']] : []),
-                ...(identity.effort ? [[`effort: ${identity.effort}`, 'muted', 'i-labs']] : []),
-                [`storage: ${this.#status.storage}`, 'muted', 'i-docs'],
-                [
-                    `${this.#status.tasks} task${this.#status.tasks === 1 ? '' : 's'}`,
-                    sleeping ? 'warn' : 'ok',
-                    'i-tasks',
-                ],
-                ...(pending
-                    ? [[`${pending} pending`, 'warn', 'i-docs']]
-                    : []),
-                ...(ctxPct !== undefined
-                    ? [[`ctx: ${ctxPct}%`, ctxPct >= 90 ? 'error' : ctxPct >= 75 ? 'warn' : 'ok', 'i-lens']]
-                    : []),
-                ...(this.#focusMode
-                    ? [['FOCUS', 'warn', 'i-inspect']]
-                    : []),
-                [`tab ${this.registry.activeID()}`, 'ok', 'i-views'],
-                ...(this.#omitted
-                    ? [[`${this.#omitted} omitted by budget`, 'warn', 'i-lens']]
-                    : []),
-            ].map(([label, tone, icon]) => {
-                const badge = document.createElement('span');
-                badge.className = 'badge';
-                badge.dataset['tone'] = tone;
-                const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                glyph.setAttribute('class', 'icon');
-                glyph.setAttribute('aria-hidden', 'true');
-                const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-                use.setAttribute('href', `#${icon}`);
-                glyph.append(use);
-                badge.append(glyph, document.createTextNode(label));
-                return badge;
-            }),
+        const ctxVisualizer = ctxPct !== undefined ? this.#buildContextVisualizer(ctxPct, usage) : null;
+        const badges: HTMLElement[] = [];
+        const addBadge = (label: string, tone: string, icon: string) => {
+            const badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.dataset['tone'] = tone;
+            const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            glyph.setAttribute('class', 'icon');
+            glyph.setAttribute('aria-hidden', 'true');
+            const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+            use.setAttribute('href', `#${icon}`);
+            glyph.append(use);
+            badge.append(glyph, document.createTextNode(label));
+            badges.push(badge);
+        };
+        addBadge(`provider: ${this.#status.provider}`, 'accent', 'i-signal');
+        addBadge(formatUsage(usage), 'accent', 'i-signal');
+        if (identity.model) addBadge(`model: ${identity.model}`, 'accent', 'i-signal');
+        if (identity.effort) addBadge(`effort: ${identity.effort}`, 'muted', 'i-labs');
+        addBadge(`storage: ${this.#status.storage}`, 'muted', 'i-docs');
+        addBadge(
+            `${this.#status.tasks} task${this.#status.tasks === 1 ? '' : 's'}`,
+            sleeping ? 'warn' : 'ok',
+            'i-tasks',
         );
+        if (pending) addBadge(`${pending} pending`, 'warn', 'i-docs');
+        if (ctxPct !== undefined) {
+            addBadge(`ctx: ${ctxPct}%`, ctxPct >= 90 ? 'error' : ctxPct >= 75 ? 'warn' : 'ok', 'i-lens');
+        }
+        if (ctxVisualizer) badges.push(ctxVisualizer);
+        if (this.#focusMode) addBadge('FOCUS', 'warn', 'i-inspect');
+        addBadge(`tab ${this.registry.activeID()}`, 'ok', 'i-views');
+        if (this.#omitted) addBadge(`${this.#omitted} omitted by budget`, 'warn', 'i-lens');
+        el('status-badges').replaceChildren(...badges);
+    }
+
+    #buildContextVisualizer(pct: number, usage: UsageSummary): HTMLElement {
+        const container = document.createElement('span');
+        container.className = 'ctx-visualizer';
+        container.title = `Context: ${usage.totalTokens} / ${this.#status.contextWindow} tokens (${pct}%)\nInput: ${usage.input} · Output: ${usage.output} · Cost: $${usage.cost.toFixed(4)}`;
+        const segments = 10;
+        for (let i = 0; i < segments; i++) {
+            const seg = document.createElement('div');
+            seg.className = 'ctx-segment';
+            const segmentPct = ((i + 1) / segments) * 100;
+            if (segmentPct <= pct) {
+                seg.dataset['type'] = 'fill';
+            } else {
+                seg.dataset['type'] = 'fill';
+                seg.style.opacity = '0.15';
+            }
+            container.append(seg);
+        }
+        return container;
     }
 
     private renderTasks(

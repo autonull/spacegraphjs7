@@ -845,3 +845,13 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `verify`, root `check` + `test` (1532), `verify:library` pass. 4 pre-existing flaky tests
   timeout (unrelated). No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 41. Progress — context-window visualizer on the status bar
+- **2026-11-30 (opened):** `usageFromNodes()` and `formatUsage()` exist; server health returns
+  `contextWindow`; status bar shows `ctx: P%` badge. This slice adds a 10-segment visualizer;
+  `TODO52.md` carries the design and proof. No standing gate is opened.
+- **2026-11-30 (landed):** `renderStatus()` adds `ctx-visualizer` with 10 segments via
+  `#buildContextVisualizer()`; filled segments use accent, unfilled dimmed. Tooltip shows
+  token breakdown. CSS defines role color tokens for future breakdown. Proof: Durable
+  `check:fast` (151), `verify`, root `check` + `test` (1532), `verify:library` pass.
+  4 pre-existing flaky tests timeout (unrelated). No op-shape digest or shot group changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.
