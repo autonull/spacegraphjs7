@@ -521,6 +521,15 @@
             .durable-band span { position: absolute; top: 6px; left: 8px; font-size: 11px; padding-bottom: 4px;
                 text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
                 border-bottom: 1px solid var(--accent); }
+            .durable-band[data-group-kind='owner'] { border-style: solid;
+                border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); }
+            .durable-band[data-group-kind='delegate'] { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+            .durable-band[data-group-kind='fork'] { border-style: double; border-width: 2px;
+                border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); }
+            .durable-band[data-group-kind='signal'] {
+                border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); }
+            .durable-band[data-group-kind='signal'] span { border-bottom-color: var(--warn); }
+            .durable-band[data-group-kind='thread'] { border-style: dotted; }
             .durable-card { display: flex; flex-direction: column; justify-content: center; gap: 2px; position: relative;
                 width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; container-type: size;
                 border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2);

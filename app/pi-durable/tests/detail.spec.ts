@@ -16,7 +16,8 @@ test('cards and inspector expose committed detail, not just kind labels', async 
     const representation = await call<{ laneLabels: string[]; edgeLabels: string[] }>(page, 'representation');
     expect(representation.laneLabels).toContain('facts');
     expect(representation.edgeLabels.length).toBeGreaterThan(0);
-    expect(representation.edgeLabels.some((label) => label.includes('order'))).toBe(true);
+    expect(representation.edgeLabels.some((label) => label.includes('sleeps'))).toBe(true);
+    expect(representation.edgeLabels.some((label) => label.includes('order'))).toBe(false);
     expect(representation.edgeLabels.some((label) => /^\S+\s/.test(label))).toBe(true);
     await expect(page.locator('#canvas .card-glyph').first()).toBeVisible();
     await expect(page.locator('#canvas [data-lane]').first()).toBeVisible();
@@ -37,7 +38,9 @@ test('recorded edges form subgraphs and rungs change caption detail', async ({ p
     const frames = page.locator('#canvas .durable-band');
     await expect(frames).toHaveCount(2);
     await expect(page.locator('.durable-band[data-group="d:1:conversation"]')).toContainText('Conversation 1');
+    await expect(page.locator('.durable-band[data-group="d:1:conversation"]')).toHaveAttribute('data-group-kind', 'thread');
     await expect(page.locator('.durable-band[data-group="d:1:task:2"]')).toContainText('Approval task 2');
+    await expect(page.locator('.durable-band[data-group="d:1:task:2"]')).toHaveAttribute('data-group-kind', 'signal');
     await expect(page.locator('#canvas .card-detail').first()).toContainText('×');
 
     await call(page, 'setRung', 'passage');

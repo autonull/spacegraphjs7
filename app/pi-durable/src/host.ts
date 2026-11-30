@@ -533,11 +533,16 @@ const TIMELINE_KINDS = new Set(['conversation', 'run', 'message', 'boundary', 's
 const TRANSCRIPT_KINDS = new Set(['message', 'boundary', 'state', 'action']);
 /** Only recorded hierarchy forms a subgraph; order and signal edges never become groups. */
 const HIERARCHY = new Set(['contains', 'owns', 'delegates', 'fork', 'forkedFrom']);
+const GROUP_KIND: Readonly<Record<string, string>> = {
+    contains: 'owner', owns: 'owner', delegates: 'delegate',
+    fork: 'fork', forkedFrom: 'fork', 'sleeps-on': 'signal', 'waiting.on': 'signal',
+};
 
 type DurableGroup = {
     readonly id: string;
     readonly members: readonly string[];
     readonly counts: Readonly<Record<string, number>>;
+    readonly kind: string;
 };
 
 /** One caption authority for subgraph frames and their member detail at territory. */
@@ -588,7 +593,7 @@ class DurableAdapter extends VocabularyAdapter<DurableNode> {
                     importance: 'compact',
                     octave: 0,
                     band: 'chip',
-                    data: { members: group.members, counts: groupDetail(group) },
+                    data: { members: group.members, counts: groupDetail(group), kind: group.kind },
                 };
                 return [
                     {
@@ -602,6 +607,7 @@ class DurableAdapter extends VocabularyAdapter<DurableNode> {
                             members: [...group.members],
                             cluster: group.id,
                             counts: groupDetail(group),
+                            kind: group.kind,
                         },
                         html: renderBand(frame, group.members.length, box),
                     },
@@ -819,9 +825,9 @@ export class DurableHost {
                     style: style.style,
                     confidence: style.confidence,
                     directed: style.directed,
+                    emphasis: style.emphasis,
                     data: {
                         edgeTone: style.tone,
-                        edgeWeight: style.confidence === 'explicit' ? 2 : 1,
                         color,
                         ...(style.directed
                             ? {
@@ -842,7 +848,9 @@ export class DurableHost {
             renderBandTemplate: (node, count) => {
                 const counts = node.data?.['counts'];
                 const detail = typeof counts === 'string' && counts ? ` · ${counts}` : '';
-                return `<div class="durable-band" data-group="${escapeHTML(node.id.slice(5))}"><span>${escapeHTML(node.label)} · ${count}${escapeHTML(detail)}</span></div>`;
+                const kind = node.data?.['kind'];
+                const groupKind = typeof kind === 'string' ? kind : 'thread';
+                return `<div class="durable-band" data-group="${escapeHTML(node.id.slice(5))}" data-group-kind="${escapeHTML(groupKind)}"><span>${escapeHTML(node.label)} · ${count}${escapeHTML(detail)}</span></div>`;
             },
         },
         () => this.#groups,
@@ -5268,14 +5276,16 @@ export class DurableHost {
     /** Subgraphs come only from recorded edges: owners, waits and ordered threads. */
     #groupFrom(kernel: Kernel): readonly DurableGroup[] {
         const membersOf = new Map<string, Set<string>>();
-        const add = (id: string, ids: readonly string[]): void => {
+        const kindOf = new Map<string, string>();
+        const add = (id: string, ids: readonly string[], kind: string): void => {
             const members = membersOf.get(id) ?? new Set<string>();
+            if (!kindOf.has(id)) kindOf.set(id, kind);
             for (const member of ids) members.add(member);
             membersOf.set(id, members);
         };
         for (const edge of kernel.edges) {
             if (HIERARCHY.has(edge.kind) || edge.kind === 'sleeps-on' || edge.kind === 'waiting.on')
-                add(edge.source, [edge.source, edge.target]);
+                add(edge.source, [edge.source, edge.target], GROUP_KIND[edge.kind] ?? 'owner');
         }
         const order = kernel.edges.filter(
             (edge) => edge.kind === 'orders' || edge.kind === 'checkpoint',
@@ -5291,7 +5301,7 @@ export class DurableHost {
                     queue.push(edge.target);
                 }
             }
-            if (members.size > 1) add(node.id, [...members]);
+            if (members.size > 1) add(node.id, [...members], 'thread');
         }
         const kinds = new Map(kernel.nodes.map((node) => [node.id, node.kind] as const));
         const forks = new Set(
@@ -5310,6 +5320,7 @@ export class DurableHost {
                     ).length,
                     fork: [...members].filter((member) => forks.has(member)).length,
                 },
+                kind: kindOf.get(id) ?? 'thread',
             }));
     }
 

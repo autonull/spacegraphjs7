@@ -57,5 +57,10 @@ describe('edge hierarchy', () => {
         expect(edgeStyleForKind('writes').directed).toBe(true);
         expect(edgeStyleForKind('contains').directed).toBe(true);
         expect(edgeStyleForKind('invented').tone).toBe('muted');
+        expect(edgeStyleForKind('orders').caption).toBe(false);
+        expect(edgeStyleForKind('orders').confidence).toBe('structural');
+        expect(edgeStyleForKind('orders').emphasis).toBe(0);
+        expect(edgeStyleForKind('writes').emphasis).toBeGreaterThan(edgeStyleForKind('owns').emphasis);
+        expect(edgeStyleForKind('invented').emphasis).toBe(0);
     });
 });
