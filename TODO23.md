@@ -780,3 +780,14 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   (1531), both app `verify` guards, all Tier 3 guards and `verify:library`. No op-shape digest or shot
   group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 34. Progress — expand transcript nodes, no detail popup
+- **2026-11-30 (opened):** the operator rejected the floating detail popup and asked for the line node
+  to expand in place, with the zooming UI revealing detail as smaller subcomponents. This slice
+  records the work before code lands in `TODO45.md`. The one detail source stays, the codec keeps its
+  values, and no renderer contract or default changes. No standing gate is opened.
+- **2026-11-30 (landed):** the expanded line node now carries the one detail payload as nested field
+  chips; far bands collapse them to an `N facts` chip. No separate detail node or popup is emitted and
+  the codec still round-trips. Proof: Durable E2E (171), root `check` and `test` (1531), focused
+  `console-model`/`zoom-lod` cases, both app `verify` guards, all Tier 3 guards, `verify:library` and
+  four recaptured detail shots. No op-shape digest changed.
+- **Next:** return to the gated inventory in §14; no gate was opened by this slice.
