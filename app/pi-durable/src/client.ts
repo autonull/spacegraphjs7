@@ -573,6 +573,7 @@ const closeDrawer = (): void => {
         button.setAttribute('aria-expanded', 'false');
     drawerTrigger?.focus();
     drawerTrigger = undefined;
+    document.removeEventListener('keydown', trapDrawerFocus);
 };
 
 const openDrawer = (section: string, trigger: HTMLElement): void => {
@@ -586,7 +587,26 @@ const openDrawer = (section: string, trigger: HTMLElement): void => {
     const panel = el('drawer').querySelector<HTMLElement>(`[data-section="${section}"]`);
     panel?.scrollIntoView({ block: 'nearest' });
     panel?.querySelector<HTMLElement>('button, input, select')?.focus();
+    document.addEventListener('keydown', trapDrawerFocus);
 };
+
+function trapDrawerFocus(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') return;
+    const drawer = el('drawer');
+    if (drawer.hidden) return;
+    const focusable = drawer.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+    }
+}
 
 const toggleRailMenu = (open?: boolean): void => {
     const next = open ?? el('app').dataset['railOpen'] !== 'true';
