@@ -55,6 +55,10 @@ export type ConsoleShot = Shot & {
     readonly profile?: string;
     /** Presentation key applied through the address codec. */
     readonly chrome?: string;
+    /** Projection to capture; defaults to `transcript`. */
+    readonly view?: 'graph' | 'transcript';
+    /** Opt into the embedded transcript fragments before capture. */
+    readonly embed?: boolean;
 };
 
 const consoleShot = (

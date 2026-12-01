@@ -38,7 +38,7 @@ for (const shot of shots) {
             () => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
         );
         await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
-        await call(page, 'setView', 'transcript');
+        await call(page, 'setView', shot.view ?? 'transcript');
         if (shot.rtl) await call(page, 'setDirection', 'rtl');
         if (shot.regions) await call(page, 'consoleRegions', true);
         if (shot.profile) await call(page, 'consoleProfile', shot.profile);
@@ -72,6 +72,10 @@ for (const shot of shots) {
                 );
                 await settle(page);
             }
+        }
+        if (shot.embed) {
+            await call(page, 'consoleEmbed', true);
+            await settle(page);
         }
         const file = resolve(OUT, shot.file);
         mkdirSync(dirname(file), { recursive: true });

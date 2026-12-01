@@ -158,14 +158,15 @@ If P0.1 is not legible, stop and fix the camera/density before any other slice.
 | **P0.4** | Narrow/a11y | Drawer/rail, prompt form, 44px close, focus overlay, keyboard/RTL. | `a11y`/narrow, RTL |
 | **P1.1** | Local growth | Promote `terminalGrow`/`innerTree` in place; `Esc` collapse; no DOM side panel. | `grow` E2E, reduced motion |
 | **P1.2** | Lens/peek/portal | `terminalLens`/`extractSubgraph`/`Trail`; one selection; no second transcript. | `reading`/`lens` E2E |
-| **P1.3** | `consoleEmbed` | Replace the `0 lines` stub with a real node strip or delete it. | `reading` E2E |
+| **P1.3** | `consoleEmbed` | Landed: bounded transcript fragments replace the `0 lines` stub → `TODO61.md`. | `fragments` E2E, `grow` |
 | **P2** | Mixed/weave | Two cameras/viewports over the same scene, or a pinned lens; no second renderer. | `weave` E2E, narrow/RTL |
 | **P3** | Orchestration | Edge labels/legend, owner lanes, readable task times, session atlas. | `journey`/`team` E2E |
 | **P3.5** | Observed defects | Session row hierarchy, timestamp coherence, status/lens duplication, narrow session actions. | focused E2E/captures |
 | **P4** | Study | Compare line-first, field-first and zoom/weave in the five-task study; no default before ADR 0008. | `docs/pi-study.md`, report |
 
 P0.1 and P0.2 are landed. P0.3 is next: console density. P0.4 follows before
-any new feature. P1+ is queued and needs its own plan/progress.
+any new feature. P1.3 (`TODO61.md`) is landed as the bounded fragment lens;
+P1.1, P1.2 and P2+ remain queued and need their own plan/progress.
 
 ## 8. Non-goals — do not paint us into a corner
 
@@ -228,6 +229,12 @@ any new feature. P1+ is queued and needs its own plan/progress.
   the live no-fixture boot, the empty-tab `transcript` landing, the active-kernel
   `0 tasks` badge, example submit and the recovered-session drawer. P0.3
   (console density) is next.
+- **2026-12-01 (P1.3 landed):** `TODO61.md` replaces the `consoleEmbed` stub
+  with up to three read-only turn fragments in the field band. A fragment
+  shows its turn label, line count and first committed line; clicking or
+  revealing it returns to the line band at that turn's first line. The
+  opt-in field band and the one composer/selection are unchanged. Capture:
+  `docs/screenshots/pi-durable/console/console-fragments.png`.
 
 ## 12. Remaining decisions
 

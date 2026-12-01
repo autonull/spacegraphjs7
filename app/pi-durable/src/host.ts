@@ -989,6 +989,7 @@ export class DurableHost {
     #lodOverride: string | undefined;
     #growth: TerminalGrowth | undefined;
     #consoleEmbedded = false;
+    #fragments = new Map<string, { readonly startID: string; readonly endID: string }>();
     #labs: boolean;
     #windowState = new Map<string, GraphWindowState>();
     #windowMax = false;
@@ -1130,6 +1131,18 @@ export class DurableHost {
                 },
                 true,
             );
+        el('canvas').addEventListener(
+            'click',
+            (event) => {
+                const fragment = (event.target as HTMLElement).closest<HTMLElement>(
+                    '[data-node-id^="fragment:"]',
+                );
+                if (!fragment?.dataset['nodeId']) return;
+                event.stopPropagation();
+                this.reveal(fragment.dataset['nodeId']);
+            },
+            true,
+        );
         el('canvas').addEventListener('pointerdown', (event) => {
             const target = event.target as HTMLElement;
             const action = target.closest<HTMLElement>('[data-gw-action]');
@@ -1451,8 +1464,14 @@ export class DurableHost {
     }
 
     reveal(id: string): void {
-        if (id.startsWith('console:')) {
+        if (id.startsWith('fragment:')) {
+            const fragment = this.#fragments.get(id);
             this.setView('transcript');
+            if (fragment)
+                requestAnimationFrame(() => {
+                    this.consoleFocus(`window:${fragment.startID}~${fragment.endID}`);
+                    this.#terminalController?.focusLine(fragment.startID);
+                });
             return;
         }
         this.select(id);
@@ -2832,45 +2851,83 @@ export class DurableHost {
     consoleEmbed(enabled?: boolean): boolean {
         this.#consoleEmbedded = enabled ?? !this.#consoleEmbedded;
         this.refresh();
-        this.announce(this.#consoleEmbedded ? 'Console embedded in graph' : 'Console embedding off');
+        this.announce(
+            this.#consoleEmbedded ? 'Transcript fragments in graph' : 'Transcript fragments off',
+        );
         return this.#consoleEmbedded;
     }
 
     #embedConsole(model: RenderModel): RenderModel {
+        this.#fragments.clear();
         if (!this.#consoleEmbedded || this.#viewName !== 'graph') return model;
-        const id = `console:${this.registry.activeID()}`;
+        const tab = this.registry.active();
+        if (!tab) return model;
         const parent = model.nodes.find((node) => node.kind === 'conversation');
-        const lines = this.#terminalController?.lines().length ?? 0;
         const at = parent?.position ?? [0, 0, 0];
-        const node: RenderNode = {
-            id,
-            kind: 'console',
-            label: `Console — ${lines} lines`,
-            shape: 'card',
-            html: terminalDetailHTML({
-                title: 'Console',
-                fields: [['lines', String(lines)], ['view', 'transcript']],
-            }),
-            position: [at[0] + 360, at[1], at[2]],
-            size: [260, 80, 1],
-            status: 'neutral',
-            interactive: true,
-            data: { terminal: true, consoleNode: true, useRawHtml: true },
-        };
-        const edges = parent
-            ? [
-                  ...model.edges,
-                  {
-                      id: `${parent.id}->${id}`,
-                      source: parent.id,
-                      target: id,
-                      kind: 'contains' as const,
-                      confidence: 'structural' as const,
-                      data: { arrowhead: 'target' },
-                  },
-              ]
-            : model.edges;
-        return { ...model, nodes: [...model.nodes, node], edges };
+        const lines = this.#consoleLines(tabKernel(tab));
+        const order = terminalOrder(lines);
+        const chapters = terminalChapters(lines).slice(-3);
+        const nodes: RenderNode[] = [];
+        const edges: RenderEdge[] = [...model.edges];
+        chapters.forEach((chapter, index) => {
+            const start = order.get(chapter.startID);
+            const end = order.get(chapter.endID);
+            if (start === undefined || end === undefined) return;
+            const members = lines.filter((line) => {
+                const position = order.get(line.id);
+                return position !== undefined && position >= start && position <= end;
+            });
+            const first = members.find((line) => line.text.trim()) ?? members[0];
+            const id = `fragment:${tab.id}:${chapter.startID}`;
+            this.#fragments.set(id, { startID: chapter.startID, endID: chapter.endID });
+            nodes.push({
+                id,
+                kind: 'console',
+                label: `${chapter.label} · ${members.length} lines`,
+                shape: 'card',
+                html: terminalDetailHTML({
+                    title: chapter.label,
+                    fields: [['lines', String(members.length)]],
+                    text: short(first?.text ?? chapter.label, 72),
+                }),
+                position: [
+                    at[0] + 360,
+                    at[1] + 60 + (index - (chapters.length - 1) / 2) * 120,
+                    at[2],
+                ],
+                size: [280, 104, 1],
+                status: 'neutral',
+                interactive: true,
+                data: {
+                    terminal: true,
+                    terminalFragment: true,
+                    useRawHtml: true,
+                    fragment: { startID: chapter.startID, endID: chapter.endID },
+                    lens: terminalLensKey({
+                        kind: 'window',
+                        window: { start: chapter.startID, end: chapter.endID },
+                    }),
+                },
+            });
+            if (parent)
+                edges.push({
+                    id: `${parent.id}->${id}`,
+                    source: parent.id,
+                    target: id,
+                    kind: 'contains',
+                    confidence: 'structural',
+                    data: { arrowhead: 'target' },
+                });
+        });
+        return { ...model, nodes: [...model.nodes, ...nodes], edges };
+    }
+
+    consoleFragments(): readonly {
+        readonly id: string;
+        readonly startID: string;
+        readonly endID: string;
+    }[] {
+        return [...this.#fragments].map(([id, range]) => ({ id, ...range }));
     }
 
     #windowBand(): GraphWindowBand {
@@ -5193,6 +5250,7 @@ export class DurableHost {
             consoleGrow: (id?: string) => this.consoleGrow(id),
             consoleGrown: () => this.consoleGrown(),
             consoleEmbed: (enabled?: boolean) => this.consoleEmbed(enabled),
+            consoleFragments: () => this.consoleFragments(),
             consoleChapters: () => terminalChapters(lines()),
             consoleReplaySteps: () => terminalReplaySteps(lines()).length,
             consoleChapterRail: () =>

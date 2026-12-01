@@ -13,6 +13,10 @@ export type ConsoleShotMeta = {
     readonly profile?: string;
     /** Presentation key applied through the address codec, e.g. `wn` for wrap + line numbers. */
     readonly chrome?: string;
+    /** Projection to capture; defaults to `transcript`. */
+    readonly view?: 'graph' | 'transcript';
+    /** Opt into the embedded transcript fragments before capture. */
+    readonly embed?: boolean;
     readonly viewport?: { readonly width: number; readonly height: number };
 };
 
@@ -40,4 +44,5 @@ export const CONSOLE_SHOT_META: readonly ConsoleShotMeta[] = [
     { id: 'console-fractal', source: 'basic-turn', profile: 'fractal' },
     { id: 'console-chrome', source: 'basic-turn', chrome: 'wn' },
     { id: 'console-chapters', source: 'basic-turn', chrome: 'g' },
+    { id: 'console-fragments', source: 'basic-turn', view: 'graph', embed: true },
 ];
