@@ -963,6 +963,7 @@ export class DurableHost {
     #diffControllers: readonly TerminalController[] | undefined;
     #consoleFramed = false;
     #consoleFramedZoom: number | undefined;
+    #emptyFocused = false;
     #detailMode: 'inline' | 'popup' | 'rail' = 'inline';
     #consoleSelector: TerminalSelector = {};
     #consolePresentation: TerminalPresentation = {};
@@ -1484,7 +1485,10 @@ export class DurableHost {
 
     refresh(): void {
         const tab = this.registry.active();
-        if (!tab) return;
+        if (!tab) {
+            this.#syncEmpty(true);
+            return;
+        }
         const rung = rungEmphasis(this.#rung);
         const full = tabKernel(tab);
         const kernel =
@@ -6018,6 +6022,7 @@ export class DurableHost {
         const sleeping = kernel.nodes.filter(
             (node) => node.kind === 'task' && node.data?.['status'] === 'sleeping',
         ).length;
+        const tasks = kernel.nodes.filter((node) => node.kind === 'task').length;
         const pending = kernel.nodes.filter((node) => node.kind === 'pending').length;
         const ctxPct = this.#status.contextWindow && this.#status.contextWindow > 0
             ? Math.round((usage.totalTokens / this.#status.contextWindow) * 100)
@@ -6043,8 +6048,8 @@ export class DurableHost {
         if (identity.effort) addBadge(`effort: ${identity.effort}`, 'muted', 'i-labs');
         addBadge(`storage: ${this.#status.storage}`, 'muted', 'i-docs');
         addBadge(
-            `${this.#status.tasks} task${this.#status.tasks === 1 ? '' : 's'}`,
-            sleeping ? 'warn' : 'ok',
+            `${tasks} task${tasks === 1 ? '' : 's'}`,
+            sleeping ? 'warn' : tasks ? 'ok' : 'muted',
             'i-tasks',
         );
         if (pending) addBadge(`${pending} pending`, 'warn', 'i-docs');
@@ -6053,7 +6058,7 @@ export class DurableHost {
         }
         if (ctxVisualizer) badges.push(ctxVisualizer);
         if (this.#focusMode) addBadge('FOCUS', 'warn', 'i-inspect');
-        addBadge(`tab ${this.registry.activeID()}`, 'ok', 'i-views');
+        if (tab) addBadge(`tab ${this.registry.activeID()}`, 'ok', 'i-views');
         if (this.#omitted) addBadge(`${this.#omitted} omitted by budget`, 'warn', 'i-lens');
         el('status-badges').replaceChildren(...badges);
     }
@@ -6244,6 +6249,7 @@ export class DurableHost {
 
     private renderView(): void {
         el('app').dataset['view'] = this.#viewName;
+        if (this.#viewName !== 'transcript') this.#syncEmpty(false);
         el('view-badge').textContent = this.#viewName;
         el('tasks').toggleAttribute('data-active', this.#viewName === 'tasks');
         el('timeline').toggleAttribute('data-active', this.#viewName === 'timeline');
@@ -6621,6 +6627,23 @@ export class DurableHost {
         ];
     }
 
+    /** The welcome is chrome over the same scene; emptiness is the committed line count. */
+    #syncEmpty(empty: boolean): void {
+        const show = empty && this.#viewName === 'transcript';
+        el('empty-console').hidden = !show;
+        if (!show) {
+            this.#emptyFocused = false;
+            return;
+        }
+        this.#consoleFramed = false;
+        if (this.#emptyFocused) return;
+        this.#emptyFocused = true;
+        requestAnimationFrame(() => {
+            const field = el<HTMLTextAreaElement>('prompt-input');
+            field.focus({ preventScroll: true });
+        });
+    }
+
     #renderConsole(kernel: Kernel): void {
         const lines = this.#consoleLines(kernel);
         const terminal = this.#terminal();
@@ -6630,7 +6653,8 @@ export class DurableHost {
         this.#reconcileLensTrail();
         this.#syncConsoleA11y();
         this.#renderChapterRail();
-        if (!this.#consoleFramed) this.#frameConsole();
+        this.#syncEmpty(lines.length === 0);
+        if (!this.#consoleFramed && lines.length) this.#frameConsole();
         if (this.#replayPending) {
             this.#replayPending = false;
             this.#playConsoleReplay();

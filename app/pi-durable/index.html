@@ -309,6 +309,23 @@
             #stage { position: relative; min-width: 0; overflow: hidden; }
             #canvas { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
             #canvas canvas { display: block; }
+            #empty-console { position: absolute; z-index: 2; inset-block-start: 56px; inset-inline-start: 24px;
+                width: min(420px, calc(100% - 48px)); padding: 16px 18px; border: 1px solid var(--line);
+                border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow);
+                color: var(--muted); font-size: 13px; line-height: 1.5; }
+            #empty-console[hidden] { display: none; }
+            #empty-console h2 { margin: 2px 0 6px; color: var(--text); font-size: 15px; font-weight: 600; }
+            #empty-console p { margin: 0; }
+            .empty-kicker { color: var(--accent); font: 10px ui-monospace, monospace;
+                letter-spacing: .08em; text-transform: uppercase; }
+            #empty-examples { display: grid; gap: 6px; margin: 12px 0; }
+            #empty-examples button { min-height: 44px; padding: 8px 10px; text-align: start; cursor: pointer;
+                border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2);
+                color: var(--text); font-size: 12px; }
+            #empty-examples button:hover { border-color: var(--accent); }
+            #empty-console .action { min-height: 44px; }
+            #empty-console .empty-hint { margin: 10px 0 0; font-size: 11px; }
+            [dir='rtl'] #empty-console { inset-inline-start: 24px; }
             #canvas[data-fractal='on'] > :not(#fractal-stage) { display: none; }
             #fractal-stage { position: absolute; inset: 0; z-index: 1; background: var(--bg); }
             #follow-badge { position: absolute; right: 12px; bottom: 12px; z-index: 2; padding: 4px 8px;
@@ -879,6 +896,18 @@
             <main>
                 <section id="stage" role="tabpanel">
                     <div id="canvas" aria-label="Conversation graph"></div>
+                    <div id="empty-console" role="region" aria-label="Start a conversation" hidden>
+                        <p class="empty-kicker">New conversation</p>
+                        <h2>Start with a question</h2>
+                        <p>The answer, its tools and its tasks become one vector console.</p>
+                        <div id="empty-examples" role="group" aria-label="Example questions">
+                            <button type="button" data-empty-prompt="What changed in the last turn?">What changed in the last turn?</button>
+                            <button type="button" data-empty-prompt="Why is this task waiting?">Why is this task waiting?</button>
+                            <button type="button" data-empty-prompt="Summarise this conversation.">Summarise this conversation.</button>
+                        </div>
+                        <button type="button" class="action" id="empty-sessions">Open a recovered session</button>
+                        <p class="empty-hint"><kbd>Enter</kbd> sends · <kbd>/</kbd> focuses the prompt · <kbd>?</kbd> shows shortcuts</p>
+                    </div>
                     <svg id="focus-connector" aria-hidden="true" hidden><line /></svg>
                     <div id="focus-overlay" role="group" aria-label="Focused node" hidden>
                         <span id="focus-label"></span>

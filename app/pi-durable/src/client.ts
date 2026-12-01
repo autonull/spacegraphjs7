@@ -16,6 +16,7 @@ import {
     renderShortcuts as renderShortcutList,
     shiftedKey,
     TabRegistry,
+    tabKernel,
     type KeyBinding,
     type KernelOp,
 } from 'pi-kit';
@@ -195,6 +196,7 @@ const bindPrompt = (): void => {
 
 const submitPrompt = async (text: string): Promise<void> => {
     if (!text || promptInFlight || readOnly('commit')) return;
+    if (!registry.active() && !(await newConversation())) return;
     clearError('prompt-error');
     const mode = el<HTMLSelectElement>('prompt-mode').value as 'steer' | 'followUp';
     const started = performance.now();
@@ -839,6 +841,25 @@ const bindCardFocus = (): void => {
     });
 };
 
+const bindEmpty = (): void => {
+    el('empty-console').addEventListener('click', (event) => {
+        const target = event.target as HTMLElement;
+        const example = target.closest<HTMLElement>('[data-empty-prompt]');
+        if (example?.dataset['emptyPrompt']) {
+            fillComposer(example.dataset['emptyPrompt']);
+            el<HTMLTextAreaElement>('prompt-input').focus({ preventScroll: true });
+            el<HTMLFormElement>('prompt-form').requestSubmit();
+            return;
+        }
+        if (!target.closest('#empty-sessions')) return;
+        const trigger = document.querySelector<HTMLButtonElement>(
+            '#rail .rail-icon[data-drawer="sessions"]',
+        );
+        void refreshSessions().then(() => {
+            if (trigger) openDrawer('sessions', trigger);
+        });
+    });
+};
 const bindChrome = (): void => {
     host.onAbort = cancelPrompt;
     host.onFork = forkConversation;
@@ -846,6 +867,7 @@ const bindChrome = (): void => {
     host.onOpenSession = openSession;
     host.onRenameSession = renameSession;
     bindPrompt();
+    bindEmpty();
     bindLens();
     bindFork();
     bindApprove();
@@ -969,7 +991,11 @@ const boot = async (): Promise<void> => {
     if (['s', 'view', 'rung', 'layout', 'asOf', 'zoom'].some((key) => params.has(key)))
         host.applyPermalink(location.href);
     if (compact) host.applyAddress(compact);
-    if (!host.registry.active()) host.loadFeed(localFeed(shot, seed));
+    if (!host.registry.active() && offline) host.loadFeed(localFeed(shot, seed));
+    const active = host.registry.active();
+    const emptyTab = !active || tabKernel(active).nodes.length === 0;
+    if (!offline && !params.has('view') && !compact?.view && emptyTab)
+        host.setView('transcript');
     host.refresh();
     syncTurnControls();
     Object.assign(window, { __durable: host.hooks() });

@@ -164,8 +164,8 @@ If P0.1 is not legible, stop and fix the camera/density before any other slice.
 | **P3.5** | Observed defects | Session row hierarchy, timestamp coherence, status/lens duplication, narrow session actions. | focused E2E/captures |
 | **P4** | Study | Compare line-first, field-first and zoom/weave in the five-task study; no default before ADR 0008. | `docs/pi-study.md`, report |
 
-P0.1 is landed. P0.2 is next: the empty overlay over the same scene. P0.3–P0.4
-follow before any new feature. P1+ is queued and needs its own plan/progress.
+P0.1 and P0.2 are landed. P0.3 is next: console density. P0.4 follows before
+any new feature. P1+ is queued and needs its own plan/progress.
 
 ## 8. Non-goals — do not paint us into a corner
 
@@ -220,6 +220,14 @@ follow before any new feature. P1+ is queued and needs its own plan/progress.
   new headers at `card`/`detail`. Two `reading` and one `zoom-lod` click/hover
   timeouts remain at HEAD and are not caused by this slice; P0.3/P0.4 own the
   header overlap and hover hit target.
+- **2026-12-01 (P0.2 → `TODO60.md`):** the empty overlay is the next slice:
+  stop the live fixture leak, land live-empty in the line band with a welcome
+  over the same scene, keep `0 task`, create the conversation before the first
+  prompt, and reuse the existing Sessions drawer.
+- **2026-12-01 (P0.2 landed):** `TODO60.md` lands the welcome over `#canvas`,
+  the live no-fixture boot, the empty-tab `transcript` landing, the active-kernel
+  `0 tasks` badge, example submit and the recovered-session drawer. P0.3
+  (console density) is next.
 
 ## 12. Remaining decisions
 

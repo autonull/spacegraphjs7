@@ -58,6 +58,7 @@ const PROVIDER = process.env.PI_DURABLE_PROVIDER ?? 'faux';
 const OPENAI = PROVIDER === 'openai';
 const LOCAL = PROVIDER === 'local' || PROVIDER === 'llamacpp';
 const LIVE = OPENAI || LOCAL;
+const EMPTY = process.env.PI_DURABLE_EMPTY === '1';
 const OBSERVER = process.env.PI_DURABLE_OBSERVER === '1';
 const OBSERVER_URL = process.env.PI_DURABLE_OBSERVER_URL;
 const ORCH = process.env.PI_DURABLE_ORCH === '1';
@@ -345,10 +346,10 @@ const idOf = (conversation: Conversation): string => String(conversation.id);
 
 const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model: agentModel } });
 await watchConversation(root);
-if (!OBSERVER && !LIVE && !views.get(idOf(root))?.entries.length) {
+if (!EMPTY && !OBSERVER && !LIVE && !views.get(idOf(root))?.entries.length) {
     await seed(root, 'What can this workspace show?', 'seed-1');
 }
-if (!OBSERVER && !approvalTaskID) {
+if (!EMPTY && !OBSERVER && !approvalTaskID) {
     approvalTaskID = await root.commit(
         (tx) =>
             tx.createTask(

@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const APP = resolve(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
@@ -53,8 +53,45 @@ export const startServer = async (
 };
 
 export const stop = async (child: ChildProcess): Promise<void> => {
-    process.kill(-child.pid!, 'SIGINT');
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    try {
+        process.kill(-child.pid!, 'SIGINT');
+    } catch {
+        return;
+    }
     await new Promise((done) => child.once('exit', done));
+};
+/** An isolated Vite dev server whose proxy points at one fresh test server. */
+export const startVite = async (
+    port: number,
+    apiPort: number,
+): Promise<{ readonly base: string; readonly stop: () => Promise<void> }> => {
+    const vite = join(dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
+    const child: ChildProcess = spawn(
+        process.execPath,
+        [vite, '--config', 'vite.config.ts', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+        {
+            cwd: APP,
+            env: {
+                ...process.env,
+                PI_DURABLE_SERVER_PORT: String(apiPort),
+                SG_DURABLE_E2E: '1',
+            },
+            detached: true,
+            stdio: 'ignore',
+        },
+    );
+    const base = `http://127.0.0.1:${port}`;
+    for (let attempt = 0; attempt < 400; attempt++) {
+        try {
+            if ((await fetch(`${base}/`)).ok) return { base, stop: () => stop(child) };
+        } catch {
+            // Not listening yet; fall through to the delay.
+        }
+        await new Promise((done) => setTimeout(done, 25));
+    }
+    await stop(child);
+    throw new Error(`test Vite server on ${port} did not become healthy`);
 };
 
 /** A local llama.cpp server exposing the GGUF as an OpenAI-compatible endpoint. */
