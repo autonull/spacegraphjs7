@@ -73,8 +73,17 @@ for (const shot of shots) {
                 await settle(page);
             }
         }
-        if (shot.embed) {
-            await call(page, 'consoleEmbed', true);
+        if (shot.viewChapters) {
+            await call(page, 'setView', 'transcript');
+            const chapters = await call<readonly { startID: string; endID: string }[]>(
+                page,
+                'consoleChapters',
+            );
+            await call(page, 'setView', 'graph');
+            for (const index of shot.viewChapters) {
+                const chapter = chapters[index];
+                if (chapter) await call(page, 'viewRange', chapter.startID, chapter.endID);
+            }
             await settle(page);
         }
         const file = resolve(OUT, shot.file);

@@ -708,6 +708,8 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: 'e', label: 'Focus neighbourhood', match: plainKey('e'), run: () => host.toggleFocusLens() },
     { keys: 'x', label: 'Grow graph from console line', match: plainKey('x'),
       run: () => { host.setView('transcript'); host.consoleGrow(); } },
+    { keys: 'z', label: 'View selection as lines', match: plainKey('z'),
+      run: () => { host.viewSelection(); } },
     { keys: 'Ctrl+Enter', label: 'Cancel prompt', whileTyping: true,
       match: (event) => (event.ctrlKey || event.metaKey) && event.key === 'Enter',
       run: () => void cancelPrompt() },

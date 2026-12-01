@@ -16,7 +16,7 @@ export type ConsoleShotMeta = {
     /** Projection to capture; defaults to `transcript`. */
     readonly view?: 'graph' | 'transcript';
     /** Opt into the embedded transcript fragments before capture. */
-    readonly embed?: boolean;
+    readonly viewChapters?: readonly number[];
     readonly viewport?: { readonly width: number; readonly height: number };
 };
 
@@ -44,5 +44,5 @@ export const CONSOLE_SHOT_META: readonly ConsoleShotMeta[] = [
     { id: 'console-fractal', source: 'basic-turn', profile: 'fractal' },
     { id: 'console-chrome', source: 'basic-turn', chrome: 'wn' },
     { id: 'console-chapters', source: 'basic-turn', chrome: 'g' },
-    { id: 'console-fragments', source: 'basic-turn', view: 'graph', embed: true },
+    { id: 'console-fragments', source: 'basic-turn', view: 'graph', viewChapters: [2, 3] },
 ];

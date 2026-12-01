@@ -11,27 +11,6 @@ test('growth is reachable by keyboard and collapses on Escape', async ({ page })
     expect(errors).toEqual([]);
 });
 
-test('the console can be embedded as fragment nodes in the larger graph', async ({ page }) => {
-    const errors = await bootConsole(page);
-    await call(page, 'setView', 'graph');
-    expect(await call<boolean>(page, 'consoleEmbed', true)).toBe(true);
-    await settle(page);
-    const nodes = page.locator('#canvas [data-node-id^="fragment:"]');
-    await expect(nodes.first()).toBeVisible();
-    expect(await nodes.count()).toBeGreaterThanOrEqual(2);
-    const fragments = await call<readonly { id: string; startID: string; endID: string }[]>(
-        page,
-        'consoleFragments',
-    );
-    expect(fragments.length).toBe(await nodes.count());
-    await call(page, 'reveal', (await nodes.first().getAttribute('data-node-id'))!);
-    expect(await page.locator('#app').getAttribute('data-view')).toBe('transcript');
-    await expect.poll(() => call<{ tail?: string }>(page, 'address')).toMatchObject({
-        tail: fragments[0]!.startID,
-    });
-    expect(errors).toEqual([]);
-});
-
 test('a terminal line grows a bounded graph that can become the main graph', async ({ page }) => {
     const errors = await bootConsole(page);
     const seed = (await call<{ tail?: string }>(page, 'address')).tail;

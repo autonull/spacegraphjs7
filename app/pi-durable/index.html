@@ -326,6 +326,18 @@
             #empty-console .action { min-height: 44px; }
             #empty-console .empty-hint { margin: 10px 0 0; font-size: 11px; }
             [dir='rtl'] #empty-console { inset-inline-start: 24px; }
+            #canvas .sg-line-view { display: flex; flex-direction: column; width: 100%; height: 100%;
+                min-height: 0; overflow: hidden; background: var(--panel); color: var(--text); }
+            #canvas .sg-line-view-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+                border-bottom: 1px solid var(--line); color: var(--muted);
+                font: 10px ui-monospace, monospace; }
+            #canvas .sg-line-view-head strong { flex: 1; color: var(--text); }
+            #canvas .sg-line-view-unfold { min-height: 24px; padding: 0 8px; cursor: pointer;
+                border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2);
+                color: var(--text); font-size: 11px; }
+            #canvas .sg-line-view-body { flex: 1; overflow: auto; padding: 4px 6px;
+                font: 11px/16px ui-monospace, monospace; }
+            #canvas .sg-line-view-row { white-space: pre-wrap; overflow-wrap: anywhere; }
             #canvas[data-fractal='on'] > :not(#fractal-stage) { display: none; }
             #fractal-stage { position: absolute; inset: 0; z-index: 1; background: var(--bg); }
             #follow-badge { position: absolute; right: 12px; bottom: 12px; z-index: 2; padding: 4px 8px;

@@ -58,7 +58,7 @@ export type ConsoleShot = Shot & {
     /** Projection to capture; defaults to `transcript`. */
     readonly view?: 'graph' | 'transcript';
     /** Opt into the embedded transcript fragments before capture. */
-    readonly embed?: boolean;
+    readonly viewChapters?: readonly number[];
 };
 
 const consoleShot = (

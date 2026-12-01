@@ -170,6 +170,7 @@ import {
     terminalGrow,
     type TerminalGrowth,
     terminalLensRect,
+    terminalLineHTML,
     terminalOrder,
     terminalPlace,
     terminalRangeIDs,
@@ -476,6 +477,13 @@ type DurableNode = AdapterNode & {
     readonly octave: number;
     readonly band: OctaveBand;
     readonly data?: Readonly<Record<string, unknown>>;
+};
+
+/** A compact line projection of a committed node set; host view state, not a fact. */
+type LineView = {
+    readonly id: string;
+    readonly nodes: readonly string[];
+    readonly label: string;
 };
 
 const VIEW_LABELS: Readonly<Record<ViewName, string>> = {
@@ -988,8 +996,7 @@ export class DurableHost {
     #consoleLOD = 'card';
     #lodOverride: string | undefined;
     #growth: TerminalGrowth | undefined;
-    #consoleEmbedded = false;
-    #fragments = new Map<string, { readonly startID: string; readonly endID: string }>();
+    #views = new Map<string, LineView>();
     #labs: boolean;
     #windowState = new Map<string, GraphWindowState>();
     #windowMax = false;
@@ -1132,14 +1139,15 @@ export class DurableHost {
                 true,
             );
         el('canvas').addEventListener(
-            'click',
+            'pointerdown',
             (event) => {
-                const fragment = (event.target as HTMLElement).closest<HTMLElement>(
-                    '[data-node-id^="fragment:"]',
+                const action = (event.target as HTMLElement).closest<HTMLElement>(
+                    '[data-view-action="unfold"]',
                 );
-                if (!fragment?.dataset['nodeId']) return;
+                if (!action?.dataset['viewId']) return;
+                event.preventDefault();
                 event.stopPropagation();
-                this.reveal(fragment.dataset['nodeId']);
+                this.unview(action.dataset['viewId']);
             },
             true,
         );
@@ -1464,14 +1472,11 @@ export class DurableHost {
     }
 
     reveal(id: string): void {
-        if (id.startsWith('fragment:')) {
-            const fragment = this.#fragments.get(id);
-            this.setView('transcript');
-            if (fragment)
-                requestAnimationFrame(() => {
-                    this.consoleFocus(`window:${fragment.startID}~${fragment.endID}`);
-                    this.#terminalController?.focusLine(fragment.startID);
-                });
+        if (id.startsWith('view:')) {
+            const view = this.#views.get(id);
+            if (!view) return;
+            this.unview(id);
+            if (view.nodes[0]) this.reveal(view.nodes[0]);
             return;
         }
         this.select(id);
@@ -1638,8 +1643,8 @@ export class DurableHost {
                 ...labels,
             },
         );
-        const embedded = this.#embedConsole(model);
-        const labModel = this.#labs ? this.#embedLabWindow(embedded, kernel, tab.id) : embedded;
+        const viewed = this.#foldViews(model);
+        const labModel = this.#labs ? this.#embedLabWindow(viewed, kernel, tab.id) : viewed;
         this.#baseModel = labModel;
         const consoleDiff = this.#viewName === 'diff' && this.#consoleCompare;
         if (this.#viewName !== 'transcript' && !consoleDiff)
@@ -2847,87 +2852,174 @@ export class DurableHost {
         return this.#consoleLOD;
     }
 
-    /** Toggle the console as a node inside the larger graph. */
-    consoleEmbed(enabled?: boolean): boolean {
-        this.#consoleEmbedded = enabled ?? !this.#consoleEmbedded;
+    /** The compact line projection of any committed node set replaces its nodes in place. */
+    viewLines(ids: readonly string[], label?: string): LineView | undefined {
+        const tab = this.registry.active();
+        if (!tab) return undefined;
+        const kernel = tabKernel(tab);
+        const known = new Set(kernel.nodes.map((node) => node.id));
+        const order = terminalOrder(this.#consoleLines(kernel));
+        const nodes = [...new Set(ids)]
+            .filter((id) => known.has(id))
+            .sort(
+                (a, b) =>
+                    (order.get(a) ?? Number.MAX_SAFE_INTEGER) -
+                    (order.get(b) ?? Number.MAX_SAFE_INTEGER),
+            );
+        if (!nodes.length) return undefined;
+        for (const view of [...this.#views.values()])
+            if (view.nodes.some((id) => nodes.includes(id))) this.#views.delete(view.id);
+        const view = {
+            id: `view:${nodes[0]}`,
+            nodes,
+            label: label ?? `${nodes.length} lines`,
+        };
+        this.#views.set(view.id, view);
         this.refresh();
-        this.announce(
-            this.#consoleEmbedded ? 'Transcript fragments in graph' : 'Transcript fragments off',
-        );
-        return this.#consoleEmbedded;
+        this.announce(`Line view · ${view.label}`);
+        return view;
     }
 
-    #embedConsole(model: RenderModel): RenderModel {
-        this.#fragments.clear();
-        if (!this.#consoleEmbedded || this.#viewName !== 'graph') return model;
+    viewRange(startID: string, endID: string): LineView | undefined {
         const tab = this.registry.active();
-        if (!tab) return model;
-        const parent = model.nodes.find((node) => node.kind === 'conversation');
-        const at = parent?.position ?? [0, 0, 0];
+        if (!tab) return undefined;
         const lines = this.#consoleLines(tabKernel(tab));
         const order = terminalOrder(lines);
-        const chapters = terminalChapters(lines).slice(-3);
-        const nodes: RenderNode[] = [];
-        const edges: RenderEdge[] = [...model.edges];
-        chapters.forEach((chapter, index) => {
-            const start = order.get(chapter.startID);
-            const end = order.get(chapter.endID);
-            if (start === undefined || end === undefined) return;
-            const members = lines.filter((line) => {
-                const position = order.get(line.id);
-                return position !== undefined && position >= start && position <= end;
-            });
-            const first = members.find((line) => line.text.trim()) ?? members[0];
-            const id = `fragment:${tab.id}:${chapter.startID}`;
-            this.#fragments.set(id, { startID: chapter.startID, endID: chapter.endID });
-            nodes.push({
-                id,
-                kind: 'console',
-                label: `${chapter.label} · ${members.length} lines`,
+        const start = order.get(startID);
+        const end = order.get(endID);
+        if (start === undefined || end === undefined) return undefined;
+        const ids = lines
+            .slice(Math.min(start, end), Math.max(start, end) + 1)
+            .map((line) => line.id);
+        const chapter = terminalChapters(lines).find(
+            (entry) => entry.startID === startID && entry.endID === endID,
+        );
+        return this.viewLines(ids, chapter?.label);
+    }
+
+    viewSelection(): LineView | undefined {
+        const selection = this.#terminalController?.selection();
+        if (selection) {
+            const lines = this.#terminalController?.lines() ?? [];
+            const view = this.viewLines(
+                terminalRangeIDs(selection, terminalOrder(lines)),
+                'Console selection',
+            );
+            if (view && this.#viewName === 'transcript') this.setView('graph');
+            return view;
+        }
+        const focus = this.address().focus;
+        if (!focus) return undefined;
+        const group = this.#groups.find((entry) => entry.members.includes(focus));
+        return this.viewLines(group?.members ?? [focus], group ? 'Group' : undefined);
+    }
+
+    unview(id: string): boolean {
+        if (!this.#views.delete(id)) return false;
+        this.refresh();
+        this.announce('Line view unfolded');
+        return true;
+    }
+
+    views(): readonly LineView[] {
+        const tab = this.registry.active();
+        if (!tab) return [];
+        const known = new Set(tabKernel(tab).nodes.map((node) => node.id));
+        return [...this.#views.values()].filter((view) => view.nodes.some((id) => known.has(id)));
+    }
+
+    /** Replace every viewed node set with one compact, scrollable line card. */
+    #foldViews(model: RenderModel): RenderModel {
+        if (this.#viewName !== 'graph' || !this.#views.size) return model;
+        const byID = new Map(model.nodes.map((node) => [node.id, node] as const));
+        const memberOf = new Map<string, string>();
+        const removed = new Set<string>();
+        const views: RenderNode[] = [];
+        for (const view of this.#views.values()) {
+            const members = view.nodes.flatMap((id) => byID.get(id) ?? []);
+            if (!members.length) continue;
+            const xs = members.map((node) => [
+                node.position[0] - (node.size?.[0] ?? 0) / 2,
+                node.position[0] + (node.size?.[0] ?? 0) / 2,
+            ]);
+            const ys = members.map((node) => [
+                node.position[1] - (node.size?.[1] ?? 0) / 2,
+                node.position[1] + (node.size?.[1] ?? 0) / 2,
+            ]);
+            const minX = Math.min(...xs.map(([left]) => left));
+            const maxX = Math.max(...xs.map(([, right]) => right));
+            const minY = Math.min(...ys.map(([bottom]) => bottom));
+            const maxY = Math.max(...ys.map(([, top]) => top));
+            const width = Math.max(280, Math.min(380, maxX - minX + 32));
+            const height = Math.max(140, Math.min(220, maxY - minY + 76));
+            const lines = view.nodes
+                .map((id) => this.#nodeLine(id))
+                .filter((line): line is TerminalLine => line !== undefined);
+            views.push({
+                id: view.id,
+                kind: 'line-view',
+                label: `${view.label} · ${lines.length} lines`,
                 shape: 'card',
-                html: terminalDetailHTML({
-                    title: chapter.label,
-                    fields: [['lines', String(members.length)]],
-                    text: short(first?.text ?? chapter.label, 72),
-                }),
-                position: [
-                    at[0] + 360,
-                    at[1] + 60 + (index - (chapters.length - 1) / 2) * 120,
-                    at[2],
-                ],
-                size: [280, 104, 1],
+                html: this.#lineViewHTML(view, lines),
+                position: [(minX + maxX) / 2, (minY + maxY) / 2, 0],
+                size: [width, height, 1],
                 status: 'neutral',
                 interactive: true,
                 data: {
-                    terminal: true,
-                    terminalFragment: true,
+                    lineView: true,
+                    view: view.id,
+                    nodes: view.nodes,
                     useRawHtml: true,
-                    fragment: { startID: chapter.startID, endID: chapter.endID },
-                    lens: terminalLensKey({
-                        kind: 'window',
-                        window: { start: chapter.startID, end: chapter.endID },
-                    }),
                 },
             });
-            if (parent)
-                edges.push({
-                    id: `${parent.id}->${id}`,
-                    source: parent.id,
-                    target: id,
-                    kind: 'contains',
-                    confidence: 'structural',
-                    data: { arrowhead: 'target' },
-                });
-        });
-        return { ...model, nodes: [...model.nodes, ...nodes], edges };
+            for (const member of members) {
+                removed.add(member.id);
+                memberOf.set(member.id, view.id);
+            }
+        }
+        if (!views.length) return model;
+        const nodes = model.nodes.filter((node) => !removed.has(node.id));
+        const edges: RenderEdge[] = [];
+        const seen = new Set<string>();
+        for (const edge of model.edges) {
+            const source = memberOf.get(edge.source) ?? edge.source;
+            const target = memberOf.get(edge.target) ?? edge.target;
+            if (source === target) continue;
+            const key = `${source}->${target}:${edge.kind}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            edges.push({ ...edge, id: key, source, target });
+        }
+        return { ...model, nodes: [...nodes, ...views], edges };
     }
 
-    consoleFragments(): readonly {
-        readonly id: string;
-        readonly startID: string;
-        readonly endID: string;
-    }[] {
-        return [...this.#fragments].map(([id, range]) => ({ id, ...range }));
+    #nodeLine(id: string): TerminalLine | undefined {
+        const tab = this.registry.active();
+        if (!tab) return undefined;
+        const kernel = tabKernel(tab);
+        const line = this.#consoleLines(kernel).find((entry) => entry.id === id);
+        if (line) return line;
+        const node = kernel.nodes.find((entry) => entry.id === id);
+        if (!node) return undefined;
+        return {
+            id: node.id,
+            kind: node.kind,
+            status: String(node.data?.['status'] ?? 'complete'),
+            label: node.label ?? node.id,
+            text: dataText(node) || node.label || node.id,
+            octave: 0,
+        };
+    }
+
+    #lineViewHTML(view: LineView, lines: readonly TerminalLine[]): string {
+        const glyphs = terminalPalette(this.#terminalController?.palette() ?? 'classic').glyphs;
+        const rows = lines
+            .map(
+                (line) =>
+                    `<div class="sg-line-view-row">${terminalLineHTML(line, glyphs, { band: 'detail' })}</div>`,
+            )
+            .join('');
+        return `<div class="sg-line-view"><div class="sg-line-view-head"><strong>${escapeHTML(view.label)}</strong><span>${lines.length} lines</span><button type="button" class="sg-line-view-unfold" data-view-action="unfold" data-view-id="${escapeHTML(view.id)}">Unfold</button></div><div class="sg-line-view-body">${rows}</div></div>`;
     }
 
     #windowBand(): GraphWindowBand {
@@ -4531,8 +4623,8 @@ export class DurableHost {
         action('grow', (rest) => {
             this.consoleGrow(rest.trim() || undefined);
         });
-        action('embed', (rest) => {
-            this.consoleEmbed(rest === 'on' ? true : rest === 'off' ? false : undefined);
+        action('embed', () => {
+            this.viewSelection();
         });
         action('lens.focus', (rest) => {
             this.consoleFocus(rest);
@@ -5249,8 +5341,11 @@ export class DurableHost {
             consoleGraph: (enabled?: boolean) => this.consoleGraph(enabled),
             consoleGrow: (id?: string) => this.consoleGrow(id),
             consoleGrown: () => this.consoleGrown(),
-            consoleEmbed: (enabled?: boolean) => this.consoleEmbed(enabled),
-            consoleFragments: () => this.consoleFragments(),
+            viewLines: (ids: readonly string[], label?: string) => this.viewLines(ids, label),
+            viewRange: (startID: string, endID: string) => this.viewRange(startID, endID),
+            viewSelection: () => this.viewSelection(),
+            unview: (id: string) => this.unview(id),
+            views: () => this.views(),
             consoleChapters: () => terminalChapters(lines()),
             consoleReplaySteps: () => terminalReplaySteps(lines()).length,
             consoleChapterRail: () =>

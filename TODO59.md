@@ -158,7 +158,7 @@ If P0.1 is not legible, stop and fix the camera/density before any other slice.
 | **P0.4** | Narrow/a11y | Drawer/rail, prompt form, 44px close, focus overlay, keyboard/RTL. | `a11y`/narrow, RTL |
 | **P1.1** | Local growth | Promote `terminalGrow`/`innerTree` in place; `Esc` collapse; no DOM side panel. | `grow` E2E, reduced motion |
 | **P1.2** | Lens/peek/portal | `terminalLens`/`extractSubgraph`/`Trail`; one selection; no second transcript. | `reading`/`lens` E2E |
-| **P1.3** | `consoleEmbed` | Landed: bounded transcript fragments replace the `0 lines` stub → `TODO61.md`. | `fragments` E2E, `grow` |
+| **P1.3** | `consoleEmbed` | Landed: any committed set becomes a compact line view → `TODO61.md`. | `views` E2E, `grow` |
 | **P2** | Mixed/weave | Two cameras/viewports over the same scene, or a pinned lens; no second renderer. | `weave` E2E, narrow/RTL |
 | **P3** | Orchestration | Edge labels/legend, owner lanes, readable task times, session atlas. | `journey`/`team` E2E |
 | **P3.5** | Observed defects | Session row hierarchy, timestamp coherence, status/lens duplication, narrow session actions. | focused E2E/captures |
@@ -230,10 +230,11 @@ P1.1, P1.2 and P2+ remain queued and need their own plan/progress.
   `0 tasks` badge, example submit and the recovered-session drawer. P0.3
   (console density) is next.
 - **2026-12-01 (P1.3 landed):** `TODO61.md` replaces the `consoleEmbed` stub
-  with up to three read-only turn fragments in the field band. A fragment
-  shows its turn label, line count and first committed line; clicking or
-  revealing it returns to the line band at that turn's first line. The
-  opt-in field band and the one composer/selection are unchanged. Capture:
+  with general per-part line views. Any committed node set (`viewLines`,
+  `viewRange`, `viewSelection`) leaves the graph and becomes one compact,
+  scrollable line card in the same scene; the rest stays graph nodes. Multiple
+  views coexist with no cap or kind restriction; `Unfold`/`unview` restore the
+  members. `z` views the current selection/focus group. Capture:
   `docs/screenshots/pi-durable/console/console-fragments.png`.
 
 ## 12. Remaining decisions
@@ -243,7 +244,7 @@ P1.1, P1.2 and P2+ remain queued and need their own plan/progress.
 | Line band density | use the existing console density; no list spacing | P0.3 |
 | Empty state | overlay in the same scene; not a DOM page | P0.2 |
 | Mixed mode | second viewport/lens over the same renderer; not a split DOM | P2 |
-| `consoleEmbed` | real node strip or delete | P1.3 |
+| `consoleEmbed` | any committed set becomes a compact line view | P1.3 landed |
 | Default for returning users | line band; remember the band | P4 |
 | Graph-first default | only after a recorded study win | P4 |
 | Very long sessions | measure; virtualize only past a recorded threshold | P0.3 |
