@@ -1,6 +1,6 @@
 # TODO59 — One vector console: fractal zoom as the product
 
-> Status: P0.1, P0.2, P0.3, P1.3, P1.4 and P1.4b landed (2026-12-01); P0.4 in progress.
+> Status: P0.1, P0.2, P0.3, P0.4, P1.1, P1.3, P1.4 and P1.4b landed (2026-12-01); P1.2 next.
 > Revised after the failed DOM transcript attempt.
 > This plan authorises no code. It is the fresh-session contract: **extend the
 > existing vector console; do not add a second transcript.** The terminal is the
@@ -264,10 +264,13 @@ P1.2 and P2+ remain queued and need their own plan/progress.
   at top, tail follow badge, chapter rail at card/detail. `CONSOLE_GRID.gutter`
   14→0; `.sg-terminal-line` flex→block; `.tg-gutter`/`.tg-text`/`.tg-row` inline.
   Unit tests 170/170 pass; relevant E2E pass; pre-existing 3 flakes unchanged.
-- **2026-12-01 (P0.4 in progress):** `TODO65.md` adds narrow/a11y — drawer focus trap,
+- **2026-12-01 (P0.4 landed):** `TODO65.md` adds narrow/a11y — drawer focus trap,
   44px touch targets (close, action, view-switch, tab), focus ring on all
   interactive, RTL logical properties, reduced motion. A11y E2E 13/13 pass.
-- **Next:** P0.4 narrow/a11y completion (`reading`/`zoom-lod` timeouts still open).
+- **2026-12-01 (P1.1 landed):** `TODO66.md` adds local growth — inline graph from
+  console line, `Esc` collapses, chips keyboard-navigable, click chip → main
+  graph, reduced motion respected. Growth E2E 3/3 pass.
+- **Next:** P1.2 Lens/peek/portal (`reading`/`zoom-lod` timeouts still open).
 
 ## 12. Remaining decisions
 
@@ -280,7 +283,8 @@ P1.2 and P2+ remain queued and need their own plan/progress.
 | Default for returning users | line band; remember the band | P4 |
 | Graph-first default | only after a recorded study win | P4 |
 | Very long sessions | measure; virtualize only past a recorded threshold | P0.3 landed |
-| Narrow/a11y | drawer focus trap, 44px targets, focus ring, RTL, reduced motion | P0.4 |
+| Narrow/a11y | drawer focus trap, 44px targets, focus ring, RTL, reduced motion | P0.4 landed |
+| Local growth | inline graph from console line, Esc collapses, no side panel | P1.1 landed |
 
 ## 13. Design methodology — enforced
 
