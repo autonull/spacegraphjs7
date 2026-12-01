@@ -642,6 +642,7 @@ const closePriority = (): void => {
     else if (!el('catalog').hidden) el('catalog').hidden = true;
     else if (!el('drawer').hidden) closeDrawer();
     else if (el('app').dataset['railOpen'] === 'true') toggleRailMenu(false);
+    else if (host.consoleBandZoomed()) host.consoleBandBack();
 };
 
 const focusSelection = (): void => {

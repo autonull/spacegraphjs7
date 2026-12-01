@@ -91,7 +91,7 @@ export const consoleModel = (
     const selected = state.selection
         ? new Set(terminalRangeIDs(state.selection, index))
         : new Set<string>();
-    const revealedBand = flags?.zoomLOD && state.lod ? state.lod : band;
+    const revealedBand = state.lod ?? band;
     const revealed = terminalOverlays(overlays, {
         band: revealedBand,
         hovered: state.hovered,

@@ -962,6 +962,7 @@ export class DurableHost {
     #consoleCompare = false;
     #diffControllers: readonly TerminalController[] | undefined;
     #consoleFramed = false;
+    #consoleFramedZoom: number | undefined;
     #detailMode: 'inline' | 'popup' | 'rail' = 'inline';
     #consoleSelector: TerminalSelector = {};
     #consolePresentation: TerminalPresentation = {};
@@ -1808,7 +1809,27 @@ export class DurableHost {
                 bottom: 48,
             },
         });
+        this.#consoleFramedZoom = this.renderer.getViewport().zoom;
         this.#consoleFramed = true;
+    }
+
+    /** The turn band begins when the console reveals chapter headers over the line band. */
+    #turnBand(): boolean {
+        return this.#consoleLOD === 'card' || this.#consoleLOD === 'detail';
+    }
+
+    consoleBandZoomed(): boolean {
+        return this.#viewName === 'transcript' && this.#turnBand() && !this.#lodOverride;
+    }
+
+    /** Escape from the turn band returns to the framed line band, keeping the focused line. */
+    consoleBandBack(): boolean {
+        if (!this.consoleBandZoomed()) return false;
+        const viewport = this.renderer.getViewport();
+        const zoom = this.#consoleFramedZoom ?? viewport.zoom;
+        this.renderer.setViewport({ zoom, center: viewport.center });
+        this.announce('Console line band');
+        return true;
     }
 
     setRung(rung: Rung): boolean {
@@ -5161,6 +5182,8 @@ export class DurableHost {
                 });
             },
             consoleBand: () => this.#terminalController?.band() ?? DEFAULT_RUNG_IDS[0],
+            consoleBandZoomed: () => this.consoleBandZoomed(),
+            consoleBandBack: () => this.consoleBandBack(),
             consoleLOD: (band?: string) => this.consoleLOD(band),
             consoleGraph: (enabled?: boolean) => this.consoleGraph(enabled),
             consoleGrow: (id?: string) => this.consoleGrow(id),
@@ -6538,26 +6561,24 @@ export class DurableHost {
             },
         ];
         const chapterLabels = (): TerminalOverlay[] =>
-            this.#consolePresentation.zoomLOD
-                ? terminalChapters(lines).map((chapter) => ({
-                      id: `chapter-label-${chapter.startID}`,
-                      lineID: chapter.startID,
-                      slot: 'margin' as const,
-                      reveal: 'zoom' as const,
-                      band: 'card',
-                      mode: 'rail' as const,
-                      node: {
-                          id: `chapter-label-${chapter.startID}`,
-                          type: 'HtmlNode',
-                          label: chapter.label,
-                          data: {
-                              html: terminalDetailHTML({ title: chapter.label, fields: [] }),
-                              width: 180,
-                              height: 30,
-                          },
-                      } as NodeSpec,
-                  }))
-                : [];
+            terminalChapters(lines).map((chapter) => ({
+                id: `chapter-label-${chapter.startID}`,
+                lineID: chapter.startID,
+                slot: 'margin' as const,
+                reveal: 'zoom' as const,
+                band: 'card',
+                mode: 'rail' as const,
+                node: {
+                    id: `chapter-label-${chapter.startID}`,
+                    type: 'HtmlNode',
+                    label: chapter.label,
+                    data: {
+                        html: terminalDetailHTML({ title: chapter.label, fields: [] }),
+                        width: 180,
+                        height: 30,
+                    },
+                } as NodeSpec,
+            }));
         const base = lines.flatMap((line, index) => [
             ...hover(line),
             ...(index % 4 === 0 ? gap(line) : []),
