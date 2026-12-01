@@ -888,3 +888,16 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   and all guards. No new helper, token role, op-shape, URL field or shot group changed.
 - **Next:** the gated inventory in §14 and `TODO58.md` §7; no gate was opened by
   these slices.
+## 44. Program plan — one vector console
+- **2026-12-01 (opened):** `TODO59.md` records the screenshot findings, the
+  empty-session journeys and the queued slices. It authorises no code; each
+  slice needs its own plan and progress entry. No second store, renderer,
+  registry, grammar or durable fact is proposed.
+- **2026-12-01 (revised after E12):** a first attempt added a DOM transcript
+  beside the console and was reverted. The revised plan makes the existing
+  vector console the base; zoom is the mode; empty state, growth/lens and the
+  mixed camera stay in the same scene. No parallel transcript is allowed.
+  `TODO59.brainstorm.md` keeps the band/growth options.
+- **Next:** P0.1 vector zoom spine (line → turn → line, one selection), then
+  P0.2 empty overlay, P0.3 console density and P0.4 narrow/a11y. P1+ is queued
+  and gated by a consumer and the five-task study.
