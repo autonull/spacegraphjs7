@@ -1,7 +1,6 @@
 # TODO62 — View mode catalogue
 
-> Status: opened (2026-12-01) — the next slice after the P1.3 per-part line
-> views. The goal is not one layout. Every projection the host can draw is a
+> Status: landed (2026-12-01) — the slice after the P1.3 per-part line views. The goal is not one layout. Every projection the host can draw is a
 > named **mode** in one catalogue, including the rows/column/lane experiments
 > that were discarded as defaults. A **heuristic** chooses a default from
 > context; the user can apply any mode. No mode is deleted because a default
@@ -150,3 +149,24 @@ weave:<WEAVE_MODES>               the 13 lab representations
 - **2026-12-01 (opened):** one catalogue, heuristic defaults, every mode
   reachable, including the discarded rows/column/lanes. Current state and the
   next executable steps are above; the code slice has not started.
+- **2026-12-01 (landed):** `src/modes.ts` declares 37 ids once (7 views, 5
+  layouts, 2 part projections, 6 console profiles, 4 fidelity bands, 13 weave
+  representations) with `VIEW_MODE_IDS`, `modeCompletions` and the pure
+  `heuristicMode`. `layout:column` and `layout:lanes` are experimental entries,
+  not deletions: `flowPositions` takes a pack and `#layout` supplies the lane
+  from `node.data.turn`; `LAYOUT_STRATEGIES` covers both. `lens.ts` parses
+  `mode <id>` and lists the verb; `host.lens` applies it. Host hooks
+  `viewModes`/`applyMode`/`modeState`/`heuristicMode` expose the catalogue and
+  its applied layers; `toggleWeave(true)` is idempotent so a weave mode can be
+  applied directly. `client.ts` completes catalogue ids after `mode`. Each mode
+  changes one layer and leaves the fold, selection and composer unchanged.
+- **Proof:** `tsc --noEmit`, 168 unit tests, `tests/modes.spec.ts` (3 E2E),
+  `views`/`lens`/`grow`/`vector-zoom` E2E (11 total), `check:plan-status` and
+  `check:paths`. The two `reading` click timeouts and one `zoom-lod` hover
+  timeout documented in §3 still predate this slice; P0.3/P0.4 own them.
+- **Next executable work:** P0.3 console density in `TODO59.md` §7 (first line
+  at the top, tail follow, header/selection, full-width text, inline tokens;
+  no 1.55 list spacing), then P0.4 narrow/a11y. P1.1/P1.2 and P2+ still need
+  their own plans. Deliberate non-goals left open: no polished visuals for the
+  experimental layouts, no URL persistence for part modes or the catalogue,
+  and no automatic mode switch without an explicit heuristic call.

@@ -231,6 +231,13 @@ import {
     parseLens,
     type LayoutName,
 } from './lens';
+import {
+    COLUMN_NODE_THRESHOLD,
+    heuristicMode,
+    VIEW_MODES,
+    type ModeContext,
+    type ViewMode,
+} from './modes';
 import { bandForOctave, octaveFor, octaveSizeFor, sizeForOctave, type OctaveBand } from './octaves';
 import { planDiff, planExplanation, planView } from './plan';
 import {
@@ -316,7 +323,9 @@ type FlowNode = {
     readonly kind: string;
     readonly width: number;
     readonly height: number;
+    readonly turn?: string;
 };
+type FlowPack = 'rows' | 'column' | 'lanes';
 const FLOW_RANK: Readonly<Record<string, number>> = {
     conversation: 0,
     run: 1,
@@ -331,10 +340,11 @@ const FLOW_RANK: Readonly<Record<string, number>> = {
 };
 const flowRank = (node: FlowNode): number => FLOW_RANK[node.kind] ?? 10;
 
-/** Serpentine flow along recorded edges: connected facts stay adjacent and no two cards overlap. */
+/** Flow along recorded edges; the pack chooses rows, one column or one lane per turn. */
 const flowPositions = (
     nodes: readonly FlowNode[],
     edges: readonly { readonly source: string; readonly target: string }[],
+    pack: FlowPack = 'rows',
 ): ReadonlyMap<string, { readonly x: number; readonly y: number; readonly z: number }> => {
     const byID = new Map(nodes.map((node) => [node.id, node] as const));
     const next = new Map<string, string[]>();
@@ -353,25 +363,47 @@ const flowPositions = (
         for (const target of next.get(id) ?? []) visit(target);
     };
     for (const node of [...nodes].sort((a, b) => flowRank(a) - flowRank(b))) visit(node.id);
-    const rowWidth = Math.max(1600, ...nodes.map((node) => node.width * 1.4));
     const gapX = 56;
     const gapY = 112;
     const positions = new Map<string, { x: number; y: number; z: number }>();
-    let cursor = 0;
-    let rowTop = 0;
-    let rowHeight = 0;
-    let forward = true;
-    for (const node of order) {
-        if (cursor > 0 && cursor + node.width > rowWidth) {
-            cursor = 0;
-            rowTop += rowHeight + gapY;
-            rowHeight = 0;
-            forward = !forward;
+    if (pack === 'column') {
+        let y = 0;
+        for (const node of order) {
+            positions.set(node.id, { x: 0, y: y + node.height / 2, z: 0 });
+            y += node.height + gapY;
         }
-        const left = forward ? cursor : rowWidth - cursor - node.width;
-        positions.set(node.id, { x: left + node.width / 2, y: rowTop + node.height / 2, z: 0 });
-        cursor += node.width + gapX;
-        rowHeight = Math.max(rowHeight, node.height);
+    } else if (pack === 'lanes') {
+        const lanes = [...new Set(order.map((node) => node.turn ?? node.id))];
+        const laneWidth = Math.max(256, ...nodes.map((node) => node.width + gapX));
+        const cursors = new Map<string, number>();
+        for (const node of order) {
+            const lane = node.turn ?? node.id;
+            const y = cursors.get(lane) ?? 0;
+            positions.set(node.id, {
+                x: lanes.indexOf(lane) * laneWidth + node.width / 2,
+                y: y + node.height / 2,
+                z: 0,
+            });
+            cursors.set(lane, y + node.height + gapY);
+        }
+    } else {
+        const rowWidth = Math.max(1600, ...nodes.map((node) => node.width * 1.4));
+        let cursor = 0;
+        let rowTop = 0;
+        let rowHeight = 0;
+        let forward = true;
+        for (const node of order) {
+            if (cursor > 0 && cursor + node.width > rowWidth) {
+                cursor = 0;
+                rowTop += rowHeight + gapY;
+                rowHeight = 0;
+                forward = !forward;
+            }
+            const left = forward ? cursor : rowWidth - cursor - node.width;
+            positions.set(node.id, { x: left + node.width / 2, y: rowTop + node.height / 2, z: 0 });
+            cursor += node.width + gapX;
+            rowHeight = Math.max(rowHeight, node.height);
+        }
     }
     const xs = [...positions.values()].map((point) => point.x);
     const ys = [...positions.values()].map((point) => point.y);
@@ -508,6 +540,8 @@ const LAYOUT_STRATEGIES: Readonly<Record<LayoutName, NonNullable<ScopeSpec['stra
     grid: 'grid',
     radial: 'force',
     timeline: 'tree',
+    column: 'grid',
+    lanes: 'tree',
 };
 
 const BUDGET_WEIGHTS: Readonly<Record<string, number>> = {
@@ -2527,6 +2561,7 @@ export class DurableHost {
             this.announce(`Unknown Lens command: ${query}`);
             return false;
         }
+        if (command.kind === 'mode') return this.applyMode(command.value);
         if (command.kind === 'view') this.setView(command.value);
         if (command.kind === 'rung') this.setRung(command.value);
         if (command.kind === 'asOf') this.setAsOf(command.value);
@@ -2926,6 +2961,87 @@ export class DurableHost {
         if (!tab) return [];
         const known = new Set(tabKernel(tab).nodes.map((node) => node.id));
         return [...this.#views.values()].filter((view) => view.nodes.some((id) => known.has(id)));
+    }
+
+    viewModes(): readonly ViewMode[] {
+        return VIEW_MODES;
+    }
+
+    modeState(): {
+        readonly view: ViewName;
+        readonly layout: LayoutName;
+        readonly profile: string;
+        readonly lod: string;
+        readonly weave?: string;
+        readonly parts: readonly string[];
+    } {
+        return {
+            view: this.#viewName,
+            layout: this.#layoutName,
+            profile: this.#consolePolicyID,
+            lod: this.#lodOverride ?? this.#consoleLOD,
+            ...(this.#labs && this.#weaveHandle ? { weave: this.#weaveHandle.mode() } : {}),
+            parts: this.views().map((view) => view.id),
+        };
+    }
+
+    heuristicMode(): string {
+        const tab = this.registry.active();
+        const focus = tab?.view.focus;
+        const context: ModeContext = {
+            view: this.#viewName,
+            nodeCount: tab ? tabKernel(tab).nodes.length : 0,
+            selection: Boolean(this.#terminalController?.selection() ?? tab?.view.selection),
+            coveredFocus: Boolean(focus && this.views().some((view) => view.nodes.includes(focus))),
+        };
+        return heuristicMode(context);
+    }
+
+    applyMode(id: string): boolean {
+        const mode = VIEW_MODES.find((entry) => entry.id === id);
+        if (!mode) {
+            this.announce(`Unknown view mode: ${id}`);
+            return false;
+        }
+        const value = id.slice(id.indexOf(':') + 1);
+        switch (mode.scope) {
+            case 'view':
+                this.setView(value as ViewName);
+                break;
+            case 'layout':
+                this.setView('graph');
+                this.setLayout(value as LayoutName);
+                break;
+            case 'part':
+                this.#applyPartMode(value);
+                break;
+            case 'profile':
+                this.setView('transcript');
+                this.setConsoleProfile(value);
+                break;
+            case 'lod':
+                this.setView('transcript');
+                this.consoleLOD(value);
+                break;
+            case 'weave':
+                this.enableLabs();
+                this.toggleWeave(true);
+                this.setWeaveMode(WEAVE_MODES.indexOf(value as (typeof WEAVE_MODES)[number]));
+                break;
+        }
+        this.announce(`Mode ${id}`);
+        this.#recordHistory();
+        return true;
+    }
+
+    #applyPartMode(value: string): void {
+        if (value === 'lines') {
+            this.viewSelection();
+            return;
+        }
+        const focus = this.registry.active()?.view.focus;
+        const covering = this.views().find((view) => focus && view.nodes.includes(focus));
+        if (covering) this.unview(covering.id);
     }
 
     /** Replace every viewed node set with one compact, scrollable line card. */
@@ -4059,9 +4175,9 @@ export class DurableHost {
         this.#weaveHandle.setFacts(weaveFactsFrom(kernel.nodes, kernel.edges));
     }
 
-    toggleWeave(): boolean {
+    toggleWeave(force?: boolean): boolean {
         if (!this.#labs) return false;
-        this.#weaveEnabled = !this.#weaveEnabled;
+        this.#weaveEnabled = force ?? !this.#weaveEnabled;
         const panel = document.getElementById('lab-weave');
         if (panel) panel.hidden = !this.#weaveEnabled;
         this.announce(this.#weaveEnabled ? 'Representation weave on' : 'Representation weave off');
@@ -5346,6 +5462,10 @@ export class DurableHost {
             viewSelection: () => this.viewSelection(),
             unview: (id: string) => this.unview(id),
             views: () => this.views(),
+            viewModes: () => this.viewModes(),
+            applyMode: (id: string) => this.applyMode(id),
+            modeState: () => this.modeState(),
+            heuristicMode: () => this.heuristicMode(),
             consoleChapters: () => terminalChapters(lines()),
             consoleReplaySteps: () => terminalReplaySteps(lines()).length,
             consoleChapterRail: () =>
@@ -5439,7 +5559,7 @@ export class DurableHost {
             atlasState: () => this.atlasState(),
             toggleTabs: () => this.toggleTabs(),
             tabState: () => this.tabState(),
-            toggleWeave: () => this.toggleWeave(),
+            toggleWeave: (force?: boolean) => this.toggleWeave(force),
             weaveEnabled: () => this.weaveEnabled(),
             weaveState: () => this.weaveState(),
             weaveMode: (index: number) => this.setWeaveMode(index),
@@ -5729,14 +5849,20 @@ export class DurableHost {
             LAYOUT_STRATEGIES[this.#layoutName],
         );
         this.#simulation.setSpecs(forest.specs);
+        const pack: FlowPack =
+            this.#layoutName === 'column' || this.#layoutName === 'lanes'
+                ? this.#layoutName
+                : 'rows';
         const positions = flowPositions(
             nodes.map((node, index) => ({
                 id: node.id,
                 kind: node.kind,
                 width: sizes[index]![0],
                 height: sizes[index]![1],
+                turn: node.data?.['turn'] === undefined ? undefined : String(node.data['turn']),
             })),
             placed,
+            pack,
         );
         const targets = new Map(
             [...positions].flatMap(([id, position]) => {

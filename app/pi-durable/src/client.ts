@@ -26,6 +26,7 @@ import { decodeAddress } from './address';
 import { DurableHost } from './host';
 import { lensCompletions } from './lens';
 import { localFeed } from './local-feed';
+import { modeCompletions } from './modes';
 import { replayFeed } from './replay';
 import { provenanceFor } from './provenance';
 import { isRung } from './rungs';
@@ -554,7 +555,8 @@ const bindLens = (): void => {
             !event.ctrlKey &&
             !event.metaKey
         ) {
-            const [completion] = lensCompletions(input.value);
+            const modes = modeCompletions(input.value);
+            const [completion] = modes.length ? modes : lensCompletions(input.value);
             if (!completion) return;
             event.preventDefault();
             input.value = completion;

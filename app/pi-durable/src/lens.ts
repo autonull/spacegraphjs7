@@ -4,8 +4,9 @@ import { PROFILES, type ProfileID } from './profile';
 import { isRung, RUNG_IDS, type Rung } from './rungs';
 import { VIEW_NAMES, type ViewName } from './scenarios';
 
-export type LayoutName = 'grid' | 'radial' | 'timeline';
+export type LayoutName = 'grid' | 'radial' | 'timeline' | 'column' | 'lanes';
 export type LensCommand =
+    | { readonly kind: 'mode'; readonly value: string }
     | { readonly kind: 'view'; readonly value: ViewName }
     | { readonly kind: 'rung'; readonly value: Rung }
     | { readonly kind: 'asOf'; readonly value: number }
@@ -18,7 +19,9 @@ export type LensCommand =
     | { readonly kind: 'verb'; readonly value: string }
     | { readonly kind: 'help' };
 
-export const LAYOUT_NAMES: readonly LayoutName[] = ['grid', 'radial', 'timeline'];
+export const LAYOUT_NAMES: readonly LayoutName[] = [
+    'grid', 'radial', 'timeline', 'column', 'lanes',
+];
 
 /** Surface verbs come from the one profile registry; Lens, console and palette share them. */
 export const SURFACE_VERBS: readonly string[] = [
@@ -33,7 +36,7 @@ const entry = (id: string, label: string, group: string): Command => ({
 
 /** One contributed command set drives completion and help; the parser below stays the grammar. */
 export const LENS_COMMANDS = new CommandRegistry([
-    ...['view', 'rung', 'as of', 'tab', 'layout', 'find', 'focus', 'why', 'help', 'ctx'].map((verb) =>
+    ...['mode', 'view', 'rung', 'as of', 'tab', 'layout', 'find', 'focus', 'why', 'help', 'ctx'].map((verb) =>
         entry(verb, verb, 'grammar'),
     ),
     ...VIEW_NAMES.map((view) => entry(view, view, 'surface')),
@@ -69,6 +72,7 @@ export const parseLens = (query: string): LensCommand | undefined => {
     const [verb, ...rest] = query.trim().toLowerCase().split(/\s+/);
     if (!verb) return undefined;
     const value = rest.join(' ');
+    if (verb === 'mode' && value) return { kind: 'mode', value };
     if (verb === 'view') return VIEW_NAMES.includes(value as ViewName) ? { kind: 'view', value: value as ViewName } : undefined;
     if (verb === 'rung') return isRung(value) ? { kind: 'rung', value } : undefined;
     if (verb === 'as' && rest[0] === 'of' || verb === 'asof') {
@@ -96,4 +100,4 @@ export const lensCompletions = (prefix: string): readonly string[] =>
         .map((command) => command.label)
         .slice(0, 8);
 
-export const LENS_HELP = 'view <name> · rung <landmark> · as of <seq> · tab <id> · layout <grid|radial|timeline> · find <text> [status:<s>] [kind:<k>] · focus <id> · why · profile <chat|operator|studio> · ctx [open|close] · task · agent · plan · steer <text> · approve · retry · window <open|focus|close>';
+export const LENS_HELP = 'mode <id> · view <name> · rung <landmark> · as of <seq> · tab <id> · layout <grid|radial|timeline|column|lanes> · find <text> [status:<s>] [kind:<k>] · focus <id> · why · profile <chat|operator|studio> · ctx [open|close] · task · agent · plan · steer <text> · approve · retry · window <open|focus|close>';

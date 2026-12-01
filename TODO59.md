@@ -1,8 +1,7 @@
 # TODO59 — One vector console: fractal zoom as the product
 
-> Status: P0.1, P0.2 and P1.3 landed (2026-12-01); P0.3 is next.
-> P1.4 (view mode catalogue) is opened in `TODO62.md`. Revised after the
-> failed DOM transcript attempt.
+> Status: P0.1, P0.2, P1.3 and P1.4 landed (2026-12-01); P0.3 is next.
+> Revised after the failed DOM transcript attempt.
 > This plan authorises no code. It is the fresh-session contract: **extend the
 > existing vector console; do not add a second transcript.** The terminal is the
 > line band of the same vector scene. Zoom is the mode switch. The graph is the
@@ -160,6 +159,7 @@ If P0.1 is not legible, stop and fix the camera/density before any other slice.
 | **P1.1** | Local growth | Promote `terminalGrow`/`innerTree` in place; `Esc` collapse; no DOM side panel. | `grow` E2E, reduced motion |
 | **P1.2** | Lens/peek/portal | `terminalLens`/`extractSubgraph`/`Trail`; one selection; no second transcript. | `reading`/`lens` E2E |
 | **P1.3** | `consoleEmbed` | Landed: any committed set becomes a compact line view → `TODO61.md`. | `views` E2E, `grow` |
+| **P1.4** | View modes | Landed: one catalogue, heuristic defaults, every mode reachable → `TODO62.md`. | `modes` E2E, unit |
 | **P2** | Mixed/weave | Two cameras/viewports over the same scene, or a pinned lens; no second renderer. | `weave` E2E, narrow/RTL |
 | **P3** | Orchestration | Edge labels/legend, owner lanes, readable task times, session atlas. | `journey`/`team` E2E |
 | **P3.5** | Observed defects | Session row hierarchy, timestamp coherence, status/lens duplication, narrow session actions. | focused E2E/captures |
@@ -167,9 +167,10 @@ If P0.1 is not legible, stop and fix the camera/density before any other slice.
 
 P0.1 and P0.2 are landed. P0.3 is next: console density. P0.4 follows before
 any new feature. P1.3 (`TODO61.md`) is landed as general per-part line views.
-P1.4 (`TODO62.md`) opens the view mode catalogue: every projection, including
-the discarded rows/column/lanes layouts, stays selectable as a mode with
-heuristic defaults. P1.1, P1.2 and P2+ remain queued and need their own
+P1.4 (`TODO62.md`) landed the view mode catalogue: every projection, including
+the discarded column/lanes layouts, stays selectable as a mode with heuristic
+defaults. P0.3 (console density) is the next executable slice, followed by
+P0.4 (narrow/a11y); P1.1, P1.2 and P2+ remain queued and need their own
 plan/progress.
 
 ## 8. Non-goals — do not paint us into a corner
@@ -240,12 +241,16 @@ plan/progress.
   views coexist with no cap or kind restriction; `Unfold`/`unview` restore the
   members. `z` views the current selection/focus group. Capture:
   `docs/screenshots/pi-durable/console/console-fragments.png`.
-- **2026-12-01 (P1.4 → `TODO62.md`):** the linear layout experiments
-  (rows/column/lanes) were reverted from the default because the mixed block
-  scale was not legible. They are not deleted: `TODO62.md` makes every view,
-  layout, profile, fidelity band and weave mode one catalogue entry, with
-  heuristic defaults and user overrides. The goal is to support all modes, not
-  to choose one.
+- **2026-12-01 (P1.4 landed):** `TODO62.md` adds `src/modes.ts` with one
+  catalogue of 37 ids (views, layouts, part projections, console profiles,
+  fidelity bands, weave representations) and a pure heuristic. `mode <id>` in
+  the Lens applies any entry; `viewModes`/`applyMode`/`modeState`/`heuristicMode`
+  are host hooks. The reverted column/lanes layouts are selectable experimental
+  modes: `flowPositions` takes a pack and lane nodes derive from `data.turn`.
+  `tests/modes.spec.ts` applies every id, checks layer state, part toggles and
+  the Lens path; `tests/modes.test.ts` and `tests/lens.test.ts` cover the pure
+  catalogue and grammar. The goal is to support all modes, not to choose one.
+  Next: P0.3 console density (`reading`/`zoom-lod` timeouts still open).
 
 ## 12. Remaining decisions
 

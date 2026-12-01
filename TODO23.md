@@ -898,6 +898,11 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   vector console the base; zoom is the mode; empty state, growth/lens and the
   mixed camera stay in the same scene. No parallel transcript is allowed.
   `TODO59.brainstorm.md` keeps the band/growth options.
-- **Next:** P0.1 vector zoom spine (line → turn → line, one selection), then
-  P0.2 empty overlay, P0.3 console density and P0.4 narrow/a11y. P1+ is queued
-  and gated by a consumer and the five-task study.
+- **2026-12-01 (P1.4 landed):** `TODO62.md` adds the one view-mode catalogue:
+  37 named modes, `mode <id>` in the Lens and pure heuristic defaults. Column
+  and lanes stay selectable as experimental layouts. Proof: Durable typecheck,
+  168 unit tests, 11 focused E2E tests and the root plan/path guards.
+- **Next:** P0.3 console density (the two `reading` click timeouts and one
+  `zoom-lod` hover timeout still predate these slices), then P0.4 narrow/a11y.
+  P1.1, P1.2 and P2+ remain queued and gated by a consumer and the five-task
+  study.
