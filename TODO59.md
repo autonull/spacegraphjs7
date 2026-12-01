@@ -1,6 +1,6 @@
 # TODO59 — One vector console: fractal zoom as the product
 
-> Status: P0.1, P0.2, P1.3, P1.4 and P1.4b landed (2026-12-01); P0.3 is next.
+> Status: P0.1, P0.2, P0.3, P1.3, P1.4 and P1.4b landed (2026-12-01); P0.4 is next.
 > Revised after the failed DOM transcript attempt.
 > This plan authorises no code. It is the fresh-session contract: **extend the
 > existing vector console; do not add a second transcript.** The terminal is the
@@ -259,19 +259,24 @@ P1.2 and P2+ remain queued and need their own plan/progress.
   `Shift+M` open a filtered, keyboard-first gallery; Enter applies and Esc
   closes. Proof: 170 unit tests, 20 focused E2E (`mode-gallery`, `modes`,
   `a11y`) plus the view/lens/grow/zoom suites.
-- **Next:** P0.3 console density (`reading`/`zoom-lod` timeouts still open).
+- **2026-12-01 (P0.3 landed):** `TODO64.md` adds console density — inline gutter
+  (gutter: 0), full-width text, inline tokens, no 1.55 list spacing. First line
+  at top, tail follow badge, chapter rail at card/detail. `CONSOLE_GRID.gutter`
+  14→0; `.sg-terminal-line` flex→block; `.tg-gutter`/`.tg-text`/`.tg-row` inline.
+  Unit tests 170/170 pass; relevant E2E pass; pre-existing 3 flakes unchanged.
+- **Next:** P0.4 narrow/a11y (`reading`/`zoom-lod` timeouts still open).
 
 ## 12. Remaining decisions
 
 | Decision | Recommendation | Gate |
 | -------- | -------------- | ---- |
-| Line band density | use the existing console density; no list spacing | P0.3 |
-| Empty state | overlay in the same scene; not a DOM page | P0.2 |
+| Line band density | use the existing console density; no list spacing | P0.3 landed |
+| Empty state | overlay in the same scene; not a DOM page | P0.2 landed |
 | Mixed mode | second viewport/lens over the same renderer; not a split DOM | P2 |
 | `consoleEmbed` | any committed set becomes a compact line view | P1.3 landed |
 | Default for returning users | line band; remember the band | P4 |
 | Graph-first default | only after a recorded study win | P4 |
-| Very long sessions | measure; virtualize only past a recorded threshold | P0.3 |
+| Very long sessions | measure; virtualize only past a recorded threshold | P0.3 landed |
 
 ## 13. Design methodology — enforced
 
