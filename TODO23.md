@@ -863,3 +863,23 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   removed; agent selectors and app/pi test updated. Proof: Root `check`, `test` (1532),
   `verify:library` pass. `check:op-shapes` updated workflow digest. No shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+## 43. Progress — UI/UX increments 54–57
+- **2026-11-30 (TODO54 landed):** `context-canvas.ts` adds a zoomable committed-context
+  viewer with a selection inspector and reversible mute filters; the host exposes `ctx` and
+  `hooks()` entries. Proof: Durable `check:fast` (156), focused and 19 a11y/run suites,
+  root guards. No renderer contract, codec, store or durable fact added.
+- **2026-12-01 (TODO55 landed):** `doctor.ts` renders the last `Health` as Server,
+  Provider and Capabilities sections with honest tones; `setHealth()` and the `doctor`
+  command drive the dialog. Proof: Durable `check:fast` (159) and focused/19 suites.
+- **2026-12-01 (TODO56 landed):** `src/a11y/locale.ts` adds `resolveLocale()`, count,
+  cost, duration and time formatters; `?lang` localises the status usage and doctor
+  counts and keeps the legacy text when absent. Proof: Durable `check:fast` (162),
+  focused locale E2E (2), root `check`/`test` (1547), all guards. Only the source
+  snapshot gained the locale module.
+- **2026-12-01 (TODO57 landed):** all hard-coded role accents, badge borders and
+  primary text now use existing semantic tokens; `tests/light-theme.spec.ts` proves the
+  mapping and 4.5:1 contrast in both themes. This closes D9's first half and S4's
+  remaining chrome half; the capability-fallback half was already visible in
+  `#profile-badge` (N7). No new token role, op-shape, URL field or shot group changed.
+- **Next:** the gated inventory in §14 and `TODO57.md` §7; no gate was opened by
+  these slices.
