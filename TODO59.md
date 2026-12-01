@@ -1,6 +1,7 @@
 # TODO59 — One vector console: fractal zoom as the product
 
-> Status: P0.1 landed (2026-12-01); P0.2 is the next slice. Revised after the
+> Status: P0.1, P0.2 and P1.3 landed (2026-12-01); P0.3 is next.
+> P1.4 (view mode catalogue) is opened in `TODO62.md`. Revised after the
 > failed DOM transcript attempt.
 > This plan authorises no code. It is the fresh-session contract: **extend the
 > existing vector console; do not add a second transcript.** The terminal is the
@@ -165,8 +166,11 @@ If P0.1 is not legible, stop and fix the camera/density before any other slice.
 | **P4** | Study | Compare line-first, field-first and zoom/weave in the five-task study; no default before ADR 0008. | `docs/pi-study.md`, report |
 
 P0.1 and P0.2 are landed. P0.3 is next: console density. P0.4 follows before
-any new feature. P1.3 (`TODO61.md`) is landed as the bounded fragment lens;
-P1.1, P1.2 and P2+ remain queued and need their own plan/progress.
+any new feature. P1.3 (`TODO61.md`) is landed as general per-part line views.
+P1.4 (`TODO62.md`) opens the view mode catalogue: every projection, including
+the discarded rows/column/lanes layouts, stays selectable as a mode with
+heuristic defaults. P1.1, P1.2 and P2+ remain queued and need their own
+plan/progress.
 
 ## 8. Non-goals — do not paint us into a corner
 
@@ -236,6 +240,12 @@ P1.1, P1.2 and P2+ remain queued and need their own plan/progress.
   views coexist with no cap or kind restriction; `Unfold`/`unview` restore the
   members. `z` views the current selection/focus group. Capture:
   `docs/screenshots/pi-durable/console/console-fragments.png`.
+- **2026-12-01 (P1.4 → `TODO62.md`):** the linear layout experiments
+  (rows/column/lanes) were reverted from the default because the mixed block
+  scale was not legible. They are not deleted: `TODO62.md` makes every view,
+  layout, profile, fidelity band and weave mode one catalogue entry, with
+  heuristic defaults and user overrides. The goal is to support all modes, not
+  to choose one.
 
 ## 12. Remaining decisions
 
@@ -248,3 +258,47 @@ P1.1, P1.2 and P2+ remain queued and need their own plan/progress.
 | Default for returning users | line band; remember the band | P4 |
 | Graph-first default | only after a recorded study win | P4 |
 | Very long sessions | measure; virtualize only past a recorded threshold | P0.3 |
+
+## 13. Design methodology — enforced
+
+These rules were enforced in the reviews of `TODO59`–`TODO61`. A fresh session
+inherits them; the view catalogue in `TODO62.md` is their concrete application.
+
+1. **No arbitrary caps or special cases.** A cap must be a user choice (a
+   viewport, a selection, a visible range), not an invented rule such as “three
+   turns” or “turns only”. If a limit is needed, name the reason and the
+   threshold, and make it adjustable.
+2. **Support all views; choose no single best.** The goal is not to find one
+   layout. Every projection the host can draw belongs in one catalogue. A
+   heuristic may choose a default; it may never make another mode unreachable.
+3. **Per-part, not global.** The user chooses how each part is viewed: compact
+   lines or an expanded projection. The scene may mix them. Do not force a global
+   graph/terminal mode.
+4. **Alternate projection, not decoration.** A line view replaces the nodes it
+   covers; it is not an extra card beside them. Unfolding restores the exact
+   nodes and edges.
+5. **One fold, one selection, one composer.** No second store, renderer, text
+   index, transcript or parallel list. Views are host state over committed facts.
+6. **The user decides; the heuristic suggests.** Modes are user-applied. A
+   heuristic is a default only and is always overridable.
+7. **No deletion because a default lost.** An experiment that is not the default
+   is labelled experimental and stays selectable. Delete only code with no
+   second consumer, not a view the user may want.
+8. **Honest data.** No fixture on a live empty server; no fabricated tasks,
+   edges, turns or text; `0 tasks` means zero committed tasks; every view reads
+   the same committed fold.
+9. **Reading position is sacred.** Zoom, fold, unfold, mode and layout changes
+   preserve the focused line and the selection, or explicitly announce the move.
+10. **Reversible and opt-in.** Experimental layouts and views start off, are
+    labelled, and can be left without changing the fold.
+11. **Legibility before defaults.** If a view is not legible, do not promote it.
+    Keep it as a mode if it must exist, report the failure, and fix density or
+    camera before adding features.
+12. **Evidence over assertion.** Prove behavior with a focused E2E or capture.
+    Do not claim a mode works because it was implemented.
+13. **Honest handoff.** A plan records what landed, what was rejected and why,
+    exact files/tests, known failures that predate the slice, and the next
+    executable step. A fresh session must be able to continue without the
+    conversation.
+14. **The goal is freedom, not a single answer.** When a design choice is
+    ambiguous, ask; do not encode a guess as a rule.

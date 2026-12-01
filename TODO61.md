@@ -88,3 +88,9 @@
   chapters (no cap), a single task node, mixed scene, text equality, unfold and
   one canvas. Known `reading` click timeouts remain from HEAD; this slice does
   not add or remove them.
+- **2026-12-01 (layout experiments, reverted):** rows, compact column and turn
+  lanes were tried and reverted from the default. Rows mixed full graph cards
+  with compact fragments and lost the flow; the column read as one giant
+  conversation card with a few rows; lanes needed a lane for every node, not just
+  turns. None was shipped as a default. They are **not deleted**: `TODO62.md`
+  keeps every layout as a catalogue mode with heuristic defaults.
