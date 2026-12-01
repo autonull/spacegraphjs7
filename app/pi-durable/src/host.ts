@@ -490,7 +490,7 @@ const CONSOLE_MONITOR_FACET = 'status:failed';
 const CONSOLE_GRID = terminalGrid({
     charWidth: 7.4,
     lineHeight: 18,
-    gutter: 14,
+    gutter: 0,
     minWidth: 260,
     maxWidth: 720,
 });
