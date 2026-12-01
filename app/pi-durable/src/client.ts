@@ -606,6 +606,10 @@ const togglePresentation = (on?: boolean): void => {
 
 
 const closePriority = (): void => {
+    if (host.doctorOpen()) {
+        host.closeDoctor();
+        return;
+    }
     if (host.hudActive()) {
         host.closeHud();
         return;
@@ -747,6 +751,11 @@ const bindPanelChrome = (): void => {
             }
         });
     }
+    document.getElementById('help-doctor')?.addEventListener('click', () => {
+        host.toggleHelp(false);
+        host.openDoctor();
+    });
+    document.getElementById('doctor-close')?.addEventListener('click', () => host.closeDoctor());
     const copyCodeBlock = (target: EventTarget | null): void => {
         const button = (target as HTMLElement).closest<HTMLButtonElement>('[data-code-copy]');
         if (!button) return;
@@ -918,6 +927,7 @@ const connect = async (): Promise<void> => {
         const source = replayID ? 'replay' : asOf !== undefined ? 'as-of' : 'fixture';
         const tasks = SCENARIOS.find((entry) => entry.id === selected)?.tasks.length ?? 0;
         host.setStatus({ provider: 'local feed', storage: source, tasks });
+        host.setHealth(undefined);
         host.setCapabilities({ orchestration: true, codemode: true, images: true });
         host.applyShot(selected);
         if (replayID) host.announce(`Replayed ${replayID}`);
@@ -927,6 +937,7 @@ const connect = async (): Promise<void> => {
     try {
         const health = await getJSON<Health>('/api/health');
         host.setStatus({ provider: health.provider, storage: health.storage, tasks: health.sleepingTasks, contextWindow: health.contextWindow });
+        host.setHealth(health);
         host.setCapabilities({
             orchestration: health.orchestration === true,
             codemode: health.capabilities?.codemode === true,
@@ -936,6 +947,7 @@ const connect = async (): Promise<void> => {
     } catch (error) {
         host.loadFeed(localFeed(shot, seed));
         host.setStatus({ provider: 'local feed', storage: 'fixture', tasks: 1 });
+        host.setHealth(undefined);
         host.setCapabilities({ orchestration: true, codemode: true, images: true });
         announceError(error);
         return;

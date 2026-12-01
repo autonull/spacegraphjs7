@@ -248,6 +248,8 @@ import {
     type ContextCanvasHandle,
     type ContextCanvasSource,
 } from './context-canvas';
+import type { Health } from './api';
+import { doctorModel } from './doctor';
 import { opSummary, opTrace } from './op-trace';
 import { sourceAt, sourceExplain, sourceText, sourceView } from './source-plan';
 import {
@@ -964,6 +966,9 @@ export class DurableHost {
     #expandedLine: string | undefined;
     #focusMode = false;
     #contextCanvas: ContextCanvasHandle | undefined;
+    #health: Health | undefined;
+    #doctorTrigger: HTMLElement | undefined;
+    #doctorOpen = false;
     #growChipClick = false;
     readonly #overlays = new Map<'menu' | 'reading' | 'help', ScopedOverlay>();
     #commandValue = '';
@@ -3388,6 +3393,76 @@ export class DurableHost {
         return true;
     }
 
+    setHealth(health: Health | undefined): void {
+        this.#health = health;
+        if (this.#doctorOpen) this.renderDoctor();
+    }
+
+    /** Read-only projection of the committed health facts; no command mutates them. */
+    openDoctor(): boolean {
+        const pane = document.getElementById('lab-doctor');
+        if (!pane) return false;
+        if (!pane.hidden) {
+            pane.focus();
+            return true;
+        }
+        this.#doctorTrigger =
+            document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+        pane.hidden = false;
+        this.#doctorOpen = true;
+        this.renderDoctor();
+        pane.focus();
+        this.announce('Doctor opened');
+        return true;
+    }
+
+    closeDoctor(): boolean {
+        const pane = document.getElementById('lab-doctor');
+        if (!pane || pane.hidden) return false;
+        pane.hidden = true;
+        this.#doctorOpen = false;
+        this.#doctorTrigger?.focus();
+        this.#doctorTrigger = undefined;
+        this.announce('Doctor closed');
+        return true;
+    }
+
+    toggleDoctor(force?: boolean): boolean {
+        return (force ?? !this.#doctorOpen) ? this.openDoctor() : this.closeDoctor();
+    }
+
+    doctorOpen(): boolean {
+        return this.#doctorOpen;
+    }
+
+    renderDoctor(): void {
+        const pane = document.getElementById('lab-doctor');
+        if (!pane || pane.hidden) return;
+        const model = doctorModel(this.#health);
+        pane.dataset['status'] = model.status;
+        el('doctor-title').textContent = model.title;
+        el('doctor-body').replaceChildren(
+            ...model.sections.map((section) => {
+                const group = document.createElement('section');
+                group.className = 'doctor-section';
+                const title = document.createElement('h3');
+                title.textContent = section.title;
+                const list = document.createElement('dl');
+                for (const entry of section.rows) {
+                    const term = document.createElement('dt');
+                    term.textContent = entry.label;
+                    const description = document.createElement('dd');
+                    description.textContent = entry.value;
+                    if (entry.tone) description.dataset['tone'] = entry.tone;
+                    list.append(term, description);
+                }
+                group.append(title, list);
+                return group;
+            }),
+        );
+        this.announce(`${model.title}: ${model.status}`);
+    }
+
     toggleHudFollow(): boolean {
         const tab = this.registry.active();
         const pane = document.getElementById('lab-hud');
@@ -4295,6 +4370,15 @@ export class DurableHost {
                 fork: Boolean(target),
             }).list(),
         ]);
+        registry.add({
+            id: 'doctor',
+            label: 'doctor',
+            group: 'console',
+            hint: '/doctor',
+            run: () => {
+                this.openDoctor();
+            },
+        });
         const action = (id: string, run: (rest: string) => void): void => {
             const command = registry.get(id);
             if (command) registry.add({ ...command, run: () => run(this.#commandValue) });
@@ -4999,6 +5083,13 @@ export class DurableHost {
                 open: Boolean(this.#contextCanvas),
                 active: this.#contextCanvas?.activeID(),
             }),
+            openDoctor: () => this.openDoctor(),
+            closeDoctor: () => this.closeDoctor(),
+            toggleDoctor: (open?: boolean) => this.toggleDoctor(open),
+            doctorOpen: () => this.#doctorOpen,
+            doctorStatus: () => doctorModel(this.#health).status,
+            doctorRows: () =>
+                doctorModel(this.#health).sections.reduce((sum, section) => sum + section.rows.length, 0),
             sessions: () => this.registry.list().map((tab) => tab.id),
             sessionRows: () => this.sessionRows(),
             setSessionBrowser: (records: readonly SessionInfo[]) => this.setSessionBrowser(records),

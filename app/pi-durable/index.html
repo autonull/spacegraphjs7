@@ -764,6 +764,23 @@
             #console-help { white-space: pre-line; font: 11px/1.5 monospace; color: var(--muted);
                 max-height: 180px; overflow: auto; }
             #help-docs { display: flex; flex-wrap: wrap; gap: 6px; }
+            #lab-doctor { position: absolute; inset: 0; display: grid; place-items: center;
+                background: var(--scrim); z-index: 30; }
+            #lab-doctor[hidden] { display: none; }
+            #lab-doctor > div { width: 420px; max-width: calc(100vw - 32px);
+                max-height: calc(100vh - 48px); overflow: auto; padding: 20px;
+                border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+            #lab-doctor[data-status="error"] > div { border-color: var(--error); }
+            #lab-doctor[data-status="warn"] > div { border-color: var(--warn); }
+            #lab-doctor h2 { margin-top: 0; }
+            .doctor-section h3 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase;
+                letter-spacing: 0.1em; color: var(--muted); }
+            .doctor-section dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; }
+            .doctor-section dt { color: var(--muted); }
+            .doctor-section dd { margin: 0; overflow-wrap: anywhere; }
+            .doctor-section dd[data-tone="ok"] { color: var(--ok); }
+            .doctor-section dd[data-tone="warn"] { color: var(--warn); }
+            .doctor-section dd[data-tone="error"] { color: var(--error); }
             #console-menu { position: absolute; z-index: 25; display: flex; flex-direction: column;
                 gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 10px;
                 background: var(--panel); min-width: 180px; }
@@ -1068,8 +1085,16 @@
                     <button type="button" data-drawer="glossary">Glossary</button>
                     <button type="button" data-drawer="legend">Legend</button>
                     <button type="button" data-drawer="insights">Insights</button>
+                    <button type="button" id="help-doctor">Doctor</button>
                 </div>
                 <button type="button" class="action" id="help-close">Close</button>
+            </div>
+        </div>
+        <div id="lab-doctor" hidden role="dialog" aria-modal="true" aria-labelledby="doctor-title" tabindex="-1">
+            <div>
+                <h2 id="doctor-title">Doctor</h2>
+                <div id="doctor-body"></div>
+                <button type="button" class="action" id="doctor-close">Close</button>
             </div>
         </div>
         <script type="module" src="/src/client.ts"></script>
