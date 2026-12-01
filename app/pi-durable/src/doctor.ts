@@ -1,3 +1,4 @@
+import { formatCount } from 'spacegraphjs/a11y';
 import type { Health } from './api';
 
 export type DoctorStatus = 'ok' | 'warn' | 'error';
@@ -29,7 +30,8 @@ const yes = (value: boolean | undefined): string =>
     value === true ? 'yes' : value === false ? 'no' : 'unknown';
 
 /** One read-only projection of the committed health facts; absent fields hide their row. */
-export const doctorModel = (health: Health | undefined): DoctorModel => {
+export const doctorModel = (health: Health | undefined, locale?: string): DoctorModel => {
+    const count = (value: number): string => (locale ? formatCount(value, locale) : String(value));
     if (!health) {
         return {
             status: 'warn',
@@ -77,9 +79,9 @@ export const doctorModel = (health: Health | undefined): DoctorModel => {
                 rows: [
                     row('Healthy', yes(health.ok), health.ok ? 'ok' : 'error'),
                     row('Storage', health.storage),
-                    row('Conversations', String(health.conversations)),
-                    row('Recovered', String(health.recovered)),
-                    row('Sleeping tasks', String(health.sleepingTasks)),
+                    row('Conversations', count(health.conversations)),
+                    row('Recovered', count(health.recovered)),
+                    row('Sleeping tasks', count(health.sleepingTasks)),
                 ],
             },
             { title: 'Provider', rows: providerRows },
@@ -94,7 +96,7 @@ export const doctorModel = (health: Health | undefined): DoctorModel => {
                     ...(health.observerURL ? [row('Observer URL', health.observerURL)] : []),
                     ...(health.contextWindow === undefined
                         ? []
-                        : [row('Context window', String(health.contextWindow))]),
+                        : [row('Context window', count(health.contextWindow))]),
                 ],
             },
         ],

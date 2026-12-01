@@ -14,6 +14,14 @@ export {
     type UsageSummary,
 } from './usage';
 export {
+    FALLBACK_LOCALE,
+    formatCost,
+    formatCount,
+    formatDuration,
+    formatTime,
+    resolveLocale,
+} from './locale';
+export {
     createStatusStrip,
     type StatusAction,
     type StatusOutcome,

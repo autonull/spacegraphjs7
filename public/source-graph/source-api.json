@@ -14280,6 +14280,19 @@
           "kind": "export"
         },
         {
+          "specifier": "./locale",
+          "fileId": "src/a11y/locale",
+          "names": [
+            "FALLBACK_LOCALE",
+            "formatCost",
+            "formatCount",
+            "formatDuration",
+            "formatTime",
+            "resolveLocale"
+          ],
+          "kind": "export"
+        },
+        {
           "specifier": "./status-strip",
           "fileId": "src/a11y/status-strip",
           "names": [
@@ -14306,6 +14319,63 @@
         }
       ],
       "grain": "export {\n    createAnnouncer,\n    type AnnounceScheduler,\n    type Announcer,\n    type AnnouncerOptions,\n} from './announcer';\nexport { announcerConformance, type AnnouncerConformanceCase } from './announcer-conformance';\nexport {\n    forma"
+    },
+    {
+      "id": "src/a11y/locale",
+      "path": "src/a11y/locale.ts",
+      "packageId": "spacegraphjs",
+      "symbols": [
+        {
+          "name": "FALLBACK_LOCALE",
+          "kind": "const",
+          "fileId": "src/a11y/locale",
+          "line": 2,
+          "signature": "FALLBACK_LOCALE = 'en'",
+          "grain": "/** The locale used when a host asks for localised output but names none. */\nexport const FALLBACK_LOCALE = 'en';\n\nconst isSupported = (candidate: string): boolean => {\n    try {\n        return Intl.NumberFormat.supportedLocalesOf([candidate]).length > 0;\n    } catch {\n        return false;\n    }\n};"
+        },
+        {
+          "name": "resolveLocale",
+          "kind": "const",
+          "fileId": "src/a11y/locale",
+          "line": 13,
+          "signature": "resolveLocale = (candidate?: string): string => {",
+          "grain": "\n/** Resolve an untrusted host value to a supported BCP 47 tag, falling back to `en`. */\nexport const resolveLocale = (candidate?: string): string => {\n    const value = candidate?.trim().replace(/_/g, '-');\n    return value && isSupported(value) ? value : FALLBACK_LOCALE;\n};\n\nexport const formatCount = (value: number, locale = FALLBACK_LOCALE): string =>\n    new Intl.NumberFormat(locale).format(value);\n\nexport const formatCost = (value: number, locale = FALLBACK_LOCALE): string =>"
+        },
+        {
+          "name": "formatCount",
+          "kind": "const",
+          "fileId": "src/a11y/locale",
+          "line": 18,
+          "signature": "formatCount = (value: number, locale = FALLBACK_LOCALE): string =>",
+          "grain": "};\n\nexport const formatCount = (value: number, locale = FALLBACK_LOCALE): string =>\n    new Intl.NumberFormat(locale).format(value);\n\nexport const formatCost = (value: number, locale = FALLBACK_LOCALE): string =>\n    new Intl.NumberFormat(locale, {\n        style: 'currency',\n        currency: 'USD',\n        minimumFractionDigits: 4,\n        maximumFractionDigits: 4,"
+        },
+        {
+          "name": "formatCost",
+          "kind": "const",
+          "fileId": "src/a11y/locale",
+          "line": 21,
+          "signature": "formatCost = (value: number, locale = FALLBACK_LOCALE): string =>",
+          "grain": "    new Intl.NumberFormat(locale).format(value);\n\nexport const formatCost = (value: number, locale = FALLBACK_LOCALE): string =>\n    new Intl.NumberFormat(locale, {\n        style: 'currency',\n        currency: 'USD',\n        minimumFractionDigits: 4,\n        maximumFractionDigits: 4,\n    }).format(value);\n\nexport const formatDuration = (milliseconds: number, locale = FALLBACK_LOCALE): string =>"
+        },
+        {
+          "name": "formatDuration",
+          "kind": "const",
+          "fileId": "src/a11y/locale",
+          "line": 29,
+          "signature": "formatDuration = (milliseconds: number, locale = FALLBACK_LOCALE): string =>",
+          "grain": "    }).format(value);\n\nexport const formatDuration = (milliseconds: number, locale = FALLBACK_LOCALE): string =>\n    new Intl.NumberFormat(locale, {\n        style: 'unit',\n        unit: 'millisecond',\n        unitDisplay: 'short',\n    }).format(milliseconds);\n\nexport const formatTime = (epochMs: number, locale = FALLBACK_LOCALE): string =>\n    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(epochMs);"
+        },
+        {
+          "name": "formatTime",
+          "kind": "const",
+          "fileId": "src/a11y/locale",
+          "line": 36,
+          "signature": "formatTime = (epochMs: number, locale = FALLBACK_LOCALE): string =>",
+          "grain": "    }).format(milliseconds);\n\nexport const formatTime = (epochMs: number, locale = FALLBACK_LOCALE): string =>\n    new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(epochMs);\n"
+        }
+      ],
+      "imports": [],
+      "grain": "/** The locale used when a host asks for localised output but names none. */\nexport const FALLBACK_LOCALE = 'en';\n\nconst isSupported = (candidate: string): boolean => {\n    try {\n        return Intl.NumberFormat.supportedLocalesOf([candidat"
     },
     {
       "id": "src/a11y/status-strip",
@@ -14365,16 +14435,16 @@
           "name": "UsageSample",
           "kind": "type",
           "fileId": "src/a11y/usage",
-          "line": 2,
+          "line": 4,
           "signature": "export type UsageSample = {",
           "doc": "Neutral usage shape; hosts project their own event vocabulary into it at the boundary.",
-          "grain": "/** Neutral usage shape; hosts project their own event vocabulary into it at the boundary. */\nexport type UsageSample = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTokens?: number;\n    readonly cost?: number;\n    readonly durationMs?: number;\n};\n\nexport type UsageSummary = {"
+          "grain": "\n/** Neutral usage shape; hosts project their own event vocabulary into it at the boundary. */\nexport type UsageSample = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTokens?: number;\n    readonly cost?: number;\n    readonly durationMs?: number;\n};\n\nexport type UsageSummary = {"
         },
         {
           "name": "UsageSummary",
           "kind": "type",
           "fileId": "src/a11y/usage",
-          "line": 10,
+          "line": 12,
           "signature": "export type UsageSummary = {",
           "grain": "};\n\nexport type UsageSummary = {\n    readonly requests: number;\n    readonly input: number;\n    readonly output: number;\n    readonly totalTokens: number;\n    readonly cost: number;\n    readonly lastDurationMs: number | undefined;\n};\n"
         },
@@ -14382,7 +14452,7 @@
           "name": "usageSummary",
           "kind": "const",
           "fileId": "src/a11y/usage",
-          "line": 26,
+          "line": 28,
           "signature": "usageSummary = (samples: readonly UsageSample[]): UsageSummary => ({",
           "grain": "\n/** Deterministic fold over the usage-bearing events a host has already captured. */\nexport const usageSummary = (samples: readonly UsageSample[]): UsageSummary => ({\n    requests: samples.length,\n    input: sum(samples.map((sample) => sample.input)),\n    output: sum(samples.map((sample) => sample.output)),\n    totalTokens: sum(samples.map((sample) => sample.totalTokens)),\n    cost: sum(samples.map((sample) => sample.cost)),\n    lastDurationMs: samples.filter((sample) => typeof sample.durationMs === 'number').at(-1)\n        ?.durationMs,\n});"
         },
@@ -14390,29 +14460,40 @@
           "name": "formatUsage",
           "kind": "const",
           "fileId": "src/a11y/usage",
-          "line": 36,
-          "signature": "formatUsage = (summary: UsageSummary): string =>",
-          "grain": "});\n\nexport const formatUsage = (summary: UsageSummary): string =>\n    `${summary.requests}× · ${summary.totalTokens} tok · $${summary.cost.toFixed(4)}` +\n    (summary.lastDurationMs === undefined ? '' : ` · ${summary.lastDurationMs}ms`);\n\nexport type UsageNode = { readonly data?: Readonly<Record<string, unknown>> | undefined };\n\nconst number = (value: unknown): number | undefined =>\n    typeof value === 'number' && Number.isFinite(value) ? value : undefined;\n"
+          "line": 38,
+          "signature": "formatUsage = (summary: UsageSummary, locale?: string): string => {",
+          "grain": "});\n\nexport const formatUsage = (summary: UsageSummary, locale?: string): string => {\n    const duration =\n        summary.lastDurationMs === undefined\n            ? ''\n            : ` · ${locale ? formatDuration(summary.lastDurationMs, locale) : `${summary.lastDurationMs}ms`}`;\n    return locale\n        ? `${formatCount(summary.requests, locale)}× · ${formatCount(summary.totalTokens, locale)} tok · ${formatCost(summary.cost, locale)}${duration}`\n        : `${summary.requests}× · ${summary.totalTokens} tok · $${summary.cost.toFixed(4)}${duration}`;\n};"
         },
         {
           "name": "UsageNode",
           "kind": "type",
           "fileId": "src/a11y/usage",
-          "line": 40,
+          "line": 48,
           "signature": "export type UsageNode = { readonly data?: Readonly<Record<string, unknown>> | undefined };",
-          "grain": "    (summary.lastDurationMs === undefined ? '' : ` · ${summary.lastDurationMs}ms`);\n\nexport type UsageNode = { readonly data?: Readonly<Record<string, unknown>> | undefined };\n\nconst number = (value: unknown): number | undefined =>\n    typeof value === 'number' && Number.isFinite(value) ? value : undefined;\n\nconst parseUsage = (value: unknown): Readonly<Record<string, unknown>> | undefined => {\n    if (typeof value !== 'string') return undefined;\n    try {\n        const parsed: unknown = JSON.parse(value);"
+          "grain": "};\n\nexport type UsageNode = { readonly data?: Readonly<Record<string, unknown>> | undefined };\n\nconst number = (value: unknown): number | undefined =>\n    typeof value === 'number' && Number.isFinite(value) ? value : undefined;\n\nconst parseUsage = (value: unknown): Readonly<Record<string, unknown>> | undefined => {\n    if (typeof value !== 'string') return undefined;\n    try {\n        const parsed: unknown = JSON.parse(value);"
         },
         {
           "name": "usageFromNodes",
           "kind": "const",
           "fileId": "src/a11y/usage",
-          "line": 71,
+          "line": 79,
           "signature": "usageFromNodes = (nodes: readonly UsageNode[]): UsageSummary =>",
           "grain": "\n/** Reads both hosts' committed shapes: a JSON `data.usage` string or numeric `data` fields. */\nexport const usageFromNodes = (nodes: readonly UsageNode[]): UsageSummary =>\n    usageSummary(\n        nodes.flatMap((node) => {\n            const sample = sampleOf(node.data);\n            return Object.values(sample).some((value) => value !== undefined) ? [sample] : [];\n        }),\n    );\n"
         }
       ],
-      "imports": [],
-      "grain": "/** Neutral usage shape; hosts project their own event vocabulary into it at the boundary. */\nexport type UsageSample = {\n    readonly input?: number;\n    readonly output?: number;\n    readonly totalTokens?: number;\n    readonly cost?: numb"
+      "imports": [
+        {
+          "specifier": "./locale",
+          "fileId": "src/a11y/locale",
+          "names": [
+            "formatCost",
+            "formatCount",
+            "formatDuration"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import { formatCost, formatCount, formatDuration } from './locale';\n\n/** Neutral usage shape; hosts project their own event vocabulary into it at the boundary. */\nexport type UsageSample = {\n    readonly input?: number;\n    readonly output?"
     },
     {
       "id": "src/activity",

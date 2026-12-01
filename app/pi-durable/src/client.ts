@@ -53,6 +53,8 @@ const offline = Boolean(shot) || Boolean(scenario) || Boolean(replayID)
 const registry = new TabRegistry();
 const labs = params.get('labs') === '1';
 const host = new DurableHost(registry, offline, shot, seed, initialRung, labs);
+const lang = params.get('lang');
+if (lang) host.setLocale(lang);
 el('help-version').textContent = version;
 const syncLabsButton = (): void =>
     document.querySelector<HTMLButtonElement>('[data-action="labs"]')

@@ -31,6 +31,7 @@ import {
     createAnnouncer,
     createStatusStrip,
     formatUsage,
+    resolveLocale,
     usageFromNodes,
     type StatusOutcome,
     type UsageSummary,
@@ -969,6 +970,7 @@ export class DurableHost {
     #health: Health | undefined;
     #doctorTrigger: HTMLElement | undefined;
     #doctorOpen = false;
+    #locale: string | undefined;
     #growChipClick = false;
     readonly #overlays = new Map<'menu' | 'reading' | 'help', ScopedOverlay>();
     #commandValue = '';
@@ -3398,6 +3400,13 @@ export class DurableHost {
         if (this.#doctorOpen) this.renderDoctor();
     }
 
+    /** Opt-in localised numbers, costs and times; a host that names none keeps the legacy text. */
+    setLocale(locale?: string): void {
+        this.#locale = locale ? resolveLocale(locale) : undefined;
+        this.renderStatus();
+        this.renderDoctor();
+    }
+
     /** Read-only projection of the committed health facts; no command mutates them. */
     openDoctor(): boolean {
         const pane = document.getElementById('lab-doctor');
@@ -3438,7 +3447,7 @@ export class DurableHost {
     renderDoctor(): void {
         const pane = document.getElementById('lab-doctor');
         if (!pane || pane.hidden) return;
-        const model = doctorModel(this.#health);
+        const model = doctorModel(this.#health, this.#locale);
         pane.dataset['status'] = model.status;
         el('doctor-title').textContent = model.title;
         el('doctor-body').replaceChildren(
@@ -5090,6 +5099,8 @@ export class DurableHost {
             doctorStatus: () => doctorModel(this.#health).status,
             doctorRows: () =>
                 doctorModel(this.#health).sections.reduce((sum, section) => sum + section.rows.length, 0),
+            locale: () => this.#locale ?? '',
+            setLocale: (locale?: string) => this.setLocale(locale),
             sessions: () => this.registry.list().map((tab) => tab.id),
             sessionRows: () => this.sessionRows(),
             setSessionBrowser: (records: readonly SessionInfo[]) => this.setSessionBrowser(records),
@@ -5966,7 +5977,7 @@ export class DurableHost {
 
     private renderStatus(): void {
         const usage = this.usage();
-        this.#statusStrip.outcome(formatUsage(usage), { key: 'usage', passive: true });
+        this.#statusStrip.outcome(formatUsage(usage, this.#locale), { key: 'usage', passive: true });
         const tab = this.registry.active() ?? this.registry.list()[0];
         const identity = tab ? agentIdentity(tabKernel(tab).nodes) : {};
         const kernel = tab ? tabKernel(tab) : { nodes: [] };
@@ -5993,7 +6004,7 @@ export class DurableHost {
             badges.push(badge);
         };
         addBadge(`provider: ${this.#status.provider}`, 'accent', 'i-signal');
-        addBadge(formatUsage(usage), 'accent', 'i-signal');
+        addBadge(formatUsage(usage, this.#locale), 'accent', 'i-signal');
         if (identity.model) addBadge(`model: ${identity.model}`, 'accent', 'i-signal');
         if (identity.effort) addBadge(`effort: ${identity.effort}`, 'muted', 'i-labs');
         addBadge(`storage: ${this.#status.storage}`, 'muted', 'i-docs');

@@ -1,3 +1,5 @@
+import { formatCost, formatCount, formatDuration } from './locale';
+
 /** Neutral usage shape; hosts project their own event vocabulary into it at the boundary. */
 export type UsageSample = {
     readonly input?: number;
@@ -33,9 +35,15 @@ export const usageSummary = (samples: readonly UsageSample[]): UsageSummary => (
         ?.durationMs,
 });
 
-export const formatUsage = (summary: UsageSummary): string =>
-    `${summary.requests}× · ${summary.totalTokens} tok · $${summary.cost.toFixed(4)}` +
-    (summary.lastDurationMs === undefined ? '' : ` · ${summary.lastDurationMs}ms`);
+export const formatUsage = (summary: UsageSummary, locale?: string): string => {
+    const duration =
+        summary.lastDurationMs === undefined
+            ? ''
+            : ` · ${locale ? formatDuration(summary.lastDurationMs, locale) : `${summary.lastDurationMs}ms`}`;
+    return locale
+        ? `${formatCount(summary.requests, locale)}× · ${formatCount(summary.totalTokens, locale)} tok · ${formatCost(summary.cost, locale)}${duration}`
+        : `${summary.requests}× · ${summary.totalTokens} tok · $${summary.cost.toFixed(4)}${duration}`;
+};
 
 export type UsageNode = { readonly data?: Readonly<Record<string, unknown>> | undefined };
 

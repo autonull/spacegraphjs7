@@ -14,8 +14,8 @@ const base: Health = {
     contextWindow: 2048,
 };
 
-const values = (health: Health | undefined): readonly string[] =>
-    doctorModel(health).sections.flatMap((section) => section.rows.map((row) => row.value));
+const values = (health: Health | undefined, locale?: string): readonly string[] =>
+    doctorModel(health, locale).sections.flatMap((section) => section.rows.map((row) => row.value));
 
 describe('doctor model', () => {
     it('labels an absent health snapshot as a local fixture and never as healthy', () => {
@@ -67,5 +67,11 @@ describe('doctor model', () => {
         expect(doctorModel({ ...base, observer: true }).status).toBe('warn');
         expect(doctorModel({ ...base, readOnly: true }).status).toBe('warn');
         expect(doctorModel({ ...base, ok: false }).status).toBe('error');
+    });
+
+    it('formats counts with the named locale', () => {
+        const health = { ...base, conversations: 1234, recovered: 2048 };
+        expect(values(health)).toEqual(expect.arrayContaining(['1234', '2048']));
+        expect(values(health, 'de')).toEqual(expect.arrayContaining(['1.234', '2.048']));
     });
 });
