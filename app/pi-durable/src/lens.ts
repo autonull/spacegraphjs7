@@ -33,7 +33,7 @@ const entry = (id: string, label: string, group: string): Command => ({
 
 /** One contributed command set drives completion and help; the parser below stays the grammar. */
 export const LENS_COMMANDS = new CommandRegistry([
-    ...['view', 'rung', 'as of', 'tab', 'layout', 'find', 'focus', 'why', 'help'].map((verb) =>
+    ...['view', 'rung', 'as of', 'tab', 'layout', 'find', 'focus', 'why', 'help', 'ctx'].map((verb) =>
         entry(verb, verb, 'grammar'),
     ),
     ...VIEW_NAMES.map((view) => entry(view, view, 'surface')),
@@ -80,6 +80,7 @@ export const parseLens = (query: string): LensCommand | undefined => {
     if ((verb === 'find' || verb === 'f') && rest.length) return findCommand(rest);
     if (verb === 'focus' && value) return { kind: 'focus', value };
     if (verb === 'why') return { kind: 'why' };
+    if (verb === 'ctx' || verb === 'context') return { kind: 'verb', value: query.trim() };
     if (verb === 'profile')
         return PROFILES.some((profile) => profile.id === value)
             ? { kind: 'profile', value: value as ProfileID }
@@ -95,4 +96,4 @@ export const lensCompletions = (prefix: string): readonly string[] =>
         .map((command) => command.label)
         .slice(0, 8);
 
-export const LENS_HELP = 'view <name> · rung <landmark> · as of <seq> · tab <id> · layout <grid|radial|timeline> · find <text> [status:<s>] [kind:<k>] · focus <id> · why · profile <chat|operator|studio> · task · agent · plan · steer <text> · approve · retry · window <open|focus|close>';
+export const LENS_HELP = 'view <name> · rung <landmark> · as of <seq> · tab <id> · layout <grid|radial|timeline> · find <text> [status:<s>] [kind:<k>] · focus <id> · why · profile <chat|operator|studio> · ctx [open|close] · task · agent · plan · steer <text> · approve · retry · window <open|focus|close>';

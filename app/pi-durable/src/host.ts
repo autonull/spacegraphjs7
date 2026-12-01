@@ -243,6 +243,11 @@ import {
 import { provenanceFor } from './provenance';
 import { sessionBrowser, type SessionSort } from './session-browser';
 import { turnContext } from './context-model';
+import {
+    mountContextCanvas,
+    type ContextCanvasHandle,
+    type ContextCanvasSource,
+} from './context-canvas';
 import { opSummary, opTrace } from './op-trace';
 import { sourceAt, sourceExplain, sourceText, sourceView } from './source-plan';
 import {
@@ -958,6 +963,7 @@ export class DurableHost {
     #consolePresentation: TerminalPresentation = {};
     #expandedLine: string | undefined;
     #focusMode = false;
+    #contextCanvas: ContextCanvasHandle | undefined;
     #growChipClick = false;
     readonly #overlays = new Map<'menu' | 'reading' | 'help', ScopedOverlay>();
     #commandValue = '';
@@ -977,6 +983,7 @@ export class DurableHost {
     #windowState = new Map<string, GraphWindowState>();
     #windowMax = false;
     #hudTrigger: HTMLElement | undefined;
+    #contextCanvasTrigger: HTMLElement | undefined;
     readonly #changeListeners = new Set<() => void>();
     readonly #selectionListeners = new Set<(id: string) => void>();
     #innerFolded = new Map<string, boolean>();
@@ -1627,6 +1634,7 @@ export class DurableHost {
         if (consoleDiff) this.#renderConsoleDiff(full);
         this.renderOrchestration(full);
         this.opsCount = kernel.nodes.length + kernel.edges.length;
+        this.#contextCanvas?.render();
         this.#syncFocusChrome();
     }
 
@@ -2437,6 +2445,14 @@ export class DurableHost {
             return Boolean(root);
         }
         if (verb === 'agent') return this.toggleTeam();
+        if (verb === 'ctx' || verb === 'context') {
+            const action = rest[0];
+            return action === 'close'
+                ? this.toggleContextCanvas(false)
+                : action === 'open'
+                  ? this.toggleContextCanvas(true)
+                  : this.toggleContextCanvas();
+        }
         if (verb === 'steer') {
             this.#teamSteer(rest.join(' '));
             return true;
@@ -3316,6 +3332,59 @@ export class DurableHost {
         const pane = document.getElementById('lab-hud');
         if (!pane || pane.hidden) return false;
         pane.focus();
+        return true;
+    }
+
+    #contextCanvasData(): ContextCanvasSource {
+        const tab = this.registry.active();
+        return {
+            nodes: tab ? tabKernel(tab).nodes : [],
+            usage: this.usage(),
+            ...(this.#status.contextWindow !== undefined
+                ? { contextWindow: this.#status.contextWindow }
+                : {}),
+        };
+    }
+
+    /** One read-mostly context viewer; edits stay in host view state, not durable facts. */
+    toggleContextCanvas(force?: boolean): boolean {
+        const open = force ?? !this.#contextCanvas;
+        if (!open) {
+            if (!this.#contextCanvas) return false;
+            this.#contextCanvas.dispose();
+            this.#contextCanvas = undefined;
+            const container = document.getElementById('context-canvas');
+            if (container) container.hidden = true;
+            this.#contextCanvasTrigger?.focus();
+            this.#contextCanvasTrigger = undefined;
+            this.announce('Context canvas closed', { key: 'ctx' });
+            return false;
+        }
+        if (this.#contextCanvas) return true;
+        const container = document.getElementById('context-canvas');
+        if (!container) return false;
+        this.#contextCanvasTrigger =
+            document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
+        container.hidden = false;
+        this.#contextCanvas = mountContextCanvas(container, {
+            source: () => this.#contextCanvasData(),
+            onReveal: (id) => this.reveal(id),
+            onDetail: (id) => this.focus(id),
+            onMute: (kind) => this.setFilter('kind', kind),
+            onResetFilters: () => this.resetFilters(),
+            onClose: () => {
+                this.toggleContextCanvas(false);
+            },
+            reducedMotion:
+                window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+        });
+        this.#contextCanvas.element
+            .querySelector<HTMLElement>('.canvas-viewport')
+            ?.focus();
+        this.announce(
+            'Context canvas open. Arrow keys pan, plus and minus zoom, Enter shows detail.',
+            { key: 'ctx' },
+        );
         return true;
     }
 
@@ -4922,6 +4991,14 @@ export class DurableHost {
                 const tab = this.registry.active();
                 return tab ? tabKernel(tab) : new Kernel();
             },
+            toggleContextCanvas: (open?: boolean) => this.toggleContextCanvas(open),
+            contextCanvasOpen: () => Boolean(this.#contextCanvas),
+            contextCanvasActive: () => this.#contextCanvas?.activeID(),
+            contextCanvasSummary: () => ({
+                nodes: this.#contextCanvasData().nodes.length,
+                open: Boolean(this.#contextCanvas),
+                active: this.#contextCanvas?.activeID(),
+            }),
             sessions: () => this.registry.list().map((tab) => tab.id),
             sessionRows: () => this.sessionRows(),
             setSessionBrowser: (records: readonly SessionInfo[]) => this.setSessionBrowser(records),

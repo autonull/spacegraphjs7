@@ -169,6 +169,10 @@
                 --shadow: #0006;
                 --shadow-strong: #0009;
                 --radius: 4px;
+                --ctx-system: var(--accent);
+                --ctx-tools: var(--ok);
+                --ctx-memory: var(--warn);
+                --ctx-messages: var(--selection);
                 --rail: 56px;
                 --drawer: 300px;
                 font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -242,6 +246,49 @@
             .ctx-segment[data-type="memory"] { background: var(--ctx-memory, var(--muted)); }
             .ctx-segment[data-type="messages"] { background: var(--ctx-messages, var(--ok)); }
             .ctx-segment[data-type="fill"] { background: var(--accent); }
+            #context-canvas { position: absolute; inset: 0; z-index: 40; background: var(--bg); }
+            #context-canvas[hidden] { display: none; }
+            .context-canvas { display: flex; flex-direction: column; height: 100%; }
+            .context-canvas .canvas-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+                border-bottom: 1px solid var(--line); }
+            .context-canvas .canvas-head h2 { margin: 0; font-size: 12px; text-transform: uppercase;
+                letter-spacing: 0.1em; color: var(--muted); }
+            .context-canvas .canvas-head .usage { margin-inline-start: auto;
+                font: 11px ui-monospace, monospace; color: var(--muted); }
+            .context-canvas .canvas-head .zoom { font: 11px ui-monospace, monospace; color: var(--accent); }
+            .context-canvas .canvas-viewport { position: relative; flex: 1; overflow: hidden;
+                touch-action: none; cursor: grab; outline: none; }
+            .context-canvas .canvas-viewport:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+            .context-canvas .canvas-detail { position: absolute; inset-block-start: 12px; inset-inline-end: 12px;
+                width: 260px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow: auto;
+                padding: 10px 12px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; }
+            .context-canvas .canvas-detail[hidden] { display: none; }
+            .context-canvas .canvas-detail b { color: var(--text); }
+            .context-canvas .canvas-detail dl { display: grid; grid-template-columns: auto 1fr;
+                gap: 4px 8px; margin: 8px 0; }
+            .context-canvas .canvas-detail dt { color: var(--muted); }
+            .context-canvas .canvas-detail dd { margin: 0; overflow-wrap: anywhere; }
+            .context-canvas .canvas-space { position: absolute; top: 0; left: 0; width: 1000px; height: 700px;
+                transform-origin: 0 0; transition: transform 120ms ease-out; }
+            .context-canvas[data-reduced-motion="true"] .canvas-space { transition: none; }
+            .context-canvas .canvas-band { position: absolute; left: 0; width: auto; padding: 2px 8px;
+                z-index: 2; background: var(--bg); font: 11px ui-monospace, monospace;
+                color: var(--muted); pointer-events: none; }
+            .context-canvas .canvas-item { position: absolute; margin: 0; padding: 4px 6px; overflow: hidden;
+                text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--line);
+                background: var(--panel-2); color: var(--text); font: 11px ui-monospace, monospace;
+                text-align: start; cursor: pointer; }
+            .context-canvas .canvas-item[data-band="system"] { border-color: var(--ctx-system); }
+            .context-canvas .canvas-item[data-band="tools"] { border-color: var(--ctx-tools); }
+            .context-canvas .canvas-item[data-band="memory"] { border-color: var(--ctx-memory); }
+            .context-canvas .canvas-item[data-band="messages"] { border-color: var(--ctx-messages); }
+            .context-canvas .canvas-item[data-band="tasks"] { border-color: var(--error); }
+            .context-canvas .canvas-item[data-band="artifacts"] { border-color: var(--ring); }
+            .context-canvas .canvas-item[aria-current="true"] { outline: 2px solid var(--ring); outline-offset: 1px; }
+            .context-canvas[data-level="overview"] .canvas-item { font-size: 0; color: transparent; }
+            .context-canvas[data-level="group"] .canvas-item { font-size: 10px; }
+            .context-canvas .canvas-live { position: absolute; width: 1px; height: 1px; overflow: hidden;
+                clip-path: inset(50%); white-space: nowrap; }
             #status-outcomes { position: absolute; inset-inline-start: 12px; top: 100%; display: flex; flex-wrap: wrap;
                 gap: 4px; max-width: 70%; pointer-events: none; }
             #status-strip .status-outcome { display: inline-flex; align-items: center; gap: 4px; max-width: 260px;
@@ -1007,6 +1054,7 @@
         </div>
         <button id="present-exit" type="button" class="action" aria-label="Exit presentation mode" title="Exit presentation mode (Shift+F)">Exit presentation</button>
         <div id="announcer" role="status" aria-live="polite"></div>
+        <div id="context-canvas" hidden></div>
         <div id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
             <div>
                 <h2 id="help-title">Keyboard</h2>
