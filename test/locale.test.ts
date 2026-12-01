@@ -3,6 +3,7 @@ import {
     formatCost,
     formatCount,
     formatDuration,
+    formatTime,
     FALLBACK_LOCALE,
     resolveLocale,
 } from '../src/a11y/locale';
@@ -38,6 +39,16 @@ describe('localised formatting', () => {
         expect(formatCost(0.0015, 'de')).toBe('0,0015\u00a0$');
         expect(formatCost(0.0015, 'en-US')).toBe('$0.0015');
         expect(formatDuration(450, 'de')).toBe('450 ms');
+    });
+
+    it('formats a committed instant as readable local text', () => {
+        const epoch = Date.UTC(2026, 11, 1, 12, 0);
+        for (const locale of ['en-US', 'de']) {
+            const text = formatTime(epoch, locale);
+            expect(text).toContain('2026');
+            expect(text).toContain(':');
+            expect(text).not.toMatch(/[TZ]/);
+        }
     });
 
     it('formats usage with the locale and keeps the legacy text without one', () => {

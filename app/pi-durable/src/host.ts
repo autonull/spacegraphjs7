@@ -30,6 +30,7 @@ import {
     bindA11yFocus,
     createAnnouncer,
     createStatusStrip,
+    formatTime,
     formatUsage,
     resolveLocale,
     usageFromNodes,
@@ -5876,11 +5877,21 @@ export class DurableHost {
                 name.textContent = row.displayName;
                 const meta = document.createElement('div');
                 meta.className = 'session-meta';
-                const stamp = row.updatedAt
-                    ? new Date(row.updatedAt).toISOString().slice(11, 16)
-                    : 'no timestamp';
+                const time = row.updatedAt && Number.isFinite(row.updatedAt)
+                    ? formatTime(row.updatedAt, this.#locale || undefined)
+                    : '';
+                const stamp = time ? document.createElement('time') : document.createElement('span');
+                stamp.textContent = time || 'no timestamp';
+                if (stamp instanceof HTMLTimeElement)
+                    stamp.dateTime = new Date(row.updatedAt).toISOString();
                 const match = row.matchSource === 'message' ? ' · message match' : '';
-                meta.textContent = `${row.id} · ${row.messages} messages · ${stamp}${row.parentID ? ` · fork of ${row.parentID}` : ''}${match}`;
+                meta.append(
+                    document.createTextNode(`${row.id} · ${row.messages} messages · `),
+                    stamp,
+                    document.createTextNode(
+                        `${row.parentID ? ` · fork of ${row.parentID}` : ''}${match}`,
+                    ),
+                );
                 const summary = document.createElement('div');
                 summary.className = 'session-recap';
                 summary.textContent = row.recap;

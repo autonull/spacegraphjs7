@@ -881,5 +881,10 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   mapping and 4.5:1 contrast in both themes. This closes D9's first half and S4's
   remaining chrome half; the capability-fallback half was already visible in
   `#profile-badge` (N7). No new token role, op-shape, URL field or shot group changed.
-- **Next:** the gated inventory in §14 and `TODO57.md` §7; no gate was opened by
+- **2026-12-01 (TODO58 landed):** the session browser now shows a readable local
+  committed time inside `<time datetime>` instead of a UTC `HH:MM`; `?lang` localises
+  it and the exact instant stays machine-readable. Proof: Durable `check:fast` (162),
+  focused session-time E2E (3), the 27 session/a11y/run E2E tests, root `test` (1548)
+  and all guards. No new helper, token role, op-shape, URL field or shot group changed.
+- **Next:** the gated inventory in §14 and `TODO58.md` §7; no gate was opened by
   these slices.
