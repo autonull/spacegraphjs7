@@ -7,6 +7,10 @@ change.
 
 ![One durable turn](../../docs/screenshots/pi-durable/basic-turn.png)
 
+![Mode gallery](../../docs/screenshots/pi-durable/console/console-gallery.png)
+
+![Mode gallery in motion](../../docs/screenshots/pi-durable/console/mode-gallery-demo.gif)
+
 ![Forked tabs](../../docs/screenshots/pi-durable/fork-tabs.png)
 
 ![Orchestration plan](../../docs/screenshots/pi-durable/orchestration.png)

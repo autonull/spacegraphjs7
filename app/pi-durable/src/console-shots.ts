@@ -17,6 +17,12 @@ export type ConsoleShotMeta = {
     readonly view?: 'graph' | 'transcript';
     /** Opt into the embedded transcript fragments before capture. */
     readonly viewChapters?: readonly number[];
+    /** Focus this console line before applying a mode. */
+    readonly focusLine?: number;
+    /** Apply one catalogue mode before capture. */
+    readonly mode?: string;
+    /** Open the mode gallery, optionally filtered. */
+    readonly gallery?: boolean | string;
     readonly viewport?: { readonly width: number; readonly height: number };
 };
 
@@ -45,4 +51,8 @@ export const CONSOLE_SHOT_META: readonly ConsoleShotMeta[] = [
     { id: 'console-chrome', source: 'basic-turn', chrome: 'wn' },
     { id: 'console-chapters', source: 'basic-turn', chrome: 'g' },
     { id: 'console-fragments', source: 'basic-turn', view: 'graph', viewChapters: [2, 3] },
+    { id: 'console-gallery', source: 'basic-turn', view: 'graph', gallery: true },
+    { id: 'console-gallery-scopes', source: 'basic-turn', view: 'graph', gallery: 'focus' },
+    { id: 'console-scope-turn', source: 'basic-turn', view: 'graph', focusLine: 1, mode: 'scope:turn' },
+    { id: 'console-focus-ring', source: 'basic-turn', view: 'graph', focusLine: 1, mode: 'focus:1' },
 ];

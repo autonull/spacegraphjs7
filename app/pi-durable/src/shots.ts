@@ -59,6 +59,12 @@ export type ConsoleShot = Shot & {
     readonly view?: 'graph' | 'transcript';
     /** Opt into the embedded transcript fragments before capture. */
     readonly viewChapters?: readonly number[];
+    /** Focus this console line before applying a mode. */
+    readonly focusLine?: number;
+    /** Apply one catalogue mode before capture. */
+    readonly mode?: string;
+    /** Open the mode gallery, optionally filtered. */
+    readonly gallery?: boolean | string;
 };
 
 const consoleShot = (

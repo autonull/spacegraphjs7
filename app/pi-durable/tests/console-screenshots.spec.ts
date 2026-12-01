@@ -38,6 +38,12 @@ for (const shot of shots) {
             () => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
         );
         await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
+        if (shot.focusLine !== undefined) {
+            await call(page, 'setView', 'transcript');
+            const ids = await lineIDs(page);
+            const target = ids[shot.focusLine];
+            if (target) await call(page, 'focus', target);
+        }
         await call(page, 'setView', shot.view ?? 'transcript');
         if (shot.rtl) await call(page, 'setDirection', 'rtl');
         if (shot.regions) await call(page, 'consoleRegions', true);
@@ -86,6 +92,15 @@ for (const shot of shots) {
             }
             await settle(page);
         }
+        if (shot.mode) await call(page, 'applyMode', shot.mode);
+        if (shot.gallery) {
+            await call(page, 'openModeGallery');
+            if (typeof shot.gallery === 'string') {
+                await page.locator('#mode-filter').fill(shot.gallery);
+                await call(page, 'filterModeGallery', shot.gallery);
+            }
+        }
+        await settle(page);
         const file = resolve(OUT, shot.file);
         mkdirSync(dirname(file), { recursive: true });
         await page.screenshot({ path: file, animations: 'disabled' });

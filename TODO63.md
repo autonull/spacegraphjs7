@@ -103,6 +103,10 @@
 - **Proof:** Durable typecheck, 170 unit tests (`focus`, `modes`, `lens`),
   20 focused E2E (`mode-gallery`, `modes`, `a11y`), plus `views`/`lens`/
   `grow`/`vector-zoom` (8), `check:plan-status` and `check:paths`.
+- **Captures:** `console-gallery.png` (full catalogue), `console-gallery-scopes.png`
+  (filter `focus`), `console-scope-turn.png` (one chapter), and
+  `console-focus-ring.png` (focus:1); `mode-gallery-demo.gif` cycles default →
+  gallery → scopes → turn → ring → default.
 - **Next:** P0.3 console density in `TODO59.md` §7; P0.4 narrow/a11y after.
   Open possibilities not taken here: scope/focus persistence in the URL,
   `mix:mirror`/`mix:peer` split projections, and a turn/portal preview from

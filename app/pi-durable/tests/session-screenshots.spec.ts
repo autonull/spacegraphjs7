@@ -60,6 +60,7 @@ for (const shot of shots) {
         }
         if (shot.action === 'focus') {
             await page.keyboard.press('Escape');
+            await call(page, 'setView', 'graph');
             const representation = await call<{ readonly nodeIDs: readonly string[] }>(
                 page,
                 'representation',
