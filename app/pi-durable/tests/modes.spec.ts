@@ -19,6 +19,8 @@ test('every catalogue mode is applyable and listed', async ({ page }) => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain('layout:column');
     expect(ids).toContain('layout:lanes');
+    const lines = await call<readonly { id: string }[]>(page, 'replLines');
+    await call(page, 'focus', lines[0]!.id);
     for (const id of ids) expect(await call(page, 'applyMode', id)).toBe(true);
     expect((await call<ModeState>(page, 'modeState')).weave).toBe('fractal');
     expect(ids).toContain(await call<string>(page, 'heuristicMode'));

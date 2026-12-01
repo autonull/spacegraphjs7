@@ -54,8 +54,9 @@ OpenAI-compatible provider to a local `llama-server` (no key, no network); start
    layout, time and camera. `?at=<codec>` is the compact form of the same address.
 8. `/` focuses the prompt, `Enter` submits and `Shift+Enter` adds a line; `↑`/`↓` recall submitted
    drafts. `Ctrl/⌘ K` focuses the Lens (`view diff`, `rung grain`, `as of 2`,
-   `tab 2`, `layout radial`, `find Paris`), `?` toggles help, `g` cycles views, `f` focuses the
-   selection, `0` resets the view, `Shift+F` enters presentation mode, `Esc` clears overlays,
+   `tab 2`, `layout radial`, `mode scope:turn`, `find Paris`), `?` toggles help, `g` cycles
+   views, `f` focuses the selection, `0` resets the view, `Shift+M` opens the mode gallery,
+   `Shift+F` enters presentation mode, `Esc` clears overlays,
    `Ctrl+Enter` cancels a prompt, `Shift+R` forks at the selection and `n` opens a new conversation.
    The Labs rail icon or `t`/`a`/`b`/`d`/`i`/`w` opens the lab panels without a URL flag; `w` is
    the representation weave. `h` toggles HUD follow. The theme rail icon or `?theme=light` switches

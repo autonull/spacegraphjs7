@@ -3,7 +3,27 @@ import { TERMINAL_LOD_BANDS, TERMINAL_PROFILES } from 'spacegraphjs/terminal';
 import { LAYOUT_NAMES } from './lens';
 import { VIEW_NAMES, type ViewName } from './scenarios';
 
-export type ViewModeScope = 'view' | 'layout' | 'part' | 'profile' | 'lod' | 'weave';
+export type ViewModeScope =
+    | 'view' | 'layout' | 'part' | 'scope' | 'focus' | 'profile' | 'lod' | 'weave';
+
+export const MODE_SCOPES: readonly ViewModeScope[] = [
+    'view', 'layout', 'part', 'scope', 'focus', 'profile', 'lod', 'weave',
+];
+
+export const MODE_SCOPE_LABELS: Readonly<Record<ViewModeScope, string>> = {
+    view: 'Views',
+    layout: 'Layouts',
+    part: 'Parts',
+    scope: 'Scopes',
+    focus: 'Focus rings',
+    profile: 'Console profiles',
+    lod: 'Fidelity bands',
+    weave: 'Weave representations',
+};
+
+/** A focused neighbourhood is a named depth, not an invented limit. */
+export const PORTAL_DEPTH = 2;
+export const FOCUS_DEPTHS = ['1', '2', '3'] as const;
 
 export type ViewMode = {
     readonly id: string;
@@ -26,6 +46,15 @@ export const VIEW_MODES: readonly ViewMode[] = [
     })),
     { id: 'part:lines', label: 'part lines', scope: 'part' },
     { id: 'part:expanded', label: 'part expanded', scope: 'part' },
+    { id: 'scope:all', label: 'all facts', scope: 'scope' },
+    { id: 'scope:turn', label: 'focused turn', scope: 'scope' },
+    { id: 'scope:group', label: 'focused group', scope: 'scope' },
+    { id: 'scope:focus', label: `focus ±${PORTAL_DEPTH}`, scope: 'scope' },
+    ...FOCUS_DEPTHS.map((depth) => ({
+        id: `focus:${depth}`,
+        label: `focus ring ${depth}`,
+        scope: 'focus' as const,
+    })),
     ...TERMINAL_PROFILES.map((profile) => ({
         id: `profile:${profile.id}`,
         label: profile.label,

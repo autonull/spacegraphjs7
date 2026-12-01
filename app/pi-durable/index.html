@@ -794,6 +794,29 @@
             #console-help { white-space: pre-line; font: 11px/1.5 monospace; color: var(--muted);
                 max-height: 180px; overflow: auto; }
             #help-docs { display: flex; flex-wrap: wrap; gap: 6px; }
+            #mode-badge { cursor: pointer; }
+            #mode-badge:hover { color: var(--accent); border-color: var(--accent); }
+            #mode-gallery { position: absolute; inset: 0; display: grid; place-items: center;
+                background: var(--scrim); z-index: 32; }
+            #mode-gallery[hidden] { display: none; }
+            #mode-gallery > div { width: 640px; max-width: calc(100vw - 32px);
+                max-height: calc(100vh - 48px); display: flex; flex-direction: column; gap: 6px;
+                padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+            #mode-gallery header { display: flex; gap: 8px; align-items: center; padding: 0; flex-wrap: nowrap; }
+            #mode-gallery h2 { margin: 0; font-size: 15px; }
+            #mode-filter { flex: 1; min-height: 36px; }
+            #mode-gallery-applied, .mode-gallery-hint { color: var(--muted); font-size: 11px; margin: 0; }
+            #mode-gallery-list { overflow: auto; display: grid; gap: 2px; padding: 4px 0; }
+            .mode-group { margin: 10px 0 2px; font: 11px ui-monospace, monospace; color: var(--muted);
+                text-transform: uppercase; letter-spacing: .06em; }
+            .mode-option { min-height: 34px; text-align: start; border: 1px solid transparent;
+                border-radius: 8px; padding: 4px 10px; background: transparent; color: var(--text); }
+            .mode-option[aria-selected="true"] { color: var(--accent); }
+            .mode-option[data-active="true"] { border-color: var(--accent); background: var(--panel-2); }
+            @media (prefers-reduced-motion: no-preference) {
+                #mode-gallery > div { animation: mode-gallery-in 140ms ease-out; }
+            }
+            @keyframes mode-gallery-in { from { opacity: 0; transform: translateY(6px) scale(.99); } }
             #lab-doctor { position: absolute; inset: 0; display: grid; place-items: center;
                 background: var(--scrim); z-index: 30; }
             #lab-doctor[hidden] { display: none; }
@@ -893,6 +916,8 @@
                 <div class="brand"><svg class="icon" aria-hidden="true"><use href="#i-survey"/></svg>spacegraph<span>/</span>durable</div>
                 <span id="asof-badge" class="badge" data-tone="warn" hidden></span>
                 <span id="profile-badge" class="badge" hidden></span>
+                <button id="mode-badge" class="badge" data-tone="muted" type="button"
+                    aria-haspopup="dialog" aria-controls="mode-gallery" title="Modes (Shift+M)">mode: default</button>
                 <div id="status-strip"><span id="status-badges"></span><div id="status-outcomes"></div></div>
                 <div id="lens-bar">
                     <form id="lens-form" role="search" aria-label="Lens command bar">
@@ -1130,6 +1155,20 @@
                     <button type="button" id="help-doctor">Doctor</button>
                 </div>
                 <button type="button" class="action" id="help-close">Close</button>
+            </div>
+        </div>
+        <div id="mode-gallery" hidden role="dialog" aria-modal="true" aria-labelledby="mode-gallery-title">
+            <div>
+                <header>
+                    <h2 id="mode-gallery-title">Modes</h2>
+                    <input id="mode-filter" type="search" autocomplete="off" spellcheck="false"
+                        placeholder="Filter every mode…" aria-label="Filter modes" role="combobox"
+                        aria-autocomplete="list" aria-expanded="true" aria-controls="mode-gallery-list" />
+                    <button type="button" class="action" id="mode-gallery-close">Close</button>
+                </header>
+                <p id="mode-gallery-applied">Applied: default projection</p>
+                <div id="mode-gallery-list" role="listbox" aria-label="Mode catalogue"></div>
+                <p class="mode-gallery-hint">Arrows move · Enter applies · Esc closes · every mode stays available</p>
             </div>
         </div>
         <div id="lab-doctor" hidden role="dialog" aria-modal="true" aria-labelledby="doctor-title" tabindex="-1">

@@ -1,6 +1,6 @@
 # TODO59 — One vector console: fractal zoom as the product
 
-> Status: P0.1, P0.2, P1.3 and P1.4 landed (2026-12-01); P0.3 is next.
+> Status: P0.1, P0.2, P1.3, P1.4 and P1.4b landed (2026-12-01); P0.3 is next.
 > Revised after the failed DOM transcript attempt.
 > This plan authorises no code. It is the fresh-session contract: **extend the
 > existing vector console; do not add a second transcript.** The terminal is the
@@ -160,6 +160,7 @@ If P0.1 is not legible, stop and fix the camera/density before any other slice.
 | **P1.2** | Lens/peek/portal | `terminalLens`/`extractSubgraph`/`Trail`; one selection; no second transcript. | `reading`/`lens` E2E |
 | **P1.3** | `consoleEmbed` | Landed: any committed set becomes a compact line view → `TODO61.md`. | `views` E2E, `grow` |
 | **P1.4** | View modes | Landed: one catalogue, heuristic defaults, every mode reachable → `TODO62.md`. | `modes` E2E, unit |
+| **P1.4b** | Mode gallery | Landed: scope/focus layers, header chip, keyboard gallery → `TODO63.md`. | `mode-gallery` E2E, `a11y` |
 | **P2** | Mixed/weave | Two cameras/viewports over the same scene, or a pinned lens; no second renderer. | `weave` E2E, narrow/RTL |
 | **P3** | Orchestration | Edge labels/legend, owner lanes, readable task times, session atlas. | `journey`/`team` E2E |
 | **P3.5** | Observed defects | Session row hierarchy, timestamp coherence, status/lens duplication, narrow session actions. | focused E2E/captures |
@@ -169,9 +170,10 @@ P0.1 and P0.2 are landed. P0.3 is next: console density. P0.4 follows before
 any new feature. P1.3 (`TODO61.md`) is landed as general per-part line views.
 P1.4 (`TODO62.md`) landed the view mode catalogue: every projection, including
 the discarded column/lanes layouts, stays selectable as a mode with heuristic
-defaults. P0.3 (console density) is the next executable slice, followed by
-P0.4 (narrow/a11y); P1.1, P1.2 and P2+ remain queued and need their own
-plan/progress.
+defaults. P1.4b (`TODO63.md`) adds scopes (`all/turn/group/focus`), graded
+focus rings, a header mode chip and a keyboard mode gallery. P0.3 (console
+density) is the next executable slice, followed by P0.4 (narrow/a11y); P1.1,
+P1.2 and P2+ remain queued and need their own plan/progress.
 
 ## 8. Non-goals — do not paint us into a corner
 
@@ -250,7 +252,14 @@ plan/progress.
   `tests/modes.spec.ts` applies every id, checks layer state, part toggles and
   the Lens path; `tests/modes.test.ts` and `tests/lens.test.ts` cover the pure
   catalogue and grammar. The goal is to support all modes, not to choose one.
-  Next: P0.3 console density (`reading`/`zoom-lod` timeouts still open).
+- **2026-12-01 (P1.4b landed):** `TODO63.md` adds `scope:all|turn|group|focus`
+  and `focus:1|2|3` to the same 44-entry catalogue, filters presentation
+  through turn chapters, groups or an undirected BFS, and grades attention by
+  ring distance while the kernel keeps every fact. A header `mode` chip and
+  `Shift+M` open a filtered, keyboard-first gallery; Enter applies and Esc
+  closes. Proof: 170 unit tests, 20 focused E2E (`mode-gallery`, `modes`,
+  `a11y`) plus the view/lens/grow/zoom suites.
+- **Next:** P0.3 console density (`reading`/`zoom-lod` timeouts still open).
 
 ## 12. Remaining decisions
 

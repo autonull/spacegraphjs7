@@ -155,7 +155,7 @@ test('shortcut overlay lists the real bindings behind every control', async ({ p
     const bindings = [
         '1–0 · - = _ · [ ] · ↑↓', 'Ctrl/⌘ K', 'Ctrl/⌘ F', 'F3 / Shift+F3', 'Esc',
         'Alt+← / →', '/', '?', 'Shift+F', 'g', 't', 'a', 'i', 'd', 'b', 'w', 'v',
-        'f', 'h', '0', 'm', 'e', 'x', 'Ctrl+Enter', 'Shift+R', 'n', '[ / ]',
+        'f', 'h', '0', 'm', 'Shift+M', 'e', 'x', 'Ctrl+Enter', 'Shift+R', 'n', '[ / ]',
     ];
     for (const binding of bindings) expect(text).toContain(binding);
     await page.locator('#help-close').click();

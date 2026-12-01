@@ -219,7 +219,7 @@ import { attentionWeights, createScaleDomain, sampleForRung } from './attention'
 import { calloutsFor, type Callout } from './callouts';
 import { chapterCaptions, chapterFrames } from './chapters';
 import { digestKernels, type Digest } from './digest';
-import { focusLens } from './focus';
+import { focusDistances, focusLens, focusRingLens } from './focus';
 import { filterCounts, matchesFilter, type MuteFilter } from './filters';
 import { HistoryTracker } from './history';
 import { instrumentsFor, tally, type Instruments } from './instruments';
@@ -233,7 +233,11 @@ import {
 } from './lens';
 import {
     COLUMN_NODE_THRESHOLD,
+    FOCUS_DEPTHS,
     heuristicMode,
+    MODE_SCOPES,
+    MODE_SCOPE_LABELS,
+    PORTAL_DEPTH,
     VIEW_MODES,
     type ModeContext,
     type ViewMode,
@@ -971,6 +975,9 @@ export class DurableHost {
     #thread: readonly ThreadStep[] = [];
     #threadPrior: Address | undefined;
     #focusNeighbours: ReadonlySet<string> | undefined;
+    #focusDepth = 0;
+    #scope: 'all' | 'turn' | 'group' | 'focus' = 'all';
+    #modeIndex = 0;
     #focusInspectorOn = true;
     #pinnedID: string | undefined;
     #comparePrior: ViewName | undefined;
@@ -1017,7 +1024,7 @@ export class DurableHost {
     #doctorOpen = false;
     #locale: string | undefined;
     #growChipClick = false;
-    readonly #overlays = new Map<'menu' | 'reading' | 'help', ScopedOverlay>();
+    readonly #overlays = new Map<'menu' | 'reading' | 'help' | 'modes', ScopedOverlay>();
     #commandValue = '';
     #terminalPrompt: TerminalPromptController | undefined;
     #matchIndex = 0;
@@ -1558,8 +1565,8 @@ export class DurableHost {
                   })
                 : full;
         this.#omitted = full.nodes.length - kernel.nodes.length;
-        const presented = this.#presentation(agentDomain.build(kernel), kernel, tab.view.focus);
         this.#groups = this.#groupFrom(kernel);
+        const presented = this.#presentation(agentDomain.build(kernel), kernel, tab.view.focus);
         const edgeCounts = new Map<string, Map<string, number>>();
         for (const edge of kernel.edges) {
             for (const id of [edge.source, edge.target]) {
@@ -1690,6 +1697,7 @@ export class DurableHost {
         }
         this.renderTabs();
         this.renderStatus();
+        this.renderModeBadge();
         this.renderInsights();
         this.renderTasks(kernel.nodes);
         this.renderTimeline(kernel.nodes, kernel.edges);
@@ -2329,10 +2337,30 @@ export class DurableHost {
                 (node) => [node.id, octaveFor(node, this.#sample, focus)] as const,
             ),
         );
-        const lensed = this.#focusNeighbours
+        const lensed = this.#lensFor(focus, octaves, weights);
+        return { weights: lensed?.weights ?? weights, octaves, lensed };
+    }
+
+    #lensFor(
+        focus: string | undefined,
+        octaves: ReadonlyMap<string, number>,
+        weights: ReadonlyMap<string, number>,
+    ): ReturnType<typeof focusLens> | undefined {
+        if (this.#focusDepth > 0 && focus)
+            return focusRingLens(
+                octaves,
+                weights,
+                focusDistances(
+                    this.#presented.nodes.map((node) => node.id),
+                    this.#presented.edges,
+                    focus,
+                    this.#focusDepth,
+                ),
+                this.#focusDepth,
+            );
+        return this.#focusNeighbours
             ? focusLens(octaves, weights, this.#focusNeighbours)
             : undefined;
-        return { weights: lensed?.weights ?? weights, octaves, lensed };
     }
 
     /** Attention and rung muting share one model pass; neither removes a node or an edge. */
@@ -2973,6 +3001,8 @@ export class DurableHost {
         readonly profile: string;
         readonly lod: string;
         readonly weave?: string;
+        readonly scope?: 'turn' | 'group' | 'focus';
+        readonly focus?: number;
         readonly parts: readonly string[];
     } {
         return {
@@ -2981,6 +3011,8 @@ export class DurableHost {
             profile: this.#consolePolicyID,
             lod: this.#lodOverride ?? this.#consoleLOD,
             ...(this.#labs && this.#weaveHandle ? { weave: this.#weaveHandle.mode() } : {}),
+            ...(this.#scope === 'all' ? {} : { scope: this.#scope }),
+            ...(this.#focusDepth > 0 ? { focus: this.#focusDepth } : {}),
             parts: this.views().map((view) => view.id),
         };
     }
@@ -3015,6 +3047,19 @@ export class DurableHost {
             case 'part':
                 this.#applyPartMode(value);
                 break;
+            case 'scope':
+                if (!this.#applyScope(value)) return false;
+                break;
+            case 'focus': {
+                const focus = this.registry.active()?.view.focus;
+                if (!FOCUS_DEPTHS.includes(value as (typeof FOCUS_DEPTHS)[number]) || !focus) {
+                    this.announce('Select a node before grading focus');
+                    return false;
+                }
+                this.#focusDepth = Number(value);
+                this.refresh();
+                break;
+            }
             case 'profile':
                 this.setView('transcript');
                 this.setConsoleProfile(value);
@@ -3042,6 +3087,159 @@ export class DurableHost {
         const focus = this.registry.active()?.view.focus;
         const covering = this.views().find((view) => focus && view.nodes.includes(focus));
         if (covering) this.unview(covering.id);
+    }
+
+    #applyScope(value: string): boolean {
+        if (value === 'all') {
+            this.#scope = 'all';
+            this.refresh();
+            return true;
+        }
+        if (value !== 'turn' && value !== 'group' && value !== 'focus') return false;
+        const tab = this.registry.active();
+        const focus = tab?.view.focus;
+        if (!tab || !focus) {
+            this.announce('Select a node before scoping');
+            return false;
+        }
+        if (value === 'turn' && !this.#turnIDs(tabKernel(tab), focus))
+            this.announce('The focused node is not in a turn; scoped to it', { tone: 'warn' });
+        if (value === 'group' && !this.#groups.some((group) => group.members.includes(focus)))
+            this.announce('The focused node has no group; scoped to it', { tone: 'warn' });
+        this.#scope = value;
+        this.refresh();
+        return true;
+    }
+
+    renderModeBadge(): void {
+        const badge = el<HTMLButtonElement>('mode-badge');
+        const state = this.modeState();
+        const layers = [
+            state.scope ? `scope: ${state.scope}` : '',
+            state.focus ? `focus: ${state.focus}` : '',
+        ].filter(Boolean);
+        badge.textContent = layers.length ? `mode: ${layers.join(' · ')}` : 'mode: default';
+        badge.dataset['tone'] = layers.length ? 'accent' : 'muted';
+    }
+
+    openModeGallery(): boolean {
+        const gallery = el('mode-gallery');
+        gallery.hidden = false;
+        el<HTMLInputElement>('mode-filter').value = '';
+        this.#renderModeGallery('');
+        this.#openOverlay('modes', gallery, el<HTMLInputElement>('mode-filter'), () =>
+            this.closeModeGallery(),
+        );
+        this.announce('Mode gallery');
+        return true;
+    }
+
+    closeModeGallery(): void {
+        this.#closeOverlay('modes', el('mode-gallery'));
+    }
+
+    filterModeGallery(query: string): void {
+        this.#modeIndex = 0;
+        this.#renderModeGallery(query);
+    }
+
+    stepModeGallery(delta: number): void {
+        const options = this.#modeOptions();
+        if (!options.length) return;
+        this.#modeIndex = (this.#modeIndex + delta + options.length) % options.length;
+        this.#markModeGallery();
+    }
+
+    chooseModeGallery(): boolean {
+        const options = this.#modeOptions();
+        const id = (options[this.#modeIndex] ?? options[0])?.dataset['modeId'];
+        if (!id) return false;
+        this.applyMode(id);
+        this.closeModeGallery();
+        return true;
+    }
+
+    #modeOptions(): readonly HTMLButtonElement[] {
+        return [
+            ...el('mode-gallery-list').querySelectorAll<HTMLButtonElement>('.mode-option'),
+        ];
+    }
+
+    #renderModeGallery(query: string): void {
+        const near = query.trim().toLowerCase();
+        const state = this.modeState();
+        const groups = MODE_SCOPES.map((scope) => ({
+            scope,
+            modes: VIEW_MODES.filter(
+                (mode) =>
+                    mode.scope === scope &&
+                    (!near || `${mode.id} ${mode.label}`.toLowerCase().includes(near)),
+            ),
+        })).filter((group) => group.modes.length);
+        el('mode-gallery-list').replaceChildren(
+            ...groups.flatMap(({ scope, modes }) => {
+                const heading = document.createElement('h3');
+                heading.className = 'mode-group';
+                heading.textContent = MODE_SCOPE_LABELS[scope];
+                return [
+                    heading,
+                    ...modes.map((mode) => {
+                        const option = document.createElement('button');
+                        option.type = 'button';
+                        option.className = 'mode-option';
+                        option.setAttribute('role', 'option');
+                        option.id = `mode-option-${mode.id.replaceAll(':', '-')}`;
+                        option.dataset['modeId'] = mode.id;
+                        option.setAttribute('aria-selected', String(this.#isModeApplied(mode, state)));
+                        option.textContent = `${mode.label}${mode.experimental ? ' · experimental' : ''}`;
+                        return option;
+                    }),
+                ];
+            }),
+        );
+        const applied = [
+            state.scope ? `scope ${state.scope}` : '',
+            state.focus ? `focus ring ${state.focus}` : '',
+        ].filter(Boolean);
+        el('mode-gallery-applied').textContent = applied.length
+            ? `Applied: ${applied.join(' · ')}`
+            : 'Applied: default projection';
+        this.#modeIndex = 0;
+        this.#markModeGallery();
+    }
+
+    #markModeGallery(): void {
+        const options = this.#modeOptions();
+        options.forEach((option, index) => {
+            option.dataset['active'] = String(index === this.#modeIndex);
+            option.tabIndex = index === this.#modeIndex ? 0 : -1;
+        });
+        el<HTMLInputElement>('mode-filter').setAttribute(
+            'aria-activedescendant',
+            options[this.#modeIndex]?.id ?? '',
+        );
+        options[this.#modeIndex]?.scrollIntoView({ block: 'nearest' });
+    }
+
+    #isModeApplied(mode: ViewMode, state: ReturnType<DurableHost['modeState']>): boolean {
+        switch (mode.scope) {
+            case 'view':
+                return mode.id === `view:${state.view}`;
+            case 'layout':
+                return state.view === 'graph' && mode.id === `layout:${state.layout}`;
+            case 'part':
+                return mode.id === 'part:lines' && state.parts.length > 0;
+            case 'scope':
+                return mode.id === `scope:${state.scope ?? 'all'}`;
+            case 'focus':
+                return mode.id === `focus:${state.focus}`;
+            case 'profile':
+                return state.view === 'transcript' && mode.id === `profile:${state.profile}`;
+            case 'lod':
+                return state.view === 'transcript' && mode.id === `lod:${state.lod}`;
+            case 'weave':
+                return mode.id === `weave:${state.weave}`;
+        }
     }
 
     /** Replace every viewed node set with one compact, scrollable line card. */
@@ -4858,7 +5056,7 @@ export class DurableHost {
     }
 
     #openOverlay(
-        key: 'menu' | 'reading' | 'help',
+        key: 'menu' | 'reading' | 'help' | 'modes',
         container: HTMLElement,
         initialFocus: HTMLElement,
         onClose: () => void,
@@ -4867,7 +5065,7 @@ export class DurableHost {
         this.#overlays.set(key, new ScopedOverlay({ container, initialFocus, onClose }));
     }
 
-    #closeOverlay(key: 'menu' | 'reading' | 'help', container: HTMLElement): void {
+    #closeOverlay(key: 'menu' | 'reading' | 'help' | 'modes', container: HTMLElement): void {
         container.hidden = true;
         this.#overlays.get(key)?.dispose();
         this.#overlays.delete(key);
@@ -5466,6 +5664,11 @@ export class DurableHost {
             applyMode: (id: string) => this.applyMode(id),
             modeState: () => this.modeState(),
             heuristicMode: () => this.heuristicMode(),
+            openModeGallery: () => this.openModeGallery(),
+            closeModeGallery: () => this.closeModeGallery(),
+            filterModeGallery: (query: string) => this.filterModeGallery(query),
+            stepModeGallery: (delta: number) => this.stepModeGallery(delta),
+            chooseModeGallery: () => this.chooseModeGallery(),
             consoleChapters: () => terminalChapters(lines()),
             consoleReplaySteps: () => terminalReplaySteps(lines()).length,
             consoleChapterRail: () =>
@@ -5948,18 +6151,67 @@ export class DurableHost {
         focus: string | undefined,
     ): { readonly nodes: readonly ScopeNode[]; readonly edges: readonly ScopeEdge[] } {
         const data = this.#viewData(view, kernel);
-        const heroes = this.#heroIDs(data.nodes);
+        const scoped = this.#scoped(data, kernel, focus);
+        const heroes = this.#heroIDs(scoped.nodes);
         if (focus) heroes.add(focus);
         return {
-            nodes: data.nodes.map((node) => ({
+            nodes: scoped.nodes.map((node) => ({
                 ...node,
                 data: {
                     ...node.data,
                     importance: heroes.has(node.id) ? 'hero' : this.#importanceOf(node),
                 },
             })),
-            edges: data.edges,
+            edges: scoped.edges,
         };
+    }
+
+    /** Scopes filter what the one renderer presents; the kernel keeps every fact. */
+    #scoped(
+        view: { readonly nodes: readonly ScopeNode[]; readonly edges: readonly ScopeEdge[] },
+        kernel: Kernel,
+        focus: string | undefined,
+    ): { readonly nodes: readonly ScopeNode[]; readonly edges: readonly ScopeEdge[] } {
+        if (this.#scope === 'all' || !focus) return view;
+        const keep = this.#scopeIDs(kernel, focus);
+        if (!keep) return view;
+        const ids = new Set(view.nodes.filter((node) => keep.has(node.id)).map((node) => node.id));
+        return {
+            nodes: view.nodes.filter((node) => ids.has(node.id)),
+            edges: view.edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target)),
+        };
+    }
+
+    #scopeIDs(kernel: Kernel, focus: string): ReadonlySet<string> | undefined {
+        if (this.#scope === 'turn') return this.#turnIDs(kernel, focus) ?? new Set([focus]);
+        if (this.#scope === 'group') {
+            const group = this.#groups.find((entry) => entry.members.includes(focus));
+            return new Set(group?.members ?? [focus]);
+        }
+        return new Set(
+            focusDistances(
+                kernel.nodes.map((node) => node.id),
+                kernel.edges,
+                focus,
+                PORTAL_DEPTH,
+            ).keys(),
+        );
+    }
+
+    #turnIDs(kernel: Kernel, focus: string): ReadonlySet<string> | undefined {
+        const lines = this.#consoleLines(kernel);
+        const order = terminalOrder(lines);
+        const index = order.get(focus);
+        if (index === undefined) return undefined;
+        const chapter = terminalChapters(lines).find((entry) => {
+            const start = order.get(entry.startID);
+            const end = order.get(entry.endID);
+            return start !== undefined && end !== undefined && index >= start && index <= end;
+        });
+        if (!chapter) return undefined;
+        const start = order.get(chapter.startID)!;
+        const end = order.get(chapter.endID)!;
+        return new Set(lines.slice(start, end + 1).map((line) => line.id));
     }
 
     #heroIDs(nodes: readonly ScopeNode[]): Set<string> {

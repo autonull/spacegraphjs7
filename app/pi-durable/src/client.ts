@@ -707,6 +707,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: 'h', label: 'Toggle HUD follow', match: plainKey('h'), run: () => host.toggleHudFollow() },
     { keys: '0', label: 'Reset view', match: plainKey('0'), run: () => host.resetView() },
     { keys: 'm', label: 'Reset muting filters', match: plainKey('m'), run: () => host.resetFilters() },
+    { keys: 'Shift+M', label: 'Open mode gallery', match: shiftedKey('m'), run: () => host.openModeGallery() },
     { keys: 'e', label: 'Focus neighbourhood', match: plainKey('e'), run: () => host.toggleFocusLens() },
     { keys: 'x', label: 'Grow graph from console line', match: plainKey('x'),
       run: () => { host.setView('transcript'); host.consoleGrow(); } },
@@ -864,6 +865,39 @@ const bindEmpty = (): void => {
         });
     });
 };
+
+const bindModeGallery = (): void => {
+    const gallery = el('mode-gallery');
+    el('mode-badge').addEventListener('click', () => host.openModeGallery());
+    el('mode-gallery-close').addEventListener('click', () => host.closeModeGallery());
+    const filter = el<HTMLInputElement>('mode-filter');
+    filter.addEventListener('input', () => host.filterModeGallery(filter.value));
+    gallery.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            host.stepModeGallery(event.key === 'ArrowDown' ? 1 : -1);
+            return;
+        }
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            host.chooseModeGallery();
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            host.closeModeGallery();
+        }
+    });
+    gallery.addEventListener('click', (event) => {
+        const id = (event.target as HTMLElement | null)
+            ?.closest<HTMLElement>('[data-mode-id]')?.dataset['modeId'];
+        if (!id) return;
+        host.applyMode(id);
+        host.closeModeGallery();
+    });
+};
+
 const bindChrome = (): void => {
     host.onAbort = cancelPrompt;
     host.onFork = forkConversation;
@@ -920,6 +954,7 @@ const bindChrome = (): void => {
         else host.announce('Select a node to follow its thread');
     });
     el('thread-next').addEventListener('click', () => host.nextThreadStep());
+    bindModeGallery();
     renderShortcutList(el('help-shortcuts'), KEY_BINDINGS);
     document.addEventListener('keydown', (event) => dispatchKeys(event, KEY_BINDINGS));
 };

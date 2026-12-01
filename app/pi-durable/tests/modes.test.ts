@@ -22,6 +22,9 @@ describe('view mode catalogue', () => {
         expect(VIEW_MODE_IDS).toContain('layout:lanes');
         expect(VIEW_MODE_IDS).toContain('part:lines');
         expect(VIEW_MODE_IDS).toContain('part:expanded');
+        expect(VIEW_MODE_IDS).toContain('scope:all');
+        expect(VIEW_MODE_IDS).toContain('scope:turn');
+        expect(VIEW_MODE_IDS).toContain('focus:3');
         expect(VIEW_MODE_IDS).toContain('profile:logs');
         expect(VIEW_MODE_IDS).toContain('lod:detail');
         expect(VIEW_MODE_IDS).toContain('weave:fractal');

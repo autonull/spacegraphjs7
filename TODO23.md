@@ -902,6 +902,11 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   37 named modes, `mode <id>` in the Lens and pure heuristic defaults. Column
   and lanes stay selectable as experimental layouts. Proof: Durable typecheck,
   168 unit tests, 11 focused E2E tests and the root plan/path guards.
+- **2026-12-01 (P1.4b landed):** `TODO63.md` grows the same catalogue to 44
+  modes with turn/group/focus scopes and graded focus rings, plus a header mode
+  chip and a filtered keyboard gallery. Scopes filter presentation only; the
+  kernel keeps every fact. Proof: 170 unit tests, 28 focused E2E tests and the
+  root plan/path guards.
 - **Next:** P0.3 console density (the two `reading` click timeouts and one
   `zoom-lod` hover timeout still predate these slices), then P0.4 narrow/a11y.
   P1.1, P1.2 and P2+ remain queued and gated by a consumer and the five-task
