@@ -6749,45 +6749,85 @@ export class DurableHost {
 
     private renderTabs(): void {
         const strip = el('tab-strip');
-        strip.replaceChildren(
-            ...this.registry.list().map((tab) => {
-                const active = this.registry.activeID() === tab.id;
-                const element = button(tab.id, () => this.setTab(tab.id), {
-                    className: 'tab',
-                    dataset: { tab: tab.id },
-                });
-                element.id = `tab-${tab.id}`;
+        const all = this.registry.list();
+        const active = this.registry.activeID();
+        const maxVisible = 5;
+        const activeTab = all.find((tab) => tab.id === active);
+        const visible = all.length <= maxVisible
+            ? all
+            : activeTab && !all.slice(0, maxVisible - 1).includes(activeTab)
+                ? [...all.slice(0, maxVisible - 1), activeTab]
+                : all.slice(0, maxVisible);
+        const hidden = all.filter((tab) => !visible.includes(tab));
+
+        const tabButton = (id: string, role: boolean): HTMLButtonElement => {
+            const selected = active === id;
+            const element = button(id, () => this.setTab(id), {
+                className: 'tab',
+                dataset: { tab: id },
+            });
+            element.id = role ? `tab-${id}` : `tab-overflow-${id}`;
+            if (role) {
                 element.setAttribute('role', 'tab');
                 element.setAttribute('aria-controls', 'stage');
-                element.setAttribute('aria-selected', String(active));
-                element.tabIndex = active ? 0 : -1;
-                element.addEventListener('keydown', (event) => {
-                    const rtl = document.dir === 'rtl';
-                    const delta =
-                        event.key === 'ArrowRight'
-                            ? rtl
-                                ? -1
-                                : 1
-                            : event.key === 'ArrowLeft'
-                              ? rtl
-                                  ? 1
-                                  : -1
-                              : 0;
-                    if (!delta) return;
-                    event.preventDefault();
-                    const tabs = this.registry.list();
-                    const index = tabs.findIndex((entry) => entry.id === tab.id);
-                    const next = tabs[(index + delta + tabs.length) % tabs.length]!;
-                    this.setTab(next.id);
-                    strip.querySelector<HTMLButtonElement>(`[data-tab="${next.id}"]`)?.focus();
-                });
-                return element;
-            }),
-        );
-        const active = this.registry.activeID();
-        if (active) el('stage').setAttribute('aria-labelledby', `tab-${active}`);
+                element.setAttribute('aria-selected', String(selected));
+                element.tabIndex = selected ? 0 : -1;
+            } else {
+                element.setAttribute('aria-label', `Open conversation ${id}`);
+                if (selected) element.setAttribute('aria-current', 'true');
+                element.setAttribute('role', 'menuitem');
+            }
+            return element;
+        };
+
+        const roving = (event: KeyboardEvent, id: string): void => {
+            const rtl = document.dir === 'rtl';
+            const delta =
+                event.key === 'ArrowRight'
+                    ? rtl
+                        ? -1
+                        : 1
+                    : event.key === 'ArrowLeft'
+                      ? rtl
+                          ? 1
+                          : -1
+                      : 0;
+            if (!delta) return;
+            event.preventDefault();
+            const index = visible.findIndex((entry) => entry.id === id);
+            const next = visible[(index + delta + visible.length) % visible.length]!;
+            this.setTab(next.id);
+            strip.querySelector<HTMLButtonElement>(`[data-tab="${next.id}"]`)?.focus();
+        };
+
+        const nodes: HTMLElement[] = [];
+        for (const tab of visible) {
+            const element = tabButton(tab.id, true);
+            element.addEventListener('keydown', (event) => roving(event, tab.id));
+            nodes.push(element);
+        }
+        if (hidden.length) {
+            const details = document.createElement('details');
+            details.id = 'tab-overflow';
+            details.className = 'toolbar-dropdown';
+            const summary = document.createElement('summary');
+            summary.className = 'tab';
+            summary.textContent = `… ${hidden.length} more`;
+            summary.setAttribute('aria-label', `${hidden.length} more conversations`);
+            const menu = document.createElement('div');
+            menu.className = 'dropdown-menu';
+            menu.setAttribute('role', 'menu');
+            menu.append(...hidden.map((tab) => tabButton(tab.id, false)));
+            details.append(summary, menu);
+            if (hidden.some((tab) => tab.id === active)) details.open = true;
+            nodes.push(details);
+        }
+        strip.replaceChildren(...nodes);
+        if (active && visible.some((tab) => tab.id === active))
+            el('stage').setAttribute('aria-labelledby', `tab-${active}`);
+        else el('stage').removeAttribute('aria-labelledby');
         const pin = el<HTMLButtonElement>('compare-pin');
-        pin.disabled = this.registry.list().length < 2;
+        pin.disabled = all.length < 2;
         pin.title = pin.disabled
             ? 'Open a second conversation to compare'
             : 'Pin another conversation for comparison';

@@ -390,24 +390,31 @@
   - ✅ 2.24 Prompt input history: `ArrowUp`/`ArrowDown` recall the last 50 submissions; cursor resets on submit; `Shift+Arrow` left alone for text selection
   - ✅ New focused tests: `trail-navigation.spec.ts`, `prompt-history.spec.ts`
   - ✅ `tsc --noEmit` clean, Vitest 170/170, targeted Playwright suites pass (trail-navigation, prompt-history, user-journey)
+- **2026-12-02 (completed):** Tab overflow + cap, plus verification of already-done slices:
+  - ✅ 2.8 Tab strip shows max 5 tabs; the rest collapse into a `#tab-overflow` `<details>` menu with accessible menu items. Active tab is kept visible; roving arrow keys stay on the visible tablist; outside-click closes the menu.
+  - ✅ 2.17 (partial) `newConversation()` and `forkAt()` refuse to open an 11th conversation and announce the limit (max 10 total).
+  - ✅ 2.5 verified: `z` builds a `LineView` from both graph focus and console selection (new `view-selection.spec.ts`); graph `selection` is always set together with `focus`, so the stated "selection without focus" gap does not exist.
+  - ✅ 2.22 verified: reduced motion is already threaded through `#setModel` morph, atlas travel, fidelity fade, replay, atlas and context-canvas paths; CSS `@media (prefers-reduced-motion)` covers the rest.
+  - ✅ 2.11 (partial) `createStatusStrip` already renders error/warn outcomes with visible retry action buttons in `#status-outcomes`; a separate duplicative toast was deliberately not added.
+  - ✅ New focused test `tab-overflow.spec.ts`; `tsc` clean, Vitest 170/170, a11y/empty-state/user-journey suites pass.
 
 ## 6. Remaining work
 
 The slices below are still open. Status reflects what is wired in `app/pi-durable`; each lists the concrete gap so the next pass can pick one without re-analysis.
 
-- **2.5 View selection (universal):** `viewSelection()` handles terminal selection and graph focus, but a plain graph selection with no focus still produces no `LineView`; verify `z` from every view and add a fallback group.
+- **2.5 View selection (universal):** ✅ Verified — `z` works from graph focus and console selection. No remaining gap.
 - **2.9 Help overlay (complete):** `KEY_BINDINGS` drives `#help-shortcuts` already; remaining gap is grouping rows by category (Navigation/Lens/Views/Labs) rather than one flat list.
-- **2.11 Error states & recovery:** provider/network/renderer errors announce, but no toast with retry button / exponential backoff, and no "Report issue" fallback for renderer errors.
+- **2.11 Error states & recovery:** ✅ Retry action is visible via `createStatusStrip`; still open: exponential backoff for stream reconnects and a "Report issue" fallback for renderer errors (a separate toast is deliberately redundant).
 - **2.12 Loading states:** prompt busy + `aria-busy` exist; graph-render skeleton, session-load spinner, and theme no-flash on a cold renderer are not wired.
 - **2.13 Accessibility enhancements:** focus ring, skip links, live regions, reduced motion and 44px targets exist; RTL logical properties and AA contrast in both themes are only partially verified (see `light-theme.spec.ts`).
 - **2.14 Responsive / mobile:** toolbar wraps on narrow viewports; drawer is right-side on tablet; bottom-bar toolbar, touch pan/pinch/double-tap fit are not implemented.
 - **2.15 Visual hierarchy & density:** `CONSOLE_GRID` exists; 4 graph-card density tiers by `octave` and semantic band/badge tokens are partial.
 - **2.16 Session management:** search/sort/fork/open/rename exist; archive, delete (with confirmation), watched filter, fork-parent display, localized timestamps and permalink copy need wiring.
-- **2.17 Multi-task / parallel workflows:** tabs, `n`, `Shift+R` fork and `Ctrl+W`-style close need confirm-on-unsent-prompt; max-10 overflow dropdown is open.
+- **2.17 Multi-task / parallel workflows:** ✅ Max-10 cap and 5-tab overflow dropdown done; still open: `Ctrl+W`/middle-click close with confirm-on-unsent-prompt.
 - **2.18 Export & share:** JSON/Markdown/SVG/Session export and permalink copy exist; print stylesheet and full permalink state (selection/asOf/rung) are partial.
 - **2.19 Preferences & customization:** theme persists; density/rung/tail-follow/reduced-motion/lens-auto-open preferences panel and cross-tab `storage` sync are not implemented.
 - **2.20 Focus management:** drawer focus trap + return exist; modal (help/lens) focus return and panel-close focus return to toolbar button are partial.
-- **2.22 Animation & reduced motion:** `@media (prefers-reduced-motion)` disables CSS transitions; graph morph/panel slide/grow-in still need `duration = 0` when reduced motion is set.
+- **2.22 Animation & reduced motion:** ✅ Verified — reduced motion is threaded through all morph/replay/fidelity/renderer paths plus CSS; no remaining gap.
 - **2.24 Undo / redo (remaining):** prompt rewind/redo and `Alt+←/→` history exist; `Escape` cancels a pending rewind is not wired.
 - **2.25 Keyboard navigation completeness:** all plan shortcuts are bound in `KEY_BINDINGS`; audit for conflicts with the new prompt-history arrow handler when Labs/weave is active (currently safe: weave binding lacks `whileTyping`).
 - **2.26 Visual feedback states:** toolbar/card focus styles exist; toast slide + pause-on-hover, `:invalid` prompt border, and live-region slide-in are open.

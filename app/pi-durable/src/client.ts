@@ -279,6 +279,10 @@ const rewinds = new Map<string, string>();
 
 const forkAt = async (entryID: string | undefined, version: number | undefined): Promise<ForkResult> => {
     if (readOnly('fork')) return undefined;
+    if (registry.list().length >= 10) {
+        host.announce('Ten conversations open — close one before forking', { tone: 'warn' });
+        return undefined;
+    }
     const from = registry.activeID();
     const to = String(Number(from) + Math.max(10, registry.list().length * 10));
     try {
@@ -388,6 +392,10 @@ const redoTurn = (): boolean => {
 
 const newConversation = async (): Promise<boolean> => {
     if (readOnly('create')) return false;
+    if (registry.list().length >= 10) {
+        host.announce('Ten conversations open — close one before starting another', { tone: 'warn' });
+        return false;
+    }
     try {
         if (offline) {
             const ids = registry.list().map((tab) => Number(tab.id)).filter(Number.isFinite);
@@ -868,6 +876,8 @@ const bindToolbar = (): void => {
         const target = event.target as HTMLElement;
         if (!target.closest('#toolbar-labs')) el('toolbar-labs').removeAttribute('open');
         if (!target.closest('#toolbar-controls')) el('toolbar-controls').removeAttribute('open');
+        if (!target.closest('#tab-overflow'))
+            document.getElementById('tab-overflow')?.removeAttribute('open');
         // Click outside focus overlay exits focus lens
         const focusOverlay = el('focus-overlay');
         if (!focusOverlay.hidden && !target.closest('#focus-overlay') && !target.closest('#focus-inspector')) {
