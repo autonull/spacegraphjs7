@@ -762,12 +762,13 @@ const bindToolbar = (): void => {
         });
     }
     // Controls dropdown items
+    const controlsSummary = el<HTMLDetailsElement>('toolbar-controls').querySelector('summary')!;
     for (const item of document.querySelectorAll<HTMLButtonElement>('#toolbar-controls [role="menuitem"]')) {
         item.addEventListener('click', () => {
             const drawer = item.dataset['drawer'];
             const action = item.dataset['action'];
             if (drawer) {
-                openDrawer(drawer, item);
+                openDrawer(drawer, controlsSummary);
             } else if (action === 'theme') {
                 const mode = host.toggleTheme();
                 item.setAttribute('aria-pressed', String(mode === 'light'));

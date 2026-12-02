@@ -353,3 +353,9 @@
   - ✅ 2.8 Tab switching - predictable cycling with [ / ] keys
   - ✅ CSS fixes - trail pointer-events, drawer z-index, rail-section hidden pointer-events
   - ✅ Test updates - boot.ts openPanel, user-journey.spec.ts updated for new UI
+- **2026-12-02 (completed):** Accessibility and responsive test updates for new toolbar UI:
+  - ✅ a11y.spec.ts - Updated 4 failing tests (icon rail → toolbar, presentation mode, skip links, narrow viewport)
+  - ✅ engagement.spec.ts - Updated E4 test (menu-button → toolbar-controls summary)
+  - ✅ All a11y tests pass (14/14), user-journey tests pass (4/4), grow/lens/reading-lens pass (11/11)
+  - ✅ TypeScript typecheck passes, Vitest unit tests pass (170/170)
+  - ⚠️ engagement E1 test fails pre-existing (attention weight not restored after focus lens exit)

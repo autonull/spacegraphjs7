@@ -82,11 +82,10 @@ test('E3 — commit ticker works under reduced motion and the ripple is cut', as
 test('E4 — callouts count committed facts and keep the drawer usable at 900x700', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 700 });
     const errors = await boot(page, '?shot=sleeping-approval');
-    await page.locator('#menu-button').click();
     await openPanel(page, 'insights');
     expect(await call<readonly unknown[]>(page, 'callouts')).toHaveLength(3);
     await expect(page.locator('#callouts button')).toHaveCount(3);
-    await expect(page.locator('#menu-button')).toBeVisible();
+    await expect(page.locator('#toolbar-controls summary')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#drawer')).toBeHidden();
     expect(errors).toEqual([]);

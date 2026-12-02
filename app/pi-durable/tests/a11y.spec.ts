@@ -128,20 +128,18 @@ test('prompt mode names its busy behavior', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
-test('icon rail keeps every control named, tabbable and off hover only', async ({ page }) => {
+test('toolbar keeps every control named, tabbable and off hover only', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     const errors = await boot(page, '?shot=basic-turn');
-    const icons = page.locator('#rail .rail-icon');
-    expect(await icons.count()).toBe(14);
-    for (let index = 0; index < (await icons.count()); index++) {
-        const icon = icons.nth(index);
-        await expect(icon).toHaveAttribute('aria-label', /\S/);
-        await expect(icon).toHaveAttribute('title', /\S/);
-        await icon.focus();
-        await expect(icon).toBeFocused();
+    const buttons = page.locator('#toolbar .toolbar-btn');
+    expect(await buttons.count()).toBeGreaterThanOrEqual(4);
+    for (let index = 0; index < (await buttons.count()); index++) {
+        const button = buttons.nth(index);
+        await expect(button).toHaveAttribute('aria-label', /\S/);
+        await expect(button).toHaveAttribute('title', /\S/);
+        await button.focus();
+        await expect(button).toBeFocused();
     }
-    const width = await page.locator('#rail').evaluate((node) => node.getBoundingClientRect().width);
-    expect(width).toBeLessThanOrEqual(64);
     const stage = await page.locator('#stage').evaluate((node) => node.getBoundingClientRect().width);
     expect(stage / 1600).toBeGreaterThanOrEqual(0.7);
     expect(errors).toEqual([]);
@@ -169,14 +167,14 @@ test('presentation mode hides chrome, keeps the view and exits by keyboard', asy
     const before = await call<string>(page, 'permalink');
     await page.keyboard.press('Shift+F');
     await expect(page.locator('#app')).toHaveAttribute('data-present', 'true');
-    await expect(page.locator('#rail')).toBeHidden();
+    await expect(page.locator('#app > header')).toBeHidden();
     await expect(page.locator('#canvas canvas').first()).toBeVisible();
     await expect(page.locator('#present-exit')).toBeVisible();
     expect(await call<string>(page, 'permalink')).toBe(before);
     await page.locator('#present-exit').focus();
     await page.keyboard.press('Shift+F');
     await expect(page.locator('#app')).toHaveAttribute('data-present', 'false');
-    await expect(page.locator('#rail')).toBeVisible();
+    await expect(page.locator('#app > header')).toBeVisible();
     expect(await call<string>(page, 'permalink')).toBe(before);
 });
 
@@ -198,9 +196,12 @@ test('dot-band cards expose the committed summary and raise on keyboard focus', 
     expect(errors).toEqual([]);
 });
 
-test('skip link, roving cards and visible profile replace a giant tab order', async ({ page }) => {
+test('skip links, roving cards and visible profile replace a giant tab order', async ({ page }) => {
     const errors = await boot(page, '?shot=basic-turn');
-    await expect(page.locator('.skip-link')).toHaveAttribute('href', '#canvas');
+    const skipLinks = page.locator('.skip-link');
+    await expect(skipLinks).toHaveCount(2);
+    await expect(skipLinks.nth(0)).toHaveAttribute('href', '#canvas');
+    await expect(skipLinks.nth(1)).toHaveAttribute('href', '#prompt-input');
     const cards = page.locator('.durable-card');
     expect(await cards.count()).toBeGreaterThan(0);
     const tabbable = page.locator('.durable-card[tabindex="0"]');
@@ -238,7 +239,7 @@ test('narrow viewport keeps controls at touch-target size', async ({ page }) => 
     await openPanel(page);
     for (const selector of ['#drawer-close', '#view-switch button', '#rung-switch button',
         '#trail button', '.action', '.filter-chip', '#route-prev', '#compare-pin',
-        '#thread-follow', '#menu-button', '#lens-input']) {
+        '#thread-follow', '#lens-input', '#toolbar-controls summary', '#toolbar-labs summary']) {
         const control = page.locator(selector).first();
         if (await control.count()) await expect(control).toHaveCSS('min-height', '44px');
     }
@@ -252,13 +253,11 @@ test('narrow viewport keeps controls and graph reachable', async ({ page }) => {
     await expect(page.locator('#prompt-submit')).toBeInViewport();
     await expect(page.locator('#prompt-submit')).toHaveCSS('min-height', '44px');
     await expect(page.locator('#prompt-cancel')).toHaveCSS('min-height', '44px');
-    await page.click('#menu-button');
-    await expect(page.locator('#rail')).toBeVisible();
-    await openPanel(page);
+    await openPanel(page, 'views');
     await expect(page.locator('#view-switch')).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(page.locator('#drawer')).toBeHidden();
-    await expect(page.locator('[data-drawer="views"]')).toBeFocused();
+    await expect(page.locator('#toolbar-controls summary')).toBeFocused();
     const stage = await page.locator('#stage').evaluate((node) => node.getBoundingClientRect().width);
     expect(stage / 375).toBeGreaterThanOrEqual(0.7);
     expect(errors).toEqual([]);
