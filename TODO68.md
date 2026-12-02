@@ -1,6 +1,6 @@
 # TODO68 — Mixed/weave (P2)
 
-> Status: opened (2026-12-01) — P2 of `TODO59.md`. P0.1, P0.2, P0.3, P0.4, P1.1, P1.2, P1.3, P1.4, P1.4b landed.
+> Status: completed (2026-12-01) — P2 of `TODO59.md`. P0.1, P0.2, P0.3, P0.4, P1.1, P1.2, P1.3, P1.4, P1.4b landed.
 > Two cameras/viewports over the same scene, or a pinned lens; no second renderer.
 
 ## 0. Outcome
@@ -60,3 +60,9 @@
   - `Ctrl+Shift+W` toggles mixed viewport; close button in panel
   - Both viewports share the same renderer contract; no second canvas type
   - Weave E2E 3/3 pass; unit tests 170/170 pass; no new E2E failures
+- **2026-12-01 (completed):**
+  - `toggleMixedViewport(projection?)` accepts optional `'2d' | '3d'` projection parameter
+  - Mixed viewport now updates on every `refresh()` via `#renderMixedViewport(kernel)`
+  - `#buildMixedModel` builds proper graph overview model (not console model)
+  - `Esc` key closes mixed viewport (added to `closePriority` in client.ts)
+  - All checks pass: `tsc`, `vitest`, `check:plan-status`, `check:paths`

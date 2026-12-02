@@ -1713,6 +1713,9 @@ export class DurableHost {
             this.#renderLabTabs();
             this.#renderWeave(full);
         }
+        if (this.#mixedEnabled) {
+            this.#renderMixedViewport(full);
+        }
         if (consoleDiff) this.#renderConsoleDiff(full);
         this.renderOrchestration(full);
         this.opsCount = kernel.nodes.length + kernel.edges.length;
@@ -4436,14 +4439,16 @@ export class DurableHost {
         };
     }
 
-    async toggleMixedViewport(force?: boolean): Promise<boolean> {
+    async toggleMixedViewport(force?: boolean, projection?: '2d' | '3d'): Promise<boolean> {
         this.#mixedEnabled = force ?? !this.#mixedEnabled;
         if (this.#mixedEnabled) {
-            await this.#mountMixedViewport();
+            await this.#mountMixedViewport(projection);
         } else {
             this.#destroyMixedViewport();
         }
         this.announce(this.#mixedEnabled ? 'Mixed viewport on' : 'Mixed viewport off');
+        const tab = this.registry.active();
+        if (tab) this.#renderMixedViewport(tabKernel(tab));
         return this.#mixedEnabled;
     }
 
@@ -4451,22 +4456,22 @@ export class DurableHost {
         return this.#mixedEnabled;
     }
 
-    async #mountMixedViewport(): Promise<void> {
+    async #mountMixedViewport(projection: '2d' | '3d' = '2d'): Promise<void> {
         if (this.#mixedRenderer) return;
         const panel = document.createElement('section');
         panel.id = 'lab-mixed';
         panel.className = 'mixed-viewport';
         panel.hidden = false;
         panel.setAttribute('aria-label', 'Mixed viewport');
-        panel.innerHTML = `<header class="topbar"><h1>Mixed viewport <span>overview</span></h1><button id="lab-mixed-close" type="button" aria-label="Close mixed viewport">×</button></header><main class="surface" id="lab-mixed-surface"></main>`;
+        panel.innerHTML = `<header class="topbar"><h1>Mixed viewport <span>${projection === '2d' ? 'overview' : 'perspective'}</span></h1><button id="lab-mixed-close" type="button" aria-label="Close mixed viewport">×</button></header><main class="surface" id="lab-mixed-surface"></main>`;
         el('stage').append(panel);
         const tab = this.registry.active();
         const kernel = tab ? tabKernel(tab) : undefined;
-        const model = kernel ? this.#buildModel(kernel) : { nodes: [], edges: [] };
+        const model = kernel ? this.#buildMixedModel(kernel) : { nodes: [], edges: [] };
         this.#mixedRenderer = new SpaceGraphRenderer();
         await this.#mixedRenderer.mount(
             document.getElementById('lab-mixed-surface')!,
-            { theme: THEMES[this.#theme], projection: '2d', reducedMotion: reducedMotion() },
+            { theme: THEMES[this.#theme], projection, reducedMotion: reducedMotion() },
         );
         this.#mixedRenderer.setModel(model);
         this.#mixedViewport = this.#mixedRenderer.getViewport();
@@ -4485,12 +4490,103 @@ export class DurableHost {
         this.#mixedViewport = undefined;
     }
 
-    #buildModel(kernel: Kernel): RenderModel {
-        const view = this.registry.active()?.view;
-        const projected = view?.selection
-            ? this.#consoleLines(kernel).filter((line) => line.id === view.selection)
-            : this.#consoleLines(kernel);
-        return this.#consoleModel;
+    #buildMixedModel(kernel: Kernel): RenderModel {
+        const tab = this.registry.active();
+        const view = tab?.view;
+        const focus = view?.focus;
+        const presented = this.#presentation(agentDomain.build(kernel), kernel, focus);
+        const edgeCounts = new Map<string, Map<string, number>>();
+        for (const edge of kernel.edges) {
+            for (const id of [edge.source, edge.target]) {
+                const counts = edgeCounts.get(id) ?? new Map<string, number>();
+                counts.set(edge.kind, (counts.get(edge.kind) ?? 0) + 1);
+                edgeCounts.set(id, counts);
+            }
+        }
+        const orderIDs = kernel.edges
+            .filter((edge) => edge.kind === 'orders')
+            .map((edge) => edge.target);
+        const groupOf = new Map<string, DurableGroup>();
+        for (const group of this.#groups) {
+            for (const member of group.members) {
+                const current = groupOf.get(member);
+                if (!current || group.members.length < current.members.length)
+                    groupOf.set(member, group);
+            }
+        }
+        const { weights, octaves, lensed } = this.#attentionFor(focus);
+        const model = this.#adapter.build(
+            {
+                nodes: presented.nodes.map((node): DurableNode => {
+                    const durable: DurableNode = {
+                        id: node.id,
+                        kind: node.kind,
+                        label: node.label ?? node.id,
+                        status: String(node.data?.['status'] ?? ''),
+                        role: String(node.data?.['role'] ?? node.kind),
+                        importance: this.#importanceOf(node),
+                        octave: 0,
+                        band: 'card',
+                        data: {
+                            ...node.data,
+                            attention: weights.get(node.id) ?? 0,
+                            detail: detailFor(
+                                this.#rung,
+                                node,
+                                edgeCounts.get(node.id) ?? new Map(),
+                                orderIDs.indexOf(node.id),
+                                orderIDs.length,
+                                groupOf.get(node.id),
+                            ),
+                        },
+                    };
+                    const octave =
+                        lensed?.octaves.get(node.id) ??
+                        octaves.get(node.id) ??
+                        octaveFor(durable, this.#sample, focus);
+                    const status = String(node.data?.['status'] ?? '');
+                    const muted =
+                        Boolean(lensed?.muted.has(node.id)) ||
+                        rungEmphasis(this.#rung).mutedNode(node.kind) ||
+                        !matchesFilter({ kind: node.kind, status }, this.#filter);
+                    const sized: DurableNode = {
+                        ...durable,
+                        octave,
+                        band: bandForOctave(octave),
+                        data: {
+                            ...durable.data,
+                            octave,
+                            size: scaledSize(octave, this.#density.scale),
+                            muted,
+                            pulse: node.id === this.#pulseID,
+                            current: node.id === (view?.focus ?? view?.selection),
+                        },
+                    };
+                    return { ...sized, label: labelForNode(sized), summary: summaryForNode(sized) };
+                }),
+                edges: presented.edges.map((edge) => ({
+                    id: edge.id,
+                    source: edge.source,
+                    target: edge.target,
+                    kind: edge.kind,
+                })),
+            },
+            {
+                level: 'execution',
+                positions: this.#positions,
+                focus,
+                cardBudget: 30,
+                bands: true,
+            },
+        );
+        const viewed = this.#foldViews(model);
+        return this.#labs ? this.#embedLabWindow(viewed, kernel, tab!.id) : viewed;
+    }
+
+    #renderMixedViewport(kernel: Kernel): void {
+        if (!this.#mixedEnabled || !this.#mixedRenderer) return;
+        const model = this.#buildMixedModel(kernel);
+        this.#mixedRenderer.setModel(model);
     }
 
     tabDiff(peerID?: string): TerminalLineDiff {

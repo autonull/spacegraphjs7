@@ -640,10 +640,11 @@ const closePriority = (): void => {
         host.closeHud();
         return;
     }
-    for (const id of ['lab-weave', 'lab-tabs', 'lab-team', 'lab-atlas']) {
+    for (const id of ['lab-mixed', 'lab-weave', 'lab-tabs', 'lab-team', 'lab-atlas']) {
         const panel = document.getElementById(id);
         if (panel && !panel.hidden) {
-            if (id === 'lab-weave') { host.toggleWeave(); syncLabsButton(); }
+            if (id === 'lab-mixed') host.toggleMixedViewport(false);
+            else if (id === 'lab-weave') { host.toggleWeave(); syncLabsButton(); }
             else if (id === 'lab-tabs') host.toggleTabs();
             else if (id === 'lab-team') host.toggleTeam();
             else host.toggleAtlas();
