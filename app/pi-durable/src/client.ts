@@ -902,11 +902,9 @@ const bindEmpty = (): void => {
             return;
         }
         if (!target.closest('#empty-sessions')) return;
-        const trigger = document.querySelector<HTMLButtonElement>(
-            '#rail .rail-icon[data-drawer="sessions"]',
-        );
+        const controlsSummary = el<HTMLDetailsElement>('toolbar-controls').querySelector('summary')!;
         void refreshSessions().then(() => {
-            if (trigger) openDrawer('sessions', trigger);
+            openDrawer('sessions', controlsSummary);
         });
     });
 };
@@ -943,6 +941,78 @@ const bindModeGallery = (): void => {
     });
 };
 
+const bindTutorial = (): void => {
+    const tutorial = el('tutorial');
+    const steps = tutorial.querySelectorAll<HTMLElement>('.tutorial-step');
+    const prevBtn = el('tutorial-prev');
+    const nextBtn = el('tutorial-next');
+    const doneBtn = el('tutorial-done');
+    const closeBtn = el('tutorial-close');
+    let currentStep = 0;
+
+    const showStep = (index: number): void => {
+        steps.forEach((step, i) => step.hidden = i !== index);
+        prevBtn.hidden = index === 0;
+        nextBtn.hidden = index === steps.length - 1;
+        doneBtn.hidden = index !== steps.length - 1;
+        currentStep = index;
+    };
+
+    const openTutorial = (): void => {
+        if (localStorage.getItem('onboardingComplete') === 'true') return;
+        tutorial.hidden = false;
+        showStep(0);
+    };
+
+    const closeTutorial = (): void => {
+        tutorial.hidden = true;
+        localStorage.setItem('onboardingComplete', 'true');
+    };
+
+    const nextStep = (): void => {
+        if (currentStep < steps.length - 1) showStep(currentStep + 1);
+    };
+
+    const prevStep = (): void => {
+        if (currentStep > 0) showStep(currentStep - 1);
+    };
+
+    nextBtn.addEventListener('click', nextStep);
+    prevBtn.addEventListener('click', prevStep);
+    doneBtn.addEventListener('click', closeTutorial);
+    closeBtn.addEventListener('click', closeTutorial);
+
+    // Also close on Escape
+    tutorial.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeTutorial();
+    });
+
+    // Auto-open on first run - only when kernel is empty
+    const checkAndOpenTutorial = (): void => {
+        if (localStorage.getItem('onboardingComplete') === 'true') return;
+        const hooks = host.hooks() as { ready: () => boolean; ops: () => number };
+        if (!hooks.ready()) return;
+        const tab = host.registry.active();
+        const kernel = tab ? host.registry.get(tab.id)?.session.state() : undefined;
+        const hasData = kernel && kernel.nodes.length > 0;
+        const searchParams = new URLSearchParams(location.search);
+        if (!hasData && !searchParams.has('shot') && !searchParams.has('scenario') && !offline) {
+            requestAnimationFrame(() => openTutorial());
+        }
+    };
+
+    // Check when host is ready and kernel has loaded (ops > 0)
+    const checkReady = (): void => {
+        const hooks = host.hooks() as { ready: () => boolean; ops: () => number };
+        if (hooks.ready() && (hooks.ops() ?? 0) > 0) {
+            checkAndOpenTutorial();
+        } else {
+            requestAnimationFrame(checkReady);
+        }
+    };
+    checkReady();
+};
+
 const bindChrome = (): void => {
     host.onAbort = cancelPrompt;
     host.onFork = forkConversation;
@@ -957,6 +1027,7 @@ const bindChrome = (): void => {
     bindCatalog();
     bindToolbar();
     bindCardFocus();
+    bindTutorial();
     el('export-button').addEventListener('click', () => {
         const format = el<HTMLSelectElement>('export-format').value;
         host.export(format);

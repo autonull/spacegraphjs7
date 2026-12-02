@@ -366,3 +366,10 @@
   - ✅ Modal popover shows full trail on expand button click
   - ✅ renderTrail() updated in host.ts, hooked to reveal/setView
   - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
+- **2026-12-02 (completed):** 2.10 Empty state & onboarding - interactive tutorial overlay:
+  - ✅ Tutorial overlay with 4 steps (Type question, Press Enter, Explore graph, Press ? for help)
+  - ✅ Dismissible with Skip button and Escape key
+  - ✅ Progress saved to localStorage.onboardingComplete
+  - ✅ Auto-opens only on first run with empty kernel (no shot/scenario params)
+  - ✅ Fixed empty-sessions button to use toolbar-controls dropdown
+  - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
