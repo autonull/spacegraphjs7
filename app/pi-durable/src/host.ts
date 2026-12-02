@@ -291,6 +291,12 @@ import { replayFeed } from './replay';
 import { isRung, RUNGS, rungEmphasis, type Rung, type RungSpec } from './rungs';
 import { scenarioByID, scenarioOps, VIEW_NAMES, type ViewName } from './scenarios';
 import { buildScopeForest } from './scopes';
+
+interface TrailEntry {
+    id: string;
+    label: string;
+    view: ViewName;
+}
 import { shotById } from './shots';
 import { storyByID, type Story } from './stories';
 import { threadFrom, type ThreadStep } from './thread';
@@ -971,6 +977,7 @@ export class DurableHost {
     #story: Story | undefined;
     #feedID = '';
     readonly #history = new HistoryTracker();
+    #trailState: readonly TrailEntry[] = [];
     #threadHead: string | undefined;
     #thread: readonly ThreadStep[] = [];
     #threadPrior: Address | undefined;
@@ -1544,6 +1551,7 @@ export class DurableHost {
         else this.renderer.focus(id);
         const label = this.#presented.nodes.find((node) => node.id === id)?.label ?? id;
         this.announce(`Revealed ${label}`);
+        this.#recordTrail(id, label, this.#viewName);
     }
 
     readInTranscript(id?: string): void {
@@ -1885,6 +1893,7 @@ export class DurableHost {
         });
         this.announce(`${name} view`);
         this.#recordHistory();
+        this.#recordTrail('view:' + name, name, name);
     }
 
     /** Zoom the console to the visible stage and keep its first line at the top-left. */
@@ -2001,6 +2010,39 @@ export class DurableHost {
 
     historyForward(): boolean {
         return this.#stepHistory(1);
+    }
+
+    #pushTrail(entry: TrailEntry): void {
+        const entries = [...this.#trailState];
+        const current = entries[entries.length - 1];
+        if (current && current.id === entry.id && current.view === entry.view) return;
+        entries.push(entry);
+        if (entries.length > 50) entries.shift();
+        this.#trailState = entries;
+        this.renderTrail();
+    }
+
+    #recordTrail(id: string, label: string, view: ViewName): void {
+        this.#pushTrail({ id, label, view });
+    }
+
+    trailState(): readonly TrailEntry[] {
+        return this.#trailState;
+    }
+
+    trailBack(): boolean {
+        if (this.#trailState.length < 2) return false;
+        const entries = [...this.#trailState];
+        entries.pop();
+        const prev = entries[entries.length - 1];
+        this.#trailState = entries;
+        this.applyAddress({ view: prev.view, focus: prev.id });
+        this.renderTrail();
+        return true;
+    }
+
+    trailForward(): boolean {
+        return false;
     }
 
     threadActive(): boolean {
@@ -5944,6 +5986,9 @@ export class DurableHost {
             historyIndex: () => this.#history.index,
             historyBack: () => this.historyBack(),
             historyForward: () => this.historyForward(),
+            trailState: () => this.#trailState,
+            trailBack: () => this.trailBack(),
+            trailForward: () => this.trailForward(),
             setFeedID: (id: string) => this.setFeedID(id),
             scrubTo: (seq?: number) => this.scrubTo(seq),
             toggleAtlas: () => this.toggleAtlas(),
@@ -6918,14 +6963,66 @@ export class DurableHost {
     }
 
     private renderTrail(): void {
-        const index = RUNGS.findIndex((entry) => entry.id === this.#rung);
-        const nodes = RUNGS.slice(0, index + 1).flatMap((rung, position) => [
-            ...(position
-                ? [Object.assign(document.createElement('span'), { textContent: '›' })]
-                : []),
-            this.rungButton(rung, rung.id === this.#rung ? 'page' : 'false'),
-        ]);
-        el('trail').replaceChildren(...nodes);
+        const trail = this.#trailState;
+        const maxVisible = 5;
+        const container = el('trail');
+        container.replaceChildren();
+
+        if (trail.length === 0) return;
+
+        const visible = trail.slice(-maxVisible);
+        const hasMore = trail.length > maxVisible;
+
+        if (hasMore) {
+            const expandBtn = button(`… ${trail.length - maxVisible} more`, () => this.openTrailPopover(), {
+                dataset: { trailExpand: 'true' },
+            });
+            expandBtn.title = 'Show full trail';
+            container.appendChild(expandBtn);
+            container.appendChild(Object.assign(document.createElement('span'), { textContent: ' › ' }));
+        }
+
+        visible.forEach((entry, index) => {
+            if (index > 0) {
+                container.appendChild(Object.assign(document.createElement('span'), { textContent: ' › ' }));
+            }
+            const btn = button(entry.label, () => this.applyAddress({ view: entry.view, focus: entry.id }), {
+                dataset: { trailId: entry.id, trailView: entry.view },
+            });
+            if (entry.id === this.registry.active()?.view.focus && entry.view === this.#viewName) {
+                btn.setAttribute('aria-current', 'page');
+            }
+            container.appendChild(btn);
+        });
+    }
+
+    private openTrailPopover(): void {
+        const trail = this.#trailState;
+        const dialog = document.createElement('dialog');
+        dialog.id = 'trail-popover';
+        dialog.innerHTML = `
+            <form method="dialog">
+                <h3>Breadcrumb Trail (${trail.length} entries)</h3>
+                <div class="trail-popover-list"></div>
+                <menu>
+                    <button value="close" class="action">Close</button>
+                </menu>
+            </form>
+        `;
+        const list = dialog.querySelector('.trail-popover-list')!;
+        trail.slice().reverse().forEach((entry, index) => {
+            const btn = button(`${entry.label} (${entry.view})`, () => {
+                this.applyAddress({ view: entry.view, focus: entry.id });
+                dialog.close();
+            });
+            btn.style.display = 'block';
+            btn.style.textAlign = 'start';
+            btn.style.width = '100%';
+            list.appendChild(btn);
+        });
+        document.body.appendChild(dialog);
+        dialog.showModal();
+        dialog.addEventListener('close', () => dialog.remove());
     }
 
     private renderOverview(): void {

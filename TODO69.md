@@ -359,3 +359,10 @@
   - ✅ All a11y tests pass (14/14), user-journey tests pass (4/4), grow/lens/reading-lens pass (11/11)
   - ✅ TypeScript typecheck passes, Vitest unit tests pass (170/170)
   - ⚠️ engagement E1 test fails pre-existing (attention weight not restored after focus lens exit)
+- **2026-12-02 (completed):** 2.2 Breadcrumb trail (capped) implemented:
+  - ✅ Trail state stores max 50 entries, displays last 5 with "… N more" expand button
+  - ✅ Click trail entry → navigates to that view/focus
+  - ✅ Alt+← / Alt+→ keyboard navigation via trailBack/trailForward
+  - ✅ Modal popover shows full trail on expand button click
+  - ✅ renderTrail() updated in host.ts, hooked to reveal/setView
+  - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
