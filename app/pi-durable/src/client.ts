@@ -89,16 +89,20 @@ const announceStreamFailure = (message: string): void =>
         tone: 'error',
         actions: [{ label: 'Retry', run: () => location.reload() }],
     });
+const errorField = (id: 'prompt-error' | 'lens-error'): HTMLElement | null =>
+    document.getElementById(id === 'prompt-error' ? 'prompt-input' : 'lens-input');
 const visibleError = (id: 'prompt-error' | 'lens-error', message: string): void => {
     const target = el(id);
     target.textContent = message;
     target.hidden = false;
+    errorField(id)?.setAttribute('aria-invalid', 'true');
     host.announce(message, { tone: 'error' });
 };
 const clearError = (id: 'prompt-error' | 'lens-error'): void => {
     const target = el(id);
     target.textContent = '';
     target.hidden = true;
+    errorField(id)?.removeAttribute('aria-invalid');
 };
 if (observer) {
     el('app').dataset['observer'] = 'true';
@@ -208,6 +212,7 @@ const bindPrompt = (): void => {
             fillComposer(promptHistory[promptHistoryCursor] ?? '');
         }
     });
+    input.addEventListener('input', () => { pendingCloseID = undefined; });
     input.addEventListener('paste', (event: ClipboardEvent) => {
         const isCodePaste = (event as unknown as { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }).shiftKey &&
             ((event as unknown as { ctrlKey?: boolean }).ctrlKey || (event as unknown as { metaKey?: boolean }).metaKey);
@@ -414,6 +419,24 @@ const newConversation = async (): Promise<boolean> => {
         announceError(error);
         return false;
     }
+};
+
+let pendingCloseID: string | undefined;
+
+const closeConversation = (id = registry.activeID()): boolean => {
+    if (registry.list().length <= 1) {
+        host.announce('Keep at least one conversation open', { tone: 'warn' });
+        return false;
+    }
+    if (composer?.value().trim()) {
+        if (pendingCloseID !== id) {
+            pendingCloseID = id;
+            host.announce('Unsent prompt — press Ctrl+W again to close', { tone: 'warn' });
+            return false;
+        }
+    }
+    pendingCloseID = undefined;
+    return host.closeTab(id);
 };
 
 const localSessions = (): readonly SessionInfo[] =>
@@ -665,6 +688,13 @@ const togglePresentation = (on?: boolean): void => {
 
 
 const closePriority = (): void => {
+    const openMenu = document.querySelector<HTMLDetailsElement>(
+        '#toolbar-labs[open], #toolbar-controls[open], #tab-overflow[open]',
+    );
+    if (openMenu) {
+        openMenu.open = false;
+        return;
+    }
     if (host.doctorOpen()) {
         host.closeDoctor();
         return;
@@ -718,7 +748,7 @@ const switchTab = (event: KeyboardEvent): void => {
 const WEAVE_KEYS = '1234567890-=_';
 
 const KEY_BINDINGS: readonly KeyBinding[] = [
-    { keys: '1–0 · - = _ · [ ] · ↑↓', label: 'Weave modes and selection (panel open)',
+    { keys: '1–0 · - = _ · [ ] · ↑↓', label: 'Weave modes and selection (panel open)', category: 'Weave',
       match: (event) => host.weaveEnabled() && !event.ctrlKey && !event.metaKey && !event.altKey
         && !event.shiftKey && (WEAVE_KEYS.includes(event.key) || event.key === '['
           || event.key === ']' || event.key === 'ArrowUp' || event.key === 'ArrowDown'),
@@ -727,63 +757,66 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
         else if (event.key === '[' || event.key === ']') host.cycleWeave(event.key === ']' ? 1 : -1);
         else host.stepWeave(event.key === 'ArrowDown' ? 1 : -1);
       } },
-    { keys: 'Ctrl/⌘ K', label: 'Open Lens', whileTyping: true,
+    { keys: 'Ctrl/⌘ K', label: 'Open Lens', whileTyping: true, category: 'Lens',
       match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k',
       run: () => { host.enableLabs(); host.toggleLens(true); } },
-    { keys: 'Ctrl/⌘ F', label: 'Find in console', whileTyping: true,
+    { keys: 'Ctrl/⌘ F', label: 'Find in console', whileTyping: true, category: 'Lens',
       match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f',
       run: () => host.consoleFocusSearch() },
-    { keys: 'F3 / Shift+F3', label: 'Next / previous console match', whileTyping: true,
+    { keys: 'F3 / Shift+F3', label: 'Next / previous console match', whileTyping: true, category: 'Lens',
       match: (event) => event.key === 'F3',
       run: (event) => { host.consoleFindNext(event.shiftKey ? -1 : 1); } },
-    { keys: 'Esc', label: 'Close panels', whileTyping: true,
+    { keys: 'e', label: 'Focus neighbourhood', category: 'Lens', match: plainKey('e'), run: () => host.toggleFocusLens() },
+    { keys: 'z', label: 'View selection as lines', category: 'Lens', match: plainKey('z'),
+      run: () => { host.viewSelection(); } },
+    { keys: 'Esc', label: 'Close panels', whileTyping: true, category: 'Panels',
       match: (event) => event.key === 'Escape', run: closePriority },
-    { keys: 'Alt+← / →', label: 'Breadcrumb trail back and forward', whileTyping: true,
-      match: (event) => event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'),
-      run: (event) => { if (event.key === 'ArrowLeft') host.trailBack(); else host.trailForward(); } },
-    { keys: '/', label: 'Focus prompt', match: plainKey('/'), run: () => composer?.focus() },
-    { keys: '?', label: 'Show shortcuts',
+    { keys: '?', label: 'Show shortcuts', category: 'Panels',
       match: (event) => event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey,
       run: () => host.toggleHelp() },
-    { keys: 'Shift+F', label: 'Presentation mode',
+    { keys: 'Alt+← / →', label: 'Breadcrumb trail back and forward', whileTyping: true, category: 'Navigation',
+      match: (event) => event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'),
+      run: (event) => { if (event.key === 'ArrowLeft') host.trailBack(); else host.trailForward(); } },
+    { keys: '/', label: 'Focus prompt', category: 'Navigation', match: plainKey('/'), run: () => composer?.focus() },
+    { keys: 'Shift+F', label: 'Presentation mode', category: 'Navigation',
       match: (event) => event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'f',
       run: () => togglePresentation() },
-    { keys: 'g', label: 'Cycle views', match: plainKey('g'), run: () => host.cycleView() },
-    { keys: 't', label: 'Toggle agent team (labs)', match: plainKey('t'), run: () => { host.enableLabs(); host.toggleTeam(); } },
-    { keys: 'a', label: 'Toggle session atlas (labs)', match: plainKey('a'), run: () => { host.enableLabs(); host.toggleAtlas(); } },
-    { keys: 'i', label: 'Toggle inner widgets (labs)', match: plainKey('i'), run: () => { host.enableLabs(); host.openInnerTab(); } },
-    { keys: 'd', label: 'Toggle density kit (labs)', match: plainKey('d'), run: () => { host.enableLabs(); host.toggleDensity(); } },
-    { keys: 'b', label: 'Toggle conversation branches (labs)', match: plainKey('b'), run: () => { host.enableLabs(); host.toggleTabs(); } },
-    { keys: 'w', label: 'Toggle representation weave (labs)', match: plainKey('w'), run: () => { host.enableLabs(); host.toggleWeave(); syncLabsButton(); } },
-    { keys: 'Ctrl+Shift+W', label: 'Toggle mixed viewport (labs)', match: (event) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'w', run: () => { host.enableLabs(); host.toggleMixedViewport(); } },
-    { keys: 'v', label: 'Toggle fractal workspace', match: plainKey('v'), run: toggleFractal },
-    { keys: 'f', label: 'Focus selection', match: plainKey('f'), run: focusSelection },
-    { keys: 'Ctrl+C', label: 'Copy selected node IDs', whileTyping: true,
+    { keys: 'g', label: 'Cycle views', category: 'Navigation', match: plainKey('g'), run: () => host.cycleView() },
+    { keys: 'f', label: 'Focus selection', category: 'Navigation', match: plainKey('f'), run: focusSelection },
+    { keys: 'h', label: 'Toggle HUD follow', category: 'Navigation', match: plainKey('h'), run: () => host.toggleHudFollow() },
+    { keys: '0', label: 'Reset view', category: 'Navigation', match: plainKey('0'), run: () => host.resetView() },
+    { keys: 'm', label: 'Reset muting filters', category: 'Navigation', match: plainKey('m'), run: () => host.resetFilters() },
+    { keys: 'Shift+M', label: 'Open mode gallery', category: 'Navigation', match: shiftedKey('m'), run: () => host.openModeGallery() },
+    { keys: 'x', label: 'Grow graph from console line', category: 'Navigation', match: plainKey('x'),
+      run: () => { host.setView('transcript'); host.consoleGrow(); } },
+    { keys: 't', label: 'Toggle agent team (labs)', category: 'Labs', match: plainKey('t'), run: () => { host.enableLabs(); host.toggleTeam(); } },
+    { keys: 'a', label: 'Toggle session atlas (labs)', category: 'Labs', match: plainKey('a'), run: () => { host.enableLabs(); host.toggleAtlas(); } },
+    { keys: 'i', label: 'Toggle inner widgets (labs)', category: 'Labs', match: plainKey('i'), run: () => { host.enableLabs(); host.openInnerTab(); } },
+    { keys: 'd', label: 'Toggle density kit (labs)', category: 'Labs', match: plainKey('d'), run: () => { host.enableLabs(); host.toggleDensity(); } },
+    { keys: 'b', label: 'Toggle conversation branches (labs)', category: 'Labs', match: plainKey('b'), run: () => { host.enableLabs(); host.toggleTabs(); } },
+    { keys: 'w', label: 'Toggle representation weave (labs)', category: 'Labs', match: plainKey('w'), run: () => { host.enableLabs(); host.toggleWeave(); syncLabsButton(); } },
+    { keys: 'Ctrl+Shift+W', label: 'Toggle mixed viewport (labs)', category: 'Labs', match: (event) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'w', run: () => { host.enableLabs(); host.toggleMixedViewport(); } },
+    { keys: 'v', label: 'Toggle fractal workspace', category: 'Labs', match: plainKey('v'), run: toggleFractal },
+    { keys: 'Ctrl+C', label: 'Copy selected node IDs', whileTyping: true, category: 'Clipboard',
       match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c',
       run: () => { const sel = host.registry.active()?.view.selection; if (sel) copyToClipboard(sel); } },
-    { keys: 'h', label: 'Toggle HUD follow', match: plainKey('h'), run: () => host.toggleHudFollow() },
-    { keys: '0', label: 'Reset view', match: plainKey('0'), run: () => host.resetView() },
-    { keys: 'm', label: 'Reset muting filters', match: plainKey('m'), run: () => host.resetFilters() },
-    { keys: 'Shift+M', label: 'Open mode gallery', match: shiftedKey('m'), run: () => host.openModeGallery() },
-    { keys: 'e', label: 'Focus neighbourhood', match: plainKey('e'), run: () => host.toggleFocusLens() },
-    { keys: 'x', label: 'Grow graph from console line', match: plainKey('x'),
-      run: () => { host.setView('transcript'); host.consoleGrow(); } },
-    { keys: 'z', label: 'View selection as lines', match: plainKey('z'),
-      run: () => { host.viewSelection(); } },
-    { keys: 'Ctrl+Enter', label: 'Cancel and clear prompt', whileTyping: true,
+    { keys: 'Ctrl+Shift+T', label: 'Toggle theme', category: 'Labs', match: (event) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 't', run: () => host.toggleTheme() },
+    { keys: 'Ctrl+Enter', label: 'Cancel and clear prompt', whileTyping: true, category: 'Prompt',
       match: (event) => (event.ctrlKey || event.metaKey) && event.key === 'Enter',
       run: () => { void cancelPrompt(); composer?.clear(); } },
-    { keys: 'Shift+R', label: 'Fork at selected entry', match: shiftedKey('r'), run: () => void forkConversation() },
-    { keys: 'n', label: 'New conversation', match: plainKey('n'), run: () => void newConversation() },
-    { keys: '[ / ]', label: 'Switch tabs',
-      match: (event) => event.key === '[' || event.key === ']', run: switchTab },
-    { keys: 'Ctrl+Shift+T', label: 'Toggle theme', match: (event) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 't', run: () => host.toggleTheme() },
-    { keys: 'Shift+Z', label: 'Undo (rewind)', whileTyping: true,
+    { keys: 'Shift+Z', label: 'Undo (rewind)', whileTyping: true, category: 'Prompt',
       match: (event) => event.shiftKey && event.key.toLowerCase() === 'z',
       run: () => void rewindTurn() },
-    { keys: 'Shift+Y', label: 'Redo', whileTyping: true,
+    { keys: 'Shift+Y', label: 'Redo', whileTyping: true, category: 'Prompt',
       match: (event) => event.shiftKey && event.key.toLowerCase() === 'y',
       run: () => void redoTurn() },
+    { keys: 'Shift+R', label: 'Fork at selected entry', category: 'Conversations', match: shiftedKey('r'), run: () => void forkConversation() },
+    { keys: 'n', label: 'New conversation', category: 'Conversations', match: plainKey('n'), run: () => void newConversation() },
+    { keys: '[ / ]', label: 'Switch tabs', category: 'Conversations',
+      match: (event) => event.key === '[' || event.key === ']', run: switchTab },
+    { keys: 'Ctrl+W', label: 'Close conversation', whileTyping: true, category: 'Conversations',
+      match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'w',
+      run: () => closeConversation() },
 ];
 
 
@@ -797,6 +830,7 @@ const bindToolbar = (): void => {
     // Labs dropdown items
     for (const item of document.querySelectorAll<HTMLButtonElement>('#toolbar-labs [role="menuitem"]')) {
         item.addEventListener('click', () => {
+            el<HTMLDetailsElement>('toolbar-labs').open = false;
             const action = item.dataset['action'];
             if (action === 'atlas') { host.enableLabs(); host.toggleAtlas(); }
             else if (action === 'tabs') { host.enableLabs(); host.toggleTabs(); }
@@ -809,6 +843,7 @@ const bindToolbar = (): void => {
     const controlsSummary = el<HTMLDetailsElement>('toolbar-controls').querySelector('summary')!;
     for (const item of document.querySelectorAll<HTMLButtonElement>('#toolbar-controls [role="menuitem"]')) {
         item.addEventListener('click', () => {
+            el<HTMLDetailsElement>('toolbar-controls').open = false;
             const drawer = item.dataset['drawer'];
             const action = item.dataset['action'];
             if (drawer) {
@@ -1113,10 +1148,47 @@ const openCardContextMenu = async (x: number, y: number, nodeId: string): Promis
     (menu.querySelector('button') as HTMLButtonElement)?.focus();
 };
 
+const PREFERENCE_KEYS = ['density', 'motion', 'tail', 'rung', 'lens'] as const;
+const PREFERENCE_STORAGE = 'spacegraph.preferences';
+const readPreferences = (): Record<string, string> => {
+    try {
+        const value: unknown = JSON.parse(localStorage.getItem(PREFERENCE_STORAGE) ?? '{}');
+        if (!value || typeof value !== 'object') return {};
+        return Object.fromEntries(
+            Object.entries(value).filter((entry): entry is [string, string] =>
+                PREFERENCE_KEYS.some((key) => key === entry[0]) && typeof entry[1] === 'string'),
+        );
+    } catch {
+        return {};
+    }
+};
+const applyPreferences = (values: Readonly<Record<string, string>>, announce = false): void => {
+    for (const key of PREFERENCE_KEYS) {
+        const value = values[key];
+        if (!value) continue;
+        const select = el<HTMLSelectElement>(`pref-${key}`);
+        if (select.value !== value) select.value = value;
+        host.setPreference(key, value, announce);
+    }
+};
+const bindPreferences = (): void => {
+    for (const key of PREFERENCE_KEYS) {
+        el<HTMLSelectElement>(`pref-${key}`).addEventListener('change', (event) => {
+            const value = (event.target as HTMLSelectElement).value;
+            localStorage.setItem(PREFERENCE_STORAGE, JSON.stringify({ ...readPreferences(), [key]: value }));
+            host.setPreference(key, value);
+        });
+    }
+    window.addEventListener('storage', (event) => {
+        if (event.key === PREFERENCE_STORAGE) applyPreferences(readPreferences());
+    });
+};
+
 const bindChrome = (): void => {
     host.onAbort = cancelPrompt;
     host.onFork = forkConversation;
     host.onNew = newConversation;
+    host.onCloseTab = closeConversation;
     host.onOpenSession = openSession;
     host.onRenameSession = renameSession;
     bindPrompt();
@@ -1126,6 +1198,7 @@ const bindChrome = (): void => {
     bindApprove();
     bindCatalog();
     bindToolbar();
+    bindPreferences();
     bindCardFocus();
     bindTutorial();
     el('export-button').addEventListener('click', () => {
@@ -1253,6 +1326,7 @@ const boot = async (): Promise<void> => {
         host.setView('transcript');
     host.refresh();
     syncTurnControls();
+    applyPreferences(readPreferences());
     Object.assign(window, { __durable: host.hooks() });
     if (params.get('fractal') === '1' || compact?.fractal === 'on')
         void import('./fractal').then((module) => void module.activate());

@@ -77,6 +77,13 @@ export class TabRegistry {
         return true;
     }
 
+    /** Closes a tab, moving the active tab to the next surviving conversation. */
+    close(id: string): boolean {
+        if (!this.#tabs.delete(id)) return false;
+        if (this.#active === id) this.#active = this.#tabs.keys().next().value ?? '';
+        return true;
+    }
+
     append(id: string, op: KernelOp, at?: number): Tab {
         const current = this.#tabs.get(id);
         if (!current) return this.add(id, [op]);

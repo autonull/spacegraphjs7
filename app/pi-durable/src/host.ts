@@ -508,8 +508,10 @@ const CONSOLE_BAND: Readonly<Record<string, string>> = {
     detail: 'detail',
 };
 
+let motionPreference: 'auto' | 'on' | 'off' = 'auto';
 const reducedMotion = (): boolean =>
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    motionPreference === 'off'
+    || (motionPreference === 'auto' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false));
 
 type Importance = 'hero' | 'medium' | 'compact';
 
@@ -1048,6 +1050,7 @@ export class DurableHost {
     #lodOverride: string | undefined;
     #growth: TerminalGrowth | undefined;
     #views = new Map<string, LineView>();
+    #lensAutoOpen = false;
     #labs: boolean;
     #windowState = new Map<string, GraphWindowState>();
     #windowMax = false;
@@ -1103,6 +1106,7 @@ export class DurableHost {
     onNew: (() => Promise<boolean>) | undefined;
     onOpenSession: ((id: string) => Promise<boolean>) | undefined;
     onRenameSession: ((id: string, name: string) => Promise<boolean>) | undefined;
+    onCloseTab: ((id: string) => boolean) | undefined;
     onScrub: ((seq?: number) => void) | undefined;
     #sessions: readonly SessionInfo[] = [];
     #sessionsLoading = false;
@@ -1129,6 +1133,7 @@ export class DurableHost {
 
     async mount(container: HTMLElement): Promise<void> {
         await this.renderer.mount(container, { theme: THEMES[this.#theme], projection: '2d' });
+        el('stage').dataset['loading'] = 'true';
         this.renderProfileBadge();
         this.#consoleLOD = terminalLODFor(
             this.#scale.normalizedAt(this.renderer.getViewport().zoom),
@@ -1350,6 +1355,34 @@ export class DurableHost {
         return this.#theme;
     }
 
+    setPreference(key: string, value: string, announce = true): void {
+        if (key === 'density') {
+            if (['comfortable', 'compact', 'dense'].includes(value))
+                el('app').dataset['density'] = value === 'comfortable' ? '' : value;
+        } else if (key === 'rung' && isRung(value)) {
+            this.setRung(value);
+        } else if (key === 'tail') {
+            this.patchView({ hudFollow: value !== 'off' });
+        } else if (key === 'motion' && ['auto', 'on', 'off'].includes(value)) {
+            motionPreference = value as 'auto' | 'on' | 'off';
+            document.documentElement.dataset['motion'] = value === 'off' ? 'reduce' : 'auto';
+        } else if (key === 'lens') {
+            this.#lensAutoOpen = value === 'on';
+        }
+        if (announce) this.announce(`Preference ${key}: ${value}`, { key: 'preference' });
+    }
+
+    preferences(): Record<string, string> {
+        return {
+            theme: this.#theme,
+            density: el('app').dataset['density'] || 'comfortable',
+            rung: this.#rung,
+            tail: this.registry.active()?.view.hudFollow === false ? 'off' : 'on',
+            motion: motionPreference,
+            lens: this.#lensAutoOpen ? 'on' : 'off',
+        };
+    }
+
     offline(): boolean {
         return this.#offline;
     }
@@ -1399,6 +1432,20 @@ export class DurableHost {
         this.#changeListeners.forEach((listener) => listener());
         this.announce(`Switched to conversation ${id}`);
         this.#recordHistory();
+        return true;
+    }
+
+    closeTab(id = this.registry.activeID()): boolean {
+        if (!this.registry.close(id)) {
+            this.announce(`Conversation ${id} is not open`, { tone: 'warn' });
+            return false;
+        }
+        this.#views.delete(id);
+        this.renderTabs();
+        this.refresh();
+        this.#syncFocusChrome();
+        this.announce(`Closed conversation ${id}`);
+        this.#changeListeners.forEach((listener) => listener());
         return true;
     }
 
@@ -1569,6 +1616,7 @@ export class DurableHost {
         this.select(id);
         this.refresh();
         this.renderer.focus(id);
+        if (this.#lensAutoOpen && !this.#focusNeighbours) this.toggleFocusLens(id);
     }
 
     patchView(patch: Partial<ViewState>): void {
@@ -2466,6 +2514,7 @@ export class DurableHost {
         const previous = this.#model;
         const token = ++this.#motionToken;
         this.#model = model;
+        delete el('stage').dataset['loading'];
         const reduced = reducedMotion();
         const previousByID = new Map(previous?.nodes.map((node) => [node.id, node]) ?? []);
         const modelByID = new Map(model.nodes.map((node) => [node.id, node]));
@@ -6151,6 +6200,10 @@ export class DurableHost {
             abort: () => this.abort(),
             forkAt: (id?: string) => this.forkAt(id),
             newConversation: () => this.newConversation(),
+            closeTab: (id?: string) => this.closeTab(id),
+            setPreference: (key: string, value: string, announce?: boolean) =>
+                this.setPreference(key, value, announce),
+            preferences: () => this.preferences(),
             prompt: async (text: string, mode: 'steer' | 'followUp' = 'steer') => {
                 const input = el<HTMLInputElement>('prompt-input');
                 input.value = text;
@@ -6766,6 +6819,11 @@ export class DurableHost {
                 className: 'tab',
                 dataset: { tab: id },
             });
+            element.addEventListener('auxclick', (event) => {
+                if (event.button !== 1) return;
+                event.preventDefault();
+                (this.onCloseTab ?? ((tab: string) => this.closeTab(tab)))(id);
+            });
             element.id = role ? `tab-${id}` : `tab-overflow-${id}`;
             if (role) {
                 element.setAttribute('role', 'tab');
@@ -7176,6 +7234,7 @@ export class DurableHost {
         const sink: TerminalSink<RenderModel> = {
             render: (model) => {
                 this.#consoleModel = model;
+                delete el('stage').dataset['loading'];
                 this.renderer.setModel(model);
             },
             show: () => undefined,
@@ -7581,6 +7640,7 @@ export class DurableHost {
                 ] as [number, number, number],
             })),
         );
+        delete el('stage').dataset['loading'];
         this.renderer.setModel({ nodes, edges: [] });
         this.announce('Linked console comparison');
     }

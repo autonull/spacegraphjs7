@@ -968,6 +968,55 @@
                 * { transition: none !important; animation: none !important; }
                 .sg-grow { animation: none; }
             }
+            :root[data-motion='reduce'] * { transition: none !important; animation: none !important; }
+            #app[data-density='compact'] .toolbar-btn { padding-block: 4px; }
+            #app[data-density='dense'] .toolbar-btn { padding-block: 2px; }
+            #app[data-density='compact'] .session-row,
+            #app[data-density='dense'] .session-row { gap: 2px; }
+            .shortcut-group { margin: 12px 0 4px; font-size: 11px; font-weight: 600;
+                text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
+            #prompt-input[aria-invalid='true'], #lens-input[aria-invalid='true'] {
+                border-color: var(--error); }
+            button:active:not(:disabled) { transform: scale(.98); }
+            button:disabled { opacity: .5; cursor: not-allowed; }
+            #status-strip .status-outcome { animation: status-in 160ms ease-out; }
+            @keyframes status-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+            #stage[data-loading='true']::after { content: 'Rendering graph…'; position: absolute; inset: 0;
+                display: grid; place-items: center; background: var(--bg); color: var(--muted);
+                font: 12px ui-monospace, monospace; z-index: 5; pointer-events: none; }
+            #stage[data-loading='true']::before { content: ''; position: absolute; inset-inline: 10%;
+                top: 55%; height: 2px; z-index: 6; pointer-events: none;
+                background: linear-gradient(90deg, transparent, var(--accent), transparent);
+                animation: skeleton-sweep 1.2s ease-in-out infinite; }
+            @keyframes skeleton-sweep { from { transform: scaleX(.2); opacity: .4; }
+                to { transform: scaleX(1); opacity: 1; } }
+            #session-state[aria-busy='true']::before { content: ''; display: inline-block;
+                width: 10px; height: 10px; margin-inline-end: 6px; border: 2px solid var(--line);
+                border-top-color: var(--accent); border-radius: 50%; vertical-align: -1px;
+                animation: spinner .8s linear infinite; }
+            @keyframes spinner { to { transform: rotate(360deg); } }
+            @media (prefers-reduced-motion: reduce) {
+                #status-strip .status-outcome, #stage[data-loading='true']::before,
+                #session-state[aria-busy='true']::before { animation: none; }
+            }
+            #preferences .pref-row { display: flex; align-items: center; justify-content: space-between;
+                gap: 8px; margin-bottom: 6px; font-size: 11px; }
+            #preferences select { min-height: 36px; max-width: 150px; padding: 0 8px;
+                border: 1px solid var(--line); border-radius: var(--radius);
+                background: var(--panel-2); color: var(--text); font: inherit; }
+            @media print {
+                @page { size: landscape; margin: 12mm; }
+                header, footer, #drawer, #rail, #help, #mode-gallery, #catalog,
+                #lens-bar, #console-menu, #tab-strip, #status-outcomes, .skip-link,
+                #tutorial, #empty-console, #present-exit, #toast { display: none !important; }
+                html, body, #app { height: auto; overflow: visible; background: #fff; color: #000; }
+                #app { display: block; }
+                main { display: block; }
+                #stage { position: static; overflow: visible; }
+                #canvas { position: static; width: 100%; height: auto; }
+                #canvas .durable-card { break-inside: avoid; }
+                #stage[data-loading='true']::after, #stage[data-loading='true']::before { content: none; }
+            }
         </style>
     </head>
     <body>
@@ -1040,6 +1089,7 @@
                             <button type="button" role="menuitem" data-drawer="rung" aria-label="Landmarks"><svg class="icon" aria-hidden="true"><use href="#i-rung"/></svg><span>Landmarks</span></button>
                             <button type="button" role="menuitem" data-drawer="inspector" aria-label="Inspector"><svg class="icon" aria-hidden="true"><use href="#i-inspect"/></svg><span>Inspector</span></button>
                             <button type="button" role="menuitem" data-drawer="controls" aria-label="Controls"><svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><span>Controls</span></button>
+                            <button type="button" role="menuitem" data-drawer="preferences" aria-label="Preferences"><svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><span>Preferences</span></button>
                             <button type="button" role="menuitem" data-drawer="legend" aria-label="Legend"><svg class="icon" aria-hidden="true"><use href="#i-legend"/></svg><span>Legend</span></button>
                             <button type="button" role="menuitem" data-drawer="glossary" aria-label="Glossary"><svg class="icon" aria-hidden="true"><use href="#i-glossary"/></svg><span>Glossary</span></button>
                             <button type="button" role="menuitem" data-drawer="insights" aria-label="Insights"><svg class="icon" aria-hidden="true"><use href="#i-insight"/></svg><span>Insights</span></button>
@@ -1169,6 +1219,33 @@
                             <button type="button" class="action" id="permalink-button">Copy</button></div>
                         <div class="row"><span class="label">Catalog</span>
                             <button type="button" class="action" id="catalog-button">Scenarios</button></div>
+                    </div>
+                    <div class="rail-section" data-section="preferences" id="preferences">
+                        <h2>Preferences</h2>
+                        <div class="pref-row"><label for="pref-density">Density</label>
+                            <select id="pref-density">
+                                <option value="comfortable">Comfortable</option>
+                                <option value="compact">Compact</option>
+                                <option value="dense">Dense</option>
+                            </select></div>
+                        <div class="pref-row"><label for="pref-rung">Default landmark</label>
+                            <select id="pref-rung">
+                                <option value="fact">Fact</option>
+                                <option value="passage">Passage</option>
+                                <option value="territory">Territory</option>
+                                <option value="cosmos">Cosmos</option>
+                                <option value="grain">Grain</option>
+                            </select></div>
+                        <div class="pref-row"><label for="pref-tail">Follow the console tail</label>
+                            <select id="pref-tail"><option value="on">On</option><option value="off">Off</option></select></div>
+                        <div class="pref-row"><label for="pref-motion">Motion</label>
+                            <select id="pref-motion">
+                                <option value="auto">System</option>
+                                <option value="on">Full</option>
+                                <option value="off">Reduced</option>
+                            </select></div>
+                        <div class="pref-row"><label for="pref-lens">Open lens on focus</label>
+                            <select id="pref-lens"><option value="off">Off</option><option value="on">On</option></select></div>
                     </div>
                     <div class="rail-section" data-section="legend"><h2>Legend</h2><div id="legend"></div></div>
                     <div class="rail-section" data-section="glossary"><h2>Glossary</h2><div id="glossary"></div></div>

@@ -5,6 +5,7 @@ export interface KeyBinding {
     readonly match: (event: KeyboardEvent) => boolean;
     readonly run: (event: KeyboardEvent) => void;
     readonly whileTyping?: boolean;
+    readonly category?: string;
 }
 export const plainKey =
     (key: string) =>
@@ -49,7 +50,28 @@ export const renderShortcuts = (
     container: HTMLElement,
     bindings: readonly KeyBinding[],
 ): void => {
+    const groups = new Map<string, KeyBinding[]>();
+    for (const binding of bindings) {
+        const category = binding.category ?? '';
+        const group = groups.get(category);
+        if (group) group.push(binding);
+        else groups.set(category, [binding]);
+    }
+    const heading = (label: string): HTMLElement => {
+        const element = document.createElement('h3');
+        element.className = 'shortcut-group';
+        element.textContent = label;
+        return element;
+    };
+    const rows = (group: readonly KeyBinding[]): HTMLElement[] =>
+        group.map((binding) => shortcutRow(binding.keys, binding.label));
+    const grouped = groups.size > 1 || bindings.some((binding) => binding.category);
     container.replaceChildren(
-        ...bindings.map((binding) => shortcutRow(binding.keys, binding.label)),
+        ...(grouped
+            ? [...groups].flatMap(([category, group]) => [
+                heading(category || 'General'),
+                ...rows(group),
+            ])
+            : rows(bindings)),
     );
 };

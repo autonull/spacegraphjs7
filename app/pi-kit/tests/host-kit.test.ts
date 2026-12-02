@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dataText, el, escapeHTML, row } from '../src/dom';
 import { dispatchKeys, plainKey, renderShortcuts, shiftedKey, type KeyBinding } from '../src/keyboard';
+import { TabRegistry } from '../src/session';
 import { clampZoom, createViewportController } from '../src/viewport';
 const event = (key: string, extra: Partial<KeyboardEvent> = {}): KeyboardEvent => {
     const target = document.createElement('body');
@@ -47,6 +48,30 @@ describe('host keyboard bindings', () => {
         ]);
         expect(container.querySelector('kbd')?.textContent).toBe('g');
         expect(container.querySelector('span')?.textContent).toBe('Graph');
+        expect(container.querySelector('.shortcut-group')).toBeNull();
+    });
+    it('groups categorized bindings under headings', () => {
+        const container = document.createElement('div');
+        renderShortcuts(container, [
+            { keys: 'g', label: 'Graph', category: 'Navigation', match: plainKey('g'), run: () => {} },
+            { keys: 'z', label: 'Lines', category: 'Lens', match: plainKey('z'), run: () => {} },
+            { keys: 'a', label: 'Atlas', category: 'Labs', match: plainKey('a'), run: () => {} },
+        ]);
+        expect([...container.querySelectorAll('.shortcut-group')].map((node) => node.textContent))
+            .toEqual(['Navigation', 'Lens', 'Labs']);
+        expect([...container.querySelectorAll('kbd')].map((node) => node.textContent))
+            .toEqual(['g', 'z', 'a']);
+    });
+});
+describe('tab registry close', () => {
+    it('removes a tab and moves the active tab to a survivor', () => {
+        const registry = new TabRegistry();
+        registry.add('1');
+        registry.add('2');
+        registry.setActive('2');
+        expect(registry.close('2')).toBe(true);
+        expect(registry.activeID()).toBe('1');
+        expect(registry.close('2')).toBe(false);
     });
 });
 describe('zoom clamping', () => {
