@@ -58,9 +58,12 @@ const host = new DurableHost(registry, offline, shot, seed, initialRung, labs);
 const lang = params.get('lang');
 if (lang) host.setLocale(lang);
 el('help-version').textContent = version;
-const syncLabsButton = (): void =>
-    document.querySelector<HTMLButtonElement>('[data-action="labs"]')
-        ?.setAttribute('aria-pressed', String(host.weaveEnabled()));
+const syncLabsButton = (): void => {
+    const pressed = String(host.weaveEnabled());
+    for (const btn of document.querySelectorAll<HTMLButtonElement>('#toolbar-labs summary, #bottom-toolbar-labs summary')) {
+        btn.setAttribute('aria-pressed', pressed);
+    }
+};
 type FractalHandle = {
     readonly toggle: () => Promise<boolean>;
     readonly isActive: () => boolean;
@@ -828,42 +831,11 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
 const panelTriggers = new Map<string, HTMLElement>();
 
 const bindToolbar = (): void => {
-    // Graph button - cycle views
-    el('toolbar-graph').addEventListener('click', () => host.cycleView());
-    // Team button
-    el('toolbar-team').addEventListener('click', () => { host.enableLabs(); panelTriggers.set('team', el('toolbar-team')); host.toggleTeam(el('toolbar-team')); });
-    // Weave button
-    el('toolbar-weave').addEventListener('click', () => { host.enableLabs(); panelTriggers.set('weave', el('toolbar-weave')); host.toggleWeave(undefined, el('toolbar-weave')); });
-    // Labs dropdown items
-    for (const item of document.querySelectorAll<HTMLButtonElement>('#toolbar-labs [role="menuitem"]')) {
-        item.addEventListener('click', () => {
-            el<HTMLDetailsElement>('toolbar-labs').open = false;
-            const action = item.dataset['action'];
-            if (action === 'atlas') { host.enableLabs(); panelTriggers.set('atlas', item); host.toggleAtlas(item); }
-            else if (action === 'tabs') { host.enableLabs(); panelTriggers.set('tabs', item); host.toggleTabs(item); }
-            else if (action === 'density') { host.enableLabs(); host.toggleDensity(); }
-            else if (action === 'inner') { host.enableLabs(); host.openInnerTab(); }
-            else if (action === 'branches') { host.enableLabs(); panelTriggers.set('tabs', item); host.toggleTabs(item); }
-        });
-    }
-    // Controls dropdown items
-    const controlsSummary = el<HTMLDetailsElement>('toolbar-controls').querySelector('summary')!;
-    for (const item of document.querySelectorAll<HTMLButtonElement>('#toolbar-controls [role="menuitem"]')) {
-        item.addEventListener('click', () => {
-            el<HTMLDetailsElement>('toolbar-controls').open = false;
-            const drawer = item.dataset['drawer'];
-            const action = item.dataset['action'];
-            if (drawer) {
-                openDrawer(drawer, controlsSummary);
-            } else if (action === 'theme') {
-                const mode = host.toggleTheme();
-                item.setAttribute('aria-pressed', String(mode === 'light'));
-            } else if (action === 'help') { host.toggleHelp(true); }
-            else if (action === 'present') { togglePresentation(); }
-            else if (action === 'fractal') { toggleFractal(); }
-            else if (action === 'density-kit') { host.enableLabs(); host.toggleDensity(); }
-        });
-    }
+    // Top toolbar bindings
+    bindToolbarButtons('toolbar');
+    // Bottom toolbar bindings (mobile)
+    bindToolbarButtons('bottom-toolbar');
+
     // Lens input focus
     el('lens-input').addEventListener('focus', () => {
         host.enableLabs();
@@ -918,6 +890,8 @@ const bindToolbar = (): void => {
         const target = event.target as HTMLElement;
         if (!target.closest('#toolbar-labs')) el('toolbar-labs').removeAttribute('open');
         if (!target.closest('#toolbar-controls')) el('toolbar-controls').removeAttribute('open');
+        if (!target.closest('#bottom-toolbar-labs')) el('bottom-toolbar-labs').removeAttribute('open');
+        if (!target.closest('#bottom-toolbar-controls')) el('bottom-toolbar-controls').removeAttribute('open');
         if (!target.closest('#tab-overflow'))
             document.getElementById('tab-overflow')?.removeAttribute('open');
         // Click outside focus overlay exits focus lens
@@ -926,6 +900,49 @@ const bindToolbar = (): void => {
             host.exitFocusLens();
         }
     });
+};
+
+const bindToolbarButtons = (prefix: string): void => {
+    const graphBtn = document.getElementById(`${prefix}-graph`);
+    const teamBtn = document.getElementById(`${prefix}-team`);
+    const weaveBtn = document.getElementById(`${prefix}-weave`);
+    const labsDetails = document.getElementById(`${prefix}-labs`) as HTMLDetailsElement | null;
+    const controlsDetails = document.getElementById(`${prefix}-controls`) as HTMLDetailsElement | null;
+    if (graphBtn) graphBtn.addEventListener('click', () => host.cycleView());
+    if (teamBtn) teamBtn.addEventListener('click', () => { host.enableLabs(); panelTriggers.set('team', teamBtn); host.toggleTeam(teamBtn); });
+    if (weaveBtn) weaveBtn.addEventListener('click', () => { host.enableLabs(); panelTriggers.set('weave', weaveBtn); host.toggleWeave(undefined, weaveBtn); });
+    if (labsDetails) {
+        for (const item of labsDetails.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')) {
+            item.addEventListener('click', () => {
+                labsDetails.open = false;
+                const action = item.dataset['action'];
+                if (action === 'atlas') { host.enableLabs(); panelTriggers.set('atlas', item); host.toggleAtlas(item); }
+                else if (action === 'tabs') { host.enableLabs(); panelTriggers.set('tabs', item); host.toggleTabs(item); }
+                else if (action === 'density') { host.enableLabs(); host.toggleDensity(); }
+                else if (action === 'inner') { host.enableLabs(); host.openInnerTab(); }
+                else if (action === 'branches') { host.enableLabs(); panelTriggers.set('tabs', item); host.toggleTabs(item); }
+            });
+        }
+    }
+    if (controlsDetails) {
+        const controlsSummary = controlsDetails.querySelector('summary')!;
+        for (const item of controlsDetails.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')) {
+            item.addEventListener('click', () => {
+                controlsDetails.open = false;
+                const drawer = item.dataset['drawer'];
+                const action = item.dataset['action'];
+                if (drawer) {
+                    openDrawer(drawer, controlsSummary);
+                } else if (action === 'theme') {
+                    const mode = host.toggleTheme();
+                    item.setAttribute('aria-pressed', String(mode === 'light'));
+                } else if (action === 'help') { host.toggleHelp(true); }
+                else if (action === 'present') { togglePresentation(); }
+                else if (action === 'fractal') { toggleFractal(); }
+                else if (action === 'density-kit') { host.enableLabs(); host.toggleDensity(); }
+            });
+        }
+    }
 };
 
 const raisedDots = new Set<string>();

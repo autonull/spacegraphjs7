@@ -239,7 +239,7 @@ test('narrow viewport keeps controls at touch-target size', async ({ page }) => 
     await openPanel(page);
     for (const selector of ['#drawer-close', '#view-switch button', '#rung-switch button',
         '#trail button', '.action', '.filter-chip', '#route-prev', '#compare-pin',
-        '#thread-follow', '#lens-input', '#toolbar-controls summary', '#toolbar-labs summary']) {
+        '#thread-follow', '#lens-input', '#bottom-toolbar-controls summary', '#bottom-toolbar-labs summary']) {
         const control = page.locator(selector).first();
         if (await control.count()) await expect(control).toHaveCSS('min-height', '44px');
     }
@@ -257,7 +257,7 @@ test('narrow viewport keeps controls and graph reachable', async ({ page }) => {
     await expect(page.locator('#view-switch')).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(page.locator('#drawer')).toBeHidden();
-    await expect(page.locator('#toolbar-controls summary')).toBeFocused();
+    await expect(page.locator('#bottom-toolbar-controls summary')).toBeFocused();
     const stage = await page.locator('#stage').evaluate((node) => node.getBoundingClientRect().width);
     expect(stage / 375).toBeGreaterThanOrEqual(0.7);
     expect(errors).toEqual([]);

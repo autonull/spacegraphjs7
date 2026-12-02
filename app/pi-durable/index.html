@@ -311,10 +311,48 @@
             .dropdown-menu kbd { margin-inline-start: auto; font: 10px ui-monospace, monospace; color: var(--muted); }
             @media (max-width: 600px) {
                 header { padding: 4px 8px; }
-                #toolbar { gap: 2px; padding: 2px 4px; }
+                #toolbar { display: none; }
+                #bottom-toolbar {
+                    display: flex;
+                    position: fixed;
+                    bottom: 0;
+                    left: 0;
+                    right: 0;
+                    background: var(--panel);
+                    border-top: 1px solid var(--line);
+                    padding: 4px 8px;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 4px;
+                }
                 .toolbar-btn { padding: 6px 8px; font-size: 11px; min-height: 44px; }
                 .toolbar-btn span { display: none; }
                 .toolbar-btn .icon { width: 20px; height: 20px; }
+                .toolbar-dropdown { position: relative; }
+                .toolbar-dropdown[open] > .toolbar-btn { color: var(--accent); border-color: var(--accent); background: var(--panel-2); }
+                #bottom-toolbar .dropdown-menu {
+                    position: fixed;
+                    bottom: 60px;
+                    left: 0;
+                    right: 0;
+                    z-index: 51;
+                    max-height: 50vh;
+                    overflow: auto;
+                    margin: 0 8px;
+                    border-radius: 8px 8px 0 0;
+                    flex-direction: column-reverse;
+                }
+                #bottom-toolbar .toolbar-dropdown[open] .dropdown-menu {
+                    animation: slideUp 150ms ease-out;
+                }
+                @keyframes slideUp {
+                    from { opacity: 0; transform: translateY(10px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                footer { padding-bottom: 60px; }
+            }
+            @media (min-width: 601px) {
+                #bottom-toolbar { display: none; }
             }
             #context-canvas { position: absolute; inset: 0; z-index: 40; background: var(--bg); }
             #context-canvas[hidden] { display: none; }
@@ -1320,6 +1358,45 @@
                 </form>
                 <p id="prompt-error" role="alert" hidden></p>
             </footer>
+            <div id="bottom-toolbar" role="toolbar" aria-label="Main actions">
+                <button type="button" id="bottom-toolbar-graph" class="toolbar-btn" aria-label="Cycle view: graph, tasks, timeline, transcript" title="Cycle view (g)" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-views"/></svg></button>
+                <button type="button" id="bottom-toolbar-team" class="toolbar-btn" aria-label="Toggle agent team (labs)" title="Toggle agent team (t)" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-team"/></svg></button>
+                <button type="button" id="bottom-toolbar-weave" class="toolbar-btn" aria-label="Toggle representation weave (labs)" title="Toggle representation weave (w)" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-weave"/></svg></button>
+                <details id="bottom-toolbar-labs" class="toolbar-dropdown" aria-label="Labs features">
+                    <summary class="toolbar-btn" aria-label="Labs features" title="Labs features">
+                        <svg class="icon" aria-hidden="true"><use href="#i-labs"/></svg><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                    </summary>
+                    <div class="dropdown-menu" role="menu">
+                        <button type="button" role="menuitem" data-action="atlas" aria-label="Toggle session atlas (a)"><svg class="icon" aria-hidden="true"><use href="#i-atlas"/></svg><span>Atlas</span><kbd>a</kbd></button>
+                        <button type="button" role="menuitem" data-action="tabs" aria-label="Toggle conversation branches (b)"><svg class="icon" aria-hidden="true"><use href="#i-tabs"/></svg><span>Tabs</span><kbd>b</kbd></button>
+                        <button type="button" role="menuitem" data-action="density" aria-label="Toggle density kit (d)"><svg class="icon" aria-hidden="true"><use href="#i-density"/></svg><span>Density</span><kbd>d</kbd></button>
+                        <button type="button" role="menuitem" data-action="inner" aria-label="Toggle inner widgets (i)"><svg class="icon" aria-hidden="true"><use href="#i-inner"/></svg><span>Inner</span><kbd>i</kbd></button>
+                        <button type="button" role="menuitem" data-action="branches" aria-label="Toggle conversation branches"><svg class="icon" aria-hidden="true"><use href="#i-branches"/></svg><span>Branches</span></button>
+                    </div>
+                </details>
+                <details id="bottom-toolbar-controls" class="toolbar-dropdown" aria-label="Controls">
+                    <summary class="toolbar-btn" aria-label="Controls" title="Controls">
+                        <svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                    </summary>
+                    <div class="dropdown-menu" role="menu">
+                        <button type="button" role="menuitem" data-drawer="views" aria-label="Views"><svg class="icon" aria-hidden="true"><use href="#i-views"/></svg><span>Views</span></button>
+                        <button type="button" role="menuitem" data-drawer="sessions" aria-label="Sessions"><svg class="icon" aria-hidden="true"><use href="#i-sessions"/></svg><span>Sessions</span></button>
+                        <button type="button" role="menuitem" data-drawer="rung" aria-label="Landmarks"><svg class="icon" aria-hidden="true"><use href="#i-rung"/></svg><span>Landmarks</span></button>
+                        <button type="button" role="menuitem" data-drawer="inspector" aria-label="Inspector"><svg class="icon" aria-hidden="true"><use href="#i-inspect"/></svg><span>Inspector</span></button>
+                        <button type="button" role="menuitem" data-drawer="controls" aria-label="Controls"><svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><span>Controls</span></button>
+                        <button type="button" role="menuitem" data-drawer="preferences" aria-label="Preferences"><svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><span>Preferences</span></button>
+                        <button type="button" role="menuitem" data-drawer="legend" aria-label="Legend"><svg class="icon" aria-hidden="true"><use href="#i-legend"/></svg><span>Legend</span></button>
+                        <button type="button" role="menuitem" data-drawer="glossary" aria-label="Glossary"><svg class="icon" aria-hidden="true"><use href="#i-glossary"/></svg><span>Glossary</span></button>
+                        <button type="button" role="menuitem" data-drawer="insights" aria-label="Insights"><svg class="icon" aria-hidden="true"><use href="#i-insight"/></svg><span>Insights</span></button>
+                        <hr style="border-color: var(--line); margin: 4px 0;">
+                        <button type="button" role="menuitem" data-action="theme" aria-label="Toggle theme (Ctrl+Shift+T)"><svg class="icon" aria-hidden="true"><use href="#i-theme"/></svg><span>Theme</span><kbd>Ctrl+Shift+T</kbd></button>
+                        <button type="button" role="menuitem" data-action="help" aria-label="Keyboard help (?)"><svg class="icon" aria-hidden="true"><use href="#i-docs"/></svg><span>Help</span><kbd>?</kbd></button>
+                        <button type="button" role="menuitem" data-action="present" aria-label="Presentation mode (Shift+F)"><svg class="icon" aria-hidden="true"><use href="#i-present"/></svg><span>Presentation</span><kbd>Shift+F</kbd></button>
+                        <button type="button" role="menuitem" data-action="fractal" aria-label="Fractal workspace (v)"><svg class="icon" aria-hidden="true"><use href="#i-fractal"/></svg><span>Fractal</span><kbd>v</kbd></button>
+                        <button type="button" role="menuitem" data-action="density-kit" aria-label="Density kit"><svg class="icon" aria-hidden="true"><use href="#i-density"/></svg><span>Density Kit</span></button>
+                    </div>
+                </details>
+            </div>
             <div id="console-completions" hidden role="listbox" aria-label="Console command completions"></div>
         </div>
         <div id="console-a11y"></div>

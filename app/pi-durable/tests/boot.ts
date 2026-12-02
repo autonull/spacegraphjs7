@@ -40,15 +40,20 @@ export const openPanel = async (page: Page, section = 'views'): Promise<void> =>
     };
     const { dropdownId, action } = sectionMap[section] ?? { dropdownId: 'toolbar-controls', action: section };
     
+    // On mobile (<600px), use bottom toolbar
+    const isMobile = await page.evaluate(() => window.innerWidth < 600);
+    const mobileDropdownId = dropdownId.replace('toolbar-', 'bottom-toolbar-');
+    const actualDropdownId = isMobile ? mobileDropdownId : dropdownId;
+    
     // Open the dropdown - click the summary element
-    const dropdown = page.locator(`#${dropdownId}`);
+    const dropdown = page.locator(`#${actualDropdownId}`);
     await dropdown.locator('summary').click();
     
     // Wait for the dropdown to be open (details[open] attribute)
     await dropdown.waitFor({ state: 'attached' });
     await page.waitForFunction(
         (id) => document.getElementById(id)?.hasAttribute('open') === true,
-        dropdownId,
+        actualDropdownId,
         { timeout: 5000 }
     );
     
