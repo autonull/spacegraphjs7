@@ -127,6 +127,44 @@
             #lab-weave .topbar h1 {
                 font-size: 12px;
             }
+            #lab-mixed {
+                position: absolute;
+                inset-block-start: 64px;
+                inset-inline-end: 12px;
+                width: 380px;
+                max-height: calc(100% - 80px);
+                overflow: auto;
+                z-index: 26;
+                background: var(--panel);
+                border: 1px solid var(--line);
+            }
+            #lab-mixed[hidden] {
+                display: none;
+            }
+            #lab-mixed .topbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 4px 8px;
+                border-bottom: 1px solid var(--line);
+            }
+            #lab-mixed .topbar h1 {
+                font-size: 12px;
+            }
+            #lab-mixed-close {
+                width: 36px;
+                min-height: 36px;
+                display: grid;
+                place-items: center;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: var(--panel-2);
+                color: var(--muted);
+            }
+            #lab-mixed .surface {
+                width: 100%;
+                height: calc(100% - 32px);
+            }
             .team-controls {
                 display: flex;
                 gap: 6px;

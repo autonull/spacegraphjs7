@@ -1,6 +1,6 @@
 # TODO59 — One vector console: fractal zoom as the product
 
-> Status: P0.1, P0.2, P0.3, P0.4, P1.1, P1.2, P1.3, P1.4 and P1.4b landed (2026-12-01); P2 next.
+> Status: P0.1, P0.2, P0.3, P0.4, P1.1, P1.2, P1.3, P1.4, P1.4b and P2 landed (2026-12-01); P3 next.
 > Revised after the failed DOM transcript attempt.
 > This plan authorises no code. It is the fresh-session contract: **extend the
 > existing vector console; do not add a second transcript.** The terminal is the
@@ -273,7 +273,11 @@ P1.2 and P2+ remain queued and need their own plan/progress.
 - **2026-12-01 (P1.2 landed):** `TODO67.md` adds lens/peek/portal — `e` toggles
   focus lens framing structural group, `Trail` breadcrumbs, hover peek (kind/status),
   click chip → portal, one `focusID`, reduced motion. Lens E2E 2/2, reading-lens 6/6 pass.
-- **Next:** P2 Mixed/weave (`reading`/`zoom-lod` timeouts still open).
+- **2026-12-01 (P2 landed):** `TODO68.md` adds mixed/weave — weave panel (13 modes,
+  keyboard 1-9/0/-/=/_/[]/`Esc`, permalink), mixed viewport (`Ctrl+Shift+W`,
+  second SpaceGraphRenderer instance, close button), one renderer contract.
+  Weave E2E 3/3 pass.
+- **Next:** P3 Orchestration (`reading`/`zoom-lod` timeouts still open).
 
 ## 12. Remaining decisions
 
@@ -281,7 +285,7 @@ P1.2 and P2+ remain queued and need their own plan/progress.
 | -------- | -------------- | ---- |
 | Line band density | use the existing console density; no list spacing | P0.3 landed |
 | Empty state | overlay in the same scene; not a DOM page | P0.2 landed |
-| Mixed mode | second viewport/lens over the same renderer; not a split DOM | P2 |
+| Mixed mode | second viewport/lens over the same renderer; not a split DOM | P2 landed |
 | `consoleEmbed` | any committed set becomes a compact line view | P1.3 landed |
 | Default for returning users | line band; remember the band | P4 |
 | Graph-first default | only after a recorded study win | P4 |
@@ -289,6 +293,7 @@ P1.2 and P2+ remain queued and need their own plan/progress.
 | Narrow/a11y | drawer focus trap, 44px targets, focus ring, RTL, reduced motion | P0.4 landed |
 | Local growth | inline graph from console line, Esc collapses, no side panel | P1.1 landed |
 | Lens/peek/portal | one focusID, Trail breadcrumbs, hover peek, chip→portal | P1.2 landed |
+| Mixed/weave | weave panel (13 modes), mixed viewport (Ctrl+Shift+W) | P2 landed |
 
 ## 13. Design methodology — enforced
 

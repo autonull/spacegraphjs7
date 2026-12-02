@@ -722,6 +722,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: 'd', label: 'Toggle density kit (labs)', match: plainKey('d'), run: () => { host.enableLabs(); host.toggleDensity(); } },
     { keys: 'b', label: 'Toggle conversation branches (labs)', match: plainKey('b'), run: () => { host.enableLabs(); host.toggleTabs(); } },
     { keys: 'w', label: 'Toggle representation weave (labs)', match: plainKey('w'), run: () => { host.enableLabs(); host.toggleWeave(); syncLabsButton(); } },
+    { keys: 'Ctrl+Shift+W', label: 'Toggle mixed viewport (labs)', match: (event) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'w', run: () => { host.enableLabs(); host.toggleMixedViewport(); } },
     { keys: 'v', label: 'Toggle fractal workspace', match: plainKey('v'), run: toggleFractal },
     { keys: 'f', label: 'Focus selection', match: plainKey('f'), run: focusSelection },
     { keys: 'h', label: 'Toggle HUD follow', match: plainKey('h'), run: () => host.toggleHudFollow() },

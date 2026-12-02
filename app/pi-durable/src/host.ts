@@ -1065,6 +1065,9 @@ export class DurableHost {
     #weaveEnabled = false;
     #weaveHandle: Weave | undefined;
     #weaveInit: { readonly mode?: Mode; readonly selection?: string; readonly query?: string } = {};
+    #mixedEnabled = false;
+    #mixedRenderer: SpaceGraphRenderer | undefined;
+    #mixedViewport: { zoom: number; center: [number, number, number] } | undefined;
     #tabPanelModel: TabModel = { tabs: [], active: '' };
     #tabDiffOpen = false;
     #tabPrefix = new Map<string, number>();
@@ -4433,6 +4436,63 @@ export class DurableHost {
         };
     }
 
+    async toggleMixedViewport(force?: boolean): Promise<boolean> {
+        this.#mixedEnabled = force ?? !this.#mixedEnabled;
+        if (this.#mixedEnabled) {
+            await this.#mountMixedViewport();
+        } else {
+            this.#destroyMixedViewport();
+        }
+        this.announce(this.#mixedEnabled ? 'Mixed viewport on' : 'Mixed viewport off');
+        return this.#mixedEnabled;
+    }
+
+    mixedViewportEnabled(): boolean {
+        return this.#mixedEnabled;
+    }
+
+    async #mountMixedViewport(): Promise<void> {
+        if (this.#mixedRenderer) return;
+        const panel = document.createElement('section');
+        panel.id = 'lab-mixed';
+        panel.className = 'mixed-viewport';
+        panel.hidden = false;
+        panel.setAttribute('aria-label', 'Mixed viewport');
+        panel.innerHTML = `<header class="topbar"><h1>Mixed viewport <span>overview</span></h1><button id="lab-mixed-close" type="button" aria-label="Close mixed viewport">×</button></header><main class="surface" id="lab-mixed-surface"></main>`;
+        el('stage').append(panel);
+        const tab = this.registry.active();
+        const kernel = tab ? tabKernel(tab) : undefined;
+        const model = kernel ? this.#buildModel(kernel) : { nodes: [], edges: [] };
+        this.#mixedRenderer = new SpaceGraphRenderer();
+        await this.#mixedRenderer.mount(
+            document.getElementById('lab-mixed-surface')!,
+            { theme: THEMES[this.#theme], projection: '2d', reducedMotion: reducedMotion() },
+        );
+        this.#mixedRenderer.setModel(model);
+        this.#mixedViewport = this.#mixedRenderer.getViewport();
+        if (this.#mixedViewport) {
+            this.#mixedViewport.zoom = Math.max(0.15, this.#mixedViewport.zoom * 0.5);
+            this.#mixedRenderer.setViewport(this.#mixedViewport);
+        }
+        el('lab-mixed-close').addEventListener('click', () => void this.toggleMixedViewport(false));
+    }
+
+    #destroyMixedViewport(): void {
+        const panel = document.getElementById('lab-mixed');
+        if (panel) panel.remove();
+        this.#mixedRenderer?.dispose();
+        this.#mixedRenderer = undefined;
+        this.#mixedViewport = undefined;
+    }
+
+    #buildModel(kernel: Kernel): RenderModel {
+        const view = this.registry.active()?.view;
+        const projected = view?.selection
+            ? this.#consoleLines(kernel).filter((line) => line.id === view.selection)
+            : this.#consoleLines(kernel);
+        return this.#consoleModel;
+    }
+
     tabDiff(peerID?: string): TerminalLineDiff {
         const lines = (): readonly TerminalLine[] => this.#terminalController?.lines() ?? [];
         const active = this.#tabPanelModel.tabs.find(
@@ -5768,6 +5828,8 @@ export class DurableHost {
             weaveMode: (index: number) => this.setWeaveMode(index),
             weaveCycle: (delta: number) => this.cycleWeave(delta),
             weaveStep: (delta: number) => this.stepWeave(delta),
+            toggleMixedViewport: (force?: boolean) => this.toggleMixedViewport(force),
+            mixedViewportEnabled: () => this.mixedViewportEnabled(),
             enableLabs: () => this.enableLabs(),
             tabDiff: (peerID?: string) => this.tabDiff(peerID),
             profile: () => this.#profile.id,
