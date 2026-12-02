@@ -1,6 +1,6 @@
 # TODO64 — Console density (P0.3)
 
-> Status: opened (2026-12-01) — P0.3 of `TODO59.md`. P0.1, P0.2, P1.3, P1.4, P1.4b landed.
+> Status: completed (2026-12-01) — P0.3 of `TODO59.md`. P0.1, P0.2, P1.3, P1.4, P1.4b landed.
 > The line band must be dense, readable and legible at every fidelity. No 1.55 list spacing.
 
 ## 0. Outcome
@@ -75,3 +75,4 @@
   - E2E: empty-state, first-run, vector-zoom, mode-gallery, modes, grow, views, a11y, lens, scopes all pass
   - Pre-existing E2E flakes (4 in reading/zoom-lod/code-blocks/prompt) remain; no new failures introduced
   - `check:plan-status`, `check:paths`, `tsc --noEmit` all pass
+- **2026-12-01 (completed):** All console density features implemented; pre-existing reading/zoom-lod timeouts documented in TODO59.md

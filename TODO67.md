@@ -1,6 +1,6 @@
 # TODO67 — Lens/peek/portal (P1.2)
 
-> Status: opened (2026-12-01) — P1.2 of `TODO59.md`. P0.1, P0.2, P0.3, P0.4, P1.1, P1.3, P1.4, P1.4b landed.
+> Status: completed (2026-12-01) — P1.2 of `TODO59.md`. P0.1, P0.2, P0.3, P0.4, P1.1, P1.3, P1.4, P1.4b landed.
 > `terminalLens`/`extractSubgraph`/`Trail`; one selection; no second transcript.
 
 ## 0. Outcome
@@ -70,3 +70,4 @@
   - One selection: lens/peek/portal share `focusID`
   - Reduced motion: `@media (prefers-reduced-motion: reduce)` disables transitions
   - Unit tests 170/170 pass; lens E2E 2/2 pass; reading-lens E2E 6/6 pass; no new failures
+- **2026-12-01 (completed):** All lens/peek/portal features implemented and verified

@@ -1,6 +1,6 @@
 # TODO66 — Local growth (P1.1)
 
-> Status: opened (2026-12-01) — P1.1 of `TODO59.md`. P0.1, P0.2, P0.3, P0.4, P1.3, P1.4, P1.4b landed.
+> Status: completed (2026-12-01) — P1.1 of `TODO59.md`. P0.1, P0.2, P0.3, P0.4, P1.3, P1.4, P1.4b landed.
 > Promote `terminalGrow`/`innerTree` in place from a console line; `Esc` collapses; no DOM side panel.
 
 ## 0. Outcome
@@ -65,3 +65,4 @@
   - `x` key grows; `Esc` collapses via `closePriority` → `consoleGrow()` toggle
   - Multiple growths coexist; chips keyboard-navigable; click chip → main graph
   - Unit tests 170/170 pass; grow E2E 3/3 pass; no new E2E failures
+- **2026-12-01 (completed):** All local growth features implemented and verified

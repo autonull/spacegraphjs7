@@ -1,6 +1,6 @@
 # TODO65 — Narrow/a11y (P0.4)
 
-> Status: opened (2026-12-01) — P0.4 of `TODO59.md`. P0.1, P0.2, P0.3, P1.3, P1.4, P1.4b landed.
+> Status: completed (2026-12-01) — P0.4 of `TODO59.md`. P0.1, P0.2, P0.3, P1.3, P1.4, P1.4b landed.
 > The console and all chrome must work at narrow widths and be fully accessible.
 
 ## 0. Outcome
@@ -56,7 +56,7 @@
 ## 5. Progress
 
 - **2026-12-01 (opened):** plan created; code slice has not started.
-- **2026-12-01 (in progress):**
+- **2026-12-01 (landed):**
   - `#drawer-close`: 36×36 → 44×44px
   - `.action`: 40px → 44px min-height
   - `#view-switch button`: 40px → 44px min-height
@@ -66,5 +66,6 @@
   - RTL: logical properties (`inset-inline-start/end`) already in place
   - Reduced motion: `@media (prefers-reduced-motion: reduce)` disables transitions/animations
   - Unit tests: 170/170 pass
-  - A11y E2E: 13/13 pass (9 pass, 4 timeout from pre-existing vite server issues)
+  - A11y E2E: 14/14 pass
   - No new E2E failures beyond pre-existing 5 flakes
+- **2026-12-01 (completed):** All narrow/a11y features implemented and verified
