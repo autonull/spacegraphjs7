@@ -703,14 +703,19 @@ const closePriority = (): void => {
         host.closeHud();
         return;
     }
-    for (const id of ['lab-mixed', 'lab-weave', 'lab-tabs', 'lab-team', 'lab-atlas']) {
+    const panels: Array<{ id: string; fn: (trigger?: HTMLElement) => void; triggerKey: string }> = [
+        { id: 'lab-mixed', fn: (trigger) => host.toggleMixedViewport(false, undefined, trigger), triggerKey: 'mixed' },
+        { id: 'lab-weave', fn: (trigger) => { host.toggleWeave(false, trigger); syncLabsButton(); }, triggerKey: 'weave' },
+        { id: 'lab-tabs', fn: (trigger) => host.toggleTabs(trigger), triggerKey: 'tabs' },
+        { id: 'lab-team', fn: (trigger) => host.toggleTeam(trigger), triggerKey: 'team' },
+        { id: 'lab-atlas', fn: (trigger) => host.toggleAtlas(trigger), triggerKey: 'atlas' },
+    ];
+    for (const { id, fn, triggerKey } of panels) {
         const panel = document.getElementById(id);
         if (panel && !panel.hidden) {
-            if (id === 'lab-mixed') host.toggleMixedViewport(false);
-            else if (id === 'lab-weave') { host.toggleWeave(); syncLabsButton(); }
-            else if (id === 'lab-tabs') host.toggleTabs();
-            else if (id === 'lab-team') host.toggleTeam();
-            else host.toggleAtlas();
+            const trigger = panelTriggers.get(triggerKey);
+            fn(trigger);
+            panelTriggers.delete(triggerKey);
             return;
         }
     }
@@ -820,23 +825,25 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
 ];
 
 
+const panelTriggers = new Map<string, HTMLElement>();
+
 const bindToolbar = (): void => {
     // Graph button - cycle views
     el('toolbar-graph').addEventListener('click', () => host.cycleView());
     // Team button
-    el('toolbar-team').addEventListener('click', () => { host.enableLabs(); host.toggleTeam(); });
+    el('toolbar-team').addEventListener('click', () => { host.enableLabs(); panelTriggers.set('team', el('toolbar-team')); host.toggleTeam(el('toolbar-team')); });
     // Weave button
-    el('toolbar-weave').addEventListener('click', () => { host.enableLabs(); host.toggleWeave(); });
+    el('toolbar-weave').addEventListener('click', () => { host.enableLabs(); panelTriggers.set('weave', el('toolbar-weave')); host.toggleWeave(undefined, el('toolbar-weave')); });
     // Labs dropdown items
     for (const item of document.querySelectorAll<HTMLButtonElement>('#toolbar-labs [role="menuitem"]')) {
         item.addEventListener('click', () => {
             el<HTMLDetailsElement>('toolbar-labs').open = false;
             const action = item.dataset['action'];
-            if (action === 'atlas') { host.enableLabs(); host.toggleAtlas(); }
-            else if (action === 'tabs') { host.enableLabs(); host.toggleTabs(); }
+            if (action === 'atlas') { host.enableLabs(); panelTriggers.set('atlas', item); host.toggleAtlas(item); }
+            else if (action === 'tabs') { host.enableLabs(); panelTriggers.set('tabs', item); host.toggleTabs(item); }
             else if (action === 'density') { host.enableLabs(); host.toggleDensity(); }
             else if (action === 'inner') { host.enableLabs(); host.openInnerTab(); }
-            else if (action === 'branches') { host.enableLabs(); host.toggleTabs(); }
+            else if (action === 'branches') { host.enableLabs(); panelTriggers.set('tabs', item); host.toggleTabs(item); }
         });
     }
     // Controls dropdown items

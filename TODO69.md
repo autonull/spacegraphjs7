@@ -1,7 +1,7 @@
 # TODO69 — Ideal usable UI (P3.5/P4)
 
 > Status: in progress (2026-12-02) — follow-up to `TODO68.md` completion and `user-journey.spec.ts` findings.
-> Sections 2.1–2.4, 2.6–2.10, 2.12, 2.17–2.19, 2.21–2.23 and 2.26 are done; see §5 for progress and §6 for the remaining slices.
+> Sections 2.1–2.4, 2.6–2.10, 2.12, 2.14 (touch/pan/fit), 2.17–2.19, 2.20 (panel-close focus return), 2.21–2.23 and 2.26 are done; see §5 for progress and §6 for the remaining slices.
 > The full user journey test exposed an overload of menus/modes/shortcuts, breadcrumb growth, and several UX bugs.
 > This plan consolidates fixes and a top-level toolbar redesign.
 
@@ -407,6 +407,10 @@
   - ✅ 2.18 Print — `@media print` hides chrome, flattens the stage and avoids card breaks.
   - ✅ 2.26 Feedback — `aria-invalid` prompt/lens border on errors, status-outcome slide-in, button `:active`/`:disabled`; reduced-motion respected. A separate toast remains intentionally omitted (see 2.11).
   - ✅ Tests: new `help-categories`, `tab-close`, `toolbar-menus`, `preferences`; pi-kit grouping and `TabRegistry.close` unit tests. `tsc` clean, Vitest 170/170, targeted Playwright suites pass.
+- **2026-12-02 (completed):** Touch gestures + panel-close focus return:
+  - ✅ 2.14 Touch gestures — `#bindTouchGestures()` adds 1-finger pan (on background), pinch zoom (via renderer's PinchZoomFingering), double-tap fit; `#canvas` gets `touch-action: none`. Works on narrow viewport.
+  - ✅ 2.20 Panel-close focus return — `panelTriggers` map in client.ts tracks which toolbar button/menu item opened each lab panel (team, atlas, tabs, weave, mixed); `closePriority` returns focus to the trigger when closing via Escape or clicking elsewhere.
+  - ✅ Tests: a11y, user-journey, grow/lens/reading-lens, tab-overflow, prompt-history, trail-navigation, view-selection all pass.
 - **2026-12-02 (verification note):** `first-run.spec.ts:5` and `help-about.spec.ts:10` also fail on the unchanged baseline; see known-failing list.
 
 ## 6. Remaining work
@@ -415,10 +419,10 @@ The slices below are still open. Status reflects what is wired in `app/pi-durabl
 
 - **2.11 Error states & recovery:** ✅ Status strip shows error/warn outcomes with retry actions; ✅ stream interruptions announce with a Reload retry. Still open: exponential backoff for stream reconnects (EventSource currently retries natively) and a renderer-error fallback that switches to transcript and offers "Report issue". A duplicate toast stays deliberately omitted.
 - **2.13 Accessibility enhancements:** ✅ Focus ring, skip links, live regions, reduced motion, 44px targets, RTL logical properties. Still open: verify AA contrast for every token in both themes; `light-theme.spec.ts` covers only a subset.
-- **2.14 Responsive / mobile:** toolbar wraps and the drawer is right-side on tablet. Still open: bottom-bar toolbar below 600px, touch pan/pinch zoom/double-tap fit on `#canvas`.
+- **2.14 Responsive / mobile:** toolbar wraps, drawer is right-side on tablet, ✅ touch pan/pinch zoom/double-tap fit on `#canvas`. Still open: bottom-bar toolbar below 600px.
 - **2.15 Visual hierarchy & density:** `CONSOLE_GRID`, band labels and status tones exist. Still open: four graph-card density tiers by `octave` and complete semantic band/badge token coverage.
 - **2.16 Session management:** search/sort/fork/open/rename, fork-parent display, localized timestamps and permalink copy exist. Still open and requires server routes: archive, delete with confirmation, and a watched filter.
-- **2.20 Focus management:** drawer focus trap + return exist. Still open: modal (help/lens) focus return and panel-close focus return to the toolbar trigger.
+- **2.20 Focus management:** drawer focus trap + return exist; ✅ panel-close focus return to the toolbar trigger. Still open: modal (help) focus return (already handled by ScopedOverlay); lens command bar is not modal.
 - **2.24 Undo / redo:** prompt rewind/redo and `Alt+←/→` history exist. "Escape cancels pending rewind" does not apply because rewind forks immediately and has no pending state; design a deferred rewind first if that behavior is required.
 - **2.25 Keyboard navigation completeness:** all plan shortcuts are bound, including `Ctrl+W`, `Ctrl+Enter`, prompt-history arrows and `Ctrl+C`. Still open: add a conflict test proving `Ctrl+W` and prompt-history arrows do not fire while weave mode owns the arrow keys.
 - **2.26 Visual feedback states:** ✅ `aria-invalid` prompt/lens error border, ✅ status-outcome slide-in, ✅ active/disabled buttons. Toast slide + pause-on-hover remains intentionally omitted because the status strip already owns visible outcomes with retry actions (2.11).

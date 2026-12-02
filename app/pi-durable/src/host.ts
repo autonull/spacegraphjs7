@@ -1176,6 +1176,7 @@ export class DurableHost {
             this.#hoveredLine = undefined;
             if (this.#viewName === 'transcript') this.#terminalController?.refresh();
         });
+        this.#bindTouchGestures();
         for (const type of ['pointerdown', 'pointerup', 'click'] as const)
             el('canvas').addEventListener(
                 type,
@@ -1447,6 +1448,62 @@ export class DurableHost {
         this.announce(`Closed conversation ${id}`);
         this.#changeListeners.forEach((listener) => listener());
         return true;
+    }
+
+    #bindTouchGestures(): void {
+        const canvas = el('canvas');
+        let lastTouchTime = 0;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let isDragging = false;
+
+        canvas.addEventListener('touchstart', (event) => {
+            if (event.touches.length === 1) {
+                touchStartX = event.touches[0].clientX;
+                touchStartY = event.touches[0].clientY;
+                isDragging = false;
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (event) => {
+            if (event.touches.length === 1 && !isDragging) {
+                const dx = event.touches[0].clientX - touchStartX;
+                const dy = event.touches[0].clientY - touchStartY;
+                if (Math.hypot(dx, dy) > 8) {
+                    isDragging = true;
+                    const target = document.elementFromPoint(touchStartX, touchStartY);
+                    const card = target?.closest('[data-node-id]');
+                    if (!card) {
+                        const viewport = this.renderer.getViewport?.();
+                        if (viewport) {
+                            const scale = 1 / viewport.zoom;
+                            this.renderer.setViewport({
+                                zoom: viewport.zoom,
+                                center: [
+                                    viewport.center[0] - dx * scale,
+                                    viewport.center[1] - dy * scale,
+                                    viewport.center[2],
+                                ],
+                            });
+                        }
+                    }
+                }
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (event) => {
+            const now = Date.now();
+            if (!isDragging && event.changedTouches.length === 1 && now - lastTouchTime < 350) {
+                const target = document.elementFromPoint(touchStartX, touchStartY);
+                const card = target?.closest('[data-node-id]');
+                if (!card) {
+                    event.preventDefault();
+                    this.viewOps.fit(undefined, { padding: 40 });
+                }
+            }
+            lastTouchTime = now;
+            isDragging = false;
+        }, { passive: false });
     }
 
     select(id: string): void {
@@ -3735,9 +3792,17 @@ export class DurableHost {
         }
     }
 
-    toggleTeam(): boolean {
+    toggleTeam(trigger?: HTMLElement): boolean {
         if (!this.#labs) return false;
-        this.#teamEnabled = !this.#teamEnabled;
+        const panel = document.getElementById('lab-team');
+        if (!panel) return false;
+        if (this.#teamEnabled) {
+            panel.hidden = true;
+            this.announce('Agent team view off');
+            trigger?.focus();
+            return false;
+        }
+        this.#teamEnabled = true;
         if (!this.#teamState.active) {
             const agents = this.#teamModel().agents;
             const active = [...this.#teamAgentTabs].find(
@@ -3745,11 +3810,10 @@ export class DurableHost {
             )?.[0] ?? agents[0]?.id;
             if (active) this.#teamState = reduceTeam(this.#teamState, { type: 'select', agentID: active });
         }
-        const panel = document.getElementById('lab-team');
-        if (panel) panel.hidden = !this.#teamEnabled;
-        this.announce(this.#teamEnabled ? 'Agent team view on' : 'Agent team view off');
+        panel.hidden = false;
+        this.announce('Agent team view on');
         this.#renderTeam();
-        return this.#teamEnabled;
+        return true;
     }
 
     #mountLabTeam(): void {
@@ -4398,16 +4462,23 @@ export class DurableHost {
         this.announce(`Approved ${tabID}`);
     }
 
-    toggleAtlas(): boolean {
+    toggleAtlas(trigger?: HTMLElement): boolean {
         if (!this.#labs) return false;
-        this.#atlasEnabled = !this.#atlasEnabled;
+        const panel = document.getElementById('lab-atlas');
+        if (!panel) return false;
+        if (this.#atlasEnabled) {
+            panel.hidden = true;
+            this.announce('Session atlas off');
+            trigger?.focus();
+            return false;
+        }
+        this.#atlasEnabled = true;
         const total = Math.max(1, this.#atlasEvents().length);
         this.#atlasState = { total, prefix: total, playing: false };
-        const panel = document.getElementById('lab-atlas');
-        if (panel) panel.hidden = !this.#atlasEnabled;
-        this.announce(this.#atlasEnabled ? 'Session atlas on' : 'Session atlas off');
+        panel.hidden = false;
+        this.announce('Session atlas on');
         this.#renderAtlas();
-        return this.#atlasEnabled;
+        return true;
     }
 
     atlasState(): AtlasState {
@@ -4462,14 +4533,21 @@ export class DurableHost {
         });
     }
 
-    toggleTabs(): boolean {
+    toggleTabs(trigger?: HTMLElement): boolean {
         if (!this.#labs) return false;
-        this.#tabsEnabled = !this.#tabsEnabled;
         const panel = document.getElementById('lab-tabs');
-        if (panel) panel.hidden = !this.#tabsEnabled;
-        this.announce(this.#tabsEnabled ? 'Conversation branches on' : 'Conversation branches off');
+        if (!panel) return false;
+        if (this.#tabsEnabled) {
+            panel.hidden = true;
+            this.announce('Conversation branches off');
+            trigger?.focus();
+            return false;
+        }
+        this.#tabsEnabled = true;
+        panel.hidden = false;
+        this.announce('Conversation branches on');
         this.#renderLabTabs();
-        return this.#tabsEnabled;
+        return true;
     }
 
     tabState(): TabModel {
@@ -4508,15 +4586,25 @@ export class DurableHost {
         this.#weaveHandle.setFacts(weaveFactsFrom(kernel.nodes, kernel.edges));
     }
 
-    toggleWeave(force?: boolean): boolean {
+    toggleWeave(force?: boolean, trigger?: HTMLElement): boolean {
         if (!this.#labs) return false;
-        this.#weaveEnabled = force ?? !this.#weaveEnabled;
         const panel = document.getElementById('lab-weave');
-        if (panel) panel.hidden = !this.#weaveEnabled;
-        this.announce(this.#weaveEnabled ? 'Representation weave on' : 'Representation weave off');
+        if (!panel) return false;
+        const next = force ?? !this.#weaveEnabled;
+        if (next === this.#weaveEnabled) return this.#weaveEnabled;
+        if (!next) {
+            panel.hidden = true;
+            this.announce('Representation weave off');
+            trigger?.focus();
+            this.#weaveEnabled = false;
+            return false;
+        }
+        this.#weaveEnabled = true;
+        panel.hidden = false;
+        this.announce('Representation weave on');
         const tab = this.registry.active();
         if (tab) this.#renderWeave(tabKernel(tab));
-        return this.#weaveEnabled;
+        return true;
     }
 
     weaveEnabled(): boolean {
@@ -4568,17 +4656,22 @@ export class DurableHost {
         };
     }
 
-    async toggleMixedViewport(force?: boolean, projection?: '2d' | '3d'): Promise<boolean> {
-        this.#mixedEnabled = force ?? !this.#mixedEnabled;
-        if (this.#mixedEnabled) {
-            await this.#mountMixedViewport(projection);
-        } else {
+    async toggleMixedViewport(force?: boolean, projection?: '2d' | '3d', trigger?: HTMLElement): Promise<boolean> {
+        const next = force ?? !this.#mixedEnabled;
+        if (next === this.#mixedEnabled) return this.#mixedEnabled;
+        if (!next) {
             this.#destroyMixedViewport();
+            this.announce('Mixed viewport off');
+            trigger?.focus();
+            this.#mixedEnabled = false;
+            return false;
         }
-        this.announce(this.#mixedEnabled ? 'Mixed viewport on' : 'Mixed viewport off');
+        this.#mixedEnabled = true;
+        await this.#mountMixedViewport(projection);
+        this.announce('Mixed viewport on');
         const tab = this.registry.active();
         if (tab) this.#renderMixedViewport(tabKernel(tab));
-        return this.#mixedEnabled;
+        return true;
     }
 
     mixedViewportEnabled(): boolean {
