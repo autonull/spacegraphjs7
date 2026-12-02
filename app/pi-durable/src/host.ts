@@ -752,7 +752,7 @@ const labelForNode = (node: LabelledNode): string => {
     return known ?? node.label;
 };
 
-const summaryForNode = (node: DurableNode): string => {
+const summaryForNode = (node: DurableNode, locale?: string): string => {
     const parts: string[] = [];
     const text = dataText(node);
     if (text) parts.push(short(text));
@@ -767,7 +767,7 @@ const summaryForNode = (node: DurableNode): string => {
     if (typeof signals === 'string' && signals) parts.push(`signal: ${signals}`);
     const until = node.data?.['until'];
     if (typeof until === 'number')
-        parts.push(`wakes ${new Date(until).toISOString().slice(0, 16)}Z`);
+        parts.push(`wakes ${formatTime(until, locale)}`);
     const toolName = node.data?.['toolName'];
     if (typeof toolName === 'string') parts.push(`tool ${toolName}`);
     if (node.data?.['head'] !== undefined) parts.push(`head ${String(node.data['head'])}`);
@@ -795,9 +795,9 @@ const NODE_GLYPHS: Readonly<Record<string, string>> = {
     band: '▭',
 };
 
-const cardTemplate = (node: DurableNode): string => {
+const cardTemplate = (node: DurableNode, locale?: string): string => {
     const detail = typeof node.data?.['detail'] === 'string' ? String(node.data['detail']) : '';
-    const summary = summaryForNode(node);
+    const summary = summaryForNode(node, locale);
     const status = node.status ? `<span class="card-status">${escapeHTML(node.status)}</span>` : '';
     const diff = typeof node.data?.['diff'] === 'string' ? String(node.data['diff']) : '';
     const encoded = node.data?.['image'];
@@ -928,7 +928,7 @@ export class DurableHost {
         {
             bands: true,
             nodeSizeFn: sizeForNode,
-            renderCardTemplate: cardTemplate,
+            renderCardTemplate: (node) => cardTemplate(node, this.#locale),
             renderBandTemplate: (node, count) => {
                 const counts = node.data?.['counts'];
                 const detail = typeof counts === 'string' && counts ? ` · ${counts}` : '';
@@ -1415,7 +1415,7 @@ export class DurableHost {
             ? `<br><br>why is this here?<br>commit ${provenance.sequence} · source ${escapeHTML(provenance.source)}${provenance.at ? ` · at ${new Date(provenance.at).toISOString().slice(0, 16)}Z` : ''}${provenance.predecessor ? `<br>after ${escapeHTML(provenance.predecessor)}` : ''}${provenance.successor ? `<br>before ${escapeHTML(provenance.successor)}` : ''}<br>facet ${escapeHTML(provenance.facets.join(', '))}<br>edges ${escapeHTML(provenance.edgeKinds.join(', '))}`
             : '';
         const label = labelForNode(durable);
-        const summary = summaryForNode(durable);
+        const summary = summaryForNode(durable, this.#locale);
         const status = String(node.data?.['status'] ?? 'committed');
         const inspectorHTML = (scope: 'rail' | 'focus'): string => {
             const prefix = scope === 'focus' ? 'focus-' : '';
@@ -1669,7 +1669,7 @@ export class DurableHost {
                             current: node.id === (tab.view.focus ?? tab.view.selection),
                         },
                     };
-                    return { ...sized, label: labelForNode(sized), summary: summaryForNode(sized) };
+                    return { ...sized, label: labelForNode(sized), summary: summaryForNode(sized, this.#locale) };
                 }),
                 edges: presented.edges.map((edge) => ({
                     id: edge.id,
@@ -4562,7 +4562,7 @@ export class DurableHost {
                             current: node.id === (view?.focus ?? view?.selection),
                         },
                     };
-                    return { ...sized, label: labelForNode(sized), summary: summaryForNode(sized) };
+                    return { ...sized, label: labelForNode(sized), summary: summaryForNode(sized, this.#locale) };
                 }),
                 edges: presented.edges.map((edge) => ({
                     id: edge.id,
@@ -6815,9 +6815,9 @@ export class DurableHost {
                       if (abortRequested) detailParts.push('abort-requested');
                       if (mode) detailParts.push(`mode:${mode}`);
                       if (until !== undefined) {
-                          const when = new Date(Number(until));
-                          if (!Number.isNaN(when.getTime()))
-                              detailParts.push(`until:${when.toISOString().slice(11, 16)}Z`);
+                          const when = Number(until);
+                          if (!Number.isNaN(when))
+                              detailParts.push(`until:${formatTime(when, this.#locale)}`);
                       }
 
                       const firstLine = signals

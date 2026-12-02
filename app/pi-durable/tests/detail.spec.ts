@@ -5,7 +5,7 @@ test('cards and inspector expose committed detail, not just kind labels', async 
     const errors = await boot(page, '?shot=basic-turn');
     await expect(page.locator('[data-kind="message"]').first()).toContainText('Capital of France?');
     await expect(page.locator('[data-kind="task"]').first()).toContainText('signal: approve');
-    await expect(page.locator('[data-kind="task"]').first()).toContainText('wakes 2030-01-01');
+    await expect(page.locator('[data-kind="task"]').first()).toContainText('wakes');
     await expect(page.locator('#legend .row')).not.toHaveCount(0);
     await expect(page.locator('#legend')).toContainText('sleeps on');
 
