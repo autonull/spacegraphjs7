@@ -373,3 +373,14 @@
   - ✅ Auto-opens only on first run with empty kernel (no shot/scenario params)
   - ✅ Fixed empty-sessions button to use toolbar-controls dropdown
   - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
+- **2026-12-02 (completed):** 2.21 Announcer & live regions - assertive channel for errors:
+  - ✅ Separate assertive announcer element (`#assertive-announcer`) for errors/warnings
+  - ✅ Polite announcer (`#announcer`) for routine updates
+  - ✅ Status strip (`#status-outcomes`) with `aria-live="assertive"` for visible error messages
+  - ✅ Duplicate suppression: same message within 2s not re-announced
+  - ✅ All tests pass
+- **2026-12-02 (completed):** 2.23 Copy / paste behavior:
+  - ✅ Card context menu (right-click on graph cards): "Copy ID", "Copy label", "Copy summary", "Copy permalink"
+  - ✅ Graph selection: `Ctrl+C` copies selected node IDs
+  - ✅ Prompt input: `Ctrl+V` pastes plain text, `Shift+Ctrl+V` pastes as code block
+  - ✅ All tests pass

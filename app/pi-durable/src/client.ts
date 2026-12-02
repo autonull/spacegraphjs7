@@ -193,6 +193,22 @@ const bindPrompt = (): void => {
         event.preventDefault();
         void submitPrompt(composer?.value().trim() ?? '');
     });
+    const input = el<HTMLTextAreaElement>('prompt-input');
+    input.addEventListener('paste', (event: ClipboardEvent) => {
+        const isCodePaste = (event as unknown as { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }).shiftKey &&
+            ((event as unknown as { ctrlKey?: boolean }).ctrlKey || (event as unknown as { metaKey?: boolean }).metaKey);
+        if (isCodePaste) {
+            event.preventDefault();
+            const text = event.clipboardData?.getData('text') ?? '';
+            composer?.element?.dispatchEvent(new Event('input', { bubbles: true }));
+            const sel = window.getSelection();
+            if (sel?.rangeCount) {
+                const range = sel.getRangeAt(0);
+                range.deleteContents();
+                range.insertNode(document.createTextNode(`\n\`\`\`\n${text}\n\`\`\`\n`));
+            }
+        }
+    });
 };
 
 const submitPrompt = async (text: string): Promise<void> => {
@@ -717,6 +733,9 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: 'Ctrl+Shift+W', label: 'Toggle mixed viewport (labs)', match: (event) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'w', run: () => { host.enableLabs(); host.toggleMixedViewport(); } },
     { keys: 'v', label: 'Toggle fractal workspace', match: plainKey('v'), run: toggleFractal },
     { keys: 'f', label: 'Focus selection', match: plainKey('f'), run: focusSelection },
+    { keys: 'Ctrl+C', label: 'Copy selected node IDs', whileTyping: true,
+      match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c',
+      run: () => { const sel = host.registry.active()?.view.selection; if (sel) copyToClipboard(sel); } },
     { keys: 'h', label: 'Toggle HUD follow', match: plainKey('h'), run: () => host.toggleHudFollow() },
     { keys: '0', label: 'Reset view', match: plainKey('0'), run: () => host.resetView() },
     { keys: 'm', label: 'Reset muting filters', match: plainKey('m'), run: () => host.resetFilters() },
@@ -889,6 +908,17 @@ const bindCardFocus = (): void => {
         event.preventDefault();
         host.openConsoleMenu(event.clientX, event.clientY);
     });
+    el('canvas').addEventListener('contextmenu', (event) => {
+        if (host.address().view === 'transcript') return;
+        const target = event.target as HTMLElement;
+        const card = target.closest('.durable-card');
+        if (!card) return;
+        const nodeElement = card.closest('[data-node-id]') as HTMLElement | null;
+        const nodeId = nodeElement?.dataset['nodeId'];
+        if (!nodeId) return;
+        event.preventDefault();
+        void openCardContextMenu(event.clientX, event.clientY, nodeId);
+    });
 };
 
 const bindEmpty = (): void => {
@@ -1011,6 +1041,49 @@ const bindTutorial = (): void => {
         }
     };
     checkReady();
+};
+
+const copyToClipboard = (text: string): void => {
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => host.announce('Copied selection')).catch(() => host.announce('Could not copy'));
+    } else {
+        host.announce('Clipboard unavailable');
+    }
+};
+
+const openCardContextMenu = async (x: number, y: number, nodeId: string): Promise<void> => {
+    const { Kernel } = await import('@spacegraphjs/kernel');
+    const kernel = host.registry.active() ? tabKernel(host.registry.active()!) : new Kernel();
+    const node = kernel.nodes.find((n) => n.id === nodeId);
+    if (!node) return;
+    const menu = document.createElement('menu');
+    menu.className = 'card-context-menu';
+    menu.style.position = 'fixed';
+    menu.style.left = `${x}px`;
+    menu.style.top = `${y}px`;
+    menu.style.zIndex = '100';
+    const items = [
+        { label: 'Copy ID', text: nodeId },
+        { label: 'Copy label', text: node.label ?? nodeId },
+        { label: 'Copy summary', text: host.address().focus === nodeId ? 'Focused node' : node.kind },
+        { label: 'Copy permalink', text: new URL(host.permalink(), location.href).toString() },
+    ];
+    for (const item of items) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = item.label;
+        button.addEventListener('click', async () => {
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(item.text);
+                host.announce(`Copied ${item.label.toLowerCase()}`);
+            }
+            document.body.removeChild(menu);
+        });
+        menu.appendChild(button);
+    }
+    document.body.appendChild(menu);
+    menu.addEventListener('blur', () => document.body.removeChild(menu), { once: true });
+    (menu.querySelector('button') as HTMLButtonElement)?.focus();
 };
 
 const bindChrome = (): void => {

@@ -860,6 +860,8 @@ export class DurableHost {
     /** Set by the client so a verb aimed at the hidden graph leaves the fractal view first. */
     onFractalExit?: () => void;
     readonly #announcer = createAnnouncer(el('announcer'));
+    readonly #assertiveAnnouncer = createAnnouncer(el('assertive-announcer'));
+    #assertiveRegion: HTMLElement | undefined;
     readonly #statusStrip = createStatusStrip(el('status-outcomes'));
     #groups: readonly DurableGroup[] = [];
     readonly #adapter = new DurableAdapter(
@@ -2517,6 +2519,9 @@ export class DurableHost {
     announce(message: string, outcome: StatusOutcome = {}): void {
         this.#announcer.announce(message);
         this.#statusStrip.outcome(message, outcome);
+        if (outcome.tone === 'error' || outcome.tone === 'warn') {
+            this.#assertiveAnnouncer.announce(message);
+        }
     }
 
     clearStatus(key: string): void {
