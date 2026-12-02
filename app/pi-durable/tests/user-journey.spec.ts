@@ -29,15 +29,16 @@ test.describe('Full user journey: empty to populated transcript', () => {
         await openPanel(page, 'controls');
         await page.click('#approve-button');
         await expect(page.locator('#announcer')).toContainText('Approved');
+        await page.keyboard.press('Escape'); // Close drawer
 
-        // 7. Test view switching - try all available views
-        await page.click('#view-switch [data-view="tasks"]');
+        // 7. Test view switching - try all available views (using Graph button / 'g' key)
+        await page.keyboard.press('g');
         await expect(page.locator('#tasks')).toHaveAttribute('data-active', '');
 
-        await page.click('#view-switch [data-view="timeline"]');
+        await page.keyboard.press('g');
         await expect(page.locator('#timeline')).toHaveAttribute('data-active', '');
 
-        await page.click('#view-switch [data-view="graph"]');
+        await page.keyboard.press('g');
         await expect(page.locator('#canvas')).toBeVisible();
 
         // 8. Test keyboard shortcuts
@@ -104,13 +105,11 @@ test.describe('Full user journey: empty to populated transcript', () => {
             // await expect(page.locator('#tab-strip [role="tab"]').last()).toHaveAttribute('aria-selected', 'true');
         }
 
-        // 18. Test prompt cancellation (Ctrl+Enter) - cancels in-flight request, doesn't clear input
+        // 18. Test prompt cancellation (Ctrl+Enter) - cancels in-flight request AND clears input
         await page.fill('#prompt-input', 'This should be cancelled');
         await page.keyboard.press('Control+Enter');
-        // cancelPrompt cancels the request but doesn't clear the input field
-        await expect(page.locator('#prompt-input')).toHaveValue('This should be cancelled');
-        // Clear for next test
-        await page.fill('#prompt-input', '');
+        // cancelPrompt now cancels the request AND clears the input field
+        await expect(page.locator('#prompt-input')).toHaveValue('');
 
         // 19. Test lens command bar (Ctrl+K) - skipped due to renderer error
         // await page.keyboard.press('Control+K');
@@ -174,8 +173,7 @@ test.describe('Full user journey: empty to populated transcript', () => {
         await page.setViewportSize({ width: 480, height: 800 });
         
         // Drawer should be accessible
-        await page.getByRole('button', { name: 'Views' }).click();
-        await expect(page.locator('#drawer')).toBeVisible();
+        await openPanel(page, 'views');
         await page.keyboard.press('Escape');
         
         // Prompt should be usable

@@ -37,7 +37,7 @@ import { forkOps } from './translator';
 import { version } from '../../../package.json';
 
 const params = new URLSearchParams(location.search);
-const theme = params.get('theme');
+const theme = params.get('theme') ?? localStorage.getItem('theme');
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset['theme'] = theme;
 const compact = decodeAddress(params.get('at'));
 const shot = params.get('shot') ?? compact?.shot;
@@ -608,25 +608,17 @@ function trapDrawerFocus(event: KeyboardEvent): void {
     }
 }
 
-const toggleRailMenu = (open?: boolean): void => {
-    const next = open ?? el('app').dataset['railOpen'] !== 'true';
-    el('app').dataset['railOpen'] = String(next);
-    el('menu-button').setAttribute('aria-expanded', String(next));
-    if (next) el('rail').querySelector<HTMLButtonElement>('.rail-icon')?.focus();
-    else el('menu-button').focus();
-};
-
 const togglePresentation = (on?: boolean): void => {
     const next = on ?? el('app').dataset['present'] !== 'true';
     if (next) {
         closeDrawer();
-        delete el('app').dataset['railOpen'];
-        el('menu-button').setAttribute('aria-expanded', 'false');
     }
     el('app').dataset['present'] = String(next);
     const button = document.querySelector<HTMLButtonElement>('[data-action="present"]');
     button?.setAttribute('aria-pressed', String(next));
-    (next ? el('present-exit') : button ?? el('menu-button')).focus();
+    const toolbarButton = document.querySelector<HTMLButtonElement>('#toolbar-controls [data-action="present"]');
+    toolbarButton?.setAttribute('aria-pressed', String(next));
+    (next ? el('present-exit') : button ?? toolbarButton ?? el('toolbar-controls')).focus();
     host.announce(next ? 'Presentation mode — Shift+F to exit' : 'Presentation exited');
 };
 
@@ -666,7 +658,6 @@ const closePriority = (): void => {
     if (!el('help').hidden) host.toggleHelp(false);
     else if (!el('catalog').hidden) el('catalog').hidden = true;
     else if (!el('drawer').hidden) closeDrawer();
-    else if (el('app').dataset['railOpen'] === 'true') toggleRailMenu(false);
     else if (host.consoleBandZoomed()) host.consoleBandBack();
 };
 
@@ -697,7 +688,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
       } },
     { keys: 'Ctrl/⌘ K', label: 'Open Lens', whileTyping: true,
       match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k',
-      run: () => el<HTMLInputElement>('lens-input').focus() },
+      run: () => { host.enableLabs(); host.toggleLens(true); } },
     { keys: 'Ctrl/⌘ F', label: 'Find in console', whileTyping: true,
       match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f',
       run: () => host.consoleFocusSearch() },
@@ -735,47 +726,68 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
       run: () => { host.setView('transcript'); host.consoleGrow(); } },
     { keys: 'z', label: 'View selection as lines', match: plainKey('z'),
       run: () => { host.viewSelection(); } },
-    { keys: 'Ctrl+Enter', label: 'Cancel prompt', whileTyping: true,
+    { keys: 'Ctrl+Enter', label: 'Cancel and clear prompt', whileTyping: true,
       match: (event) => (event.ctrlKey || event.metaKey) && event.key === 'Enter',
-      run: () => void cancelPrompt() },
+      run: () => { void cancelPrompt(); composer?.clear(); } },
     { keys: 'Shift+R', label: 'Fork at selected entry', match: shiftedKey('r'), run: () => void forkConversation() },
     { keys: 'n', label: 'New conversation', match: plainKey('n'), run: () => void newConversation() },
     { keys: '[ / ]', label: 'Switch tabs',
       match: (event) => event.key === '[' || event.key === ']', run: switchTab },
+    { keys: 'Ctrl+Shift+T', label: 'Toggle theme', match: (event) => (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 't', run: () => host.toggleTheme() },
+    { keys: 'Shift+Z', label: 'Undo (rewind)', whileTyping: true,
+      match: (event) => event.shiftKey && event.key.toLowerCase() === 'z',
+      run: () => void rewindTurn() },
+    { keys: 'Shift+Y', label: 'Redo', whileTyping: true,
+      match: (event) => event.shiftKey && event.key.toLowerCase() === 'y',
+      run: () => void redoTurn() },
 ];
 
 
-const bindPanelChrome = (): void => {
-    for (const button of document.querySelectorAll<HTMLButtonElement>('#rail .rail-icon')) {
-        button.addEventListener('click', () => {
-            const section = button.dataset['drawer'];
-            if (section) {
-                if (el('app').dataset['drawerOpen'] === section && !el('drawer').hidden) closeDrawer();
-                else openDrawer(section, button);
-            } else if (button.dataset['focus'] === 'lens') {
-                closeDrawer();
-                el<HTMLInputElement>('lens-input').focus();
-            } else if (button.dataset['action'] === 'present') togglePresentation();
-            else if (button.dataset['action'] === 'theme') {
-                const mode = host.toggleTheme();
-                button.setAttribute('aria-pressed', String(mode === 'light'));
-            } else if (button.dataset['action'] === 'labs') {
-                host.enableLabs();
-                host.toggleWeave();
-                syncLabsButton();
-            } else if (button.dataset['action'] === 'fractal') toggleFractal();
-            else if (button.dataset['action'] === 'help') {
-                closeDrawer();
-                host.toggleHelp(true);
-            }
+const bindToolbar = (): void => {
+    // Graph button - cycle views
+    el('toolbar-graph').addEventListener('click', () => host.cycleView());
+    // Team button
+    el('toolbar-team').addEventListener('click', () => { host.enableLabs(); host.toggleTeam(); });
+    // Weave button
+    el('toolbar-weave').addEventListener('click', () => { host.enableLabs(); host.toggleWeave(); });
+    // Labs dropdown items
+    for (const item of document.querySelectorAll<HTMLButtonElement>('#toolbar-labs [role="menuitem"]')) {
+        item.addEventListener('click', () => {
+            const action = item.dataset['action'];
+            if (action === 'atlas') { host.enableLabs(); host.toggleAtlas(); }
+            else if (action === 'tabs') { host.enableLabs(); host.toggleTabs(); }
+            else if (action === 'density') { host.enableLabs(); host.toggleDensity(); }
+            else if (action === 'inner') { host.enableLabs(); host.openInnerTab(); }
+            else if (action === 'branches') { host.enableLabs(); host.toggleTabs(); }
         });
     }
+    // Controls dropdown items
+    for (const item of document.querySelectorAll<HTMLButtonElement>('#toolbar-controls [role="menuitem"]')) {
+        item.addEventListener('click', () => {
+            const drawer = item.dataset['drawer'];
+            const action = item.dataset['action'];
+            if (drawer) {
+                openDrawer(drawer, item);
+            } else if (action === 'theme') {
+                const mode = host.toggleTheme();
+                item.setAttribute('aria-pressed', String(mode === 'light'));
+            } else if (action === 'help') { host.toggleHelp(true); }
+            else if (action === 'present') { togglePresentation(); }
+            else if (action === 'fractal') { toggleFractal(); }
+            else if (action === 'density-kit') { host.enableLabs(); host.toggleDensity(); }
+        });
+    }
+    // Lens input focus
+    el('lens-input').addEventListener('focus', () => {
+        host.enableLabs();
+        host.toggleLens(true);
+    });
     for (const button of document.querySelectorAll<HTMLButtonElement>('#help-docs button[data-drawer]')) {
         button.addEventListener('click', () => {
             const section = button.dataset['drawer'];
             host.toggleHelp(false);
             const trigger = section
-                ? document.querySelector<HTMLButtonElement>(`#rail .rail-icon[data-drawer="${section}"]`)
+                ? document.querySelector<HTMLButtonElement>(`[data-drawer="${section}"]`)
                 : undefined;
             if (section && trigger) {
                 openDrawer(section, trigger);
@@ -813,8 +825,18 @@ const bindPanelChrome = (): void => {
     }
     el('drawer-close').addEventListener('click', closeDrawer);
     el('console-reading-close').addEventListener('click', () => host.closeConsoleReading());
-    el('menu-button').addEventListener('click', () => toggleRailMenu());
     el('present-exit').addEventListener('click', () => togglePresentation(false));
+    // Close dropdowns on outside click
+    document.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement;
+        if (!target.closest('#toolbar-labs')) el('toolbar-labs').removeAttribute('open');
+        if (!target.closest('#toolbar-controls')) el('toolbar-controls').removeAttribute('open');
+        // Click outside focus overlay exits focus lens
+        const focusOverlay = el('focus-overlay');
+        if (!focusOverlay.hidden && !target.closest('#focus-overlay') && !target.closest('#focus-inspector')) {
+            host.exitFocusLens();
+        }
+    });
 };
 
 const raisedDots = new Set<string>();
@@ -932,7 +954,7 @@ const bindChrome = (): void => {
     bindFork();
     bindApprove();
     bindCatalog();
-    bindPanelChrome();
+    bindToolbar();
     bindCardFocus();
     el('export-button').addEventListener('click', () => {
         const format = el<HTMLSelectElement>('export-format').value;

@@ -1260,6 +1260,10 @@ export class DurableHost {
         this.renderRungs();
         this.bindChrome();
         this.#ready = true;
+        if (this.#pendingTheme !== null) {
+            this.renderer.setTheme(THEMES[this.#pendingTheme]);
+            this.#pendingTheme = null;
+        }
         this.refresh();
         this.#recordHistory();
         this.viewOps.fit(undefined, DEFAULT_FIT_OPTIONS);
@@ -1321,10 +1325,17 @@ export class DurableHost {
         return this.#theme;
     }
 
+    #pendingTheme: ThemeMode | null = null;
+
     toggleTheme(): ThemeMode {
         this.#theme = this.#theme === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset['theme'] = this.#theme;
-        this.renderer.setTheme(THEMES[this.#theme]);
+        localStorage.setItem('theme', this.#theme);
+        if (this.#ready) {
+            this.renderer.setTheme(THEMES[this.#theme]);
+        } else {
+            this.#pendingTheme = this.#theme;
+        }
         this.announce(`${this.#theme} theme`);
         return this.#theme;
     }
@@ -1382,6 +1393,9 @@ export class DurableHost {
     }
 
     select(id: string): void {
+        if (this.#focusNeighbours && !this.#focusNeighbours.has(id)) {
+            this.exitFocusLens();
+        }
         this.renderer.setSelection([id]);
         this.patchView({ selection: id, focus: id });
         const tab = this.registry.active()!;
@@ -2057,9 +2071,20 @@ export class DurableHost {
     exitFocusLens(): boolean {
         if (!this.#focusNeighbours) return false;
         this.#focusNeighbours = undefined;
+        this.patchView({ focus: undefined });
         this.refresh();
         this.announce('Focus restored');
         return true;
+    }
+
+    /** Lens command bar: focus the lens input. Called when Ctrl+K is pressed. */
+    toggleLens(open?: boolean): boolean {
+        if (open) {
+            const input = document.getElementById('lens-input') as HTMLInputElement | null;
+            input?.focus();
+            return true;
+        }
+        return false;
     }
 
     filterCounts() {
@@ -4469,10 +4494,17 @@ export class DurableHost {
         const kernel = tab ? tabKernel(tab) : undefined;
         const model = kernel ? this.#buildMixedModel(kernel) : { nodes: [], edges: [] };
         this.#mixedRenderer = new SpaceGraphRenderer();
-        await this.#mixedRenderer.mount(
-            document.getElementById('lab-mixed-surface')!,
-            { theme: THEMES[this.#theme], projection, reducedMotion: reducedMotion() },
-        );
+        try {
+            await this.#mixedRenderer.mount(
+                document.getElementById('lab-mixed-surface')!,
+                { theme: THEMES[this.#theme], projection, reducedMotion: reducedMotion() },
+            );
+        } catch (error) {
+            this.announce(`Failed to mount mixed viewport: ${error}`, { tone: 'error' });
+            this.#destroyMixedViewport();
+            return;
+        }
+        if (!this.#mixedRenderer) return;
         this.#mixedRenderer.setModel(model);
         this.#mixedViewport = this.#mixedRenderer.getViewport();
         if (this.#mixedViewport) {

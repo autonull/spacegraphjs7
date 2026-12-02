@@ -27,15 +27,34 @@ export const expectSurface = async (page: Page): Promise<void> => {
     await expect(surface).toBeVisible({ timeout: 10_000 });
 };
 
-/** Opens the control panel through its accessible rail icon. */
+/** Opens the control panel through its accessible toolbar dropdown. */
 export const openPanel = async (page: Page, section = 'views'): Promise<void> => {
-    await page.getByRole('button', { name: SECTION_NAMES[section] ?? section }).click();
+    const sectionMap: Record<string, { dropdownId: string; action: string }> = {
+        views: { dropdownId: 'toolbar-controls', action: 'Views' },
+        rung: { dropdownId: 'toolbar-controls', action: 'Density Kit' },
+        inspector: { dropdownId: 'toolbar-controls', action: 'Inspector' },
+        controls: { dropdownId: 'toolbar-controls', action: 'Controls' },
+        legend: { dropdownId: 'toolbar-controls', action: 'Legend' },
+        glossary: { dropdownId: 'toolbar-controls', action: 'Glossary' },
+        insights: { dropdownId: 'toolbar-controls', action: 'Insights' },
+    };
+    const { dropdownId, action } = sectionMap[section] ?? { dropdownId: 'toolbar-controls', action: section };
+    
+    // Open the dropdown - click the summary element
+    const dropdown = page.locator(`#${dropdownId}`);
+    await dropdown.locator('summary').click();
+    
+    // Wait for the dropdown to be open (details[open] attribute)
+    await dropdown.waitFor({ state: 'attached' });
+    await page.waitForFunction(
+        (id) => document.getElementById(id)?.hasAttribute('open') === true,
+        dropdownId,
+        { timeout: 5000 }
+    );
+    
+    // Click the menu item
+    await page.getByRole('menuitem', { name: action }).click();
     await expect(page.locator('#drawer')).toBeVisible();
-};
-
-const SECTION_NAMES: Readonly<Record<string, string>> = {
-    views: 'Views', rung: 'Landmarks', inspector: 'Inspector',
-    controls: 'Controls', legend: 'Legend', glossary: 'Glossary', insights: 'Insights',
 };
 
 export const settle = async (page: Page): Promise<void> => {
