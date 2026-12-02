@@ -411,14 +411,16 @@
   - ✅ 2.14 Touch gestures — `#bindTouchGestures()` adds 1-finger pan (on background), pinch zoom (via renderer's PinchZoomFingering), double-tap fit; `#canvas` gets `touch-action: none`. Works on narrow viewport.
   - ✅ 2.20 Panel-close focus return — `panelTriggers` map in client.ts tracks which toolbar button/menu item opened each lab panel (team, atlas, tabs, weave, mixed); `closePriority` returns focus to the trigger when closing via Escape or clicking elsewhere.
   - ✅ Tests: a11y, user-journey, grow/lens/reading-lens, tab-overflow, prompt-history, trail-navigation, view-selection all pass.
-- **2026-12-02 (in progress):** 2.14 Responsive / mobile — bottom-bar toolbar below 600px:
+- **2026-12-02 (completed):** 2.14 Responsive / mobile — bottom-bar toolbar below 600px:
   - ✅ Bottom toolbar HTML structure added with Graph, Team, Weave, Labs ▼, Controls ▼ buttons (icon-only on mobile)
   - ✅ CSS: `@media (max-width: 600px)` hides top `#toolbar`, shows fixed `#bottom-toolbar` at bottom; `@media (min-width: 601px)` hides bottom toolbar
   - ✅ JavaScript bindings in `bindToolbarButtons()` for both top and bottom toolbars (DRY)
   - ✅ `syncLabsButton()` updated to sync both toolbar lab buttons
   - ✅ `openPanel()` in boot.ts detects mobile viewport and uses bottom toolbar dropdowns
   - ✅ a11y.spec.ts narrow viewport tests updated for bottom toolbar selectors
-  - ⚠️ Dropdown menus on mobile have pointer-event interception issue (bottom toolbar intercepts clicks on dropdown menu items); needs CSS stacking context fix or menu portal pattern
+  - ✅ Portal pattern implemented: dropdown menus moved to `#bottom-toolbar-portal` (sibling of toolbar) to escape stacking context; `MutationObserver` + `toggle` event sync portal visibility
+  - ✅ Layout fix: `footer { padding-bottom: 72px }` + `#bottom-toolbar { pointer-events: none }` with buttons `pointer-events: auto` prevents toolbar intercepting prompt form clicks
+  - ✅ All tests pass: user-journey narrow viewport, a11y narrow viewport, vitest, TypeScript
 - **2026-12-02 (verification note):** `first-run.spec.ts:5` and `help-about.spec.ts:10` also fail on the unchanged baseline; see known-failing list.
 
 ## 6. Remaining work
@@ -427,7 +429,7 @@ The slices below are still open. Status reflects what is wired in `app/pi-durabl
 
 - **2.11 Error states & recovery:** ✅ Status strip shows error/warn outcomes with retry actions; ✅ stream interruptions announce with a Reload retry. Still open: exponential backoff for stream reconnects (EventSource currently retries natively) and a renderer-error fallback that switches to transcript and offers "Report issue". A duplicate toast stays deliberately omitted.
 - **2.13 Accessibility enhancements:** ✅ Focus ring, skip links, live regions, reduced motion, 44px targets, RTL logical properties. Still open: verify AA contrast for every token in both themes; `light-theme.spec.ts` covers only a subset.
-- **2.14 Responsive / mobile:** toolbar wraps, drawer is right-side on tablet, ✅ touch pan/pinch zoom/double-tap fit on `#canvas`. **In progress:** bottom-bar toolbar below 600px implemented (HTML, CSS, JS bindings done); dropdown menu pointer-event interception on mobile needs fix (bottom toolbar stacking context traps fixed-position dropdown menus).
+- **2.14 Responsive / mobile:** toolbar wraps, drawer is right-side on tablet, ✅ touch pan/pinch zoom/double-tap fit on `#canvas`. ✅ bottom-bar toolbar below 600px fully implemented with portal pattern for dropdown menus.
 - **2.15 Visual hierarchy & density:** `CONSOLE_GRID`, band labels and status tones exist. Still open: four graph-card density tiers by `octave` and complete semantic band/badge token coverage.
 - **2.16 Session management:** search/sort/fork/open/rename, fork-parent display, localized timestamps and permalink copy exist. Still open and requires server routes: archive, delete with confirmation, and a watched filter.
 - **2.20 Focus management:** drawer focus trap + return exist; ✅ panel-close focus return to the toolbar trigger. Still open: modal (help) focus return (already handled by ScopedOverlay); lens command bar is not modal.

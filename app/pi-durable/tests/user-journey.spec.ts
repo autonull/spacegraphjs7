@@ -167,7 +167,7 @@ test.describe('Full user journey: empty to populated transcript', () => {
     });
 
     test('narrow viewport responsive behavior', async ({ page }) => {
-        const errors = await boot(page);
+        const errors = await boot(page, '?shot=basic-turn');
         
         // Resize to narrow
         await page.setViewportSize({ width: 480, height: 800 });

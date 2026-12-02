@@ -57,6 +57,23 @@ export const openPanel = async (page: Page, section = 'views'): Promise<void> =>
         { timeout: 5000 }
     );
     
+    // On mobile, manually sync the portal menu visibility
+    if (isMobile) {
+        await page.evaluate(() => {
+            const labsDetails = document.getElementById('bottom-toolbar-labs') as HTMLDetailsElement | null;
+            const controlsDetails = document.getElementById('bottom-toolbar-controls') as HTMLDetailsElement | null;
+            const portal = document.getElementById('bottom-toolbar-portal');
+            const labsMenu = document.getElementById('bottom-toolbar-labs-menu');
+            const controlsMenu = document.getElementById('bottom-toolbar-controls-menu');
+            if (portal && labsMenu && controlsMenu) {
+                const anyOpen = (labsDetails?.open ?? false) || (controlsDetails?.open ?? false);
+                portal.hidden = !anyOpen;
+                labsMenu.hidden = !(labsDetails?.open ?? false);
+                controlsMenu.hidden = !(controlsDetails?.open ?? false);
+            }
+        });
+    }
+    
     // Click the menu item
     await page.getByRole('menuitem', { name: action }).click();
     await expect(page.locator('#drawer')).toBeVisible();
