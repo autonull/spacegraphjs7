@@ -172,6 +172,8 @@ const cancelPrompt = async (): Promise<boolean> => {
 };
 
 let composer: ComposerController | undefined;
+const promptHistory: string[] = [];
+let promptHistoryCursor = -1;
 
 const fillComposer = (value: string): void => {
     const field = composer?.element;
@@ -194,6 +196,18 @@ const bindPrompt = (): void => {
         void submitPrompt(composer?.value().trim() ?? '');
     });
     const input = el<HTMLTextAreaElement>('prompt-input');
+    input.addEventListener('keydown', (event) => {
+        if (!promptHistory.length) return;
+        if (event.key === 'ArrowUp' && !event.shiftKey) {
+            event.preventDefault();
+            promptHistoryCursor = Math.max(0, promptHistoryCursor - 1);
+            fillComposer(promptHistory[promptHistoryCursor] ?? '');
+        } else if (event.key === 'ArrowDown' && !event.shiftKey) {
+            event.preventDefault();
+            promptHistoryCursor = Math.min(promptHistory.length, promptHistoryCursor + 1);
+            fillComposer(promptHistory[promptHistoryCursor] ?? '');
+        }
+    });
     input.addEventListener('paste', (event: ClipboardEvent) => {
         const isCodePaste = (event as unknown as { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }).shiftKey &&
             ((event as unknown as { ctrlKey?: boolean }).ctrlKey || (event as unknown as { metaKey?: boolean }).metaKey);
@@ -215,6 +229,9 @@ const submitPrompt = async (text: string): Promise<void> => {
     if (!text || promptInFlight || readOnly('commit')) return;
     if (!registry.active() && !(await newConversation())) return;
     clearError('prompt-error');
+    promptHistory.push(text);
+    if (promptHistory.length > 50) promptHistory.shift();
+    promptHistoryCursor = promptHistory.length;
     const mode = el<HTMLSelectElement>('prompt-mode').value as 'steer' | 'followUp';
     const started = performance.now();
     const requestID = offline ? undefined : `ui-${crypto.randomUUID()}`;

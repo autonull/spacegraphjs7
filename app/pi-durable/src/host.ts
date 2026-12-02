@@ -980,6 +980,7 @@ export class DurableHost {
     #feedID = '';
     readonly #history = new HistoryTracker();
     #trailState: readonly TrailEntry[] = [];
+    #trailForwardState: readonly TrailEntry[] = [];
     #threadHead: string | undefined;
     #thread: readonly ThreadStep[] = [];
     #threadPrior: Address | undefined;
@@ -2014,13 +2015,14 @@ export class DurableHost {
         return this.#stepHistory(1);
     }
 
-    #pushTrail(entry: TrailEntry): void {
+    #pushTrail(entry: TrailEntry, clearForward = true): void {
         const entries = [...this.#trailState];
         const current = entries[entries.length - 1];
         if (current && current.id === entry.id && current.view === entry.view) return;
         entries.push(entry);
         if (entries.length > 50) entries.shift();
         this.#trailState = entries;
+        if (clearForward) this.#trailForwardState = [];
         this.renderTrail();
     }
 
@@ -2035,16 +2037,22 @@ export class DurableHost {
     trailBack(): boolean {
         if (this.#trailState.length < 2) return false;
         const entries = [...this.#trailState];
-        entries.pop();
+        const current = entries.pop()!;
         const prev = entries[entries.length - 1];
         this.#trailState = entries;
+        this.#trailForwardState = [current, ...this.#trailForwardState];
         this.applyAddress({ view: prev.view, focus: prev.id });
         this.renderTrail();
         return true;
     }
 
     trailForward(): boolean {
-        return false;
+        if (!this.#trailForwardState.length) return false;
+        const next = this.#trailForwardState[0];
+        this.#trailForwardState = this.#trailForwardState.slice(1);
+        this.#pushTrail(next, false);
+        this.applyAddress({ view: next.view, focus: next.id });
+        return true;
     }
 
     threadActive(): boolean {
@@ -5992,6 +6000,7 @@ export class DurableHost {
             historyBack: () => this.historyBack(),
             historyForward: () => this.historyForward(),
             trailState: () => this.#trailState,
+            trailForwardState: () => this.#trailForwardState,
             trailBack: () => this.trailBack(),
             trailForward: () => this.trailForward(),
             setFeedID: (id: string) => this.setFeedID(id),

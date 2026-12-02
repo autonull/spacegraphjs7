@@ -1,6 +1,7 @@
 # TODO69 — Ideal usable UI (P3.5/P4)
 
-> Status: drafted (2026-12-02) — follow-up to `TODO68.md` completion and `user-journey.spec.ts` findings.
+> Status: in progress (2026-12-02) — follow-up to `TODO68.md` completion and `user-journey.spec.ts` findings.
+> Sections 2.1–2.4, 2.6–2.8, 2.10, 2.21, 2.23 and the breadcrumb forward / prompt-history gaps are done; see §5 for progress and §6 for the remaining slices.
 > The full user journey test exposed an overload of menus/modes/shortcuts, breadcrumb growth, and several UX bugs.
 > This plan consolidates fixes and a top-level toolbar redesign.
 
@@ -384,3 +385,36 @@
   - ✅ Graph selection: `Ctrl+C` copies selected node IDs
   - ✅ Prompt input: `Ctrl+V` pastes plain text, `Shift+Ctrl+V` pastes as code block
   - ✅ All tests pass
+- **2026-12-02 (completed):** Breadcrumb forward navigation + prompt history:
+  - ✅ 2.2 `trailForward()` implemented with a private `#trailForwardState` stack; `trailBack()` pushes the popped entry, new `#pushTrail` navigation clears the stack; repeated `Alt+→` restores consecutive landmarks (previously a no-op returning `false`)
+  - ✅ 2.24 Prompt input history: `ArrowUp`/`ArrowDown` recall the last 50 submissions; cursor resets on submit; `Shift+Arrow` left alone for text selection
+  - ✅ New focused tests: `trail-navigation.spec.ts`, `prompt-history.spec.ts`
+  - ✅ `tsc --noEmit` clean, Vitest 170/170, targeted Playwright suites pass (trail-navigation, prompt-history, user-journey)
+
+## 6. Remaining work
+
+The slices below are still open. Status reflects what is wired in `app/pi-durable`; each lists the concrete gap so the next pass can pick one without re-analysis.
+
+- **2.5 View selection (universal):** `viewSelection()` handles terminal selection and graph focus, but a plain graph selection with no focus still produces no `LineView`; verify `z` from every view and add a fallback group.
+- **2.9 Help overlay (complete):** `KEY_BINDINGS` drives `#help-shortcuts` already; remaining gap is grouping rows by category (Navigation/Lens/Views/Labs) rather than one flat list.
+- **2.11 Error states & recovery:** provider/network/renderer errors announce, but no toast with retry button / exponential backoff, and no "Report issue" fallback for renderer errors.
+- **2.12 Loading states:** prompt busy + `aria-busy` exist; graph-render skeleton, session-load spinner, and theme no-flash on a cold renderer are not wired.
+- **2.13 Accessibility enhancements:** focus ring, skip links, live regions, reduced motion and 44px targets exist; RTL logical properties and AA contrast in both themes are only partially verified (see `light-theme.spec.ts`).
+- **2.14 Responsive / mobile:** toolbar wraps on narrow viewports; drawer is right-side on tablet; bottom-bar toolbar, touch pan/pinch/double-tap fit are not implemented.
+- **2.15 Visual hierarchy & density:** `CONSOLE_GRID` exists; 4 graph-card density tiers by `octave` and semantic band/badge tokens are partial.
+- **2.16 Session management:** search/sort/fork/open/rename exist; archive, delete (with confirmation), watched filter, fork-parent display, localized timestamps and permalink copy need wiring.
+- **2.17 Multi-task / parallel workflows:** tabs, `n`, `Shift+R` fork and `Ctrl+W`-style close need confirm-on-unsent-prompt; max-10 overflow dropdown is open.
+- **2.18 Export & share:** JSON/Markdown/SVG/Session export and permalink copy exist; print stylesheet and full permalink state (selection/asOf/rung) are partial.
+- **2.19 Preferences & customization:** theme persists; density/rung/tail-follow/reduced-motion/lens-auto-open preferences panel and cross-tab `storage` sync are not implemented.
+- **2.20 Focus management:** drawer focus trap + return exist; modal (help/lens) focus return and panel-close focus return to toolbar button are partial.
+- **2.22 Animation & reduced motion:** `@media (prefers-reduced-motion)` disables CSS transitions; graph morph/panel slide/grow-in still need `duration = 0` when reduced motion is set.
+- **2.24 Undo / redo (remaining):** prompt rewind/redo and `Alt+←/→` history exist; `Escape` cancels a pending rewind is not wired.
+- **2.25 Keyboard navigation completeness:** all plan shortcuts are bound in `KEY_BINDINGS`; audit for conflicts with the new prompt-history arrow handler when Labs/weave is active (currently safe: weave binding lacks `whileTyping`).
+- **2.26 Visual feedback states:** toolbar/card focus styles exist; toast slide + pause-on-hover, `:invalid` prompt border, and live-region slide-in are open.
+
+### Known-failing tests (pre-existing, not caused by this plan)
+
+- `engagement.spec.ts:33` E1 — attention weight not restored after focus lens exit.
+- `chapters.spec.ts:18` expects three landmark rungs in `#trail`; current trail records view/focus entries only.
+- `history.spec.ts:6` off-by-one in `historyIndex` after `Alt+←`.
+- A set of server-backed (`sessions.spec.ts`, `doctor`, `locale`, `empty-state`) and hover/timing tests fail when the shared Playwright web server is contended; they pass when the suite is run with a clean single server.
