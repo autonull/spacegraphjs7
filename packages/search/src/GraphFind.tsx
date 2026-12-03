@@ -10,7 +10,8 @@ import type {
 import { facetCount, mergeFacets, toggleFacet } from '@spacegraphjs/shared';
 import { rankedSearch, sessionOutline, facetCounts } from './search';
 import { navigateResults } from './keyboard';
-import { createComponent, getNextElement, insert, setAttribute, template, memo } from 'solid-js/web';
+import { createComponent, getNextElement, insert, setAttribute, template, memo } from '@solidjs/web';
+import type { ComputeFunction, EffectFunction } from '@solidjs/signals';
 
 export type GraphFindProps = {
     model: GraphViewData;
@@ -105,55 +106,55 @@ export const GraphFind = (props: GraphFindProps) => {
         if (rootTemplate) return;
         rootTemplate = template(
             '<div data-component="spacegraph-find" data-slot="graph-find" class="absolute left-2 top-2 z-10 flex w-80 max-w-[calc(100%-1rem)] flex-col overflow-hidden rounded-md border border-border-base bg-background-base shadow-md" role="dialog" aria-label="">',
-            false,
+            1,
         );
         tabTemplate = template(
             '<div class="flex border-b border-border-weaker-base"><button type="button" class="flex-1 px-3 py-2 text-12-medium text-text-weak hover:text-text-strong hover:bg-surface-base-hover" role="tab" aria-selected="false">Search</button><button type="button" class="flex-1 px-3 py-2 text-12-medium text-text-weak hover:text-text-strong hover:bg-surface-base-hover" role="tab" aria-selected="false">Filters</button><button type="button" class="flex-1 px-3 py-2 text-12-medium text-text-weak hover:text-text-strong hover:bg-surface-base-hover" role="tab" aria-selected="false">Outline</button></div>',
-            false,
+            1,
         );
         searchTabTemplate = template(
             '<div class="flex-1 flex-col overflow-hidden"></div>',
-            false,
+            1,
         );
         filterTabTemplate = template(
             '<div class="flex-1 flex-col overflow-hidden"></div>',
-            false,
+            1,
         );
         outlineTabTemplate = template(
             '<div class="flex-1 flex-col overflow-hidden"></div>',
-            false,
+            1,
         );
         searchInputTemplate = template(
             '<div class="flex items-center gap-2 px-2 py-1.5 border-b border-border-weaker-base"><span class="shrink-0 text-text-weak"></span><input class="min-w-0 flex-1 bg-transparent text-14-regular text-text-strong outline-none placeholder:text-text-weaker" aria-label="" role="combobox" aria-expanded="false" aria-controls="graph-find-search-results" aria-activedescendant=""><button type="button" class="flex h-6 w-6 items-center justify-center rounded-sm text-text-weak hover:text-text-strong hover:bg-surface-base-hover" aria-label=""><span class="shrink-0"></span></button></div>',
-            false,
+            1,
         );
         searchResultTemplate = template(
             '<div class="flex-1 overflow-y-auto"><ul id="graph-find-search-results" role="listbox" aria-label=""></ul></div>',
-            false,
+            1,
         );
         filterSectionTemplate = template(
             '<div class="p-2 overflow-y-auto"><div class="mb-3"><label class="text-11-medium uppercase tracking-wide text-text-weak block mb-1"></label><div class="flex flex-wrap gap-1"></div></div><div class="mb-3"><label class="text-11-medium uppercase tracking-wide text-text-weak block mb-1"></label><div class="flex flex-wrap gap-1"></div></div><div class="mb-3"><label class="text-11-medium uppercase tracking-wide text-text-weak block mb-1"></label><div class="flex flex-wrap gap-1"></div></div></div>',
-            false,
+            1,
         );
         filterChipTemplate = template(
             '<button type="button" class="flex items-center gap-1 rounded-sm px-2 py-1 text-11-regular transition-colors" aria-pressed="false"></button>',
-            false,
+            1,
         );
         outlineItemTemplate = template(
             '<ul class="divide-y divide-border-weaker-base" role="tree"></ul>',
-            false,
+            1,
         );
         noResultsTemplate = template(
             '<div class="px-3 py-2 text-12-regular text-text-weaker text-center"></div>',
-            false,
+            1,
         );
         noOutlineTemplate = template(
             '<div class="text-12-regular text-text-weaker py-4 text-center"></div>',
-            false,
+            1,
         );
         clearButtonTemplate = template(
             '<button type="button" class="w-full rounded-sm px-3 py-1.5 text-12-regular text-text-base hover:bg-surface-base-hover transition-colors"></button>',
-            false,
+            1,
         );
     };
 
@@ -178,12 +179,14 @@ export const GraphFind = (props: GraphFindProps) => {
             btn.onclick = () => setActiveTab(tab);
         });
         
-        createEffect(() => {
-            const currentTab = activeTab();
-            tabButtons.forEach((btn, i) => {
-                setAttribute(btn, 'aria-selected', String(tabs[i] === currentTab));
-            });
-        });
+        createEffect(
+            () => activeTab(),
+            (currentTab: 'search' | 'filters' | 'outline') => {
+                tabButtons.forEach((btn, i) => {
+                    setAttribute(btn, 'aria-selected', String(tabs[i] === currentTab));
+                });
+            },
+        );
         
         return el;
     };
@@ -234,47 +237,48 @@ export const GraphFind = (props: GraphFindProps) => {
         const resultsContainer = getNextElement(searchResultTemplate!) as HTMLElement;
         const ul = resultsContainer.querySelector('ul')!;
         
-        createEffect(() => {
-            const res = searchResults();
-            
-            ul.innerHTML = '';
-            
-            if (res.length === 0 && query().trim().length > 0) {
-                const noResults = getNextElement(noResultsTemplate!) as HTMLElement;
-                insert(noResults, () => props.t('ui.find.search.noResults'));
-                ul.appendChild(noResults);
-            } else if (res.length > 0) {
-                res.forEach((node, index) => {
-                    const li = document.createElement('li');
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.setAttribute('data-index', String(index));
-                    btn.setAttribute('data-node-id', node.id);
-                    btn.setAttribute('data-active', String(index === activeIndex()));
-                    btn.setAttribute('role', 'option');
-                    btn.setAttribute('aria-selected', String(index === activeIndex()));
-                    btn.id = `graph-find-search-option-${index}`;
-                    btn.className = 'flex w-full flex-col gap-0.5 px-3 py-1.5 text-left hover:bg-surface-base-hover';
-                    
-                    const labelSpan = document.createElement('span');
-                    labelSpan.className = 'truncate text-12-regular text-text-strong';
-                    labelSpan.textContent = node.label;
-                    
-                    const summarySpan = document.createElement('span');
-                    summarySpan.className = 'truncate text-12-regular text-text-weak';
-                    summarySpan.textContent = node.summary ?? '';
-                    summarySpan.style.display = node.summary ? '' : 'none';
-                    
-                    btn.appendChild(labelSpan);
-                    btn.appendChild(summarySpan);
-                    li.appendChild(btn);
-                    ul.appendChild(li);
+        createEffect(
+            () => searchResults(),
+            (res: GraphNode[]) => {
+                ul.innerHTML = '';
+                
+                if (res.length === 0 && query().trim().length > 0) {
+                    const noResults = getNextElement(noResultsTemplate!) as HTMLElement;
+                    insert(noResults, () => props.t('ui.find.search.noResults'));
+                    ul.appendChild(noResults);
+                } else if (res.length > 0) {
+                    res.forEach((node, index) => {
+                        const li = document.createElement('li');
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.setAttribute('data-index', String(index));
+                        btn.setAttribute('data-node-id', node.id);
+                        btn.setAttribute('data-active', String(index === activeIndex()));
+                        btn.setAttribute('role', 'option');
+                        btn.setAttribute('aria-selected', String(index === activeIndex()));
+                        btn.id = `graph-find-search-option-${index}`;
+                        btn.className = 'flex w-full flex-col gap-0.5 px-3 py-1.5 text-left hover:bg-surface-base-hover';
+                        
+                        const labelSpan = document.createElement('span');
+                        labelSpan.className = 'truncate text-12-regular text-text-strong';
+                        labelSpan.textContent = node.label;
+                        
+                        const summarySpan = document.createElement('span');
+                        summarySpan.className = 'truncate text-12-regular text-text-weak';
+                        summarySpan.textContent = node.summary ?? '';
+                        summarySpan.style.display = node.summary ? '' : 'none';
+                        
+                        btn.appendChild(labelSpan);
+                        btn.appendChild(summarySpan);
+                        li.appendChild(btn);
+                        ul.appendChild(li);
 
-                    btn.onmouseenter = () => setActiveIndex(index);
-                    btn.onclick = () => handleSelectResult(node);
-                });
-            }
-        });
+                        btn.onmouseenter = () => setActiveIndex(index);
+                        btn.onclick = () => handleSelectResult(node);
+                    });
+                }
+            },
+        );
 
         container.appendChild(resultsContainer);
         return container;
@@ -401,16 +405,19 @@ export const GraphFind = (props: GraphFindProps) => {
         return container;
     };
 
-    createEffect(() => {
-        if (activeTab() === 'search') {
-            const results = searchResults();
-            if (results.length > 0) {
-                setActiveIndex(Math.min(activeIndex(), results.length - 1));
-            } else {
-                setActiveIndex(0);
+    createEffect(
+        () => activeTab(),
+        (currentTab: 'search' | 'filters' | 'outline') => {
+            if (currentTab === 'search') {
+                const results = searchResults();
+                if (results.length > 0) {
+                    setActiveIndex(Math.min(activeIndex(), results.length - 1));
+                } else {
+                    setActiveIndex(0);
+                }
             }
-        }
-    });
+        },
+    );
 
     // Return memoized render functions (not JSX!) to avoid SSR template hoisting
     return [
@@ -419,13 +426,13 @@ export const GraphFind = (props: GraphFindProps) => {
             const tabs = createTabs();
             root.appendChild(tabs);
             return root;
-        }, false),
+        }),
         memo(() => {
             const tab = activeTab();
             if (tab === 'search') return createSearchTab();
             if (tab === 'filters') return createFilterTab();
             if (tab === 'outline') return createOutlineTab();
             return null;
-        }, false),
+        }),
     ];
 };

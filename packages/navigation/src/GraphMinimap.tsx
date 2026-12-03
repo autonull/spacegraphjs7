@@ -129,7 +129,7 @@ export const GraphMinimap = (props: GraphMinimapProps) => {
                     );
                 }}
             </For>
-            <Show when={projection().viewRect}>
+            <Show when={projection().viewRect} fallback={() => null}>
                 {(rect) => (
                     <rect
                         x={rect().x}

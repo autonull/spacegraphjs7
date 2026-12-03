@@ -1,6 +1,7 @@
 import type { IconComponent } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
-import { Show, type JSX } from 'solid-js';
+import { Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { GraphIconButton } from './GraphIconButton';
 
 export type GraphStatusBarProps = {
@@ -51,7 +52,7 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
     const { i18n, Icon, ...rest } = props;
 
     return (
-        <Show when={rest.count > 0}>
+        <Show when={rest.count > 0} fallback={() => null}>
             <div
                 data-component="spacegraph-status-bar"
                 data-slot="graph-status-bar"
@@ -82,14 +83,14 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
                         label={i18n.t('ui.sessionGraph.status.exportSubset')}
                         onClick={() => rest.onExportSubset()}
                     />
-                    <Show when={rest.onAddNote}>
+                    <Show when={rest.onAddNote} fallback={() => null}>
                         <StatusButton
                             slot="graph-status-add-note"
                             label={i18n.t('ui.sessionGraph.note.add')}
                             onClick={() => rest.onAddNote?.()}
                         />
                     </Show>
-                    <Show when={rest.compare}>
+                    <Show when={rest.compare} fallback={() => null}>
                         {(compare) => (
                             <button
                                 type="button"
@@ -108,7 +109,7 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
                             </button>
                         )}
                     </Show>
-                    <Show when={rest.group}>
+                    <Show when={rest.group} fallback={() => null}>
                         {(group) => (
                             <>
                                 <button

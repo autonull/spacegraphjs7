@@ -3,7 +3,7 @@
  * Hosts provide their own icon components; this package defines the contract.
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 /** Props for an icon component. */
 export type IconProps = {
@@ -119,9 +119,9 @@ export function GraphIconButton(props: GraphIconButtonProps): JSX.Element {
             aria-label={props.label}
             title={props.label}
             disabled={props.disabled}
-            on:click={props.onClick}
+            onClick={props.onClick}
             data-slot={props.slot}
-            aria-pressed={props.pressed}
+            aria-pressed={props.pressed ? 'true' : 'false'}
         >
             {renderIcon({ name: props.icon, size: 'small' })}
         </button>

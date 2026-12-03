@@ -2,7 +2,7 @@
  * GraphShowControl - Show options for the toolbar (manual history, detail mode, peek, follow log, windows, legend, gallery, turn map, expand).
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { menuOption } from '@spacegraphjs/shared/menu';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
@@ -47,6 +47,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                 when={
                     rest.manualHistoryLength !== undefined || rest.manualFutureLength !== undefined
                 }
+                fallback={() => null}
             >
                 <div data-slot="graph-toolbar-manual-history">
                     <GraphIconButton
@@ -67,7 +68,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     />
                 </div>
             </Show>
-            <Show when={rest.onDetailModeChange}>
+            <Show when={rest.onDetailModeChange} fallback={() => null}>
                 <div data-slot="graph-toolbar-detail">
                     <div class="px-2 py-1 text-12-regular text-text-weak">
                         {i18n.t('ui.toolbar.detailMode')}
@@ -83,7 +84,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     )}
                 </div>
             </Show>
-            <Show when={rest.onTogglePeek}>
+            <Show when={rest.onTogglePeek} fallback={() => null}>
                 {menuOption({
                     label: i18n.t('ui.toolbar.peek'),
                     onClick: () => rest.onTogglePeek?.(),
@@ -92,7 +93,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     keepOpen: true,
                 })}
             </Show>
-            <Show when={rest.onFollowLogChange}>
+            <Show when={rest.onFollowLogChange} fallback={() => null}>
                 {menuOption({
                     label: rest.followLog
                         ? i18n.t('ui.toolbar.followLog')
@@ -104,7 +105,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     ariaLabel: i18n.t('ui.toolbar.followLog'),
                 })}
             </Show>
-            <Show when={rest.onToggleFocus}>
+            <Show when={rest.onToggleFocus} fallback={() => null}>
                 {menuOption({
                     label: rest.focus ? i18n.t('ui.toolbar.focus') : i18n.t('ui.toolbar.focusOff'),
                     onClick: () => rest.onToggleFocus?.(),
@@ -114,7 +115,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     ariaLabel: i18n.t('ui.toolbar.focus'),
                 })}
             </Show>
-            <Show when={rest.onOpenWindow}>
+            <Show when={rest.onOpenWindow} fallback={() => null}>
                 <GraphIconButton
                     label={i18n.t('ui.toolbar.minimap')}
                     icon="layout-bottom"
@@ -122,7 +123,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     Icon={Icon}
                 />
             </Show>
-            <Show when={rest.onOpenWindow && rest.model?.workspaceRoot}>
+            <Show when={rest.onOpenWindow && rest.model?.workspaceRoot} fallback={() => null}>
                 <GraphIconButton
                     label={i18n.t('ui.toolbar.filesystem')}
                     icon="folder-tree"
@@ -130,7 +131,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     Icon={Icon}
                 />
             </Show>
-            <Show when={rest.onToggleLegend}>
+            <Show when={rest.onToggleLegend} fallback={() => null}>
                 <GraphIconButton
                     label={i18n.t('ui.toolbar.legend')}
                     icon="outline-sliders"
@@ -139,7 +140,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     Icon={Icon}
                 />
             </Show>
-            <Show when={rest.onToggleGallery}>
+            <Show when={rest.onToggleGallery} fallback={() => null}>
                 <GraphIconButton
                     label={i18n.t('ui.toolbar.gallery')}
                     icon="dot-grid"
@@ -148,7 +149,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     Icon={Icon}
                 />
             </Show>
-            <Show when={rest.onTurnMap}>
+            <Show when={rest.onTurnMap} fallback={() => null}>
                 <GraphIconButton
                     label={i18n.t('ui.toolbar.turnMap')}
                     icon="outline-worktree"
@@ -156,7 +157,7 @@ export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
                     Icon={Icon}
                 />
             </Show>
-            <Show when={rest.onExpandGraph}>
+            <Show when={rest.onExpandGraph} fallback={() => null}>
                 <GraphIconButton
                     label={i18n.t('ui.toolbar.expandGraph')}
                     icon="arrow-up-right"

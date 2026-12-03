@@ -2,7 +2,7 @@
  * GraphTimeControl - Time/scrubber control for the toolbar.
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show, createSignal, onMount, onCleanup } from 'solid-js';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
 import type { PopoverComponent } from '@spacegraphjs/shared/popover';
@@ -46,7 +46,7 @@ export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {
         (rest.model?.turns ?? []).map((id) => rest.model?.nodes.find((node) => node.id === id));
 
     return (
-        <Show when={rest.onCheckpoint && (rest.turnCount ?? 0) > 1}>
+        <Show when={rest.onCheckpoint && (rest.turnCount ?? 0) > 1} fallback={() => null}>
             <GraphIconButton
                 label={i18n.t('ui.toolbar.time.toggle')}
                 icon="outline-rotate-clockwise"
@@ -55,7 +55,7 @@ export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {
                 onClick={() => setTimeOpen(!timeShown())}
                 Icon={Icon}
             />
-            <Show when={timeShown()}>
+            <Show when={timeShown()} fallback={() => null}>
                 <label
                     data-slot="session-graph-scrubber"
                     class="flex min-w-40 items-center gap-2 text-12-regular text-text-weak"

@@ -2,7 +2,7 @@
  * GraphLayersControl - Controls for level, facets (lens), and depth.
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { facetCount, mergeFacets, toggleFacet, type FacetDisplayCounts } from '@spacegraphjs/shared';
 import { menuOption, type MenuOptionProps } from '@spacegraphjs/shared/menu';
@@ -138,7 +138,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const levelControl = () => (
-        <Show when={rest.onLevel}>
+        <Show when={rest.onLevel} fallback={() => null}>
             <div
                 data-slot="graph-layers-level"
                 onClick={(event) => {
@@ -167,7 +167,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const lensControl = () => (
-        <Show when={rest.onFacetsChange}>
+        <Show when={rest.onFacetsChange} fallback={() => null}>
             <div data-slot="graph-lens" class="flex w-full flex-col gap-1">
                 <div class="px-2 py-1 text-11-medium uppercase tracking-wide text-text-weak">
                     {i18n.t('ui.toolbar.lens')}
@@ -197,7 +197,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
                         }),
                     )}
                 </div>
-                <Show when={rest.facetCounts}>
+                <Show when={rest.facetCounts} fallback={() => null}>
                     {(counts) => (
                         <div
                             data-slot="graph-facet-domain-counts"
@@ -219,7 +219,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const depthControl = () => (
-        <Show when={rest.onDepth}>
+        <Show when={rest.onDepth} fallback={() => null}>
             <label class="flex items-center gap-1 text-12-regular text-text-weak">
                 <span>{i18n.t('ui.toolbar.depth')}</span>
                 <select
@@ -244,7 +244,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const layersControl = () => (
-        <Show when={rest.onLevel || rest.onFacetsChange || rest.onDepth}>
+        <Show when={rest.onLevel || rest.onFacetsChange || rest.onDepth} fallback={() => null}>
             <ToolbarMenu
                 slot="graph-toolbar-layers"
                 label={i18n.t('ui.toolbar.layers.title')}
@@ -266,7 +266,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const facetsControl = () => (
-        <Show when={rest.onFacetsChange}>
+        <Show when={rest.onFacetsChange} fallback={() => null}>
             <ToolbarMenu
                 slot="graph-toolbar-facets"
                 label={i18n.t('ui.toolbar.facets.title')}

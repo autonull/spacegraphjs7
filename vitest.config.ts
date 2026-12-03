@@ -1,6 +1,6 @@
 import { resolve } from 'path';
 import { configDefaults, defineConfig } from 'vitest/config';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 
 export default defineConfig({
     resolve: {

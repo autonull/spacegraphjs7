@@ -33,7 +33,7 @@
     "peerDependencies": {
         "@spacegraphjs/renderer": "^8.0.0",
         "@spacegraphjs/svg-renderer": "^8.0.0",
-        "solid-js": "^1.9.0"
+        "solid-js": "^2.0.4"
     },
     "dependencies": {
         "@spacegraphjs/renderer": "workspace:*",
@@ -42,10 +42,12 @@
     },
     "devDependencies": {
         "jsdom": "^31.0.1",
-        "solid-js": "^1.9.7",
+        "solid-js": "^2.0.4",
         "typescript": "^7.0.2",
         "vite": "^8.4.1",
-        "vite-plugin-solid": "2.11.17",
+        "@solidjs/babel-plugin": "^2.0.0",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@solidjs/web": "^2.0.0",
         "vitest": "^5.1.2"
     },
     "sideEffects": false

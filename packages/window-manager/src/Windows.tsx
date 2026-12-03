@@ -78,7 +78,7 @@ export const Windows = (props: WindowsProps) => {
             data-slot="spacegraph-windows"
             class="pointer-events-none absolute inset-0 z-30"
         >
-            <For each={props.windows}>
+            <For each={props.windows} fallback={() => null}>
                 {(window) => (
                     <WindowItem
                         window={window}

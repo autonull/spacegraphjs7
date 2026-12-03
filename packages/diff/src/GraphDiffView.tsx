@@ -1,6 +1,7 @@
 import { passthroughI18n, type I18n, type CodeDiffSource } from '@spacegraphjs/shared';
 import { For, Show, createEffect, createMemo } from 'solid-js';
 import { diffTone, type DiffTone, TONE_CLASS } from './diff';
+import type { ComputeFunction, EffectFunction } from '@solidjs/signals';
 
 export type GraphDiffViewProps = {
     from: string;
@@ -16,9 +17,14 @@ export type GraphDiffViewProps = {
  */
 export const GraphDiffView = (props: GraphDiffViewProps) => {
     const i18n = props.i18n ?? passthroughI18n;
-    createEffect(() => {
-        if (props.from) props.source?.load(props.from);
-    });
+    createEffect(
+        (): ComputeFunction<undefined, string | undefined> => {
+            return props.from;
+        },
+        (from: string | undefined) => {
+            if (from) props.source?.load(from);
+        },
+    );
     const diffs = createMemo(() => props.source?.get(props.from));
 
     return (
@@ -35,7 +41,7 @@ export const GraphDiffView = (props: GraphDiffViewProps) => {
                 }
             >
                 {(list) => (
-                    <For each={list()}>
+                    <For each={list()} fallback={() => null}>
                         {(diff) => (
                             <div class="mt-2" data-slot="graph-inspector-diff-file">
                                 <div class="flex items-center gap-2">
@@ -53,7 +59,7 @@ export const GraphDiffView = (props: GraphDiffViewProps) => {
                                     </span>
                                 </div>
                                 <pre class="mt-1 max-h-64 overflow-auto rounded-sm bg-background-weak p-2 text-12-mono">
-                                    <For each={diff.patch.split('\n')}>
+                                    <For each={diff.patch.split('\n')} fallback={() => null}>
                                         {(line) => (
                                             <div class={TONE_CLASS[diffTone(line) as DiffTone]}>
                                                 {line || ' '}

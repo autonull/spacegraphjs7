@@ -4,6 +4,7 @@
 
 import { createSignal, createEffect, onCleanup } from 'solid-js';
 import type { Accessor } from 'solid-js';
+import type { EffectFunction, ComputeFunction } from '@solidjs/signals';
 
 const resolveUpdater = <T>(next: T, current: T): T =>
     typeof next === 'function' ? (next as (prev: T) => T)(current) : next;
@@ -34,7 +35,7 @@ export function useControlledValue<T>(
     onChange: ((value: T) => void) | undefined,
     defaultValue: T,
 ): [Accessor<T>, (value: T) => void] {
-    const [uncontrolledValue, setUncontrolledValue] = createSignal(defaultValue);
+    const [uncontrolledValue, setUncontrolledValue] = createSignal(defaultValue as Exclude<T, Function>);
     const isControlled = controlledValue !== undefined;
 
     const value = (): T => (isControlled ? (controlledValue as T) : uncontrolledValue());
@@ -57,13 +58,15 @@ export function useControlledValue<T>(
  * @returns Debounced value
  */
 export function useDebounce<T>(value: Accessor<T>, delay: number): Accessor<T> {
-    const [debounced, setDebounced] = createSignal(value());
+    const [debounced, setDebounced] = createSignal(value() as Exclude<T, Function>);
 
-    createEffect(() => {
-        const current = value();
-        const timer = setTimeout(() => setDebounced(current as Exclude<T, Function>), delay);
-        onCleanup(() => clearTimeout(timer));
-    });
+    createEffect(
+        () => value(),
+        (current: T) => {
+            const timer = setTimeout(() => setDebounced(current as Exclude<T, Function>), delay);
+            onCleanup(() => clearTimeout(timer));
+        },
+    );
 
     return debounced;
 }
@@ -87,7 +90,7 @@ export function useLocalStorage<T>(
             return defaultValue;
         }
     };
-    const [value, setValue] = createSignal<T>(initializer());
+    const [value, setValue] = createSignal(initializer() as Exclude<T, Function>);
 
     const setStoredValue = (next: T) => {
         const newValue = resolveUpdater(next, value());

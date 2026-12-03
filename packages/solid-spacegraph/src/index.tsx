@@ -2,7 +2,7 @@
 // It owns only the Solid lifecycle; the mount/update/dispose policy lives in the framework-agnostic
 // `GraphBinding`. It is written without JSX so the same source runs under the headless vitest suite.
 
-import { createEffect, onCleanup, onMount } from 'solid-js';
+import { createEffect, onCleanup } from 'solid-js';
 import type { GraphRenderer, RenderModel, RenderTheme } from '@spacegraphjs/renderer';
 import { bindingOptionsFrom, GraphBinding, type GraphViewPropsBase } from 'spacegraphjs/control';
 
@@ -24,23 +24,34 @@ export const GraphView = (props: GraphViewProps) => {
 
     let binding: GraphBinding<RenderTheme> | undefined;
 
-    onMount(() => {
-        binding = new GraphBinding<RenderTheme>(bindingOptionsFrom(props));
-        void binding.mount(container);
-    });
+    createEffect(
+        () => undefined,
+        () => {
+            binding = new GraphBinding<RenderTheme>(bindingOptionsFrom(props));
+            void binding.mount(container);
+            return () => {
+                binding?.dispose();
+                binding = undefined;
+            };
+        },
+    );
 
-    createEffect(() => binding?.setModel(props.model));
-    createEffect(() => binding?.setTheme(props.theme));
-    createEffect(() => {
-        const projection = props.projection;
-        if (projection) binding?.setProjection(projection);
-    });
-    createEffect(() => binding?.setSelection(props.selection ?? []));
-
-    onCleanup(() => {
-        binding?.dispose();
-        binding = undefined;
-    });
+    createEffect(
+        () => props.model,
+        (model) => binding?.setModel(model),
+    );
+    createEffect(
+        () => props.theme,
+        (theme) => binding?.setTheme(theme),
+    );
+    createEffect(
+        () => props.projection,
+        (projection) => { if (projection) binding?.setProjection(projection); },
+    );
+    createEffect(
+        () => props.selection ?? [],
+        (selection) => binding?.setSelection(selection),
+    );
 
     return container;
 };

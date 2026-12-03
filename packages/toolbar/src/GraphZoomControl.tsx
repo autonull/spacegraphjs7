@@ -2,7 +2,7 @@
  * GraphZoomControl - Zoom controls for the toolbar.
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import { GraphIconButton } from './GraphIconButton';

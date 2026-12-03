@@ -3,7 +3,7 @@
  * Composes all sub-controls: layers, layout, time, draw, show, zoom, export, questions.
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import {
     createIconRenderer,
     GraphIconButton,

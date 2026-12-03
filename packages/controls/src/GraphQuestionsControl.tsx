@@ -1,7 +1,8 @@
 import { createIconRenderer, type IconComponent } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import { createIconPopover, type PopoverComponent } from '@spacegraphjs/shared/popover';
-import type { ComponentProps, JSX } from 'solid-js';
+import type { ComponentProps } from 'solid-js'
+import type { JSX } from '@solidjs/web';
 import { GraphQuestionsControl as ToolbarQuestionsControl } from '@spacegraphjs/toolbar';
 import { legacyI18n } from './legacy-i18n';
 export type GraphQuestionsControlProps = Omit<

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import dts from 'vite-plugin-dts';
 
 /** The shared Vite build for a Solid package with multiple entry points. */

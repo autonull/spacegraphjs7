@@ -1,6 +1,7 @@
 import type { GraphViewData, VOCABULARY_KEYS } from '@spacegraphjs/shared/types';
 import type { I18n } from '@spacegraphjs/shared/i18n';
-import type { ComponentProps, JSX } from 'solid-js';
+import type { ComponentProps } from 'solid-js'
+import type { JSX } from '@solidjs/web';
 import { GraphShowControl as ToolbarShowControl } from '@spacegraphjs/toolbar';
 import { legacyI18n } from './legacy-i18n';
 export type GraphShowControlProps = Omit<

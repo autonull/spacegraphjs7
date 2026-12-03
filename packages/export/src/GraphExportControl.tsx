@@ -1,5 +1,5 @@
 import { Show } from 'solid-js';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { menuOption } from '@spacegraphjs/shared/menu';
 import { createIconRenderer, type IconComponent } from '@spacegraphjs/shared/icons';
@@ -23,7 +23,7 @@ export const GraphExportControl = (props: GraphExportControlProps): JSX.Element 
 
     return (
         <>
-            <Show when={onCopyView}>
+            <Show when={onCopyView} fallback={null}>
                 <button
                     type="button"
                     class="flex h-6 w-6 items-center justify-center rounded-sm text-text-base hover:text-text-strong hover:bg-surface-base-hover"
@@ -33,7 +33,7 @@ export const GraphExportControl = (props: GraphExportControlProps): JSX.Element 
                     {renderIcon({ name: 'outline-copy', size: 'small' })}
                 </button>
             </Show>
-            <Show when={onExport && renderModel}>
+            <Show when={onExport && renderModel} fallback={null}>
                 <PopoverComponent
                     slot="graph-toolbar-export"
                     label={t('ui.toolbar.export')}

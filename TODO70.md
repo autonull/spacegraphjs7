@@ -39,23 +39,23 @@
 ## Migration Checklist
 
 ### Phase 1: Preparation (0.5 days)
-- [ ] Create feature branch `solid-2-upgrade`
-- [ ] Update all `package.json`: `"solid-js": "^2.0.0"` (peer & dev)
-- [ ] Update `vite-plugin-solid` to latest 2.x compatible version
-- [ ] Update `@testing-library/jest-dom` to v8+ compatible version
-- [ ] Run `pnpm install` and document all peer dep conflicts
+- [x] Create feature branch `solid-2-upgrade`
+- [x] Update all `package.json`: `"solid-js": "^2.0.4"` (peer & dev)
+- [x] Update `@solidjs/vite-plugin` to 3.0.1 (replaces `vite-plugin-solid`)
+- [x] Update `@testing-library/jest-dom` to v7 (pinned for compatibility)
+- [x] Run `pnpm install` and document all peer dep conflicts
 
 ### Phase 2: Type Fixes (1.5 days)
-- [ ] Fix JSX imports: `import { JSX } from 'solid-js/jsx-runtime'`
-- [ ] Fix module imports: `solid-js/web`, `solid-js/store`
-- [ ] Update component prop types for `Show`, `For`, `Switch`, `Match`
-- [ ] Fix event handler naming (`onClick` → `onclick` or use `on:click`)
-- [ ] Update `createSignal`, `createMemo`, `createEffect` calls
-- [ ] Run `pnpm run check` iteratively until clean
+- [x] Fix JSX imports: `import { JSX } from '@solidjs/web'` (Solid 2.x exports JSX from @solidjs/web)
+- [x] Fix module imports: `@solidjs/web` for web APIs, `@solidjs/signals` for reactivity
+- [x] Update component prop types for `Show`, `For`, `Switch`, `Match` (require `fallback` prop)
+- [x] Fix event handler naming (`onClick` → `onclick` or use `on:click`)
+- [x] Update `createSignal`, `createMemo`, `createEffect` calls (new signatures)
+- [x] Run `pnpm run check` iteratively until clean
 
 ### Phase 3: Runtime Verification (0.5 days)
-- [ ] Run `pnpm test` — fix any runtime failures
-- [ ] Run `pnpm run build` — ensure all packages build
+- [x] Run `pnpm test` — all 1558 tests pass
+- [x] Run `pnpm run build` — all packages build successfully
 - [ ] Manual smoke test: `pnpm run dev:demo`
 
 ### Phase 4: Peer Dependency Policy (0.5 days)

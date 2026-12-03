@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
-import solid from 'vite-plugin-solid';
+import solid from '@solidjs/vite-plugin';
 import dts from 'vite-plugin-dts';
 import { LIBRARY_ENTRIES } from './script/library-entries.ts';
 

@@ -4,6 +4,7 @@
  */
 
 import { createEffect, onCleanup } from 'solid-js';
+import type { ComputeFunction, EffectFunction } from '@solidjs/signals';
 
 /** Keyboard shortcut definition. */
 export interface KeyboardShortcut {
@@ -24,29 +25,32 @@ export interface KeyboardShortcut {
  * @param shortcuts - Array of shortcut definitions
  */
 export function useKeyboardShortcuts(shortcuts: readonly KeyboardShortcut[]): void {
-    createEffect(() => {
-        const handlers = shortcuts.map((shortcut) => {
-            const specified = shortcut.target;
-            const target =
-                (typeof specified === 'function' ? specified() : specified) ?? window;
-            const handler = (event: Event) => {
-                const ke = event as KeyboardEvent;
-                if (matchShortcut(ke, shortcut.key)) {
-                    if (shortcut.preventDefault !== false) ke.preventDefault();
-                    if (shortcut.stopPropagation) ke.stopPropagation();
-                    shortcut.onTrigger(ke);
-                }
-            };
-            target.addEventListener('keydown', handler);
-            return { target, handler };
-        });
+    createEffect(
+        () => shortcuts,
+        (shortcuts: readonly KeyboardShortcut[]) => {
+            const handlers = shortcuts.map((shortcut) => {
+                const specified = shortcut.target;
+                const target =
+                    (typeof specified === 'function' ? specified() : specified) ?? window;
+                const handler = (event: Event) => {
+                    const ke = event as KeyboardEvent;
+                    if (matchShortcut(ke, shortcut.key)) {
+                        if (shortcut.preventDefault !== false) ke.preventDefault();
+                        if (shortcut.stopPropagation) ke.stopPropagation();
+                        shortcut.onTrigger(ke);
+                    }
+                };
+                target.addEventListener('keydown', handler);
+                return { target, handler };
+            });
 
-        onCleanup(() => {
-            for (const { target, handler } of handlers) {
-                target.removeEventListener('keydown', handler);
-            }
-        });
-    });
+            onCleanup(() => {
+                for (const { target, handler } of handlers) {
+                    target.removeEventListener('keydown', handler);
+                }
+            });
+        },
+    );
 }
 
 /** Matches a keyboard event against a shortcut key string. */

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createComponent, createRoot, createSignal } from 'solid-js';
-import { insert } from 'solid-js/web';
+import { insert } from '@solidjs/web';
 import { MODEL, THEME, fakeRenderer } from '../../renderer/test/fixtures';
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { GraphView } from '../src';

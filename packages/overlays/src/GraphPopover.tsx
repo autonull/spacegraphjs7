@@ -1,8 +1,8 @@
 import { createIconRenderer, type IconComponent } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import type { GraphNode } from '@spacegraphjs/shared/types';
-import { insert } from 'solid-js/web';
-import type { JSX } from 'solid-js';
+import { insert } from '@solidjs/web';
+import type { JSX } from '@solidjs/web';
 import type { GraphDetailProps } from './GraphDetail';
 
 export const POPOVER_WIDTH = 340;

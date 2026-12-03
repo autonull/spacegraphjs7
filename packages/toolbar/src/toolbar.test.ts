@@ -1,4 +1,4 @@
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { describe, it, expect } from 'vitest';
 import { createIconRenderer } from '@spacegraphjs/shared/icons';
 import { passthroughI18n } from '@spacegraphjs/shared/i18n';

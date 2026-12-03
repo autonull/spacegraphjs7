@@ -8,10 +8,11 @@ import type {
     CardTemplate,
 } from '@spacegraphjs/shared';
 import { GraphIconButton, type IconComponent } from '@spacegraphjs/shared';
-import { createMemo, createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { ScopedOverlay } from '@spacegraphjs/overlays';
 import { nodeByID } from '@spacegraphjs/shared';
 import { buildTurnRenderModel } from './turnMap';
+import type { JSX } from '@solidjs/web';
 
 export type TurnMapOverlayProps = {
     /** The i18n instance for translations. */
@@ -168,7 +169,7 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                 </div>
                 <div class="relative flex min-h-0 flex-1">
                     <div class="relative min-w-0 flex-1" data-slot="graph-turn-map-canvas">
-                        <Show when={renderCanvas}>
+                        <Show when={renderCanvas} fallback={() => null}>
                             {renderCanvas!({
                                 model: renderModel(),
                                 theme: themeValue(),
@@ -180,12 +181,12 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                                 reducedMotion,
                             })}
                         </Show>
-                        <Show when={!renderCanvas}>
+                        <Show when={!renderCanvas} fallback={() => null}>
                             <div data-slot="graph-canvas-placeholder" class="flex-1" />
                         </Show>
                     </div>
                     <div class="w-64 max-w-[45%] shrink-0">
-                        <Show when={renderInspector}>
+                        <Show when={renderInspector} fallback={() => null}>
                             {renderInspector!({
                                 model,
                                 node: selectedNode(),
@@ -194,7 +195,7 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                                 Icon,
                             })}
                         </Show>
-                        <Show when={!renderInspector}>
+                        <Show when={!renderInspector} fallback={() => null}>
                             <div
                                 data-slot="graph-inspector-placeholder"
                                 class="w-64 max-w-[45%] shrink-0"
@@ -202,7 +203,7 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                         </Show>
                     </div>
                 </div>
-                <Show when={onOpenFullGraph}>
+                <Show when={onOpenFullGraph} fallback={() => null}>
                     <div class="flex items-center justify-end border-t border-border-weaker-base px-3 py-1.5">
                         <button
                             type="button"

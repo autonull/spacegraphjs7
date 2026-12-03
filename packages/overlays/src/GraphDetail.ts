@@ -1,7 +1,7 @@
 import type { GraphNode, GraphViewData, GraphDiffSource } from '@spacegraphjs/shared/types';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type GraphDetailProps = {
     /** The graph model. */

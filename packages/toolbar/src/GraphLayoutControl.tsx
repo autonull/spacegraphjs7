@@ -2,7 +2,7 @@
  * GraphLayoutControl - Layout selector for the toolbar.
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { menuOption } from '@spacegraphjs/shared/menu';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
@@ -25,7 +25,7 @@ export function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element 
     const PopoverComponent = Popover ?? createPopoverRenderer();
 
     return (
-        <Show when={onLayoutChange}>
+        <Show when={onLayoutChange} fallback={() => null}>
             <ToolbarMenu
                 slot="graph-toolbar-layout"
                 label={i18n.t('ui.toolbar.layout')}

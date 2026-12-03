@@ -3,7 +3,7 @@
  * Hosts provide their own popover implementation; this package defines the contract and a default.
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 /** Props for a popover component. */
 export type PopoverProps = {
@@ -48,8 +48,7 @@ export function createIconPopover(renderIcon: (name: string) => JSX.Element): Po
                     {props.value ? renderIcon('outline-chevron-down') : null}
                 </summary>
                 <div
-                    class="absolute z-30 mt-1 flex min-w-[180px] flex-col items-start gap-2 rounded-sm border border-border-weaker-base bg-surface-base p-2 shadow-md"
-                    classList={{ 'start-0': align === 'start', 'end-0': align !== 'start' }}
+                    class={`absolute z-30 mt-1 flex min-w-[180px] flex-col items-start gap-2 rounded-sm border border-border-weaker-base bg-surface-base p-2 shadow-md ${align === 'start' ? 'start-0' : 'end-0'}`}
                 >
                     {props.children}
                 </div>

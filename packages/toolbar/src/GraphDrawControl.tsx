@@ -2,7 +2,7 @@
  * GraphDrawControl - Drawing options for the toolbar (billboard, frame, files, equalizer, arrangement).
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { menuOption } from '@spacegraphjs/shared/menu';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
@@ -34,7 +34,7 @@ export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
 
     return (
         <>
-            <Show when={rest.capabilities?.cardFacing && rest.onToggleBillboard}>
+            <Show when={rest.capabilities?.cardFacing && rest.onToggleBillboard} fallback={() => null}>
                 {menuOption({
                     label: i18n.t(
                         rest.billboard ? 'ui.toolbar.billboard' : 'ui.toolbar.billboardOff',
@@ -46,7 +46,7 @@ export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
                     keepOpen: true,
                 })}
             </Show>
-            <Show when={rest.onDetailFramingChange}>
+            <Show when={rest.onDetailFramingChange} fallback={() => null}>
                 {menuOption({
                     label: i18n.t(
                         rest.detailFraming === 'card'
@@ -63,7 +63,7 @@ export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
                     keepOpen: true,
                 })}
             </Show>
-            <Show when={rest.onToggleFiles}>
+            <Show when={rest.onToggleFiles} fallback={() => null}>
                 {menuOption({
                     label: i18n.t('ui.toolbar.files'),
                     onClick: () => rest.onToggleFiles?.(),
@@ -72,14 +72,14 @@ export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
                     keepOpen: true,
                 })}
             </Show>
-            <Show when={rest.onOpenEqualizer}>
+            <Show when={rest.onOpenEqualizer} fallback={() => null}>
                 {menuOption({
                     label: i18n.t('ui.toolbar.equalizer'),
                     onClick: () => rest.onOpenEqualizer?.(),
                     slot: 'graph-equalizer-option',
                 })}
             </Show>
-            <Show when={rest.onArrangementChange}>
+            <Show when={rest.onArrangementChange} fallback={() => null}>
                 <div data-slot="graph-toolbar-arrangement">
                     <div class="px-2 py-1 text-12-regular text-text-weak">
                         {i18n.t('ui.toolbar.arrangement')}
@@ -93,7 +93,7 @@ export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
                             value: arrangement,
                         }),
                     )}
-                    <Show when={rest.onArrangementSideChange && rest.arrangement !== 'floating'}>
+                    <Show when={rest.onArrangementSideChange && rest.arrangement !== 'floating'} fallback={() => null}>
                         {menuOption({
                             label: i18n.t(VOCABULARY_KEYS.side[rest.arrangementSide ?? 'start']),
                             onClick: () =>

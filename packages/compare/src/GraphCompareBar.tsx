@@ -1,7 +1,8 @@
 import type { IconComponent } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import type { GraphCompareChanges } from './GraphCompare';
-import { Show, type JSX } from 'solid-js';
+import { Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type GraphCompareBarProps = {
     /** The i18n instance for translations. */
@@ -25,7 +26,7 @@ export const GraphCompareBar = (props: GraphCompareBarProps): JSX.Element => {
     const hasChanges = () => changes.added.size + changes.removed.size + changes.changed.size > 0;
 
     return (
-        <Show when={hasChanges()}>
+        <Show when={hasChanges()} fallback={() => null}>
             <div
                 data-component="spacegraph-compare-bar"
                 data-slot="graph-compare-bar"

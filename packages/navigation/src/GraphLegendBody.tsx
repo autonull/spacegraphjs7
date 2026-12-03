@@ -10,7 +10,8 @@ import {
     LANES,
 } from '@spacegraphjs/shared';
 import { passthroughI18n, type IconProps, type I18n } from '@spacegraphjs/shared';
-import { Show, type JSX } from 'solid-js';
+import { Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import {
     kindAccent,
     categoryAccent,
@@ -187,7 +188,7 @@ export const GraphLegendBody = (props: GraphLegendBodyProps) => {
                 )),
             )}
 
-            <Show when={(props.edgeKinds?.length ?? 0) > 0}>
+            <Show when={(props.edgeKinds?.length ?? 0) > 0} fallback={() => null}>
                 <div data-slot="graph-legend-edge-kinds" class="mt-2">
                     <div class="text-12-regular text-text-weak">
                         {i18n.t('ui.sessionGraph.legend.edgeKinds')}

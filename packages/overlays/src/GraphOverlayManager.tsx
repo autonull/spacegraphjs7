@@ -17,10 +17,10 @@ import type {
 } from '@spacegraphjs/shared';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createEffect } from 'solid-js';
 import { useSpring, springPresets } from '@spacegraphjs/shared';
-import { createComponent } from 'solid-js/web';
+import { createComponent } from '@solidjs/web';
 import { GraphPeek } from './GraphPeek';
 import { GraphPopover } from './GraphPopover';
 
@@ -195,13 +195,15 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
     // Spring animations for smooth peek positioning
     const [peekLeft, setPeekLeft] = useSpring(0, springPresets.smooth);
     const [peekTop, setPeekTop] = useSpring(0, springPresets.smooth);
-    createEffect(() => {
-        const frame = props.peekFrame;
-        if (frame) {
-            setPeekLeft(frame.left);
-            setPeekTop(frame.top);
-        }
-    });
+    createEffect(
+        () => props.peekFrame,
+        (frame: { left: number; top: number } | undefined) => {
+            if (frame) {
+                setPeekLeft(frame.left);
+                setPeekTop(frame.top);
+            }
+        },
+    );
 
     const createAnchor = (slot: string, className?: string, display?: string) => {
         const el = document.createElement('div');

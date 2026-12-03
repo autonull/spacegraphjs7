@@ -18,14 +18,14 @@ export const Inspector = (props: InspectorProps) => {
                 <div class="flex min-h-0 flex-1 flex-col p-4">
                     <div class="flex items-center gap-2 mb-4">
                         <span class="text-14-medium text-text-strong">{node.label}</span>
-                        <Show when={!!node.kind}>
+                        <Show when={!!node.kind} fallback={() => null}>
                             <span class="rounded-full bg-v2-overlay-simple-overlay-hover px-2 py-0.5 text-11-regular text-text-weak">
                                 {node.kind}
                             </span>
                         </Show>
                     </div>
 
-                    <Show when={!!node.summary}>
+                    <Show when={!!node.summary} fallback={() => null}>
                         <div class="mb-4 text-13-regular text-text-base">{node.summary}</div>
                     </Show>
 
@@ -42,7 +42,7 @@ export const Inspector = (props: InspectorProps) => {
                         formatOutput={props.formatOutput}
                     />
 
-                    <Show when={!!props.onSelect}>
+                    <Show when={!!props.onSelect} fallback={() => null}>
                         <button
                             type="button"
                             class="rounded-md border border-v2-border-border-base px-3 py-1.5 text-13-regular text-text-base hover:bg-v2-overlay-simple-overlay-hover"

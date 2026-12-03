@@ -6,7 +6,8 @@ import type { IconComponent } from '@spacegraphjs/shared';
 import type { I18n } from '@spacegraphjs/shared';
 import { useDebounce } from '@spacegraphjs/shared';
 import { createSignal, createMemo, createEffect } from 'solid-js';
-import { createComponent, getNextElement, insert, setAttribute, template, memo } from 'solid-js/web';
+import { createComponent, getNextElement, insert, setAttribute, template, memo } from '@solidjs/web';
+import type { ComputeFunction, EffectFunction } from '@solidjs/signals';
 
 export type GraphSearchProps = {
     model: GraphViewData;
@@ -45,39 +46,39 @@ export const GraphSearch = (props: GraphSearchProps) => {
         if (rootTemplate) return;
         rootTemplate = template(
             '<div data-component="spacegraph-search" data-slot="graph-search" class="absolute left-2 top-2 z-10 flex w-72 max-w-[calc(100%-1rem)] flex-col overflow-hidden rounded-md border border-border-base bg-background-base shadow-md" role="dialog" aria-label="">',
-            false,
+            1,
         );
         inputTemplate = template(
             '<div class="flex items-center gap-2 px-2 py-1.5"><span class="shrink-0 text-text-weak"></span><input class="min-w-0 flex-1 bg-transparent text-14-regular text-text-strong outline-none placeholder:text-text-weaker" aria-label="" role="combobox" aria-expanded="false" aria-controls="graph-search-results" aria-activedescendant=""><button type="button" class="flex h-6 w-6 items-center justify-center rounded-sm text-text-weak hover:text-text-strong hover:bg-surface-base-hover" aria-label=""><span class="shrink-0"></span></button></div>',
-            false,
+            1,
         );
         buttonTemplate = template(
             '<button type="button" class="flex items-center gap-1 text-left text-12-regular text-text-weak hover:text-text-strong"><kbd class="rounded border border-border-weaker-base px-1 text-11-regular"></kbd><span class="truncate"></span></button>',
-            false,
+            1,
         );
         hintTemplate = template(
             '<div class="grid grid-cols-3 gap-x-3 gap-y-1 border-t border-border-weaker-base px-3 py-2"></div>',
-            false,
+            1,
         );
         listTemplate = template(
             '<div class="max-h-72 overflow-y-auto border-t border-border-weaker-base"></div>',
-            false,
+            1,
         );
         resultTemplate = template(
             '<ul id="graph-search-results" role="listbox" aria-label=""></ul>',
-            false,
+            1,
         );
         rowTemplate = template(
             '<li><button type="button" data-index="" data-node-id="" data-active="false" role="option" aria-selected="false" class="flex w-full flex-col gap-0.5 px-3 py-1.5 text-left hover:bg-surface-base-hover"><span class="truncate text-12-regular text-text-strong"></span><span class="truncate text-12-regular text-text-weak"></span></button></li>',
-            false,
+            1,
         );
         noResultsTemplate = template(
             '<div class="px-3 py-2 text-12-regular text-text-weaker"></div>',
-            false,
+            1,
         );
         resultCountTemplate = template(
             '<div class="px-3 py-1 text-12-regular text-text-weaker"></div>',
-            false,
+            1,
         );
     };
 
@@ -193,14 +194,16 @@ export const GraphSearch = (props: GraphSearchProps) => {
         return container;
     };
 
-    createEffect(() => {
-        const res = results();
-        if (res.length > 0) {
-            setActive(Math.min(active(), res.length - 1));
-        } else {
-            setActive(0);
-        }
-    });
+    createEffect(
+        () => results(),
+        (res: readonly { id: string; label: string; summary?: string }[]) => {
+            if (res.length > 0) {
+                setActive(Math.min(active(), res.length - 1));
+            } else {
+                setActive(0);
+            }
+        },
+    );
 
     // Return memoized render functions (not JSX!) to avoid SSR template hoisting
     return [
@@ -209,17 +212,17 @@ export const GraphSearch = (props: GraphSearchProps) => {
             const inputContainer = createInput();
             root.appendChild(inputContainer);
             return root;
-        }, false),
+        }),
         memo(() => {
             const hints = createNavigationHints();
             return hints;
-        }, false),
+        }),
         memo(() => {
             const queryTrimmed = queryRaw().trim();
             if (queryTrimmed.length > 0) {
                 return createResultsList();
             }
             return null;
-        }, false),
+        }),
     ];
 };

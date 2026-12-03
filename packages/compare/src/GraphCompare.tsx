@@ -1,6 +1,7 @@
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import type { GraphViewData, TurnStats } from '@spacegraphjs/shared/types';
-import { createMemo, For, Show, type JSX } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type GraphCompareChanges = {
     added: ReadonlySet<string>;
@@ -48,9 +49,9 @@ export const GraphCompare = (props: GraphCompareProps): JSX.Element => {
                     </div>
                 }
             >
-                <For each={sections()}>
+                <For each={sections()} fallback={() => null}>
                     {(section) => (
-                        <Show when={section.ids.size > 0}>
+                        <Show when={section.ids.size > 0} fallback={() => null}>
                             <div
                                 class="mt-2 first:mt-0"
                                 data-slot="graph-compare-section"
@@ -63,7 +64,7 @@ export const GraphCompare = (props: GraphCompareProps): JSX.Element => {
                                     </span>
                                 </div>
                                 <ul class="mt-1 flex flex-col gap-0.5">
-                                    <For each={[...section.ids]}>
+                                    <For each={[...section.ids]} fallback={() => null}>
                                         {(id) => (
                                             <li
                                                 class="truncate text-12-regular text-text-base"
@@ -80,7 +81,7 @@ export const GraphCompare = (props: GraphCompareProps): JSX.Element => {
                 </For>
             </Show>
 
-            <Show when={hasTurnStats()}>
+            <Show when={hasTurnStats()} fallback={() => null}>
                 <div class="border-t border-border-weaker-base pt-3">
                     <div class="text-12-medium text-text-strong mb-2">
                         {i18n.t('ui.sessionGraph.compare.turnStats')}

@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { GraphNode, GraphViewData } from '@spacegraphjs/shared';
 
 export type { GraphNode, GraphEdge, GraphViewData } from '@spacegraphjs/shared';

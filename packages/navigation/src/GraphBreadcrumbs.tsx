@@ -21,17 +21,17 @@ export const GraphBreadcrumbs = (props: GraphBreadcrumbsProps) => {
     const ariaLabel = props.ariaLabel ?? i18n.t('ui.sessionGraph.breadcrumbs.label');
 
     return (
-        <Show when={props.crumbs.length > 0}>
+        <Show when={props.crumbs.length > 0} fallback={() => null}>
             <nav
                 data-component="spacegraph-breadcrumbs"
                 data-slot="graph-breadcrumbs"
                 aria-label={ariaLabel}
                 class="flex items-center gap-1 overflow-x-auto border-b border-border-weaker-base px-3 py-1 no-scrollbar"
             >
-                <For each={props.crumbs}>
+                <For each={props.crumbs} fallback={() => null}>
                     {(node, index) => (
                         <>
-                            <Show when={index() > 0}>
+                            <Show when={index() > 0} fallback={() => null}>
                                 <span class="text-12-regular text-text-weaker" aria-hidden="true">
                                     /
                                 </span>

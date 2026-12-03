@@ -1,7 +1,8 @@
 import type { GraphEdge, GraphNode, VocabularyKeys } from '@spacegraphjs/shared';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
-import { createComponent, effect, getNextElement, insert, setAttribute, template, Show } from 'solid-js/web';
+import { createComponent, getNextElement, insert, setAttribute, template, Show } from '@solidjs/web';
+import { createRenderEffect } from 'solid-js';
 
 export type GraphPeekProps = {
     /** The i18n instance for translations. */
@@ -38,18 +39,18 @@ export const GraphPeek = (props: GraphPeekProps) => {
 
     const ensureTemplates = () => {
         if (nodeTemplate) return
-        // Second argument is for SVG namespace (false for HTML)
+        // Second argument: 1 = HTML namespace, 2 = SVG namespace
         nodeTemplate = template(
             '<div data-component="spacegraph-peek" data-slot="graph-peek" class="pointer-events-none flex max-w-[260px] items-center gap-2 rounded-md border border-border-weaker-base bg-surface-base px-2 py-1 shadow-md"><span class="shrink-0 text-12-regular text-text-weaker"></span><span class="truncate text-12-regular text-text-strong"></span>',
-            false,
+            1,
         )
         edgeTemplate = template(
             '<div data-component="spacegraph-peek" data-slot="graph-peek" data-kind="edge" class="pointer-events-none flex max-w-[260px] items-center gap-2 rounded-md border border-border-weaker-base bg-surface-base px-2 py-1 shadow-md"><span class="shrink-0 text-12-regular text-text-weaker"></span><span class="shrink-0 text-12-regular text-text-weaker"></span><!$><!/><!$><!/><!$><!/>',
-            false,
+            1,
         )
-        labelTemplate = template('<span class="truncate text-12-regular text-text-strong"></span>', false)
-        additionsTemplate = template('<span class="shrink-0 text-12-regular text-text-weaker">+</span>', false)
-        deletionsTemplate = template('<span class="shrink-0 text-12-regular text-text-weaker">−</span>', false)
+        labelTemplate = template('<span class="truncate text-12-regular text-text-strong"></span>', 1)
+        additionsTemplate = template('<span class="shrink-0 text-12-regular text-text-weaker">+</span>', 1)
+        deletionsTemplate = template('<span class="shrink-0 text-12-regular text-text-weaker">−</span>', 1)
     }
 
     const renderNode = () => {
@@ -59,7 +60,7 @@ export const GraphPeek = (props: GraphPeekProps) => {
         const labelSpan = kindSpan.nextSibling as HTMLElement
         insert(kindSpan, () => i18n.t(vocab.kind?.[node!.kind] ?? `ui.sessionGraph.kind.${node!.kind}`))
         insert(labelSpan, () => node!.label)
-        effect(() => setAttribute(el, "data-kind", node!.kind))
+        createRenderEffect(() => node!.kind, () => setAttribute(el, "data-kind", node!.kind))
         return el
     }
 
@@ -73,45 +74,29 @@ export const GraphPeek = (props: GraphPeekProps) => {
         insert(confidenceSpan, () => i18n.t(`ui.sessionGraph.confidence.${edge!.confidence ?? 'explicit'}`))
         
         // Label (conditional)
-        const hasLabel = () => !!edge!.label
-        createComponent(Show, {
-            when: hasLabel,
-            keyed: true,
-            get children() {
-                ensureTemplates()
-                const labelEl = getNextElement(labelTemplate!) as HTMLElement
-                insert(labelEl, () => edge!.label)
-                return labelEl
-            }
-        })
+        if (edge!.label) {
+            ensureTemplates()
+            const labelEl = getNextElement(labelTemplate!) as HTMLElement
+            insert(labelEl, () => edge!.label)
+            el.appendChild(labelEl)
+        }
         
         // Additions (conditional)
         const hasAdditions = () => 
             edge!.kind === 'writes' && edge!.data && 'additions' in edge!.data && 'deletions' in edge!.data
-        createComponent(Show, {
-            when: hasAdditions,
-            keyed: true,
-            get children() {
-                ensureTemplates()
-                const addEl = getNextElement(additionsTemplate!) as HTMLElement
-                const valueSpan = addEl.firstChild as HTMLElement
-                insert(valueSpan, () => (edge!.data as { additions: number }).additions)
-                return addEl
-            }
-        })
-        
-        // Deletions (conditional)
-        createComponent(Show, {
-            when: hasAdditions,
-            keyed: true,
-            get children() {
-                ensureTemplates()
-                const delEl = getNextElement(deletionsTemplate!) as HTMLElement
-                const valueSpan = delEl.firstChild as HTMLElement
-                insert(valueSpan, () => (edge!.data as { deletions: number }).deletions)
-                return delEl
-            }
-        })
+        if (hasAdditions()) {
+            ensureTemplates()
+            const addEl = getNextElement(additionsTemplate!) as HTMLElement
+            const valueSpan = addEl.firstChild as HTMLElement
+            insert(valueSpan, () => (edge!.data as { additions: number }).additions)
+            el.appendChild(addEl)
+            
+            // Deletions (conditional)
+            const delEl = getNextElement(deletionsTemplate!) as HTMLElement
+            const delValueSpan = delEl.firstChild as HTMLElement
+            insert(delValueSpan, () => (edge!.data as { deletions: number }).deletions)
+            el.appendChild(delEl)
+        }
         
         return el
     }

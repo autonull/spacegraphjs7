@@ -3,7 +3,7 @@
  * Uses native <details>/<summary> for accessibility.
  */
 
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import {
     DefaultPopover,
     type PopoverComponent,
