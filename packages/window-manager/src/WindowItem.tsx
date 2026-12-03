@@ -1,18 +1,22 @@
-import { onCleanup, onMount } from 'solid-js';
+import { createEffect, onCleanup } from 'solid-js';
 import { setupFocusTrap } from './focus-trap';
+import type { JSX } from '@solidjs/web';
 import type { WindowItemProps } from './types';
 
 const WINDOW_MIN_WIDTH = 240;
 const WINDOW_MIN_HEIGHT = 160;
 
-export const WindowItem = (props: WindowItemProps) => {
+export const WindowItem = (props: WindowItemProps): JSX.Element => {
     let element!: HTMLDivElement;
     let focusTrapCleanup: (() => void) | undefined;
 
-    onMount(() => {
-        focusTrapCleanup = setupFocusTrap(element, props.onClose);
-        onCleanup(() => focusTrapCleanup?.());
-    });
+    createEffect(
+        () => undefined,
+        () => {
+            focusTrapCleanup = setupFocusTrap(element, props.onClose);
+            onCleanup(() => focusTrapCleanup?.());
+        },
+    );
 
     return (
         <div

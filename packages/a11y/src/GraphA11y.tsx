@@ -1,7 +1,8 @@
 import { passthroughI18n, type I18n, type RenderModel } from '@spacegraphjs/shared';
 import { AccessibilityLayer } from 'spacegraphjs/a11y';
-import { createEffect, onCleanup, onMount } from 'solid-js';
+import { createEffect, onCleanup } from 'solid-js';
 import type { AccessibleItem, AccessibleEdge } from './AccessibilityLayer';
+import type { JSX } from '@solidjs/web';
 
 export type GraphA11yProps = {
     model: RenderModel;
@@ -22,7 +23,7 @@ export type GraphA11yProps = {
  * `aria-live` announcement — over the current render model, so keyboard users reach every node the
  * canvas draws. The layer never imports a renderer, so it is identical in both.
  */
-export const GraphA11y = (props: GraphA11yProps) => {
+export const GraphA11y = (props: GraphA11yProps): JSX.Element => {
     const i18n = props.i18n ?? passthroughI18n;
     let container!: HTMLDivElement;
     let layer: AccessibilityLayer | undefined;
@@ -51,42 +52,55 @@ export const GraphA11y = (props: GraphA11yProps) => {
         }));
     };
 
-    onMount(() => {
-        layer = new AccessibilityLayer(container, {
-            label: i18n.t('ui.sessionGraph.a11y.label'),
-            edgeLabel: i18n.t('ui.sessionGraph.a11y.edgeLabel'),
-            onSelect: (id) => props.onSelect(id),
-            onEscape: () => props.onEscape?.(),
-            formatSelection: (labels) =>
-                labels.length
-                    ? i18n.t('ui.sessionGraph.a11y.selected', { labels: labels.join(', ') })
-                    : i18n.t('ui.sessionGraph.a11y.cleared'),
-            edgeAnnouncer: (connections) =>
-                connections.length
-                    ? i18n.t('ui.sessionGraph.a11y.connections', {
-                          edges: connections.map((edge) => edge.label).join(', '),
-                      })
-                    : '',
-        });
-        // The first view state is not a change, so it is not announced.
-        announced = props.announcement;
-    });
+    createEffect(
+        () => undefined,
+        () => {
+            layer = new AccessibilityLayer(container, {
+                label: i18n.t('ui.sessionGraph.a11y.label'),
+                edgeLabel: i18n.t('ui.sessionGraph.a11y.edgeLabel'),
+                onSelect: (id) => props.onSelect(id),
+                onEscape: () => props.onEscape?.(),
+                formatSelection: (labels) =>
+                    labels.length
+                        ? i18n.t('ui.sessionGraph.a11y.selected', { labels: labels.join(', ') })
+                        : i18n.t('ui.sessionGraph.a11y.cleared'),
+                edgeAnnouncer: (connections) =>
+                    connections.length
+                        ? i18n.t('ui.sessionGraph.a11y.connections', {
+                              edges: connections.map((edge) => edge.label).join(', '),
+                            })
+                        : '',
+            });
+            // The first view state is not a change, so it is not announced.
+            announced = props.announcement;
+            onCleanup(() => {
+                layer?.dispose();
+                layer = undefined;
+            });
+        },
+    );
 
-    createEffect(() => layer?.setItems(items()));
-    createEffect(() => layer?.setEdges(edges()));
-    createEffect(() => layer?.setSelected(props.selection ?? null));
+    createEffect(
+        () => items(),
+        (items) => layer?.setItems(items),
+    );
+    createEffect(
+        () => edges(),
+        (edges) => layer?.setEdges(edges),
+    );
+    createEffect(
+        () => props.selection ?? null,
+        (selection) => layer?.setSelected(selection),
+    );
     // Announce view changes (level, representation, depth)
-    createEffect(() => {
-        const message = props.announcement;
-        if (!message || message === announced) return;
-        announced = message;
-        layer?.announce(message);
-    });
-
-    onCleanup(() => {
-        layer?.dispose();
-        layer = undefined;
-    });
+    createEffect(
+        () => props.announcement,
+        (message) => {
+            if (!message || message === announced) return;
+            announced = message;
+            layer?.announce(message);
+        },
+    );
 
     return (
         <>

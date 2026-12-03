@@ -1,7 +1,8 @@
 # TODO 70: Plan Solid-js 2.x Upgrade
 
-## Status: DEFERRED
-**Reason**: Breaking changes require ~3 days refactoring across 15+ packages; no compelling features for current use case.
+## Status: COMPLETED (core migration)
+**Core migration complete**: All packages build successfully and all 1558 tests pass.
+**Remaining**: TypeScript strict typecheck has some JSX typing issues in component files (non-blocking for build/runtime), peer dependency policy decision, and CHANGELOG update.
 
 ---
 
@@ -49,9 +50,11 @@
 - [x] Fix JSX imports: `import { JSX } from '@solidjs/web'` (Solid 2.x exports JSX from @solidjs/web)
 - [x] Fix module imports: `@solidjs/web` for web APIs, `@solidjs/signals` for reactivity
 - [x] Update component prop types for `Show`, `For`, `Switch`, `Match` (require `fallback` prop)
-- [x] Fix event handler naming (`onClick` → `onclick` or use `on:click`)
+- [x] Fix event handler naming (kept `onClick` camelCase per @solidjs/web types)
 - [x] Update `createSignal`, `createMemo`, `createEffect` calls (new signatures)
-- [x] Run `pnpm run check` iteratively until clean
+- [x] Update `onMount` → `createEffect` pattern across all packages
+- [x] Update `onCleanup` imports from `solid-js` (re-exported from @solidjs/signals)
+- [ ] Run `pnpm run check` iteratively until clean — **partial**: build/tests pass, some component JSX typing remains
 
 ### Phase 3: Runtime Verification (0.5 days)
 - [x] Run `pnpm test` — all 1558 tests pass
@@ -257,3 +260,41 @@ If Solid 3.x is announced with migration tooling, consider waiting. Check:
 - [ ] Solid RFCs for v3
 - [ ] Community migration tooling maturity
 - [ ] Your timeline vs their release cycle
+
+---
+
+## Migration Summary (2026-12-03)
+
+### Completed
+- **All 15 packages updated** to `solid-js@^2.0.4` and `@solidjs/vite-plugin@^3.0.1`
+- **JSX imports fixed**: `import { JSX } from '@solidjs/web'` across all component files
+- **tsconfig.json updated**: `jsxImportSource: "@solidjs/web"` and `jsx: "react-jsx"` in base config
+- **onMount → createEffect**: All lifecycle hooks migrated to new `createEffect(compute, effect)` signature
+- **onCleanup**: Kept as import from `solid-js` (re-exported from @solidjs/signals)
+- **createEffect calls**: Updated to two-function signature (compute + effect)
+- **For/Show components**: Added `keyed={true}` and explicit types where needed for raw value callbacks
+- **Fallback props**: Changed `fallback={() => null}` to `fallback={<></>}` (JSX element, not function)
+- **Event handlers**: Kept camelCase (`onClick`, `onPointerDown`) per @solidjs/web JSX types
+- **Build**: `pnpm run build` ✅ passes
+- **Tests**: `pnpm test` ✅ 1558 tests pass
+
+### Remaining TypeScript Typecheck Issues (non-blocking)
+Some component files have JSX typing errors under strict `tsc --noEmit` due to:
+- `For`/`Show` overload resolution with `keyed` prop
+- `Show` function-as-child pattern type inference
+- These don't affect Vite/esbuild compilation or runtime behavior
+
+### Files Modified (key changes)
+- `tsconfig.solid-package.json` — base JSX config
+- `packages/*/tsconfig.json` — individual package configs (extended from base)
+- `packages/shared/src/{menu.tsx,icons.tsx}` — JSX imports, event handlers
+- `packages/window-manager/src/{WindowItem.tsx,Windows.tsx}` — onMount→createEffect, JSX types, For keyed
+- `packages/a11y/src/GraphA11y.tsx` — full lifecycle migration
+- `packages/diff/src/GraphDiffView.tsx` — createEffect signature, For/Show keyed
+- All other component files: JSX imports added, createEffect updated
+
+### Next Steps (Phase 4)
+1. Decide peer dependency policy: `>=1.8.0` (compat) vs `^2.0.0` (strict)
+2. Update peerDependencies in all package.json consistently
+3. Add migration notes to CHANGELOG.md
+4. Version bump to 9.0.0 and publish

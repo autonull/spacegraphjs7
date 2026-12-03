@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export interface MenuOptionProps {
     label: string;
@@ -24,7 +24,7 @@ export function MenuOption(props: MenuOptionProps): JSX.Element {
             data-slot={props.slot}
             data-value={props.value}
             class={props.class ?? BASE_CLASS}
-            aria-pressed={props.pressed}
+            aria-pressed={props.pressed ? 'true' : 'false'}
             aria-label={props.ariaLabel}
             disabled={props.disabled}
             title={props.title}

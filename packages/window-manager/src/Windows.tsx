@@ -1,8 +1,9 @@
 import { For, onCleanup } from 'solid-js';
 import { WindowItem, WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT } from './WindowItem';
+import type { JSX } from '@solidjs/web';
 import type { WindowsProps, WindowState } from './types';
 
-export const Windows = (props: WindowsProps) => {
+export const Windows = (props: WindowsProps): JSX.Element => {
     let stopDrag: (() => void) | undefined;
     onCleanup(() => stopDrag?.());
 
@@ -78,8 +79,8 @@ export const Windows = (props: WindowsProps) => {
             data-slot="spacegraph-windows"
             class="pointer-events-none absolute inset-0 z-30"
         >
-            <For each={props.windows} fallback={() => null}>
-                {(window) => (
+            <For each={props.windows as WindowState[]} fallback={<></>}>
+                {(window: WindowState) => (
                     <WindowItem
                         window={window}
                         placement={() => placement(window)}
