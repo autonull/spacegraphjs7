@@ -92,6 +92,54 @@ const announceStreamFailure = (message: string): void =>
         tone: 'error',
         actions: [{ label: 'Retry', run: () => location.reload() }],
     });
+
+/** Exponential backoff configuration for EventSource reconnection. */
+const BACKOFF_BASE_MS = 1000;
+const BACKOFF_MAX_MS = 30000;
+const BACKOFF_FACTOR = 2;
+const BACKOFF_JITTER = 0.1;
+
+/**
+ * Creates an EventSource with exponential backoff reconnection.
+ * @param url - The EventSource URL
+ * @param onMessage - Handler for incoming messages
+ * @param label - Label for logging/announcements
+ * @returns The EventSource instance
+ */
+function createEventSourceWithBackoff(
+    url: string,
+    onMessage: (event: MessageEvent) => void,
+    label: string,
+): EventSource {
+    let attempt = 0;
+    let events: EventSource | undefined;
+
+    const connect = (): void => {
+        events = new EventSource(url);
+        events.onmessage = onMessage;
+        events.onerror = () => {
+            const delay = Math.min(
+                BACKOFF_BASE_MS * BACKOFF_FACTOR ** attempt +
+                    Math.random() * BACKOFF_BASE_MS * BACKOFF_FACTOR ** attempt * BACKOFF_JITTER,
+                BACKOFF_MAX_MS,
+            );
+            attempt++;
+            host.announce(`${label} stream interrupted — reconnecting in ${Math.round(delay / 1000)}s`, {
+                tone: 'warn',
+            });
+            setTimeout(connect, delay);
+        };
+        events.onopen = () => {
+            if (attempt > 0) {
+                host.announce(`${label} stream reconnected`, { tone: 'ok' });
+            }
+            attempt = 0;
+        };
+    };
+
+    connect();
+    return events!;
+}
 const errorField = (id: 'prompt-error' | 'lens-error'): HTMLElement | null =>
     document.getElementById(id === 'prompt-error' ? 'prompt-input' : 'lens-input');
 const visibleError = (id: 'prompt-error' | 'lens-error', message: string): void => {
@@ -704,6 +752,11 @@ const closePriority = (): void => {
     }
     if (host.hudActive()) {
         host.closeHud();
+        return;
+    }
+    const lensBar = el('lens-bar');
+    if (lensBar && !lensBar.hidden) {
+        host.toggleLens(false);
         return;
     }
     const panels: Array<{ id: string; fn: (trigger?: HTMLElement) => void; triggerKey: string }> = [
@@ -1338,10 +1391,11 @@ const connect = async (): Promise<void> => {
         } catch (error) {
             announceError(error);
         }
-        const events = new EventSource(`${info.url}/events/observe`);
-        events.onmessage = (event) =>
-            demuxOp({ data: event.data, lastEventId: event.lastEventId }, (id, op) => host.consume(id, op));
-        events.onerror = () => announceStreamFailure('Observer stream interrupted — reconnecting');
+        createEventSourceWithBackoff(
+            `${info.url}/events/observe`,
+            (event) => demuxOp({ data: event.data, lastEventId: event.lastEventId }, (id, op) => host.consume(id, op)),
+            'Observer',
+        );
         host.announce('Observer connected — read-only');
         return;
     }
@@ -1378,15 +1432,17 @@ const connect = async (): Promise<void> => {
         announceError(error);
         return;
     }
-    const events = new EventSource('/events');
-    events.onmessage = (event) =>
-        demuxOp({ data: event.data, lastEventId: event.lastEventId }, (id, op) => host.consume(id, op));
-    events.onerror = () => announceStreamFailure('Event stream interrupted — reconnecting');
+    createEventSourceWithBackoff(
+        '/events',
+        (event) => demuxOp({ data: event.data, lastEventId: event.lastEventId }, (id, op) => host.consume(id, op)),
+        'Event',
+    );
 };
 
 const boot = async (): Promise<void> => {
     await host.mount(el('canvas'));
     bindChrome();
+    host.markReady();
     await connect();
     if (story) host.setStory(story);
     if (['s', 'view', 'rung', 'layout', 'asOf', 'zoom'].some((key) => params.has(key)))

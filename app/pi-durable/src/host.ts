@@ -1036,7 +1036,7 @@ export class DurableHost {
     #doctorOpen = false;
     #locale: string | undefined;
     #growChipClick = false;
-    readonly #overlays = new Map<'menu' | 'reading' | 'help' | 'modes', ScopedOverlay>();
+    readonly #overlays = new Map<'menu' | 'reading' | 'help' | 'modes' | 'lens', ScopedOverlay>();
     #commandValue = '';
     #terminalPrompt: TerminalPromptController | undefined;
     #matchIndex = 0;
@@ -1275,7 +1275,7 @@ export class DurableHost {
         this.renderLegend();
         this.renderRungs();
         this.bindChrome();
-        this.#ready = true;
+        // #ready will be set to true by the client after its bindChrome() completes
         if (this.#pendingTheme !== null) {
             this.renderer.setTheme(THEMES[this.#pendingTheme]);
             this.#pendingTheme = null;
@@ -1287,6 +1287,18 @@ export class DurableHost {
 
     ready(): boolean {
         return this.#ready;
+    }
+
+    /** Called by the client after its bindChrome() completes. */
+    markReady(): void {
+        this.#ready = true;
+        if (this.#pendingTheme !== null) {
+            this.renderer.setTheme(THEMES[this.#pendingTheme]);
+            this.#pendingTheme = null;
+        }
+        this.refresh();
+        this.#recordHistory();
+        this.viewOps.fit(undefined, DEFAULT_FIT_OPTIONS);
     }
 
     onKernelChange(listener: () => void): () => void {
@@ -2236,12 +2248,23 @@ export class DurableHost {
 
     /** Lens command bar: focus the lens input. Called when Ctrl+K is pressed. */
     toggleLens(open?: boolean): boolean {
-        if (open) {
-            const input = document.getElementById('lens-input') as HTMLInputElement | null;
-            input?.focus();
-            return true;
+        const lensBar = document.getElementById('lens-bar');
+        const input = document.getElementById('lens-input') as HTMLInputElement | null;
+        const isOpen = lensBar && !lensBar.hidden;
+        const next = open ?? !isOpen;
+
+        if (next === isOpen) return false;
+
+        if (next) {
+            lensBar!.hidden = false;
+            // Focus input directly without overlay for now
+            requestAnimationFrame(() => input?.focus());
+            this.announce('Lens command bar opened');
+        } else {
+            lensBar!.hidden = true;
+            this.announce('Lens command bar closed');
         }
-        return false;
+        return true;
     }
 
     filterCounts() {
@@ -2587,8 +2610,17 @@ export class DurableHost {
                       return [{ id: node.id, from: before.position, to: node.position }];
                   })
                 : [];
+
+        const applyModel = (m: RenderModel): void => {
+            try {
+                this.renderer.setModel(m);
+            } catch (error) {
+                this.handleRendererError(error, m);
+            }
+        };
+
         if (!moves.length) {
-            this.renderer.setModel(model);
+            applyModel(model);
             return;
         }
         const changes = representationChanges(
@@ -2623,11 +2655,32 @@ export class DurableHost {
                 const local = Math.max(0, Math.min(1, (progress - delay) / (1 - delay)));
                 return clock.advance(local).nodes[indexByID.get(node.id) ?? -1] ?? node;
             });
-            this.renderer.setModel({ ...model, nodes: staggered });
+            applyModel({ ...model, nodes: staggered });
             if (progress < 1) requestAnimationFrame(step);
-            else this.renderer.setModel(model);
+            else applyModel(model);
         };
         requestAnimationFrame(step);
+    }
+
+    /** Handles renderer errors by falling back to transcript view with a report action. */
+    handleRendererError(error: unknown, failedModel: RenderModel): void {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error('[Renderer error]', error);
+        this.announce('Graph renderer failed — switched to transcript', {
+            tone: 'error',
+            actions: [
+                {
+                    label: 'Report issue',
+                    run: () => {
+                        const body = encodeURIComponent(
+                            `Renderer error: ${message}\n\nModel nodes: ${failedModel.nodes.length}\nURL: ${location.href}`,
+                        );
+                        open(`https://github.com/spacegraphjs/spacegraphjs/issues/new?body=${body}`, '_blank');
+                    },
+                },
+            ],
+        });
+        this.setView('transcript');
     }
 
     announce(message: string, outcome: StatusOutcome = {}): void {
@@ -5441,7 +5494,7 @@ export class DurableHost {
     }
 
     #openOverlay(
-        key: 'menu' | 'reading' | 'help' | 'modes',
+        key: 'menu' | 'reading' | 'help' | 'modes' | 'lens',
         container: HTMLElement,
         initialFocus: HTMLElement,
         onClose: () => void,
@@ -5450,7 +5503,7 @@ export class DurableHost {
         this.#overlays.set(key, new ScopedOverlay({ container, initialFocus, onClose }));
     }
 
-    #closeOverlay(key: 'menu' | 'reading' | 'help' | 'modes', container: HTMLElement): void {
+    #closeOverlay(key: 'menu' | 'reading' | 'help' | 'modes' | 'lens', container: HTMLElement): void {
         container.hidden = true;
         this.#overlays.get(key)?.dispose();
         this.#overlays.delete(key);

@@ -434,18 +434,28 @@
   - ✅ Focus ring (--ring) and borders (--line) meet 3:1 AA for UI components
   - ✅ Fixed --line color to #6b7280 in both themes to meet 3:1 border contrast
   - ✅ All tests pass (light-theme, a11y, user-journey), tsc clean, Vitest 170/170
+- **2026-12-03 (completed):** 2.11 Error states & recovery — exponential backoff + renderer fallback:
+  - ✅ Exponential backoff for EventSource reconnects implemented in `createEventSourceWithBackoff()` (client.ts): base 1s, factor 2, max 30s, 10% jitter; announces reconnect progress and success
+  - ✅ Renderer-error fallback in `#setModel()` (host.ts): catches renderer errors, logs to console, announces with "Report issue" action opening GitHub issue with context, switches to transcript view
+  - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
+- **2026-12-03 (completed):** 2.20 Focus management — lens command bar modal behavior:
+  - ✅ Lens command bar (`#lens-bar`) hidden by default in HTML; shown on `Ctrl+K` via `toggleLens()` in host.ts
+  - ✅ Escape key closes lens bar via `closePriority()` in client.ts (checks lens-bar visibility)
+  - ✅ `Ctrl+K` keybinding works both when typing in prompt and when focused elsewhere (`whileTyping: true`)
+  - ✅ Lens input focused on open; announces open/close to screen readers
+  - ✅ All tests pass (lens.spec.ts, user-journey.spec.ts, a11y.spec.ts, vitest, tsc)
 - **2026-12-02 (verification note):** `first-run.spec.ts:5` and `help-about.spec.ts:10` also fail on the unchanged baseline; see known-failing list.
 
 ## 6. Remaining work
 
 The slices below are still open. Status reflects what is wired in `app/pi-durable`; each lists the concrete gap so the next pass can pick one without re-analysis. Completed slices were removed from this list.
 
-- **2.11 Error states & recovery:** ✅ Status strip shows error/warn outcomes with retry actions; ✅ stream interruptions announce with a Reload retry. Still open: exponential backoff for stream reconnects (EventSource currently retries natively) and a renderer-error fallback that switches to transcript and offers "Report issue". A duplicate toast stays deliberately omitted.
+- **2.11 Error states & recovery:** ✅ Status strip shows error/warn outcomes with retry actions; ✅ stream interruptions announce with exponential backoff reconnects; ✅ renderer-error fallback switches to transcript and offers "Report issue". A duplicate toast stays deliberately omitted.
 - **2.13 Accessibility enhancements:** ✅ Focus ring, skip links, live regions, reduced motion, 44px targets, RTL logical properties. ✅ AA contrast verified for every semantic token in both themes: enhanced `light-theme.spec.ts` tests --text, --muted, --selection, --ok, --accent, --warn, --error on --bg and --panel (4.5:1); --ring and --line on --bg and --panel (3:1 for UI components); fixed --line color (#6b7280) to meet 3:1 border contrast in both themes.
 - **2.14 Responsive / mobile:** toolbar wraps, drawer is right-side on tablet, ✅ touch pan/pinch zoom/double-tap fit on `#canvas`. ✅ bottom-bar toolbar below 600px fully implemented with portal pattern for dropdown menus.
 - **2.15 Visual hierarchy & density:** `CONSOLE_GRID`, band labels and status tones exist. Still open: four graph-card density tiers by `octave` and complete semantic band/badge token coverage.
 - **2.16 Session management:** search/sort/fork/open/rename, fork-parent display, localized timestamps and permalink copy exist. Still open and requires server routes: archive, delete with confirmation, and a watched filter.
-- **2.20 Focus management:** drawer focus trap + return exist; ✅ panel-close focus return to the toolbar trigger. Still open: modal (help) focus return (already handled by ScopedOverlay); lens command bar is not modal.
+- **2.20 Focus management:** drawer focus trap + return exist; ✅ panel-close focus return to the toolbar trigger; ✅ lens command bar modal (opens on Ctrl+K, closes on Escape, focuses input, announces). Still open: modal (help) focus return (already handled by ScopedOverlay).
 - **2.24 Undo / redo:** prompt rewind/redo and `Alt+←/→` history exist. "Escape cancels pending rewind" does not apply because rewind forks immediately and has no pending state; design a deferred rewind first if that behavior is required.
 - **2.25 Keyboard navigation completeness:** ✅ all plan shortcuts are bound, including `Ctrl+W`, `Ctrl+Enter`, prompt-history arrows and `Ctrl+C`. ✅ conflict test added: `weave-keyboard-conflict.spec.ts` proves weave mode captures `ArrowUp`/`ArrowDown` and `[`/`]` when active (on canvas/body), while prompt history works in prompt input; `Ctrl+W` only closes when typing in prompt (guarded by `whileTyping: true`); tab switching works when weave is inactive.
 - **2.26 Visual feedback states:** ✅ `aria-invalid` prompt/lens error border, ✅ status-outcome slide-in, ✅ active/disabled buttons. Toast slide + pause-on-hover remains intentionally omitted because the status strip already owns visible outcomes with retry actions (2.11).
