@@ -43,7 +43,7 @@ describe('HUD zoom controls', () => {
         expect(buttons[1]!.getAttribute('aria-label')).toBe('Zoom in');
 
         slider.value = '0.2';
-        slider.oninput?.(new Event('input'));
+        slider.oninput?.(new InputEvent('input'));
         expect(app.sg.zoom).toBeCloseTo(0.2);
 
         buttons[1]!.click();

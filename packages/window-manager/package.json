@@ -27,15 +27,15 @@
         "lint": "eslint src --ext .ts,.tsx"
     },
     "peerDependencies": {
-        "solid-js": ">=1.8"
+        "solid-js": "^1.9.7"
     },
     "devDependencies": {
-        "jsdom": "^30.0.1",
-        "solid-js": "^1.9.17",
+        "jsdom": "^31.0.1",
+        "solid-js": "^1.9.7",
         "typescript": "^7.0.2",
-        "vite": "^7.3.7",
-        "vite-plugin-solid": "^2.11.10",
-        "vitest": "^5.0.5"
+        "vite": "^8.4.1",
+        "vite-plugin-solid": "^2.11.17",
+        "vitest": "^5.1.2"
     },
     "license": "MIT"
 }

@@ -14,6 +14,7 @@
             "default": "./dist/index.js"
         },
         "./fractal.css": {
+            "types": "./src/fractal.css.d.ts",
             "import": "./src/fractal.css",
             "default": "./src/fractal.css"
         }
@@ -35,10 +36,10 @@
         "spacegraphjs": "workspace:*"
     },
     "devDependencies": {
-        "typescript": "^5.9.2",
-        "vite": "^8.3.5",
-        "vite-plugin-dts": "^5.1.0",
-        "vitest": "^5.0.0"
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1",
+        "vite-plugin-dts": "^5.1.2",
+        "vitest": "^5.1.2"
     },
     "license": "MIT"
 }

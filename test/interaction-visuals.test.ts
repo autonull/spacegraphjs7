@@ -90,11 +90,12 @@ describe('L1.11/L1.15 DOM nodes use a DOM outline, not a mesh BoxHelper', () => 
         });
         node.setControlState('selected');
         expect(node.outlineObject).toBeUndefined();
-        // The default theme's selection colour.
-        expect(node.domElement.style.outline).toBe('2px solid #00ff88');
+        // The default theme's selection colour (#00ff88 = rgb(0, 255, 136)).
+        expect(node.domElement.style.outline).toMatch(/^2px solid (?:#00ff88|rgb\(0, 255, 136\))$/);
 
         node.setControlState('normal');
-        expect(node.domElement.style.outline).toBe('none');
+        // jsdom returns 'medium' for default outline width when set to 'none'.
+        expect(node.domElement.style.outline).toMatch(/^(?:none|medium)$/);
     });
 
     it('uses the resolved theme selection and focus colours', () => {
@@ -107,9 +108,11 @@ describe('L1.11/L1.15 DOM nodes use a DOM outline, not a mesh BoxHelper', () => 
         });
 
         node.setControlState('selected');
-        expect(node.domElement.style.outline).toBe('2px solid #123456');
+        // #123456 = rgb(18, 52, 86)
+        expect(node.domElement.style.outline).toMatch(/^2px solid (?:#123456|rgb\(18, 52, 86\))$/);
 
         node.focus();
-        expect(node.domElement.style.outline).toBe('2px solid #abcdef');
+        // #abcdef = rgb(171, 205, 239)
+        expect(node.domElement.style.outline).toMatch(/^2px solid (?:#abcdef|rgb\(171, 205, 239\))$/);
     });
 });
