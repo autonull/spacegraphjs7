@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bootConsole } from './boot';
 
-const PALETTE = ['--bg', '--selection', '--ok', '--muted', '--accent', '--warn', '--error'] as const;
+const PALETTE = [
+    '--bg', '--panel', '--line', '--text', '--muted', '--accent',
+    '--selection', '--ring', '--ok', '--warn', '--error',
+] as const;
 type Token = (typeof PALETTE)[number];
 
 const ROLE_TOKEN: Readonly<Record<string, Token>> = {
@@ -96,9 +99,9 @@ const badgeBorders = (page: Page): Promise<readonly string[]> =>
         badges.map((badge) => getComputedStyle(badge).borderTopColor),
     );
 
-const expectContrast = (foreground: string, background: string, label: string): void => {
+const expectContrast = (foreground: string, background: string, label: string, minRatio = 4.5): void => {
     const ratio = contrast(foreground, background);
-    expect(ratio, `${label} contrast ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    expect(ratio, `${label} contrast ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`).toBeGreaterThanOrEqual(minRatio);
 };
 
 const assertTokenPalette = async (page: Page): Promise<void> => {
@@ -110,9 +113,28 @@ const assertTokenPalette = async (page: Page): Promise<void> => {
         expect(rgbKey(line.accent), `${line.role || line.kind}/${line.status} → ${token}`)
             .toBe(rgbKey(tokens[token]));
     }
-    for (const token of ['--selection', '--ok', '--muted', '--accent', '--warn', '--error'] as const)
-        expectContrast(tokens[token], tokens['--bg'], `${token} on --bg`);
 
+    // Text contrast on backgrounds (AA: 4.5:1)
+    expectContrast(tokens['--text'], tokens['--bg'], '--text on --bg');
+    expectContrast(tokens['--text'], tokens['--panel'], '--text on --panel');
+    expectContrast(tokens['--muted'], tokens['--bg'], '--muted on --bg');
+    expectContrast(tokens['--muted'], tokens['--panel'], '--muted on --panel');
+
+    // Accent & status colors on backgrounds (AA: 4.5:1)
+    for (const token of ['--selection', '--ok', '--accent', '--warn', '--error'] as const) {
+        expectContrast(tokens[token], tokens['--bg'], `${token} on --bg`);
+        expectContrast(tokens[token], tokens['--panel'], `${token} on --panel`);
+    }
+
+    // Focus ring contrast (AA: 3:1 for UI components)
+    expectContrast(tokens['--ring'], tokens['--bg'], '--ring on --bg', 3);
+    expectContrast(tokens['--ring'], tokens['--panel'], '--ring on --panel', 3);
+
+    // Border contrast (AA: 3:1 for UI components)
+    expectContrast(tokens['--line'], tokens['--bg'], '--line on --bg', 3);
+    expectContrast(tokens['--line'], tokens['--panel'], '--line on --panel', 3);
+
+    // Button contrasts
     for (const selector of ['#prompt-submit', '.action.primary']) {
         const style = await page.locator(selector).first().evaluate((element) => {
             const computed = getComputedStyle(element);
@@ -121,11 +143,13 @@ const assertTokenPalette = async (page: Page): Promise<void> => {
         expectContrast(style.color, style.background, selector);
     }
 
+    // Badge borders should not use legacy hardcoded colors
     const legacy = new Set(['#40563c', '#655130', '#663a35'].map(rgbKey));
     const borders = await badgeBorders(page);
     expect(borders.length).toBeGreaterThan(0);
     for (const border of borders) expect(legacy.has(rgbKey(border))).toBe(false);
 
+    // Grow chips map to semantic tokens
     await page.keyboard.press('x');
     await expect(page.locator('#canvas .sg-grow-chip').first()).toBeVisible();
     const chips = await chipAccents(page);

@@ -427,6 +427,13 @@
   - ✅ Verified `Ctrl+W` only closes conversation when typing in prompt (guarded by `whileTyping: true`); does nothing when focused on body/canvas
   - ✅ Verified tab switching `[`/`]` works when weave is inactive
   - ✅ All tests pass (6/6), tsc clean, Vitest 170/170
+- **2026-12-03 (completed):** 2.13 Accessibility enhancements — full AA contrast verification:
+  - ✅ Enhanced `light-theme.spec.ts` to test all 11 semantic tokens (--bg, --panel, --line, --text, --muted, --accent, --selection, --ring, --ok, --warn, --error)
+  - ✅ Text contrast (--text, --muted on --bg/--panel) meets 4.5:1 AA
+  - ✅ Status/accent colors (--selection, --ok, --accent, --warn, --error on --bg/--panel) meet 4.5:1 AA
+  - ✅ Focus ring (--ring) and borders (--line) meet 3:1 AA for UI components
+  - ✅ Fixed --line color to #6b7280 in both themes to meet 3:1 border contrast
+  - ✅ All tests pass (light-theme, a11y, user-journey), tsc clean, Vitest 170/170
 - **2026-12-02 (verification note):** `first-run.spec.ts:5` and `help-about.spec.ts:10` also fail on the unchanged baseline; see known-failing list.
 
 ## 6. Remaining work
@@ -434,7 +441,7 @@
 The slices below are still open. Status reflects what is wired in `app/pi-durable`; each lists the concrete gap so the next pass can pick one without re-analysis. Completed slices were removed from this list.
 
 - **2.11 Error states & recovery:** ✅ Status strip shows error/warn outcomes with retry actions; ✅ stream interruptions announce with a Reload retry. Still open: exponential backoff for stream reconnects (EventSource currently retries natively) and a renderer-error fallback that switches to transcript and offers "Report issue". A duplicate toast stays deliberately omitted.
-- **2.13 Accessibility enhancements:** ✅ Focus ring, skip links, live regions, reduced motion, 44px targets, RTL logical properties. Still open: verify AA contrast for every token in both themes; `light-theme.spec.ts` covers only a subset.
+- **2.13 Accessibility enhancements:** ✅ Focus ring, skip links, live regions, reduced motion, 44px targets, RTL logical properties. ✅ AA contrast verified for every semantic token in both themes: enhanced `light-theme.spec.ts` tests --text, --muted, --selection, --ok, --accent, --warn, --error on --bg and --panel (4.5:1); --ring and --line on --bg and --panel (3:1 for UI components); fixed --line color (#6b7280) to meet 3:1 border contrast in both themes.
 - **2.14 Responsive / mobile:** toolbar wraps, drawer is right-side on tablet, ✅ touch pan/pinch zoom/double-tap fit on `#canvas`. ✅ bottom-bar toolbar below 600px fully implemented with portal pattern for dropdown menus.
 - **2.15 Visual hierarchy & density:** `CONSOLE_GRID`, band labels and status tones exist. Still open: four graph-card density tiers by `octave` and complete semantic band/badge token coverage.
 - **2.16 Session management:** search/sort/fork/open/rename, fork-parent display, localized timestamps and permalink copy exist. Still open and requires server routes: archive, delete with confirmation, and a watched filter.
