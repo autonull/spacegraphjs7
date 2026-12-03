@@ -21,7 +21,7 @@ import {
     type KernelOp,
 } from 'pi-kit';
 import { entryIDFromNode } from './actions';
-import { getJSON, postJSON, type Health, type Scenario, type SessionInfo } from './api';
+import { getJSON, postJSON, parse, type Health, type Scenario, type SessionInfo } from './api';
 import { decodeAddress } from './address';
 import { DurableHost } from './host';
 import { lensCompletions } from './lens';
@@ -502,6 +502,7 @@ const localSessions = (): readonly SessionInfo[] =>
         messages: 0,
         updatedAt: 0,
         watched: true,
+        archived: false,
         parentID: undefined,
     }));
 const refreshSessions = async (): Promise<void> => {
@@ -552,6 +553,40 @@ const renameSession = async (id: string, name: string): Promise<boolean> => {
     try {
         const result = await postJSON<{ readonly name: string }>(`/api/conversations/${id}/name`, { name });
         host.announce(`Renamed session ${id} to ${result.name}`);
+        await refreshSessions();
+        return true;
+    } catch (error) {
+        announceError(error);
+        return false;
+    }
+};
+const archiveSession = async (id: string, archive = true): Promise<boolean> => {
+    if (readOnly('archive')) return false;
+    if (offline) {
+        host.announce('Archiving needs the owner server', { tone: 'warn' });
+        return false;
+    }
+    try {
+        const endpoint = archive ? `/api/conversations/${id}/archive` : `/api/conversations/${id}/unarchive`;
+        await postJSON(endpoint);
+        host.announce(`${archive ? 'Archived' : 'Unarchived'} session ${id}`);
+        await refreshSessions();
+        return true;
+    } catch (error) {
+        announceError(error);
+        return false;
+    }
+};
+const deleteSession = async (id: string): Promise<boolean> => {
+    if (readOnly('delete')) return false;
+    if (offline) {
+        host.announce('Deleting needs the owner server', { tone: 'warn' });
+        return false;
+    }
+    try {
+        await fetch(`/api/conversations/${id}`, { method: 'DELETE' }).then((r) => parse(r));
+        host.announce(`Deleted session ${id}`);
+        if (registry.get(id)) registry.close(id);
         await refreshSessions();
         return true;
     } catch (error) {
@@ -1317,6 +1352,8 @@ const bindChrome = (): void => {
     host.onCloseTab = closeConversation;
     host.onOpenSession = openSession;
     host.onRenameSession = renameSession;
+    host.onArchiveSession = archiveSession;
+    host.onDeleteSession = deleteSession;
     bindPrompt();
     bindEmpty();
     bindLens();

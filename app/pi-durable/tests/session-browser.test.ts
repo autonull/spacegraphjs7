@@ -13,6 +13,7 @@ const record = (id: string, values: Partial<SessionInfo> = {}): SessionInfo => (
     messages: 0,
     updatedAt: 0,
     watched: false,
+    archived: false,
     parentID: undefined,
     ...values,
 });

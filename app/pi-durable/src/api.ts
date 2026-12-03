@@ -30,12 +30,13 @@ export type SessionInfo = ConversationInfo & {
     readonly messages: number;
     readonly updatedAt: number;
     readonly watched: boolean;
+    readonly archived: boolean;
     readonly parentID: string | undefined;
 };
 
 export type Scenario = { readonly id: string; readonly question: string; readonly description: string };
 
-const parse = async <T>(response: Response): Promise<T> => {
+export const parse = async <T>(response: Response): Promise<T> => {
     if (!response.ok) {
         const body = (await response.json()) as { error?: string; recovery?: string };
         throw new Error(`${body.error ?? `HTTP ${response.status}`}${body.recovery ? ` — ${body.recovery}` : ''}`);

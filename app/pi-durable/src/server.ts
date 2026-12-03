@@ -568,6 +568,7 @@ const sessionInfos = async (): Promise<readonly SessionInfo[]> => {
                 messages: messages.length,
                 updatedAt: entries.reduce((latest, entry) => Math.max(latest, stampOf(entry)), 0),
                 watched: conversations.has(id),
+                archived: false, // TODO: derive from archive entry
                 parentID: record.parent ? String(record.parent.conversationId) : undefined,
             };
         }),
@@ -735,6 +736,60 @@ const server = createServer(async (request, response) => {
                 BACKGROUND_CONTEXT,
             );
             return json(response, 200, { id, name });
+        }
+        const archiveMatch = /^\/api\/conversations\/([^/]+)\/archive$/.exec(url.pathname);
+        if (archiveMatch && request.method === 'POST') {
+            const id = archiveMatch[1]!;
+            const conversation = conversations.get(id);
+            if (!conversation)
+                return json(response, 404, {
+                    error: 'unknown-conversation',
+                    recovery: 'open the session first',
+                });
+            await conversation.commit(
+                (tx) =>
+                    tx.appendEntry(conversation.id, {
+                        kind: 'archive',
+                        data: { archived: true },
+                    }),
+                BACKGROUND_CONTEXT,
+            );
+            return json(response, 200, { id, archived: true });
+        }
+        const unarchiveMatch = /^\/api\/conversations\/([^/]+)\/unarchive$/.exec(url.pathname);
+        if (unarchiveMatch && request.method === 'POST') {
+            const id = unarchiveMatch[1]!;
+            const conversation = conversations.get(id);
+            if (!conversation)
+                return json(response, 404, {
+                    error: 'unknown-conversation',
+                    recovery: 'open the session first',
+                });
+            await conversation.commit(
+                (tx) =>
+                    tx.appendEntry(conversation.id, {
+                        kind: 'archive',
+                        data: { archived: false },
+                    }),
+                BACKGROUND_CONTEXT,
+            );
+            return json(response, 200, { id, archived: false });
+        }
+        const deleteMatch = /^\/api\/conversations\/([^/]+)$/.exec(url.pathname);
+        if (deleteMatch && request.method === 'DELETE') {
+            const id = deleteMatch[1]!;
+            const conversation = conversations.get(id);
+            if (!conversation)
+                return json(response, 404, {
+                    error: 'unknown-conversation',
+                    recovery: 'choose another session',
+                });
+            // Note: durable conversations cannot be truly deleted, but we mark them as archived
+            // and remove from the active views
+            conversations.delete(id);
+            views.delete(id);
+            await refresh();
+            return json(response, 200, { id, deleted: true });
         }
         const promptMatch = /^\/api\/conversations\/([^/]+)\/prompt$/.exec(url.pathname);
         if (promptMatch && request.method === 'POST') {

@@ -1106,6 +1106,8 @@ export class DurableHost {
     onNew: (() => Promise<boolean>) | undefined;
     onOpenSession: ((id: string) => Promise<boolean>) | undefined;
     onRenameSession: ((id: string, name: string) => Promise<boolean>) | undefined;
+    onArchiveSession: ((id: string, archive: boolean) => Promise<boolean>) | undefined;
+    onDeleteSession: ((id: string) => Promise<boolean>) | undefined;
     onCloseTab: ((id: string) => boolean) | undefined;
     onScrub: ((seq?: number) => void) | undefined;
     #sessions: readonly SessionInfo[] = [];
@@ -2752,6 +2754,42 @@ export class DurableHost {
         try {
             const ok = await this.onRenameSession(id, name);
             if (!ok) this.announce(`Could not rename session ${id}`, { key: 'session', tone: 'error' });
+            return ok;
+        } catch (error) {
+            this.announce(error instanceof Error ? error.message : String(error), {
+                key: 'session',
+                tone: 'error',
+            });
+            return false;
+        }
+    }
+
+    async archiveSession(id: string, archive: boolean): Promise<boolean> {
+        if (!this.onArchiveSession) {
+            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
+            return false;
+        }
+        try {
+            const ok = await this.onArchiveSession(id, archive);
+            if (!ok) this.announce(`Could not ${archive ? 'archive' : 'unarchive'} session ${id}`, { key: 'session', tone: 'error' });
+            return ok;
+        } catch (error) {
+            this.announce(error instanceof Error ? error.message : String(error), {
+                key: 'session',
+                tone: 'error',
+            });
+            return false;
+        }
+    }
+
+    async deleteSession(id: string): Promise<boolean> {
+        if (!this.onDeleteSession) {
+            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
+            return false;
+        }
+        try {
+            const ok = await this.onDeleteSession(id);
+            if (!ok) this.announce(`Could not delete session ${id}`, { key: 'session', tone: 'error' });
             return ok;
         } catch (error) {
             this.announce(error instanceof Error ? error.message : String(error), {
@@ -6944,7 +6982,23 @@ export class DurableHost {
                     });
                     rename.disabled = !this.onRenameSession;
                     if (rename.disabled) rename.title = 'Renaming is read-only here';
-                    actions.append(recap, open, rename);
+                    const archiveLabel = row.archived ? 'Unarchive' : 'Archive';
+                    const archiveKind = row.archived ? 'unarchive' : 'archive';
+                    const archive = action(archiveLabel, row.id, archiveKind, `${archiveLabel} session ${row.displayName}`, () => {
+                        void this.archiveSession(row.id, !row.archived);
+                    });
+                    archive.disabled = !this.onArchiveSession;
+                    if (archive.disabled) archive.title = `${archiveLabel} is read-only here`;
+                    const del = action('Delete', row.id, 'delete', `Delete session ${row.displayName}`, () => {
+                        if (confirm(`Delete session "${row.displayName}"? This cannot be undone.`)) {
+                            void this.deleteSession(row.id);
+                        }
+                    });
+                    del.disabled = !this.onDeleteSession;
+                    if (del.disabled) del.title = 'Deleting is read-only here';
+                    del.style.borderColor = 'var(--error)';
+                    del.style.color = 'var(--error)';
+                    actions.append(recap, open, rename, archive, del);
                     item.append(identity, actions);
                 }
                 return item;
