@@ -421,6 +421,12 @@
   - ✅ Portal pattern implemented: dropdown menus moved to `#bottom-toolbar-portal` (sibling of toolbar) to escape stacking context; `MutationObserver` + `toggle` event sync portal visibility
   - ✅ Layout fix: `footer { padding-bottom: 72px }` + `#bottom-toolbar { pointer-events: none }` with buttons `pointer-events: auto` prevents toolbar intercepting prompt form clicks
   - ✅ All tests pass: user-journey narrow viewport, a11y narrow viewport, vitest, TypeScript
+- **2026-12-02 (completed):** 2.25 Keyboard navigation completeness — conflict test for weave mode:
+  - ✅ Added `weave-keyboard-conflict.spec.ts` with 6 tests proving weave mode owns `ArrowUp`/`ArrowDown` and `[`/`]` keys when active (on body/canvas)
+  - ✅ Verified prompt history (`ArrowUp`/`ArrowDown` in prompt input) works when weave is active (guarded by `whileTyping: true`)
+  - ✅ Verified `Ctrl+W` only closes conversation when typing in prompt (guarded by `whileTyping: true`); does nothing when focused on body/canvas
+  - ✅ Verified tab switching `[`/`]` works when weave is inactive
+  - ✅ All tests pass (6/6), tsc clean, Vitest 170/170
 - **2026-12-02 (verification note):** `first-run.spec.ts:5` and `help-about.spec.ts:10` also fail on the unchanged baseline; see known-failing list.
 
 ## 6. Remaining work
@@ -434,7 +440,7 @@ The slices below are still open. Status reflects what is wired in `app/pi-durabl
 - **2.16 Session management:** search/sort/fork/open/rename, fork-parent display, localized timestamps and permalink copy exist. Still open and requires server routes: archive, delete with confirmation, and a watched filter.
 - **2.20 Focus management:** drawer focus trap + return exist; ✅ panel-close focus return to the toolbar trigger. Still open: modal (help) focus return (already handled by ScopedOverlay); lens command bar is not modal.
 - **2.24 Undo / redo:** prompt rewind/redo and `Alt+←/→` history exist. "Escape cancels pending rewind" does not apply because rewind forks immediately and has no pending state; design a deferred rewind first if that behavior is required.
-- **2.25 Keyboard navigation completeness:** all plan shortcuts are bound, including `Ctrl+W`, `Ctrl+Enter`, prompt-history arrows and `Ctrl+C`. Still open: add a conflict test proving `Ctrl+W` and prompt-history arrows do not fire while weave mode owns the arrow keys.
+- **2.25 Keyboard navigation completeness:** ✅ all plan shortcuts are bound, including `Ctrl+W`, `Ctrl+Enter`, prompt-history arrows and `Ctrl+C`. ✅ conflict test added: `weave-keyboard-conflict.spec.ts` proves weave mode captures `ArrowUp`/`ArrowDown` and `[`/`]` when active (on canvas/body), while prompt history works in prompt input; `Ctrl+W` only closes when typing in prompt (guarded by `whileTyping: true`); tab switching works when weave is inactive.
 - **2.26 Visual feedback states:** ✅ `aria-invalid` prompt/lens error border, ✅ status-outcome slide-in, ✅ active/disabled buttons. Toast slide + pause-on-hover remains intentionally omitted because the status strip already owns visible outcomes with retry actions (2.11).
 
 ### Known-failing tests (pre-existing, not caused by this plan)
