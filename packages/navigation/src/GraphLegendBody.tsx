@@ -22,7 +22,6 @@ import {
 } from './legendUtils';
 
 
-
 export type GraphLegendBodyProps = {
     theme: RenderTheme;
     /** The layout on screen; the legend says what that layout encodes. */
@@ -45,7 +44,7 @@ export type GraphLegendBodyProps = {
  * names every encoding the canvas draws; the colours come from the same helpers the card template
  * uses, so the legend cannot drift from the picture.
  */
-export const GraphLegendBody = (props: GraphLegendBodyProps) => {
+export const GraphLegendBody = (props: GraphLegendBodyProps): JSX.Element => {
     const i18n = props.i18n ?? passthroughI18n;
     const now = Date.now();
 
@@ -188,7 +187,7 @@ export const GraphLegendBody = (props: GraphLegendBodyProps) => {
                 )),
             )}
 
-            <Show when={(props.edgeKinds?.length ?? 0) > 0} fallback={() => null}>
+            <Show when={(props.edgeKinds?.length ?? 0) > 0} fallback={<></>}>
                 <div data-slot="graph-legend-edge-kinds" class="mt-2">
                     <div class="text-12-regular text-text-weak">
                         {i18n.t('ui.sessionGraph.legend.edgeKinds')}
@@ -200,9 +199,8 @@ export const GraphLegendBody = (props: GraphLegendBodyProps) => {
                                 data-slot="graph-legend-edge-kind"
                                 data-kind={entry.kind}
                                 data-hidden={entry.hidden}
-                                aria-pressed={!entry.hidden}
-                                class="flex items-center gap-2 rounded-sm px-1 py-0.5 text-start text-12-regular text-text-base hover:bg-surface-base-hover"
-                                classList={{ 'opacity-50': entry.hidden }}
+                                aria-pressed={entry.hidden ? 'false' : 'true'}
+                                class={`flex items-center gap-2 rounded-sm px-1 py-0.5 text-start text-12-regular text-text-base hover:bg-surface-base-hover ${entry.hidden ? 'opacity-50' : ''}`}
                                 onClick={() => props.onToggleEdgeKind?.(entry.kind)}
                             >
                                 <span class="truncate">

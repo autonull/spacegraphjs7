@@ -26,7 +26,7 @@ export const GraphCompareBar = (props: GraphCompareBarProps): JSX.Element => {
     const hasChanges = () => changes.added.size + changes.removed.size + changes.changed.size > 0;
 
     return (
-        <Show when={hasChanges()} fallback={() => null}>
+        <Show when={hasChanges()} fallback={<></>}>
             <div
                 data-component="spacegraph-compare-bar"
                 data-slot="graph-compare-bar"

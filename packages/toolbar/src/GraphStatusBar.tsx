@@ -52,7 +52,7 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
     const { i18n, Icon, ...rest } = props;
 
     return (
-        <Show when={rest.count > 0} fallback={() => null}>
+        <Show when={rest.count > 0} fallback={<></>}>
             <div
                 data-component="spacegraph-status-bar"
                 data-slot="graph-status-bar"
@@ -83,44 +83,44 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
                         label={i18n.t('ui.sessionGraph.status.exportSubset')}
                         onClick={() => rest.onExportSubset()}
                     />
-                    <Show when={rest.onAddNote} fallback={() => null}>
+                    <Show when={rest.onAddNote} fallback={<></>}>
                         <StatusButton
                             slot="graph-status-add-note"
                             label={i18n.t('ui.sessionGraph.note.add')}
                             onClick={() => rest.onAddNote?.()}
                         />
                     </Show>
-                    <Show when={rest.compare} fallback={() => null}>
-                        {(compare) => (
+                    <Show when={rest.compare} fallback={<></>} keyed={true}>
+                        {(compare: { active: boolean; onCompare: () => void; onClear: () => void }) => (
                             <button
                                 type="button"
                                 data-slot="graph-status-compare"
-                                data-active={compare().active}
+                                data-active={compare.active}
                                 class="rounded-sm px-1.5 py-0.5 text-text-base hover:bg-surface-base-hover"
                                 onClick={() =>
-                                    compare().active ? compare().onClear() : compare().onCompare()
+                                    compare.active ? compare.onClear() : compare.onCompare()
                                 }
                             >
                                 {i18n.t(
-                                    compare().active
+                                    compare.active
                                         ? 'ui.sessionGraph.compare.clear'
                                         : 'ui.sessionGraph.compare.turns',
                                 )}
                             </button>
                         )}
                     </Show>
-                    <Show when={rest.group} fallback={() => null}>
-                        {(group) => (
+                    <Show when={rest.group} fallback={<></>} keyed={true}>
+                        {(group: { collapsed: boolean; onToggle: () => void; onCollapseOthers: () => void }) => (
                             <>
                                 <button
                                     type="button"
                                     data-slot="graph-status-group-toggle"
-                                    data-collapsed={group().collapsed}
+                                    data-collapsed={group.collapsed}
                                     class="rounded-sm px-1.5 py-0.5 text-text-base hover:bg-surface-base-hover"
-                                    onClick={() => group().onToggle()}
+                                    onClick={() => group.onToggle()}
                                 >
                                     {i18n.t(
-                                        group().collapsed
+                                        group.collapsed
                                             ? 'ui.sessionGraph.status.expandGroup'
                                             : 'ui.sessionGraph.status.collapseGroup',
                                     )}
@@ -128,7 +128,7 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
                                 <StatusButton
                                     slot="graph-status-group-others"
                                     label={i18n.t('ui.sessionGraph.status.collapseOthers')}
-                                    onClick={() => group().onCollapseOthers()}
+                                    onClick={() => group.onCollapseOthers()}
                                 />
                             </>
                         )}

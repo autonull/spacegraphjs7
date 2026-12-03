@@ -49,9 +49,9 @@ export const GraphCompare = (props: GraphCompareProps): JSX.Element => {
                     </div>
                 }
             >
-                <For each={sections()} fallback={() => null}>
-                    {(section) => (
-                        <Show when={section.ids.size > 0} fallback={() => null}>
+                <For each={sections()} fallback={<></>} keyed={true}>
+                    {(section: { key: string; label: string; ids: ReadonlySet<string> }) => (
+                        <Show when={section.ids.size > 0} fallback={<></>}>
                             <div
                                 class="mt-2 first:mt-0"
                                 data-slot="graph-compare-section"
@@ -64,8 +64,8 @@ export const GraphCompare = (props: GraphCompareProps): JSX.Element => {
                                     </span>
                                 </div>
                                 <ul class="mt-1 flex flex-col gap-0.5">
-                                    <For each={[...section.ids]} fallback={() => null}>
-                                        {(id) => (
+                                    <For each={[...section.ids]} fallback={<></>} keyed={true}>
+                                        {(id: string) => (
                                             <li
                                                 class="truncate text-12-regular text-text-base"
                                                 title={label(id)}
@@ -81,7 +81,7 @@ export const GraphCompare = (props: GraphCompareProps): JSX.Element => {
                 </For>
             </Show>
 
-            <Show when={hasTurnStats()} fallback={() => null}>
+            <Show when={hasTurnStats()} fallback={<></>}>
                 <div class="border-t border-border-weaker-base pt-3">
                     <div class="text-12-medium text-text-strong mb-2">
                         {i18n.t('ui.sessionGraph.compare.turnStats')}
@@ -111,8 +111,8 @@ export const GraphCompare = (props: GraphCompareProps): JSX.Element => {
                                 </tr>
                             </thead>
                             <tbody>
-                                <For each={changes.turnStats ?? []}>
-                                    {(stat) => (
+                                <For each={changes.turnStats ?? []} fallback={<></>} keyed={true}>
+                                    {(stat: TurnStats) => (
                                         <tr class="border-b border-border-weaker-base/50 last:border-0">
                                             <td class="py-1 pr-4">
                                                 {i18n.t('ui.sessionGraph.compare.turnNumber', {

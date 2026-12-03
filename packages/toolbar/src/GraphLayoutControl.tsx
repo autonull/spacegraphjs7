@@ -25,7 +25,7 @@ export function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element 
     const PopoverComponent = Popover ?? createPopoverRenderer();
 
     return (
-        <Show when={onLayoutChange} fallback={() => null}>
+        <Show when={onLayoutChange} fallback={<></>}>
             <ToolbarMenu
                 slot="graph-toolbar-layout"
                 label={i18n.t('ui.toolbar.layout')}

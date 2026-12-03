@@ -3,7 +3,7 @@
  */
 
 import type { JSX } from '@solidjs/web';
-import { Show, createSignal, onMount, onCleanup } from 'solid-js';
+import { Show, createSignal, createEffect, onCleanup } from 'solid-js';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
 import type { PopoverComponent } from '@spacegraphjs/shared/popover';
 import type { I18n } from '@spacegraphjs/shared/i18n';
@@ -29,24 +29,27 @@ export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {
         rest.checkpoint < rest.turnCount - 1;
     const timeShown = () => timeOpen() ?? offLive();
 
-    onMount(() => {
-        const handleCommand = (event: Event) => {
-            const detail = (event as CustomEvent<{ name?: string }>).detail;
-            if (detail?.name !== 'facets') return;
-            const menu = document.querySelector<HTMLDetailsElement>(
-                '[data-slot="graph-toolbar-facets"]',
-            );
-            if (menu) menu.open = true;
-        };
-        window.addEventListener('graph:command', handleCommand);
-        onCleanup(() => window.removeEventListener('graph:command', handleCommand));
-    });
+    createEffect(
+        () => undefined,
+        () => {
+            const handleCommand = (event: Event) => {
+                const detail = (event as CustomEvent<{ name?: string }>).detail;
+                if (detail?.name !== 'facets') return;
+                const menu = document.querySelector<HTMLDetailsElement>(
+                    '[data-slot="graph-toolbar-facets"]',
+                );
+                if (menu) menu.open = true;
+            };
+            window.addEventListener('graph:command', handleCommand);
+            onCleanup(() => window.removeEventListener('graph:command', handleCommand));
+        },
+    );
 
     const turnStatuses = () =>
         (rest.model?.turns ?? []).map((id) => rest.model?.nodes.find((node) => node.id === id));
 
     return (
-        <Show when={rest.onCheckpoint && (rest.turnCount ?? 0) > 1} fallback={() => null}>
+        <Show when={rest.onCheckpoint && (rest.turnCount ?? 0) > 1} fallback={<></>}>
             <GraphIconButton
                 label={i18n.t('ui.toolbar.time.toggle')}
                 icon="outline-rotate-clockwise"
@@ -55,7 +58,7 @@ export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {
                 onClick={() => setTimeOpen(!timeShown())}
                 Icon={Icon}
             />
-            <Show when={timeShown()} fallback={() => null}>
+            <Show when={timeShown()} fallback={<></>}>
                 <label
                     data-slot="session-graph-scrubber"
                     class="flex min-w-40 items-center gap-2 text-12-regular text-text-weak"
@@ -82,11 +85,7 @@ export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {
                                     data-slot="graph-time-tick"
                                     data-status={node?.status ?? 'neutral'}
                                     title={node?.label}
-                                    class="h-1 w-px bg-border-weaker-base"
-                                    classList={{
-                                        'bg-[var(--border-critical-selected)]':
-                                            node?.status === 'failed',
-                                    }}
+                                    class={`h-1 w-px bg-border-weaker-base ${node?.status === 'failed' ? 'bg-[var(--border-critical-selected)]' : ''}`}
                                 />
                             ))}
                         </div>

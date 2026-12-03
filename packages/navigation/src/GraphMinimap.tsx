@@ -9,6 +9,7 @@ import { passthroughI18n, type I18n } from '@spacegraphjs/shared';
 import { Navigation } from '@spacegraphjs/shared';
 import { createMemo, For, Show, createSignal } from 'solid-js';
 import { statusAccent } from './legendUtils';
+import type { JSX } from '@solidjs/web';
 
 const BOX_W = 176;
 const BOX_H = 132;
@@ -42,7 +43,7 @@ export type GraphMinimapProps = {
  * The geometry lives in the library (`spacegraphjs/navigation`); this component owns the dots, the
  * colours, and the pointer handling.
  */
-export const GraphMinimap = (props: GraphMinimapProps) => {
+export const GraphMinimap = (props: GraphMinimapProps): JSX.Element => {
     const i18n = props.i18n ?? passthroughI18n;
     const ariaLabel = props.ariaLabel ?? i18n.t('ui.sessionGraph.minimap.label');
     const [dragging, setDragging] = createSignal(false);
@@ -115,8 +116,8 @@ export const GraphMinimap = (props: GraphMinimapProps) => {
             onPointerUp={() => setDragging(false)}
             onPointerLeave={() => setDragging(false)}
         >
-            <For each={placed()}>
-                {(entry) => {
+            <For each={placed()} fallback={<></>} keyed={true}>
+                {(entry: { node: GraphNode; position: Position }) => {
                     const point = () => projection().project(entry.position);
                     return (
                         <circle
@@ -129,7 +130,7 @@ export const GraphMinimap = (props: GraphMinimapProps) => {
                     );
                 }}
             </For>
-            <Show when={projection().viewRect} fallback={() => null}>
+            <Show when={projection().viewRect} fallback={<></>}>
                 {(rect) => (
                     <rect
                         x={rect().x}

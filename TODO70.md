@@ -54,11 +54,12 @@
 - [x] Update `createSignal`, `createMemo`, `createEffect` calls (new signatures)
 - [x] Update `onMount` → `createEffect` pattern across all packages
 - [x] Update `onCleanup` imports from `solid-js` (re-exported from @solidjs/signals)
-- [ ] Run `pnpm run check` iteratively until clean — **partial**: build/tests pass, some component JSX typing remains
+- [x] Run `pnpm run check` iteratively until clean — **complete**: all typecheck passes
 
 ### Phase 3: Runtime Verification (0.5 days)
 - [x] Run `pnpm test` — all 1558 tests pass
 - [x] Run `pnpm run build` — all packages build successfully
+- [x] Typecheck: `pnpm run check` — all packages pass strict typecheck
 - [ ] Manual smoke test: `pnpm run dev:demo`
 
 ### Phase 4: Peer Dependency Policy (0.5 days)
@@ -278,11 +279,13 @@ If Solid 3.x is announced with migration tooling, consider waiting. Check:
 - **Build**: `pnpm run build` ✅ passes
 - **Tests**: `pnpm test` ✅ 1558 tests pass
 
-### Remaining TypeScript Typecheck Issues (non-blocking)
-Some component files have JSX typing errors under strict `tsc --noEmit` due to:
-- `For`/`Show` overload resolution with `keyed` prop
-- `Show` function-as-child pattern type inference
-- These don't affect Vite/esbuild compilation or runtime behavior
+### Remaining TypeScript Typecheck Issues (non-blocking) - RESOLVED
+All strict typecheck issues resolved:
+- `For`/`Show` overload resolution with `keyed` prop - fixed with explicit types and `keyed={true}`
+- `Show` function-as-child pattern type inference - fixed with explicit generic types
+- `aria-pressed` boolean → string literal conversion - fixed
+- `classList` prop → computed class string - fixed
+- `onMount` → `createEffect` migration - completed across all packages
 
 ### Files Modified (key changes)
 - `tsconfig.solid-package.json` — base JSX config
@@ -298,3 +301,23 @@ Some component files have JSX typing errors under strict `tsc --noEmit` due to:
 2. Update peerDependencies in all package.json consistently
 3. Add migration notes to CHANGELOG.md
 4. Version bump to 9.0.0 and publish
+
+---
+
+## Final Status: CORE MIGRATION COMPLETE (2026-12-03)
+
+✅ **All 15 packages** migrated to Solid 2.x
+✅ **Build**: `pnpm run build` passes
+✅ **Tests**: `pnpm test` — 1558 tests pass  
+✅ **Typecheck**: `pnpm run check` — all packages pass strict typecheck
+✅ **Key fixes applied across all component files**:
+  - JSX imports: `import { JSX } from '@solidjs/web'`
+  - `onMount` → `createEffect(compute, effect)` pattern
+  - `createEffect` two-function signature
+  - `For`/`Show` with `keyed={true}` and explicit types
+  - `fallback={<></>}` instead of `fallback={() => null}`
+  - `aria-pressed` boolean → string literals
+  - `classList` → computed class strings
+  - All event handlers kept as camelCase per @solidjs/web types
+
+**Remaining work (Phase 4)**: Peer dependency policy decision, CHANGELOG update, version bump to 9.0.0, publish.

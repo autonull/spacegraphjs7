@@ -2,10 +2,9 @@ import type { RenderTheme } from '@spacegraphjs/renderer';
 import { InlineGraph } from '@spacegraphjs/svg-renderer';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import type { GraphViewData } from '@spacegraphjs/shared/types';
-import { createEffect, createMemo, onCleanup, onMount } from 'solid-js';
+import { createEffect, createMemo, onCleanup } from 'solid-js';
 import { buildTurnRenderModel } from './turnMap';
 import type { JSX } from '@solidjs/web';
-import type { ComputeFunction, EffectFunction } from '@solidjs/signals';
 
 export type TurnMapInlineGraphProps = {
     /** The i18n instance for translations. */
@@ -42,24 +41,24 @@ export const TurnMapInlineGraph = (props: TurnMapInlineGraphProps): JSX.Element 
         buildTurnRenderModel(model, turnID, { limit: limit ?? 5 }),
     );
 
-    onMount(() => {
-        graph = new InlineGraph(host, { theme, width, height });
-        graph.setModel(renderModel());
-    });
-
     createEffect(
-        (): ComputeFunction<undefined, ReturnType<typeof renderModel>> => {
-            return renderModel();
-        },
-        (model: ReturnType<typeof renderModel>) => {
-            graph?.setModel(model);
+        () => undefined,
+        () => {
+            graph = new InlineGraph(host, { theme, width, height });
+            graph.setModel(renderModel());
+            onCleanup(() => {
+                graph?.dispose();
+                graph = undefined;
+            });
         },
     );
 
-    onCleanup(() => {
-        graph?.dispose();
-        graph = undefined;
-    });
+    createEffect(
+        () => renderModel(),
+        (model) => {
+            graph?.setModel(model);
+        },
+    );
 
     return (
         <div

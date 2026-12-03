@@ -138,7 +138,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const levelControl = () => (
-        <Show when={rest.onLevel} fallback={() => null}>
+        <Show when={rest.onLevel} fallback={<></>}>
             <div
                 data-slot="graph-layers-level"
                 onClick={(event) => {
@@ -155,7 +155,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
                         <button
                             type="button"
                             class={`rounded-sm px-2 py-1 text-12-regular transition-colors ${rest.level === level ? 'bg-primary-weaker text-primary-base' : 'text-text-base hover:bg-surface-base-hover'}`}
-                            aria-pressed={rest.level === level}
+                            aria-pressed={rest.level === level ? 'true' : 'false'}
                             onClick={() => rest.onLevel?.(level)}
                         >
                             {i18n.t(VOCABULARY_KEYS.level[level])}
@@ -167,7 +167,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const lensControl = () => (
-        <Show when={rest.onFacetsChange} fallback={() => null}>
+        <Show when={rest.onFacetsChange} fallback={<></>}>
             <div data-slot="graph-lens" class="flex w-full flex-col gap-1">
                 <div class="px-2 py-1 text-11-medium uppercase tracking-wide text-text-weak">
                     {i18n.t('ui.toolbar.lens')}
@@ -197,7 +197,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
                         }),
                     )}
                 </div>
-                <Show when={rest.facetCounts} fallback={() => null}>
+                <Show when={rest.facetCounts} fallback={<></>}>
                     {(counts) => (
                         <div
                             data-slot="graph-facet-domain-counts"
@@ -219,7 +219,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const depthControl = () => (
-        <Show when={rest.onDepth} fallback={() => null}>
+        <Show when={rest.onDepth} fallback={<></>}>
             <label class="flex items-center gap-1 text-12-regular text-text-weak">
                 <span>{i18n.t('ui.toolbar.depth')}</span>
                 <select
@@ -244,7 +244,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const layersControl = () => (
-        <Show when={rest.onLevel || rest.onFacetsChange || rest.onDepth} fallback={() => null}>
+        <Show when={rest.onLevel || rest.onFacetsChange || rest.onDepth} fallback={<></>}>
             <ToolbarMenu
                 slot="graph-toolbar-layers"
                 label={i18n.t('ui.toolbar.layers.title')}
@@ -266,7 +266,7 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
     );
 
     const facetsControl = () => (
-        <Show when={rest.onFacetsChange} fallback={() => null}>
+        <Show when={rest.onFacetsChange} fallback={<></>}>
             <ToolbarMenu
                 slot="graph-toolbar-facets"
                 label={i18n.t('ui.toolbar.facets.title')}

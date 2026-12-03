@@ -256,7 +256,7 @@ function GraphToolbarCommandControlsInner(props: GraphToolbarViewControlsProps):
                     class="flex h-8 w-8 items-center justify-center rounded-sm text-text-base hover:bg-surface-base-hover"
                     onClick={onSearch}
                     aria-label={i18n.t('ui.toolbar.search')}
-                    aria-pressed={searching ?? false}
+                    aria-pressed={(searching ?? false) ? 'true' : 'false'}
                 >
                     {renderIcon({ name: 'magnifying-glass', size: 'small' })}
                 </button>

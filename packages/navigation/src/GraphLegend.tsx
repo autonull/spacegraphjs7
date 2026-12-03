@@ -1,8 +1,9 @@
 import type { I18n } from '@spacegraphjs/shared';
 import { createIconRenderer, passthroughI18n, useKeyboardShortcuts } from '@spacegraphjs/shared';
-import { onMount } from 'solid-js';
+import { createEffect } from 'solid-js';
 import { GraphLegendBody, type GraphLegendBodyProps } from './GraphLegendBody';
 import { GraphIconButton } from './GraphIconButton';
+import type { JSX } from '@solidjs/web';
 
 export type GraphLegendProps = GraphLegendBodyProps & { onClose: () => void };
 
@@ -12,12 +13,17 @@ export type GraphLegendProps = GraphLegendBodyProps & { onClose: () => void };
  * card template uses, so the legend cannot drift from the picture, and the copy comes from the same
  * i18n keys the inspector uses, so a kind is called the same thing everywhere.
  */
-export const GraphLegend = (props: GraphLegendProps) => {
+export const GraphLegend = (props: GraphLegendProps): JSX.Element => {
     const i18n: I18n = props.i18n ?? passthroughI18n;
     const Icon = props.Icon ?? createIconRenderer();
     let panel!: HTMLDivElement;
 
-    onMount(() => panel.focus());
+    createEffect(
+        () => undefined,
+        () => {
+            panel.focus();
+        },
+    );
     useKeyboardShortcuts([
         {
             key: 'Escape',
@@ -64,4 +70,3 @@ export const GraphLegend = (props: GraphLegendProps) => {
         </div>
     );
 };
-

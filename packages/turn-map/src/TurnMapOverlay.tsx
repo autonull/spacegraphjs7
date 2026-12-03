@@ -8,11 +8,12 @@ import type {
     CardTemplate,
 } from '@spacegraphjs/shared';
 import { GraphIconButton, type IconComponent } from '@spacegraphjs/shared';
-import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
 import { ScopedOverlay } from '@spacegraphjs/overlays';
 import { nodeByID } from '@spacegraphjs/shared';
 import { buildTurnRenderModel } from './turnMap';
 import type { JSX } from '@solidjs/web';
+import { createEffect } from 'solid-js';
 
 export type TurnMapOverlayProps = {
     /** The i18n instance for translations. */
@@ -118,18 +119,21 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
         onSelect?.(id);
     };
 
-    onMount(() => {
-        // Use capture phase to ensure focus trap works correctly when nested inside another dialog
-        overlay = new ScopedOverlay({
-            container: dialog,
-            onClose: () => onClose(),
-            useCapture: true,
-        });
-    });
-    onCleanup(() => {
-        overlay?.dispose();
-        overlay = undefined;
-    });
+    createEffect(
+        () => undefined,
+        () => {
+            // Use capture phase to ensure focus trap works correctly when nested inside another dialog
+            overlay = new ScopedOverlay({
+                container: dialog,
+                onClose: () => onClose(),
+                useCapture: true,
+            });
+            onCleanup(() => {
+                overlay?.dispose();
+                overlay = undefined;
+            });
+        },
+    );
 
     return (
         <div
@@ -169,7 +173,7 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                 </div>
                 <div class="relative flex min-h-0 flex-1">
                     <div class="relative min-w-0 flex-1" data-slot="graph-turn-map-canvas">
-                        <Show when={renderCanvas} fallback={() => null}>
+                        <Show when={renderCanvas} fallback={<></>}>
                             {renderCanvas!({
                                 model: renderModel(),
                                 theme: themeValue(),
@@ -181,12 +185,12 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                                 reducedMotion,
                             })}
                         </Show>
-                        <Show when={!renderCanvas} fallback={() => null}>
+                        <Show when={!renderCanvas} fallback={<></>}>
                             <div data-slot="graph-canvas-placeholder" class="flex-1" />
                         </Show>
                     </div>
                     <div class="w-64 max-w-[45%] shrink-0">
-                        <Show when={renderInspector} fallback={() => null}>
+                        <Show when={renderInspector} fallback={<></>}>
                             {renderInspector!({
                                 model,
                                 node: selectedNode(),
@@ -195,7 +199,7 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                                 Icon,
                             })}
                         </Show>
-                        <Show when={!renderInspector} fallback={() => null}>
+                        <Show when={!renderInspector} fallback={<></>}>
                             <div
                                 data-slot="graph-inspector-placeholder"
                                 class="w-64 max-w-[45%] shrink-0"
@@ -203,7 +207,7 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                         </Show>
                     </div>
                 </div>
-                <Show when={onOpenFullGraph} fallback={() => null}>
+                <Show when={onOpenFullGraph} fallback={<></>}>
                     <div class="flex items-center justify-end border-t border-border-weaker-base px-3 py-1.5">
                         <button
                             type="button"
