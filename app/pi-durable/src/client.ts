@@ -594,6 +594,23 @@ const deleteSession = async (id: string): Promise<boolean> => {
         return false;
     }
 };
+const toggleSessionWatched = async (id: string, watched: boolean): Promise<boolean> => {
+    if (readOnly('watch')) return false;
+    if (offline) {
+        host.announce('Watching needs the owner server', { tone: 'warn' });
+        return false;
+    }
+    try {
+        const method = watched ? 'POST' : 'DELETE';
+        await fetch(`/api/conversations/${id}/watch`, { method }).then((r) => parse(r));
+        host.announce(`${watched ? 'Watching' : 'Unwatching'} session ${id}`);
+        await refreshSessions();
+        return true;
+    } catch (error) {
+        announceError(error);
+        return false;
+    }
+};
 const bindFork = (): void => {
     el('fork-button').addEventListener('click', () => void forkConversation());
     el('new-button').addEventListener('click', () => void newConversation());
@@ -932,13 +949,11 @@ const bindToolbar = (): void => {
     for (const button of document.querySelectorAll<HTMLButtonElement>('#help-docs button[data-drawer]')) {
         button.addEventListener('click', () => {
             const section = button.dataset['drawer'];
-            host.toggleHelp(false);
-            const trigger = section
-                ? document.querySelector<HTMLButtonElement>(`[data-drawer="${section}"]`)
-                : undefined;
-            if (section && trigger) {
-                openDrawer(section, trigger);
-                if (!el('drawer').contains(document.activeElement)) trigger.focus();
+            // Focus returns to the Controls dropdown summary
+            const controlsSummary = document.querySelector<HTMLButtonElement>('#toolbar-controls summary, #bottom-toolbar-controls summary') ?? undefined;
+            host.toggleHelp(false, controlsSummary);
+            if (section && controlsSummary) {
+                openDrawer(section, controlsSummary);
             }
         });
     }
@@ -1044,18 +1059,18 @@ const bindToolbarButtons = (prefix: string): void => {
             ? document.getElementById(`${prefix}-controls-menu`) as HTMLElement | null
             : controlsDetails.querySelector('.dropdown-menu');
         if (menu) {
+            const controlsSummary = controlsDetails.querySelector('summary')!;
             for (const item of menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')) {
                 item.addEventListener('click', () => {
                     controlsDetails.open = false;
                     const drawer = item.dataset['drawer'];
                     const action = item.dataset['action'];
                     if (drawer) {
-                        const controlsSummary = controlsDetails.querySelector('summary')!;
                         openDrawer(drawer, controlsSummary);
                     } else if (action === 'theme') {
                         const mode = host.toggleTheme();
                         item.setAttribute('aria-pressed', String(mode === 'light'));
-                    } else if (action === 'help') { host.toggleHelp(true); }
+                    } else if (action === 'help') { host.toggleHelp(true, controlsSummary); }
                     else if (action === 'present') { togglePresentation(); }
                     else if (action === 'fractal') { toggleFractal(); }
                     else if (action === 'density-kit') { host.enableLabs(); host.toggleDensity(); }
@@ -1354,6 +1369,7 @@ const bindChrome = (): void => {
     host.onRenameSession = renameSession;
     host.onArchiveSession = archiveSession;
     host.onDeleteSession = deleteSession;
+    host.onToggleWatched = toggleSessionWatched;
     bindPrompt();
     bindEmpty();
     bindLens();

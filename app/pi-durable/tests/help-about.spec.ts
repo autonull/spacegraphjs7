@@ -18,6 +18,7 @@ test('help shows the workspace version and opens in-app docs', async ({ page }) 
     await expect(help).toBeHidden();
     await expect(page.locator('#drawer')).toBeVisible();
     await expect(page.locator('#app')).toHaveAttribute('data-drawer-open', 'glossary');
-    await expect(page.locator('#rail .rail-icon[data-drawer="glossary"]')).toBeFocused();
+    // Focus stays on the Controls dropdown trigger since glossary has no focusable elements
+    await expect(page.locator('#toolbar-controls summary')).toBeFocused();
     expect(errors).toEqual([]);
 });

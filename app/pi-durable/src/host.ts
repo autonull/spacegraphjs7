@@ -1108,6 +1108,7 @@ export class DurableHost {
     onRenameSession: ((id: string, name: string) => Promise<boolean>) | undefined;
     onArchiveSession: ((id: string, archive: boolean) => Promise<boolean>) | undefined;
     onDeleteSession: ((id: string) => Promise<boolean>) | undefined;
+    onToggleWatched: ((id: string, watched: boolean) => Promise<boolean>) | undefined;
     onCloseTab: ((id: string) => boolean) | undefined;
     onScrub: ((seq?: number) => void) | undefined;
     #sessions: readonly SessionInfo[] = [];
@@ -2790,6 +2791,24 @@ export class DurableHost {
         try {
             const ok = await this.onDeleteSession(id);
             if (!ok) this.announce(`Could not delete session ${id}`, { key: 'session', tone: 'error' });
+            return ok;
+        } catch (error) {
+            this.announce(error instanceof Error ? error.message : String(error), {
+                key: 'session',
+                tone: 'error',
+            });
+            return false;
+        }
+    }
+
+    async toggleSessionWatched(id: string, watched: boolean): Promise<boolean> {
+        if (!this.onToggleWatched) {
+            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
+            return false;
+        }
+        try {
+            const ok = await this.onToggleWatched(id, watched);
+            if (!ok) this.announce(`Could not ${watched ? 'watch' : 'unwatch'} session ${id}`, { key: 'session', tone: 'error' });
             return ok;
         } catch (error) {
             this.announce(error instanceof Error ? error.message : String(error), {
@@ -6989,6 +7008,12 @@ export class DurableHost {
                     });
                     archive.disabled = !this.onArchiveSession;
                     if (archive.disabled) archive.title = `${archiveLabel} is read-only here`;
+                    const watchLabel = row.watched ? 'Unwatch' : 'Watch';
+                    const watch = action(watchLabel, row.id, 'watch', `${watchLabel} session ${row.displayName}`, () => {
+                        void this.toggleSessionWatched(row.id, !row.watched);
+                    });
+                    watch.disabled = !this.onToggleWatched;
+                    if (watch.disabled) watch.title = `${watchLabel} is read-only here`;
                     const del = action('Delete', row.id, 'delete', `Delete session ${row.displayName}`, () => {
                         if (confirm(`Delete session "${row.displayName}"? This cannot be undone.`)) {
                             void this.deleteSession(row.id);
@@ -6998,7 +7023,7 @@ export class DurableHost {
                     if (del.disabled) del.title = 'Deleting is read-only here';
                     del.style.borderColor = 'var(--error)';
                     del.style.color = 'var(--error)';
-                    actions.append(recap, open, rename, archive, del);
+                    actions.append(recap, open, rename, archive, watch, del);
                     item.append(identity, actions);
                 }
                 return item;
@@ -7976,7 +8001,7 @@ export class DurableHost {
         });
     }
 
-    toggleHelp(visible?: boolean): void {
+    toggleHelp(visible?: boolean, trigger?: HTMLElement): void {
         const help = el('help');
         const next = visible ?? help.hidden;
         if (next === !help.hidden) return;
@@ -7984,9 +8009,13 @@ export class DurableHost {
         if (next) el('console-help').textContent = this.consoleHelp();
         this.#overlays.get('help')?.dispose();
         this.#overlays.delete('help');
-        if (next)
-            this.#openOverlay('help', help, el<HTMLButtonElement>('help-close'), () =>
-                this.toggleHelp(false),
-            );
+        if (next) {
+            this.#openOverlay('help', help, el<HTMLButtonElement>('help-close'), () => {
+                this.toggleHelp(false);
+                trigger?.focus();
+            });
+        } else if (trigger) {
+            trigger.focus();
+        }
     }
 }

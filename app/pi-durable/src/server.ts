@@ -791,6 +791,31 @@ const server = createServer(async (request, response) => {
             await refresh();
             return json(response, 200, { id, deleted: true });
         }
+        const watchMatch = /^\/api\/conversations\/([^/]+)\/watch$/.exec(url.pathname);
+        if (watchMatch && (request.method === 'POST' || request.method === 'DELETE')) {
+            const id = watchMatch[1]!;
+            const conversation = conversations.get(id);
+            const wantWatch = request.method === 'POST';
+            if (wantWatch) {
+                if (!conversation) {
+                    const conv = await harness.conversation(Number(id) as never, BACKGROUND_CONTEXT);
+                    if (!conv) {
+                        return json(response, 404, {
+                            error: 'unknown-conversation',
+                            recovery: 'choose another session',
+                        });
+                    }
+                    await watchConversation(conv);
+                }
+            } else {
+                if (conversation) {
+                    conversations.delete(id);
+                    views.delete(id);
+                    await refresh();
+                }
+            }
+            return json(response, 200, { id, watched: wantWatch });
+        }
         const promptMatch = /^\/api\/conversations\/([^/]+)\/prompt$/.exec(url.pathname);
         if (promptMatch && request.method === 'POST') {
             if (PROVIDER_ERROR) return json(response, 503, PROVIDER_ERROR);
