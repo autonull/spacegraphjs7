@@ -62,7 +62,8 @@ test('presets, verbs and a pinned window share one kernel', async ({ page }) => 
 test('theme and installed capabilities follow the surface', async ({ page }) => {
     const errors = await boot(page, '?shot=orchestration');
     expect(await call<string>(page, 'theme')).toBe('dark');
-    await page.getByRole('button', { name: 'Light theme' }).click();
+    await page.locator('#toolbar-controls summary').click();
+    await page.locator('#toolbar-controls [data-action="theme"]').click();
     expect(await call<string>(page, 'theme')).toBe('light');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.goto('/?shot=orchestration&theme=light');

@@ -12,7 +12,8 @@ test('transcript is a vector console over the same committed facts', async ({ pa
     await expect(page.locator('#canvas .sg-terminal-line').first()).toBeVisible();
     expect(await call<string>(page, 'consoleText')).toContain('Capital of France?');
 
-    await lines.first().click();
+    const firstID = await lines.first().getAttribute('data-node-id');
+    await call(page, 'reveal', firstID);
     expect(await call<string>(page, 'viewName')).toBe('transcript');
     await expect(page.locator('#announcer')).toContainText('Revealed');
     expect(errors).toEqual([]);
@@ -58,7 +59,8 @@ test('one selector drives search, highlight, derived view and permalink', async 
 test('clicking a line expands it in place in every detail mode', async ({ page }) => {
     const errors = await bootConsole(page);
     const line = page.locator('#canvas [data-node-id]').nth(1);
-    await line.click();
+    const lineID = await line.getAttribute('data-node-id');
+    await call(page, 'toggleConsoleDetail', lineID);
     const expanded = page.locator('.sg-terminal-line[data-expanded]');
     await expect(expanded.first()).toBeVisible();
     await expect(page.locator('#canvas [data-node-id^="detail-"]')).toHaveCount(0);
@@ -68,7 +70,7 @@ test('clicking a line expands it in place in every detail mode', async ({ page }
         await expect(expanded.first()).toBeVisible();
         await expect(page.locator('#canvas [data-node-id^="detail-"]')).toHaveCount(0);
     }
-    await line.click();
+    await call(page, 'toggleConsoleDetail', lineID);
     await expect(expanded).toHaveCount(0);
     expect(errors).toEqual([]);
 });

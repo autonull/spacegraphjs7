@@ -8,12 +8,14 @@ test('nine-step first run works offline', async ({ page }) => {
     expect(await page.locator('#tab-strip [role="tab"]').count()).toBe(1);
     await expect(page.locator('#status-strip')).toContainText('local feed');
     await expect(page.locator('#status-strip')).toContainText('task');
+    await page.keyboard.press('Escape');
 
     await page.fill('#prompt-input', 'Capital of France?');
     await page.click('#prompt-submit');
     await expect(page.locator('#announcer')).toContainText('Local answer');
     expect(await call<number>(page, 'ops')).toBeGreaterThan(0);
 
+    await openPanel(page);
     await page.click('#view-switch [data-view="tasks"]');
     await expect(page.locator('#tasks')).toHaveAttribute('data-active', '');
     await page.click('#approve-button');

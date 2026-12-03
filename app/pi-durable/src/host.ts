@@ -987,6 +987,7 @@ export class DurableHost {
     #thread: readonly ThreadStep[] = [];
     #threadPrior: Address | undefined;
     #focusNeighbours: ReadonlySet<string> | undefined;
+    #focusPrior: string | undefined;
     #focusDepth = 0;
     #scope: 'all' | 'turn' | 'group' | 'focus' = 'all';
     #modeIndex = 0;
@@ -1287,6 +1288,9 @@ export class DurableHost {
         this.refresh();
         this.#recordHistory();
         this.viewOps.fit(undefined, DEFAULT_FIT_OPTIONS);
+        this.#recordTrail('view:' + this.#viewName, this.#viewName, this.#viewName);
+        this.#recordTrail('rung:' + this.#rung, this.#rung, this.#viewName);
+        this.#recordTrail('layout:' + this.#layoutName, this.#layoutName, this.#viewName);
     }
 
     ready(): boolean {
@@ -2138,8 +2142,16 @@ export class DurableHost {
 
     #pushTrail(entry: TrailEntry, clearForward = true): void {
         const entries = [...this.#trailState];
-        const current = entries[entries.length - 1];
-        if (current && current.id === entry.id && current.view === entry.view) return;
+        const isRungOrLayout = entry.id.startsWith('rung:') || entry.id.startsWith('layout:');
+        if (isRungOrLayout) {
+            const existing = entries.findIndex(e => e.id === entry.id);
+            if (existing >= 0) {
+                entries.splice(existing, 1);
+            }
+        } else {
+            const current = entries[entries.length - 1];
+            if (current && current.id === entry.id && current.view === entry.view) return;
+        }
         entries.push(entry);
         if (entries.length > 50) entries.shift();
         this.#trailState = entries;
@@ -2234,6 +2246,7 @@ export class DurableHost {
             if (edge.source === target) neighbours.add(edge.target);
             if (edge.target === target) neighbours.add(edge.source);
         }
+        this.#focusPrior = this.registry.active()?.view.focus;
         this.#focusNeighbours = neighbours;
         this.select(target);
         this.refresh();
@@ -2244,7 +2257,8 @@ export class DurableHost {
     exitFocusLens(): boolean {
         if (!this.#focusNeighbours) return false;
         this.#focusNeighbours = undefined;
-        this.patchView({ focus: undefined });
+        this.patchView({ focus: this.#focusPrior });
+        this.#focusPrior = undefined;
         this.refresh();
         this.announce('Focus restored');
         return true;
@@ -5997,7 +6011,10 @@ export class DurableHost {
         this.setModules(address.modules ? address.modules.split(',') : []);
         if (address.policy && isPolicyID(address.policy)) this.setConsoleProfile(address.policy);
         if (address.view) this.setView(address.view);
-        if (address.rung) this.setRung(address.rung);
+        if (address.rung) {
+            this.setRung(address.rung);
+            this.#recordTrail('rung:' + address.rung, address.rung, this.#viewName);
+        }
         if (address.layout) this.setLayout(address.layout);
         if (address.wlabs === 'on') this.enableLabs();
         const weaveMode = address.weave && (WEAVE_MODES as readonly string[]).includes(address.weave)
@@ -7325,18 +7342,33 @@ export class DurableHost {
             container.appendChild(Object.assign(document.createElement('span'), { textContent: ' › ' }));
         }
 
+        const current: { button?: HTMLButtonElement } = {};
         visible.forEach((entry, index) => {
             if (index > 0) {
                 container.appendChild(Object.assign(document.createElement('span'), { textContent: ' › ' }));
             }
-            const btn = button(entry.label, () => this.applyAddress({ view: entry.view, focus: entry.id }), {
+            const isRungEntry = entry.id.startsWith('rung:');
+            const isLayoutEntry = entry.id.startsWith('layout:');
+            const btn = button(entry.label, () => {
+                if (isRungEntry) {
+                    this.setRung(entry.id.slice(5) as Rung);
+                } else if (isLayoutEntry) {
+                    this.setLayout(entry.id.slice(7) as LayoutName);
+                } else {
+                    this.applyAddress({ view: entry.view, focus: entry.id });
+                }
+            }, {
                 dataset: { trailId: entry.id, trailView: entry.view },
             });
-            if (entry.id === this.registry.active()?.view.focus && entry.view === this.#viewName) {
-                btn.setAttribute('aria-current', 'page');
+            const isCurrentRung = isRungEntry && entry.id === 'rung:' + this.#rung;
+            const isCurrentLayout = isLayoutEntry && entry.id === 'layout:' + this.#layoutName;
+            const isCurrentView = !isRungEntry && !isLayoutEntry && entry.id === this.registry.active()?.view.focus && entry.view === this.#viewName;
+            if (isCurrentRung || isCurrentLayout || isCurrentView) {
+                current.button = btn;
             }
             container.appendChild(btn);
         });
+        current.button?.setAttribute('aria-current', 'page');
     }
 
     private openTrailPopover(): void {

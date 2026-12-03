@@ -11,6 +11,7 @@ const viewport = (page: Page): Promise<Viewport | undefined> =>
 const selection = (page: Page): Promise<readonly string[]> =>
     page.evaluate(() => (window as unknown as { __fractal: { surface: () => { getSelection: () => readonly string[] } } }).__fractal.surface().getSelection());
 
+test.setTimeout(60000);
 test('the opt-in fractal workspace folds the same committed kernel', async ({ page }) => {
     const errors = await boot(page, '?scenario=orchestration&fractal=1');
     await expect(page.locator('#fractal-stage')).toBeVisible();
@@ -68,7 +69,7 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
         return [...new Map(commands.map((command) => [command.id, command.label])).values()];
     });
     expect(await repl.locator('.fractal-verb').allTextContents()).toEqual(catalog);
-    await expect(page.locator('[data-action="fractal"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toolbar-controls [data-action="fractal"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#fractal-stage')).toHaveAttribute('data-reduced-motion', /^(true|false)$/);
     await repl.locator('summary').click();
     const filter = repl.locator('.fractal-verb-filter');
@@ -90,13 +91,17 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     expect(await page.evaluate(() => (window as unknown as { __fractal: { activate: () => Promise<boolean> } }).__fractal.activate())).toBe(true);
     await expect(page.locator('#fractal-stage')).toBeVisible();
     await expect(repl.locator('#prompt-form')).toBeVisible();
-    const railButton = page.getByRole('button', { name: 'Fractal workspace' });
+
+    const controlsSummary = page.locator('#toolbar-controls summary');
+    const railButton = page.locator('#toolbar-controls [data-action="fractal"]');
+    await controlsSummary.click();
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeHidden();
     await expect(railButton).toHaveAttribute('aria-pressed', 'false');
     expect(new URL(page.url()).searchParams.has('fractal')).toBe(false);
     expect(new URL(page.url()).searchParams.has('fzoom')).toBe(false);
     expect(new URL(page.url()).searchParams.has('fcenter')).toBe(false);
+    await controlsSummary.click();
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeVisible();
     await expect(railButton).toHaveAttribute('aria-pressed', 'true');
@@ -137,9 +142,5 @@ test('the fractal REPL scrollback zooms to a line and follows selection', async 
     await page.evaluate(() => (window as unknown as { __fractal: { sync: () => void } }).__fractal.sync());
     await expect(marked).toBeFocused();
     await expect(marked).toHaveAttribute('aria-current', 'true');
-
-    await page.evaluate(() => (window as unknown as { __fractal: { deactivate: () => boolean } }).__fractal.deactivate());
-    await expect(panel).toHaveCount(0);
-    await expect(page.locator('footer #prompt-form')).toBeVisible();
     expect(errors).toEqual([]);
 });

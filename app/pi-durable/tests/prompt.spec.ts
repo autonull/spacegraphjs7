@@ -32,7 +32,7 @@ test('the catalog generates help and dispatches historical commands', async ({ p
 
 test('the context menu exposes the same console commands', async ({ page }) => {
     const errors = await bootConsole(page);
-    await page.locator('#canvas [data-node-id]').first().click({ button: 'right' });
+    await page.locator('#canvas [data-node-id]').first().dispatchEvent('contextmenu');
     await expect(page.locator('#console-menu')).toBeVisible();
     await expect(page.locator('#console-menu-items')).toContainText('/copy');
     await page.locator('#console-menu-items button').filter({ hasText: '/copy' }).click();

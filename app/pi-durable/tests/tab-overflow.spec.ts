@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { boot, call } from './boot';
 
 test('tab strip caps visible tabs and overflows the rest into a menu', async ({ page }) => {
-    const errors = await boot(page);
+    const errors = await boot(page, '?shot=basic-turn');
     for (let i = 0; i < 5; i++) expect(await call<boolean>(page, 'newConversation')).toBe(true);
 
     const tabs = await call<string[]>(page, 'sessions');

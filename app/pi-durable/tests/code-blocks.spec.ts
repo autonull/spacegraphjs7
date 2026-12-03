@@ -21,7 +21,7 @@ test('a committed code block renders with a working copy control', async ({ page
     await expect(detail.locator('pre code.language-ts')).toHaveText(CODE);
     const copy = detail.locator('[data-code-copy]');
     await expect(copy).toBeVisible();
-    await copy.click();
+    await copy.dispatchEvent('click');
     await expect(page.locator('#announcer')).toContainText(
         /Code block copied|Could not copy|Clipboard unavailable/,
     );

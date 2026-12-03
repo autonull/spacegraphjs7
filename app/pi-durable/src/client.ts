@@ -887,9 +887,9 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     { keys: '?', label: 'Show shortcuts', category: 'Panels',
       match: (event) => event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey,
       run: () => host.toggleHelp() },
-    { keys: 'Alt+← / →', label: 'Breadcrumb trail back and forward', whileTyping: true, category: 'Navigation',
+    { keys: 'Alt+← / →', label: 'View history back and forward', whileTyping: true, category: 'Navigation',
       match: (event) => event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'),
-      run: (event) => { if (event.key === 'ArrowLeft') host.trailBack(); else host.trailForward(); } },
+      run: (event) => { if (event.key === 'ArrowLeft') host.historyBack(); else host.historyForward(); } },
     { keys: '/', label: 'Focus prompt', category: 'Navigation', match: plainKey('/'), run: () => composer?.focus() },
     { keys: 'Shift+F', label: 'Presentation mode', category: 'Navigation',
       match: (event) => event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'f',
@@ -962,23 +962,23 @@ const bindToolbar = (): void => {
         host.openDoctor();
     });
     document.getElementById('doctor-close')?.addEventListener('click', () => host.closeDoctor());
-    const copyCodeBlock = (target: EventTarget | null): void => {
-        const button = (target as HTMLElement).closest<HTMLButtonElement>('[data-code-copy]');
-        if (!button) return;
+    const copyCodeBlock = (event: Event): boolean => {
+        const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-code-copy]');
+        if (!button) return false;
+        event.stopPropagation();
         const code = button.parentElement?.querySelector('code')?.textContent ?? '';
         if (!navigator.clipboard) {
             host.announce('Clipboard unavailable');
-            return;
+            return true;
         }
         void navigator.clipboard
             .writeText(code)
             .then(() => host.announce('Code block copied'))
             .catch(() => host.announce('Could not copy code block'));
+        return true;
     };
-    document.addEventListener('pointerdown', (event) => copyCodeBlock(event.target), true);
-    document.addEventListener('click', (event) => {
-        if (event.detail === 0) copyCodeBlock(event.target);
-    }, true);
+    document.addEventListener('pointerdown', (event) => copyCodeBlock(event), true);
+    document.addEventListener('click', (event) => copyCodeBlock(event), true);
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-orchestration]')) {
         button.addEventListener('click', () => {
             const verb = button.dataset['orchestration'];
@@ -997,9 +997,10 @@ const bindToolbar = (): void => {
         if (!target.closest('#bottom-toolbar-controls')) el('bottom-toolbar-controls').removeAttribute('open');
         if (!target.closest('#tab-overflow'))
             document.getElementById('tab-overflow')?.removeAttribute('open');
-        // Click outside focus overlay exits focus lens
+        // Click outside focus overlay exits focus lens, except when activating it
         const focusOverlay = el('focus-overlay');
-        if (!focusOverlay.hidden && !target.closest('#focus-overlay') && !target.closest('#focus-inspector')) {
+        if (!focusOverlay.hidden && !target.closest('#focus-overlay') && !target.closest('#focus-inspector')
+            && !target.closest('[data-density-tool="lens"]')) {
             host.exitFocusLens();
         }
     });
@@ -1013,7 +1014,7 @@ const bindToolbarButtons = (prefix: string): void => {
     const controlsDetails = document.getElementById(`${prefix}-controls`) as HTMLDetailsElement | null;
     if (graphBtn) graphBtn.addEventListener('click', () => host.cycleView());
     if (teamBtn) teamBtn.addEventListener('click', () => { host.enableLabs(); panelTriggers.set('team', teamBtn); host.toggleTeam(teamBtn); });
-    if (weaveBtn) weaveBtn.addEventListener('click', () => { host.enableLabs(); panelTriggers.set('weave', weaveBtn); host.toggleWeave(undefined, weaveBtn); });
+    if (weaveBtn) weaveBtn.addEventListener('click', () => { host.enableLabs(); panelTriggers.set('weave', weaveBtn); host.toggleWeave(undefined, weaveBtn); syncLabsButton(); });
 
     // Determine if this is the bottom (mobile) toolbar
     const isBottom = prefix === 'bottom-toolbar';
