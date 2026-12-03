@@ -26,13 +26,13 @@ test('the session browser states loading, empty and no-match conditions', async 
     expect(errors).toEqual([]);
 });
 
-test('a visible Controls dropdown opens keyboard help and restores focus', async ({ page }) => {
+test('a visible Help menu opens keyboard help and restores focus', async ({ page }) => {
     const errors = await boot(page, '?shot=basic-turn');
-    const controls = page.locator('#toolbar-controls summary');
+    const controls = page.locator('#toolbar-help summary');
     await expect(controls).toBeVisible();
     await controls.click();
-    await expect(page.locator('#toolbar-controls')).toHaveAttribute('open', '');
-    const helpItem = page.locator('#toolbar-controls [data-action="help"]');
+    await expect(page.locator('#toolbar-help')).toHaveAttribute('open', '');
+    const helpItem = page.locator('#toolbar-help [data-action="help"]');
     await expect(helpItem).toBeVisible();
     await helpItem.click();
     await expect(page.locator('#help')).toBeVisible();

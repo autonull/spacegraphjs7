@@ -39,42 +39,13 @@ export const openPanel = async (page: Page, section = 'views'): Promise<void> =>
         insights: { dropdownId: 'toolbar-controls', action: 'Insights' },
     };
     const { dropdownId, action } = sectionMap[section] ?? { dropdownId: 'toolbar-controls', action: section };
-    
-    // On mobile (<600px), use bottom toolbar
-    const isMobile = await page.evaluate(() => window.innerWidth < 600);
-    const mobileDropdownId = dropdownId.replace('toolbar-', 'bottom-toolbar-');
-    const actualDropdownId = isMobile ? mobileDropdownId : dropdownId;
-    
-    // Open the dropdown - click the summary element
-    const dropdown = page.locator(`#${actualDropdownId}`);
+    const dropdown = page.locator(`#${dropdownId}`);
     await dropdown.locator('summary').click();
-    
-    // Wait for the dropdown to be open (details[open] attribute)
-    await dropdown.waitFor({ state: 'attached' });
     await page.waitForFunction(
         (id) => document.getElementById(id)?.hasAttribute('open') === true,
-        actualDropdownId,
-        { timeout: 5000 }
+        dropdownId,
+        { timeout: 5000 },
     );
-    
-    // On mobile, manually sync the portal menu visibility
-    if (isMobile) {
-        await page.evaluate(() => {
-            const labsDetails = document.getElementById('bottom-toolbar-labs') as HTMLDetailsElement | null;
-            const controlsDetails = document.getElementById('bottom-toolbar-controls') as HTMLDetailsElement | null;
-            const portal = document.getElementById('bottom-toolbar-portal');
-            const labsMenu = document.getElementById('bottom-toolbar-labs-menu');
-            const controlsMenu = document.getElementById('bottom-toolbar-controls-menu');
-            if (portal && labsMenu && controlsMenu) {
-                const anyOpen = (labsDetails?.open ?? false) || (controlsDetails?.open ?? false);
-                portal.hidden = !anyOpen;
-                labsMenu.hidden = !(labsDetails?.open ?? false);
-                controlsMenu.hidden = !(controlsDetails?.open ?? false);
-            }
-        });
-    }
-    
-    // Click the menu item
     await page.getByRole('menuitem', { name: action }).click();
     await expect(page.locator('#drawer')).toBeVisible();
 };

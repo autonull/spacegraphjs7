@@ -25,3 +25,18 @@ test('the plain REPL loop answers, appends and recalls prompts offline', async (
     expect(await transcript(page)).toContain('Durable facts, navigable as a graph.');
     expect(errors).toEqual([]);
 });
+
+test('the console clears its view without discarding committed facts', async ({ page }) => {
+    const errors = await bootConsole(page);
+    expect(await transcript(page)).toContain('Capital of France?');
+    const ops = await call<number>(page, 'ops');
+
+    await page.locator('#prompt-input').focus();
+    await page.keyboard.press('Control+l');
+    await expect.poll(() => transcript(page)).not.toContain('Capital of France?');
+    expect(await call<number>(page, 'ops')).toBe(ops);
+
+    await call(page, 'consoleCommand', '/clear');
+    await expect(page.locator('#announcer')).toContainText('Console is already clear');
+    expect(errors).toEqual([]);
+});

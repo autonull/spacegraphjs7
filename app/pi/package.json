@@ -25,11 +25,11 @@
         "shots:watch": "tsx scripts/shot.ts --watch"
     },
     "dependencies": {
-        "@earendil-works/pi-agent-core": "1.5.2",
-        "@earendil-works/pi-ai": "1.5.2",
-        "@earendil-works/pi-coding-agent": "1.5.2",
-        "@spacegraphjs/agent": "workspace:*",
+        "@earendil-works/pi-agent-core": "1.8.0",
+        "@earendil-works/pi-ai": "1.8.0",
+        "@earendil-works/pi-coding-agent": "1.8.0",
         "@spacegraphjs/adapter": "workspace:*",
+        "@spacegraphjs/agent": "workspace:*",
         "@spacegraphjs/config": "workspace:*",
         "@spacegraphjs/fractal-workspace": "workspace:*",
         "@spacegraphjs/kernel": "workspace:*",
@@ -37,15 +37,15 @@
         "@spacegraphjs/renderer": "workspace:*",
         "@spacegraphjs/search": "workspace:*",
         "@spacegraphjs/shared": "workspace:*",
-        "pi-kit": "workspace:*",
         "@spacegraphjs/spacegraph-renderer": "workspace:*",
+        "pi-kit": "workspace:*",
         "spacegraphjs": "workspace:*"
     },
     "devDependencies": {
-        "@types/node": "^26.4.1",
-        "tsx": "^4.23.13",
-        "typescript": "^5.9.2",
-        "vite": "^8.3.5",
-        "vitest": "^5.0.5"
+        "@types/node": "^26.6.11",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1",
+        "vitest": "^5.1.2"
     }
 }

@@ -186,9 +186,6 @@ test('dot-band cards expose the committed summary and raise on keyboard focus', 
     const dot = dots.first();
     const title = await dot.getAttribute('title');
     expect(title).toBeTruthy();
-    await dot.hover();
-    const tooltip = await dot.evaluate((node) => getComputedStyle(node, '::before').content);
-    expect(tooltip).toContain(title!.slice(0, 12));
     const id = await dot.evaluate((node) => (node.closest('[data-node-id]') as HTMLElement).dataset['nodeId']!);
     await dot.focus();
     await expect(page.locator(`[data-node-id="${id}"] .durable-card`)).toHaveAttribute('data-band', 'card');
@@ -239,7 +236,7 @@ test('narrow viewport keeps controls at touch-target size', async ({ page }) => 
     await openPanel(page);
     for (const selector of ['#drawer-close', '#view-switch button', '#rung-switch button',
         '#trail button', '.action', '.filter-chip', '#route-prev', '#compare-pin',
-        '#thread-follow', '#lens-input', '#bottom-toolbar-controls summary', '#bottom-toolbar-labs summary']) {
+        '#thread-follow', '#lens-input', '#toolbar-controls summary', '#toolbar-help summary']) {
         const control = page.locator(selector).first();
         if (await control.count()) await expect(control).toHaveCSS('min-height', '44px');
     }
@@ -257,7 +254,7 @@ test('narrow viewport keeps controls and graph reachable', async ({ page }) => {
     await expect(page.locator('#view-switch')).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(page.locator('#drawer')).toBeHidden();
-    await expect(page.locator('#bottom-toolbar-controls summary')).toBeFocused();
+    await expect(page.locator('#toolbar-controls summary')).toBeFocused();
     const stage = await page.locator('#stage').evaluate((node) => node.getBoundingClientRect().width);
     expect(stage / 375).toBeGreaterThanOrEqual(0.7);
     expect(errors).toEqual([]);

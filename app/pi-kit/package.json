@@ -7,11 +7,11 @@
         "typecheck": "tsc --noEmit"
     },
     "devDependencies": {
-        "@spacegraphjs/kernel": "workspace:*",
         "@spacegraphjs/agent": "workspace:*",
-        "@spacegraphjs/renderer": "workspace:*",
         "@spacegraphjs/fractal-workspace": "workspace:*",
-        "@types/node": "^26.4.1",
-        "typescript": "^5.9.2"
+        "@spacegraphjs/kernel": "workspace:*",
+        "@spacegraphjs/renderer": "workspace:*",
+        "@types/node": "^26.6.11",
+        "typescript": "^7.0.2"
     }
 }

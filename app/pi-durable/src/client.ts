@@ -30,7 +30,7 @@ import { modeCompletions } from './modes';
 import { replayFeed } from './replay';
 import { provenanceFor } from './provenance';
 import { isRung } from './rungs';
-import { SCENARIOS } from './scenarios';
+import { SCENARIOS, type ViewName } from './scenarios';
 import { STORIES } from './stories';
 import { asOfFeed } from './time-travel';
 import { forkOps } from './translator';
@@ -60,7 +60,7 @@ if (lang) host.setLocale(lang);
 el('help-version').textContent = version;
 const syncLabsButton = (): void => {
     const pressed = String(host.weaveEnabled());
-    for (const btn of document.querySelectorAll<HTMLButtonElement>('#toolbar-labs summary, #bottom-toolbar-labs summary')) {
+    for (const btn of document.querySelectorAll<HTMLElement>('#toolbar-controls [data-action="weave"]')) {
         btn.setAttribute('aria-pressed', pressed);
     }
 };
@@ -783,7 +783,7 @@ const togglePresentation = (on?: boolean): void => {
     el('app').dataset['present'] = String(next);
     const button = document.querySelector<HTMLButtonElement>('[data-action="present"]');
     button?.setAttribute('aria-pressed', String(next));
-    const toolbarButton = document.querySelector<HTMLButtonElement>('#toolbar-controls [data-action="present"]');
+    const toolbarButton = document.querySelector<HTMLButtonElement>('#toolbar-view [data-action="present"]');
     toolbarButton?.setAttribute('aria-pressed', String(next));
     (next ? el('present-exit') : button ?? toolbarButton ?? el('toolbar-controls')).focus();
     host.announce(next ? 'Presentation mode — Shift+F to exit' : 'Presentation exited');
@@ -791,9 +791,7 @@ const togglePresentation = (on?: boolean): void => {
 
 
 const closePriority = (): void => {
-    const openMenu = document.querySelector<HTMLDetailsElement>(
-        '#toolbar-labs[open], #toolbar-controls[open], #tab-overflow[open]',
-    );
+    const openMenu = document.querySelector<HTMLDetailsElement>('#toolbar > details[open], #tab-overflow[open]');
     if (openMenu) {
         openMenu.open = false;
         return;
@@ -884,6 +882,12 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
       run: () => { host.viewSelection(); } },
     { keys: 'Esc', label: 'Close panels', whileTyping: true, category: 'Panels',
       match: (event) => event.key === 'Escape', run: closePriority },
+    { keys: 'Ctrl/⌘ L', label: 'Clear the console view', whileTyping: true, category: 'Console',
+      match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l',
+      run: () => host.clearConsole() },
+    { keys: 'Ctrl/⌘ U', label: 'Clear the prompt line', whileTyping: true, category: 'Prompt',
+      match: (event) => (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'u',
+      run: () => { composer?.clear(); composer?.focus(); } },
     { keys: '?', label: 'Show shortcuts', category: 'Panels',
       match: (event) => event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey,
       run: () => host.toggleHelp() },
@@ -934,12 +938,81 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
 
 
 const panelTriggers = new Map<string, HTMLElement>();
+let tutorialController: { open(): void } | undefined;
+
+const closeMenus = (except?: HTMLElement): void => {
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>('#toolbar > details[open]')) {
+        if (menu !== except) menu.removeAttribute('open');
+    }
+};
+
+const menuSummary = (item: HTMLElement): HTMLElement | undefined =>
+    item.closest('details')?.querySelector<HTMLElement>('summary') ?? undefined;
+
+const syncMenuView = (): void => {
+    const active = el('view-badge').textContent;
+    for (const item of document.querySelectorAll<HTMLElement>('#toolbar-view [data-menu-view]'))
+        item.setAttribute('aria-checked', String(item.dataset['menuView'] === active));
+};
+
+const runMenuAction = (item: HTMLButtonElement): void => {
+    const summary = menuSummary(item);
+    const drawer = item.dataset['drawer'];
+    if (drawer) {
+        if (summary) openDrawer(drawer, summary);
+        return;
+    }
+    const view = item.dataset['menuView'];
+    if (view) {
+        host.setView(view as ViewName);
+        syncMenuView();
+        return;
+    }
+    if (item.dataset['menu'] === 'new') void newConversation();
+    else if (item.dataset['menu'] === 'fork') void forkConversation();
+    else if (item.dataset['menu'] === 'close') closeConversation();
+    else if (item.dataset['menu'] === 'undo') void rewindTurn();
+    else if (item.dataset['menu'] === 'redo') redoTurn();
+    else if (item.dataset['menu'] === 'approve') el('approve-button').click();
+    else if (item.dataset['menu'] === 'permalink') el('permalink-button').click();
+    else if (item.dataset['menu'] === 'focus') focusSelection();
+    else if (item.dataset['menu'] === 'reset-view') host.resetView();
+    else if (item.dataset['menu'] === 'follow') host.toggleHudFollow();
+    else if (item.dataset['menu'] === 'scenarios') el('catalog-button').click();
+    else if (item.dataset['menu'] === 'modes') host.openModeGallery();
+    else if (item.dataset['menu'] === 'tutorial') tutorialController?.open();
+    else if (item.dataset['menu'] === 'doctor') host.openDoctor();
+    else if (item.dataset['menu'] === 'about') host.toggleHelp(true, summary);
+
+    const action = item.dataset['action'];
+    if (action === 'atlas') { host.enableLabs(); if (summary) panelTriggers.set('atlas', summary); host.toggleAtlas(summary); }
+    else if (action === 'tabs') { host.enableLabs(); if (summary) panelTriggers.set('tabs', summary); host.toggleTabs(summary); }
+    else if (action === 'branches') { host.enableLabs(); if (summary) panelTriggers.set('tabs', summary); host.toggleTabs(summary); }
+    else if (action === 'team') { host.enableLabs(); if (summary) panelTriggers.set('team', summary); host.toggleTeam(summary); }
+    else if (action === 'weave') { host.enableLabs(); host.toggleWeave(undefined, summary); syncLabsButton(); }
+    else if (action === 'density' || action === 'density-kit') { host.enableLabs(); host.toggleDensity(); }
+    else if (action === 'inner') { host.enableLabs(); host.openInnerTab(); }
+    else if (action === 'mixed') { host.enableLabs(); host.toggleMixedViewport(); }
+    else if (action === 'fractal') toggleFractal();
+    else if (action === 'theme') host.toggleTheme();
+    else if (action === 'help') host.toggleHelp(true, summary);
+    else if (action === 'present') togglePresentation();
+};
 
 const bindToolbar = (): void => {
-    // Top toolbar bindings
-    bindToolbarButtons('toolbar');
-    // Bottom toolbar bindings (mobile)
-    bindToolbarButtons('bottom-toolbar');
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>('#toolbar > details')) {
+        menu.addEventListener('toggle', () => {
+            if (menu.open) closeMenus(menu);
+        });
+        for (const item of menu.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]'))
+            item.addEventListener('click', () => {
+                menu.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+                menu.removeAttribute('open');
+                runMenuAction(item);
+            });
+    }
+    new MutationObserver(syncMenuView).observe(el('view-badge'), { childList: true });
+    syncMenuView();
 
     // Lens input focus
     el('lens-input').addEventListener('focus', () => {
@@ -949,8 +1022,7 @@ const bindToolbar = (): void => {
     for (const button of document.querySelectorAll<HTMLButtonElement>('#help-docs button[data-drawer]')) {
         button.addEventListener('click', () => {
             const section = button.dataset['drawer'];
-            // Focus returns to the Controls dropdown summary
-            const controlsSummary = document.querySelector<HTMLButtonElement>('#toolbar-controls summary, #bottom-toolbar-controls summary') ?? undefined;
+            const controlsSummary = document.querySelector<HTMLElement>('#toolbar-controls summary') ?? undefined;
             host.toggleHelp(false, controlsSummary);
             if (section && controlsSummary) {
                 openDrawer(section, controlsSummary);
@@ -988,115 +1060,31 @@ const bindToolbar = (): void => {
     el('drawer-close').addEventListener('click', closeDrawer);
     el('console-reading-close').addEventListener('click', () => host.closeConsoleReading());
     el('present-exit').addEventListener('click', () => togglePresentation(false));
-    // Close dropdowns on outside click
-    document.addEventListener('click', (event) => {
+    document.addEventListener('pointerdown', (event) => {
         const target = event.target as HTMLElement;
-        if (!target.closest('#toolbar-labs')) el('toolbar-labs').removeAttribute('open');
-        if (!target.closest('#toolbar-controls')) el('toolbar-controls').removeAttribute('open');
-        if (!target.closest('#bottom-toolbar-labs')) el('bottom-toolbar-labs').removeAttribute('open');
-        if (!target.closest('#bottom-toolbar-controls')) el('bottom-toolbar-controls').removeAttribute('open');
+        if (!target.closest('#toolbar')) closeMenus();
         if (!target.closest('#tab-overflow'))
             document.getElementById('tab-overflow')?.removeAttribute('open');
-        // Click outside focus overlay exits focus lens, except when activating it
+    }, true);
+    document.addEventListener('click', (event) => {
+        const target = event.target as HTMLElement;
+        // Click outside focus overlay exits focus lens, except when activating a density tool
         const focusOverlay = el('focus-overlay');
         if (!focusOverlay.hidden && !target.closest('#focus-overlay') && !target.closest('#focus-inspector')
-            && !target.closest('[data-density-tool="lens"]')) {
+            && !target.closest('[data-density-tool]')) {
             host.exitFocusLens();
         }
     });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const open = document.querySelector<HTMLDetailsElement>('#toolbar > details[open]');
+        if (!open) return;
+        event.stopPropagation();
+        closeMenus();
+        open.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+    }, true);
 };
 
-const bindToolbarButtons = (prefix: string): void => {
-    const graphBtn = document.getElementById(`${prefix}-graph`);
-    const teamBtn = document.getElementById(`${prefix}-team`);
-    const weaveBtn = document.getElementById(`${prefix}-weave`);
-    const labsDetails = document.getElementById(`${prefix}-labs`) as HTMLDetailsElement | null;
-    const controlsDetails = document.getElementById(`${prefix}-controls`) as HTMLDetailsElement | null;
-    if (graphBtn) graphBtn.addEventListener('click', () => host.cycleView());
-    if (teamBtn) teamBtn.addEventListener('click', () => { host.enableLabs(); panelTriggers.set('team', teamBtn); host.toggleTeam(teamBtn); });
-    if (weaveBtn) weaveBtn.addEventListener('click', () => { host.enableLabs(); panelTriggers.set('weave', weaveBtn); host.toggleWeave(undefined, weaveBtn); syncLabsButton(); });
-
-    // Determine if this is the bottom (mobile) toolbar
-    const isBottom = prefix === 'bottom-toolbar';
-
-    if (labsDetails) {
-        const menu = isBottom
-            ? document.getElementById(`${prefix}-labs-menu`) as HTMLElement | null
-            : labsDetails.querySelector('.dropdown-menu');
-        if (menu) {
-            for (const item of menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')) {
-                item.addEventListener('click', () => {
-                    labsDetails.open = false;
-                    const action = item.dataset['action'];
-                    if (action === 'atlas') { host.enableLabs(); panelTriggers.set('atlas', item); host.toggleAtlas(item); }
-                    else if (action === 'tabs') { host.enableLabs(); panelTriggers.set('tabs', item); host.toggleTabs(item); }
-                    else if (action === 'density') { host.enableLabs(); host.toggleDensity(); }
-                    else if (action === 'inner') { host.enableLabs(); host.openInnerTab(); }
-                    else if (action === 'branches') { host.enableLabs(); panelTriggers.set('tabs', item); host.toggleTabs(item); }
-                });
-            }
-        }
-        // Sync details open state with portal menu visibility (mobile only)
-        if (isBottom) {
-            const syncLabsMenu = () => {
-                const portal = document.getElementById('bottom-toolbar-portal');
-                const menu = document.getElementById(`${prefix}-labs-menu`);
-                const controlsDetails = document.getElementById(`${prefix}-controls`) as HTMLDetailsElement | null;
-                if (portal && menu) {
-                    const anyOpen = labsDetails.open || (controlsDetails?.open ?? false);
-                    portal.hidden = !anyOpen;
-                    menu.hidden = !labsDetails.open;
-                }
-            };
-            // Use both toggle event and MutationObserver for reliability
-            labsDetails.addEventListener('toggle', syncLabsMenu);
-            new MutationObserver(syncLabsMenu).observe(labsDetails, { attributes: true, attributeFilter: ['open'] });
-            syncLabsMenu();
-        }
-    }
-
-    if (controlsDetails) {
-        const menu = isBottom
-            ? document.getElementById(`${prefix}-controls-menu`) as HTMLElement | null
-            : controlsDetails.querySelector('.dropdown-menu');
-        if (menu) {
-            const controlsSummary = controlsDetails.querySelector('summary')!;
-            for (const item of menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')) {
-                item.addEventListener('click', () => {
-                    controlsDetails.open = false;
-                    const drawer = item.dataset['drawer'];
-                    const action = item.dataset['action'];
-                    if (drawer) {
-                        openDrawer(drawer, controlsSummary);
-                    } else if (action === 'theme') {
-                        const mode = host.toggleTheme();
-                        item.setAttribute('aria-pressed', String(mode === 'light'));
-                    } else if (action === 'help') { host.toggleHelp(true, controlsSummary); }
-                    else if (action === 'present') { togglePresentation(); }
-                    else if (action === 'fractal') { toggleFractal(); }
-                    else if (action === 'density-kit') { host.enableLabs(); host.toggleDensity(); }
-                });
-            }
-        }
-        // Sync details open state with portal menu visibility (mobile only)
-        if (isBottom) {
-            const syncControlsMenu = () => {
-                const portal = document.getElementById('bottom-toolbar-portal');
-                const menu = document.getElementById(`${prefix}-controls-menu`);
-                const labsDetails = document.getElementById(`${prefix}-labs`) as HTMLDetailsElement | null;
-                if (portal && menu) {
-                    const anyOpen = controlsDetails.open || (labsDetails?.open ?? false);
-                    portal.hidden = !anyOpen;
-                    menu.hidden = !controlsDetails.open;
-                }
-            };
-            // Use both toggle event and MutationObserver for reliability
-            controlsDetails.addEventListener('toggle', syncControlsMenu);
-            new MutationObserver(syncControlsMenu).observe(controlsDetails, { attributes: true, attributeFilter: ['open'] });
-            syncControlsMenu();
-        }
-    }
-};
 
 const raisedDots = new Set<string>();
 const bindCardFocus = (): void => {
@@ -1227,8 +1215,8 @@ const bindTutorial = (): void => {
         currentStep = index;
     };
 
-    const openTutorial = (): void => {
-        if (localStorage.getItem('onboardingComplete') === 'true') return;
+    const openTutorial = (force = false): void => {
+        if (!force && localStorage.getItem('onboardingComplete') === 'true') return;
         tutorial.hidden = false;
         showStep(0);
     };
@@ -1280,6 +1268,7 @@ const bindTutorial = (): void => {
         }
     };
     checkReady();
+    tutorialController = { open: () => openTutorial(true) };
 };
 
 const copyToClipboard = (text: string): void => {
@@ -1442,6 +1431,8 @@ const connect = async (): Promise<void> => {
             host.setSessionBrowser(
                 await getJSON<readonly SessionInfo[]>(`${info.url}/api/conversations`),
             );
+            const health = await getJSON<{ cwd?: string }>(`${info.url}/api/health`);
+            if (health.cwd) host.setWorkspaceIndicator(health.cwd);
         } catch (error) {
             announceError(error);
         }
@@ -1477,6 +1468,7 @@ const connect = async (): Promise<void> => {
             codemode: health.capabilities?.codemode === true,
             images: health.capabilities?.images === true,
         });
+        if (health.cwd) host.setWorkspaceIndicator(health.cwd);
         await refreshSessions();
     } catch (error) {
         host.loadFeed(localFeed(shot, seed));
@@ -1503,9 +1495,7 @@ const boot = async (): Promise<void> => {
         host.applyPermalink(location.href);
     if (compact) host.applyAddress(compact);
     if (!host.registry.active() && offline) host.loadFeed(localFeed(shot, seed));
-    const active = host.registry.active();
-    const emptyTab = !active || tabKernel(active).nodes.length === 0;
-    if (!offline && !params.has('view') && !compact?.view && emptyTab)
+    if (!offline && !params.has('view') && !compact?.view)
         host.setView('transcript');
     host.refresh();
     syncTurnControls();

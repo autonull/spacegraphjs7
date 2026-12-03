@@ -57,15 +57,20 @@ OpenAI-compatible provider to a local `llama-server` (no key, no network); start
 7. `[` / `]` switch tabs; **Copy** writes a permalink carrying the active tab, view, landmark,
    layout, time and camera. `?at=<codec>` is the compact form of the same address.
 8. `/` focuses the prompt, `Enter` submits and `Shift+Enter` adds a line; `↑`/`↓` recall submitted
-   drafts. `Ctrl/⌘ K` focuses the Lens (`view diff`, `rung grain`, `as of 2`,
+   drafts. The menu bar groups every action: **Session** (new, fork, close, undo, redo, approve,
+   permalink), **View** (Console, Graph, Tasks, Time, Diff, Trace, Docs, focus, reset, follow,
+   presentation, theme), **Workspace** (panels and labs), and **Help** (shortcuts, tutorial, doctor,
+   about). `Ctrl/⌘ K` focuses the Lens (`view diff`, `rung grain`, `as of 2`,
    `tab 2`, `layout radial`, `mode scope:turn`, `find Paris`), `?` toggles help, `g` cycles
    views, `f` focuses the selection, `0` resets the view, `Shift+M` opens the mode gallery,
    `Shift+F` enters presentation mode, `Esc` clears overlays,
    `Ctrl+Enter` cancels a prompt, `Shift+R` forks at the selection and `n` opens a new conversation.
-   The Labs rail icon or `t`/`a`/`b`/`d`/`i`/`w` opens the lab panels without a URL flag; `w` is
-   the representation weave. `h` toggles HUD follow. The theme rail icon or `?theme=light` switches
+   The Workspace menu or `t`/`a`/`b`/`d`/`i`/`w` opens each lab panel without a URL flag; `w` is
+   the representation weave. `h` toggles HUD follow. `Ctrl/⌘ L` clears the console view and
+   `Ctrl/⌘ U` clears the prompt line. The theme item or `?theme=light` switches
    both chrome and renderer.
-   Shortcuts never fire while the composer or another text field has focus.
+   Plain-key shortcuts never fire while the composer or another text field has focus; the
+   console's Ctrl/⌘ shortcuts still do.
    Landmarks grade attention on one kernel; they never filter committed facts. The survey plate maps
    node positions through `Navigation.project`; click or arrow keys pan. Export produces JSON, a
    session document, SVG or Markdown.
@@ -79,8 +84,10 @@ isolated JSONL directory to prove recovery without a duplicate answer.
 ### Baseline Agent REPL
 
 The text view is the lowest-common-denominator Agent REPL: prompt, answer, repeat, with no graph
-action required. `tests/repl.spec.ts` drives that loop offline from the composer and asserts the
-answer in the transcript and prompt recall. While a live provider is answering, the already-committed
+action required. A live session opens it by default; an offline fixture keeps the graph. `tests/repl.spec.ts`
+drives that loop offline from the composer and asserts the answer in the transcript and prompt recall.
+`/clear` or `Ctrl/⌘ L` clears the console view without deleting committed facts, and `Ctrl/⌘ U` clears
+the prompt line. While a live provider is answering, the already-committed
 `pi.live` partial projects as one pending assistant line with growing text; the committed answer
 replaces it and the pending line is removed. Nothing in that path writes a new durable fact or adds a
 command.
@@ -201,10 +208,10 @@ close, and is first in the `Esc` close order. Geometry, follow mode and undo/red
 to the selected node through the renderer viewport; **UNDO**/**REDO** step through drag geometry.
 No second canvas, second registry or second store.
 
-`?theme=light` or the theme rail icon switches chrome tokens and renderer theme together. Live
+`?theme=light` or the **View → Theme** item switches chrome tokens and renderer theme together. Live
 `/api/health` capabilities gate profiles: a server without `PI_DURABLE_ORCH=1` boots in `chat` and
 will not mount an orchestration profile.
-The Labs rail icon or `w` opens `#lab-weave`, a second consumer of the demo's shared
+The Workspace menu or `w` opens `#lab-weave`, a second consumer of the demo's shared
 `@spacegraphjs/weave`: committed kernel nodes and edges become thirteen opt-in modes (line rails,
 node portals, weave, step lanes, ledger, swimlane, branch tree, notebook, circuit, crew, query,
 constellation and fractal). It owns no store; `weaveState()` on `window.__durable` reports derived
@@ -364,19 +371,21 @@ Pin 1.6.0; the API changes without notice between releases.
 
 ## Chrome and icons
 
-The canvas owns the frame. A 56px icon rail holds the controls; their text lives in `aria-label`,
-`title`, the announcer and one collapsible panel opened from the rail. The panel is the home for
-views, landmarks, inspector, controls, legend, glossary and insights. The insights panel carries a
+The canvas owns the frame. A menu bar holds the actions; their text lives in `aria-label`,
+`title`, the announcer and one collapsible panel opened from the Workspace menu. The panel is the home
+for views, landmarks, inspector, controls, legend, glossary and insights. The insights panel carries a
 time scrubber with one tick per committed entry, a change digest from `diffKernels`, and an instrument
-panel behind `?instruments=1`. At 900px and below the rail slides out from the header menu. `Shift+F`
+panel behind `?instruments=1`. The same menu bar stays visible at every width; narrow screens scroll
+the menus and place the drawer over the stage. `Shift+F`
 toggles presentation mode, `f` focuses the selected node, `0` resets the view, `Alt+←`/`Alt+→` walk
 discrete view history, `Ctrl/⌘ K` opens the Lens, `?` lists every binding, and `Esc` closes the panel
-and restores focus to its icon. Lens keeps query history (`↑`/`↓`) and completes command prefixes on `Tab`.
+and restores focus to its menu trigger. Lens keeps query history (`↑`/`↓`) and completes command prefixes on `Tab`.
 The insights panel also drives guided routes, curiosity callouts, kind/status muting chips, the commit
 ticker and thread following; `e` toggles a focus lens on the selection and `m` resets muting filters.
 Its Compare block pins a tab or selected node as reference and clears back to the prior view. Dot and
-chip cards reveal their full committed summary on hover, and keyboard focus raises them to the card
-band and writes the summary into the inspector without changing the fold. Muting dims facts without
+chip cards keep their full committed summary in the card `title` and in the inspector; keyboard focus
+raises them to the card band without changing the fold. Hovering never reveals content, raises a card
+or changes the fold. Muting dims facts without
 removing nodes, edges or documents, and `Esc` restores a thread or focus lens.
 
 The visual language is warm ink on vellum-dark: charcoal panels, hairline rules, square corners and

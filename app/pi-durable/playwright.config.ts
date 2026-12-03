@@ -38,7 +38,7 @@ export default browserSuite({
             port: PORT,
             env: { SG_DURABLE_E2E: '1' },
             timeout: 30_000,
-            reuseExistingServer: false,
+            reuseExistingServer: true,
         },
     ],
 });

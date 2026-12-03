@@ -50,8 +50,6 @@ export type ConsoleModelState = {
     readonly dimNonMatches?: boolean;
     /** Zoom-derived ladder band; used only when `presentation.zoomLOD` is set. */
     readonly lod?: string;
-    /** Line under the pointer, for `reveal: 'hover'` overlays. */
-    readonly hovered?: string;
     /** Followed line, used as the focus centre for dimming. */
     readonly focusID?: string;
     /** Lens target to frame as a structural group when graph projection is enabled. */
@@ -94,11 +92,10 @@ export const consoleModel = (
     const revealedBand = state.lod ?? band;
     const revealed = terminalOverlays(overlays, {
         band: revealedBand,
-        hovered: state.hovered,
         selected,
     });
     type Carrier = {
-        readonly kind: 'detail' | 'peek' | 'grow';
+        readonly kind: 'detail' | 'grow';
         readonly html: string;
         readonly height: number;
         readonly count: number;
@@ -108,9 +105,7 @@ export const consoleModel = (
         const html = entry.node?.data?.['html'];
         const kind = entry.id.startsWith('detail-')
             ? 'detail'
-            : entry.id.startsWith('hover-')
-              ? 'peek'
-              : entry.id.startsWith('grow-')
+            : entry.id.startsWith('grow-')
                 ? 'grow'
                 : undefined;
         if (!kind || !html) continue;
@@ -170,7 +165,6 @@ export const consoleModel = (
         const carriers = expansions.get(entry.id) ?? [];
         const carrierAttrs = [
             carriers.some((carrier) => carrier.kind === 'detail') ? 'data-expanded="true"' : '',
-            carriers.some((carrier) => carrier.kind === 'peek') ? 'data-peek="true"' : '',
             carriers.some((carrier) => carrier.kind === 'grow') ? 'data-grown="true"' : '',
         ]
             .filter(Boolean)
@@ -191,9 +185,7 @@ export const consoleModel = (
                 const label =
                     carrier.kind === 'detail'
                         ? `${carrier.count} facts`
-                        : carrier.kind === 'peek'
-                          ? 'identity'
-                          : 'links';
+                        : 'links';
                 const name = carrier.kind === 'grow' ? 'grown' : carrier.kind;
                 return `<div class="tg-node-${name}" style="height:${unit}px"><span class="tg-node-count">${label}</span>${carrier.html}</div>`;
             })

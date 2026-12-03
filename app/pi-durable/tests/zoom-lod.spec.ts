@@ -64,12 +64,17 @@ test('expanded detail collapses to a subcomponent count at far fidelity', async 
     expect(errors).toEqual([]);
 });
 
-test('hovering a console line reveals a safe in-node hint', async ({ page }) => {
+test('hovering a console line changes nothing; focus opens its detail', async ({ page }) => {
     const errors = await bootConsole(page);
     const line = page.locator('#canvas .sg-terminal-line').first();
     await expect(line.locator('.tg-node-peek')).toHaveCount(0);
     await line.dispatchEvent('pointerover');
-    await expect(line.locator('.tg-node-peek')).toBeVisible();
+    await expect(line.locator('.tg-node-peek')).toHaveCount(0);
     await expect(page.locator('#canvas [data-node-id^="hover-"]')).toHaveCount(0);
+    const id = await line.evaluate(
+        (node) => node.closest<HTMLElement>('[data-node-id]')!.dataset['nodeId']!,
+    );
+    await call(page, 'toggleConsoleDetail', id);
+    await expect(line.locator('.tg-node-detail')).toBeVisible();
     expect(errors).toEqual([]);
 });

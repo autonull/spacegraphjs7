@@ -1095,7 +1095,7 @@ export class DurableHost {
     #tabPanelModel: TabModel = { tabs: [], active: '' };
     #tabDiffOpen = false;
     #tabPrefix = new Map<string, number>();
-    #hoveredLine: string | undefined;
+    #consoleFloor: string | undefined;
     #consoleModel: RenderModel = { nodes: [], edges: [] };
     #a11yLayer: AccessibilityLayer | undefined;
     #a11yEvents = new EventEmitter<SpaceGraphEvents>();
@@ -1178,19 +1178,6 @@ export class DurableHost {
             this.#syncFocusChrome();
         });
         this.renderer.on('bandChange', ({ band }) => this.patchView({ band }));
-        el('canvas').addEventListener('pointerover', (event) => {
-            const target = event.target as HTMLElement;
-            const id = target.closest<HTMLElement>('.sg-terminal-line')
-                ?.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'];
-            if (!id || id === this.#hoveredLine) return;
-            this.#hoveredLine = id;
-            if (this.#viewName === 'transcript') this.#terminalController?.refresh();
-        });
-        el('canvas').addEventListener('pointerout', (event) => {
-            if ((event.target as HTMLElement).closest('[data-node-id]')) return;
-            this.#hoveredLine = undefined;
-            if (this.#viewName === 'transcript') this.#terminalController?.refresh();
-        });
         this.#bindTouchGestures();
         for (const type of ['pointerdown', 'pointerup', 'click'] as const)
             el('canvas').addEventListener(
@@ -1894,6 +1881,13 @@ export class DurableHost {
         badge.hidden = false;
     }
 
+    setWorkspaceIndicator(path: string): void {
+        const indicator = el('workspace-indicator');
+        const name = path.split('/').pop() || path;
+        indicator.textContent = name;
+        indicator.title = path;
+    }
+
     /** One derived card: only committed task and signal facts, never a second orchestration store. */
     renderOrchestration(kernel: Kernel): void {
         const dataOf = (node: Kernel['nodes'][number]): Readonly<Record<string, unknown>> =>
@@ -2019,10 +2013,7 @@ export class DurableHost {
     setView(name: ViewName): void {
         this.onFractalExit?.();
         if (name === this.#viewName) return;
-        if (name !== 'transcript') {
-            this.#replay?.cancel();
-            this.#hoveredLine = undefined;
-        }
+        if (name !== 'transcript') this.#replay?.cancel();
         if (this.#viewName === 'transcript') this.#consoleFramed = false;
         this.#viewName = name;
         this.refresh();
@@ -5395,6 +5386,16 @@ export class DurableHost {
             }).list(),
         ]);
         registry.add({
+            id: 'clear',
+            label: 'clear',
+            group: 'console',
+            hint: '/clear',
+            keywords: ['wipe', 'reset'],
+            run: () => {
+                this.clearConsole();
+            },
+        });
+        registry.add({
             id: 'doctor',
             label: 'doctor',
             group: 'console',
@@ -7537,7 +7538,6 @@ export class DurableHost {
                     detailMode: this.#detailMode,
                     dimNonMatches: Boolean(this.#consoleSelector.search),
                     lod: this.#consoleLOD,
-                    hovered: this.#hoveredLine,
                     focusID: this.#terminalController?.tail(),
                     edges: Boolean(this.#consolePresentation.graphEdges),
                     chapterFrames: Boolean(this.#consolePresentation.graphEdges),
@@ -7666,6 +7666,30 @@ export class DurableHost {
         }));
     }
 
+    #consoleView(kernel: Kernel): readonly TerminalLine[] {
+        const lines = this.#consoleLines(kernel);
+        if (!this.#consoleFloor) return lines;
+        const floor = lines.findIndex((line) => line.id === this.#consoleFloor);
+        return floor === -1 ? lines : lines.slice(floor + 1);
+    }
+
+    /** Clear the console view up to the newest line; committed facts stay untouched. */
+    clearConsole(): void {
+        const tab = this.registry.active();
+        if (!tab) return this.announce('Console is already clear');
+        const lines = this.#consoleLines(tabKernel(tab));
+        const last = lines.at(-1)?.id;
+        if (!last || last === this.#consoleFloor) return this.announce('Console is already clear');
+        this.#consoleFloor = last;
+        this.#consoleFramed = false;
+        if (this.#viewName !== 'transcript') this.setView('transcript');
+        else this.refresh();
+        requestAnimationFrame(() => {
+            if (this.#viewName === 'transcript') this.#frameConsole();
+        });
+        this.announce('Console cleared — committed facts stay in the kernel');
+    }
+
     #consoleDetail(kernel: Kernel, line: TerminalLine): TerminalDetail {
         const node = kernel.nodes.find((entry) => entry.id === line.id);
         const tab = this.registry.active();
@@ -7745,32 +7769,6 @@ export class DurableHost {
                 },
             ];
         };
-        const hover = (line: TerminalLine): TerminalOverlay[] => [
-            {
-                id: `hover-${line.id}`,
-                lineID: line.id,
-                slot: 'margin',
-                reveal: 'hover',
-                mode: 'rail',
-                node: {
-                    id: `hover-${line.id}`,
-                    type: 'HtmlNode',
-                    label: 'peek',
-                    data: {
-                        html: terminalDetailHTML({
-                            title: line.label,
-                            fields: [
-                                ['kind', line.kind],
-                                ['status', line.status],
-                            ],
-                            text: line.text,
-                        }),
-                        width: 240,
-                        height: 72,
-                    },
-                } as NodeSpec,
-            },
-        ];
         const chapterLabels = (): TerminalOverlay[] =>
             terminalChapters(lines).map((chapter) => ({
                 id: `chapter-label-${chapter.startID}`,
@@ -7791,7 +7789,6 @@ export class DurableHost {
                 } as NodeSpec,
             }));
         const base = lines.flatMap((line, index) => [
-            ...hover(line),
             ...(index % 4 === 0 ? gap(line) : []),
             ...(index % 3 === 0 ? gutter(line) : []),
             ...(this.#expandedLine === line.id ? detail(line) : []),
@@ -7850,7 +7847,7 @@ export class DurableHost {
     }
 
     #renderConsole(kernel: Kernel): void {
-        const lines = this.#consoleLines(kernel);
+        const lines = this.#consoleView(kernel);
         const terminal = this.#terminal();
         this.#replay?.cancel();
         terminal.setOverlays(this.#consoleOverlays(kernel, lines));
@@ -7858,7 +7855,7 @@ export class DurableHost {
         this.#reconcileLensTrail();
         this.#syncConsoleA11y();
         this.#renderChapterRail();
-        this.#syncEmpty(lines.length === 0);
+        this.#syncEmpty(lines.length === 0 && !this.#consoleFloor);
         if (!this.#consoleFramed && lines.length) this.#frameConsole();
         if (this.#replayPending) {
             this.#replayPending = false;

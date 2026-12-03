@@ -157,7 +157,7 @@
                 display: grid;
                 place-items: center;
                 border: 1px solid var(--line);
-                border-radius: 8px;
+                border-radius: 4px;
                 background: var(--panel-2);
                 color: var(--muted);
             }
@@ -275,10 +275,11 @@
             .brand { font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; font-size: 13px; }
             .brand span { color: var(--accent); }
             .brand .icon { width: 18px; height: 18px; margin-right: 6px; stroke: var(--accent); }
+            #workspace-indicator { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
             #status-strip { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: 12px; }
             #status-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
             .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; min-height: 0;
-                border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); white-space: nowrap; }
+                border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); white-space: nowrap; }
             .badge[hidden] { display: none; }
             .badge .icon { width: 13px; height: 13px; stroke: var(--muted); }
             .badge[data-tone] { border-color: color-mix(in srgb, currentColor 40%, var(--line)); }
@@ -297,90 +298,49 @@
             .ctx-segment[data-type="memory"] { background: var(--ctx-memory, var(--muted)); }
             .ctx-segment[data-type="messages"] { background: var(--ctx-messages, var(--ok)); }
             .ctx-segment[data-type="fill"] { background: var(--accent); }
-            #toolbar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; flex-wrap: wrap; }
-            .toolbar-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; min-height: 36px;
-                border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted);
+            #toolbar { display: flex; align-items: center; gap: 0; padding: 0 4px; flex-wrap: wrap; }
+            .toolbar-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; min-height: 36px;
+                border: none; border-radius: 0; background: transparent; color: var(--muted);
                 font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; }
-            .toolbar-btn:hover { background: var(--panel-2); color: var(--text); }
-            .toolbar-btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: var(--panel-2); }
-            .toolbar-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+            .toolbar-btn:hover { color: var(--text); background: var(--panel-2); }
+            .toolbar-btn[aria-pressed="true"] { color: var(--accent); background: var(--panel-2); }
+            .toolbar-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
             .toolbar-btn .icon { width: 16px; height: 16px; stroke: currentColor; flex-shrink: 0; }
-            .toolbar-btn .chevron { width: 12px; height: 12px; stroke: currentColor; margin-inline-start: 2px; }
+            .toolbar-btn .chevron { width: 12px; height: 12px; stroke: currentColor; margin-inline-start: 4px; }
             .toolbar-dropdown { position: relative; }
             .toolbar-dropdown > summary { list-style: none; }
             .toolbar-dropdown > summary::-webkit-details-marker { display: none; }
             .toolbar-dropdown[open] > .toolbar-btn { color: var(--accent); border-color: var(--accent); background: var(--panel-2); }
             .dropdown-menu { position: absolute; top: calc(100% + 4px); inset-inline-start: 0; z-index: 20; min-width: 180px;
-                padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+                max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain;
+                padding: 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel);
                 box-shadow: 0 8px 24px var(--shadow); display: flex; flex-direction: column; gap: 2px; }
             .dropdown-menu[hidden] { display: none !important; }
             .dropdown-menu[dir="rtl"] { inset-inline-start: auto; inset-inline-end: 0; }
+            #toolbar-help .dropdown-menu { inset-inline-start: auto; inset-inline-end: 0; }
+            [dir="rtl"] #toolbar-help .dropdown-menu { inset-inline-start: 0; inset-inline-end: auto; }
             .dropdown-menu button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px;
-                padding: 6px 10px; text-align: start; border: 1px solid transparent; border-radius: 4px;
+                padding: 6px 10px; text-align: start; border: none; border-radius: 2px;
                 background: transparent; color: var(--text); font-size: 12px; cursor: pointer; white-space: nowrap; }
             .dropdown-menu button:hover { background: var(--panel-2); }
             .dropdown-menu button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
             .dropdown-menu .icon { width: 16px; height: 16px; stroke: var(--muted); flex-shrink: 0; }
             .dropdown-menu kbd { margin-inline-start: auto; font: 10px ui-monospace, monospace; color: var(--muted); }
+            .dropdown-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+            .dropdown-menu .menu-heading { margin: 6px 10px 2px; color: var(--muted); font-size: 10px;
+                font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+            .dropdown-menu .menu-heading:first-child { margin-top: 2px; }
+            .dropdown-menu [role="menuitemradio"][aria-checked="true"],
+            .dropdown-menu [role="menuitem"][aria-pressed="true"] { color: var(--accent); }
+            .dropdown-menu [role="menuitemradio"][aria-checked="true"] span::before { content: "✓ "; }
             @media (max-width: 600px) {
                 header { padding: 4px 8px; }
-                #toolbar { display: none; }
-                #bottom-toolbar {
-                    display: flex;
-                    position: fixed;
-                    bottom: 0;
-                    left: 0;
-                    right: 0;
-                    background: var(--panel);
-                    border-top: 1px solid var(--line);
-                    padding: 4px 8px;
-                    justify-content: space-between;
-                    align-items: center;
-                    gap: 4px;
-                }
+                #toolbar { gap: 2px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+                #toolbar::-webkit-scrollbar { display: none; }
                 .toolbar-btn { padding: 6px 8px; font-size: 11px; min-height: 44px; }
-                .toolbar-btn span { display: none; }
-                .toolbar-btn .icon { width: 20px; height: 20px; }
-                .toolbar-dropdown { position: relative; }
-                .toolbar-dropdown[open] > .toolbar-btn { color: var(--accent); border-color: var(--accent); background: var(--panel-2); }
-                /* Mobile bottom toolbar portal for dropdown menus (escapes toolbar stacking context) */
-                #bottom-toolbar-portal {
-                    position: fixed;
-                    bottom: 56px;
-                    left: 0;
-                    right: 0;
-                    z-index: 100;
-                    pointer-events: none;
-                    padding: 0 8px 4px;
-                }
-                #bottom-toolbar-portal[hidden] {
-                    display: none;
-                }
-                #bottom-toolbar-portal > .dropdown-menu {
-                    position: relative;
-                    border-radius: 8px 8px 0 0;
-                    box-shadow: 0 -8px 24px var(--shadow);
-                    flex-direction: column-reverse;
-                    max-height: 50vh;
-                    overflow: auto;
-                    pointer-events: auto;
-                    width: 100%;
-                    max-width: 280px;
-                    margin: 0 auto;
-                    animation: slideUp 150ms ease-out;
-                }
-                @keyframes slideUp {
-                    from { opacity: 0; transform: translateY(10px); }
-                    to { opacity: 1; transform: translateY(0); }
-                }
-                footer { padding-bottom: 72px; }
-                #bottom-toolbar { pointer-events: none; }
-                #bottom-toolbar .toolbar-btn,
-                #bottom-toolbar .toolbar-dropdown summary { pointer-events: auto; }
-            }
-            @media (min-width: 601px) {
-                #bottom-toolbar { display: none; }
-                #bottom-toolbar-portal { display: none !important; }
+                .toolbar-btn .icon { width: 18px; height: 18px; }
+                .dropdown-menu { position: fixed; top: auto; inset-inline: 8px; bottom: 8px; max-height: 70vh; overflow: auto; }
+                footer { padding-bottom: 8px; }
             }
             #context-canvas { position: absolute; inset: 0; z-index: 40; background: var(--bg); }
             #context-canvas[hidden] { display: none; }
@@ -452,7 +412,7 @@
             #canvas:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
             #empty-console { position: absolute; z-index: 2; inset-block-start: 56px; inset-inline-start: 24px;
                 width: min(420px, calc(100% - 48px)); padding: 16px 18px; border: 1px solid var(--line);
-                border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow);
+                border-radius: 4px; background: var(--panel); box-shadow: 0 8px 24px var(--shadow);
                 color: var(--muted); font-size: 13px; line-height: 1.5; }
             #empty-console[hidden] { display: none; }
             #empty-console h2 { margin: 2px 0 6px; color: var(--text); font-size: 15px; font-weight: 600; }
@@ -463,7 +423,6 @@
             #empty-examples button { min-height: 44px; padding: 8px 10px; text-align: start; cursor: pointer;
                 border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2);
                 color: var(--text); font-size: 12px; }
-            #empty-examples button:hover { border-color: var(--accent); }
             #empty-console .action { min-height: 44px; }
             #empty-console .empty-hint { margin: 10px 0 0; font-size: 11px; }
             [dir='rtl'] #empty-console { inset-inline-start: 24px; }
@@ -487,7 +446,7 @@
             #follow-badge[hidden] { display: none; }
             #focus-overlay { position: absolute; inset-block-end: 12px; inset-inline-start: 12px; z-index: 4;
                 display: flex; align-items: center; gap: 6px; min-width: 240px; max-width: calc(100% - 24px); padding: 4px 5px 4px 12px;
-                border: 1px solid var(--ring); border-radius: 8px;
+                border: 1px solid var(--ring); border-radius: 4px;
                 background: var(--panel); font-size: 12px; }
             #focus-overlay[hidden], #focus-inspector[hidden], #focus-connector[hidden] { display: none; }
             #focus-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -497,7 +456,7 @@
             #focus-overlay button[aria-pressed="true"] { color: var(--ring); border-color: var(--ring); }
             #focus-inspector { position: absolute; z-index: 4; width: 280px; max-width: calc(100% - 24px);
                 max-height: 300px; overflow: auto; padding: 10px 12px; border: 1px solid var(--ring);
-                border-radius: 8px; background: var(--panel);
+                border-radius: 4px; background: var(--panel);
                 box-shadow: 0 8px 24px var(--shadow); color: var(--muted); font-size: 12px; line-height: 1.5; }
             #focus-inspector strong { color: var(--text); }
             #focus-inspector code { font-size: 11px; overflow-wrap: anywhere; }
@@ -539,10 +498,9 @@
                 overflow-wrap: anywhere; padding: 0 8px; border: 1px solid transparent; border-radius: 0;
                 font: 13px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
                 opacity: var(--tg-fidelity-opacity, 1); }
-            .sg-terminal-line { transition: border-color .14s ease-out, background-color .14s ease-out; }
-            .sg-terminal-line:hover, .sg-terminal-line:focus-visible {
-                border-color: var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent); }
-            .sg-terminal-line:focus-visible { outline: 1px solid var(--line-accent); outline-offset: -2px; }
+            .sg-terminal-line:focus-visible {
+                border-color: var(--line); background: color-mix(in srgb, var(--panel) 70%, transparent);
+                outline: 1px solid var(--line-accent); outline-offset: -2px; }
             .sg-terminal-line .tg-gutter { display: inline-flex; align-items: baseline; color: var(--line-accent); margin-inline-end: 8px; }
             .sg-terminal-line .tg-text { display: inline; color: var(--text); white-space: pre-wrap; }
             .sg-terminal-line .tg-text[dir='rtl'] { direction: rtl; text-align: right; }
@@ -572,7 +530,7 @@
             .sg-grow-count { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
             .sg-grow-close { border: 0; padding: 0 2px; background: none; color: var(--muted);
                 cursor: pointer; font-size: 15px; line-height: 1; }
-            .sg-grow-close:hover, .sg-grow-close:focus-visible { color: var(--text); }
+            .sg-grow-close:focus-visible { color: var(--text); }
             .sg-grow-canvas { position: relative; height: calc(100% - 24px); margin-top: 4px; border-radius: 4px;
                 background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 65%); }
             .sg-grow-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -588,7 +546,7 @@
                 border-radius: 3px; cursor: pointer; text-overflow: ellipsis; white-space: nowrap;
                 animation: sg-chip-in .2s ease-out both; animation-delay: calc(var(--i, 0) * 24ms); }
             @keyframes sg-chip-in { from { opacity: 0; transform: scale(.94); } }
-            .sg-grow-chip:hover, .sg-grow-chip:focus-visible { border-color: var(--accent);
+            .sg-grow-chip:focus-visible { border-color: var(--accent);
                 background: color-mix(in srgb, var(--accent) 12%, var(--panel)); outline: none; }
             .sg-terminal-line[data-role='user'] { --line-accent: var(--selection); font-weight: 600;
                 background: color-mix(in srgb, var(--selection) 5%, transparent); }
@@ -675,10 +633,10 @@
                 background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(8px); z-index: 4; }
             #catalog[hidden] { display: none; }
             .scenario { display: block; width: 100%; text-align: left; min-height: 44px; padding: 8px 10px;
-                border: 0; border-radius: 8px; background: transparent; }
-            .scenario:hover { background: var(--panel-2); }
+                border: 0; border-radius: 4px; background: transparent; }
+            .scenario:focus-visible { background: var(--panel-2); outline: 2px solid var(--ring); outline-offset: -2px; }
             #survey { position: absolute; right: 12px; bottom: 12px; width: 160px; height: 100px;
-                border: 1px solid var(--line); border-radius: 8px; cursor: crosshair;
+                border: 1px solid var(--line); border-radius: 4px; cursor: crosshair;
                 background: color-mix(in srgb, var(--panel) 88%, transparent); }
             #survey svg { display: block; width: 100%; height: 100%; }
             #survey .plate-frame { fill: none; stroke: var(--line); }
@@ -696,7 +654,7 @@
                 padding-bottom: 8px; border-bottom: 1px solid var(--line); }
             #drawer-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
             #drawer-close { width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid var(--line);
-                border-radius: 8px; background: var(--panel-2); color: var(--muted); }
+                border-radius: 4px; background: var(--panel-2); color: var(--muted); }
             .rail-section { margin-top: 16px; }
             .rail-section[hidden] { pointer-events: none; }
             .rail-section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em;
@@ -715,28 +673,28 @@
             #legend .value[data-tone="success"] { color: var(--ok); }
             #inspector { min-height: 64px; font-size: 12px; color: var(--muted); }
             #inspector strong { color: var(--text); }
-            .action { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
+            .action { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px;
                 background: var(--panel-2); color: var(--text); cursor: pointer; font: inherit; }
             .action.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
             #view-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
             #view-switch button { min-height: 44px; padding: 0 4px; font-size: 12px;
-                border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--muted); }
+                border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); color: var(--muted); }
             #view-switch button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
             #view-switch button .icon { width: 14px; height: 14px; margin-right: 3px; vertical-align: middle; }
             #session-tools { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 8px; }
             #session-search, #session-sort { width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--line);
-                border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 12px; }
+                border-radius: 4px; background: var(--panel-2); color: var(--text); font-size: 12px; }
             .filter-watched { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; min-height: 44px;
-                border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--muted);
+                border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); color: var(--muted);
                 font-size: 12px; cursor: pointer; user-select: none; }
-            .filter-watched:hover { color: var(--text); }
+            .filter-watched:focus-within { color: var(--text); }
             .filter-watched input { width: 16px; height: 16px; accent-color: var(--accent); }
             .filter-watched:has(input:checked) { color: var(--accent); border-color: var(--accent); }
             #session-list { display: grid; gap: 6px; min-width: 0; }
             #session-state { font-size: 11px; color: var(--muted); padding-block: 4px; }
             #session-state[hidden] { display: none; }
             .session-row { display: grid; grid-template-columns: 1fr; gap: 6px; min-width: 0;
-                padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+                padding: 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); }
             .session-row > div { min-width: 0; }
             .session-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
             .session-row[data-watched="true"] { border-color: var(--accent); }
@@ -746,7 +704,7 @@
                 text-overflow: ellipsis; white-space: nowrap; }
             .session-row .action { min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 11px; }
             .session-row input { width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--line);
-                border-radius: 8px; background: var(--bg); color: var(--text); font-size: 12px; }
+                border-radius: 4px; background: var(--bg); color: var(--text); font-size: 12px; }
             #view-badge, #rung-badge { display: inline-block; padding: 2px 8px; margin-bottom: 6px;
                 border: 1px solid var(--line); border-radius: 999px; font: 11px ui-monospace, monospace; color: var(--accent); }
             #tasks, #timeline { display: none; }
@@ -793,7 +751,7 @@
             .durable-card[data-kind="artifact"], .durable-card[data-kind="config"],
             .durable-card[data-kind="state"], .durable-card[data-kind="usage"], .durable-card[data-kind="live"] {
                 background: color-mix(in srgb, var(--panel-2) 84%, var(--muted) 16%); border-left: 3px solid var(--muted); }
-            .durable-card:is(:hover, :focus-visible) { border-color: var(--accent); }
+            .durable-card:focus-visible { border-color: var(--accent); }
             .durable-card[data-current="true"] { border-color: var(--ring); outline: 2px solid var(--ring);
                 outline-offset: 2px; z-index: 5;
                 box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent),
@@ -821,18 +779,18 @@
             .durable-card.band-dot .card-summary,
             .durable-card.band-dot .card-status,
             .durable-card.band-chip .card-status { display: none; }
-            .durable-card.band-dot:is(:hover, :focus-visible),
-            .durable-card.band-chip:is(:hover, :focus-visible) { overflow: visible; z-index: 6; }
-            .durable-card.band-dot:is(:hover, :focus-visible)::before,
-            .durable-card.band-chip:is(:hover, :focus-visible)::before {
+            .durable-card.band-dot:focus-visible,
+            .durable-card.band-chip:focus-visible { overflow: visible; z-index: 6; }
+            .durable-card.band-dot:focus-visible::before,
+            .durable-card.band-chip:focus-visible::before {
                 content: attr(title); position: absolute; top: 100%; left: 0; z-index: 7;
                 width: max-content; max-width: 260px; box-sizing: border-box; padding: 6px 8px;
                 background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
                 color: var(--text); font-size: 11px; line-height: 1.4; white-space: normal;
                 box-shadow: 0 6px 18px var(--shadow-strong); pointer-events: none;
             }
-            [dir="rtl"] .durable-card.band-dot:is(:hover, :focus-visible)::before,
-            [dir="rtl"] .durable-card.band-chip:is(:hover, :focus-visible)::before { left: auto; right: 0; }
+            [dir="rtl"] .durable-card.band-dot:focus-visible::before,
+            [dir="rtl"] .durable-card.band-chip:focus-visible::before { left: auto; right: 0; }
             .durable-card[data-status="sleeping"] .card-label::after { content: "◷"; margin-left: 6px; color: var(--warn); }
             .durable-card[data-status="failed"] { border-left: 3px solid var(--error); }
             .durable-card[data-kind="boundary"] { border-left: 3px solid var(--accent); }
@@ -875,7 +833,7 @@
             #rung-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
             #rung-switch button { min-height: 34px; padding: 0 4px; font-size: 11px;
                 letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--line);
-                border-radius: 8px; background: var(--panel-2); color: var(--muted); }
+                border-radius: 4px; background: var(--panel-2); color: var(--muted); }
             #rung-switch button[aria-current="true"] { color: var(--accent); border-color: var(--accent); }
             #rung-caption { padding-top: 8px; color: var(--muted); font-size: 12px; }
             #trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted);
@@ -901,7 +859,7 @@
                 border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg);
                 color: var(--text); font: inherit; resize: none; overflow-y: auto; }
             #prompt-mode { min-height: 44px; padding: 0 10px; border: 1px solid var(--line);
-                border-radius: var(--radius); background: var(--bg); }
+                border-radius: 2px; box-shadow: 0 1px 2px color-mix(in srgb, var(--bg) 60%, transparent); background: var(--bg); }
             #prompt-submit { min-width: 96px; border: 0; border-radius: var(--radius); background: var(--accent);
                 color: var(--bg); font-weight: 700; }
             #prompt-submit[data-busy="true"] { opacity: 0.65; }
@@ -955,7 +913,7 @@
                 max-height: 180px; overflow: auto; }
             #help-docs { display: flex; flex-wrap: wrap; gap: 6px; }
             #mode-badge { cursor: pointer; }
-            #mode-badge:hover { color: var(--accent); border-color: var(--accent); }
+            #mode-badge:focus-visible { color: var(--accent); border-color: var(--accent); }
             #mode-gallery { position: absolute; inset: 0; display: grid; place-items: center;
                 background: var(--scrim); z-index: 32; }
             #mode-gallery[hidden] { display: none; }
@@ -970,7 +928,7 @@
             .mode-group { margin: 10px 0 2px; font: 11px ui-monospace, monospace; color: var(--muted);
                 text-transform: uppercase; letter-spacing: .06em; }
             .mode-option { min-height: 34px; text-align: start; border: 1px solid transparent;
-                border-radius: 8px; padding: 4px 10px; background: transparent; color: var(--text); }
+                border-radius: 4px; padding: 4px 10px; background: transparent; color: var(--text); }
             .mode-option[aria-selected="true"] { color: var(--accent); }
             .mode-option[data-active="true"] { border-color: var(--accent); background: var(--panel-2); }
             @media (prefers-reduced-motion: no-preference) {
@@ -982,7 +940,7 @@
             #lab-doctor[hidden] { display: none; }
             #lab-doctor > div { width: 420px; max-width: calc(100vw - 32px);
                 max-height: calc(100vh - 48px); overflow: auto; padding: 20px;
-                border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+                border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
             #lab-doctor[data-status="error"] > div { border-color: var(--error); }
             #lab-doctor[data-status="warn"] > div { border-color: var(--warn); }
             #lab-doctor h2 { margin-top: 0; }
@@ -1045,7 +1003,7 @@
                 #drawer { right: 0; width: min(320px, 100vw); max-width: 100vw; }
                 [dir="rtl"] #drawer { left: 0; }
                 #menu-button { display: grid; width: 44px; min-height: 36px; place-items: center;
-                    border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--muted); }
+                    border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); color: var(--muted); }
                 #lens-bar { max-width: none; justify-content: flex-start; }
                 #lens-input { width: auto; flex: 1; }
                 #lens-hint { display: none; }
@@ -1071,7 +1029,6 @@
                 text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
             #prompt-input[aria-invalid='true'], #lens-input[aria-invalid='true'] {
                 border-color: var(--error); }
-            button:active:not(:disabled) { transform: scale(.98); }
             button:disabled { opacity: .5; cursor: not-allowed; }
             #status-strip .status-outcome { animation: status-in 160ms ease-out; }
             @keyframes status-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -1151,33 +1108,56 @@
         <a class="skip-link" href="#prompt-input">Skip to the prompt input</a>
         <div id="app">
             <header>
-                <div class="brand"><svg class="icon" aria-hidden="true"><use href="#i-survey"/></svg>spacegraph<span>/</span>durable</div>
+                <div id="workspace-indicator" aria-label="Current workspace"></div>
                 <span id="asof-badge" class="badge" data-tone="warn" hidden></span>
                 <span id="profile-badge" class="badge" hidden></span>
                 <button id="mode-badge" class="badge" data-tone="muted" type="button"
                     aria-haspopup="dialog" aria-controls="mode-gallery" title="Modes (Shift+M)">mode: default</button>
                 <div id="status-strip"><span id="status-badges"></span><div id="status-outcomes" aria-live="assertive" aria-atomic="true"></div></div>
-                <div id="toolbar" role="toolbar" aria-label="Main actions">
-                    <button type="button" id="toolbar-graph" class="toolbar-btn" aria-label="Cycle view: graph, tasks, timeline, transcript" title="Cycle view (g)" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-views"/></svg><span>Graph</span></button>
-                    <button type="button" id="toolbar-team" class="toolbar-btn" aria-label="Toggle agent team (labs)" title="Toggle agent team (t)" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-team"/></svg><span>Team</span></button>
-                    <button type="button" id="toolbar-weave" class="toolbar-btn" aria-label="Toggle representation weave (labs)" title="Toggle representation weave (w)" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-weave"/></svg><span>Weave</span></button>
-                    <details id="toolbar-labs" class="toolbar-dropdown" aria-label="Labs features">
-                        <summary class="toolbar-btn" aria-label="Labs features" title="Labs features">
-                            <svg class="icon" aria-hidden="true"><use href="#i-labs"/></svg><span>Labs</span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                <nav id="toolbar" aria-label="Main menu">
+                    <details id="toolbar-session" class="toolbar-dropdown" aria-label="Session">
+                        <summary class="toolbar-btn" aria-label="Session" title="Session">
+                            <span>Session</span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
                         </summary>
                         <div class="dropdown-menu" role="menu">
-                            <button type="button" role="menuitem" data-action="atlas" aria-label="Toggle session atlas (a)"><svg class="icon" aria-hidden="true"><use href="#i-atlas"/></svg><span>Atlas</span><kbd>a</kbd></button>
-                            <button type="button" role="menuitem" data-action="tabs" aria-label="Toggle conversation branches (b)"><svg class="icon" aria-hidden="true"><use href="#i-tabs"/></svg><span>Tabs</span><kbd>b</kbd></button>
-                            <button type="button" role="menuitem" data-action="density" aria-label="Toggle density kit (d)"><svg class="icon" aria-hidden="true"><use href="#i-density"/></svg><span>Density</span><kbd>d</kbd></button>
-                            <button type="button" role="menuitem" data-action="inner" aria-label="Toggle inner widgets (i)"><svg class="icon" aria-hidden="true"><use href="#i-inner"/></svg><span>Inner</span><kbd>i</kbd></button>
-                            <button type="button" role="menuitem" data-action="branches" aria-label="Toggle conversation branches"><svg class="icon" aria-hidden="true"><use href="#i-branches"/></svg><span>Branches</span></button>
+                            <button type="button" role="menuitem" data-menu="new" aria-label="New conversation (n)"><span>New conversation</span><kbd>n</kbd></button>
+                            <button type="button" role="menuitem" data-menu="fork" aria-label="Fork at the selected entry (Shift+R)"><span>Fork here</span><kbd>Shift+R</kbd></button>
+                            <button type="button" role="menuitem" data-menu="close" aria-label="Close conversation (Ctrl+W)"><span>Close conversation</span><kbd>Ctrl+W</kbd></button>
+                            <hr>
+                            <button type="button" role="menuitem" data-menu="undo" aria-label="Undo the last turn (Shift+Z)"><span>Undo</span><kbd>Shift+Z</kbd></button>
+                            <button type="button" role="menuitem" data-menu="redo" aria-label="Redo the last rewind (Shift+Y)"><span>Redo</span><kbd>Shift+Y</kbd></button>
+                            <hr>
+                            <button type="button" role="menuitem" data-menu="approve" aria-label="Approve the sleeping task"><span>Approve task</span></button>
+                            <button type="button" role="menuitem" data-menu="permalink" aria-label="Copy permalink"><span>Copy permalink</span></button>
                         </div>
                     </details>
-                    <details id="toolbar-controls" class="toolbar-dropdown" aria-label="Controls">
-                        <summary class="toolbar-btn" aria-label="Controls" title="Controls">
-                            <svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><span>Controls</span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                    <details id="toolbar-view" class="toolbar-dropdown" aria-label="View">
+                        <summary class="toolbar-btn" aria-label="View" title="View">
+                            <span>View</span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
                         </summary>
                         <div class="dropdown-menu" role="menu">
+                            <button type="button" role="menuitemradio" aria-checked="false" data-menu-view="transcript" aria-label="Console view"><span>Console</span></button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-menu-view="graph" aria-label="Graph view"><span>Graph</span></button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-menu-view="tasks" aria-label="Tasks view"><span>Tasks</span></button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-menu-view="timeline" aria-label="Timeline view"><span>Time</span></button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-menu-view="diff" aria-label="Diff view"><span>Diff</span></button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-menu-view="trace" aria-label="Trace view"><span>Trace</span></button>
+                            <button type="button" role="menuitemradio" aria-checked="false" data-menu-view="docs" aria-label="Docs view"><span>Docs</span></button>
+                            <hr>
+                            <button type="button" role="menuitem" data-menu="focus" aria-label="Focus the selection (f)"><span>Focus selection</span><kbd>f</kbd></button>
+                            <button type="button" role="menuitem" data-menu="reset-view" aria-label="Reset the view (0)"><span>Reset view</span><kbd>0</kbd></button>
+                            <button type="button" role="menuitem" data-menu="follow" aria-label="Follow the console tail (h)"><span>Follow tail</span><kbd>h</kbd></button>
+                            <hr>
+                            <button type="button" role="menuitem" data-action="present" aria-label="Presentation mode (Shift+F)"><span>Presentation</span><kbd>Shift+F</kbd></button>
+                            <button type="button" role="menuitem" data-action="theme" aria-label="Toggle theme (Ctrl+Shift+T)"><span>Theme</span><kbd>Ctrl+Shift+T</kbd></button>
+                        </div>
+                    </details>
+                    <details id="toolbar-controls" class="toolbar-dropdown" aria-label="Workspace">
+                        <summary class="toolbar-btn" aria-label="Workspace" title="Workspace">
+                            <span>Workspace</span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                        </summary>
+                        <div class="dropdown-menu" role="menu">
+                            <div class="menu-heading" role="presentation">Panels</div>
                             <button type="button" role="menuitem" data-drawer="views" aria-label="Views"><svg class="icon" aria-hidden="true"><use href="#i-views"/></svg><span>Views</span></button>
                             <button type="button" role="menuitem" data-drawer="sessions" aria-label="Sessions"><svg class="icon" aria-hidden="true"><use href="#i-sessions"/></svg><span>Sessions</span></button>
                             <button type="button" role="menuitem" data-drawer="rung" aria-label="Landmarks"><svg class="icon" aria-hidden="true"><use href="#i-rung"/></svg><span>Landmarks</span></button>
@@ -1187,15 +1167,36 @@
                             <button type="button" role="menuitem" data-drawer="legend" aria-label="Legend"><svg class="icon" aria-hidden="true"><use href="#i-legend"/></svg><span>Legend</span></button>
                             <button type="button" role="menuitem" data-drawer="glossary" aria-label="Glossary"><svg class="icon" aria-hidden="true"><use href="#i-glossary"/></svg><span>Glossary</span></button>
                             <button type="button" role="menuitem" data-drawer="insights" aria-label="Insights"><svg class="icon" aria-hidden="true"><use href="#i-insight"/></svg><span>Insights</span></button>
-                            <hr style="border-color: var(--line); margin: 4px 0;">
-                            <button type="button" role="menuitem" data-action="theme" aria-label="Toggle theme (Ctrl+Shift+T)"><svg class="icon" aria-hidden="true"><use href="#i-theme"/></svg><span>Theme</span><kbd>Ctrl+Shift+T</kbd></button>
-                            <button type="button" role="menuitem" data-action="help" aria-label="Keyboard help (?)"><svg class="icon" aria-hidden="true"><use href="#i-docs"/></svg><span>Help</span><kbd>?</kbd></button>
-                            <button type="button" role="menuitem" data-action="present" aria-label="Presentation mode (Shift+F)"><svg class="icon" aria-hidden="true"><use href="#i-present"/></svg><span>Presentation</span><kbd>Shift+F</kbd></button>
+                            <hr>
+                            <div class="menu-heading" role="presentation">Labs</div>
+                            <button type="button" role="menuitem" data-action="atlas" aria-label="Toggle session atlas (a)"><svg class="icon" aria-hidden="true"><use href="#i-atlas"/></svg><span>Atlas</span><kbd>a</kbd></button>
+                            <button type="button" role="menuitem" data-action="tabs" aria-label="Toggle conversation branches (b)"><svg class="icon" aria-hidden="true"><use href="#i-tabs"/></svg><span>Branches</span><kbd>b</kbd></button>
+                            <button type="button" role="menuitem" data-action="team" aria-label="Toggle agent team (t)"><svg class="icon" aria-hidden="true"><use href="#i-team"/></svg><span>Team</span><kbd>t</kbd></button>
+                            <button type="button" role="menuitem" data-action="weave" aria-label="Toggle representation weave (w)" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-weave"/></svg><span>Weave</span><kbd>w</kbd></button>
+                            <button type="button" role="menuitem" data-action="density" aria-label="Toggle density kit (d)"><svg class="icon" aria-hidden="true"><use href="#i-density"/></svg><span>Density</span><kbd>d</kbd></button>
+                            <button type="button" role="menuitem" data-action="inner" aria-label="Toggle inner widgets (i)"><svg class="icon" aria-hidden="true"><use href="#i-inner"/></svg><span>Inner</span><kbd>i</kbd></button>
+                            <button type="button" role="menuitem" data-action="branches" aria-label="Toggle conversation branches"><svg class="icon" aria-hidden="true"><use href="#i-branches"/></svg><span>Branch diff</span></button>
+                            <button type="button" role="menuitem" data-action="mixed" aria-label="Toggle mixed viewport (Ctrl+Shift+W)"><svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><span>Mixed viewport</span><kbd>Ctrl+Shift+W</kbd></button>
                             <button type="button" role="menuitem" data-action="fractal" aria-label="Fractal workspace (v)"><svg class="icon" aria-hidden="true"><use href="#i-fractal"/></svg><span>Fractal</span><kbd>v</kbd></button>
                             <button type="button" role="menuitem" data-action="density-kit" aria-label="Density kit"><svg class="icon" aria-hidden="true"><use href="#i-density"/></svg><span>Density Kit</span></button>
+                            <hr>
+                            <div class="menu-heading" role="presentation">Tools</div>
+                            <button type="button" role="menuitem" data-menu="scenarios" aria-label="Open the scenario catalog"><span>Scenarios</span></button>
+                            <button type="button" role="menuitem" data-menu="modes" aria-label="Open the mode gallery (Shift+M)"><span>Modes</span><kbd>Shift+M</kbd></button>
                         </div>
                     </details>
-                </div>
+                    <details id="toolbar-help" class="toolbar-dropdown" aria-label="Help">
+                        <summary class="toolbar-btn" aria-label="Help" title="Help">
+                            <span>Help</span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                        </summary>
+                        <div class="dropdown-menu" role="menu">
+                            <button type="button" role="menuitem" data-action="help" aria-label="Keyboard help (?)"><svg class="icon" aria-hidden="true"><use href="#i-docs"/></svg><span>Keyboard shortcuts</span><kbd>?</kbd></button>
+                            <button type="button" role="menuitem" data-menu="tutorial" aria-label="Open the tutorial"><span>Tutorial</span></button>
+                            <button type="button" role="menuitem" data-menu="doctor" aria-label="Open the doctor"><span>Doctor</span></button>
+                            <button type="button" role="menuitem" data-menu="about" aria-label="About SpaceGraphJS Pi Durable"><span>About</span></button>
+                        </div>
+                    </details>
+                </nav>
                 <div id="lens-bar" hidden>
                     <form id="lens-form" role="search" aria-label="Lens command bar">
                         <input id="lens-input" autocomplete="off" spellcheck="false"
@@ -1417,47 +1418,6 @@
                 </form>
                 <p id="prompt-error" role="alert" hidden></p>
             </footer>
-            <div id="bottom-toolbar" role="toolbar" aria-label="Main actions">
-                <button type="button" id="bottom-toolbar-graph" class="toolbar-btn" aria-label="Cycle view: graph, tasks, timeline, transcript" title="Cycle view (g)" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-views"/></svg></button>
-                <button type="button" id="bottom-toolbar-team" class="toolbar-btn" aria-label="Toggle agent team (labs)" title="Toggle agent team (t)" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-team"/></svg></button>
-                <button type="button" id="bottom-toolbar-weave" class="toolbar-btn" aria-label="Toggle representation weave (labs)" title="Toggle representation weave (w)" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-weave"/></svg></button>
-                <details id="bottom-toolbar-labs" class="toolbar-dropdown" aria-label="Labs features">
-                    <summary class="toolbar-btn" aria-label="Labs features" title="Labs features">
-                        <svg class="icon" aria-hidden="true"><use href="#i-labs"/></svg><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-                    </summary>
-                </details>
-                <details id="bottom-toolbar-controls" class="toolbar-dropdown" aria-label="Controls">
-                    <summary class="toolbar-btn" aria-label="Controls" title="Controls">
-                        <svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-                    </summary>
-                </details>
-            </div>
-            <div id="bottom-toolbar-portal" hidden>
-                <div id="bottom-toolbar-labs-menu" class="dropdown-menu" role="menu" data-for="bottom-toolbar-labs" hidden>
-                    <button type="button" role="menuitem" data-action="atlas" aria-label="Toggle session atlas (a)"><svg class="icon" aria-hidden="true"><use href="#i-atlas"/></svg><span>Atlas</span><kbd>a</kbd></button>
-                    <button type="button" role="menuitem" data-action="tabs" aria-label="Toggle conversation branches (b)"><svg class="icon" aria-hidden="true"><use href="#i-tabs"/></svg><span>Tabs</span><kbd>b</kbd></button>
-                    <button type="button" role="menuitem" data-action="density" aria-label="Toggle density kit (d)"><svg class="icon" aria-hidden="true"><use href="#i-density"/></svg><span>Density</span><kbd>d</kbd></button>
-                    <button type="button" role="menuitem" data-action="inner" aria-label="Toggle inner widgets (i)"><svg class="icon" aria-hidden="true"><use href="#i-inner"/></svg><span>Inner</span><kbd>i</kbd></button>
-                    <button type="button" role="menuitem" data-action="branches" aria-label="Toggle conversation branches"><svg class="icon" aria-hidden="true"><use href="#i-branches"/></svg><span>Branches</span></button>
-                </div>
-                <div id="bottom-toolbar-controls-menu" class="dropdown-menu" role="menu" data-for="bottom-toolbar-controls" hidden>
-                    <button type="button" role="menuitem" data-drawer="views" aria-label="Views"><svg class="icon" aria-hidden="true"><use href="#i-views"/></svg><span>Views</span></button>
-                    <button type="button" role="menuitem" data-drawer="sessions" aria-label="Sessions"><svg class="icon" aria-hidden="true"><use href="#i-sessions"/></svg><span>Sessions</span></button>
-                    <button type="button" role="menuitem" data-drawer="rung" aria-label="Landmarks"><svg class="icon" aria-hidden="true"><use href="#i-rung"/></svg><span>Landmarks</span></button>
-                    <button type="button" role="menuitem" data-drawer="inspector" aria-label="Inspector"><svg class="icon" aria-hidden="true"><use href="#i-inspect"/></svg><span>Inspector</span></button>
-                    <button type="button" role="menuitem" data-drawer="controls" aria-label="Controls"><svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><span>Controls</span></button>
-                    <button type="button" role="menuitem" data-drawer="preferences" aria-label="Preferences"><svg class="icon" aria-hidden="true"><use href="#i-controls"/></svg><span>Preferences</span></button>
-                    <button type="button" role="menuitem" data-drawer="legend" aria-label="Legend"><svg class="icon" aria-hidden="true"><use href="#i-legend"/></svg><span>Legend</span></button>
-                    <button type="button" role="menuitem" data-drawer="glossary" aria-label="Glossary"><svg class="icon" aria-hidden="true"><use href="#i-glossary"/></svg><span>Glossary</span></button>
-                    <button type="button" role="menuitem" data-drawer="insights" aria-label="Insights"><svg class="icon" aria-hidden="true"><use href="#i-insight"/></svg><span>Insights</span></button>
-                    <hr style="border-color: var(--line); margin: 4px 0;">
-                    <button type="button" role="menuitem" data-action="theme" aria-label="Toggle theme (Ctrl+Shift+T)"><svg class="icon" aria-hidden="true"><use href="#i-theme"/></svg><span>Theme</span><kbd>Ctrl+Shift+T</kbd></button>
-                    <button type="button" role="menuitem" data-action="help" aria-label="Keyboard help (?)"><svg class="icon" aria-hidden="true"><use href="#i-docs"/></svg><span>Help</span><kbd>?</kbd></button>
-                    <button type="button" role="menuitem" data-action="present" aria-label="Presentation mode (Shift+F)"><svg class="icon" aria-hidden="true"><use href="#i-present"/></svg><span>Presentation</span><kbd>Shift+F</kbd></button>
-                    <button type="button" role="menuitem" data-action="fractal" aria-label="Fractal workspace (v)"><svg class="icon" aria-hidden="true"><use href="#i-fractal"/></svg><span>Fractal</span><kbd>v</kbd></button>
-                    <button type="button" role="menuitem" data-action="density-kit" aria-label="Density kit"><svg class="icon" aria-hidden="true"><use href="#i-density"/></svg><span>Density Kit</span></button>
-                </div>
-            </div>
             <div id="console-completions" hidden role="listbox" aria-label="Console command completions"></div>
         </div>
         <div id="console-a11y"></div>

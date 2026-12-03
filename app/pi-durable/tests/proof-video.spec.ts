@@ -15,9 +15,9 @@ test('video tour: trail, controls, help, focus lens, tabs, sessions', async ({ p
     const errors = await boot(page, '?shot=basic-turn&rung=passage');
     await page.waitForTimeout(500);
 
-    await page.locator('#toolbar-controls summary').click();
+    await page.locator('#toolbar-help summary').click();
     await page.waitForTimeout(400);
-    await page.locator('#toolbar-controls [data-action="help"]').click();
+    await page.locator('#toolbar-help [data-action="help"]').click();
     await page.waitForTimeout(600);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);

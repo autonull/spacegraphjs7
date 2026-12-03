@@ -8,7 +8,7 @@ mkdirSync(OUT, { recursive: true });
 
 test.skip(!process.env.SG_DURABLE_PROOF, 'capture-only: SG_DURABLE_PROOF=1');
 
-test('proof: controls dropdown, trail, tabs, help, focus lens', async ({ page }) => {
+test('proof: menu bar, trail, tabs, help, focus lens', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     const errors = await boot(page, '?shot=basic-turn&rung=passage');
     const snap = (name: string) => page.screenshot({ path: resolve(OUT, name), animations: 'disabled' });
@@ -18,18 +18,18 @@ test('proof: controls dropdown, trail, tabs, help, focus lens', async ({ page })
     await expect(page.locator('#trail button')).toHaveCount(3);
     await expect(page.locator('#trail button[aria-current="page"]')).toHaveText('passage');
 
-    // 2. Controls dropdown open
-    await page.locator('#toolbar-controls summary').click();
-    await expect(page.locator('#toolbar-controls')).toHaveAttribute('open', '');
-    await snap('02-controls-dropdown.png');
+    // 2. Help menu open
+    await page.locator('#toolbar-help summary').click();
+    await expect(page.locator('#toolbar-help')).toHaveAttribute('open', '');
+    await snap('02-help-menu.png');
 
-    // 3. Help overlay (focus returns to Controls)
-    await page.locator('#toolbar-controls [data-action="help"]').click();
+    // 3. Help overlay (focus returns to the Help menu)
+    await page.locator('#toolbar-help [data-action="help"]').click();
     await expect(page.locator('#help')).toBeVisible();
     await snap('03-help.png');
     await page.keyboard.press('Escape');
     await expect(page.locator('#help')).toBeHidden();
-    await expect(page.locator('#toolbar-controls summary')).toBeFocused();
+    await expect(page.locator('#toolbar-help summary')).toBeFocused();
 
     // 4. Focus lens active on a node
     await call(page, 'reveal', 'd:1:conversation');

@@ -14,6 +14,7 @@ export type Health = {
     readonly orchestration?: boolean;
     readonly capabilities?: { readonly codemode: boolean; readonly images: boolean };
     readonly contextWindow?: number;
+    readonly cwd?: string;
 };
 
 export type ConversationInfo = {

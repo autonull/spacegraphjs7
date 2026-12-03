@@ -229,12 +229,6 @@ describe('consoleModel', () => {
         expect(hidden.nodes.map((node) => node.id)).not.toContain('chapter-a');
         expect(hidden.nodes[0]!.html).not.toContain('data-peek');
 
-        const hovered = consoleModel(contextWith, { ...state, hovered: 'a' });
-        expect(hovered.nodes.map((node) => node.id)).not.toContain('hover-a');
-        expect(hovered.nodes[0]!.html).toContain('data-peek="true"');
-        expect(hovered.nodes[0]!.html).toContain('tg-node-peek');
-        expect(hovered.nodes.map((node) => node.id)).not.toContain('chapter-a');
-
         const zoomed = consoleModel(contextWith, {
             ...state,
             lod: 'card',
