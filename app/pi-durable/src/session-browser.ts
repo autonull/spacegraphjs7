@@ -31,9 +31,11 @@ export const sessionBrowser = (
     records: readonly SessionInfo[],
     query = '',
     sort: SessionSort = 'recent',
+    watchedOnly = false,
 ): readonly SessionRow[] => {
     const needle = query.trim().toLowerCase();
     const rows = records
+        .filter((record) => !watchedOnly || record.watched)
         .filter((record) =>
             !needle ||
             [displayName(record), record.id, record.preview, record.content].some((value) =>

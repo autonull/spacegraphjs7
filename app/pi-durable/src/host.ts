@@ -1112,6 +1112,7 @@ export class DurableHost {
     #sessionsLoading = false;
     #sessionQuery = '';
     #sessionSort: SessionSort = 'recent';
+    #sessionWatchedOnly = false;
     lensHistorySource: (() => readonly string[]) | undefined;
 
     constructor(
@@ -2716,8 +2717,13 @@ export class DurableHost {
         this.renderSessionBrowser();
     }
 
+    setSessionWatchedOnly(watchedOnly: boolean): void {
+        this.#sessionWatchedOnly = watchedOnly;
+        this.renderSessionBrowser();
+    }
+
     sessionRows(): readonly ReturnType<typeof sessionBrowser>[number][] {
-        return sessionBrowser(this.#sessions, this.#sessionQuery, this.#sessionSort);
+        return sessionBrowser(this.#sessions, this.#sessionQuery, this.#sessionSort, this.#sessionWatchedOnly);
     }
 
     async openSession(id: string): Promise<boolean> {
@@ -7868,6 +7874,8 @@ export class DurableHost {
             this.setSessionQuery((event.target as HTMLInputElement).value));
         el<HTMLSelectElement>('session-sort').addEventListener('change', (event) =>
             this.setSessionSort((event.target as HTMLSelectElement).value));
+        el<HTMLInputElement>('session-watched-only').addEventListener('change', (event) =>
+            this.setSessionWatchedOnly((event.target as HTMLInputElement).checked));
         this.renderSessionBrowser();
         el('survey').addEventListener('click', (event) => {
             const projection = this.#overviewProjection;
