@@ -467,6 +467,19 @@ All slices are complete. The full Playwright suite passes clean: **212 passed, 0
 - **fractal / labs-weave / labs-density / surface / zoom-lod / prompt / reading:** ✅ tests updated for the toolbar UI (Controls dropdown, real event dispatch for node activation/hover, theme in Controls), removing stale rail selectors.
 - **tab-overflow.spec.ts:4:** ✅ the test boots offline (`?shot=basic-turn`), so shared-server session accumulation can no longer hit the 10-tab cap.
 
+## 7. Visual essentials for general-purpose Pi Agent / Pi Durable
+
+Dropped the named-band ladder: zoom is continuous, so content must read at every scale and detail must be deliberate. These are the generic changes that apply to any durable kernel, not the demo fixture.
+
+- **Thin edges:** `extraEdgeData` now draws a 10px arrowhead inset 200px and colors it with the edge tone, instead of a 40px selection-colored arrowhead. Edge kind still carries line style, caption and emphasis from `edge-style.ts`.
+- **Relations on every card:** `refresh()` stores per-node edge counts in `#relations`; `cardTemplate` renders `<span class="card-relations">` (e.g. `order ×1 · sleeps on ×1`) sorted by count. Works for any edge kind via `EDGE_LABELS` fallback.
+- **Status dot:** `cardTemplate` renders `<span class="card-status-dot" data-tone="…">` from `toneOf(kind, status)` (accent/ok/warn/error/muted). Visible at every band, smaller at dot band.
+- **Kind tints:** `index.html` tints every card family by semantic tone (structure=accent, attention=warn, content=ok, metadata=muted) with a 3px start border; unknown kinds fall back to the muted tint.
+- **Elevation:** cards get a stronger border (`color-mix(line, text)`) and a subtle shadow so they separate from the canvas in both themes.
+- **Intrinsic, continuous sizing:** cards keep `container-type: size` and `cqw`/`cqh` clamps; labels clamp to 2 lines, relations to 1, and nothing gates on a named band.
+
+Proof: `01-trail.png` now shows tinted cards, status dots and relation captions with thin typed edges.
+
 ### Proof artifacts
 
 - `app/pi-durable/proof/01-trail.png` — three landmark trail entries (view/layout/rung).
@@ -475,5 +488,6 @@ All slices are complete. The full Playwright suite passes clean: **212 passed, 0
 - `app/pi-durable/proof/04-focus-lens.png` — focus lens dimming non-matches.
 - `app/pi-durable/proof/05-tab-overflow.png` — tab strip capped at 5 with overflow menu.
 - `app/pi-durable/proof/06-sessions-watch.png` — Watch/Unwatch per session row.
-- `app/pi-durable/proof/proof.webm` — full capture run.
-- Regenerate with `SG_DURABLE_PROOF=1 SG_DURABLE_SHOTS=$PWD/proof pnpm exec playwright test tests/proof.spec.ts`.
+- `app/pi-durable/proof/proof.webm` — video tour (1280×800): trail, Controls, help, focus lens, tabs.
+- Regenerate screenshots: `SG_DURABLE_PROOF=1 SG_DURABLE_SHOTS=$PWD/proof pnpm exec playwright test tests/proof.spec.ts`.
+- Regenerate video: `SG_DURABLE_PROOF=1 SG_DURABLE_SHOTS=$PWD/proof pnpm exec playwright test tests/proof-video.spec.ts`, then copy the `test-results/proof-video-*/video.webm` artifact to `proof/proof.webm`.

@@ -773,7 +773,8 @@
             .durable-band[data-group-kind='thread'] { border-style: dotted; }
             .durable-card { display: flex; flex-direction: column; justify-content: center; gap: 2px; position: relative;
                 width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; container-type: size;
-                border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2);
+                border: 1px solid color-mix(in srgb, var(--line) 60%, var(--text) 40%); border-radius: var(--radius);
+                background: var(--panel-2); box-shadow: 0 1px 2px color-mix(in srgb, var(--bg) 60%, transparent);
                 color: var(--text); font-family: inherit; line-height: 1.15; }
             .durable-card.band-dot { padding: var(--band-dot-padding); font-size: var(--band-dot-font-size); border-radius: var(--band-dot-radius); }
             .durable-card.band-chip { padding: var(--band-chip-padding); font-size: var(--band-chip-font-size); border-radius: var(--band-chip-radius); }
@@ -781,13 +782,17 @@
             .durable-card.band-panel { padding: var(--band-panel-padding); font-size: var(--band-panel-font-size); box-shadow: inset 3px 0 var(--accent); }
             .durable-card.band-monument { padding: var(--band-monument-padding); font-size: var(--band-monument-font-size); box-shadow: inset 4px 0 var(--accent); }
             .durable-card[data-kind="conversation"], .durable-card[data-kind="run"] {
-                background: color-mix(in srgb, var(--panel-2) 84%, var(--accent) 16%); border-left-color: var(--accent); }
-            .durable-card[data-kind="task"], .durable-card[data-kind="pending"] {
-                background: color-mix(in srgb, var(--panel-2) 82%, var(--warn) 18%); border-left-color: var(--warn); }
-            .durable-card[data-kind="boundary"] {
-                background: color-mix(in srgb, var(--panel-2) 80%, var(--accent) 20%); }
-            .durable-card[data-kind="artifact"], .durable-card[data-kind="config"], .durable-card[data-kind="state"] {
-                background: color-mix(in srgb, var(--panel-2) 86%, var(--muted) 14%); }
+                background: color-mix(in srgb, var(--panel-2) 74%, var(--accent) 26%); border-left: 3px solid var(--accent); }
+            .durable-card[data-kind="task"], .durable-card[data-kind="pending"],
+            .durable-card[data-kind="signal"] {
+                background: color-mix(in srgb, var(--panel-2) 74%, var(--warn) 26%); border-left: 3px solid var(--warn); }
+            .durable-card[data-kind="message"], .durable-card[data-kind="action"], .durable-card[data-kind="tool"] {
+                background: color-mix(in srgb, var(--panel-2) 80%, var(--ok) 20%); border-left: 3px solid var(--ok); }
+            .durable-card[data-kind="agent"], .durable-card[data-kind="provider"] {
+                background: color-mix(in srgb, var(--panel-2) 80%, var(--accent) 20%); border-left: 3px solid var(--accent); }
+            .durable-card[data-kind="artifact"], .durable-card[data-kind="config"],
+            .durable-card[data-kind="state"], .durable-card[data-kind="usage"], .durable-card[data-kind="live"] {
+                background: color-mix(in srgb, var(--panel-2) 84%, var(--muted) 16%); border-left: 3px solid var(--muted); }
             .durable-card:is(:hover, :focus-visible) { border-color: var(--accent); }
             .durable-card[data-current="true"] { border-color: var(--ring); outline: 2px solid var(--ring);
                 outline-offset: 2px; z-index: 5;
@@ -798,6 +803,21 @@
                 font: 700 9px ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase;
                 pointer-events: none; }
             .durable-card.band-dot .card-current, .durable-card.band-chip .card-current { display: none; }
+            .card-status-dot { position: absolute; inset-block-end: 4px; inset-inline-end: 4px; width: 7px; height: 7px;
+                border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 2px var(--panel-2);
+                pointer-events: none; }
+            .card-status-dot[data-tone="accent"] { background: var(--accent); }
+            .card-status-dot[data-tone="ok"] { background: var(--ok); }
+            .card-status-dot[data-tone="warn"] { background: var(--warn); }
+            .card-status-dot[data-tone="error"] { background: var(--error); }
+            .durable-card.band-dot .card-status-dot { inset-block-end: 2px; inset-inline-end: 2px;
+                width: 5px; height: 5px; box-shadow: none; }
+            .durable-card .card-relations { font-size: clamp(9px, min(4.5cqw, 9cqh), 14px); line-height: 1.2;
+                font-family: ui-monospace, monospace; color: var(--muted); opacity: .9;
+                display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden;
+                overflow-wrap: anywhere; }
+            .durable-card.band-dot .card-relations,
+            .durable-card.band-chip .card-relations { display: none; }
             .durable-card.band-dot .card-summary,
             .durable-card.band-dot .card-status,
             .durable-card.band-chip .card-status { display: none; }

@@ -7,8 +7,6 @@ const OUT = process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../pro
 mkdirSync(OUT, { recursive: true });
 
 test.skip(!process.env.SG_DURABLE_PROOF, 'capture-only: SG_DURABLE_PROOF=1');
-test.use({ video: { mode: 'on', size: { width: 1600, height: 1000 } } });
-test.setTimeout(120_000);
 
 test('proof: controls dropdown, trail, tabs, help, focus lens', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
@@ -67,6 +65,5 @@ test('proof: controls dropdown, trail, tabs, help, focus lens', async ({ page })
     await expect(page.locator('#session-list [data-session="1"] [data-session-action="watch"]')).toHaveText('Unwatch');
     await snap('06-sessions-watch.png');
 
-    await page.video()?.saveAs(resolve(OUT, 'proof.webm'));
     expect(errors).toEqual([]);
 });

@@ -803,7 +803,7 @@ const NODE_GLYPHS: Readonly<Record<string, string>> = {
     band: '▭',
 };
 
-const cardTemplate = (node: DurableNode, locale?: string): string => {
+const cardTemplate = (node: DurableNode, locale?: string, relations?: ReadonlyMap<string, number>): string => {
     const detail = typeof node.data?.['detail'] === 'string' ? String(node.data['detail']) : '';
     const summary = summaryForNode(node, locale);
     const status = node.status ? `<span class="card-status">${escapeHTML(node.status)}</span>` : '';
@@ -820,8 +820,17 @@ const cardTemplate = (node: DurableNode, locale?: string): string => {
     const shortLabel = label.split(/\s+/)[0] ?? label;
     const glyph = NODE_GLYPHS[node.kind] ?? '·';
     const current = node.data?.['current'] === true;
+    const relationText = relations
+        ? [...relations]
+              .sort((left, right) => right[1] - left[1])
+              .map(([kind, count]) => `${EDGE_LABELS[kind] ?? kind} ×${count}`)
+              .join(' · ')
+        : '';
+    const dot = node.status
+        ? `<span class="card-status-dot" data-tone="${toneOf(node.kind, node.status)}" aria-hidden="true"></span>`
+        : '';
     const name = `${label}${summary ? ` — ${summary}` : ''}${current ? ' · current' : ''}`;
-    return `<div class="durable-card ${node.importance} band-${node.band}" tabindex="-1" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${node.band}" data-current="${current}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span>${current ? '<span class="card-current" aria-hidden="true">here</span>' : ''}<span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
+    return `<div class="durable-card ${node.importance} band-${node.band}" tabindex="-1" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${node.band}" data-current="${current}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${dot}${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span>${current ? '<span class="card-current" aria-hidden="true">here</span>' : ''}<span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${relationText ? `<span class="card-relations">${escapeHTML(relationText)}</span>` : ''}${detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
 };
 
 /** One committed kernel, different captions per landmark: zoom changes detail, never facts. */
@@ -926,9 +935,9 @@ export class DurableHost {
                         ...(style.directed
                             ? {
                                   arrowhead: 'target',
-                                  arrowheadInset: 600,
-                                  arrowheadSize: 40,
-                                  arrowheadColor: theme.selection,
+                                  arrowheadInset: 200,
+                                  arrowheadSize: 10,
+                                  arrowheadColor: color,
                               }
                             : {}),
                     },
@@ -938,7 +947,7 @@ export class DurableHost {
         {
             bands: true,
             nodeSizeFn: sizeForNode,
-            renderCardTemplate: (node) => cardTemplate(node, this.#locale),
+            renderCardTemplate: (node) => cardTemplate(node, this.#locale, this.#relations.get(node.id)),
             renderBandTemplate: (node, count) => {
                 const counts = node.data?.['counts'];
                 const detail = typeof counts === 'string' && counts ? ` · ${counts}` : '';
@@ -1008,6 +1017,7 @@ export class DurableHost {
         string,
         { readonly x: number; readonly y: number; readonly z: number }
     > = new Map();
+    #relations: ReadonlyMap<string, ReadonlyMap<string, number>> = new Map();
     #overviewProjection: MinimapProjection | undefined;
     #omitted = 0;
     #density: { readonly scale: number; readonly measured: number; readonly target: number } = {
@@ -1728,6 +1738,7 @@ export class DurableHost {
                 edgeCounts.set(id, counts);
             }
         }
+        this.#relations = edgeCounts;
         const orderIDs = kernel.edges
             .filter((edge) => edge.kind === 'orders')
             .map((edge) => edge.target);
