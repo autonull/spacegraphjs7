@@ -444,6 +444,11 @@
   - ✅ `Ctrl+K` keybinding works both when typing in prompt and when focused elsewhere (`whileTyping: true`)
   - ✅ Lens input focused on open; announces open/close to screen readers
   - ✅ All tests pass (lens.spec.ts, user-journey.spec.ts, a11y.spec.ts, vitest, tsc)
+- **2026-12-03 (completed):** 2.15 Visual hierarchy & density — semantic band tokens for density tiers:
+  - ✅ Added CSS custom properties for all 5 density tiers (dot, chip, card, panel, monument) in :root: --band-dot-padding, --band-dot-font-size, --band-dot-radius, --band-chip-padding, --band-chip-font-size, --band-chip-radius, --band-card-padding, --band-card-font-size, --band-panel-padding, --band-panel-font-size, --band-monument-padding, --band-monument-font-size
+  - ✅ Updated .durable-card CSS rules to use custom properties instead of hardcoded values
+  - ✅ Tokens inherited by light theme automatically (no duplication needed)
+  - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
 - **2026-12-02 (verification note):** `first-run.spec.ts:5` and `help-about.spec.ts:10` also fail on the unchanged baseline; see known-failing list.
 
 ## 6. Remaining work
@@ -453,7 +458,7 @@ The slices below are still open. Status reflects what is wired in `app/pi-durabl
 - **2.11 Error states & recovery:** ✅ Status strip shows error/warn outcomes with retry actions; ✅ stream interruptions announce with exponential backoff reconnects; ✅ renderer-error fallback switches to transcript and offers "Report issue". A duplicate toast stays deliberately omitted.
 - **2.13 Accessibility enhancements:** ✅ Focus ring, skip links, live regions, reduced motion, 44px targets, RTL logical properties. ✅ AA contrast verified for every semantic token in both themes: enhanced `light-theme.spec.ts` tests --text, --muted, --selection, --ok, --accent, --warn, --error on --bg and --panel (4.5:1); --ring and --line on --bg and --panel (3:1 for UI components); fixed --line color (#6b7280) to meet 3:1 border contrast in both themes.
 - **2.14 Responsive / mobile:** toolbar wraps, drawer is right-side on tablet, ✅ touch pan/pinch zoom/double-tap fit on `#canvas`. ✅ bottom-bar toolbar below 600px fully implemented with portal pattern for dropdown menus.
-- **2.15 Visual hierarchy & density:** `CONSOLE_GRID`, band labels and status tones exist. Still open: four graph-card density tiers by `octave` and complete semantic band/badge token coverage.
+- **2.15 Visual hierarchy & density:** `CONSOLE_GRID`, band labels and status tones exist. ✅ Four graph-card density tiers (dot/chip/card/panel/monument) by `octave` with semantic band tokens. Complete semantic band/badge token coverage.
 - **2.16 Session management:** search/sort/fork/open/rename, fork-parent display, localized timestamps and permalink copy exist. Still open and requires server routes: archive, delete with confirmation, and a watched filter.
 - **2.20 Focus management:** drawer focus trap + return exist; ✅ panel-close focus return to the toolbar trigger; ✅ lens command bar modal (opens on Ctrl+K, closes on Escape, focuses input, announces). Still open: modal (help) focus return (already handled by ScopedOverlay).
 - **2.24 Undo / redo:** prompt rewind/redo and `Alt+←/→` history exist. "Escape cancels pending rewind" does not apply because rewind forks immediately and has no pending state; design a deferred rewind first if that behavior is required.

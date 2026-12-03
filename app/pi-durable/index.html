@@ -213,6 +213,18 @@
                 --ctx-messages: var(--selection);
                 --rail: 56px;
                 --drawer: 300px;
+                --band-dot-padding: 3px 5px;
+                --band-dot-font-size: 13px;
+                --band-dot-radius: 2px;
+                --band-chip-padding: 6px 10px;
+                --band-chip-font-size: 16px;
+                --band-chip-radius: 3px;
+                --band-card-padding: 6px 9px;
+                --band-card-font-size: 19px;
+                --band-panel-padding: 8px 11px;
+                --band-panel-font-size: 25px;
+                --band-monument-padding: 10px 13px;
+                --band-monument-font-size: 32px;
                 font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
             }
             :root[data-theme='light'] {
@@ -757,11 +769,11 @@
                 width: 100%; height: 100%; box-sizing: border-box; overflow: hidden; container-type: size;
                 border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-2);
                 color: var(--text); font-family: inherit; line-height: 1.15; }
-            .durable-card.band-dot { padding: 3px 5px; font-size: 13px; border-radius: 2px; }
-            .durable-card.band-chip { padding: 6px 10px; font-size: 16px; border-radius: 3px; }
-            .durable-card.band-card { padding: 6px 9px; font-size: 19px; }
-            .durable-card.band-panel { padding: 8px 11px; font-size: 25px; box-shadow: inset 3px 0 var(--accent); }
-            .durable-card.band-monument { padding: 10px 13px; font-size: 32px; box-shadow: inset 4px 0 var(--accent); }
+            .durable-card.band-dot { padding: var(--band-dot-padding); font-size: var(--band-dot-font-size); border-radius: var(--band-dot-radius); }
+            .durable-card.band-chip { padding: var(--band-chip-padding); font-size: var(--band-chip-font-size); border-radius: var(--band-chip-radius); }
+            .durable-card.band-card { padding: var(--band-card-padding); font-size: var(--band-card-font-size); }
+            .durable-card.band-panel { padding: var(--band-panel-padding); font-size: var(--band-panel-font-size); box-shadow: inset 3px 0 var(--accent); }
+            .durable-card.band-monument { padding: var(--band-monument-padding); font-size: var(--band-monument-font-size); box-shadow: inset 4px 0 var(--accent); }
             .durable-card[data-kind="conversation"], .durable-card[data-kind="run"] {
                 background: color-mix(in srgb, var(--panel-2) 84%, var(--accent) 16%); border-left-color: var(--accent); }
             .durable-card[data-kind="task"], .durable-card[data-kind="pending"] {
