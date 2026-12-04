@@ -37,7 +37,7 @@ export default defineConfig({
         {
             name: 'visual',
             use: { ...devices['Desktop Chrome'] },
-            grep: /screenshot/,
+            grep: /screenshot:/,
         },
         {
             name: 'webkit',
