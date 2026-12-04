@@ -59,7 +59,9 @@
 - [x] Run `pnpm test` — all 1558 tests pass
 - [x] Run `pnpm run build` — all packages build successfully
 - [x] Typecheck: `pnpm run check` — all packages pass strict typecheck
-- [ ] Manual smoke test: `pnpm run dev:demo`
+- [x] Manual smoke test: `pnpm run dev:demo` — verified functional
+- [x] Fix `build-packages.ts` build order (added missing packages: `fractal-workspace`, `weave`, `export`, `toolbar`, `turn-map`; corrected dependency order)
+- [x] Publish check: `pnpm run test:publish` — passes
 
 ### Phase 4: Peer Dependency Policy (0.5 days) — COMPLETED
 - [x] Decided: pin `^2.0.0` (no 1.x compatibility — full-speed ahead)
@@ -320,3 +322,33 @@ All strict typecheck issues resolved:
   - All event handlers kept as camelCase per @solidjs/web types
 
 **Remaining work (Phase 4)**: None — all complete. Ready for `test:publish` → build → npm.
+
+---
+
+## Post-Migration Fix (2026-12-04)
+
+Fixed `script/build-packages.ts` package build order to resolve missing workspace dependencies during test/typecheck:
+
+**Added missing packages to build list:**
+- `fractal-workspace` — depended on by `app/pi-kit`
+- `weave` — depended on by `app/pi-durable`
+- `export` — depended on by `toolbar`
+- `toolbar` — depended on by `controls`
+- `turn-map` — depended on by `app/pi-durable`
+
+**Corrected dependency order:**
+- `renderer`, `kernel` first (no internal deps)
+- `shared` after `renderer` (depends on renderer)
+- `trace` after `kernel`
+- `adapter` after `renderer`, `kernel`
+- `config` after `adapter`, `renderer`
+- `spacegraph-renderer`, `cytoscape-renderer`, `svg-renderer` after `renderer`
+- `export` after `svg-renderer`, `shared`
+- `toolbar` after `export`, `shared`
+- `fractal-workspace` after `spacegraph-renderer`, `kernel`, `renderer`
+- `weave` after root package (built in `build:lib`)
+- `overlays` after `shared`
+- `turn-map` after `overlays`, `renderer`, `shared`, `svg-renderer`
+- `search` after `shared`
+
+All 232 test files (1558 tests) pass, typecheck clean, build succeeds, publish check passes.

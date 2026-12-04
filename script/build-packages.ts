@@ -9,17 +9,22 @@ import { build } from 'vite';
 import dts from 'vite-plugin-dts';
 
 const PACKAGES = [
-    'shared',
     'renderer',
+    'kernel',
+    'shared',
+    'trace',
     'adapter',
     'config',
     'spacegraph-renderer',
     'cytoscape-renderer',
     'svg-renderer',
-    'kernel',
-    'trace',
-    'search',
+    'export',
+    'toolbar',
+    'fractal-workspace',
+    'weave',
     'overlays',
+    'turn-map',
+    'search',
 ];
 
 const EXTERNAL = [
