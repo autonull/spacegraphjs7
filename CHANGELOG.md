@@ -3,6 +3,55 @@
 All notable changes to this project are documented here. The project has no Changesets; releases
 follow the workflow in `docs/ROADMAP.md` (`test:publish` → build → npm).
 
+## [9.0.0] — 2026-12-03
+
+### Breaking Changes
+
+- **Solid 2.x Migration**: Upgraded from Solid 1.x to Solid 2.0.4 across all 15 Solid-based packages.
+  - Peer dependency changed from `solid-js@^1.8` to `solid-js@^2.0.4` (no 1.x compatibility)
+  - Build tooling: `@solidjs/vite-plugin@^3.0.1` replaces `vite-plugin-solid`
+  - JSX namespace now imported from `@solidjs/web` instead of `solid-js`
+  - Module paths: `@solidjs/web` for web APIs, `@solidjs/signals` for reactivity primitives
+  - Component signatures: `Show`, `For`, `Switch`, `Match` require explicit `fallback` prop
+  - Reactivity: `createSignal` equality check option removed; `createMemo`/`createEffect` signatures changed
+  - Lifecycle: `onMount` removed; use `createEffect(compute, effect)` pattern instead
+  - Event handlers: camelCase (`onClick`, `onPointerDown`) per `@solidjs/web` JSX types (no `onclick` normalization)
+
+### Migration Guide for Consumers
+
+1. **Update peer dependency**: Change `solid-js` peer to `^2.0.0` in your `package.json`
+2. **Update imports**:
+   ```ts
+   // Before
+   import { JSX } from 'solid-js';
+   import { onMount, onCleanup } from 'solid-js';
+   
+   // After
+   import { JSX } from '@solidjs/web';
+   import { createEffect, onCleanup } from 'solid-js';
+   ```
+3. **Migrate lifecycle**:
+   ```ts
+   // Before
+   onMount(() => { setup(); onCleanup(teardown); });
+   
+   // After
+   createEffect(
+     () => undefined,
+     () => { setup(); onCleanup(teardown); }
+   );
+   ```
+4. **Update `createEffect` calls**: Use two-function signature `(compute, effect)`
+5. **Fix `Show`/`For` components**: Add `keyed={true}` for raw-value callbacks; use `fallback={<></>}` instead of `fallback={() => null}`
+6. **Update `tsconfig.json`**: Set `jsxImportSource: "@solidjs/web"` and `jsx: "react-jsx"`
+
+### Changed
+
+- All component files updated with explicit JSX types from `@solidjs/web`
+- `onCleanup` retained as import from `solid-js` (re-exported from `@solidjs/signals`)
+- `aria-pressed` attributes use string literals `'true' | 'false'` per `@solidjs/web` types
+- `classList` props replaced with computed class strings
+
 ## [Unreleased] — 8.5.0 alpha
 
 ### Added
