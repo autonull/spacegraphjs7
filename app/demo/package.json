@@ -15,7 +15,8 @@
         "demo:tour": "playwright test --config playwright.config.ts --project=tour",
         "demo:matrix": "playwright test --config playwright.config.ts --project=matrix",
         "demo:visual": "playwright test --config playwright.config.ts --project=visual",
-        "demo:visual:update": "playwright test --config playwright.config.ts --project=visual --update-snapshots"
+        "demo:visual:update": "playwright test --config playwright.config.ts --project=visual --update-snapshots",
+        "demo:tune": "tsx scripts/tune.ts"
     },
     "dependencies": {
         "@spacegraphjs/adapter": "workspace:*",

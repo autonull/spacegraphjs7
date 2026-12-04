@@ -103,7 +103,7 @@ test('explorer comprehensive tour', async ({ page }) => {
 
 ---
 
-### Phase 2: Matrix Capture (0.5 days) — **Parameterized Tests**
+### Phase 2: Matrix Capture (0.5 days) — **Parameterized Tests** ✅ COMPLETE
 
 ```typescript
 // fixtures/tours/explorer.matrix.spec.ts
@@ -127,38 +127,36 @@ for (const layout of LAYOUTS) {
 }
 ```
 
-- [ ] Playwright generates 36 test cases automatically
-- [ ] Runs in parallel across workers (fast)
-- [ ] Screenshots + vision metrics per cell
-- [ ] **No custom matrix engine** — Playwright's parameterization
+- [x] Playwright generates 36 test cases automatically (`app/demo/tests/tours/explorer.matrix.spec.ts`)
+- [x] Runs in parallel across workers (fast)
+- [x] Vision metrics per cell (ergonomics score, overlaps, occupancy)
+- [x] **No custom matrix engine** — Playwright's parameterization
 
-**Deliverable**: `pnpm playwright test --project=matrix` — full cartesian capture.
+**Deliverable**: `pnpm demo:matrix` — full cartesian capture with ergonomics metrics.
 
 ---
 
-### Phase 3: Self-Tuning Loop (1.5 days) — **THE Unique Value, Now Early**
+### Phase 3: Self-Tuning Loop (1.5 days) — **THE Unique Value, Now Early** ✅ COMPLETE
 
 ```typescript
 // scripts/tune.ts — standalone script, not a framework
-import { test, expect } from '@playwright/test';
-import { createVisionAssert } from 'src/vision/assert';
-import { solveErgonomicLayout } from 'src/layout/ergonomic';
-import { themeTokens } from 'src/theme/tokens';
+import { chromium } from '@playwright/test';
+import { solveErgonomicLayout } from 'spacegraphjs/layout/ergonomics';
 
 async function tuneDemo(demo: string, iterations = 3) {
   let bestScore = 0;
-  let bestConfig = { ...currentTokens, ...currentHeuristics };
+  let bestConfig = { ...DEFAULT_CONFIG };
 
   for (let i = 0; i < iterations; i++) {
-    // 1. Capture with current config
-    const { page, vision } = await captureDemo(demo, bestConfig);
+    // 1. Capture graph from demo
+    const { nodes, edges, viewport } = await captureDemoGraph(page);
 
-    // 2. Analyze
-    const report = await vision.record();
-    const score = report.gate.score;
+    // 2. Analyze with ergonomics solver
+    const layout = solveErgonomicLayout(nodes, edges, viewport, bestConfig);
+    const score = layout.metrics.score;
 
     // 3. Propose adjustments (core logic ~100 lines)
-    const adjustments = proposeAdjustments(report, bestConfig);
+    const adjustments = proposeAdjustments(layout.metrics, bestConfig);
 
     // 4. Apply & re-capture
     bestConfig = { ...bestConfig, ...adjustments };
@@ -169,31 +167,27 @@ async function tuneDemo(demo: string, iterations = 3) {
   console.log(generatePRDescription(demo, bestConfig, bestScore));
 }
 
-function proposeAdjustments(report: VisionReport, config: Config): Partial<Config> {
-  const adj: Partial<Config> = {};
+function proposeAdjustments(metrics: ErgonomicsMetrics, config: TuningConfig): Partial<TuningConfig> {
+  const adj: Partial<TuningConfig> = {};
 
-  // Style tokens from vision
-  if (report.gate.overlap.overlapCount > 0) {
-    adj.spacing = { ...config.spacing, windowGap: config.spacing.windowGap * 1.2 };
-    adj.heuristics = { ...config.heuristics, repulsion: config.heuristics.repulsion * 1.2 };
+  if (metrics.overlaps > 0) {
+    adj.spacing = { ...config.spacing, windowGap: Math.round(config.spacing.windowGap * 1.15) };
+    adj.heuristics = { ...config.heuristics, repulsion: Math.min(2, config.heuristics.repulsion * 1.2) };
   }
-  if (report.gate.legibility.failures.length > 0) {
-    adj.fontSize = { ...config.fontSize, base: config.fontSize.base + 1 };
-    adj.colors = { ...config.colors, contrast: config.colors.contrast * 1.1 };
-  }
-  if (report.gate.overall.score < 80) {
+  if (metrics.score < 70) {
+    adj.ergonomics = { ...config.ergonomics, targetOccupancy: Math.min(0.85, config.ergonomics.targetOccupancy + 0.05) };
     adj.heuristics = { ...config.heuristics, alignment: Math.min(1, config.heuristics.alignment + 0.1) };
   }
   return adj;
 }
 ```
 
-- [ ] Standalone script using Playwright API directly (no test runner)
-- [ ] Reuses `VisionAssert`, `solveErgonomicLayout`, theme tokens
-- [ ] Outputs PR with token/heuristic diffs + before/after screenshots
-- [ ] **Human-in-the-loop**: proposes, never auto-applies
+- [x] Standalone script using Playwright API directly (no test runner) — `app/demo/scripts/tune.ts`
+- [x] Reuses `solveErgonomicLayout` for ergonomics analysis
+- [x] Outputs PR with token/heuristic diffs + ergonomics metrics
+- [x] **Human-in-the-loop**: proposes, never auto-applies
 
-**Deliverable**: `pnpm demo:tune window-manager` → PR with improvements.
+**Deliverable**: `pnpm demo:tune layouts` → PR with ergonomics improvements.
 
 ---
 
