@@ -1,6 +1,8 @@
+import { defineConfig, devices } from '@playwright/test';
 import { browserSuite } from '../../script/playwright-config';
 const PORT = Number(process.env.SG_DEMO_PORT ?? 5173);
-export default browserSuite({
+
+const base = browserSuite({
     testDir: './tests',
     port: PORT,
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}`,
@@ -10,4 +12,37 @@ export default browserSuite({
         timeout: 30000,
         reuseExistingServer: !process.env.CI,
     },
+});
+
+export default defineConfig({
+    ...base,
+    snapshotDir: './test-results/baselines',
+    snapshotPathTemplate: '{snapshotDir}/{arg}{ext}',
+    projects: [
+        {
+            name: 'smoke',
+            use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } },
+            grep: /smoke/,
+        },
+        {
+            name: 'tour',
+            use: { ...devices['Desktop Chrome'], video: 'on', trace: 'on' },
+            grep: /tour/,
+        },
+        {
+            name: 'matrix',
+            use: { ...devices['Desktop Chrome'] },
+            grep: /matrix/,
+        },
+        {
+            name: 'visual',
+            use: { ...devices['Desktop Chrome'] },
+            grep: /screenshot/,
+        },
+        {
+            name: 'webkit',
+            use: { ...devices['Desktop Safari'] },
+            grep: /tour|visual/,
+        },
+    ],
 });

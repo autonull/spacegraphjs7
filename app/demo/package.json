@@ -10,7 +10,12 @@
         "test:e2e": "playwright test --config playwright.config.ts",
         "test:publish": "tsx scripts/publish-check.ts",
         "video:flagship": "tsx scripts/record-flagship-video.ts",
-        "video:samples": "tsx scripts/record-samples.ts"
+        "video:samples": "tsx scripts/record-samples.ts",
+        "demo:smoke": "playwright test --config playwright.config.ts --project=smoke",
+        "demo:tour": "playwright test --config playwright.config.ts --project=tour",
+        "demo:matrix": "playwright test --config playwright.config.ts --project=matrix",
+        "demo:visual": "playwright test --config playwright.config.ts --project=visual",
+        "demo:visual:update": "playwright test --config playwright.config.ts --project=visual --update-snapshots"
     },
     "dependencies": {
         "@spacegraphjs/adapter": "workspace:*",

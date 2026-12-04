@@ -5,6 +5,7 @@ dist/
 .env
 playwright-report
 test-results
+!test-results/baselines/
 coverage
 docs/api
 dist-demo
