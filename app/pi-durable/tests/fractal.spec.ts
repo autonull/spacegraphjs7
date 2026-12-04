@@ -69,7 +69,7 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
         return [...new Map(commands.map((command) => [command.id, command.label])).values()];
     });
     expect(await repl.locator('.fractal-verb').allTextContents()).toEqual(catalog);
-    await expect(page.locator('#toolbar-controls [data-action="fractal"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toolbar-labs [data-action="fractal"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#fractal-stage')).toHaveAttribute('data-reduced-motion', /^(true|false)$/);
     await repl.locator('summary').click();
     const filter = repl.locator('.fractal-verb-filter');
@@ -92,16 +92,16 @@ test('the opt-in fractal workspace folds the same committed kernel', async ({ pa
     await expect(page.locator('#fractal-stage')).toBeVisible();
     await expect(repl.locator('#prompt-form')).toBeVisible();
 
-    const controlsSummary = page.locator('#toolbar-controls summary');
-    const railButton = page.locator('#toolbar-controls [data-action="fractal"]');
-    await controlsSummary.click();
+    const labsSummary = page.locator('#toolbar-labs summary');
+    const railButton = page.locator('#toolbar-labs [data-action="fractal"]');
+    await labsSummary.click();
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeHidden();
     await expect(railButton).toHaveAttribute('aria-pressed', 'false');
     expect(new URL(page.url()).searchParams.has('fractal')).toBe(false);
     expect(new URL(page.url()).searchParams.has('fzoom')).toBe(false);
     expect(new URL(page.url()).searchParams.has('fcenter')).toBe(false);
-    await controlsSummary.click();
+    await labsSummary.click();
     await railButton.click();
     await expect(page.locator('#fractal-stage')).toBeVisible();
     await expect(railButton).toHaveAttribute('aria-pressed', 'true');

@@ -40,8 +40,8 @@ test('the opt-in weave panel folds committed kernel facts into shared modes', as
 
 test('the rail affordance and keyboard drive the weave without a URL flag', async ({ page }) => {
     const errors = await boot(page, '?shot=orchestration');
-    await page.locator('#toolbar-controls summary').click();
-    const weaveButton = page.locator('#toolbar-controls [data-action="weave"]');
+    await page.locator('#toolbar-labs summary').click();
+    const weaveButton = page.locator('#toolbar-labs [data-action="weave"]');
     await expect(weaveButton).toBeVisible();
     await weaveButton.click();
     await expect(page.locator('#lab-weave')).toBeVisible();

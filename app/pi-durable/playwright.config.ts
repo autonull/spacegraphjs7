@@ -21,7 +21,7 @@ export default browserSuite({
                 PI_DURABLE_OBSERVER_URL: `http://127.0.0.1:${OBSERVER}`,
             },
             timeout: 30_000,
-            reuseExistingServer: false,
+            reuseExistingServer: true,
         },
         {
             command: 'pnpm exec tsx src/server.ts',

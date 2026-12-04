@@ -28,6 +28,8 @@ test('promoted labs components operate from the keyboard and announce outcomes',
     await expect.poll(async () => (await call<string[]>(page, 'sessions')).length).toBe(2);
 
     await call(page, 'zoomBy', 5);
+    // Set LOD to detail so inner widgets panel is rendered
+    await call(page, 'consoleLOD', 'detail');
     await settle(page);
     await page.keyboard.press('i');
     const foldable = page.locator('#canvas .foldable-node');

@@ -254,7 +254,7 @@ test('narrow viewport keeps controls and graph reachable', async ({ page }) => {
     await expect(page.locator('#view-switch')).toBeInViewport();
     await page.keyboard.press('Escape');
     await expect(page.locator('#drawer')).toBeHidden();
-    await expect(page.locator('#toolbar-controls summary')).toBeFocused();
+    await expect(page.locator('#toolbar-panels summary')).toBeFocused();
     const stage = await page.locator('#stage').evaluate((node) => node.getBoundingClientRect().width);
     expect(stage / 375).toBeGreaterThanOrEqual(0.7);
     expect(errors).toEqual([]);

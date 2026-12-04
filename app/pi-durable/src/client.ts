@@ -60,7 +60,7 @@ if (lang) host.setLocale(lang);
 el('help-version').textContent = version;
 const syncLabsButton = (): void => {
     const pressed = String(host.weaveEnabled());
-    for (const btn of document.querySelectorAll<HTMLElement>('#toolbar-controls [data-action="weave"]')) {
+    for (const btn of document.querySelectorAll<HTMLElement>('#toolbar-labs [data-action="weave"], #bottom-toolbar [data-bt-action="weave"]')) {
         btn.setAttribute('aria-pressed', pressed);
     }
 };
@@ -984,8 +984,9 @@ const runMenuAction = (item: HTMLButtonElement): void => {
     else if (item.dataset['menu'] === 'doctor') host.openDoctor();
     else if (item.dataset['menu'] === 'about') host.toggleHelp(true, summary);
 
-    const action = item.dataset['action'];
-    if (action === 'atlas') { host.enableLabs(); if (summary) panelTriggers.set('atlas', summary); host.toggleAtlas(summary); }
+    const action = item.dataset['action'] ?? item.dataset['btAction'];
+    if (action === 'graph') host.cycleView();
+    else if (action === 'atlas') { host.enableLabs(); if (summary) panelTriggers.set('atlas', summary); host.toggleAtlas(summary); }
     else if (action === 'tabs') { host.enableLabs(); if (summary) panelTriggers.set('tabs', summary); host.toggleTabs(summary); }
     else if (action === 'branches') { host.enableLabs(); if (summary) panelTriggers.set('tabs', summary); host.toggleTabs(summary); }
     else if (action === 'team') { host.enableLabs(); if (summary) panelTriggers.set('team', summary); host.toggleTeam(summary); }
@@ -1011,6 +1012,20 @@ const bindToolbar = (): void => {
                 runMenuAction(item);
             });
     }
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>('#bottom-toolbar > details')) {
+        menu.addEventListener('toggle', () => {
+            if (menu.open) closeMenus(menu);
+        });
+        for (const item of menu.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]'))
+            item.addEventListener('click', () => {
+                menu.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+                menu.removeAttribute('open');
+                runMenuAction(item);
+            });
+    }
+    for (const button of document.querySelectorAll<HTMLButtonElement>('#bottom-toolbar > .toolbar-btn[data-bt-action]')) {
+        button.addEventListener('click', () => runMenuAction(button));
+    }
     new MutationObserver(syncMenuView).observe(el('view-badge'), { childList: true });
     syncMenuView();
 
@@ -1022,7 +1037,7 @@ const bindToolbar = (): void => {
     for (const button of document.querySelectorAll<HTMLButtonElement>('#help-docs button[data-drawer]')) {
         button.addEventListener('click', () => {
             const section = button.dataset['drawer'];
-            const controlsSummary = document.querySelector<HTMLElement>('#toolbar-controls summary') ?? undefined;
+            const controlsSummary = document.querySelector<HTMLElement>('#toolbar-panels summary') ?? undefined;
             host.toggleHelp(false, controlsSummary);
             if (section && controlsSummary) {
                 openDrawer(section, controlsSummary);
@@ -1062,7 +1077,7 @@ const bindToolbar = (): void => {
     el('present-exit').addEventListener('click', () => togglePresentation(false));
     document.addEventListener('pointerdown', (event) => {
         const target = event.target as HTMLElement;
-        if (!target.closest('#toolbar')) closeMenus();
+        if (!target.closest('#toolbar') && !target.closest('#bottom-toolbar')) closeMenus();
         if (!target.closest('#tab-overflow'))
             document.getElementById('tab-overflow')?.removeAttribute('open');
     }, true);
@@ -1077,7 +1092,7 @@ const bindToolbar = (): void => {
     });
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
-        const open = document.querySelector<HTMLDetailsElement>('#toolbar > details[open]');
+        const open = document.querySelector<HTMLDetailsElement>('#toolbar > details[open], #bottom-toolbar > details[open]');
         if (!open) return;
         event.stopPropagation();
         closeMenus();

@@ -3,8 +3,9 @@ import type { Kernel } from '@spacegraphjs/kernel';
 import {
     cameraFromAddress,
     type FractalVerb,
+    mountFractalApp,
+    type FractalAppConfig,
 } from '@spacegraphjs/fractal-workspace';
-import { mountFractalBridge } from 'pi-kit';
 
 type CatalogCommand = FractalVerb & {
     readonly run?: () => void;
@@ -34,22 +35,38 @@ type DurableAPI = {
 };
 
 const api = (window as unknown as { __durable: DurableAPI }).__durable;
-const app = mountFractalBridge({
+
+const config: FractalAppConfig = {
+    canvas: document.getElementById('canvas'),
     seed: 'pi-durable',
+    reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
     kernel: api.kernel,
     reveal: api.reveal,
     catalog: () => api.consoleCommands()
-        .filter((command) => command.run && !command.disabledReason),
+        .filter((command) => command.run && !command.disabledReason)
+        .map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) })),
     runVerb: (id) => { api.consoleCommand(id); },
     onKernelChange: api.onKernelChange,
     onSelection: api.onSelection,
-    ...(api.replLines
-        ? {
-              scrollback: () => api.replLines!().slice(-8),
-              onLineActivate: (id: string) => { api.reveal(id); },
-          }
-        : {}),
+    scrollback: () => api.replLines?.() ?? [],
+    onLineActivate: (id: string) => { api.reveal(id); },
     camera: () => cameraFromAddress(api.address()),
+};
+
+const app = mountFractalApp(config);
+
+Object.assign(window, {
+    __fractal: {
+        activate: app.activate,
+        deactivate: app.deactivate,
+        toggle: app.toggle,
+        sync: app.sync,
+        isActive: app.isActive,
+        camera: app.camera,
+        surface: app.surface,
+        summary: app.summary,
+        scale: app.scale,
+    },
 });
 
 export const activate = app.activate;

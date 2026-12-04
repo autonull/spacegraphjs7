@@ -303,7 +303,7 @@ import { threadFrom, type ThreadStep } from './thread';
 import { asOfFeed, replayModel, snapshotsOf } from './time-travel';
 
 /** Zoom is a free camera control, independent of the explicit rung presets. */
-const FREE_ZOOM = { min: 0.01, max: 100 } as const;
+const FREE_ZOOM = { min: 0.001, max: 1000 } as const;
 /** Core layout hint: how much of the surface the node boxes should cover. */
 const NODES_AREA_DENSITY = 0.34;
 const DENSITY_STOPS = [
@@ -1160,17 +1160,9 @@ export class DurableHost {
         this.renderer.on('nodeDoubleClick', ({ id }) => this.toggleFocusLens(id));
         this.renderer.on('viewportChange', ({ zoom, center }) => {
             this.patchView({ camera: { zoom, center } });
-            const lod = terminalLODFor(this.#consoleScale.normalizedAt(zoom));
-            const previous = this.#consoleLOD;
-            const changed = !this.#lodOverride && lod !== previous;
-            if (changed) {
-                this.#consoleLOD = lod;
-                if (this.#viewName === 'transcript') this.#terminalController?.refresh();
-                if (this.#labs) requestAnimationFrame(() => this.refresh());
-            }
+            // LOD is now manual; auto-mode is opt-in via consoleLOD('auto')
             if (this.#viewName === 'transcript') {
-                if (changed) this.#playConsoleFidelity(previous, lod);
-                else this.#applyConsoleFidelity();
+                this.#applyConsoleFidelity();
             }
             this.regrade();
             this.renderOverview();
@@ -3216,7 +3208,7 @@ export class DurableHost {
         return next;
     }
 
-    /** Pin a fidelity band, or `auto` to follow camera zoom again. */
+    /** Pin a fidelity band, or `auto` to follow camera zoom again. Any string is accepted for free scaling. */
     consoleLOD(band?: string): string {
         if (band === undefined) return this.#lodOverride ?? this.#consoleLOD;
         const previous = this.#lodOverride ?? this.#consoleLOD;
@@ -3225,12 +3217,9 @@ export class DurableHost {
             this.#consoleLOD = terminalLODFor(
                 this.#scale.normalizedAt(this.renderer.getViewport().zoom),
             );
-        } else if (TERMINAL_LOD_BANDS.includes(band as (typeof TERMINAL_LOD_BANDS)[number])) {
+        } else {
             this.#lodOverride = band;
             this.#consoleLOD = band;
-        } else {
-            this.announce(`Unknown console fidelity: ${band}`);
-            return this.#lodOverride ?? this.#consoleLOD;
         }
         Object.assign(this.#consolePresentation, { zoomLOD: true });
         this.#terminalController?.refresh();
@@ -6095,6 +6084,27 @@ export class DurableHost {
         const lines = (): readonly TerminalLine[] => this.#terminalController?.lines() ?? [];
         return {
             ready: () => this.#ready,
+            debugModel: () => {
+                const tab = this.registry.active();
+                if (!tab) return { tab: null, viewName: this.#viewName, labs: this.#labs };
+                const kernel = tabKernel(tab);
+                return {
+                    tabId: tab.id,
+                    viewName: this.#viewName,
+                    labs: this.#labs,
+                    kernelNodes: kernel.nodes.length,
+                    kernelEdges: kernel.edges.length,
+                };
+            },
+            debugRendererModel: () => {
+                const model = this.renderer.getModel?.();
+                return model ? { nodes: model.nodes.length, edges: model.edges.length } : null;
+            },
+            debugBaseModel: () => {
+                const model = this.#baseModel;
+                return model ? { nodes: model.nodes.length, edges: model.edges.length, labWindows: model.nodes.filter((n) => n.id.startsWith('lab-window:')).map((n) => n.id) } : null;
+            },
+            refresh: () => this.refresh(),
             onKernelChange: (listener: () => void) => this.onKernelChange(listener),
             onSelection: (listener: (id: string) => void) => this.onSelection(listener),
             ops: () => this.opsCount,
@@ -6305,6 +6315,7 @@ export class DurableHost {
             toggleMixedViewport: (force?: boolean) => this.toggleMixedViewport(force),
             mixedViewportEnabled: () => this.mixedViewportEnabled(),
             enableLabs: () => this.enableLabs(),
+            labs: () => this.#labs,
             tabDiff: (peerID?: string) => this.tabDiff(peerID),
             profile: () => this.#profile.id,
             setProfile: (id: string) => this.setProfile(id),

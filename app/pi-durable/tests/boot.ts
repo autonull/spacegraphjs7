@@ -30,16 +30,39 @@ export const expectSurface = async (page: Page): Promise<void> => {
 /** Opens the control panel through its accessible toolbar dropdown. */
 export const openPanel = async (page: Page, section = 'views'): Promise<void> => {
     const sectionMap: Record<string, { dropdownId: string; action: string }> = {
-        views: { dropdownId: 'toolbar-controls', action: 'Views' },
-        rung: { dropdownId: 'toolbar-controls', action: 'Density Kit' },
-        inspector: { dropdownId: 'toolbar-controls', action: 'Inspector' },
-        controls: { dropdownId: 'toolbar-controls', action: 'Controls' },
-        legend: { dropdownId: 'toolbar-controls', action: 'Legend' },
-        glossary: { dropdownId: 'toolbar-controls', action: 'Glossary' },
-        insights: { dropdownId: 'toolbar-controls', action: 'Insights' },
+        views: { dropdownId: 'toolbar-panels', action: 'Views' },
+        rung: { dropdownId: 'toolbar-labs', action: 'Density' },
+        inspector: { dropdownId: 'toolbar-panels', action: 'Inspector' },
+        controls: { dropdownId: 'toolbar-panels', action: 'Controls' },
+        legend: { dropdownId: 'toolbar-panels', action: 'Legend' },
+        glossary: { dropdownId: 'toolbar-panels', action: 'Glossary' },
+        insights: { dropdownId: 'toolbar-panels', action: 'Insights' },
+        sessions: { dropdownId: 'toolbar-panels', action: 'Sessions' },
+        preferences: { dropdownId: 'toolbar-panels', action: 'Preferences' },
+        scenarios: { dropdownId: 'toolbar-tools', action: 'Scenarios' },
+        modes: { dropdownId: 'toolbar-tools', action: 'Modes' },
+        atlas: { dropdownId: 'toolbar-labs', action: 'Atlas' },
+        tabs: { dropdownId: 'toolbar-labs', action: 'Branches' },
+        team: { dropdownId: 'toolbar-labs', action: 'Team' },
+        weave: { dropdownId: 'toolbar-labs', action: 'Weave' },
+        density: { dropdownId: 'toolbar-labs', action: 'Density' },
+        inner: { dropdownId: 'toolbar-labs', action: 'Inner' },
+        fractal: { dropdownId: 'toolbar-labs', action: 'Fractal' },
+        help: { dropdownId: 'toolbar-help', action: 'Keyboard shortcuts' },
+        tutorial: { dropdownId: 'toolbar-help', action: 'Tutorial' },
+        doctor: { dropdownId: 'toolbar-help', action: 'Doctor' },
+        about: { dropdownId: 'toolbar-help', action: 'About' },
     };
-    const { dropdownId, action } = sectionMap[section] ?? { dropdownId: 'toolbar-controls', action: section };
-    const dropdown = page.locator(`#${dropdownId}`);
+    const { dropdownId, action } = sectionMap[section] ?? { dropdownId: 'toolbar-panels', action: section };
+    
+    // Try bottom toolbar first (mobile), then top toolbar (desktop)
+    const bottomDropdown = page.locator(`#bottom-toolbar #${dropdownId}`);
+    const topDropdown = page.locator(`#toolbar #${dropdownId}`);
+    
+    // Check which toolbar is visible
+    const bottomVisible = await bottomDropdown.isVisible().catch(() => false);
+    const dropdown = bottomVisible ? bottomDropdown : topDropdown;
+    
     await dropdown.locator('summary').click();
     await page.waitForFunction(
         (id) => document.getElementById(id)?.hasAttribute('open') === true,

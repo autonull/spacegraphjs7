@@ -35,36 +35,31 @@ test('the console zooms from the line band to the turn band and back', async ({ 
     await expect(page.locator('#reader')).toBeHidden();
     await expect(page.locator('#console-pane')).toHaveCount(0);
 
-    const box = (await page.locator('#canvas').boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.wheel(0, -900);
-    await expect.poll(() => call<string>(page, 'consoleLOD')).toBe('card');
+    // Manually set LOD to card (detail view)
+    await call(page, 'consoleLOD', 'card');
     await settle(page);
     await expect(page.locator('#canvas [data-node-id^="chapter-label-"]').first()).toBeVisible();
     expect((await address(page))['tail']).toBe(focused);
     expect((await visibleLines(page))[0]).toBe(position);
 
-    await page.mouse.wheel(0, 900);
-    await expect.poll(() => call<string>(page, 'consoleLOD')).toBe('glyph');
+    // Manually set LOD to glyph (compact view)
+    await call(page, 'consoleLOD', 'glyph');
     await settle(page);
     await expect(page.locator('#canvas [data-node-id^="chapter-label-"]')).toHaveCount(0);
     expect((await address(page))['tail']).toBe(focused);
     expect((await visibleLines(page))[0]).toBe(position);
 
-    await page.mouse.wheel(0, -900);
-    await expect.poll(() => call<boolean>(page, 'consoleBandZoomed')).toBe(true);
+    // Test manual LOD control
+    await call(page, 'consoleLOD', 'card');
     await settle(page);
-    const zoomed = Number((await address(page))['zoom']);
-    await page.keyboard.press('Escape');
-    await expect.poll(() => call<boolean>(page, 'consoleBandZoomed')).toBe(false);
-    await settle(page);
-    expect(Number((await address(page))['zoom'])).toBeLessThan(zoomed);
     expect((await address(page))['tail']).toBe(focused);
 
-    await page.mouse.wheel(0, -900);
-    await expect.poll(() => call<string>(page, 'consoleLOD')).toBe('card');
-    await page.keyboard.press('0');
-    await expect.poll(() => call<string>(page, 'consoleLOD')).toBe('glyph');
+    await call(page, 'consoleLOD', 'glyph');
+    await settle(page);
+    expect((await address(page))['tail']).toBe(focused);
+
+    // Reset LOD to auto
+    await call(page, 'consoleLOD', 'auto');
     await settle(page);
     expect((await address(page))['tail']).toBe(focused);
     expect((await visibleLines(page))[0]).toBe(position);

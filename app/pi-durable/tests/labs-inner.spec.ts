@@ -8,10 +8,28 @@ type Representation = {
 
 test('labs inner widgets fold, detach and reattach as committed facts', async ({ page }) => {
     const errors = await boot(page, '?shot=basic-turn&labs=1');
+    // Set LOD to detail to get full window view with tabs
+    await call(page, 'consoleLOD', 'detail');
     await call(page, 'zoomBy', 5);
     await settle(page);
-    await page.keyboard.press('i');
+    // Call openInnerTab directly instead of key press
+    const innerTabOpened = await call<boolean>(page, 'openInnerTab');
+    console.log('Inner tab opened:', innerTabOpened);
+    if (!innerTabOpened) throw new Error('openInnerTab returned false!');
+    await settle(page);
     const window = page.locator('#canvas [data-node-id^="lab-window:"]');
+    // Check the window state
+    const windowState = await page.evaluate(() => {
+        const w = document.querySelector('#canvas [data-node-id^="lab-window:"]');
+        if (!w) return null;
+        return {
+            tabs: Array.from(w.querySelectorAll('[data-gw-action^="tab:"]')).map(t => ({
+                action: t.getAttribute('data-gw-action'),
+                on: t.getAttribute('data-on'),
+            })),
+        };
+    });
+    console.log('Window tabs:', windowState);
     await expect(window.locator('[data-gw-action="tab:inner"][data-on="true"]')).toHaveCount(1);
     const panel = window.locator('.foldable-node');
     await expect(panel).toBeVisible();
@@ -35,7 +53,9 @@ test('labs inner widgets fold, detach and reattach as committed facts', async ({
     expect(reattached.nodeIDs.some((id) => id.startsWith('inner:'))).toBe(false);
     expect(reattached.edgeKinds).not.toContain('contains');
 
-    await page.keyboard.press('i');
+    const innerTabClosed = await call<boolean>(page, 'openInnerTab');
+    console.log('Inner tab closed:', innerTabClosed);
+    await settle(page);
     await expect(window.locator('[data-gw-action="tab:inner"][data-on="true"]')).toHaveCount(0);
     expect(errors).toEqual([]);
 });

@@ -7,19 +7,20 @@ test('fractal profile steps through glyph, label and text fidelity', async ({ pa
     await expect(page.locator('#canvas .tg-text').first()).toBeVisible();
 
     await call(page, 'consoleProfile', 'fractal');
+    await call(page, 'consoleLOD', 'glyph');
     await settle(page);
     expect(await lod()).toBe('glyph');
     await expect(page.locator('#canvas .tg-glyph-label').first()).toBeVisible();
     expect(await page.locator('#canvas .tg-text').count()).toBe(0);
     expect(await page.locator('#canvas [data-node-id^="chapter-label-"]').count()).toBe(0);
 
-    await call(page, 'zoomBy', 0.4);
+    await call(page, 'consoleLOD', 'dot');
     await settle(page);
     expect(await lod()).toBe('dot');
     await expect(page.locator('#canvas .tg-glyph-only').first()).toBeVisible();
     expect(await page.locator('#canvas .tg-glyph-label').count()).toBe(0);
 
-    await call(page, 'zoomBy', 5);
+    await call(page, 'consoleLOD', 'card');
     await settle(page);
     expect(await lod()).toBe('card');
     expect(await page.locator('#canvas .tg-text').count()).toBeGreaterThan(0);

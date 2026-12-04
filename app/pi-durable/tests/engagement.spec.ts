@@ -85,7 +85,7 @@ test('E4 — callouts count committed facts and keep the drawer usable at 900x70
     await openPanel(page, 'insights');
     expect(await call<readonly unknown[]>(page, 'callouts')).toHaveLength(3);
     await expect(page.locator('#callouts button')).toHaveCount(3);
-    await expect(page.locator('#toolbar-controls summary')).toBeVisible();
+    await expect(page.locator('#toolbar-panels summary')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#drawer')).toBeHidden();
     expect(errors).toEqual([]);
