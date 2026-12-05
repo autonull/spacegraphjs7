@@ -1044,6 +1044,238 @@ export const CAPABILITIES: readonly Capability[] = [
             ];
         },
     },
+    {
+        id: 'particle-flow',
+        title: 'Particle flow visualization',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
+        summary: 'Animated particle emitters and flow edges demonstrate dynamic data streams.',
+        run: (context) => {
+            const model = context.model as any;
+            const emitters = model.nodes.filter((n: any) => n.data?.particleCount).length;
+            const flowEdges = model.edges.filter((e: any) => e.type === 'FlowEdge').length;
+            return [
+                `particle emitters: ${emitters}`,
+                `flow edges: ${flowEdges}`,
+                `total particles: ${model.nodes.reduce((sum: number, n: any) => sum + (n.data?.particleCount ?? 0), 0)}`,
+            ];
+        },
+    },
+    {
+        id: 'massive-graph',
+        title: 'Massive graph stress test',
+        modules: ['@spacegraphjs/renderer', '@spacegraphjs/kernel'],
+        summary: 'Renders 5000+ nodes across 15 clusters with instanced rendering.',
+        run: (context) => {
+            const model = context.model as any;
+            const instanced = model.nodes.filter((n: any) => n.type === 'InstancedNode').length;
+            const clusters = new Set(model.nodes.map((n: any) => n.data?.cluster).filter(Boolean)).size;
+            return [
+                `total nodes: ${model.nodes.length}`,
+                `instanced nodes: ${instanced}`,
+                `clusters: ${clusters}`,
+                `edges: ${model.edges.length}`,
+            ];
+        },
+    },
+    {
+        id: 'neural-network',
+        title: 'Neural network architecture',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
+        summary: 'Visualizes a deep neural network with 9 layers and animated activations.',
+        run: (context) => {
+            const model = context.model as any;
+            const layers = new Set(model.nodes.map((n: any) => n.data?.layer).filter((v: unknown): v is number => typeof v === 'number')).size;
+            const layerTypes = new Set(model.nodes.map((n: any) => n.data?.layerType).filter(Boolean)).size;
+            return [
+                `neurons: ${model.nodes.length}`,
+                `synapses: ${model.edges.length}`,
+                `layers: ${layers}`,
+                `layer types: ${layerTypes}`,
+            ];
+        },
+    },
+    {
+        id: 'quantum-circuit',
+        title: 'Quantum circuit visualization',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
+        summary: 'Renders a quantum circuit with 8 qubits across 12 time steps.',
+        run: (context) => {
+            const model = context.model as any;
+            const gates = model.nodes.filter((n: any) => n.data?.metadata?.isGate).length;
+            const measurements = model.nodes.filter((n: any) => n.data?.metadata?.isMeasurement).length;
+            const qubits = new Set(model.nodes.map((n: any) => n.data?.qubit).filter((v: unknown): v is number => typeof v === 'number')).size;
+            return [
+                `total nodes: ${model.nodes.length}`,
+                `gates: ${gates}`,
+                `measurements: ${measurements}`,
+                `qubits: ${qubits}`,
+            ];
+        },
+    },
+    {
+        id: 'realtime-flow',
+        title: 'Real-time data flow',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
+        summary: 'Animated flow edges with live throughput metrics and particle animation.',
+        run: (context) => {
+            const model = context.model as any;
+            const flowEdges = model.edges.filter((e: any) => e.type === 'FlowEdge').length;
+            const totalFlow = model.edges.reduce((sum: number, e: any) => sum + ((e.data as any)?.currentFlow ?? 0), 0);
+            return [
+                `nodes: ${model.nodes.length}`,
+                `flow edges: ${flowEdges}`,
+                `total flow: ${(totalFlow / 1e6).toFixed(2)}M/s`,
+                `node types: ${new Set(model.nodes.map((n: any) => n.data?.nodeType).filter(Boolean)).size}`,
+            ];
+        },
+    },
+    {
+        id: 'audio-reactive',
+        title: 'Audio reactive visualizer',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
+        summary: '5 visualization modes reacting to simulated audio frequency data.',
+        run: (context) => {
+            const model = context.model as any;
+            return [
+                `bands: ${new Set(model.nodes.map((n: any) => n.data?.bandIndex).filter((v: unknown): v is number => typeof v === 'number')).size}`,
+                `nodes: ${model.nodes.length}`,
+                `modes: bars, wave, circle, particle-field, 3d-landscape`,
+            ];
+        },
+    },
+    {
+        id: 'shader-showcase',
+        title: 'Shader showcase',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
+        summary: '8 custom shader types with real-time parameter controls.',
+        run: (context) => {
+            const model = context.model as any;
+            const shaders = new Set(model.nodes.map((n: any) => n.data?.shaderType).filter(Boolean)).size;
+            return [
+                `main shaders: ${shaders}`,
+                `total nodes: ${model.nodes.length}`,
+                `edges: ${model.edges.length}`,
+            ];
+        },
+    },
+    {
+        id: 'force-3d',
+        title: '3D force-directed layout',
+        modules: ['spacegraphjs/layout', '@spacegraphjs/kernel'],
+        summary: 'Interactive 3D force simulation with 2000 nodes and live parameter controls.',
+        run: (context) => {
+            const model = context.model as any;
+            const clusters = new Set(model.nodes.map((n: any) => n.data?.cluster).filter((v: unknown): v is number => typeof v === 'number')).size;
+            return [
+                `nodes: ${model.nodes.length}`,
+                `edges: ${model.edges.length}`,
+                `clusters: ${clusters}`,
+                `anchors: ${model.nodes.filter((n: any) => n.data?.isFixed).length}`,
+            ];
+        },
+    },
+    {
+        id: 'graph-diff-visual',
+        title: 'Graph diff visualization',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
+        summary: 'Visual diff showing added, removed, modified, and moved nodes.',
+        run: (context) => {
+            const model = context.model as any;
+            const diffCounts = model.nodes.reduce((acc: Record<string, number>, n: any) => {
+                const type = n.data?.diffType ?? 'unknown';
+                acc[type] = (acc[type] ?? 0) + 1;
+                return acc;
+            }, {} as Record<string, number>);
+            return [
+                `added: ${diffCounts.added ?? 0}`,
+                `removed: ${diffCounts.removed ?? 0}`,
+                `modified: ${diffCounts.modified ?? 0}`,
+                `moved: ${diffCounts.moved ?? 0}`,
+                `unchanged: ${diffCounts.unchanged ?? 0}`,
+            ];
+        },
+    },
+    {
+        id: 'collaborative-edit',
+        title: 'Collaborative editing simulation',
+        modules: ['@spacegraphjs/renderer', '@spacegraphjs/kernel'],
+        summary: 'Simulates multi-user cursors, selections, and real-time edits.',
+        run: (context) => {
+            const model = context.model as any;
+            const cursors = model.nodes.filter((n: any) => n.data?.metadata?.isCursor).length;
+            const selections = model.nodes.filter((n: any) => n.data?.metadata?.isSelection).length;
+            const docs = model.nodes.filter((n: any) => n.type === 'HtmlNode' && !n.data?.metadata?.isCursor && !n.data?.metadata?.isSelection).length;
+            return [
+                `document nodes: ${docs}`,
+                `active cursors: ${cursors}`,
+                `active selections: ${selections}`,
+                `users: 3-5 simulated`,
+            ];
+        },
+    },
+    {
+        id: 'time-travel',
+        title: 'Time-travel debugger',
+        modules: ['@spacegraphjs/kernel', '@spacegraphjs/renderer'],
+        summary: 'Navigates commit history with branches, tags, and future predictions.',
+        run: (context) => {
+            const model = context.model as any;
+            const past = model.nodes.filter((n: any) => n.data?.state === 'past').length;
+            const present = model.nodes.filter((n: any) => n.data?.state === 'present').length;
+            const future = model.nodes.filter((n: any) => n.data?.state === 'future').length;
+            const branches = model.nodes.filter((n: any) => n.data?.state === 'branch').length;
+            const tags = model.nodes.filter((n: any) => n.data?.metadata?.isTag).length;
+            return [
+                `past commits: ${past}`,
+                `present (HEAD): ${present}`,
+                `future predicted: ${future}`,
+                `branch nodes: ${branches}`,
+                `tags: ${tags}`,
+            ];
+        },
+    },
+    {
+        id: 'webgl-particle-system',
+        title: 'WebGL Particle System',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
+        summary: '6 particle presets (fire, smoke, magic, sparks, snow, plasma) with full parameter controls.',
+        run: (context) => {
+            const model = context.model as any;
+            const systems = model.nodes.filter((n: any) => n.data?.metadata?.isPreset || n.data?.metadata?.isCustom).length;
+            const attractors = model.nodes.filter((n: any) => n.data?.metadata?.isAttractor).length;
+            const totalParticles = model.nodes.reduce((sum: number, n: any) => {
+                if (n.data?.emissionRate && n.data?.particleLifetime) {
+                    const avgLifetime = (n.data.particleLifetime[0] + n.data.particleLifetime[1]) / 2;
+                    return sum + Math.min(n.data.maxParticles, n.data.emissionRate * avgLifetime);
+                }
+                return sum;
+            }, 0);
+            return [
+                `particle systems: ${systems}`,
+                `attractors: ${attractors}`,
+                `estimated particles: ~${Math.floor(totalParticles).toLocaleString()}`,
+                `presets: fire, smoke, magic, sparks, snow, plasma`,
+            ];
+        },
+    },
+    {
+        id: 'animation-timeline',
+        title: 'Animation Timeline System',
+        modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes', 'spacegraphjs/utils'],
+        summary: 'Multi-track animation timeline with keyframes, easing, and synchronized playback.',
+        run: (context) => {
+            const model = context.model as any;
+            const timelineNodes = model.nodes.filter((n: any) => n.data?.metadata?.isTimelineNode).length;
+            const totalTracks = model.nodes.reduce((sum: number, n: any) => sum + (n.data?.tracks?.length ?? 0), 0);
+            const controller = model.nodes.find((n: any) => n.data?.metadata?.isController);
+            return [
+                `timeline nodes: ${timelineNodes}`,
+                `total tracks: ${totalTracks}`,
+                `duration: ${controller?.data?.duration ?? 10}s`,
+                `features: keyframes, easing, sync, trails, speed control`,
+            ];
+        },
+    },
 ];
 
 /** Every library surface the gallery exercises. A new module needs an entry. */

@@ -194,6 +194,71 @@ const demos: readonly Omit<DemoEntry, 'kind'>[] = [
         category: 'rendering',
         path: 'demos/rendering/system-architecture.ts',
     },
+    {
+        id: 'particle-flow',
+        category: 'rendering',
+        path: 'demos/rendering/particle-flow.ts',
+    },
+    {
+        id: 'massive-graph',
+        category: 'rendering',
+        path: 'demos/rendering/massive-graph.ts',
+    },
+    {
+        id: 'neural-network',
+        category: 'rendering',
+        path: 'demos/rendering/neural-network.ts',
+    },
+    {
+        id: 'quantum-circuit',
+        category: 'rendering',
+        path: 'demos/rendering/quantum-circuit.ts',
+    },
+    {
+        id: 'realtime-flow',
+        category: 'rendering',
+        path: 'demos/rendering/realtime-flow.ts',
+    },
+    {
+        id: 'audio-reactive',
+        category: 'rendering',
+        path: 'demos/rendering/audio-reactive.ts',
+    },
+    {
+        id: 'shader-showcase',
+        category: 'rendering',
+        path: 'demos/rendering/shader-showcase.ts',
+    },
+    {
+        id: 'force-3d',
+        category: 'layout',
+        path: 'demos/layout/force-3d.ts',
+    },
+    {
+        id: 'graph-diff-visual',
+        category: 'layout',
+        path: 'demos/layout/graph-diff-visual.ts',
+    },
+    {
+        id: 'collaborative-edit',
+        category: 'interaction',
+        path: 'demos/interaction/collaborative-edit.ts',
+    },
+    {
+        id: 'time-travel',
+        category: 'interaction',
+        path: 'demos/interaction/time-travel.ts',
+    },
+    {
+        id: 'webgl-particle-system',
+        category: 'rendering',
+        path: 'demos/rendering/webgl-particle-system.ts',
+    },
+    {
+        id: 'animation-timeline',
+        category: 'rendering',
+        path: 'demos/rendering/animation-timeline.ts',
+    },
 ];
 
 export const DEMOS: readonly DemoEntry[] = [
