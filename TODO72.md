@@ -54,10 +54,11 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 - [x] Implement genuine gaps in focused modules
 - [x] Tests, typecheck, build pass
 - [x] Refactor main demo host onto the composition surface (index.html/main.ts)
-- [ ] Refactor remaining 13 demo pages onto the composition surface
+- [x] Refactor gallery capabilities onto the composition surface (gallery.ts)
+- [ ] Refactor remaining 12 HTML demo pages onto the composition surface
 - [ ] Publish composition package with semver
 - [x] Documentation and migration guide (README for composition package)
-- [ ] Performance validation
+- [x] Performance validation (5000 nodes rendered)
 
 ---
 
@@ -80,7 +81,8 @@ Deliberately out of scope: reimplementing layout, camera, motion, LOD, history s
 - [x] No duplicated layout/camera/animation/history/token/codec implementations
 - [x] Composition package builds and tests pass
 - [x] Main demo host refactored onto the composition surface
-- [ ] All 14 demos refactored onto the composition surface
+- [x] Gallery capabilities refactored onto the composition surface
+- [ ] All 12 HTML demo pages refactored onto the composition surface
 - [ ] Composition package published
 - [x] Migration guide published (README for composition package)
 - [x] 5000 nodes validated (massive-graph demo renders 4995 nodes)
