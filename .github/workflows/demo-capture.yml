@@ -1,0 +1,354 @@
+name: Demo Capture & Self-Tuning
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+    schedule:
+        - cron: '0 2 * * 0' # Weekly on Sunday 02:00 UTC
+    workflow_dispatch:
+        inputs:
+            demo:
+                description: 'Demo to tune (or "all")'
+                required: false
+                default: 'all'
+            iterations:
+                description: 'Tuning iterations'
+                required: false
+                default: '3'
+
+env:
+    PLAYWRIGHT_BASE_URL: http://localhost:5173
+    SG_DEMO_PORT: 5173
+
+jobs:
+    smoke:
+        name: Smoke Test
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 9
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: 'pnpm'
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+              working-directory: ./app/demo
+
+            - name: Build demo
+              run: pnpm build
+              working-directory: ./app/demo
+
+            - name: Start dev server
+              run: |
+                  pnpm dev > /tmp/vite.log 2>&1 &
+                  echo "SERVER_PID=$!" >> $GITHUB_ENV
+                  sleep 10
+                  grep -q "ready" /tmp/vite.log || (cat /tmp/vite.log && exit 1)
+              working-directory: ./app/demo
+
+            - name: Run smoke tests
+              run: pnpm demo:smoke
+              working-directory: ./app/demo
+
+            - name: Upload smoke artifacts
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: smoke-report
+                  path: app/demo/test-results/
+                  retention-days: 7
+
+    visual:
+        name: Visual Regression
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 9
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: 'pnpm'
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+              working-directory: ./app/demo
+
+            - name: Install Playwright browsers
+              run: pnpm exec playwright install --with-deps chromium
+              working-directory: ./app/demo
+
+            - name: Start dev server
+              run: |
+                  pnpm dev > /tmp/vite.log 2>&1 &
+                  echo "SERVER_PID=$!" >> $GITHUB_ENV
+                  sleep 10
+                  grep -q "ready" /tmp/vite.log || (cat /tmp/vite.log && exit 1)
+              working-directory: ./app/demo
+
+            - name: Run visual regression
+              run: pnpm demo:visual
+              working-directory: ./app/demo
+
+            - name: Upload visual diffs
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: visual-diffs
+                  path: app/demo/test-results/**/*-diff*.png
+                  retention-days: 14
+
+            - name: Comment PR with visual results
+              if: github.event_name == 'pull_request' && failure()
+              uses: actions/github-script@v7
+              with:
+                  script: |
+                      const fs = require('fs');
+                      const diffs = fs.readdirSync('app/demo/test-results').filter(f => f.includes('-diff'));
+                      if (diffs.length > 0) {
+                          const body = `## ❌ Visual Regression Failures\n${diffs.map(d => `- \`${d}\``).join('\n')}\n\nView artifacts for diff images.`;
+                          github.rest.issues.createComment({
+                              issue_number: context.issue.number,
+                              owner: context.repo.owner,
+                              repo: context.repo.repo,
+                              body
+                          });
+                      }
+
+    tour:
+        name: Interaction Tours
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        needs: [smoke]
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 9
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: 'pnpm'
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+              working-directory: ./app/demo
+
+            - name: Install Playwright browsers
+              run: pnpm exec playwright install --with-deps chromium
+              working-directory: ./app/demo
+
+            - name: Start dev server
+              run: |
+                  pnpm dev > /tmp/vite.log 2>&1 &
+                  echo "SERVER_PID=$!" >> $GITHUB_ENV
+                  sleep 10
+                  grep -q "ready" /tmp/vite.log || (cat /tmp/vite.log && exit 1)
+              working-directory: ./app/demo
+
+            - name: Run tours
+              run: pnpm demo:tour
+              working-directory: ./app/demo
+
+            - name: Upload tour artifacts
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: tour-results
+                  path: |
+                      app/demo/test-results/tours-*/video.webm
+                      app/demo/test-results/tours-*/trace.zip
+                      app/demo/test-results/tours-*/*.png
+                  retention-days: 14
+
+            - name: Comment PR with tour summary
+              if: github.event_name == 'pull_request'
+              uses: actions/github-script@v7
+              with:
+                  script: |
+                      const body = `## ✅ Interaction Tours Complete\n4 tours executed with video + trace artifacts.\n\n[Download artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})`;
+                      github.rest.issues.createComment({
+                          issue_number: context.issue.number,
+                          owner: context.repo.owner,
+                          repo: context.repo.repo,
+                          body
+                      });
+
+    matrix:
+        name: Matrix Capture
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        needs: [smoke]
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 9
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: 'pnpm'
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+              working-directory: ./app/demo
+
+            - name: Install Playwright browsers
+              run: pnpm exec playwright install --with-deps chromium
+              working-directory: ./app/demo
+
+            - name: Start dev server
+              run: |
+                  pnpm dev > /tmp/vite.log 2>&1 &
+                  echo "SERVER_PID=$!" >> $GITHUB_ENV
+                  sleep 10
+                  grep -q "ready" /tmp/vite.log || (cat /tmp/vite.log && exit 1)
+              working-directory: ./app/demo
+
+            - name: Run matrix
+              run: pnpm demo:matrix
+              working-directory: ./app/demo
+
+            - name: Upload matrix results
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: matrix-results
+                  path: app/demo/test-results/matrix-*/
+                  retention-days: 14
+
+            - name: Generate matrix summary
+              if: always()
+              run: |
+                  echo "## Matrix Capture Summary" >> $GITHUB_STEP_SUMMARY
+                  echo "| Layout | LOD | Projection | Score | Overlaps | Occupancy |" >> $GITHUB_STEP_SUMMARY
+                  echo "|--------|-----|------------|-------|----------|-----------|" >> $GITHUB_STEP_SUMMARY
+                  # Extract metrics from test annotations (would need custom reporter)
+                  echo "| (see artifacts for full metrics) | | | | | |" >> $GITHUB_STEP_SUMMARY
+
+    tune:
+        name: Self-Tuning
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        needs: [smoke]
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 9
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: 'pnpm'
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+              working-directory: ./app/demo
+
+            - name: Install Playwright browsers
+              run: pnpm exec playwright install --with-deps chromium
+              working-directory: ./app/demo
+
+            - name: Start dev server
+              run: |
+                  pnpm dev > /tmp/vite.log 2>&1 &
+                  echo "SERVER_PID=$!" >> $GITHUB_ENV
+                  sleep 10
+                  grep -q "ready" /tmp/vite.log || (cat /tmp/vite.log && exit 1)
+              working-directory: ./app/demo
+
+            - name: Run tuning
+              run: pnpm demo:tune ${{ github.event.inputs.demo || 'all' }} --iterations=${{ github.event.inputs.iterations || '3' }}
+              working-directory: ./app/demo
+
+            - name: Upload tuning results
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: tuning-results
+                  path: app/demo/test-results/tune-*/
+                  retention-days: 14
+
+            - name: Create tuning PR
+              if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+              uses: actions/github-script@v7
+              with:
+                  script: |
+                      // Would create a PR with tuning recommendations
+                      // Requires additional setup (token, branch creation)
+                      console.log('Tuning complete. Results in artifacts.');
+
+    gallery:
+        name: Build Gallery
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        needs: [visual, tour, matrix]
+        if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 9
+
+            - name: Setup Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: 'pnpm'
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+              working-directory: ./app/demo
+
+            - name: Build gallery
+              run: pnpm exec vitepress build docs/demo-gallery
+              working-directory: ./app/demo
+
+            - name: Upload gallery
+              uses: actions/upload-artifact@v4
+              with:
+                  name: demo-gallery
+                  path: app/demo/docs/demo-gallery/.vitepress/dist
+                  retention-days: 30
+
+            - name: Deploy to GitHub Pages
+              if: github.ref == 'refs/heads/main'
+              uses: peaceiris/actions-gh-pages@v3
+              with:
+                  github_token: ${{ secrets.GITHUB_TOKEN }}
+                  publish_dir: ./app/demo/docs/demo-gallery/.vitepress/dist
+                  publish_branch: gh-pages

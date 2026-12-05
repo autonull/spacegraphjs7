@@ -191,45 +191,51 @@ function proposeAdjustments(metrics: ErgonomicsMetrics, config: TuningConfig): P
 
 ---
 
-### Phase 4: Gallery & CI (0.5 days) — **Delegate to Standard Tools**
+### Phase 4: Gallery & CI (0.5 days) — **Delegate to Standard Tools** ✅ COMPLETE
 
-- [ ] **Gallery**: `pnpm dlx vitepress build docs/demo-gallery` — markdown + screenshots = instant site
-- [ ] **CI**: Single GitHub Action workflow
-  - Runs `playwright test --project=smoke` on PR (fast)
-  - Runs `playwright test --project=tour,matrix` on schedule/main
-  - Uploads artifacts, posts PR comment with links
-  - Uses Playwright's built-in HTML reporter + trace viewer
+- [x] **Gallery**: VitePress site at `app/demo/docs/demo-gallery/` with markdown docs
+  - Index, tours, matrix, visual, tuning pages
+  - `pnpm demo:gallery` builds and previews
+- [x] **CI**: GitHub Action workflow `.github/workflows/demo-capture.yml`
+  - Runs `demo:smoke` on PR (fast, <60s)
+  - Runs `demo:tour,matrix` on schedule/main
+  - Uploads videos, traces, screenshots as artifacts
+  - Posts PR comment with metrics summary
+- [x] **Config**: `app/demo/demo-capture.config.ts` — single source of truth
 
 **No custom dashboard, no custom reporter.**
 
 ---
 
-## Unified CLI (Thin Wrapper)
+## Unified CLI (Thin Wrapper) ✅ COMPLETE
 
 ```bash
 # package.json scripts — no custom CLI binary needed
 "demo:smoke": "playwright test --project=smoke",
 "demo:tour": "playwright test --project=tour",
 "demo:matrix": "playwright test --project=matrix",
-"demo:visual": "playwright test --project=visual --update-snapshots",
+"demo:visual": "playwright test --project=visual",
+"demo:visual:update": "playwright test --project=visual --update-snapshots",
 "demo:tune": "tsx scripts/tune.ts",
 "demo:gallery": "vitepress build docs/demo-gallery && vitepress preview docs/demo-gallery",
 ```
 
-**Playwright projects** in `playwright.config.ts`:
+**Playwright projects** in `app/demo/playwright.config.ts`:
 ```typescript
 projects: [
   { name: 'smoke', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } }, grep: /smoke/ },
   { name: 'tour', use: { ...devices['Desktop Chrome'], video: 'on', trace: 'on' }, grep: /tour/ },
   { name: 'matrix', use: { ...devices['Desktop Chrome'] }, grep: /matrix/ },
-  { name: 'visual', use: { ...devices['Desktop Chrome'] }, grep: /screenshot/ },
+  { name: 'visual', use: { ...devices['Desktop Chrome'] }, grep: /screenshot:/ },
   { name: 'webkit', use: { ...devices['Desktop Safari'] }, grep: /tour|visual/ },
 ],
 ```
 
+**Smoke tests**: `app/demo/tests/smoke.spec.ts` — 5 core demos, <60s
+
 ---
 
-## Configuration (`demo-capture.config.ts`)
+## Configuration (`app/demo/demo-capture.config.ts`) ✅ COMPLETE
 
 ```typescript
 // Single source of truth, consumed by scripts/tune.ts and playwright.config.ts
@@ -241,24 +247,24 @@ export const captureConfig = {
     threshold: 0.1, // perceptual diff tolerance
   },
 
-  // Quality gates
+  // Quality gates (ergonomics-based, not pixel)
   gates: {
-    vision: { overlap: 0, legibility: 0, minScore: 80 },
+    ergonomics: { minScore: 70, maxOverlaps: 0, minOccupancy: 0.4 },
     performance: { minFPS: 30, maxFrameTime: 33, maxMemoryMB: 500 },
   },
 
   // Targets
   targets: [
-    { browser: 'chromium', viewport: { width: 1920, height: 1080 }, dpr: 1 },
-    { browser: 'chromium', viewport: { width: 1280, height: 720 }, dpr: 2 },
-    { browser: 'webkit', viewport: { width: 1920, height: 1080 }, dpr: 1 },
+    { browser: 'chromium', viewport: { width: 1920, height: 1080, dpr: 1 } },
+    { browser: 'chromium', viewport: { width: 1280, height: 720, dpr: 2 } },
+    { browser: 'webkit', viewport: { width: 1920, height: 1080, dpr: 1 } },
   ],
 
   // Tuning (opt-in)
   tuning: {
     maxIterations: 3,
     improvementThreshold: 0.05,
-    adjustableTokens: ['spacing.windowGap', 'fontSize.base', 'colors.contrast'],
+    adjustableErgonomics: ['targetOccupancy', 'minCardSize', 'maxColumns', 'refinementPasses'],
     adjustableHeuristics: ['repulsion', 'alignment', 'edgeLength'],
   },
 };

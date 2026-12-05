@@ -11,12 +11,13 @@
         "test:publish": "tsx scripts/publish-check.ts",
         "video:flagship": "tsx scripts/record-flagship-video.ts",
         "video:samples": "tsx scripts/record-samples.ts",
-        "demo:smoke": "playwright test --config playwright.config.ts --project=smoke",
-        "demo:tour": "playwright test --config playwright.config.ts --project=tour",
-        "demo:matrix": "playwright test --config playwright.config.ts --project=matrix",
-        "demo:visual": "playwright test --config playwright.config.ts --project=visual",
-        "demo:visual:update": "playwright test --config playwright.config.ts --project=visual --update-snapshots",
-        "demo:tune": "tsx scripts/tune.ts"
+        "demo:smoke": "playwright test --config playwright.config.ts --project=smoke --grep=\"smoke:\"",
+        "demo:tour": "playwright test --config playwright.config.ts --project=tour tests/tours/*.tour.spec.ts",
+        "demo:matrix": "playwright test --config playwright.config.ts --project=matrix tests/tours/*.matrix.spec.ts",
+        "demo:visual": "playwright test --config playwright.config.ts --project=visual --grep=\"screenshot:\"",
+        "demo:visual:update": "playwright test --config playwright.config.ts --project=visual --grep=\"screenshot:\" --update-snapshots",
+        "demo:tune": "tsx scripts/tune.ts",
+        "demo:gallery": "vitepress build docs/demo-gallery && vitepress preview docs/demo-gallery"
     },
     "dependencies": {
         "@spacegraphjs/adapter": "workspace:*",
@@ -37,5 +38,8 @@
         "@spacegraphjs/weave": "workspace:*",
         "@spacegraphjs/workflow": "workspace:*",
         "spacegraphjs": "workspace:*"
+    },
+    "devDependencies": {
+        "vitepress": "^1.0.0"
     }
 }

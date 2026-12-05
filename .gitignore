@@ -4,7 +4,7 @@ dist/
 .DS_Store
 .env
 playwright-report
-test-results
+test-results/*
 !test-results/baselines/
 coverage
 docs/api

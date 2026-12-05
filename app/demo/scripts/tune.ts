@@ -2,6 +2,7 @@
 import { chromium, type Page, type Browser } from '@playwright/test';
 import { demoPath, DEMOS } from '../src/registry';
 import { solveErgonomicLayout, type ErgonomicsNode, type ErgonomicsEdge, type ErgonomicsViewport, type ErgonomicLayout } from 'spacegraphjs/layout/ergonomics';
+import { captureConfig, TARGET_DEMOS_FOR_TUNING } from '../demo-capture.config';
 
 interface ErgonomicsMetrics {
     occupancy: number;
@@ -228,9 +229,7 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<void> {
 }
 
 async function tuneAll(iterations = 3): Promise<void> {
-    const targetDemos = ['explorer', 'showcase', 'source-graph', 'window-desktop', 'layouts', 'graph-ide'];
-
-    for (const demoId of targetDemos) {
+    for (const demoId of TARGET_DEMOS_FOR_TUNING) {
         await tuneDemo(demoId, iterations);
     }
 }

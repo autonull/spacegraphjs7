@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import { browserSuite } from '../../script/playwright-config';
+import { resolve } from 'node:path';
 const PORT = Number(process.env.SG_DEMO_PORT ?? 5173);
+const ROOT = resolve(import.meta.dirname, '..', '..');
 
 const base = browserSuite({
     testDir: './tests',
@@ -16,8 +18,6 @@ const base = browserSuite({
 
 export default defineConfig({
     ...base,
-    snapshotDir: './test-results/baselines',
-    snapshotPathTemplate: '{snapshotDir}/{arg}{ext}',
     projects: [
         {
             name: 'smoke',
