@@ -2,9 +2,9 @@
 // markup and statuses are defined here; the library supplies the algorithms that operate on them.
 
 import { escapeHtml, ModelAdapter } from '@spacegraphjs/adapter';
-import type { NodeStatus, RenderEdge } from '@spacegraphjs/renderer';
-import { Levels, type LevelConfig } from 'spacegraphjs/levels';
-import type { LayoutConfig } from 'spacegraphjs/layout';
+import type { NodeStatus, RenderEdge } from '@spacegraphjs/composition';
+import { levels, type LevelConfig } from '@spacegraphjs/composition';
+import type { LayoutConfig } from '@spacegraphjs/composition';
 
 export type BuildLevel = 'overview' | 'execution' | 'detail';
 
@@ -414,7 +414,7 @@ export function buildModel(): BuildModel {
 }
 
 /** The host's level table: which kinds and edge kinds exist at which level, and what each may spend. */
-export const LEVELS: LevelConfig<BuildLevel, BuildKind, BuildEdgeKind, BuildNode, BuildEdge> = {
+export const LEVELS: levels.LevelConfig<BuildLevel, BuildKind, BuildEdgeKind, BuildNode, BuildEdge> = {
     levelRank: { overview: 0, execution: 1, detail: 2 },
     kindMinLevel: {
         stage: 'overview',
@@ -525,12 +525,12 @@ export class BuildAdapter extends ModelAdapter<BuildNode, BuildEdge, BuildLevel,
 export function adapterConfig(placed: () => ReadonlySet<string>) {
     return {
         nodeFilter: (model: BuildModel, level: BuildLevel) =>
-            Levels.nodesAtLevel(model, level, LEVELS).filter((node) => placed().has(node.id)),
+            levels.Levels.nodesAtLevel(model, level, LEVELS).filter((node) => placed().has(node.id)),
         edgeFilter: (model: BuildModel, level: BuildLevel, focus: string | undefined) =>
-            Levels.edgesAtLevel(model, level, focus, LEVELS).filter(
-                (edge) => placed().has(edge.source) && placed().has(edge.target),
+            levels.Levels.edgesAtLevel(model, level, focus, LEVELS).filter(
+                (edge: BuildEdge) => placed().has(edge.source) && placed().has(edge.target),
             ),
-        cardBudget: (level: BuildLevel) => Levels.domBudget(level, LEVELS),
+        cardBudget: (level: BuildLevel) => levels.Levels.domBudget(level, LEVELS),
         neighbors: (model: BuildModel, id: string) =>
             model.edges.flatMap((edge) =>
                 edge.source === id ? [edge.target] : edge.target === id ? [edge.source] : [],

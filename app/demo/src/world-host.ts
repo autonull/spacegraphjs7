@@ -2,8 +2,8 @@
 // authority) and a single renderer model, so a cross-domain trace is one camera flight. The
 // four-canvas InterGraphEdge demo stays the separate-surface embedding case.
 
-import type { NodeStatus, RenderEdge, RenderModel, RenderNode } from '@spacegraphjs/renderer';
-import { ScopeSimulation, type Position, type ScopeLayoutOptions } from 'spacegraphjs/layout';
+import type { NodeStatus, RenderEdge, RenderModel, RenderNode } from '@spacegraphjs/composition';
+import { layout } from '@spacegraphjs/composition';
 import { crossTracePath, type CrossTraceLink } from './cross-trace';
 import { worldScopes, worldTrace, type WorldDomain, type WorldScopes } from './world-scopes';
 
@@ -49,7 +49,7 @@ export interface WorldCameraStep {
 
 export interface WorldHost {
     readonly world: WorldScopes;
-    readonly simulation: ScopeSimulation;
+    readonly simulation: layout.ScopeSimulation;
     readonly domains: readonly WorldHostDomain[];
     readonly qualifiedByNode: ReadonlyMap<string, string>;
     renderModel(): RenderModel;
@@ -57,12 +57,12 @@ export interface WorldHost {
     trace(start: string, direction?: 'forward' | 'backward'): readonly string[];
     /** The same walk with domain/node/via detail for status readouts. */
     traceSteps(start: string, direction?: 'forward' | 'backward'): readonly WorldCameraStep[];
-    focusPositions(start: string, direction?: 'forward' | 'backward'): readonly Position[];
+    focusPositions(start: string, direction?: 'forward' | 'backward'): readonly layout.Position[];
     advance(seconds: number): void;
     settle(): void;
 }
 
-const position = (value: Position): [number, number, number] => [value.x, value.y, value.z];
+const position = (value: layout.Position): [number, number, number] => [value.x, value.y, value.z];
 
 export const createWorldHost = (
     domains: readonly WorldHostDomain[],
@@ -81,12 +81,12 @@ export const createWorldHost = (
     }));
     const world = worldScopes(worldDomains);
     const depthStep = options.depthStep ?? 140;
-    const layout: ScopeLayoutOptions = {
+    const layoutOptions: layout.ScopeLayoutOptions = {
         seed: options.seed ?? 7,
         gap: options.gap ?? 180,
         depthStep,
     };
-    const simulation = new ScopeSimulation({ instant: options.instant ?? true, layout });
+    const simulation = new layout.ScopeSimulation({ instant: options.instant ?? true, layout: layoutOptions });
     simulation.setSpecs(world.specs);
 
     const nodesByDomain = Object.fromEntries(
@@ -184,13 +184,13 @@ export const createWorldHost = (
         focusPositions: (start, direction = 'forward') =>
             walk(start, direction)
                 .map((step) => viewPosition(simulation, step.id))
-                .filter((value): value is Position => value !== undefined),
+                .filter((value): value is layout.Position => value !== undefined),
         advance: (seconds) => simulation.advance(seconds),
         settle: () => simulation.settle(),
     };
 };
 
-const viewPosition = (simulation: ScopeSimulation, id: string): Position | undefined => {
+const viewPosition = (simulation: layout.ScopeSimulation, id: string): layout.Position | undefined => {
     const view = simulation.view();
     return view.positions.get(id) ?? view.frames.get(id)?.origin;
 };

@@ -10,15 +10,14 @@ import {
     supportsSceneFeature,
     supportsSensorySeam,
     type RendererCapabilities,
-    type RenderModel,
-    type RenderTheme,
 } from '@spacegraphjs/renderer';
-import { CAMERA_MOTION_VERBS } from 'spacegraphjs/motion';
-import type { GraphController } from 'spacegraphjs/control';
-import { depthTreatment, type DepthMode } from 'spacegraphjs/depth';
-import { type GraphLayout } from 'spacegraphjs/layout';
-import { Levels } from 'spacegraphjs/levels';
-import { Navigation } from 'spacegraphjs/navigation';
+import type { RenderModel, RenderTheme } from '@spacegraphjs/composition';
+import { motion } from '@spacegraphjs/composition';
+import type { GraphController } from '@spacegraphjs/composition';
+import { depth, type DepthMode } from '@spacegraphjs/composition';
+import { type GraphLayout } from '@spacegraphjs/composition';
+import { levels } from '@spacegraphjs/composition';
+import { navigation } from '@spacegraphjs/composition';
 import { computeFocusOverlay, FOCUS_OPACITY_STOPS } from '@spacegraphjs/overlays';
 import {
     collapseGroups,
@@ -37,7 +36,7 @@ import {
 import type { CodeDiff, GraphFacets } from '@spacegraphjs/shared';
 import { appendTo, isEditableTarget } from 'spacegraphjs/utils';
 import { round } from './dom';
-import { Representations } from 'spacegraphjs/representations';
+import { representations } from '@spacegraphjs/composition';
 import {
     enabledSceneFeatures,
     SCENE_FEATURES,
@@ -46,7 +45,7 @@ import {
     worldPolicyFor,
     type WorldCapabilities,
 } from 'spacegraphjs/world';
-import { ZoomBands } from 'spacegraphjs/zoom';
+import { zoom } from '@spacegraphjs/composition';
 import {
     BANDS,
     LAYOUT_CONFIG,
@@ -188,7 +187,7 @@ export interface MirrorState {
 /** What a capability is allowed to read. The gallery never touches the DOM. */
 export interface CapabilityContext {
     readonly model: BuildModel;
-    readonly controller: GraphController;
+    readonly controller: control.GraphController;
     readonly theme: RenderTheme;
     readonly level: BuildLevel;
     readonly view: HostView;
@@ -199,9 +198,9 @@ export interface CapabilityContext {
     /** The renderer's capabilities, when one is mounted. */
     readonly capabilities?: RendererCapabilities;
     /** The layout of the current view. */
-    layout(): GraphLayout;
+    layout(): layout.GraphLayout;
     /** The layout of another view, over the same model. */
-    layoutOf(view: HostView): GraphLayout;
+    layoutOf(view: HostView): layout.GraphLayout;
     /** The render model of the current view. */
     renderModel(): RenderModel;
     /** The accessibility mirror's state. */
@@ -236,7 +235,7 @@ const SEARCH_QUERY = 'vitest';
 const SCOPE_ROOT = 'stage:verify';
 
 /** The size of a layout's content, in the units the renderer draws. */
-function extent(layout: GraphLayout): string {
+function extent(layout: layout.GraphLayout): string {
     const width = layout.bounds.max.x - layout.bounds.min.x;
     const height = layout.bounds.max.y - layout.bounds.min.y;
 
@@ -247,7 +246,7 @@ export const CAPABILITIES: readonly Capability[] = [
     {
         id: 'utils',
         title: 'Host utilities',
-        modules: ['spacegraphjs/utils'],
+        modules: ['@spacegraphjs/composition', 'spacegraphjs/utils'],
         summary: 'One labelled DOM lookup, editable-target guard and collection helper for every host.',
         run: () => {
             const buckets = new Map<string, string[]>();
@@ -299,7 +298,7 @@ export const CAPABILITIES: readonly Capability[] = [
                 `${context.rendererName}`,
                 `DOM cards: ${capabilities.domNodes ? `yes, up to ${capabilities.maxDomNodes}` : 'no'}`,
                 `projections: ${capabilities.projections.join(', ')}`,
-                `motion verbs: ${advertised(CAMERA_MOTION_VERBS, (verb) => supportsMotionVerb(capabilities, verb))}`,
+                `motion verbs: ${advertised(motion.CAMERA_MOTION_VERBS, (verb) => supportsMotionVerb(capabilities, verb))}`,
                 `scene features: ${advertised(SCENE_FEATURES, (feature) => supportsSceneFeature(capabilities, feature))}`,
                 `sensory seams: ${advertised(SENSORY_SEAMS, (seam) => supportsSensorySeam(capabilities, seam))}`,
             ];
@@ -317,7 +316,7 @@ export const CAPABILITIES: readonly Capability[] = [
             const captions = model.nodes.filter((node) => node.kind === 'lane').length;
 
             return [
-                `${model.nodes.length} nodes mapped · ${cards} cards drawn (budget ${Levels.domBudget(
+                `${model.nodes.length} nodes mapped · ${cards} cards drawn (budget ${levels.Levels.domBudget(
                     context.level,
                     LEVELS,
                 )})`,
@@ -333,10 +332,10 @@ export const CAPABILITIES: readonly Capability[] = [
         level: 'execution',
         run: (context) =>
             (['overview', 'execution', 'detail'] as const).map((level) => {
-                const nodes = Levels.nodesAtLevel(context.model, level, LEVELS);
-                const edges = Levels.edgesAtLevel(context.model, level, undefined, LEVELS);
+                const nodes = levels.Levels.nodesAtLevel(context.model, level, LEVELS);
+                const edges = levels.Levels.edgesAtLevel(context.model, level, undefined, LEVELS);
 
-                return `${level} · ${nodes.length} nodes · ${edges.length} edges · budget ${Levels.domBudget(
+                return `${level} · ${nodes.length} nodes · ${edges.length} edges · budget ${levels.Levels.domBudget(
                     level,
                     LEVELS,
                 )}`;
@@ -384,10 +383,10 @@ export const CAPABILITIES: readonly Capability[] = [
         run: (context) => {
             const config = summaryConfig({ categoryMap: OUTCOME_COLUMNS });
             const model = { nodes: context.model.nodes, rows: context.model.turns };
-            const rows = Representations.summaryRows(model, config);
-            const ribbon = Representations.ribbonLayout(model, config);
-            const matrix = Representations.matrixLayout(model, config);
-            const columns = Representations.summaryColumns(config);
+            const rows = representations.Representations.summaryRows(model, config);
+            const ribbon = representations.Representations.ribbonLayout(model, config);
+            const matrix = representations.Representations.matrixLayout(model, config);
+            const columns = representations.Representations.summaryColumns(config);
 
             return [
                 `ribbon · ${rows.length} rows (${rows.map((row) => row.length).join(' + ')}) · ${
@@ -406,8 +405,8 @@ export const CAPABILITIES: readonly Capability[] = [
         summary:
             'The host owns the fields and the dots; the library owns the matching and the geometry.',
         run: (context) => {
-            const hits = Navigation.search(context.model, SEARCH_QUERY, searchableFields);
-            const projection = Navigation.project({
+            const hits = navigation.Navigation.search(context.model, SEARCH_QUERY, searchableFields);
+            const projection = navigation.Navigation.project({
                 positions: context.layout().positions,
                 box: { width: 220, height: 140 },
                 padding: 8,
@@ -429,7 +428,7 @@ export const CAPABILITIES: readonly Capability[] = [
         summary: 'One state machine owns the selection, the trail and the band.',
         run: (context) => {
             const snapshot = context.controller.bands.snapshot();
-            const definition = new ZoomBands({ bands: [...BANDS] });
+            const definition = new zoom.ZoomBands({ bands: [...BANDS] });
 
             return [
                 `band: ${snapshot.label ?? snapshot.band} · zoom ${round(snapshot.normalized * 100)}%`,
@@ -462,7 +461,7 @@ export const CAPABILITIES: readonly Capability[] = [
         summary: 'Depth is a spectrum, not a two-dimensional switch.',
         depth: 'layered',
         run: (context) => {
-            const treatment = depthTreatment(context.depth);
+            const treatment = depth.depthTreatment(context.depth);
 
             return [
                 `${context.depth} · ${treatment.projection} · phi ${round(treatment.phi)}`,

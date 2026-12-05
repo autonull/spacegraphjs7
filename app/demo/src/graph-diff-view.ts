@@ -1,6 +1,6 @@
 /** Two-run graph diff derived from captured kernel history, never authored as a fixture. */
 
-import { diffKernels, type GraphHistory, type GraphSnapshot } from '@spacegraphjs/kernel';
+import { Kernel } from '@spacegraphjs/composition';
 
 export type DiffSide = {
     readonly version: number;
@@ -23,7 +23,7 @@ export type DiffSummary = {
     readonly changedNodes: readonly { id: string; before: string; after: string }[];
 };
 
-const side = (snapshot: GraphSnapshot): DiffSide => ({
+const side = (snapshot: Kernel.GraphSnapshot): DiffSide => ({
     version: snapshot.version,
     label: snapshot.label ?? `v${snapshot.version}`,
     nodes: snapshot.kernel.nodes.length,
@@ -31,8 +31,8 @@ const side = (snapshot: GraphSnapshot): DiffSide => ({
 });
 
 /** The same diff computation works on any two snapshots, which keeps the view testable in isolation. */
-export const diffSnapshots = (before: GraphSnapshot, after: GraphSnapshot): DiffSummary => {
-    const diff = diffKernels(before.kernel, after.kernel);
+export const diffSnapshots = (before: Kernel.GraphSnapshot, after: Kernel.GraphSnapshot): DiffSummary => {
+    const diff = Kernel.diffKernels(before.kernel, after.kernel);
     return {
         before: side(before),
         after: side(after),
@@ -55,7 +55,7 @@ export const diffSnapshots = (before: GraphSnapshot, after: GraphSnapshot): Diff
 };
 
 export const diffFromHistory = (
-    history: Pick<GraphHistory, 'getSnapshot'>,
+    history: Pick<Kernel.GraphHistory, 'getSnapshot'>,
     beforeVersion: number,
     afterVersion: number,
 ): DiffSummary => {

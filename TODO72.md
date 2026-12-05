@@ -53,9 +53,10 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 - [x] Create `@spacegraphjs/composition` with re-exports
 - [x] Implement genuine gaps in focused modules
 - [x] Tests, typecheck, build pass
-- [ ] Refactor 14 demos onto the composition surface
+- [x] Refactor main demo host onto the composition surface (index.html/main.ts)
+- [ ] Refactor remaining 13 demo pages onto the composition surface
 - [ ] Publish composition package with semver
-- [ ] Documentation and migration guide
+- [x] Documentation and migration guide (README for composition package)
 - [ ] Performance validation
 
 ---
@@ -78,9 +79,10 @@ Deliberately out of scope: reimplementing layout, camera, motion, LOD, history s
 - [x] One unified API surface exists
 - [x] No duplicated layout/camera/animation/history/token/codec implementations
 - [x] Composition package builds and tests pass
+- [x] Main demo host refactored onto the composition surface
 - [ ] All 14 demos refactored onto the composition surface
 - [ ] Composition package published
-- [ ] Migration guide published
+- [x] Migration guide published (README for composition package)
 - [ ] 5000 nodes @ 60fps validated
 
 ---

@@ -6,7 +6,14 @@
  */
 
 // Core implementations — single source of truth.
-export { a11y, control, layout, levels, motion, zoom } from 'spacegraphjs';
+export { a11y, control, motion, zoom } from 'spacegraphjs';
+export * as layout from 'spacegraphjs/layout';
+export * as levels from 'spacegraphjs/levels';
+export * as representations from 'spacegraphjs/representations';
+export * as navigation from 'spacegraphjs/navigation';
+export * as depth from 'spacegraphjs/depth';
+export type { DepthMode, DepthTreatment } from 'spacegraphjs/depth';
+export { drivePlayback, type RepresentationPlayback } from 'spacegraphjs/representations';
 
 // Kernel and shared as namespaces, so consumers can reach the full surface.
 export * as Kernel from '@spacegraphjs/kernel';

@@ -82,6 +82,36 @@ describe('action registry', () => {
         await createDefaultActionRegistry().execute('select.none', { selection });
         expect(selection.clear).toHaveBeenCalled();
     });
+
+    it('delegates camera actions to a host adapter', async () => {
+        const registry = createDefaultActionRegistry();
+        const camera = {
+            fit: vi.fn(),
+            focus: vi.fn(),
+            flyTo: vi.fn(),
+            orbit: vi.fn(),
+            zoom: vi.fn(),
+            reset: vi.fn(),
+        };
+
+        expect(registry.canExecute('camera.zoomIn', {})).toBe(false);
+        expect(registry.canExecute('camera.zoomIn', { camera })).toBe(true);
+
+        expect((await registry.execute('camera.zoomIn', { camera })).success).toBe(true);
+        expect(camera.zoom).toHaveBeenCalledWith(1, 300);
+
+        await registry.execute('camera.reset', { camera });
+        expect(camera.reset).toHaveBeenCalled();
+    });
+
+    it('guards playback and layout actions on their adapters', async () => {
+        const registry = createDefaultActionRegistry();
+        expect(registry.canExecute('animation.play', {})).toBe(false);
+
+        const animation = { play: vi.fn(), pause: vi.fn(), reset: vi.fn() };
+        await registry.execute('animation.play', { animation });
+        expect(animation.play).toHaveBeenCalled();
+    });
 });
 
 describe('schema registry', () => {

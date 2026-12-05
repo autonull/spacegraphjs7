@@ -1,14 +1,14 @@
-import { buildScopeTree, type ScopeEdge, type ScopeNode, type ScopeSpec } from 'spacegraphjs/layout';
+import { layout } from '@spacegraphjs/composition';
 
 export interface WorldDomain {
     readonly id: string;
-    readonly nodes: readonly ScopeNode[];
-    readonly edges?: readonly ScopeEdge[];
+    readonly nodes: readonly layout.ScopeNode[];
+    readonly edges?: readonly layout.ScopeEdge[];
 }
 
 export interface WorldScopes {
     readonly root: string;
-    readonly specs: readonly ScopeSpec[];
+    readonly specs: readonly layout.ScopeSpec[];
     /** Domain node id -> path-qualified id inside the one graph. */
     readonly qualifiedByNode: ReadonlyMap<string, string>;
     /** Path-qualified id -> domain id. */
@@ -18,14 +18,14 @@ export interface WorldScopes {
 /** One root with isolated domain child scopes. Kernels stay host-side; only geometry is composed. */
 export const worldScopes = (domains: readonly WorldDomain[]): WorldScopes => {
     const root = 'world';
-    const portals: ScopeNode[] = domains.map((domain) => ({
+    const portals: layout.ScopeNode[] = domains.map((domain) => ({
         id: `portal:${domain.id}`,
         label: domain.id,
         scope: `domain:${domain.id}`,
-    })) as ScopeNode[];
+    })) as layout.ScopeNode[];
     const qualifiedByNode = new Map<string, string>();
     const domainByQualified = new Map<string, string>();
-    const specs: ScopeSpec[] = [
+    const specs: layout.ScopeSpec[] = [
         { id: root, nodes: portals },
         ...domains.map((domain) => {
             const scope = `domain:${domain.id}`;
@@ -42,7 +42,7 @@ export const worldScopes = (domains: readonly WorldDomain[]): WorldScopes => {
             };
         }),
     ];
-    const tree = buildScopeTree(specs);
+    const tree = layout.buildScopeTree(specs);
     const unknown = [...domainByQualified.keys()].filter((qualified) => !tree.nodePaths.has(qualified));
     if (unknown.length) throw new Error(`worldScopes: unresolved nodes ${unknown.join(', ')}`);
     return { root, specs, qualifiedByNode, domainByQualified };

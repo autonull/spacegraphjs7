@@ -1,4 +1,4 @@
-import { drivePlayback, type RepresentationPlayback } from 'spacegraphjs/representations';
+import { drivePlayback, type RepresentationPlayback } from '@spacegraphjs/composition';
 import {
     escapeHtml,
     isEditableTarget,

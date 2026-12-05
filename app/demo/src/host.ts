@@ -3,12 +3,10 @@
 // the same host the page drives.
 
 import type { AdapterAxisLabel, AdapterLaneLabel } from '@spacegraphjs/adapter';
-import type { RenderModel, RenderTheme } from '@spacegraphjs/renderer';
-import { GraphController } from 'spacegraphjs/control';
-import type { DepthMode } from 'spacegraphjs/depth';
-import { Strategies, type GraphLayout } from 'spacegraphjs/layout';
+import type { RenderModel, RenderTheme } from '@spacegraphjs/composition';
+import { control, layout, levels, representations } from '@spacegraphjs/composition';
+import type { DepthMode } from '@spacegraphjs/composition';
 import { extractSubgraph, type CodeDiff, type ScopedSubgraph } from 'spacegraphjs/overlays';
-import { Representations } from 'spacegraphjs/representations';
 import type { CapabilityContext, MirrorState } from './gallery';
 import {
     adapterConfig,
@@ -70,7 +68,7 @@ function stageDiffs(): readonly CodeDiff[] {
 export class DemoHost {
     readonly model: BuildModel = buildModel();
     readonly adapter = new BuildAdapter(adapterConfig(() => this.placed()));
-    readonly controller = new GraphController({
+    readonly controller = new control.GraphController({
         bands: { bands: [...BANDS], hysteresis: 0.02 },
         trailMaxDepth: 8,
     });
@@ -106,20 +104,20 @@ export class DemoHost {
     }
 
     /** The layout of the current view, produced by the library's strategies or representations. */
-    layout(): GraphLayout {
+    layout(): layout.GraphLayout {
         return this.layoutOf(this.view);
     }
 
     /** The layout of any view, over the same model. */
-    layoutOf(view: HostView): GraphLayout {
+    layoutOf(view: HostView): layout.GraphLayout {
         if (view === 'ribbon') {
-            return Representations.ribbonLayout(this.summaryModel(), summaryConfig());
+            return representations.Representations.ribbonLayout(this.summaryModel(), summaryConfig());
         }
         if (view === 'matrix') {
-            return Representations.matrixLayout(this.summaryModel(), summaryConfig());
+            return representations.Representations.matrixLayout(this.summaryModel(), summaryConfig());
         }
 
-        return Strategies.layoutGraph(
+        return layout.Strategies.layoutGraph(
             {
                 nodes: this.model.nodes,
                 edges: this.model.edges,
@@ -132,7 +130,7 @@ export class DemoHost {
     }
 
     /** The lane captions, anchored to the lane each node sits in. */
-    laneLabels(layout: GraphLayout): AdapterLaneLabel[] {
+    laneLabels(layout: layout.GraphLayout): AdapterLaneLabel[] {
         if (LANELESS_VIEWS.includes(this.view)) return [];
 
         const top = new Map<string, number>();
@@ -153,13 +151,13 @@ export class DemoHost {
     }
 
     /** The captions of a summary: a row per stage in the ribbon, a column per outcome in the matrix. */
-    axisLabels(layout: GraphLayout): AdapterAxisLabel[] {
+    axisLabels(layout: layout.GraphLayout): AdapterAxisLabel[] {
         if (this.view === 'ribbon') return this.rowLabels(layout);
         if (this.view === 'matrix') return this.columnLabels(layout);
         return [];
     }
 
-    rowLabels(layout: GraphLayout): AdapterAxisLabel[] {
+    rowLabels(layout: layout.GraphLayout): AdapterAxisLabel[] {
         const rows = new Map<string, number>();
 
         for (const node of this.model.nodes) {
@@ -179,7 +177,7 @@ export class DemoHost {
         }));
     }
 
-    columnLabels(layout: GraphLayout): AdapterAxisLabel[] {
+    columnLabels(layout: layout.GraphLayout): AdapterAxisLabel[] {
         const columns = new Map<number, { min: number; max: number; top: number }>();
 
         for (const node of this.model.nodes) {
@@ -205,7 +203,7 @@ export class DemoHost {
         }));
     }
 
-    rowY(layout: GraphLayout, stage: string): number {
+    rowY(layout: layout.GraphLayout, stage: string): number {
         for (const node of this.model.nodes) {
             if (node.stage !== stage) continue;
             const position = layout.positions.get(node.id);

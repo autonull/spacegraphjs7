@@ -1,4 +1,4 @@
-import type { Trail } from 'spacegraphjs/navigation';
+import type { Trail } from '@spacegraphjs/composition';
 import { requireElement } from 'spacegraphjs/utils';
 
 /** Rounds to two decimals for evidence text and SVG coordinates. */
@@ -25,7 +25,7 @@ export const renderTrail = (
     back.dataset.role = 'trail-back';
     back.addEventListener('click', onBack);
 
-    const crumbs = trail.entries.map((entry) => {
+    const crumbs = trail.entries.map((entry: Trail['entries'][0]) => {
         const crumb = document.createElement('button');
         crumb.type = 'button';
         crumb.className = 'crumb';

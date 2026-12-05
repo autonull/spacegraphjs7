@@ -71,6 +71,10 @@ export default defineConfig({
                 replacement: resolve(import.meta.dirname, `packages/domain/${name}/src/index.ts`),
             })),
             {
+                find: /^@spacegraphjs\/composition$/,
+                replacement: resolve(import.meta.dirname, 'packages/spacegraph-composition/src/index.ts'),
+            },
+            {
                 find: /^pi-kit$/,
                 replacement: resolve(import.meta.dirname, 'app/pi-kit/src/index.ts'),
             },

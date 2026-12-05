@@ -9,15 +9,14 @@ import {
     DEFAULT_THEME,
     resolveTheme,
     type GraphRenderer,
-    type RenderTheme,
-    type RenderModel,
 } from '@spacegraphjs/renderer';
-import { AccessibilityLayer } from 'spacegraphjs/a11y';
-import type { DepthMode } from 'spacegraphjs/depth';
-import { Navigation } from 'spacegraphjs/navigation';
-import { ScopedOverlay, extractSubgraph, renderCodeDiff } from 'spacegraphjs/overlays';
+import type { RenderTheme, RenderModel } from '@spacegraphjs/composition';
+import { a11y, control, layout, levels, motion, zoom } from '@spacegraphjs/composition';
+import type { DepthMode } from '@spacegraphjs/composition';
+import { Navigation } from '@spacegraphjs/composition';
+import { extractSubgraph, type ScopedSubgraph, ScopedOverlay } from 'spacegraphjs/overlays';
 import { isEditableTarget } from 'spacegraphjs/utils';
-import { computeFocusOverlay, getFocusOpacity, type FocusOverlay } from '@spacegraphjs/overlays';
+import { computeFocusOverlay, getFocusOpacity, type FocusOverlay } from 'spacegraphjs/overlays';
 import { elementGetter, renderTrail as paintTrail, round } from './dom';
 import { CAPABILITIES, type Capability } from './gallery';
 import { DemoHost } from './host';
@@ -70,7 +69,7 @@ let rendererID: RendererID = 'spacegraph';
 let themeName: ThemeName = 'dark';
 let renderer: GraphRenderer | undefined;
 let painter: ReturnType<typeof createPatchPainter> | undefined;
-let mirror: AccessibilityLayer | undefined;
+let mirror: a11y.AccessibilityLayer | undefined;
 let scope: ScopedOverlay | undefined;
 let diffScope: ScopedOverlay | undefined;
 let currentFocusOverlay: FocusOverlay | undefined;
@@ -237,7 +236,7 @@ function openDiff() {
     const dialog = el<HTMLElement>('diff');
     dialog.hidden = false;
     renderCodeDiff(el('diff-body'), host.diffs(), {
-        toneClass: (tone) => `diff-line diff-line--${tone}`,
+        toneClass: (tone: string) => `diff-line diff-line--${tone}`,
         fileClass: 'diff-file',
     });
     diffScope?.dispose();
@@ -493,7 +492,7 @@ function setView(view: HostView) {
 async function main(): Promise<void> {
     document.documentElement.dataset.theme = themeName;
 
-    mirror = new AccessibilityLayer(el('a11y'), {
+    mirror = new a11y.AccessibilityLayer(el('a11y'), {
         label: 'Pipeline nodes (keyboard)',
         onSelect: (id) => select([id]),
         onEscape: () => select([]),

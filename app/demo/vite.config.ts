@@ -52,6 +52,7 @@ export default defineConfig({
             },
             ...[
                 'adapter',
+                'composition',
                 'config',
                 'cytoscape-renderer',
                 'kernel',

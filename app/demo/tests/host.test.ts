@@ -34,6 +34,7 @@ function importsOf(text: string): string[] {
 const EXPECTED_MODULES = [
     '@spacegraphjs/adapter',
     '@spacegraphjs/agent',
+    '@spacegraphjs/composition',
     '@spacegraphjs/cytoscape-renderer',
     '@spacegraphjs/data',
     '@spacegraphjs/filesystem',

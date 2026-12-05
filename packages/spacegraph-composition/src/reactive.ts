@@ -25,6 +25,8 @@ export interface SyncTarget {
     removeEdge(id: string): void;
     hasNode(id: string): boolean;
     hasEdge(id: string): boolean;
+    getNode?(id: string): unknown;
+    getEdge?(id: string): unknown;
 }
 
 export interface SyncStatus {
@@ -33,7 +35,12 @@ export interface SyncStatus {
     pendingChanges: number;
 }
 
-export type ConflictResolver = (local: unknown, remote: unknown) => 'local' | 'remote' | 'merge';
+export type ConflictResolver = (
+    kind: 'node' | 'edge',
+    id: string,
+    local: unknown,
+    remote: unknown,
+) => 'local' | 'remote' | 'merge';
 
 export interface SyncEngine {
     connect<T>(source: DataSource<T>, mapping: SyncMapping<T>, target: SyncTarget): Subscription;
@@ -75,19 +82,36 @@ export function createSyncEngine(): SyncEngine {
 
             const sub = source.subscribe((items) => {
                 if (!entry.status.active) return;
+                const seen = new Set<string>();
+                let applied = 0;
+
                 for (const item of items) {
                     const key = mapping.key(item);
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+
                     for (const node of mapping.nodes(item)) {
-                        if (!target.hasNode(node.id)) target.addNode(node);
-                        else if (resolver(target, node) === 'merge') target.addNode(node);
+                        if (!target.hasNode(node.id)) {
+                            target.addNode(node);
+                            applied++;
+                        } else if (resolver('node', node.id, target.getNode?.(node.id), node) !== 'local') {
+                            target.addNode(node);
+                            applied++;
+                        }
                     }
+
                     for (const edge of mapping.edges(item)) {
-                        if (!target.hasEdge(edge.id)) target.addEdge(edge);
-                        else if (resolver(target, edge) === 'merge') target.addEdge(edge);
+                        if (!target.hasEdge(edge.id)) {
+                            target.addEdge(edge);
+                            applied++;
+                        } else if (resolver('edge', edge.id, target.getEdge?.(edge.id), edge) !== 'local') {
+                            target.addEdge(edge);
+                            applied++;
+                        }
                     }
-                    void key;
                 }
-                entry.status.pendingChanges = 0;
+
+                entry.status.pendingChanges = applied;
             });
 
             entry.unsubscribe = () => sub.unsubscribe();
@@ -121,16 +145,18 @@ export function createPollingSource<T>(
     intervalMs: number,
     parse: (response: Response) => Promise<T[]> = (response) => response.json() as Promise<T[]>,
 ): DataSource<T> {
+    const load = async (): Promise<T[]> => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Fetch failed: ${response.status}`);
+        return parse(response);
+    };
+
     return {
         id: `poll:${url}`,
-        fetch: async () => {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(`Fetch failed: ${response.status}`);
-            return parse(response);
-        },
+        fetch: load,
         subscribe(cb) {
             const timer = setInterval(() => {
-                void this.fetch?.().then(cb).catch(() => {});
+                void load().then(cb).catch(() => {});
             }, intervalMs);
             return createSubscription(() => clearInterval(timer));
         },
