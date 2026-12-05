@@ -15,6 +15,11 @@ export * as depth from 'spacegraphjs/depth';
 export type { DepthMode, DepthTreatment } from 'spacegraphjs/depth';
 export { drivePlayback, type RepresentationPlayback } from 'spacegraphjs/representations';
 
+// Direct re-exports from source modules for convenience
+export { Navigation } from 'spacegraphjs/navigation';
+export { Representations } from 'spacegraphjs/representations';
+export { Levels } from 'spacegraphjs/levels';
+
 // Kernel and shared as namespaces, so consumers can reach the full surface.
 export * as Kernel from '@spacegraphjs/kernel';
 export * as Shared from '@spacegraphjs/shared';

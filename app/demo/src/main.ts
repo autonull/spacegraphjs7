@@ -16,7 +16,7 @@ import type { DepthMode } from '@spacegraphjs/composition';
 import { Navigation } from '@spacegraphjs/composition';
 import { extractSubgraph, type ScopedSubgraph, ScopedOverlay } from 'spacegraphjs/overlays';
 import { isEditableTarget } from 'spacegraphjs/utils';
-import { computeFocusOverlay, getFocusOpacity, type FocusOverlay } from 'spacegraphjs/overlays';
+import { computeFocusOverlay, getFocusOpacity, type FocusOverlay } from '@spacegraphjs/overlays';
 import { elementGetter, renderTrail as paintTrail, round } from './dom';
 import { CAPABILITIES, type Capability } from './gallery';
 import { DemoHost } from './host';

@@ -52,7 +52,7 @@ export default defineConfig({
             },
             ...[
                 'adapter',
-                'composition',
+                'spacegraph-composition',
                 'config',
                 'cytoscape-renderer',
                 'kernel',
