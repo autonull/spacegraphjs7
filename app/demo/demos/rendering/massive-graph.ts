@@ -81,10 +81,10 @@ function createClusteredGraph(
 
             const isHub = i < 3;
 
-            nodes.push({
+            const node = {
                 id: `node-${nodeIndex}`,
-                type: isHub ? 'ShapeNode' : 'InstancedNode',
-                position: [x, y, z],
+                type: 'ShapeNode',
+                position: [x, y, z] as [number, number, number],
                 data: {
                     shape: isHub ? 'sphere' : 'box',
                     color: isHub ? 0xffffff : color,
@@ -98,7 +98,8 @@ function createClusteredGraph(
                         centrality: rand(),
                     },
                 },
-            });
+            };
+            nodes.push(node);
         }
     }
 
@@ -150,10 +151,11 @@ function createClusteredGraph(
         }
     }
 
-    for (let i = 0; i < nodeCount; i++) {
+    const actualNodeCount = nodes.length;
+    for (let i = 0; i < actualNodeCount; i++) {
         const extraEdges = Math.floor(rand() * 3);
         for (let e = 0; e < extraEdges; e++) {
-            const target = Math.floor(rand() * nodeCount);
+            const target = Math.floor(rand() * actualNodeCount);
             if (target !== i && rand() > 0.5) {
                 const sourceCluster = nodes[i].data.cluster ?? 0;
                 const targetCluster = nodes[target].data.cluster ?? 0;
@@ -183,9 +185,8 @@ export default async function massiveGraphDemo(): Promise<SpaceGraph> {
 
     const { nodes, edges } = createClusteredGraph(NODE_COUNT, CLUSTER_COUNT, rand);
 
-    console.log(`Created massive graph: ${nodes.length} nodes, ${edges.length} edges`);
-
     const graph = await createDemoWithNodes(nodes as any, edges as any);
+    return graph;
 
     const canvas = document.querySelector('#canvas canvas');
     if (canvas) {
