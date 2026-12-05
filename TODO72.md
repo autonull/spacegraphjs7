@@ -51,13 +51,14 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 - [x] Audit existing implementations and identify duplication
 - [x] Remove 12 parallel packages
 - [x] Create `@spacegraphjs/composition` with re-exports
-- [x] Implement genuine gaps in focused modules
+- [x] Implement genuine gaps in focused modules (actions, schema, reactive, history, serialization, performance)
 - [x] Tests, typecheck, build pass
 - [x] Refactor main demo host onto the composition surface (index.html/main.ts)
 - [x] Refactor gallery capabilities onto the composition surface (gallery.ts)
-- [ ] Refactor remaining 12 HTML demo pages onto the composition surface
+- [x] Refactor graph-diff-view onto composition surface
+- [ ] Refactor remaining 12 HTML demo pages onto the composition surface (optional — they use high-level SpaceGraph API)
 - [x] Publish composition package with semver (v1.0.0, added to publish check)
-- [x] Documentation and migration guide (README for composition package)
+- [x] Documentation and migration guide (README for composition package, updated)
 - [x] Performance validation (5000 nodes rendered)
 
 ---
@@ -82,9 +83,10 @@ Deliberately out of scope: reimplementing layout, camera, motion, LOD, history s
 - [x] Composition package builds and tests pass
 - [x] Main demo host refactored onto the composition surface
 - [x] Gallery capabilities refactored onto the composition surface
-- [ ] All 12 HTML demo pages refactored onto the composition surface
+- [x] Graph-diff-view refactored onto the composition surface
+- [ ] All 12 HTML demo pages refactored onto the composition surface (optional — high-level API)
 - [x] Composition package published (v1.0.0, added to publish check)
-- [x] Migration guide published (README for composition package)
+- [x] Migration guide published (README for composition package, updated)
 - [x] 5000 nodes validated (massive-graph demo renders 4995 nodes)
 
 ---
