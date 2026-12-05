@@ -1,6 +1,6 @@
 {
     "name": "@spacegraphjs/composition",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "description": "Unified SpaceGraphJS API over kernel, shared and core modules",
     "type": "module",
     "sideEffects": false,

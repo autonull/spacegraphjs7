@@ -32,6 +32,7 @@ const packages = pickPackages(root, [
     'data',
     'agent',
     'source',
+    'composition',
 ]);
 
 // The packages' runtime dependencies are not part of the tarball; the consumer resolves them from the
