@@ -57,8 +57,9 @@ pnpm playwright test --config=app/demo/playwright.config.ts \
 
 - [x] Enable `screenshot: 'on'` in demo playwright config (via projects)
 - [x] Add `expect(page).toHaveScreenshot()` to `demo-screenshots.spec.ts` (108 demos)
-- [x] Baselines committed to `test-results/baselines/` (git-tracked)
+- [x] Baselines committed to `tests/demo-screenshots.spec.ts-snapshots/` (git-tracked)
 - [x] **Done**: Visual regression for all 108 demos in CI, zero custom code
+- [ ] Fix 5 flaky visual tests (quickstart, fully-featured-app, morph-layout, complex-navigation, minimap, complex-hud-layout, instanced, large, media-nodes, benchmark) — dynamic content needs masking or exclusion
 
 **Deliverable**: `pnpm demo:visual` — catches layout regressions immediately.
 
@@ -148,12 +149,12 @@ async function tuneDemo(demo: string, iterations = 3) {
   let bestConfig = { ...DEFAULT_CONFIG };
 
   for (let i = 0; i < iterations; i++) {
-    // 1. Capture graph from demo
+    // 1. Capture graph from demo (multi-strategy: _sg, SpaceGraph.instances, __explorer.model())
     const { nodes, edges, viewport } = await captureDemoGraph(page);
 
-    // 2. Analyze with ergonomics solver
+    // 2. Analyze with ergonomics solver (score scaled to 0-100)
     const layout = solveErgonomicLayout(nodes, edges, viewport, bestConfig);
-    const score = layout.metrics.score;
+    const score = layout.metrics.score * 100;
 
     // 3. Propose adjustments (core logic ~100 lines)
     const adjustments = proposeAdjustments(layout.metrics, bestConfig);
@@ -183,9 +184,11 @@ function proposeAdjustments(metrics: ErgonomicsMetrics, config: TuningConfig): P
 ```
 
 - [x] Standalone script using Playwright API directly (no test runner) — `app/demo/scripts/tune.ts`
-- [x] Reuses `solveErgonomicLayout` for ergonomics analysis
+- [x] Multi-strategy graph capture: `_sg`, `SpaceGraph.instances`, `__explorer.model()`
+- [x] Reuses `solveErgonomicLayout` for ergonomics analysis (score scaled to 0-100)
 - [x] Outputs PR with token/heuristic diffs + ergonomics metrics
 - [x] **Human-in-the-loop**: proposes, never auto-applies
+- [ ] Extend graph capture for more demo types (showcase sub-demos, source-graph, window-desktop)
 
 **Deliverable**: `pnpm demo:tune layouts` → PR with ergonomics improvements.
 
@@ -347,3 +350,40 @@ export const captureConfig = {
 | `RegressionDashboard` | Custom UI | Playwright HTML reporter + GitHub Actions summary |
 
 **The only custom code worth writing: `scripts/tune.ts` — the self-tuning loop.**
+
+---
+
+## Remaining Work / Known Issues
+
+### Visual Regression Flakiness (5/108 demos flaky)
+- `quickstart` — dynamic content (animations/counters)
+- `fully-featured-app` — dynamic content
+- `morph-layout` — layout transitions
+- `complex-navigation` — viewport-dependent rendering
+- `minimap` — minimap sync issues
+- `complex-hud-layout` — HUD overlay timing
+- `instanced` — instanced rendering variance
+- `large` — large graph rendering variance
+- `media-nodes` — media loading timing
+- `benchmark` — FPS counter updates
+
+**Fix options**:
+- Add `animations: 'disabled'` to Playwright context (already done)
+- Mask dynamic regions with `mask` option in `toHaveScreenshot`
+- Exclude known-dynamic demos from visual regression
+- Increase `maxDiffPixels` threshold for specific demos
+
+### Tune Script Enhancements
+- [ ] Support showcase sub-demos (currently captures only the loaded demo)
+- [ ] Support source-graph demo
+- [ ] Support window-desktop demo
+- [ ] Add `--output` flag to write PR description to file
+- [ ] Integrate with vision system for combined ergonomics+vision scoring
+
+### Baseline Management
+- [ ] Consider centralizing baselines to `test-results/baselines/` for gallery generation
+- [ ] Add baseline update automation (scheduled workflow with auto-PR)
+
+### CI Improvements
+- [ ] Add `demo:tune` to scheduled workflow (currently only manual/dispatch)
+- [ ] Add visual regression flakiness tracking (mark known-flaky tests)

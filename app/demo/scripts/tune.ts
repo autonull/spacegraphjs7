@@ -35,37 +35,66 @@ const DEFAULT_CONFIG: TuningConfig = {
 async function captureDemoGraph(page: Page): Promise<{ nodes: ErgonomicsNode[]; edges: ErgonomicsEdge[]; viewport: ErgonomicsViewport } | null> {
     try {
         const result = await page.evaluate(() => {
+            // Strategy 1: SpaceGraph instance via _sg
             const sg = (window as any)._sg;
-            if (!sg) {
-                const instances = (window as any).SpaceGraph?.instances;
-                if (instances && instances.size > 0) {
-                    return Array.from(instances)[0];
-                }
-                return { error: 'No SpaceGraph instance found' };
+            if (sg) {
+                const nodes = Array.from(sg.graph.nodes.values()).map((node: any) => ({
+                    id: node.id,
+                    width: node.data?.width ?? node.data?.size?.[0] ?? 180,
+                    height: node.data?.height ?? node.data?.size?.[1] ?? 72,
+                }));
+                const edges = Array.from(sg.graph.edges.values()).map((edge: any) => ({
+                    source: edge.source,
+                    target: edge.target,
+                    weight: edge.data?.weight ?? 1,
+                }));
+                const container = sg.container;
+                const rect = container?.getBoundingClientRect?.() ?? { width: 1280, height: 720 };
+                return { nodes, edges, viewport: { width: rect.width, height: rect.height } };
             }
 
-            // Extract everything in browser context to avoid serialization issues
-            const nodes = Array.from(sg.graph.nodes.values()).map((node: any) => ({
-                id: node.id,
-                width: node.data?.width ?? node.data?.size?.[0] ?? 180,
-                height: node.data?.height ?? node.data?.size?.[1] ?? 72,
-            }));
+            // Strategy 2: SpaceGraph static instances
+            const instances = (window as any).SpaceGraph?.instances;
+            if (instances && instances.size > 0) {
+                const firstSg = Array.from(instances)[0];
+                const nodes = Array.from(firstSg.graph.nodes.values()).map((node: any) => ({
+                    id: node.id,
+                    width: node.data?.width ?? node.data?.size?.[0] ?? 180,
+                    height: node.data?.height ?? node.data?.size?.[1] ?? 72,
+                }));
+                const edges = Array.from(firstSg.graph.edges.values()).map((edge: any) => ({
+                    source: edge.source,
+                    target: edge.target,
+                    weight: edge.data?.weight ?? 1,
+                }));
+                const container = firstSg.container;
+                const rect = container?.getBoundingClientRect?.() ?? { width: 1280, height: 720 };
+                return { nodes, edges, viewport: { width: rect.width, height: rect.height } };
+            }
 
-            const edges = Array.from(sg.graph.edges.values()).map((edge: any) => ({
-                source: edge.source,
-                target: edge.target,
-                weight: edge.data?.weight ?? 1,
-            }));
+            // Strategy 3: Explorer demo via __explorer.model()
+            const explorer = (window as any).__explorer;
+            if (explorer && typeof explorer.model === 'function') {
+                const model = explorer.model();
+                if (model && model.nodes && model.edges) {
+                    const nodes = model.nodes.map((node: any) => ({
+                        id: node.id,
+                        width: node.size?.[0] ?? 180,
+                        height: node.size?.[1] ?? 72,
+                    }));
+                    const edges = model.edges.map((edge: any) => ({
+                        source: edge.source,
+                        target: edge.target,
+                        weight: 1,
+                    }));
+                    // Get viewport from left-graph container
+                    const container = document.getElementById('left-graph');
+                    const rect = container?.getBoundingClientRect?.() ?? { width: 1280, height: 720 };
+                    return { nodes, edges, viewport: { width: rect.width, height: rect.height } };
+                }
+            }
 
-            // Get viewport from container size
-            const container = sg.container;
-            const rect = container?.getBoundingClientRect?.() ?? { width: 1280, height: 720 };
-            const viewport = {
-                width: rect.width,
-                height: rect.height,
-            };
-
-            return { nodes, edges, viewport };
+            return { error: 'No supported graph instance found' };
         });
 
         if ('error' in result) {
@@ -90,7 +119,17 @@ function runErgonomics(nodes: ErgonomicsNode[], edges: ErgonomicsEdge[], viewpor
         refinementPasses: config.ergonomics.refinementPasses,
     };
 
-    return solveErgonomicLayout(nodes, edges, viewport, options);
+    const layout = solveErgonomicLayout(nodes, edges, viewport, options);
+    if (!layout) return null;
+
+    // Scale score to 0-100 range to match gates config and vision system
+    return {
+        ...layout,
+        metrics: {
+            ...layout.metrics,
+            score: layout.metrics.score * 100,
+        },
+    };
 }
 
 function proposeAdjustments(metrics: ErgonomicsMetrics, config: TuningConfig): Partial<TuningConfig> {

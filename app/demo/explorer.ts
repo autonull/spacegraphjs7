@@ -974,6 +974,7 @@ window.__explorer = {
     }),
     playMotion: () => playMotionFor(effective(left)),
     matrix: () => captureMatrix,
+    model: () => currentModel,
     exportConfig: () =>
         JSON.stringify(
             {
