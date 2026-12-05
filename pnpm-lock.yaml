@@ -1204,6 +1204,15 @@ importers:
         specifier: ^3.22.0
         version: 3.25.76
 
+  packages/spacegraph-performance:
+    dependencies:
+      '@spacegraphjs/spacegraph-model':
+        specifier: workspace:*
+        version: link:../spacegraph-model
+      effect:
+        specifier: ^3.10.0
+        version: 3.22.6
+
   packages/spacegraph-persistence:
     dependencies:
       '@spacegraphjs/spacegraph-model':
