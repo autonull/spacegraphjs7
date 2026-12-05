@@ -2,7 +2,8 @@
 // authority) and a single renderer model, so a cross-domain trace is one camera flight. The
 // four-canvas InterGraphEdge demo stays the separate-surface embedding case.
 
-import type { NodeStatus, RenderEdge, RenderModel, RenderNode } from '@spacegraphjs/composition';
+import type { NodeStatus } from '@spacegraphjs/renderer';
+import type { RenderEdge, RenderModel, RenderNode } from '@spacegraphjs/composition';
 import { layout } from '@spacegraphjs/composition';
 import { crossTracePath, type CrossTraceLink } from './cross-trace';
 import { worldScopes, worldTrace, type WorldDomain, type WorldScopes } from './world-scopes';

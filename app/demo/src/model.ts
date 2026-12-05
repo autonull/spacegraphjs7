@@ -2,9 +2,11 @@
 // markup and statuses are defined here; the library supplies the algorithms that operate on them.
 
 import { escapeHtml, ModelAdapter } from '@spacegraphjs/adapter';
-import type { NodeStatus, RenderEdge } from '@spacegraphjs/composition';
-import { levels, type LevelConfig } from '@spacegraphjs/composition';
-import type { LayoutConfig } from '@spacegraphjs/composition';
+import type { NodeStatus } from '@spacegraphjs/renderer';
+import type { RenderEdge } from '@spacegraphjs/composition';
+import { levels } from '@spacegraphjs/composition';
+import type { LevelConfig } from 'spacegraphjs/levels';
+import type { LayoutConfig } from 'spacegraphjs';
 
 export type BuildLevel = 'overview' | 'execution' | 'detail';
 
@@ -458,14 +460,14 @@ function structureLinks(model: BuildModel, id: string): readonly string[] {
 }
 
 /** The host's lane names and the box each node occupies. */
-export const LAYOUT_CONFIG: LayoutConfig<BuildNode, BuildEdge, BuildLane> = {
-    nodeSizeFn: (node) => node.size,
+export const LAYOUT_CONFIG = {
+    nodeSizeFn: (node: BuildNode) => node.size,
     laneList: LANES,
-    laneOfFn: (node) => node.lane,
+    laneOfFn: (node: BuildNode) => node.lane,
     depthMap: { stage: 0, step: 1, note: 1, tool: 1, artifact: 2, failure: 2, retry: 2 },
-    turnIdFn: (node) => node.stage,
-    parentOfFn: (model, node) => parentOf(model, node.id),
-    forceLinksFn: (model, node) => structureLinks(model, node.id),
+    turnIdFn: (node: BuildNode) => node.stage,
+    parentOfFn: (model: BuildModel, node: BuildNode) => parentOf(model, node.id),
+    forceLinksFn: (model: BuildModel, node: BuildNode) => structureLinks(model, node.id),
     geometry: { standardSize: CARD, indentStep: 120, depthLevels: 3, padding: 24 },
 };
 

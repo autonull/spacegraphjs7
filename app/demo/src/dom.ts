@@ -1,4 +1,4 @@
-import type { Trail } from '@spacegraphjs/composition';
+import type { Trail } from 'spacegraphjs/navigation';
 import { requireElement } from 'spacegraphjs/utils';
 
 /** Rounds to two decimals for evidence text and SVG coordinates. */

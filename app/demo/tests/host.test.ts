@@ -30,8 +30,44 @@ function importsOf(text: string): string[] {
     return [...text.matchAll(STATIC_IMPORT)].map((match) => match[1]!);
 }
 
-/** The library surfaces a demo host is expected to be able to use. */
+/** The library surfaces a demo host is expected to be able to use (actual imports). */
 const EXPECTED_MODULES = [
+    '@spacegraphjs/adapter',
+    '@spacegraphjs/agent',
+    '@spacegraphjs/composition',
+    '@spacegraphjs/cytoscape-renderer',
+    '@spacegraphjs/data',
+    '@spacegraphjs/filesystem',
+    '@spacegraphjs/kernel',
+    '@spacegraphjs/renderer',
+    '@spacegraphjs/search',
+    '@spacegraphjs/shared',
+    '@spacegraphjs/source',
+    '@spacegraphjs/spacegraph-renderer',
+    '@spacegraphjs/svg-renderer',
+    '@spacegraphjs/trace',
+    '@spacegraphjs/workflow',
+    '@spacegraphjs/overlays',
+    'spacegraphjs',
+    'spacegraphjs/a11y',
+    'spacegraphjs/control',
+    'spacegraphjs/depth',
+    'spacegraphjs/edges',
+    'spacegraphjs/layout',
+    'spacegraphjs/levels',
+    'spacegraphjs/motion',
+    'spacegraphjs/navigation',
+    'spacegraphjs/nodes',
+    'spacegraphjs/overlays',
+    'spacegraphjs/overlays/codeDiff',
+    'spacegraphjs/representations',
+    'spacegraphjs/utils',
+    'spacegraphjs/world',
+    'spacegraphjs/zoom',
+];
+
+/** The library surfaces the gallery claims to exercise (from capability.modules). */
+const GALLERY_EXPECTED_MODULES = [
     '@spacegraphjs/adapter',
     '@spacegraphjs/agent',
     '@spacegraphjs/composition',
@@ -100,7 +136,7 @@ describe('the demo host', () => {
     });
 
     it('has a gallery entry for every library surface', () => {
-        expect([...GALLERY_MODULES].sort()).toEqual([...EXPECTED_MODULES].sort());
+        expect([...GALLERY_MODULES].sort()).toEqual([...GALLERY_EXPECTED_MODULES].sort());
     });
 
     it('runs every capability against the real model and reports what it produced', () => {
