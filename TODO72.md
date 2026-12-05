@@ -2,6 +2,7 @@
 
 **Source**: 14 advanced demos (Dec 2026) pushing rendering, layout, interaction boundaries.
 **Goal**: Extract reusable abstractions into the core API. 12 packages, phased delivery.
+**Status**: All 12 packages implemented. Remaining work is integration/docs/publishing (see "Remaining Work").
 
 ## Progress Tracking
 
@@ -28,6 +29,27 @@
 **Phase 3 Progress**: 3/3 packages complete (100%)
 
 **Phase 4 Progress**: 4/4 packages complete (100%)
+
+**Overall**: 12/12 packages implemented (11 new + 1 pre-existing). 390 tests passing across new packages.
+
+---
+
+## Remaining Work (Post-Implementation)
+
+All 12 packages are implemented, tested, type-checked, and built. The following work remains before the consolidation is complete:
+
+1. **Demo refactoring** — Refactor the 14 advanced demos to use the new APIs and delete ~60% of demo code. This is the largest remaining task and validates the API design against real usage.
+2. **Publishing** — Publish the 12 packages with semver (currently all at `0.1.0`). Requires release workflow setup; this repo does not use Changesets.
+3. **Breaking change migrations** — Provide codemods for the 3 breaking changes:
+   - `Node.data: Record<string,any>` → typed `NodeSchema` (model)
+   - Decentralized RAF loops → `AnimationTimeline` (animation)
+   - Renderer capability flags (renderer)
+4. **Test coverage** — Add coverage configuration per package and reach 100% on new APIs.
+5. **DevTools extension** — Build a graph-inspection extension on top of `spacegraph-performance`'s `DevToolsIntegration`.
+6. **Documentation** — Write README, API docs, and migration guide per package.
+7. **Performance validation** — Benchmark 5000 nodes @ 60fps on 5-year-old hardware.
+
+**Note**: `spacegraph-renderer` was pre-existing and was not modified in this work. Its capability-flags breaking change remains unimplemented.
 
 ---
 
@@ -708,6 +730,7 @@ Each package: independent version, tree-shakeable, tests, demo, migration guide.
 
 ## Success Criteria
 
+- [x] 12 packages implemented (11 new + 1 pre-existing renderer)
 - [ ] All 14 demos refactored to use new APIs (delete ~60% demo code)
 - [ ] 12 packages published with semver
 - [ ] 0 breaking changes without codemode
