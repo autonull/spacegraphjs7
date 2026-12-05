@@ -1120,6 +1120,21 @@ importers:
         specifier: ^3.10.0
         version: 3.22.6
 
+  packages/spacegraph-interaction:
+    dependencies:
+      '@spacegraphjs/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+      '@spacegraphjs/spacegraph-model':
+        specifier: workspace:*
+        version: link:../spacegraph-model
+      '@spacegraphjs/spacegraph-reactive':
+        specifier: workspace:*
+        version: link:../spacegraph-reactive
+      effect:
+        specifier: ^3.10.0
+        version: 3.22.6
+
   packages/spacegraph-layout:
     dependencies:
       '@effect/schema':
