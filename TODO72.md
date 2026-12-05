@@ -8,7 +8,7 @@
 | Package | Status | Tests | Typecheck | Build |
 |---------|--------|-------|-----------|-------|
 | `spacegraph-model` | ✅ Complete | 31 passed | ✅ | ✅ |
-| `spacegraph-reactive` | ⏳ Pending | - | - | - |
+| `spacegraph-reactive` | ✅ Complete | 29 passed | ✅ | ✅ |
 | `spacegraph-theme` | ⏳ Pending | - | - | - |
 | `spacegraph-layout` | ⏳ Pending | - | - | - |
 | `spacegraph-camera` | ⏳ Pending | - | - | - |
@@ -21,7 +21,7 @@
 | `spacegraph-performance` | ⏳ Pending | - | - | - |
 | `spacegraph-a11y` | ⏳ Pending | - | - | - |
 
-**Phase 1 Progress**: 1/3 packages complete (33%)
+**Phase 1 Progress**: 2/3 packages complete (67%)
 
 ---
 
@@ -66,7 +66,7 @@ interface NodeSchema<T extends NodeData = NodeData> {
 
 ---
 
-### 2. `spacegraph-reactive` — Data Binding & Live Sync
+### 2. `spacegraph-reactive` — Data Binding & Live Sync ✅ **COMPLETE**
 **Demos**: `realtime-flow`, `audio-reactive`, `neural-network`, `shader-showcase`, `particle-flow`, `webgl-particle-system` (6) | **Effort**: 1.5 weeks
 
 ```typescript
@@ -100,7 +100,7 @@ interface SyncEngine {
 }
 ```
 
-**Deliverables**: Observable model, 4 built-in sources (WS, SSE, polling, MessageChannel), sync engine.
+**Deliverables**: ✅ Observable model, ✅ 4 built-in sources (WS, SSE, polling, MessageChannel), ✅ sync engine, ✅ computed/selectors, ✅ batch/transaction support, ✅ Effect layers for DI.
 
 ---
 
