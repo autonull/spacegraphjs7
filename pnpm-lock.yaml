@@ -1105,149 +1105,20 @@ importers:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/spacegraph-a11y:
+  packages/spacegraph-composition:
     dependencies:
+      '@spacegraphjs/kernel':
+        specifier: workspace:*
+        version: link:../kernel
       '@spacegraphjs/renderer':
         specifier: workspace:*
         version: link:../renderer
-      '@spacegraphjs/spacegraph-model':
+      '@spacegraphjs/shared':
         specifier: workspace:*
-        version: link:../spacegraph-model
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-animation:
-    dependencies:
-      '@spacegraphjs/spacegraph-model':
+        version: link:../shared
+      spacegraphjs:
         specifier: workspace:*
-        version: link:../spacegraph-model
-      '@spacegraphjs/spacegraph-reactive':
-        specifier: workspace:*
-        version: link:../spacegraph-reactive
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-camera:
-    dependencies:
-      '@spacegraphjs/renderer':
-        specifier: workspace:*
-        version: link:../renderer
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
-      '@spacegraphjs/spacegraph-reactive':
-        specifier: workspace:*
-        version: link:../spacegraph-reactive
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-history:
-    dependencies:
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-interaction:
-    dependencies:
-      '@spacegraphjs/renderer':
-        specifier: workspace:*
-        version: link:../renderer
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
-      '@spacegraphjs/spacegraph-reactive':
-        specifier: workspace:*
-        version: link:../spacegraph-reactive
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-layout:
-    dependencies:
-      '@effect/schema':
-        specifier: ^0.70.0
-        version: 0.70.4(effect@3.22.6)
-      '@spacegraphjs/renderer':
-        specifier: workspace:*
-        version: link:../renderer
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
-      '@spacegraphjs/spacegraph-reactive':
-        specifier: workspace:*
-        version: link:../spacegraph-reactive
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-lod:
-    dependencies:
-      '@spacegraphjs/renderer':
-        specifier: workspace:*
-        version: link:../renderer
-      '@spacegraphjs/spacegraph-camera':
-        specifier: workspace:*
-        version: link:../spacegraph-camera
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
-      '@spacegraphjs/spacegraph-reactive':
-        specifier: workspace:*
-        version: link:../spacegraph-reactive
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-model:
-    dependencies:
-      '@effect/schema':
-        specifier: ^0.70.0
-        version: 0.70.4(effect@3.22.6)
-      '@spacegraphjs/renderer':
-        specifier: workspace:*
-        version: link:../renderer
-      zod:
-        specifier: ^3.22.0
-        version: 3.25.76
-
-  packages/spacegraph-performance:
-    dependencies:
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-persistence:
-    dependencies:
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
-      effect:
-        specifier: ^3.10.0
-        version: 3.22.6
-
-  packages/spacegraph-reactive:
-    dependencies:
-      '@effect/schema':
-        specifier: ^0.70.0
-        version: 0.70.4(effect@3.22.6)
-      '@spacegraphjs/renderer':
-        specifier: workspace:*
-        version: link:../renderer
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
-      effect:
-        specifier: ^3.22.0
-        version: 3.22.6
+        version: link:../..
 
   packages/spacegraph-renderer:
     dependencies:
@@ -1260,15 +1131,6 @@ importers:
       three:
         specifier: '*'
         version: 0.185.1
-
-  packages/spacegraph-theme:
-    dependencies:
-      '@spacegraphjs/renderer':
-        specifier: workspace:*
-        version: link:../renderer
-      '@spacegraphjs/spacegraph-model':
-        specifier: workspace:*
-        version: link:../spacegraph-model
 
   packages/svg-renderer:
     dependencies:
@@ -1762,12 +1624,6 @@ packages:
   '@earendil-works/pi-tui@1.8.0':
     resolution: {integrity: sha512-e3h1m8G9t3D7YlbqjqrukVurH6aAuzzSepNbyP6b8xsyvxEUNe4IKLbxXKMd5g6nHhwbvgZmp8LeKdFZVan6gw==}
     engines: {node: '>=22.19.0'}
-
-  '@effect/schema@0.70.4':
-    resolution: {integrity: sha512-iviV5abu6x3pMjg2uI2Mv5/1FpXLgkUhxJmt2lyzjKoAIED3lcntcrzJBMRbjYDOB0SJL1tYCY/Y0r2rPkC/JQ==}
-    deprecated: this package has been merged into the main effect package
-    peerDependencies:
-      effect: ^3.6.3
 
   '@emnapi/core@1.11.3':
     resolution: {integrity: sha512-zLpS5asjEb7lq8jYLq37N6XKaE41DIexlY1rF/z4/tIl3wo13Sqm28fRyfIsKZD+NZ8mM5RoKkpW/rBcuoSZSg==}
@@ -2526,9 +2382,6 @@ packages:
   '@stablelib/wipe@1.0.1':
     resolution: {integrity: sha512-WfqfX/eXGiAd3RJe4VU2snh/ZPwtSjLG4ynQ/vYzvghTh7dHFcI1wl+nrkWG6lGhukOxOsUHfv8dUXr58D0ayg==}
 
-  '@standard-schema/spec@1.1.0':
-    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
-
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
     engines: {node: '>=18'}
@@ -3235,9 +3088,6 @@ packages:
   ecdsa-sig-formatter@1.0.11:
     resolution: {integrity: sha512-nagl3RYrbNv6kQkeJIpt6NJZy8twLB/2vtz6yN9Z4vRKHN4/QZJIEbqohALSgwKdnksuY3k5Addp5lg8sVoVcQ==}
 
-  effect@3.22.6:
-    resolution: {integrity: sha512-9BPRUonaI5QXfm7Ce64XuNtLGuCnOnc/1WtNohCArIPm2MWI9B4X7H4rbcF1hGxRb7pC0l9+7qoftkOfW0zfeg==}
-
   electron-to-chromium@1.5.500:
     resolution: {integrity: sha512-vdI9K5/1kA1uX+TrzlCLM86I35h1xTJ6i0v6ubsujMUXuC2VqvDHmAY4kaJ2vNC1Lbvejq/5GI9xWMJrruCaZw==}
 
@@ -3359,10 +3209,6 @@ packages:
 
   extend@3.0.2:
     resolution: {integrity: sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==}
-
-  fast-check@3.23.2:
-    resolution: {integrity: sha512-h5+1OzzfCC3Ef7VbtKdcv7zsstUQwUDlYpUTvjeUsJAssPgLn7QzbboPtL5ro04Mq0rPOsMzl7q5hIbRs2wD1A==}
-    engines: {node: '>=8.0.0'}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -4128,9 +3974,6 @@ packages:
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
-
-  pure-rand@6.1.0:
-    resolution: {integrity: sha512-bVWawvoZoBYpp6yIoQtQXHZjmz35RSVHnUOTefl8Vcjr8snTPY1wnpSPMWekcFwbxI6gtmT7rSYPFvz71ldiOA==}
 
   qified@0.10.1:
     resolution: {integrity: sha512-+Owyggi9IxT1ePKGafcI87ubSmxol6smwJ+RAHDQlx9+9cPwFWDiKFFCPuWhr9ignlGpZ9vDQLw67N4dcTVFEA==}
@@ -5400,11 +5243,6 @@ snapshots:
       marked: 18.0.11
       marked-cjk-friendly: 0.1.2(marked@18.0.11)
 
-  '@effect/schema@0.70.4(effect@3.22.6)':
-    dependencies:
-      effect: 3.22.6
-      fast-check: 3.23.2
-
   '@emnapi/core@1.11.3':
     dependencies:
       '@emnapi/wasi-threads': 1.2.3
@@ -5985,8 +5823,6 @@ snapshots:
       '@stablelib/wipe': 1.0.1
 
   '@stablelib/wipe@1.0.1': {}
-
-  '@standard-schema/spec@1.1.0': {}
 
   '@testing-library/dom@10.4.2':
     dependencies:
@@ -6661,11 +6497,6 @@ snapshots:
     dependencies:
       safe-buffer: 5.2.1
 
-  effect@3.22.6:
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      fast-check: 3.23.2
-
   electron-to-chromium@1.5.500: {}
 
   emoji-regex-xs@1.0.0: {}
@@ -6808,10 +6639,6 @@ snapshots:
   exsolve@1.2.0: {}
 
   extend@3.0.2: {}
-
-  fast-check@3.23.2:
-    dependencies:
-      pure-rand: 6.1.0
 
   fast-deep-equal@3.1.3: {}
 
@@ -7559,8 +7386,6 @@ snapshots:
 
   punycode@2.3.1: {}
 
-  pure-rand@6.1.0: {}
-
   qified@0.10.1:
     dependencies:
       hookified: 2.2.0
@@ -8195,6 +8020,7 @@ snapshots:
 
   yocto-queue@0.1.0: {}
 
-  zod@3.25.76: {}
+  zod@3.25.76:
+    optional: true
 
   zwitch@2.0.4: {}
