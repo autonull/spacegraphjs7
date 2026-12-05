@@ -64,12 +64,15 @@ import {
 
 ### Kernel & Shared (as namespaces)
 
+Shared is still available as a namespace; Kernel is now exported directly for ergonomic instantiation:
+
 ```typescript
-import * as Kernel from '@spacegraphjs/composition';
+import { Kernel, GraphSnapshot, diffKernels, filterByTime } from '@spacegraphjs/composition';
 import * as Shared from '@spacegraphjs/composition';
 
-Kernel.GraphHistory;
-Kernel.diffKernels;
+const kernel = new Kernel({ nodes: [], edges: [] });
+const diff = diffKernels(before.kernel, after.kernel);
+const filtered = filterByTime(kernel, { from: 0, to: 1000 });
 Shared.defaultTokens;
 Shared.matchShortcut;
 ```
@@ -78,11 +81,19 @@ Shared.matchShortcut;
 
 | Export | Source |
 |--------|--------|
+| `Kernel` | `@spacegraphjs/kernel` |
 | `GraphHistory` | `@spacegraphjs/kernel` |
 | `createGraphHistory` | `@spacegraphjs/kernel` |
 | `KernelCodec` | `@spacegraphjs/kernel` |
 | `buildA11ySupport` | `@spacegraphjs/kernel` |
 | `deriveZoom` | `@spacegraphjs/kernel` |
+| `GraphSnapshot` | `@spacegraphjs/kernel` |
+| `diffKernels` | `@spacegraphjs/kernel` |
+| `SessionKernel` | `@spacegraphjs/kernel` |
+| `query`, `filterByTime`, `filterByKind`, `filterByEdgeKind` | `@spacegraphjs/kernel` |
+| `collapseGroups`, `isGroup`, `getGroupIds` | `@spacegraphjs/kernel` |
+| `graphContentHash`, `spatialMemoryKey`, `writeSpatialMemory`, `readSpatialMemory`, `decodeSpatialMemory`, `clearAllSpatialMemory` | `@spacegraphjs/kernel` |
+| `foldKernelOps` | `@spacegraphjs/kernel` |
 
 ### Shared Conveniences (direct exports)
 
@@ -206,7 +217,7 @@ The following packages are NOT re-exported by composition and must be imported d
 
 ## Versioning
 
-`@spacegraphjs/composition` follows the monorepo version (currently `0.1.0`). It is published as part of the SpaceGraphJS release workflow.
+`@spacegraphjs/composition` follows the monorepo version (currently `1.0.0`). It is published as part of the SpaceGraphJS release workflow.
 
 ## License
 
