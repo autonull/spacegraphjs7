@@ -22,9 +22,12 @@ import { computeFocusOverlay, FOCUS_OPACITY_STOPS } from '@spacegraphjs/overlays
 import {
     Kernel,
     createGraphHistory,
+    SessionKernel, type SpatialMemoryStore, type SpatialMemoryRecord, type KernelOp,
+    collapseGroups, filterByKind, filterByEdgeKind, filterByTime,
+    graphContentHash, spatialMemoryKey, writeSpatialMemory, readSpatialMemory, decodeSpatialMemory,
+    foldKernelOps, type KernelShape, type KernelNode, type KernelEdge, type KernelHyperedge,
 } from '@spacegraphjs/composition';
-import { Kernel as KernelClass, type SpatialMemoryStore, type SpatialMemoryRecord, type KernelOp, SessionKernel } from '@spacegraphjs/kernel';
-import type { CodeDiff, GraphFacets } from '@spacegraphjs/shared';
+import type { CodeDiff, GraphFacets } from '@spacegraphjs/composition';
 import { appendTo, isEditableTarget } from 'spacegraphjs/utils';
 import { round } from './dom';
 import { representations } from '@spacegraphjs/composition';
@@ -796,7 +799,7 @@ export const CAPABILITIES: readonly Capability[] = [
         summary: 'Project a kernel by time window, node kind, and edge kind.',
         run: (context) => {
             const model = context.model;
-            const kernel = new KernelClass({
+            const kernel = new Kernel({
                 nodes: model.nodes.map((node, index) => ({
                     id: node.id,
                     kind: node.kind,
@@ -812,11 +815,11 @@ export const CAPABILITIES: readonly Capability[] = [
                 hyperedges: [],
             });
             const until = Math.floor(model.nodes.length / 2);
-            const timed = Kernel.filterByTime(kernel, { from: 0, to: until });
+            const timed = filterByTime(kernel, { from: 0, to: until });
             const kinds = [...new Set(kernel.nodes.map((node) => node.kind))].slice(0, 2);
-            const byKind = Kernel.filterByKind(kernel, kinds);
+            const byKind = filterByKind(kernel, kinds);
             const edgeKinds = [...new Set(kernel.edges.map((edge) => edge.kind))].slice(0, 2);
-            const byEdgeKind = Kernel.filterByEdgeKind(kernel, edgeKinds);
+            const byEdgeKind = filterByEdgeKind(kernel, edgeKinds);
 
             return [
                 `kernel: ${kernel.nodes.length} nodes, ${kernel.edges.length} edges`,
@@ -844,7 +847,7 @@ export const CAPABILITIES: readonly Capability[] = [
 
             const groupId = groups[0]!.id;
             const collapsed = new Set([groupId]);
-            const result = Kernel.collapseGroups(model, collapsed);
+            const result = collapseGroups(model, collapsed);
 
             const hiddenMembers =
                 groups[0]!.clusterOf?.filter((m) => !result.nodes.some((n) => n.id === m)) ?? [];
@@ -885,14 +888,14 @@ export const CAPABILITIES: readonly Capability[] = [
                 })),
             };
 
-            const hash = Kernel.graphContentHash(hashableModel);
+            const hash = graphContentHash(hashableModel);
             const parts = {
                 sessionKey: 'demo-session',
                 layout: 'lanes',
                 level: 'execution',
                 hash,
             };
-            const key = Kernel.spatialMemoryKey(parts);
+            const key = spatialMemoryKey(parts);
 
             // Test storage
             const storage = new Map<string, string>();
@@ -914,9 +917,9 @@ export const CAPABILITIES: readonly Capability[] = [
                 collapsedGroups: ['group1'],
             };
 
-            Kernel.writeSpatialMemory(store, parts, record);
-            const read = Kernel.readSpatialMemory(store, parts);
-            const decoded = Kernel.decodeSpatialMemory(
+            writeSpatialMemory(store, parts, record);
+            const read = readSpatialMemory(store, parts);
+            const decoded = decodeSpatialMemory(
                 JSON.stringify({ ...record, timestamp: Date.now() }),
             );
 
@@ -958,7 +961,7 @@ export const CAPABILITIES: readonly Capability[] = [
                 },
             ];
             const view = agentDomain.build(
-                Kernel.foldKernelOps(events.flatMap((event) => mapper.map(event))),
+                foldKernelOps(events.flatMap((event) => mapper.map(event))),
             );
             const artifacts = changedArtifacts(view);
             return [
@@ -974,7 +977,7 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/workflow'],
         summary: 'Workflow fixture yields steps, retries and artifact producers.',
         run: () => {
-            const view = workflowDomain.build(Kernel.foldKernelOps(workflowOps()));
+            const view = workflowDomain.build(foldKernelOps(workflowOps()));
             const flows = artifactProducers(view);
             return [
                 `workflow nodes: ${view.nodes.length}`,
@@ -989,7 +992,7 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/filesystem'],
         summary: 'Filesystem selectors answer what produced a change and what depends on a symbol.',
         run: () => {
-            const view = filesystemDomain.build(Kernel.foldKernelOps(filesystemOps()));
+            const view = filesystemDomain.build(foldKernelOps(filesystemOps()));
             const origins = changeOrigins(view);
             return [
                 `filesystem nodes: ${view.nodes.length}`,
@@ -1004,7 +1007,7 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/data'],
         summary: 'Data selectors derive metric lineage and regressions from recorded values.',
         run: () => {
-            const view = dataDomain.build(Kernel.foldKernelOps(dataOps()));
+            const view = dataDomain.build(foldKernelOps(dataOps()));
             const drops = regressions(view);
             return [
                 `data nodes: ${view.nodes.length}`,

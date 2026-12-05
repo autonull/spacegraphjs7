@@ -21,16 +21,51 @@ export { Representations } from 'spacegraphjs/representations';
 export { Levels } from 'spacegraphjs/levels';
 
 // Kernel and shared as namespaces, so consumers can reach the full surface.
-export * as Kernel from '@spacegraphjs/kernel';
+// Kernel is exported directly (not as namespace) to allow `new Kernel()`.
 export * as Shared from '@spacegraphjs/shared';
 
-// Kernel conveniences.
+// Kernel conveniences (direct exports for convenience)
 export {
     GraphHistory,
     createGraphHistory,
     KernelCodec,
     buildA11ySupport,
     deriveZoom,
+    // Kernel class (for direct instantiation)
+    Kernel,
+    // Kernel types & classes
+    SessionKernel,
+    type KernelOp,
+    type KernelShape,
+    type Node as KernelNode,
+    type Edge as KernelEdge,
+    type Hyperedge as KernelHyperedge,
+    type Diagnostics as KernelDiagnostics,
+    // Graph snapshot & diff
+    type GraphSnapshot,
+    diffKernels,
+    // Query & filters
+    type GraphQueryOptions,
+    type GraphQuery,
+    query,
+    filterByTime,
+    filterByKind,
+    filterByEdgeKind,
+    // Collapse & groups
+    collapseGroups,
+    isGroup,
+    getGroupIds,
+    // Spatial memory
+    type SpatialMemoryStore,
+    type SpatialMemoryRecord,
+    graphContentHash,
+    spatialMemoryKey,
+    writeSpatialMemory,
+    readSpatialMemory,
+    decodeSpatialMemory,
+    clearAllSpatialMemory,
+    // Domain modules
+    foldKernelOps,
 } from '@spacegraphjs/kernel';
 
 // Shared conveniences.
@@ -46,6 +81,9 @@ export {
     useKeyboardShortcuts,
 } from '@spacegraphjs/shared';
 export type { DesignTokens, I18n, SpringConfig, KeyboardShortcut } from '@spacegraphjs/shared';
+
+// Shared types (commonly used)
+export type { CodeDiff, GraphFacets, FacetCounts, GraphDiffSource } from '@spacegraphjs/shared';
 
 // Renderer contract types.
 export type {
