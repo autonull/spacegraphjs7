@@ -66,6 +66,11 @@ export {
     clearAllSpatialMemory,
     // Domain modules
     foldKernelOps,
+    // Derivation pipeline
+    defineDeriver,
+    deriveScope,
+    inputToken,
+    runPipeline,
 } from '@spacegraphjs/kernel';
 
 // Shared conveniences.

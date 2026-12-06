@@ -69,21 +69,21 @@
         <div id="graph"></div>
         <div id="live" aria-live="polite"></div>
         <script type="module">
-            import { diffPositions, LaneLayout } from '@src/layout/index.ts';
+            import { layout } from '@spacegraphjs/composition';
             import { createRenderClock } from '@spacegraphjs/renderer';
             import { InlineGraph } from '@spacegraphjs/svg-renderer';
 
             const lanes = ['intent', 'edit', 'verify'];
 
             const placeGroups = (groups) => {
-                const layout = new LaneLayout({ lanes, lanePitch: 130, step: 240 });
+                const laneLayout = new layout.LaneLayout({ lanes, lanePitch: 130, step: 240 });
                 for (const [group, items] of groups) {
-                    layout.open(group);
-                    for (const item of items) layout.place({ ...item, group });
-                    layout.close(group);
+                    laneLayout.open(group);
+                    for (const item of items) laneLayout.place({ ...item, group });
+                    laneLayout.close(group);
                 }
                 return new Map(
-                    Object.entries(layout.positions).map(([id, [x, y, z]]) => [id, { x, y, z }]),
+                    Object.entries(laneLayout.positions).map(([id, [x, y, z]]) => [id, { x, y, z }]),
                 );
             };
 
@@ -189,7 +189,7 @@
 
             const show = (next) => {
                 const preset = presets[next];
-                const incremental = diffPositions(preset.positions, previous);
+                const incremental = layout.diffPositions(preset.positions, previous);
                 const moves = [...incremental.moved.values()].map((move) => ({
                     id: move.id,
                     from: [move.from.x, move.from.y, move.from.z ?? 0],

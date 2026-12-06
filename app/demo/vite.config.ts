@@ -66,6 +66,10 @@ export default defineConfig({
                 replacement: source(name),
             })),
             {
+                find: /^@spacegraphjs\/composition$/,
+                replacement: source('spacegraph-composition'),
+            },
+            {
                 find: /^@spacegraphjs\/agent$/,
                 replacement: resolve(workspace, 'packages/domain/agent/src/index.ts'),
             },

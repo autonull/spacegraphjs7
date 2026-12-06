@@ -77,8 +77,8 @@
                 inputToken,
                 Kernel,
                 runPipeline,
-            } from '@spacegraphjs/kernel';
-            import { diffPositions, LaneLayout } from '@src/layout/index.ts';
+            } from '@spacegraphjs/composition';
+            import { layout } from '@spacegraphjs/composition';
             import { createRenderClock } from '@spacegraphjs/renderer';
             import { InlineGraph } from '@spacegraphjs/svg-renderer';
 
@@ -154,16 +154,16 @@
             const derivers = [level, lens, depth];
 
             const place = (kernel) => {
-                const layout = new LaneLayout({ lanes, lanePitch: 140, step: 220 });
+                const laneLayout = new layout.LaneLayout({ lanes, lanePitch: 140, step: 220 });
                 for (const lane of lanes) {
                     const items = kernel.nodes.filter((entry) => entry.data?.lens === lane);
                     if (items.length === 0) continue;
-                    layout.open(lane);
-                    for (const item of items) layout.place({ id: item.id, lane, group: lane });
-                    layout.close(lane);
+                    laneLayout.open(lane);
+                    for (const item of items) laneLayout.place({ id: item.id, lane, group: lane });
+                    laneLayout.close(lane);
                 }
                 return new Map(
-                    Object.entries(layout.positions).map(([id, [x, y, z]]) => [id, { x, y, z }]),
+                    Object.entries(laneLayout.positions).map(([id, [x, y, z]]) => [id, { x, y, z }]),
                 );
             };
 
@@ -219,7 +219,7 @@
                 const kernel = runPipeline(derivers, baseKernel, params, versions, memo);
                 lastDiff = diffKernels(previousKernel, kernel);
                 const positions = place(kernel);
-                const incremental = diffPositions(positions, previousPositions);
+                const incremental = layout.diffPositions(positions, previousPositions);
                 const moves = [...incremental.moved.values()].map((move) => ({
                     id: move.id,
                     from: [move.from.x, move.from.y, move.from.z ?? 0],

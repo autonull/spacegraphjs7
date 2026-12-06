@@ -149,9 +149,8 @@
         <script type="module">
             import { el, eventID } from '../../src/lab-utils.ts';
             import { SpaceGraph } from 'spacegraphjs';
-            import { ScaleDomain } from 'spacegraphjs/zoom';
+            import { zoom, navigation } from '@spacegraphjs/composition';
             import { terminalFidelitySample } from 'spacegraphjs/terminal';
-            import { Trail } from 'spacegraphjs/navigation';
 
             const NS = 'http://www.w3.org/2000/svg';
             const stops = [
@@ -161,7 +160,7 @@
                 { at: 0.74, id: 'function', label: 'Function', importance: 0.78 },
                 { at: 1, id: 'line', label: 'Line', importance: 1 },
             ];
-            const scale = new ScaleDomain({
+            const scale = new zoom.ScaleDomain({
                 stops,
                 range: { min: 0.2, max: 6, closerIsLarger: true },
             });
@@ -238,7 +237,7 @@
             sg.render();
             sg.frame(null, { duration: 0.01 });
 
-            const trail = new Trail({ maxDepth: 10 });
+            const trail = new navigation.Trail({ maxDepth: 10 });
             trail.push({ id: 'system', label: 'System' });
 
             const anchors = {

@@ -119,8 +119,7 @@
                 reduceDensity,
             } from '../../../../packages/domain/agent/src/density';
             import { SpaceGraph } from 'spacegraphjs';
-            import { diffPositions, interpolatedPositions } from 'spacegraphjs/layout';
-            import { playRepresentationChanges } from 'spacegraphjs/representations';
+            import { layout, representations } from '@spacegraphjs/composition';
 
             const count = 12;
             const ids = Array.from({ length: count }, (_, i) => `n${i + 1}`);
@@ -200,11 +199,11 @@
             const morph = (next) => {
                 if (next === current) return;
                 const target = mapOf(next);
-                const layout = diffPositions(target, previous);
+                const layoutDiff = layout.diffPositions(target, previous);
                 const change = { id: `layout:${next}`, from: current, to: next, duration: 0.62 };
                 const reduced = reducedMotion();
-                playback = playRepresentationChanges([change], (_, t) => {
-                    const positions = interpolatedPositions(layout, t);
+                playback = representations.playRepresentationChanges([change], (_, t) => {
+                    const positions = layout.interpolatedPositions(layoutDiff, t);
                     sg.setPositions(
                         Object.fromEntries(
                             [...positions].map(([id, p]) => [id, [p.x, p.y, p.z ?? 0]]),
@@ -217,7 +216,7 @@
                 density = reduceDensity(density, { type: 'layout', id: next });
                 renderDensity();
                 el('layout-name').textContent = names[next];
-                el('layout-detail').textContent = `${layout.moved.size} nodes moved · target ${names[next]}`;
+                el('layout-detail').textContent = `${layoutDiff.moved.size} nodes moved · target ${names[next]}`;
                 renderChoices();
             };
 

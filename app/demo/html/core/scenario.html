@@ -30,7 +30,7 @@
         <script type="module">
             import { DEFAULT_THEME } from '@spacegraphjs/renderer';
             import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-            import { chapterPacking } from 'spacegraphjs/layout';
+            import { layout as layoutNs } from '@spacegraphjs/composition';
             import { buildWorldFixture } from '../../src/world-fixture';
 
             const params = new URLSearchParams(location.search);
@@ -47,7 +47,7 @@
             const ids = domain.view.nodes.map((node) => node.id);
             const positions =
                 layout === 'chapters'
-                    ? chapterPacking(ids, { card: [260, 120], viewport: { width: 1440, height: 900 } })
+                    ? layoutNs.chapterPacking(ids, { card: [260, 120], viewport: { width: 1440, height: 900 } })
                     : domain.positions;
 
             const renderModel = {

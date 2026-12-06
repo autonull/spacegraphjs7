@@ -119,7 +119,7 @@
             } from '../../../../packages/domain/agent/src/density';
             import { Vector3 } from 'three';
             import { SpaceGraph } from 'spacegraphjs';
-            import { scopeFromSelection } from 'spacegraphjs/layout';
+            import { layout } from '@spacegraphjs/composition';
 
             const NS = 'http://www.w3.org/2000/svg';
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7];
@@ -195,7 +195,7 @@
             const applyScope = (ids) => {
                 selected = ids;
                 density = reduceDensity(density, { type: 'scope', ids });
-                const inside = scopeFromSelection({ nodes, edges }, ids).internalEdges.length;
+                const inside = layout.scopeFromSelection({ nodes, edges }, ids).internalEdges.length;
                 renderDensity(ids, inside);
                 if (sg.hasNode('lasso-frame')) sg.removeNode('lasso-frame');
                 if (!ids.length) {

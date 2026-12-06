@@ -99,7 +99,7 @@
             } from '../../../../packages/domain/agent/src/inner-widget';
             import { SpaceGraph } from 'spacegraphjs';
             import { innerTree, innerPlacements } from 'spacegraphjs/inspect';
-            import { playRepresentationChanges } from 'spacegraphjs/representations';
+            import { representations } from '@spacegraphjs/composition';
 
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7, 0x7dcfff];
             const names = ['inspect', 'select', 'search', 'grow', 'export'];
@@ -230,7 +230,7 @@
 
                 const change = { id: `fold:${clusterID}`, from: expanding ? 'folded' : 'open', to: expanding ? 'open' : 'folded', duration: 0.5 };
                 const reduced = reducedMotion();
-                playback = playRepresentationChanges([change], (_, t) => {
+                playback = representations.playRepresentationChanges([change], (_, t) => {
                     const positions = Object.fromEntries(
                         Object.keys(to).map((id) => {
                             const point = foldPosition(

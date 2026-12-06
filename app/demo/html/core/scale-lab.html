@@ -30,7 +30,7 @@
         <script type="module">
             import { DEFAULT_THEME } from '@spacegraphjs/renderer';
             import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-            import { octaveLayout } from 'spacegraphjs/layout';
+            import { layout } from '@spacegraphjs/composition';
 
             const params = new URLSearchParams(location.search);
             const knob = (name, allowed, fallback) => {
@@ -76,7 +76,7 @@
                 }
             }
 
-            const result = octaveLayout(ids, parentOf, {
+            const result = layout.octaveLayout(ids, parentOf, {
                 card: [360, 200],
                 radiusFactor: config.radius,
                 rootRadiusFactor: 0.6,

@@ -105,7 +105,7 @@
 
         <script type="module">
             import { el, svg } from '../../src/lab-utils.ts';
-            import { Trail } from 'spacegraphjs/navigation';
+            import { navigation } from '@spacegraphjs/composition';
             import { extractSubgraph } from 'spacegraphjs/overlays';
             import { terminalLineHTML, terminalTokens } from 'spacegraphjs/terminal';
 
@@ -161,7 +161,7 @@
                 ];
             };
 
-            const trail = new Trail({ maxDepth: 8 });
+            const trail = new navigation.Trail({ maxDepth: 8 });
             let focusID = 'session';
             let focusLine = undefined;
 

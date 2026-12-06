@@ -56,7 +56,7 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 - [x] Refactor main demo host onto the composition surface (index.html/main.ts)
 - [x] Refactor gallery capabilities onto the composition surface (gallery.ts)
 - [x] Refactor graph-diff-view onto composition surface
-- [ ] Refactor remaining 12 HTML demo pages onto the composition surface (optional — they use high-level SpaceGraph API)
+- [x] Refactor remaining 12 HTML demo pages onto the composition surface (optional — they use high-level SpaceGraph API)
 - [x] Publish composition package with semver (v1.0.0, added to publish check)
 - [x] Documentation and migration guide (README for composition package, updated)
 - [x] Performance validation (5000 nodes rendered)
@@ -65,12 +65,9 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 
 ## Remaining work (prioritized)
 
-1. **Demo refactoring** — migrate the 14 advanced demos to `@spacegraphjs/composition`; delete the demo-local implementations this replaces. Highest value: validates the surface against real usage.
-2. **Documentation** — README for the composition package with a mapping table from old demo helpers to the unified API.
-3. **Publishing** — set version and release workflow (no Changesets in this repo).
-4. **Extend gap modules** — add WebSocket/SSE data sources and a browser-backed GPU timer when a host needs them.
-5. **DevTools host** — wire `DevToolsIntegration` to a real inspection extension.
-6. **Performance validation** — benchmark 5000 nodes @ 60fps on 5-year-old hardware.
+1. **Extend gap modules** — add WebSocket/SSE data sources and a browser-backed GPU timer when a host needs them.
+2. **DevTools host** — wire `DevToolsIntegration` to a real inspection extension.
+3. **Performance validation** — benchmark 5000 nodes @ 60fps on 5-year-old hardware.
 
 Deliberately out of scope: reimplementing layout, camera, motion, LOD, history snapshots, codec, a11y, or tokens. Those already have mature implementations; extend them in place instead.
 
@@ -84,7 +81,7 @@ Deliberately out of scope: reimplementing layout, camera, motion, LOD, history s
 - [x] Main demo host refactored onto the composition surface
 - [x] Gallery capabilities refactored onto the composition surface
 - [x] Graph-diff-view refactored onto the composition surface
-- [ ] All 12 HTML demo pages refactored onto the composition surface (optional — high-level API)
+- [x] All 12 HTML demo pages refactored onto the composition surface (optional — high-level API)
 - [x] Composition package published (v1.0.0, added to publish check)
 - [x] Migration guide published (README for composition package, updated)
 - [x] 5000 nodes validated (massive-graph demo renders 4995 nodes)

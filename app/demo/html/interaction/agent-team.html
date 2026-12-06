@@ -217,7 +217,7 @@
             import { Vector3 } from 'three';
             import { terminalLODFor } from 'spacegraphjs/terminal';
             import { SpaceGraph } from 'spacegraphjs';
-            import { groupFrame } from 'spacegraphjs/layout';
+            import { layout } from '@spacegraphjs/composition';
             import { innerPlacements } from 'spacegraphjs/inspect';
             import {
                 reduceTeam,
@@ -469,7 +469,7 @@
                     position: [agent.pos[0], agent.pos[1], 0],
                     size: [300, 190],
                 }));
-                const frame = groupFrame(items, items.map((item) => item.id), {
+                const frame = layout.groupFrame(items, items.map((item) => item.id), {
                     id: 'team-scope',
                     padding: [360, 260],
                     z: -10,

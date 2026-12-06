@@ -86,7 +86,7 @@
 
         <script type="module">
             import { el, svg } from '../../src/lab-utils.ts';
-            import { Trail } from 'spacegraphjs/navigation';
+            import { navigation } from '@spacegraphjs/composition';
             import { terminalLineHTML } from 'spacegraphjs/terminal';
 
 
@@ -147,7 +147,7 @@
                 },
             };
 
-            const trail = new Trail({ maxDepth: 12 });
+            const trail = new navigation.Trail({ maxDepth: 12 });
             trail.push({ id: 'repo', label: scopes.repo.label, kind: 'scope' });
 
             const renderCrumb = () => {

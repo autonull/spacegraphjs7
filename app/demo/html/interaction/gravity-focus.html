@@ -76,8 +76,7 @@
             } from '../../../../packages/domain/agent/src/density';
             import { Vector3 } from 'three';
             import { SpaceGraph } from 'spacegraphjs';
-            import { diffPositions, interpolatedPositions } from 'spacegraphjs/layout';
-            import { playRepresentationChanges } from 'spacegraphjs/representations';
+            import { layout, representations } from '@spacegraphjs/composition';
 
             const names = ['route', 'lookup', 'format', 'dispatch', 'render', 'commit', 'search', 'facets'];
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7];
@@ -184,10 +183,10 @@
                     gathered.map((node) => [node.id, { x: node.x, y: node.y, z: 0 }]),
                 );
                 const current = toMap(sg.getPositions());
-                const layout = diffPositions(target, current);
+                const layoutDiff = layout.diffPositions(target, current);
                 const change = { id: `gravity:${id ?? 'reset'}`, from: hovered ?? 'none', to: id ?? 'none', duration: 0.55 };
-                playback = playRepresentationChanges([change], (_, t) => {
-                    sg.setPositions(fromMap(interpolatedPositions(layout, t)));
+                playback = representations.playRepresentationChanges([change], (_, t) => {
+                    sg.setPositions(fromMap(layout.interpolatedPositions(layoutDiff, t)));
                 }, { ease: 'power2.out', reducedMotion: reducedMotion() });
 
                 const emphasis = new Map(gathered.map((node) => [node.id, node.weight]));
@@ -205,7 +204,7 @@
                     }),
                 });
                 el('focus').textContent = id ?? 'no focus';
-                el('detail').textContent = `${neighbours.size} neighbours pulled in · ${layout.moved.size} nodes moved`;
+                el('detail').textContent = `${neighbours.size} neighbours pulled in · ${layoutDiff.moved.size} nodes moved`;
             };
 
             el('app').addEventListener('pointermove', (event) => {

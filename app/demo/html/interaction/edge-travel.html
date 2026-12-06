@@ -95,9 +95,7 @@
         <script type="module">
             import { el } from '../../src/lab-utils.ts';
             import { SpaceGraph } from 'spacegraphjs';
-            import { Trail } from 'spacegraphjs/navigation';
-            import { edgePath } from 'spacegraphjs/navigation';
-            import { playRepresentationChanges } from 'spacegraphjs/representations';
+            import { navigation, representations } from '@spacegraphjs/composition';
 
             const names = ['route', 'lookup', 'format', 'dispatch', 'render', 'commit', 'export', 'inspect'];
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7];
@@ -129,7 +127,7 @@
             sg.render();
             sg.frame(null, { duration: 0.01 });
 
-            const trail = new Trail({ maxDepth: 20 });
+            const trail = new navigation.Trail({ maxDepth: 20 });
             trail.push({ id: nodes[0].id, label: nodes[0].id });
             let playback;
             let tourTimer;
@@ -152,7 +150,7 @@
                 const b = [to.position.x, to.position.y];
                 const change = { id: `travel:${fromID}:${toID}`, from: fromID, to: toID, duration };
                 return new Promise((resolve) => {
-                    playback = playRepresentationChanges([change], (_, t) => {
+                    playback = representations.playRepresentationChanges([change], (_, t) => {
                         const x = a[0] + (b[0] - a[0]) * t;
                         const y = a[1] + (b[1] - a[1]) * t;
                         sg.center(x, y);
@@ -202,7 +200,7 @@
             const tour = async () => {
                 tourTimer = setInterval(async () => {
                     if (!trail.current) return;
-                    const path = edgePath({ nodes, edges }, trail.current.id, { directed: true });
+                    const path = navigation.edgePath({ nodes, edges }, trail.current.id, { directed: true });
                     if (!path.length) return;
                     const step = path[Math.floor(Math.random() * Math.min(4, path.length))];
                     setRoute(path.slice(0, 4));
