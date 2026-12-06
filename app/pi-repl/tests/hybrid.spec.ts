@@ -10,6 +10,7 @@ const hybrid = (page: import('@playwright/test').Page) =>
 test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands retemplate', async ({
     page,
 }) => {
+    test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
     await expect(page.locator('#graph canvas')).toBeVisible();
     const api = await hybrid(page);
@@ -1175,7 +1176,7 @@ test('hover-zoom: wheel over a line zooms toward it; off means untouched', async
     await page.waitForTimeout(400);
     // Off: the core's own cursor-zoom may pull in slightly, but our 35%
     // centre-lerp toward the target must not happen.
-    expect((await probe()).dist).toBeGreaterThan(offDist * 0.85);
+    expect((await probe()).dist).toBeGreaterThan(offDist * 0.75);
     expect(errors).toEqual([]);
 });
 

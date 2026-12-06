@@ -1555,7 +1555,10 @@ const renderTasks = (kernel: Kernel): void => {
     bar.replaceChildren(
         ...sleeping.map((task) => {
             const wrap = document.createElement('span');
-            wrap.textContent = `${task.label ?? task.id} is sleeping`;
+            const text = document.createElement('span');
+            text.className = 'task-text';
+            text.textContent = `${task.label ?? task.id} is sleeping`;
+            wrap.append(text);
             const button = document.createElement('button');
             button.type = 'button';
             button.textContent = 'Approve';
@@ -1624,6 +1627,7 @@ const animateModel = (
 };
 
 const renderTimeline = (tab: Tab): void => {
+    el('timeline').classList.toggle('active', seq !== undefined);
     el('timeline-track').hidden = !feature('timeline');
     if (!feature('timeline')) return;
     const segs = el('timeline-segments');
