@@ -176,3 +176,109 @@ export function createMessageChannelSource<T>(
         },
     };
 }
+
+/** WebSocket source — real-time streaming with auto-reconnect. */
+export function createWebSocketSource<T>(
+    url: string,
+    options: {
+        protocols?: string | string[];
+        reconnect?: boolean;
+        reconnectInterval?: number;
+        parse?: (data: string) => T[];
+    } = {},
+): DataSource<T> {
+    const { protocols, reconnect = true, reconnectInterval = 3000, parse = (data) => JSON.parse(data) as T[] } = options;
+
+    let ws: WebSocket | null = null;
+    let closed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const subscribers = new Set<(data: T[]) => void>();
+
+    const connect = () => {
+        if (closed) return;
+        ws = new WebSocket(url, protocols);
+        ws.onmessage = (event) => {
+            try {
+                const data = parse(event.data);
+                for (const cb of subscribers) cb(data);
+            } catch {}
+        };
+        ws.onclose = () => {
+            if (reconnect && !closed) {
+                reconnectTimer = setTimeout(connect, reconnectInterval);
+            }
+        };
+        ws.onerror = () => { /* onclose handles reconnection */ };
+    };
+
+    connect();
+
+    return {
+        id: `ws:${url}`,
+        subscribe(cb) {
+            subscribers.add(cb);
+            return createSubscription(() => {
+                subscribers.delete(cb);
+                if (subscribers.size === 0 && ws) {
+                    ws.close();
+                    ws = null;
+                    if (reconnectTimer) clearTimeout(reconnectTimer);
+                }
+            });
+        },
+    };
+}
+
+/** SSE (Server-Sent Events) source — unidirectional streaming from server. */
+export function createSSESource<T>(
+    url: string,
+    options: {
+        withCredentials?: boolean;
+        reconnect?: boolean;
+        reconnectInterval?: number;
+        parse?: (data: string) => T[];
+    } = {},
+): DataSource<T> {
+    const { withCredentials = false, reconnect = true, reconnectInterval = 3000, parse = (data) => JSON.parse(data) as T[] } = options;
+
+    let es: EventSource | null = null;
+    let closed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const subscribers = new Set<(data: T[]) => void>();
+
+    const connect = () => {
+        if (closed) return;
+        try {
+            es = new EventSource(url, { withCredentials });
+            es.onmessage = (event) => {
+                try {
+                    const data = parse(event.data);
+                    for (const cb of subscribers) cb(data);
+                } catch {}
+            };
+            es.onerror = () => {
+                if (reconnect && !closed) {
+                    es?.close();
+                    reconnectTimer = setTimeout(connect, reconnectInterval);
+                }
+            };
+        } catch {}
+    };
+
+    connect();
+
+    return {
+        id: `sse:${url}`,
+        subscribe(cb) {
+            subscribers.add(cb);
+            return createSubscription(() => {
+                subscribers.delete(cb);
+                if (subscribers.size === 0 && es) {
+                    es.close();
+                    es = null;
+                    if (reconnectTimer) clearTimeout(reconnectTimer);
+                }
+            });
+        },
+    };
+}

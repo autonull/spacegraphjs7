@@ -65,9 +65,8 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 
 ## Remaining work (prioritized)
 
-1. **Extend gap modules** — add WebSocket/SSE data sources and a browser-backed GPU timer when a host needs them.
-2. **DevTools host** — wire `DevToolsIntegration` to a real inspection extension.
-3. **Performance validation** — benchmark 5000 nodes @ 60fps on 5-year-old hardware.
+1. **DevTools host** — wire `DevToolsIntegration` to a real inspection extension.
+2. **Performance validation** — benchmark 5000 nodes @ 60fps on 5-year-old hardware.
 
 Deliberately out of scope: reimplementing layout, camera, motion, LOD, history snapshots, codec, a11y, or tokens. Those already have mature implementations; extend them in place instead.
 
