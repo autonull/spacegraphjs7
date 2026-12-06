@@ -95,11 +95,13 @@ let pendingFit = true;
 let lastPlaced = new Map<string, { x: number; y: number }>();
 let lastDy = 1;
 let lastNodeIds: string[] = [];
+let lastPositions = new Map<string, readonly [number, number]>();
+let animateNextModel = false;
 let lastEdgeIds: string[] = [];
 const ordinals = new Map<string, number>();
 const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
 type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
-type LayoutMode = 'spine' | 'segments';
+type LayoutMode = 'spine' | 'segments' | 'organic';
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
 const chipTargets = new Map<string, string>();
 let expandStyle: ExpandStyle = loadJSON<ExpandStyle>('pi-repl:hybrid-expand-style', 'inline');
@@ -203,6 +205,100 @@ const BAND_STYLE: Readonly<Record<ZoomBand, { readonly scaleY: number; readonly 
 
 const renderer = new SpaceGraphRenderer();
 const viewOps = createViewportController(renderer, { min: 0.001, max: 1000 });
+
+const solveOrganic = (model: RenderModel, lineOrder: readonly string[]): void => {
+    const anchors = new Map(
+        model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as [number, number]]),
+    );
+    const pos = new Map(
+        model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as [number, number]]),
+    );
+    const hash = (id: string): number => {
+        let h = 0;
+        for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+        return h;
+    };
+    for (const [id, p] of pos) {
+        const h = hash(id);
+        p[0] += ((h % 13) - 6) * 1.5;
+        p[1] += (((h >> 3) % 13) - 6) * 1.5;
+    }
+    const springs: Array<{ a: string; b: string; rest: number; k: number }> = [
+        ...model.edges.map((e) => ({ a: e.source, b: e.target, rest: 130, k: 0.05 })),
+        ...lineOrder.slice(1).map((id, i) => ({
+            a: lineOrder[i]!,
+            b: id,
+            rest: 34,
+            k: 0.04,
+        })),
+    ];
+    const anchorWeight = (id: string): number =>
+        id.includes('#detail') || id.includes('#fact')
+            ? 0.04
+            : id.startsWith('chapter:')
+              ? 0.2
+              : 0.45;
+    const ids = [...pos.keys()];
+    for (let iter = 0; iter < 150; iter++) {
+        const force = new Map(ids.map((id) => [id, [0, 0] as [number, number]]));
+        for (let i = 0; i < ids.length; i++) {
+            for (let j = i + 1; j < ids.length; j++) {
+                const a = pos.get(ids[i]!)!;
+                const b = pos.get(ids[j]!)!;
+                let dx = b[0] - a[0];
+                let dy = b[1] - a[1];
+                let d2 = dx * dx + dy * dy;
+                if (d2 < 1) {
+                    dx = 0.5;
+                    dy = 0.5;
+                    d2 = 0.5;
+                }
+                const dist = Math.sqrt(d2);
+                const f = Math.min(9000 / d2, 3) * 0.06;
+                const ux = (dx / dist) * f;
+                const uy = (dy / dist) * f;
+                force.get(ids[i]!)![0] -= ux;
+                force.get(ids[i]!)![1] -= uy;
+                force.get(ids[j]!)![0] += ux;
+                force.get(ids[j]!)![1] += uy;
+            }
+        }
+        for (const spring of springs) {
+            const a = pos.get(spring.a);
+            const b = pos.get(spring.b);
+            const fa = force.get(spring.a);
+            const fb = force.get(spring.b);
+            if (!a || !b || !fa || !fb) continue;
+            const dx = b[0] - a[0];
+            const dy = b[1] - a[1];
+            const dist = Math.max(1, Math.hypot(dx, dy));
+            const f = ((dist - spring.rest) / dist) * spring.k;
+            fa[0] += dx * f;
+            fa[1] += dy * f;
+            fb[0] -= dx * f;
+            fb[1] -= dy * f;
+        }
+        for (const id of ids) {
+            const p = pos.get(id)!;
+            const anchor = anchors.get(id)!;
+            const w = anchorWeight(id) * 0.09;
+            const f = force.get(id)!;
+            let mx = f[0] + (anchor[0] - p[0]) * w;
+            let my = f[1] + (anchor[1] - p[1]) * w;
+            const m = Math.hypot(mx, my);
+            if (m > 7) {
+                mx = (mx / m) * 7;
+                my = (my / m) * 7;
+            }
+            p[0] += mx;
+            p[1] += my;
+        }
+    }
+    for (const node of model.nodes) {
+        const p = pos.get(node.id)!;
+        node.position = [p[0], p[1], node.position[2] ?? 0];
+    }
+};
 
 const buildModel = (kernel: Kernel): RenderModel => {
     const lines = transcriptLines(kernel);
@@ -487,18 +583,22 @@ const buildModel = (kernel: Kernel): RenderModel => {
 
     lastNodeIds = nodes.map((node) => node.id);
     lastEdgeIds = edges.map((edge) => edge.id);
-    return { nodes, edges };
+    const model: RenderModel = { nodes, edges };
+    if (layoutMode === 'organic') solveOrganic(model, lines.map((line) => line.id));
+    lastPositions = new Map(
+        model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as const]),
+    );
+    return model;
 };
 
 const renderSelection = (kernel: Kernel): void => {
     const node = kernel.nodes.find((candidate) => candidate.id === selectedID);
-    const zoom = renderer.getViewport?.().zoom ?? 1;
     if (!node) {
         el('sheet').hidden = true;
-        setStatus(`zoom ${Math.round(zoom * 100)}% · ${zoomBand} · no selection`);
+        setStatus(`${zoomBand} · no selection`);
         return;
     }
-    setStatus(`zoom ${Math.round(zoom * 100)}% · ${zoomBand} · ${node.kind} ${node.id}`);
+    setStatus(`${zoomBand} · ${node.kind} ${node.id}`);
     const sheet = el('sheet');
     if (expandStyle === 'sheet' && expandedLines.has(node.id)) {
         sheet.hidden = false;
@@ -555,6 +655,44 @@ const renderTabs = (): void => {
     );
 };
 
+let animating = false;
+const animateModel = (
+    target: RenderModel,
+    from: ReadonlyMap<string, readonly [number, number]>,
+): void => {
+    if (animating) {
+        renderer.setModel(target);
+        return;
+    }
+    animating = true;
+    let frame = 0;
+    const frames = 22;
+    const step = (): void => {
+        frame++;
+        const t = Math.min(1, frame / frames);
+        const e = 1 - Math.pow(1 - t, 3);
+        const nodes = target.nodes.map((node) => {
+            const start =
+                from.get(node.id) ?? from.get(node.id.split('#')[0]!) ?? node.position;
+            return {
+                ...node,
+                position: [
+                    start[0] + (node.position[0] - start[0]) * e,
+                    start[1] + (node.position[1] - start[1]) * e,
+                    node.position[2] ?? 0,
+                ] as [number, number, number],
+            };
+        });
+        renderer.setModel({ nodes, edges: target.edges });
+        if (frame < frames) requestAnimationFrame(step);
+        else {
+            animating = false;
+            render();
+        }
+    };
+    step();
+};
+
 const render = (): void => {
     const tab = active();
     const kernel = viewKernel(tab);
@@ -566,7 +704,14 @@ const render = (): void => {
             ? `present · ${transcriptLines(tab.kernel).length} lines`
             : `line ${transcriptLines(kernel).length}/${transcriptLines(tab.kernel).length} · op ${seq}/${tab.ops.length} (read-only)`;
     el('composer').dataset['readonly'] = String(seq !== undefined);
-    renderer.setModel(buildModel(kernel));
+    const prevPositions = lastPositions;
+    const model = buildModel(kernel);
+    if (animateNextModel) {
+        animateNextModel = false;
+        animateModel(model, prevPositions);
+    } else {
+        renderer.setModel(model);
+    }
     if (pendingFit) {
         pendingFit = false;
         viewOps.fit(undefined, { padding: 12, minScale: 0.05 });
@@ -591,6 +736,7 @@ const toggleExpand = (id: string): void => {
     if (expandedLines.has(id)) expandedLines.delete(id);
     else expandedLines.add(id);
     saveJSON(EXPANDED_KEY, [...expandedLines]);
+    animateNextModel = true;
     render();
     centerOn(id);
 };
@@ -655,7 +801,7 @@ el<HTMLSelectElement>('layout-mode').value = layoutMode;
 el<HTMLSelectElement>('layout-mode').addEventListener('change', (event) => {
     layoutMode = (event.target as HTMLSelectElement).value as LayoutMode;
     saveJSON('pi-repl:hybrid-layout', layoutMode);
-    pendingFit = true;
+    animateNextModel = true;
     render();
 });
 el<HTMLSelectElement>('expand-style').addEventListener('change', (event) => {
@@ -876,6 +1022,7 @@ const init = async (): Promise<void> => {
             ready: () => true,
             nodes: () => [...lastNodeIds],
             edges: () => [...lastEdgeIds],
+            positions: () => [...lastPositions.entries()].map(([id, pos]) => [id, pos[0], pos[1]]),
             selected: () => selectedID,
             select: (id: string) => {
                 selectedID = id;
@@ -911,7 +1058,7 @@ const init = async (): Promise<void> => {
                 layoutMode = mode;
                 saveJSON('pi-repl:hybrid-layout', mode);
                 el<HTMLSelectElement>('layout-mode').value = mode;
-                pendingFit = true;
+                animateNextModel = true;
                 render();
             },
             setStyle: (style: ExpandStyle) => {

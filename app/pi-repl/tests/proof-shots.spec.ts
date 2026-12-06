@@ -98,6 +98,21 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.mouse.wheel(0, -900);
     await page.waitForTimeout(1800);
     await page.screenshot({ path: `${OUT}/12-hybrid-segments.png` });
+
+    // Organic: force-directed settle from the spine positions.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setStyle: (s: string) => void; setLayout: (m: string) => void };
+            }
+        ).__piHybrid;
+        api.setStyle('inline');
+        api.setLayout('organic');
+    });
+    await page.waitForTimeout(2400);
+    await page.keyboard.press('0');
+    await page.waitForTimeout(1600);
+    await page.screenshot({ path: `${OUT}/13-hybrid-organic.png` });
     expect(errors).toEqual([]);
 });
 

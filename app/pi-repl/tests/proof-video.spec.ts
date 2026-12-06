@@ -76,6 +76,8 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.waitForTimeout(1400);
     await page.mouse.wheel(0, -500);
     await page.waitForTimeout(1800);
+    await page.selectOption('#layout-mode', 'organic');
+    await page.waitForTimeout(2400);
     await page.selectOption('#layout-mode', 'spine');
     await page.waitForTimeout(1200);
 

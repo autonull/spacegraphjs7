@@ -26,6 +26,10 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 | --- | --- |
 | ![Satellites](proof/11-hybrid-satellites.png) | ![Segments](proof/12-hybrid-segments.png) |
 
+| Hybrid organic (force-directed settle) |
+| --- |
+| ![Organic](proof/13-hybrid-organic.png) |
+
 ## Two entry points
 
 - `/` — the DOM transcript REPL (reference implementation, feature-complete:
@@ -42,11 +46,13 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   **Satellites** (tiny fact/neighbour chips clustered at the line —
   deliberately illegible until you zoom in). Zoom is fractal: dot band
   (glyphs) → chip (short labels) → card (full lines) → panel (lines with
-  inline facts). The **Layout** select switches between the vertical Spine
-  and **Segments** — turns clustered into horizontal columns with header
-  nodes. The camera fits the spine on load; `0` refits. Hybrid v1 is
-  offline-fixture based and shares the DOM REPL's persisted op state, so
-  conversations carry between entry points.
+  inline facts). The **Layout** select switches between the vertical Spine,
+  **Segments** (turns clustered into horizontal columns with header nodes),
+  and **Organic** (an iterative force-directed settle — repulsion, springs
+  along edges and the spine, soft anchors to the spine positions — animated
+  into place on switch/expand). The camera fits the spine on load; `0`
+  refits. Hybrid v1 is offline-fixture based and shares the DOM REPL's
+  persisted op state, so conversations carry between entry points.
 
 ## Design
 

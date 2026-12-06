@@ -129,6 +129,15 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         )
         .toBe(true);
 
+    const spineAnswer = await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { positions: () => Array<[string, number, number]> };
+            }
+        ).__piHybrid;
+        return api.positions().find(([id]) => id === 'd:1:entry:1-answer') ?? null;
+    });
+
     // Segments layout: chapters become horizontal columns with header nodes.
     await page.evaluate(() => {
         const api = (
@@ -143,6 +152,35 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
                     (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
                         .some((id: string) => id.startsWith('chapter:')),
             ),
+        )
+        .toBe(true);
+
+    // Organic layout: force-directed settle moves nodes off the spine grid.
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setLayout: (m: string) => void } }
+        ).__piHybrid;
+        api.setLayout('organic');
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { layout: () => string } }).__piHybrid.layout(),
+            ),
+        )
+        .toBe('organic');
+    await expect
+        .poll(() =>
+            page.evaluate((before) => {
+                const now = (
+                    window as never as {
+                        __piHybrid: { positions: () => Array<[string, number, number]> };
+                    }
+                ).__piHybrid.positions().find(([id]) => id === 'd:1:entry:1-answer');
+                if (!before || !now) return false;
+                return Math.hypot(now[1] - before[1], now[2] - before[2]) > 2;
+            }, spineAnswer),
         )
         .toBe(true);
     await page.evaluate(() => {
