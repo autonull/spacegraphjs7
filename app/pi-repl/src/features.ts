@@ -70,6 +70,7 @@ export const FEATURES: readonly FeatureDef[] = [
         ['timeline', 'Timeline ruler'],
         ['chapter-bar', 'Chapter bar'],
         ['lineage', 'Lineage strip'],
+        ['legend', 'Legend', 'hover the top-left corner to reveal'],
     ]),
     ...group('Interactions', [
         ['context-menu', 'Right-click menu'],

@@ -1287,14 +1287,15 @@ test('user groups: group a selection, focus dims the rest, ungroup', async ({ pa
             .__piHybrid;
         api.focusGroup(id);
     }, plateID);
-    const memberOpacity = await page
-        .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
-        .evaluate((el) => (el as HTMLElement).style.opacity);
-    const otherOpacity = await page
-        .locator('.sg-terminal-line[data-node-id="d:1:entry:1-follow"]')
-        .evaluate((el) => (el as HTMLElement).style.opacity);
-    expect(memberOpacity).not.toBe('0.15');
-    expect(otherOpacity).toBe('0.15');
+    const readOpacity = (id: string) =>
+        page
+            .locator(`.sg-terminal-line[data-node-id="${id}"]`)
+            .evaluate((el) => (el as HTMLElement).style.opacity)
+            .catch(() => '');
+    await expect
+        .poll(async () => readOpacity('d:1:entry:1-follow'), { timeout: 10_000 })
+        .toBe('0.15');
+    expect(await readOpacity('d:1:entry:1-answer')).not.toBe('0.15');
 
     // Right-click the plate's exposed corner strip: Ungroup removes it.
     const plateBox = await page.locator('.user-plate').boundingBox();

@@ -2984,6 +2984,23 @@ el<HTMLInputElement>('find-input').addEventListener('keydown', (event) => {
 el('find-next').addEventListener('click', () => jumpFind(1));
 el('find-prev').addEventListener('click', () => jumpFind(-1));
 el('find-close').addEventListener('click', () => closeFind());
+{
+    // Legend is reference chrome: invisible (and non-intercepting) until
+    // the pointer nears the top-left corner, like a metaframe head.
+    const stageEl = el('stage');
+    const legendEl = el('legend');
+    let legendTimer = 0;
+    stageEl.addEventListener('pointermove', (event) => {
+        if (!feature('legend')) return;
+        const rect = stageEl.getBoundingClientRect();
+        const near = event.clientX - rect.left < 380 && event.clientY - rect.top < 56;
+        legendEl.classList.toggle('show', near);
+        clearTimeout(legendTimer);
+        if (!near) {
+            legendTimer = window.setTimeout(() => legendEl.classList.remove('show'), 500);
+        }
+    });
+}
 el('stage-back').addEventListener('click', () => goTrail(-1));
 el('stage-fwd').addEventListener('click', () => goTrail(1));
 el('stage-fit').addEventListener('click', () => {
@@ -3071,6 +3088,7 @@ const applyFeatures = (renderNow = true): void => {
     el('sheet').classList.toggle('meta-off', !feature('sheet-widget'));
     el('stage-share').hidden = !feature('share-link');
     el('stage-back').hidden = !feature('zoom-trail');
+    el('legend').style.display = feature('legend') ? '' : 'none';
     el('stage-fwd').hidden = !feature('zoom-trail');
     el<HTMLInputElement>('ghost-toggle').disabled = !feature('ghost-future');
     el<HTMLInputElement>('orbit-toggle').disabled = !feature('orbit');
