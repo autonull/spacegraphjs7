@@ -78,6 +78,8 @@ export const FEATURES: readonly FeatureDef[] = [
         ['multi-select', 'Shift multi-select'],
         ['hover-zoom', 'Wheel zoom to target', 'scroll over a node to dive into it'],
         ['dive', 'Double-click dive', 'zoom + expand in one gesture'],
+        ['user-groups', 'User groups', 'named subgraphs from the selection'],
+        ['share-link', 'Share view link'],
     ]),
     ...group('Presentation', presentationParts()),
 ];

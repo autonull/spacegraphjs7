@@ -396,6 +396,43 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${OUT}/33-hybrid-panes.png` });
 
+    // User group across both panes: select guide (pane 1) + answer (pane 2),
+    // group them, then focus — everything else dims.
+    const guidePos2 = await screenOf('d:1:entry:1-guide');
+    await page.keyboard.down('Shift');
+    await page.mouse.click(guidePos2.x, guidePos2.y);
+    const answerPos2 = await screenOf('d:1:entry:1-answer');
+    await page.mouse.click(answerPos2.x, answerPos2.y);
+    await page.keyboard.up('Shift');
+    await page.locator('#multi-group').click();
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    userGroups: () => Array<{ id: string }>;
+                    focusGroup: (id: string) => void;
+                };
+            }
+        ).__piHybrid;
+        const grp = api.userGroups()[0];
+        if (grp) api.focusGroup(grp.id);
+    });
+    await page.mouse.move(12, 12);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${OUT}/34-hybrid-group.png` });
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    userGroups: () => Array<{ id: string }>;
+                    focusGroup: (id: string) => void;
+                };
+            }
+        ).__piHybrid;
+        const grp = api.userGroups()[0];
+        if (grp) api.focusGroup(grp.id);
+    });
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

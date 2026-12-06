@@ -1243,3 +1243,152 @@ test('batch orchestration: multi-select Fork and Approve', async ({ page }) => {
     );
     expect(errors).toEqual([]);
 });
+
+test('user groups: group a selection, focus dims the rest, ungroup', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const screenOf = async (id: string) => {
+        const box = await page.locator('#graph canvas').boundingBox();
+        const pos = await page.evaluate(
+            (t) => (window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }).__piHybrid.screenOf(t),
+            id,
+        );
+        return { x: box!.x + pos.x, y: box!.y + pos.y };
+    };
+    const guide = await screenOf('d:1:entry:1-guide');
+    await page.keyboard.down('Shift');
+    await page.mouse.click(guide.x, guide.y);
+    const answer = await screenOf('d:1:entry:1-answer');
+    await page.mouse.click(answer.x, answer.y);
+    await page.keyboard.up('Shift');
+    await expect(page.locator('#multi-bar')).toContainText('2 selected');
+    await page.locator('#multi-group').click();
+
+    const groups = await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    userGroups: () => Array<{ id: string; label: string; lineIds: string[] }>;
+                    nodes: () => string[];
+                };
+            }
+        ).__piHybrid;
+        return { groups: api.userGroups(), nodes: api.nodes() };
+    });
+    expect(groups.groups).toHaveLength(1);
+    expect(groups.groups[0]!.lineIds).toContain('d:1:entry:1-guide');
+    expect(groups.nodes.some((id) => id.startsWith('usergroup:'))).toBe(true);
+    const plateID = groups.nodes.find((id) => id.startsWith('usergroup:'))!;
+
+    // Focusing the group dims every non-member line.
+    await page.evaluate((id) => {
+        const api = (window as never as { __piHybrid: { focusGroup: (g: string) => void } })
+            .__piHybrid;
+        api.focusGroup(id);
+    }, plateID);
+    const memberOpacity = await page
+        .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
+        .evaluate((el) => (el as HTMLElement).style.opacity);
+    const otherOpacity = await page
+        .locator('.sg-terminal-line[data-node-id="d:1:entry:1-follow"]')
+        .evaluate((el) => (el as HTMLElement).style.opacity);
+    expect(memberOpacity).not.toBe('0.15');
+    expect(otherOpacity).toBe('0.15');
+
+    // Right-click the plate's exposed corner strip: Ungroup removes it.
+    const plateBox = await page.locator('.user-plate').boundingBox();
+    expect(plateBox).toBeTruthy();
+    await page.mouse.click(plateBox!.x + 5, plateBox!.y + 5, { button: 'right' });
+    await page.locator('#ctx-menu button', { hasText: 'Ungroup' }).click();
+    const after = await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { userGroups: () => unknown[] } }
+        ).__piHybrid;
+        return api.userGroups();
+    });
+    expect(after).toHaveLength(0);
+    expect(errors).toEqual([]);
+});
+
+test('view permalink: layout, panes, features, and selection survive the link', async ({
+    page,
+}) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    setLayout: (m: string) => void;
+                    setFeature: (id: string, on: boolean) => void;
+                    splitPane: (i: number) => void;
+                    select: (id: string) => void;
+                };
+            }
+        ).__piHybrid;
+        api.setLayout('composite');
+        api.setFeature('dive', false);
+        api.splitPane(0);
+        api.select('d:1:entry:1-answer');
+    });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { viewString: () => string } })
+            .__piHybrid;
+        location.hash = `view=${api.viewString()}`;
+    });
+    await page.reload();
+    await page.waitForFunction(
+        () =>
+            (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
+            true,
+    );
+    await page.waitForTimeout(800);
+    const restored = await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    layout: () => string;
+                    panes: () => unknown[];
+                    features: () => Record<string, boolean>;
+                    selected: () => string | undefined;
+                };
+            }
+        ).__piHybrid;
+        return {
+            layout: api.layout(),
+            panes: api.panes().length,
+            dive: api.features()['dive'],
+            selected: api.selected(),
+        };
+    });
+    expect(restored.layout).toBe('composite');
+    expect(restored.panes).toBe(2);
+    expect(restored.dive).toBe(false);
+    expect(restored.selected).toBe('d:1:entry:1-answer');
+    expect(errors).toEqual([]);
+});
+
+test('keyboard: g/G jump, d dives, / focuses the composer', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await page.keyboard.press('G');
+    const last = await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { selected: () => string | undefined } })
+            .__piHybrid;
+        return api.selected();
+    });
+    expect(last).toContain(':entry:');
+    expect(last).not.toContain('guide');
+    await page.keyboard.press('g');
+    const first = await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { selected: () => string | undefined } })
+            .__piHybrid;
+        return api.selected();
+    });
+    expect(first).toContain('guide');
+    await page.keyboard.press('/');
+    const focused = await page.evaluate(() => document.activeElement?.id);
+    expect(focused).toBe('prompt-input');
+    expect(errors).toEqual([]);
+});

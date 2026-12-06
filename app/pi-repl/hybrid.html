@@ -337,6 +337,10 @@
                 content: '◢'; position: absolute; right: 2px; bottom: 1px;
                 color: var(--accent); font-size: 11px; line-height: 1;
             }
+            .user-plate {
+                height: 100%; box-sizing: border-box; border-radius: 8px;
+                border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+            }
             .orbit-chip {
                 height: 100%; box-sizing: border-box; display: flex; align-items: center;
                 padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
@@ -476,6 +480,7 @@
                 <select id="expand-style" aria-label="Expansion presentation"></select>
             </label>
                     <button type="button" class="act" id="stage-fit" title="Fit whole graph (0)">⤢ Fit</button>
+                    <button type="button" class="act" id="stage-share" title="Copy link to this exact view">🔗 Link</button>
                     <button type="button" class="act" id="stage-split" title="Split pane after the selected line">⧉ Split</button>
                     <button type="button" class="act" id="features-toggle" aria-expanded="false" title="Toggle individual features">⚙ Features</button>
                 </div>

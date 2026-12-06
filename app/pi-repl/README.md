@@ -88,7 +88,13 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   rather than the screen centre — possible only because each finger owns
   its frame and they can be compared — the mouse wheel over any node dives
   toward it, and double-clicking a line dives + expands in one gesture.
-  Multi-selected lines batch Fork/Approve alongside Copy/Checkpoint. Zoom is fractal: dot band
+  Multi-selected lines batch Fork/Approve alongside Copy/Checkpoint, and
+  **Group** wraps any selection into a named subgraph: a plate appears
+  around its members (even across panes), double-click zooms to it, Focus
+  dims everything else, right-clicking the plate ungroups. The stage bar's
+  🔗 button copies a link encoding the whole view (layout, panes, features,
+  camera, selection); opening it restores the exact composition. Keyboard:
+  arrows move, `g`/`G` jump to ends, `d` dives, `f`/`0` fits, `/` prompts. Zoom is fractal: dot band
   (glyphs) → chip (short labels) → card (full lines) → panel (lines with
   inline facts). The **Layout** select switches between the vertical Spine,
   **Segments** (turns clustered into horizontal columns with header nodes),

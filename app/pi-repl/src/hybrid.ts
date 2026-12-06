@@ -26,7 +26,7 @@ import { localFeed } from './data/local-feed';
 import { mountMetaWidget } from './meta-widget';
 import { mountMetaframes, type Affordance, type MetaframeHandle } from './metaframe';
 import { loadFeatures, saveFeatures, type FeatureState } from './features';
-import { DIMENSIONS } from './dimensions';
+import { DIMENSIONS, dimensionById } from './dimensions';
 import { mountFeaturePanel } from './feature-panel';
 import { SCENARIOS, scenarioByID } from './data/scenarios';
 import { forkOps } from './data/translator';
@@ -237,6 +237,14 @@ if (!panes.length) {
     panes.push({ id: 'main', from: 0, to: null, x: 0, y: 0, scale: 1, font: 13 });
 }
 let paneLineIds = new Map<string, string[]>();
+type UserGroup = { id: string; label: string; lineIds: string[] };
+let userGroups: UserGroup[] = loadJSON<UserGroup[]>('pi-repl:hybrid-user-groups', []);
+let focusedGroupId = loadJSON<string>('pi-repl:hybrid-focused-group', '');
+let userGroupMembers = new Map<string, string[]>();
+const saveUserGroups = (): void => {
+    saveJSON('pi-repl:hybrid-user-groups', userGroups);
+    saveJSON('pi-repl:hybrid-focused-group', focusedGroupId);
+};
 const savePanes = (): void => {
     saveJSON('pi-repl:hybrid-panes', panes);
     const first = panes[0];
@@ -792,6 +800,17 @@ const buildModel = (kernel: Kernel): RenderModel => {
         paneLists.get(pane.id)!.push(line.id);
     });
     paneLineIds = paneLists;
+    const termLineIDs = new Set(termLines.map((line) => line.id));
+    userGroupMembers = new Map(
+        userGroups.map((grp) => [
+            grp.id,
+            grp.lineIds.filter((id) => termLineIDs.has(id)),
+        ]),
+    );
+    const focusedMembers =
+        feature('user-groups') && focusedGroupId
+            ? new Set(userGroupMembers.get(focusedGroupId) ?? [])
+            : undefined;
     const paneMinLeft = new Map(
         panes.map((pane) => {
             const ids = paneLists.get(pane.id) ?? [];
@@ -970,7 +989,9 @@ const buildModel = (kernel: Kernel): RenderModel => {
             label: node.label ?? node.id,
             html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-metaframe="select" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
                 [
-                    !viewLineIDs.has(node.id)
+                    focusedMembers && !focusedMembers.has(node.id)
+                        ? 'opacity:0.15'
+                        : !viewLineIDs.has(node.id)
                         ? 'opacity:0.25'
                         : fadeMode === 'age'
                           ? `opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}`
@@ -1385,6 +1406,41 @@ const buildModel = (kernel: Kernel): RenderModel => {
     } else {
         compositeGroupMembers = new Map();
     }
+    if (feature('user-groups')) {
+        const byIdNow = new Map(model.nodes.map((n) => [n.id, n] as const));
+        const userPlates: RenderNode[] = [];
+        for (const grp of userGroups) {
+            const members = (userGroupMembers.get(grp.id) ?? []).filter((id) => byIdNow.has(id));
+            if (members.length < 2) continue;
+            const boxes = members.map((id) => {
+                const n = byIdNow.get(id)!;
+                return {
+                    x: n.position[0],
+                    y: n.position[1],
+                    w: n.size?.[0] ?? GRID.maxWidth,
+                    h: n.size?.[1] ?? 40,
+                };
+            });
+            const minX = Math.min(...boxes.map((b) => b.x - b.w / 2));
+            const maxX = Math.max(...boxes.map((b) => b.x + b.w / 2));
+            const minY = Math.min(...boxes.map((b) => b.y - b.h / 2));
+            const maxY = Math.max(...boxes.map((b) => b.y + b.h / 2));
+            const gid = `usergroup:${grp.id}`;
+            userPlates.push({
+                id: gid,
+                kind: 'chapter',
+                label: grp.label,
+                html: `<div class="user-plate" data-metaframe="zoom" data-node-id="${esc(gid)}" title="${esc(grp.label)} · double-click to zoom"></div>`,
+                position: [(minX + maxX) / 2, (minY + maxY) / 2, -1],
+                size: [maxX - minX + 48, maxY - minY + 48, 1],
+                status: 'neutral',
+                interactive: true,
+                data: { useRawHtml: true, members },
+            });
+        }
+        model.nodes = [...userPlates, ...model.nodes];
+        lastNodeIds = model.nodes.map((n) => n.id);
+    }
     lastPositions = new Map(
         model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as const]),
     );
@@ -1747,7 +1803,9 @@ const centerOn = (id: string): void => {
  * always zoom in (never out past the current view).
  */
 const zoomGroup = (groupID: string): void => {
-    const members = compositeGroupMembers.get(groupID);
+    const members =
+        compositeGroupMembers.get(groupID) ??
+        userGroupMembers.get(groupID.replace(/^usergroup:/, ''));
     if (!members?.length) return;
     const pts = members
         .map((id) => {
@@ -1778,6 +1836,117 @@ const zoomGroup = (groupID: string): void => {
             0,
         ],
     });
+};
+
+let lastDive = { id: '', at: 0 };
+const diveNode = (id: string): void => {
+    const now = Date.now();
+    // Both the core event and the DOM listener below can fire for one
+    // gesture; dive once per gesture or expand would toggle twice.
+    if (lastDive.id === id && now - lastDive.at < 400) return;
+    lastDive = { id, at: now };
+    if (id.startsWith('turn:') || id.startsWith('usergroup:')) {
+        zoomGroup(id);
+        return;
+    }
+    if (id.includes('#detail') || id.startsWith('chapter:')) return;
+    selectedID = id;
+    toggleExpand(id);
+    if (feature('dive')) {
+        const pos = lastPositions.get(id) ?? lastPlaced.get(id);
+        const vp = renderer.getViewport?.();
+        if (pos && vp) {
+            const at: readonly [number, number] = 'x' in pos ? [pos.x, pos.y] : pos;
+            renderer.setViewport({
+                zoom: Math.min(8, Math.max(0.02, vp.zoom * 1.8)),
+                center: [at[0]!, at[1]!, 0],
+            });
+        }
+    }
+};
+
+const jumpSelection = (toLast: boolean): void => {
+    const lines = transcriptLines(viewKernel(active()));
+    const line = toLast ? lines.at(-1) : lines[0];
+    if (!line) return;
+    selectedID = line.id;
+    render();
+    centerOn(line.id);
+};
+
+const encodeView = (): string => {
+    const vp = renderer.getViewport?.();
+    const payload = {
+        v: 1,
+        layout: layoutMode,
+        expand: expandStyle,
+        panes,
+        features,
+        sel: selectedID,
+        tab: activeID,
+        zoom: vp?.zoom,
+        center: vp?.center,
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    let bin = '';
+    bytes.forEach((byte) => {
+        bin += String.fromCharCode(byte);
+    });
+    return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+};
+
+const applyViewHash = (): void => {
+    const match = location.hash.match(/view=([A-Za-z0-9_-]+)/);
+    if (!match) return;
+    try {
+        const bin = atob(match[1]!.replaceAll('-', '+').replaceAll('_', '/'));
+        const bytes = Uint8Array.from(bin, (char) => char.charCodeAt(0));
+        const parsed = JSON.parse(new TextDecoder().decode(bytes)) as {
+            layout?: string;
+            expand?: string;
+            panes?: Pane[];
+            features?: Record<string, boolean>;
+            sel?: string;
+            tab?: string;
+            zoom?: number;
+            center?: [number, number, number];
+        };
+        const layoutDim = dimensionById('layout');
+        const expandDim = dimensionById('expand');
+        if (parsed.layout && layoutDim?.values.includes(parsed.layout))
+            layoutMode = parsed.layout as LayoutMode;
+        if (parsed.expand && expandDim?.values.includes(parsed.expand))
+            expandStyle = parsed.expand as ExpandStyle;
+        if (Array.isArray(parsed.panes) && parsed.panes.length) {
+            panes.length = 0;
+            panes.push(
+                ...parsed.panes.filter(
+                    (pane) =>
+                        pane &&
+                        typeof pane.from === 'number' &&
+                        typeof pane.x === 'number' &&
+                        typeof pane.y === 'number',
+                ),
+            );
+            if (!panes.length)
+                panes.push({ id: 'main', from: 0, to: null, x: 0, y: 0, scale: 1, font: 13 });
+        }
+        if (parsed.features && typeof parsed.features === 'object') {
+            for (const [id, on] of Object.entries(parsed.features)) {
+                if (id in features && typeof on === 'boolean') features[id] = on;
+            }
+        }
+        if (parsed.tab && tabs.has(parsed.tab)) activeID = parsed.tab;
+        if (parsed.sel) selectedID = parsed.sel;
+        savePanes();
+        saveFeatures(features);
+        pendingFit = false;
+        if (typeof parsed.zoom === 'number' && Array.isArray(parsed.center)) {
+            renderer.setViewport({ zoom: parsed.zoom, center: parsed.center });
+        }
+    } catch {
+        // Malformed link: ignore and boot normally.
+    }
 };
 
 const moveSelection = (delta: number): void => {
@@ -2170,10 +2339,34 @@ const openCtxMenu = (x: number, y: number, id: string): void => {
     const realID = isGhost ? id.slice(ghostSep + 1) : id;
     const sourceTab = isGhost ? tabs.get(ghostTabID!)! : active();
     const node = sourceTab.kernel.nodes.find((candidate) => candidate.id === realID);
-    if (!node && !isGhost) return;
+    if (!node && !isGhost && !id.startsWith('usergroup:')) return;
     const menu = el('ctx-menu');
     const items: Array<{ label: string; run: () => void }> = [];
-    if (isGhost) {
+    if (id.startsWith('usergroup:')) {
+        const gid = id.slice('usergroup:'.length);
+        const grp = userGroups.find((candidate) => candidate.id === gid);
+        items.push(
+            { label: 'Zoom to group', run: () => zoomGroup(id) },
+            {
+                label: focusedGroupId === gid ? 'Unfocus group' : 'Focus group',
+                run: () => {
+                    focusedGroupId = focusedGroupId === gid ? '' : gid;
+                    saveUserGroups();
+                    render();
+                },
+            },
+            {
+                label: 'Ungroup',
+                run: () => {
+                    userGroups = userGroups.filter((candidate) => candidate.id !== gid);
+                    if (focusedGroupId === gid) focusedGroupId = '';
+                    saveUserGroups();
+                    render();
+                },
+            },
+        );
+        void grp;
+    } else if (isGhost) {
         items.push({
             label: `Switch to conversation ${ghostTabID}`,
             run: () => {
@@ -2325,6 +2518,29 @@ const MULTI_ACTIONS: Array<{ id: string; label: string; run: () => void | Promis
                 at: Date.now(),
             });
             saveCheckpoints();
+            render();
+        },
+    },
+    {
+        id: 'multi-group',
+        label: 'Group',
+        run: () => {
+            if (!feature('user-groups')) return;
+            const ids = transcriptLines(viewKernel(active()))
+                .filter((node) => multiSel.has(node.id))
+                .map((node) => node.id);
+            if (ids.length < 2) return;
+            for (const grp of userGroups)
+                grp.lineIds = grp.lineIds.filter((id) => !ids.includes(id));
+            userGroups = userGroups.filter((grp) => grp.lineIds.length >= 2);
+            const grp: UserGroup = {
+                id: `g${Date.now().toString(36)}`,
+                label: `Group ${userGroups.length + 1}`,
+                lineIds: ids,
+            };
+            userGroups.push(grp);
+            saveUserGroups();
+            setStatus(`Grouped ${ids.length} lines as ${grp.label}`, true);
             render();
         },
     },
@@ -2619,6 +2835,14 @@ const updateFrameRect = (): void => {
     );
 }
 
+el('stage-share').addEventListener('click', () => {
+    const hash = encodeView();
+    history.replaceState(null, '', `#view=${hash}`);
+    void navigator.clipboard
+        ?.writeText(`${location.origin}${location.pathname}${location.search}#view=${hash}`)
+        .then(() => setStatus('View link copied', true))
+        .catch(() => setStatus('View link in the address bar', true));
+});
 el('stage-fit').addEventListener('click', () => {
     pendingFit = true;
     render();
@@ -2702,6 +2926,7 @@ const applyFeatures = (renderNow = true): void => {
     metaframes.destroy();
     metaframes = makeMetaframes();
     el('sheet').classList.toggle('meta-off', !feature('sheet-widget'));
+    el('stage-share').hidden = !feature('share-link');
     el<HTMLInputElement>('ghost-toggle').disabled = !feature('ghost-future');
     el<HTMLInputElement>('orbit-toggle').disabled = !feature('orbit');
     el<HTMLInputElement>('all-tabs-toggle').disabled = !feature('all-tabs');
@@ -2885,6 +3110,12 @@ document.addEventListener('keydown', (event) => {
     } else if (event.key === 'f') {
         pendingFit = true;
         render();
+    } else if (event.key === 'g') {
+        jumpSelection(false);
+    } else if (event.key === 'G') {
+        jumpSelection(true);
+    } else if (event.key === 'd' && selectedID) {
+        diveNode(selectedID);
     } else if (event.key === '/') {
         event.preventDefault();
         el<HTMLTextAreaElement>('prompt-input').focus();
@@ -2954,32 +3185,6 @@ const init = async (): Promise<void> => {
         selectedID = chipTargets.get(id) ?? id;
         render();
     });
-    let lastDive = { id: '', at: 0 };
-    const diveNode = (id: string): void => {
-        const now = Date.now();
-        // Both the core event and the DOM listener below can fire for one
-        // gesture; dive once per gesture or expand would toggle twice.
-        if (lastDive.id === id && now - lastDive.at < 400) return;
-        lastDive = { id, at: now };
-        if (id.startsWith('turn:')) {
-            zoomGroup(id);
-            return;
-        }
-        if (id.includes('#detail') || id.startsWith('chapter:')) return;
-        selectedID = id;
-        toggleExpand(id);
-        if (feature('dive')) {
-            const pos = lastPositions.get(id) ?? lastPlaced.get(id);
-            const vp = renderer.getViewport?.();
-            if (pos && vp) {
-                const at: readonly [number, number] = 'x' in pos ? [pos.x, pos.y] : pos;
-                renderer.setViewport({
-                    zoom: Math.min(8, Math.max(0.02, vp.zoom * 1.8)),
-                    center: [at[0]!, at[1]!, 0],
-                });
-            }
-        }
-    };
     renderer.on('nodeDoubleClick', ({ id }) => diveNode(id));
     el('graph').addEventListener('dblclick', (event) => {
         const id = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]')?.dataset
@@ -3021,6 +3226,7 @@ const init = async (): Promise<void> => {
             }
         });
     });
+    applyViewHash();
     render();
     const hybridApi: Record<string, unknown> = {
             ready: () => true,
@@ -3092,7 +3298,20 @@ const init = async (): Promise<void> => {
                 applyFeatures();
             },
             zoomGroup: (index: number) => zoomGroup([...compositeGroupMembers.keys()][index] ?? ''),
-            groups: () => [...compositeGroupMembers.keys()],
+            groups: () => [
+                ...compositeGroupMembers.keys(),
+                ...userGroups.map((grp) => `usergroup:${grp.id}`),
+            ],
+            userGroups: () =>
+                userGroups.map((grp) => ({ ...grp, lineIds: [...grp.lineIds] })),
+            focusedGroup: () => focusedGroupId,
+            focusGroup: (id: string) => {
+                const gid = id.replace(/^usergroup:/, '');
+                focusedGroupId = focusedGroupId === gid ? '' : gid;
+                saveUserGroups();
+                render();
+            },
+            viewString: () => encodeView(),
             compositeStats: () => ({ ...compositeStats }),
             layout: () => layoutMode,
     };
