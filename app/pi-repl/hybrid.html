@@ -270,9 +270,29 @@
             #stage[data-mf-cursor='zoom'] { cursor: zoom-in; }
             #stage[data-mf-cursor='select'],
             #stage[data-mf-cursor='activate'] { cursor: pointer; }
+            #stage-bar {
+                position: absolute; bottom: 52px; right: 8px; z-index: 6;
+                display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+                justify-content: flex-end;
+                max-width: calc(100% - 16px);
+                background: color-mix(in srgb, var(--panel) 88%, transparent);
+                border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+                font-size: 11px;
+            }
+            #stage-bar select { max-width: 130px; }
+            .features-display { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+            .features-display h3 {
+                margin: 0 0 2px; font-size: 10px; letter-spacing: 0.12em;
+                text-transform: uppercase; color: var(--accent);
+            }
+            .features-display label {
+                display: flex; justify-content: space-between; align-items: center;
+                gap: 8px; font-size: 12px; cursor: pointer;
+            }
+            .features-display select { max-width: 140px; }
             #features-panel {
-                position: fixed; top: 118px; right: 12px; z-index: 30; width: 280px;
-                max-height: calc(100vh - 140px); overflow-y: auto;
+                position: fixed; top: 108px; right: 12px; z-index: 30; width: 280px;
+                max-height: calc(100vh - 128px); overflow-y: auto;
                 background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
                 padding: 10px 14px; box-shadow: 0 8px 28px rgb(0 0 0 / 45%);
             }
@@ -408,16 +428,75 @@
             <label>Scenario
                 <select id="scenario" aria-label="Scenario"></select>
             </label>
-            <label>Expand
-                <select id="expand-style" aria-label="Expansion presentation">
-                    <option value="below">Below line</option>
-                    <option value="inline">Inline</option>
-                    <option value="column">Side column</option>
-                    <option value="sheet">Bottom sheet</option>
-                    <option value="satellites">Satellites</option>
+        </header>
+        <div id="features-panel" hidden aria-label="Feature configuration">
+            <div class="features-display">
+                <h3>Display</h3>
+                <label>Density
+                <select id="density-mode" aria-label="Line density">
+                    <option value="compact">Compact</option>
+                    <option value="comfortable">Comfortable</option>
+                    <option value="roomy">Roomy</option>
                 </select>
             </label>
-            <label>Layout
+                <label>Nodes
+                <select id="node-style" aria-label="Line node style">
+                    <option value="rows">Rows</option>
+                    <option value="cards">Cards</option>
+                    <option value="minimal">Minimal</option>
+                </select>
+            </label>
+                <label>Depth
+                <select id="depth-mode" aria-label="Subgraph depth">
+                    <option value="facts">Facts</option>
+                    <option value="neighbours" selected>Neighbours</option>
+                    <option value="deep">Deep</option>
+                </select>
+            </label>
+                <label>Salience
+                <select id="salience-mode" aria-label="Size salience">
+                    <option value="uniform">Uniform</option>
+                    <option value="role">By role</option>
+                    <option value="wrapped">Wrapped</option>
+                </select>
+            </label>
+                <label>Edges
+                <select id="edges-mode" aria-label="Edge visibility">
+                    <option value="relations">Relations</option>
+                    <option value="all">All</option>
+                    <option value="none">None</option>
+                </select>
+            </label>
+                <label>Theme
+                <select id="theme-mode" aria-label="Color theme">
+                    <option value="midnight">Midnight</option>
+                    <option value="paper">Paper</option>
+                    <option value="mono">Mono</option>
+                </select>
+            </label>
+                <label>Fade
+                <select id="fade-mode" aria-label="Age fading">
+                    <option value="uniform">Uniform</option>
+                    <option value="age">By age</option>
+                </select>
+            </label>
+                <label title="Keep later lines faintly visible when rewound">
+                <input type="checkbox" id="ghost-toggle" /> Ghost future
+            </label>
+                <label title="Arc of neighbours around the selected line">
+                <input type="checkbox" id="orbit-toggle" /> Orbit
+            </label>
+                <label title="Render other conversations as ghost subgraphs">
+                <input type="checkbox" id="all-tabs-toggle" /> All tabs
+            </label>
+            </div>
+        </div>
+        <div id="tasks" hidden></div>
+        <div id="lineage" hidden aria-label="Fork lineage"></div>
+        <main>
+            <section id="stage" aria-label="Conversation graph">
+                <div id="stage-bar" aria-label="View controls">
+                    <label>Layout
                 <select id="layout-mode" aria-label="Transcript layout">
                     <option value="spine">Spine</option>
                     <option value="segments">Segments</option>
@@ -428,70 +507,19 @@
                     <option value="composite">Composite</option>
                 </select>
             </label>
-            <label>Density
-                <select id="density-mode" aria-label="Line density">
-                    <option value="compact">Compact</option>
-                    <option value="comfortable">Comfortable</option>
-                    <option value="roomy">Roomy</option>
+                    <label>Expand
+                <select id="expand-style" aria-label="Expansion presentation">
+                    <option value="below">Below line</option>
+                    <option value="inline">Inline</option>
+                    <option value="column">Side column</option>
+                    <option value="sheet">Bottom sheet</option>
+                    <option value="satellites">Satellites</option>
                 </select>
             </label>
-            <label>Nodes
-                <select id="node-style" aria-label="Line node style">
-                    <option value="rows">Rows</option>
-                    <option value="cards">Cards</option>
-                    <option value="minimal">Minimal</option>
-                </select>
-            </label>
-            <label>Depth
-                <select id="depth-mode" aria-label="Subgraph depth">
-                    <option value="facts">Facts</option>
-                    <option value="neighbours" selected>Neighbours</option>
-                    <option value="deep">Deep</option>
-                </select>
-            </label>
-            <label>Salience
-                <select id="salience-mode" aria-label="Size salience">
-                    <option value="uniform">Uniform</option>
-                    <option value="role">By role</option>
-                    <option value="wrapped">Wrapped</option>
-                </select>
-            </label>
-            <label>Edges
-                <select id="edges-mode" aria-label="Edge visibility">
-                    <option value="relations">Relations</option>
-                    <option value="all">All</option>
-                    <option value="none">None</option>
-                </select>
-            </label>
-            <label>Theme
-                <select id="theme-mode" aria-label="Color theme">
-                    <option value="midnight">Midnight</option>
-                    <option value="paper">Paper</option>
-                    <option value="mono">Mono</option>
-                </select>
-            </label>
-            <label title="Keep later lines faintly visible when rewound">
-                <input type="checkbox" id="ghost-toggle" /> Ghost future
-            </label>
-            <label title="Arc of neighbours around the selected line">
-                <input type="checkbox" id="orbit-toggle" /> Orbit
-            </label>
-            <label>Fade
-                <select id="fade-mode" aria-label="Age fading">
-                    <option value="uniform">Uniform</option>
-                    <option value="age">By age</option>
-                </select>
-            </label>
-            <label title="Render other conversations as ghost subgraphs">
-                <input type="checkbox" id="all-tabs-toggle" /> All tabs
-            </label>
-            <button type="button" class="act" id="features-toggle" aria-expanded="false" title="Toggle individual features">Features</button>
-        </header>
-        <div id="features-panel" hidden aria-label="Feature configuration"></div>
-        <div id="tasks" hidden></div>
-        <div id="lineage" hidden aria-label="Fork lineage"></div>
-        <main>
-            <section id="stage" aria-label="Conversation graph">
+                    <button type="button" class="act" id="stage-fit" title="Fit whole graph (0)">⤢ Fit</button>
+                    <button type="button" class="act" id="stage-split" title="Split pane after the selected line">⧉ Split</button>
+                    <button type="button" class="act" id="features-toggle" aria-expanded="false" title="Toggle individual features">⚙ Features</button>
+                </div>
                 <div id="graph" data-metaframe="zoom"></div>
                 <div id="ctx-menu" hidden role="menu"></div>
                 <div id="peek" hidden></div>
@@ -500,6 +528,8 @@
                     <span id="multi-label"></span>
                     <button type="button" class="act" id="multi-copy">Copy</button>
                     <button type="button" class="act" id="multi-checkpoint">Checkpoint</button>
+                    <button type="button" class="act" id="multi-fork">Fork</button>
+                    <button type="button" class="act" id="multi-approve">Approve</button>
                     <button type="button" class="act" id="multi-clear">Clear</button>
                 </div>
                 <div id="chapter-bar" hidden aria-label="Transcript chapters"></div>

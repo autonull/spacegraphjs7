@@ -1099,3 +1099,115 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
     await expect(page.locator('.pane-frame')).toHaveCount(2);
     expect(errors).toEqual([]);
 });
+
+test('hover-zoom: wheel over a line zooms toward it; off means untouched', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const probe = () =>
+        page.evaluate(() => {
+            const api = (
+                window as never as {
+                    __piHybrid: {
+                        zoom: () => number;
+                        debug: () => { center?: readonly [number, number, number] };
+                        positions: () => Array<[string, number, number]>;
+                    };
+                }
+            ).__piHybrid;
+            const answer = api.positions().find(([id]) => id === 'd:1:entry:1-answer');
+            const center = api.debug().center;
+            const dist =
+                answer && center ? Math.hypot(answer[1] - center[0], answer[2] - center[1]) : Infinity;
+            return { zoom: api.zoom(), dist };
+        });
+    const before = await probe();
+    await page.evaluate(() => {
+        const line = document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!;
+        line.dispatchEvent(new WheelEvent('wheel', { deltaY: -420, bubbles: true, cancelable: true }));
+    });
+    await expect.poll(async () => (await probe()).zoom, { timeout: 10_000 }).toBeGreaterThan(before.zoom);
+    const after = await probe();
+    expect(after.dist).toBeLessThan(before.dist);
+
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setFeature: (id: string, on: boolean) => void } }
+        ).__piHybrid;
+        api.setFeature('hover-zoom', false);
+    });
+    const offDist = (await probe()).dist;
+    await page.evaluate(() => {
+        const line = document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!;
+        line.dispatchEvent(new WheelEvent('wheel', { deltaY: -420, bubbles: true, cancelable: true }));
+    });
+    await page.waitForTimeout(400);
+    // Off: the core may zoom to centre, but nothing pulls the centre in.
+    expect((await probe()).dist).toBeGreaterThanOrEqual(offDist - 1);
+    expect(errors).toEqual([]);
+});
+
+test('dive: double-click zooms in and expands in one gesture', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const box = await page.locator('#graph canvas').boundingBox();
+    const pos = await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return api.screenOf('d:1:entry:1-answer');
+    });
+    const zoomBefore = await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { zoom: () => number } }).__piHybrid;
+        return api.zoom();
+    });
+    await page.mouse.dblclick(box!.x + pos.x, box!.y + pos.y);
+    await expect
+        .poll(
+            () =>
+                page.evaluate(() => {
+                    const api = (window as never as { __piHybrid: { zoom: () => number } })
+                        .__piHybrid;
+                    return api.zoom();
+                }),
+            { timeout: 10_000 },
+        )
+        .toBeGreaterThan(zoomBefore);
+    await expect(
+        page.locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]'),
+    ).toContainText('Detach');
+    expect(errors).toEqual([]);
+});
+
+test('batch orchestration: multi-select Fork and Approve', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=sleeping-approval');
+    const screenOf = async (id: string) => {
+        const box = await page.locator('#graph canvas').boundingBox();
+        const pos = await page.evaluate(
+            (t) => (window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }).__piHybrid.screenOf(t),
+            id,
+        );
+        return { x: box!.x + pos.x, y: box!.y + pos.y };
+    };
+    const taskID = await page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>('[data-node-id*="task"]');
+        return el?.dataset['nodeId'] ?? '';
+    });
+    expect(taskID).toBeTruthy();
+    const taskPos = await screenOf(taskID);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(taskPos.x, taskPos.y);
+    const answerPos = await screenOf('d:1:entry:1-user');
+    await page.mouse.click(answerPos.x, answerPos.y);
+    await page.keyboard.up('Shift');
+    await expect(page.locator('#multi-bar')).toContainText('2 selected');
+
+    await page.locator('#multi-approve').click();
+    await expect(page.locator('#status')).toContainText('Approved 1 task');
+
+    await page.locator('#multi-fork').click();
+    await expect(page.locator('#tabs button[aria-selected="true"]')).not.toHaveText(
+        'Conversation 1',
+    );
+    expect(errors).toEqual([]);
+});

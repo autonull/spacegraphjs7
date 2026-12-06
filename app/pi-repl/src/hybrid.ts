@@ -2232,6 +2232,18 @@ el('multi-checkpoint').addEventListener('click', () => {
     saveCheckpoints();
     render();
 });
+el('multi-fork').addEventListener('click', () => {
+    const first = transcriptLines(viewKernel(active())).find((node) => multiSel.has(node.id));
+    if (!first) return;
+    selectedID = first.id;
+    forkSelected();
+});
+el('multi-approve').addEventListener('click', async () => {
+    const kernel = viewKernel(active());
+    const tasks = kernel.nodes.filter((node) => multiSel.has(node.id) && node.kind === 'task');
+    for (const task of tasks) await approveTask(task);
+    if (tasks.length) setStatus(`Approved ${tasks.length} task${tasks.length === 1 ? '' : 's'}`);
+});
 el('multi-clear').addEventListener('click', () => {
     multiSel.clear();
     render();
@@ -2279,6 +2291,7 @@ const splitPane = (paneID: string): void => {
     pane.to = mid;
     panes.splice(idx + 1, 0, right);
     savePanes();
+    pendingFit = true;
     render();
 };
 
@@ -2437,6 +2450,54 @@ const updateFrameRect = (): void => {
         });
     }
 };
+
+{
+    const stage = el('stage');
+    stage.addEventListener(
+        'wheel',
+        (event) => {
+            if (!feature('hover-zoom')) return;
+            const t = event.target instanceof Element ? event.target : null;
+            if (t?.closest('#sheet, #ctx-menu, #peek, #multi-bar, #pin-tray, textarea, input, select')) {
+                return;
+            }
+            const nodeId = t?.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
+            const vp = renderer.getViewport?.();
+            if (!vp) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const factor = Math.min(1.33, Math.max(0.75, Math.exp(-event.deltaY * 0.0012)));
+            const solved = nodeId ? lastPositions.get(nodeId) : undefined;
+            const placed = nodeId ? lastPlaced.get(nodeId) : undefined;
+            const at = solved ?? (placed ? ([placed.x, placed.y] as const) : undefined);
+            const center: [number, number, number] = at
+                ? [
+                      vp.center[0] + (at[0] - vp.center[0]) * 0.35,
+                      vp.center[1] + (at[1] - vp.center[1]) * 0.35,
+                      0,
+                  ]
+                : vp.center;
+            renderer.setViewport({
+                zoom: Math.min(8, Math.max(0.02, vp.zoom * factor)),
+                center,
+            });
+        },
+        true,
+    );
+}
+
+el('stage-fit').addEventListener('click', () => {
+    pendingFit = true;
+    render();
+});
+el('stage-split').addEventListener('click', () => {
+    const sel = selectedID ?? '';
+    const pane =
+        panes.find((candidate) =>
+            (paneLineIds.get(candidate.id) ?? []).includes(sel),
+        ) ?? panes[0];
+    if (pane) splitPane(pane.id);
+});
 
 const sheetWidget = mountMetaWidget(el('sheet'), {
     key: 'sheet',
@@ -2627,7 +2688,6 @@ applyFeatures(false);
             const [a, b] = [...pinchPointers.values()];
             if (
                 !feature('pinch-zoom') ||
-                layoutMode !== 'composite' ||
                 !a ||
                 !b ||
                 !a.key ||
@@ -2794,7 +2854,13 @@ const init = async (): Promise<void> => {
         selectedID = chipTargets.get(id) ?? id;
         render();
     });
-    renderer.on('nodeDoubleClick', ({ id }) => {
+    let lastDive = { id: '', at: 0 };
+    const diveNode = (id: string): void => {
+        const now = Date.now();
+        // Both the core event and the DOM listener below can fire for one
+        // gesture; dive once per gesture or expand would toggle twice.
+        if (lastDive.id === id && now - lastDive.at < 400) return;
+        lastDive = { id, at: now };
         if (id.startsWith('turn:')) {
             zoomGroup(id);
             return;
@@ -2802,6 +2868,39 @@ const init = async (): Promise<void> => {
         if (id.includes('#detail') || id.startsWith('chapter:')) return;
         selectedID = id;
         toggleExpand(id);
+        if (feature('dive')) {
+            const pos = lastPositions.get(id) ?? lastPlaced.get(id);
+            const vp = renderer.getViewport?.();
+            if (pos && vp) {
+                const at: readonly [number, number] = 'x' in pos ? [pos.x, pos.y] : pos;
+                renderer.setViewport({
+                    zoom: Math.min(8, Math.max(0.02, vp.zoom * 1.8)),
+                    center: [at[0]!, at[1]!, 0],
+                });
+            }
+        }
+    };
+    renderer.on('nodeDoubleClick', ({ id }) => diveNode(id));
+    el('graph').addEventListener('dblclick', (event) => {
+        const id = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]')?.dataset
+            .nodeId;
+        if (id) diveNode(id);
+    });
+    // Node drag handlers preventDefault on pointerdown, which suppresses
+    // the browser's compatibility dblclick event — detect the gesture
+    // from pointerup pairs instead (diveNode debounces overlaps).
+    let lastTap = { id: '', at: 0, x: 0, y: 0 };
+    el('graph').addEventListener('pointerup', (event) => {
+        const id = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]')?.dataset
+            .nodeId;
+        if (!id) return;
+        const now = Date.now();
+        const isDouble =
+            lastTap.id === id &&
+            now - lastTap.at < 450 &&
+            Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 6;
+        lastTap = { id, at: now, x: event.clientX, y: event.clientY };
+        if (isDouble) diveNode(id);
     });
     renderer.on('hoverChange', ({ id }) => {
         if (!id) return;

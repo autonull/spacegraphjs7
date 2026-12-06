@@ -44,6 +44,11 @@ export const mountFeaturePanel = (
     };
     toggle.addEventListener('click', () => {
         panel.hidden = !panel.hidden;
+        if (!panel.hidden) {
+            // Anchor under the toggle so the open panel never covers it.
+            const rect = toggle.getBoundingClientRect();
+            panel.style.top = `${rect.bottom + 8}px`;
+        }
         toggle.setAttribute('aria-expanded', String(!panel.hidden));
     });
     return { refresh };

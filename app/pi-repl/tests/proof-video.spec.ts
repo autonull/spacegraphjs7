@@ -87,6 +87,10 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.selectOption('#layout-mode', 'spine');
     await page.waitForTimeout(1200);
 
+    // Mixers live in the Features panel now; open it for this segment.
+    await page.locator('#features-toggle').click();
+    await page.waitForTimeout(800);
+
     // Salience by role: user lines grow, tools/boundaries shrink.
     await page.selectOption('#salience-mode', 'role');
     await page.waitForTimeout(2000);
@@ -150,6 +154,8 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
         await page.waitForTimeout(1200);
     }
 
+    await page.locator('#features-toggle').click();
+
     // Timeline ruler: scrub the op log, then replay a few steps.
     await page.locator('#timeline').click({ position: { x: 320, y: 15 } });
     await page.waitForTimeout(1500);
@@ -160,6 +166,7 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     // Chapter bar jump + all-tabs ghost graph.
     await page.locator('#chapter-bar button').first().click();
     await page.waitForTimeout(1500);
+    await page.locator('#features-toggle').click();
     await page.check('#all-tabs-toggle');
     await page.waitForTimeout(2000);
     await page.uncheck('#all-tabs-toggle');

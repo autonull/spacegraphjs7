@@ -83,10 +83,12 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   freely among the constellation nodes, edges still connecting lines across
   panes — and merge back with the next pane. The composition persists.
   Metaframes also become zoom gestures: double-clicking a composite turn
-  plate zooms the camera into that subgraph, and two touch pointers whose
+  plate zooms the camera into that subgraph, two touch pointers whose
   frames share a target pinch-zoom *toward that target* (a line, a plate)
   rather than the screen centre — possible only because each finger owns
-  its frame and they can be compared. Zoom is fractal: dot band
+  its frame and they can be compared — the mouse wheel over any node dives
+  toward it, and double-clicking a line dives + expands in one gesture.
+  Multi-selected lines batch Fork/Approve alongside Copy/Checkpoint. Zoom is fractal: dot band
   (glyphs) → chip (short labels) → card (full lines) → panel (lines with
   inline facts). The **Layout** select switches between the vertical Spine,
   **Segments** (turns clustered into horizontal columns with header nodes),
@@ -104,7 +106,10 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   config, and usage in the constellation unfold like lines do. **Edges**
   toggles Relations/All/None; **Theme** switches Midnight/Paper/Mono across
   both chrome and canvas. The camera fits the spine on load; `0`
-  refits. **Features** (header button) decomposes the whole surface into individually
+  refits. The chrome is deliberately minimal: a one-row header (title, tabs,
+scenario) and everything else *inside* the stage — a slim bottom-right bar
+(Layout, Expand, ⤢ Fit, ⧉ Split, ⚙ Features) and the Features panel.
+**Features** decomposes the whole surface into individually
   switchable parts — each metaframe affordance, pinch zoom, the transcript
   frame, every layout/expansion/presentation value, overlays (ghost, orbit,
   timeline…), and interactions (menu, peek, pins, multi-select) — persisted
