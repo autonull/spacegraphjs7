@@ -38,6 +38,10 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 | --- | --- |
 | ![Lanes](proof/22-hybrid-lanes.png) | ![Radial](proof/23-hybrid-radial.png) |
 
+| Hybrid focus layout | Hybrid ghost future |
+| --- | --- |
+| ![Focus](proof/26-hybrid-focus.png) | ![Ghost future](proof/27-hybrid-ghost.png) |
+
 ## Two entry points
 
 - `/` — the DOM transcript REPL (reference implementation, feature-complete:
@@ -61,7 +65,11 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   **Organic** (an iterative force-directed settle — repulsion, springs
   along edges and the spine, soft anchors to the spine positions — animated
   into place on switch/expand), **Lanes** (role-indented columns), and
-  **Radial** (turns as spokes around the conversation centre). **Edges**
+  **Radial** (turns as spokes around the conversation centre), and
+  **Focus** (fisheye: lines near the selection get full spacing, distant
+  lines compress). **Ghost future** keeps rewound-away lines faintly
+  visible instead of removing them. Every node is expandable — tasks,
+  config, and usage in the constellation unfold like lines do. **Edges**
   toggles Relations/All/None; **Theme** switches Midnight/Paper/Mono across
   both chrome and canvas. The camera fits the spine on load; `0`
   refits. Mixer controls (all persisted, all live): **Density**

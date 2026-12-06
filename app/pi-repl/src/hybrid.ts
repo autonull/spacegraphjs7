@@ -168,7 +168,7 @@ const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
 const checkpoints: Checkpoint[] = loadJSON<Checkpoint[]>('pi-repl:checkpoints-v1', []);
 const saveCheckpoints = (): void => saveJSON('pi-repl:checkpoints-v1', checkpoints);
 type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
-type LayoutMode = 'spine' | 'segments' | 'organic' | 'lanes' | 'radial';
+type LayoutMode = 'spine' | 'segments' | 'organic' | 'lanes' | 'radial' | 'focus';
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
 type Density = 'compact' | 'comfortable' | 'roomy';
 let density: Density = loadJSON<Density>('pi-repl:hybrid-density', 'comfortable');
@@ -186,6 +186,8 @@ let orbitOn = loadJSON<boolean>('pi-repl:hybrid-orbit', false);
 type FadeMode = 'uniform' | 'age';
 let fadeMode: FadeMode = loadJSON<FadeMode>('pi-repl:hybrid-fade', 'uniform');
 let allTabsOn = loadJSON<boolean>('pi-repl:hybrid-alltabs', false);
+let ghostFuture = loadJSON<boolean>('pi-repl:hybrid-ghostfuture', false);
+let lastFocusSel: string | undefined;
 type Salience = 'uniform' | 'role' | 'wrapped';
 type EdgesMode = 'relations' | 'all' | 'none';
 let edgesMode: EdgesMode = loadJSON<EdgesMode>('pi-repl:hybrid-edges', 'relations');
@@ -401,7 +403,9 @@ const solveOrganic = (model: RenderModel, lineOrder: readonly string[]): void =>
 };
 
 const buildModel = (kernel: Kernel): RenderModel => {
-    const lines = transcriptLines(kernel);
+    const viewLines = transcriptLines(kernel);
+    const lines = ghostFuture && seq !== undefined ? transcriptLines(active().kernel) : viewLines;
+    const viewLineIDs = new Set(viewLines.map((line) => line.id));
     const termLines = lines.map(toLine);
     const style =
         layoutMode === 'radial' ? { ...bandStyle(), width: 360 } : bandStyle();
@@ -502,7 +506,11 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 }
             });
         } else {
-            for (const line of termLines) {
+            const selIdx = Math.max(
+                0,
+                termLines.findIndex((line) => line.id === selectedID),
+            );
+            termLines.forEach((line, idx) => {
                 const h = slotHeights.get(line.id) ?? 24;
                 const indent =
                     layoutMode === 'lanes'
@@ -514,12 +522,17 @@ const buildModel = (kernel: Kernel): RenderModel => {
                                 ? 90
                                 : 45
                         : 0;
+                const distance = Math.abs(idx - selIdx);
+                const stepH =
+                    layoutMode === 'focus' && distance > 1
+                        ? h / (1 + (distance - 1) * 0.5)
+                        : h;
                 slotCenters.set(line.id, {
                     x: GRID.maxWidth / 2 + indent,
-                    y: cursorY - h / 2,
+                    y: cursorY - stepH / 2,
                 });
-                cursorY -= h + DENSITY_GAP[density];
-            }
+                cursorY -= stepH + DENSITY_GAP[density];
+            });
         }
     }
     const originY =
@@ -693,9 +706,11 @@ const buildModel = (kernel: Kernel): RenderModel => {
             kind: node.kind,
             label: node.label ?? node.id,
             html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
-                fadeMode === 'age'
-                    ? ` style="opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}"`
-                    : ''
+                !viewLineIDs.has(node.id)
+                    ? ' style="opacity:0.25"'
+                    : fadeMode === 'age'
+                      ? ` style="opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}"`
+                      : ''
             }>${html}${lineActions}${inlineFacts}${facts}</div>`,
             position: [pos.x, nodeY, 0],
             size: [nodeW, nodeH, 1],
@@ -709,10 +724,27 @@ const buildModel = (kernel: Kernel): RenderModel => {
     // Attachments: expanded lines (and the selected line at panel band) grow
     // a detail card plus any non-line neighbours into the canvas.
     const attachTo = (lineID: string): void => {
-        if (expandStyle === 'inline' || expandStyle === 'sheet') return;
+        if ((expandStyle === 'inline' || expandStyle === 'sheet') && lineIDs.has(lineID)) return;
         const node = kernel.nodes.find((n) => n.id === lineID);
-        const pos = place(lineID);
         if (!node) return;
+        const pos = lineIDs.has(lineID)
+            ? place(lineID)
+            : (() => {
+                  const constellation = kernel.nodes.filter(
+                      (n) =>
+                          !TRANSCRIPT_KINDS.has(n.kind) &&
+                          n.kind !== 'conversation' &&
+                          n.kind !== 'run',
+                  );
+                  const idx = Math.max(0, constellation.findIndex((n) => n.id === lineID));
+                  const maxX = lines.length
+                      ? Math.max(...lines.map((line) => place(line.id).x))
+                      : 0;
+                  return {
+                      x: maxX + style.width / 2 + 190,
+                      y: place(lines[0]?.id ?? '').y + dy * idx * 64,
+                  };
+              })();
         if (expandStyle === 'satellites') {
             const chips: Array<{ id: string; label: string; target: string }> = factsRows(node)
                 .slice(0, 4)
@@ -760,7 +792,9 @@ const buildModel = (kernel: Kernel): RenderModel => {
             .map(([k, v]) => `<div class="card-row">${esc(k)}: ${esc(v)}</div>`)
             .join('');
         const slotHeight = (slotHeights.get(lineID) ?? 24) * style.scaleY;
-        const detailY = pos.y + dy * (slotHeight / 2 - 52);
+        const detailY = lineIDs.has(lineID)
+            ? pos.y + dy * (slotHeight / 2 - 52)
+            : pos.y + dy * 76;
         nodes.push({
             id: detailID,
             kind: 'detail',
@@ -811,7 +845,8 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 });
             });
     };
-    for (const id of expandedLines) if (lineIDs.has(id)) attachTo(id);
+    for (const id of expandedLines)
+        if (viewLineIDs.has(id) || kernel.nodes.some((n) => n.id === id)) attachTo(id);
     if (zoomBand === 'panel' && selectedID && lineIDs.has(selectedID) && !expandedLines.has(selectedID))
         attachTo(selectedID);
 
@@ -1222,6 +1257,10 @@ const render = (): void => {
             ? `present · ${transcriptLines(tab.kernel).length} lines`
             : `line ${transcriptLines(kernel).length}/${transcriptLines(tab.kernel).length} · op ${seq}/${tab.ops.length} (read-only)`;
     el('composer').dataset['readonly'] = String(seq !== undefined);
+    if (layoutMode === 'focus' && selectedID !== lastFocusSel) {
+        lastFocusSel = selectedID;
+        animateNextModel = true;
+    }
     const prevPositions = lastPositions;
     const model = buildModel(kernel);
     if (animateNextModel) {
@@ -1369,6 +1408,12 @@ el<HTMLSelectElement>('theme-mode').addEventListener('change', (event) => {
     saveJSON('pi-repl:hybrid-theme', themeMode);
     document.body.dataset['theme'] = themeMode;
     renderer.setTheme(THEMES[themeMode]);
+    render();
+});
+el<HTMLInputElement>('ghost-toggle').checked = ghostFuture;
+el<HTMLInputElement>('ghost-toggle').addEventListener('change', (event) => {
+    ghostFuture = (event.target as HTMLInputElement).checked;
+    saveJSON('pi-repl:hybrid-ghostfuture', ghostFuture);
     render();
 });
 el<HTMLSelectElement>('fade-mode').value = fadeMode;
@@ -1672,10 +1717,14 @@ const init = async (): Promise<void> => {
         render();
     });
     renderer.on('nodeDoubleClick', ({ id }) => {
+        if (id.includes('#detail') || id.startsWith('chapter:') || id.startsWith('turn:')) return;
         selectedID = id;
-        if (TRANSCRIPT_KINDS.has(viewKernel(active()).nodes.find((n) => n.id === id)?.kind ?? ''))
-            toggleExpand(id);
-        else render();
+        toggleExpand(id);
+    });
+    renderer.on('hoverChange', ({ id }) => {
+        if (!id) return;
+        const node = viewKernel(active()).nodes.find((candidate) => candidate.id === id);
+        if (node) setStatus(`${node.kind} · ${node.label ?? node.id}`);
     });
     renderer.on('bandChange', () => {
         requestAnimationFrame(() => {
@@ -1755,6 +1804,12 @@ const init = async (): Promise<void> => {
                 saveJSON('pi-repl:hybrid-depth', value);
                 el<HTMLSelectElement>('depth-mode').value = value;
                 pendingFit = true;
+                render();
+            },
+            setGhost: (value: boolean) => {
+                ghostFuture = value;
+                saveJSON('pi-repl:hybrid-ghostfuture', value);
+                el<HTMLInputElement>('ghost-toggle').checked = value;
                 render();
             },
             setFade: (value: FadeMode) => {

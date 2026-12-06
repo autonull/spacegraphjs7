@@ -244,6 +244,42 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${OUT}/25-hybrid-paper.png` });
 
+    // Focus layout: lines near the selection breathe, distant lines compress.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    setTheme: (t: string) => void;
+                    setLayout: (m: string) => void;
+                    select: (id: string) => void;
+                };
+            }
+        ).__piHybrid;
+        api.setTheme('midnight');
+        api.setLayout('focus');
+        api.select('d:1:entry:1-answer');
+    });
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/26-hybrid-focus.png` });
+
+    // Ghost future: rewound spine keeps later lines faintly visible.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    setLayout: (m: string) => void;
+                    setGhost: (v: boolean) => void;
+                    setSeq: (n: number) => void;
+                };
+            }
+        ).__piHybrid;
+        api.setLayout('spine');
+        api.setGhost(true);
+        api.setSeq(6);
+    });
+    await page.waitForTimeout(1600);
+    await page.screenshot({ path: `${OUT}/27-hybrid-ghost.png` });
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

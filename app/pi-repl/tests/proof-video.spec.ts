@@ -100,6 +100,15 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.selectOption('#theme-mode', 'midnight');
     await page.waitForTimeout(800);
 
+    // Focus layout + ghost future.
+    await page.selectOption('#layout-mode', 'focus');
+    await page.waitForTimeout(2000);
+    await page.selectOption('#layout-mode', 'spine');
+    await page.check('#ghost-toggle');
+    await page.waitForTimeout(1600);
+    await page.uncheck('#ghost-toggle');
+    await page.waitForTimeout(800);
+
     // Timeline ruler: scrub the op log, then replay a few steps.
     await page.locator('#timeline').click({ position: { x: 320, y: 15 } });
     await page.waitForTimeout(1500);

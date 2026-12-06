@@ -471,3 +471,95 @@ test('hybrid experiments: lanes, radial, wrapped, edges modes, themes', async ({
     expect(await page.evaluate(() => document.body.dataset['theme'])).toBe('paper');
     expect(errors).toEqual([]);
 });
+
+test('hybrid experiments 2: focus spacing, ghost future, expandable constellation', async ({
+    page,
+}) => {
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+
+    // Focus layout compresses distant lines toward the selection.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setLayout: (m: string) => void; select: (id: string) => void };
+            }
+        ).__piHybrid;
+        api.setLayout('focus');
+        api.select('d:1:entry:1-answer');
+    });
+    await page.waitForTimeout(900);
+    const focusSpacing = await page.evaluate(() => {
+        const positions = (
+            window as never as {
+                __piHybrid: { positions: () => Array<[string, number, number]> };
+            }
+        ).__piHybrid.positions();
+        const y = (id: string) => positions.find(([n]) => n === id)?.[2] ?? 0;
+        return {
+            near: Math.abs(y('d:1:entry:1-answer') - y('d:1:tool:1-format')),
+            far: Math.abs(y('d:1:entry:1-guide') - y('d:1:entry:1-user')),
+        };
+    });
+    expect(focusSpacing.near).toBeGreaterThan(focusSpacing.far);
+
+    // Ghost future: rewound view keeps later lines faintly present.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    setLayout: (m: string) => void;
+                    setGhost: (v: boolean) => void;
+                    setSeq: (n: number) => void;
+                };
+            }
+        ).__piHybrid;
+        api.setLayout('spine');
+        api.setGhost(true);
+        api.setSeq(6);
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                        .includes('d:1:entry:1-resume'),
+            ),
+        )
+        .toBe(true);
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const el = document.querySelector<HTMLElement>(
+                    '.sg-terminal-line[data-node-id="d:1:entry:1-resume"]',
+                );
+                return el ? Number.parseFloat(el.style.opacity || '1') : 1;
+            }),
+        )
+        .toBeLessThan(0.5);
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setGhost: (v: boolean) => void; setSeq: (n: number) => void };
+            }
+        ).__piHybrid;
+        api.setSeq(9999);
+        api.setGhost(false);
+    });
+
+    // Constellation nodes expand too: the task gains a detail card.
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { toggleExpand: (id: string) => void } }).__piHybrid.toggleExpand(
+            'd:1:task:2',
+        );
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                        .includes('d:1:task:2#detail'),
+            ),
+        )
+        .toBe(true);
+    expect(errors).toEqual([]);
+});
