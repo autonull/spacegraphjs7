@@ -32,10 +32,20 @@ A fresh start for the Pi Durable UI, reusing the proven data layer from
   move between lines, `Enter` expands, `/` focuses the prompt, prompt history
   on `↑`/`↓` inside the composer. The URL carries `tab`/`line`/`lens`/`seq`
   as a permalink.
+- **Slash commands**: typing `/` in the composer opens a filtered menu —
+  `/new /fork /undo /redo /checkpoint /compact /find /lens /export /sessions
+  /help /reset`. Undo restores the last user turn into the composer (server
+  mode rewinds by fork instead, keeping the original). `/compact` commits a
+  real boundary node linked by a `checkpoint` edge to the spine head.
+- **Named checkpoints**: save/restore/fork from op-log points, persisted
+  alongside conversations.
+- **Status line**: model, token usage (and context budget in server mode),
+  sleeping/total tasks, and prompt mode (Steer vs Queue, sent to the server).
 - **Server mode** (`?server=1`): talks to the real Pi Durable harness server —
-  sessions load as tabs, prompts/forks/approvals go over HTTP, and committed
-  ops stream back over SSE (`/events`). The server is the faux provider by
-  default, so answers are deterministic canned by prompt.
+  sessions load as named tabs (Sessions browser lists previews/counts),
+  prompts (steer/queue) go over HTTP with busy/cancel state, forks/approvals
+  too, and committed ops stream back over SSE (`/events`). The server is the
+  faux provider by default, so answers are deterministic canned by prompt.
 
 State is deliberately small: tabs (ops + folded kernel), `selectedID`,
 `expandedLines`, `lensOpen`, `asOf`.

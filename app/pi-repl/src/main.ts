@@ -82,6 +82,27 @@ let seq: number | undefined;
 let findQuery = '';
 let findCurrentID: string | undefined;
 let pendingPrompt = false;
+let healthWindow: number | undefined;
+let redoStack: KernelOp[][] = [];
+
+type Checkpoint = {
+    readonly id: string;
+    readonly label: string;
+    readonly tabId: string;
+    readonly seq: number;
+    readonly at: number;
+};
+const checkpoints: Checkpoint[] = loadJSON<Checkpoint[]>('pi-repl:checkpoints-v1', []);
+const saveCheckpoints = (): void => saveJSON('pi-repl:checkpoints-v1', checkpoints);
+
+type ServerSession = {
+    readonly id: string;
+    readonly name?: string;
+    readonly preview?: string;
+    readonly messages?: number;
+    readonly updatedAt?: number;
+};
+let serverSessions: ServerSession[] = [];
 
 const refold = (tab: Tab): void => {
     tab.kernel = foldKernelOps(tab.ops);
@@ -520,10 +541,70 @@ const renderDetail = (kernel: Kernel): void => {
     fork.hidden = !node.id.includes(':entry:');
 };
 
+const renderStatusbar = (kernel: Kernel): void => {
+    const byDoc = (doc: string) =>
+        kernel.nodes.find((node) => str(dataOf(node)['doc']) === doc);
+    const parse = (node: Kernel['nodes'][number] | undefined): Record<string, unknown> => {
+        if (!node) return {};
+        try {
+            const parsed: unknown = JSON.parse(str(dataOf(node)['json']));
+            return typeof parsed === 'object' && parsed !== null
+                ? (parsed as Record<string, unknown>)
+                : {};
+        } catch {
+            return {};
+        }
+    };
+    const agent = parse(byDoc('pi.agent'));
+    const model = (agent['model'] as Record<string, unknown> | undefined)?.['modelId'];
+    const usageNode = byDoc('pi.usage');
+    const tokens = usageNode
+        ? scalar(dataOf(usageNode)['totalTokens']) || scalar(parse(usageNode)['totalTokens'])
+        : '';
+    const tasks = kernel.nodes.filter((node) => node.kind === 'task');
+    const sleeping = tasks.filter((node) => str(dataOf(node)['status']) === 'sleeping').length;
+    const mode = serverMode
+        ? `server · ${el<HTMLSelectElement>('prompt-mode').value}`
+        : 'offline fixture';
+    el('statusbar').textContent =
+        `model ${typeof model === 'string' ? model : '—'} · tokens ${tokens || '—'}` +
+        `${healthWindow ? ` / ctx ${healthWindow}` : ''} · tasks ${sleeping}/${tasks.length} sleeping · ${mode}`;
+};
+
+const renderCheckpoints = (): void => {
+    const wrap = el('checkpoints');
+    if (!checkpoints.length) {
+        wrap.innerHTML = '<p class="hint">None yet — Checkpoint or /checkpoint name.</p>';
+        return;
+    }
+    wrap.replaceChildren(
+        ...checkpoints.map((cp) => {
+            const row = document.createElement('div');
+            row.className = 'checkpoint-row';
+            const label = document.createElement('button');
+            label.type = 'button';
+            label.className = 'chip label';
+            label.textContent = cp.label;
+            label.title = `Restore op ${cp.seq} in conversation ${cp.tabId}`;
+            label.addEventListener('click', () => restoreCheckpoint(cp));
+            const fork = document.createElement('button');
+            fork.type = 'button';
+            fork.className = 'chip';
+            fork.textContent = 'Fork';
+            fork.title = 'Fork a new conversation from this checkpoint';
+            fork.addEventListener('click', () => void forkFromCheckpoint(cp));
+            row.append(label, fork);
+            return row;
+        }),
+    );
+};
+
 const render = (): void => {
     const kernel = viewKernel(active());
     renderTabs();
     renderTasks(kernel);
+    renderStatusbar(kernel);
+    renderCheckpoints();
     renderChapters(kernel);
     renderSpine(kernel);
     renderDetail(kernel);
@@ -707,11 +788,11 @@ const newConversation = async (): Promise<void> => {
 };
 
 el('fork-button').addEventListener('click', () => void forkSelected());
-const forkSelected = async (): Promise<void> => {
-    if (!selectedID) return;
-    const parent = active();
-    const entryID = selectedID.split(':entry:')[1];
-    if (!entryID) return;
+const forkAtEntry = async (
+    parent: Tab,
+    entryID: string,
+    inheritedOps?: readonly KernelOp[],
+): Promise<void> => {
     if (serverMode) {
         try {
             const result = await postJSON<{ id: string; entryId: string }>(
@@ -729,8 +810,10 @@ const forkSelected = async (): Promise<void> => {
         return;
     }
     const childID = String(Math.max(0, ...[...tabs.keys()].map((id) => Number(id) || 0)) + 1);
-    const upto = parent.ops.findIndex((op) => op.op === 'add-node' && op.node.id === selectedID);
-    const inherited = upto >= 0 ? parent.ops.slice(0, upto + 1) : parent.ops;
+    const upto = parent.ops.findIndex(
+        (op) => op.op === 'add-node' && op.node.id === `d:${parent.id}:entry:${entryID}`,
+    );
+    const inherited = inheritedOps ?? (upto >= 0 ? parent.ops.slice(0, upto + 1) : parent.ops);
     const ops = [...inherited, ...forkOps(parent.id, childID, entryID)];
     const child: Tab = { id: childID, ops, kernel: foldKernelOps(ops) };
     tabs.set(childID, child);
@@ -739,6 +822,137 @@ const forkSelected = async (): Promise<void> => {
     selectedID = transcriptLines(child.kernel).at(-1)?.id;
     render();
 };
+
+const forkSelected = async (): Promise<void> => {
+    if (!selectedID) return;
+    const entryID = selectedID.split(':entry:')[1];
+    if (!entryID) return;
+    await forkAtEntry(active(), entryID);
+};
+
+const undoLastTurn = async (): Promise<void> => {
+    const tab = active();
+    const lines = transcriptLines(tab.kernel);
+    const lastUser = [...lines].reverse().find((node) => str(dataOf(node)['role']) === 'user');
+    if (!lastUser) {
+        setStatus('No user turn to undo');
+        return;
+    }
+    if (serverMode) {
+        const at = lines.findIndex((node) => node.id === lastUser.id);
+        const prev = lines[at - 1];
+        const prevEntry = prev?.id.split(':entry:')[1];
+        if (!prevEntry) {
+            setStatus('Nothing before the first turn to rewind to');
+            return;
+        }
+        setStatus('Rewinding by fork — the original conversation is kept');
+        await forkAtEntry(tab, prevEntry);
+        return;
+    }
+    const idx = tab.ops.findIndex((op) => op.op === 'add-node' && op.node.id === lastUser.id);
+    if (idx < 0) return;
+    redoStack = [tab.ops.slice(idx)];
+    const text = toLine(lastUser).text;
+    tab.ops = tab.ops.slice(0, idx);
+    refold(tab);
+    seq = undefined;
+    selectedID = transcriptLines(tab.kernel).at(-1)?.id;
+    render();
+    promptInput.value = text;
+    promptInput.focus();
+    setStatus('Undid last turn — prompt restored for editing');
+};
+
+const redoLastTurn = (): void => {
+    const segment = redoStack.pop();
+    if (!segment) {
+        setStatus('Nothing to redo');
+        return;
+    }
+    const tab = active();
+    tab.ops.push(...segment);
+    refold(tab);
+    seq = undefined;
+    selectedID = transcriptLines(tab.kernel).at(-1)?.id;
+    render();
+};
+
+const compact = (): void => {
+    if (serverMode) {
+        setStatus('Compaction is not exposed by the server API yet');
+        return;
+    }
+    const tab = active();
+    const lines = transcriptLines(tab.kernel);
+    const n = (ordinals.get(`${tab.id}:compact`) ?? 0) + 1;
+    ordinals.set(`${tab.id}:compact`, n);
+    const boundaryID = `d:${tab.id}:entry:compact-${n}`;
+    const ops: KernelOp[] = [
+        addNode(boundaryID, 'boundary', 'Compacted here', {
+            runId: tab.id,
+            role: 'system',
+            text: `Compacted at ${new Date().toISOString()}`,
+            status: 'complete',
+            lane: 'boundary',
+        }),
+    ];
+    const tail = lines.at(-1)?.id;
+    if (tail) ops.push(addEdge('orders', tail, boundaryID));
+    const head = lines[0]?.id;
+    if (head) ops.push(addEdge('checkpoint', boundaryID, head));
+    tab.ops.push(...ops);
+    refold(tab);
+    seq = undefined;
+    selectedID = boundaryID;
+    render();
+    setStatus('Compacted — boundary committed to the spine');
+};
+
+const createCheckpoint = (label?: string): void => {
+    const tab = active();
+    const cp: Checkpoint = {
+        id: `cp-${Date.now()}`,
+        label: label?.trim() || `Checkpoint ${checkpoints.length + 1}`,
+        tabId: tab.id,
+        seq: tab.ops.length,
+        at: Date.now(),
+    };
+    checkpoints.push(cp);
+    saveCheckpoints();
+    renderCheckpoints();
+    setStatus(`Checkpoint saved: ${cp.label} (op ${cp.seq})`);
+};
+
+const restoreCheckpoint = (cp: Checkpoint): void => {
+    if (!tabs.has(cp.tabId)) {
+        setStatus(`Checkpoint's conversation ${cp.tabId} is not open`);
+        return;
+    }
+    activeID = cp.tabId;
+    const tab = active();
+    seq = Math.min(cp.seq, tab.ops.length);
+    selectedID = transcriptLines(viewKernel(tab)).at(-1)?.id;
+    render();
+};
+
+const forkFromCheckpoint = async (cp: Checkpoint): Promise<void> => {
+    const tab = tabs.get(cp.tabId);
+    if (!tab) {
+        setStatus(`Checkpoint's conversation ${cp.tabId} is not open`);
+        return;
+    }
+    const atSeq = foldKernelOps(tab.ops.slice(0, cp.seq));
+    const last = transcriptLines(atSeq).at(-1);
+    const entryID = last?.id.split(':entry:')[1];
+    if (!entryID) {
+        setStatus('Checkpoint has no committed entry to fork from');
+        return;
+    }
+    await forkAtEntry(tab, entryID, tab.ops.slice(0, cp.seq));
+};
+
+el('checkpoint-button').addEventListener('click', () => createCheckpoint());
 
 el('lens-toggle').addEventListener('click', () => {
     lensOpen = !lensOpen;
@@ -764,7 +978,151 @@ el('find-close').addEventListener('click', () => {
 });
 
 const promptInput = el<HTMLTextAreaElement>('prompt-input');
+
+type SlashCommand = {
+    readonly name: string;
+    readonly desc: string;
+    readonly run: (arg: string) => void | Promise<void>;
+};
+const COMMANDS: readonly SlashCommand[] = [
+    { name: 'new', desc: 'New conversation', run: () => void newConversation() },
+    { name: 'fork', desc: 'Fork at the selected line', run: () => void forkSelected() },
+    { name: 'undo', desc: 'Undo last turn (Shift+Z)', run: () => void undoLastTurn() },
+    { name: 'redo', desc: 'Redo (Shift+Y)', run: () => redoLastTurn() },
+    { name: 'checkpoint', desc: 'Save a named checkpoint', run: (arg) => createCheckpoint(arg) },
+    { name: 'compact', desc: 'Commit a compaction boundary', run: () => compact() },
+    { name: 'find', desc: 'Find in transcript (Ctrl+F)', run: () => openFind() },
+    {
+        name: 'lens',
+        desc: 'Toggle graph lens (e)',
+        run: () => {
+            lensOpen = !lensOpen;
+            renderLens(viewKernel(active()));
+        },
+    },
+    { name: 'export', desc: 'Export conversation JSON', run: () => el('export-button').click() },
+    { name: 'sessions', desc: 'Browse server sessions', run: () => void openSessions() },
+    { name: 'help', desc: 'Shortcuts & commands', run: () => toggleHelp() },
+    { name: 'reset', desc: 'Reset the offline demo', run: () => el('reset-button').click() },
+];
+let slashIndex = 0;
+const slashMenuOpen = (): boolean => !el('slash-menu').hidden;
+const slashMatches = (): SlashCommand[] => {
+    const match = /^\/(\S*)$/.exec(promptInput.value);
+    if (!match) return [];
+    return COMMANDS.filter((command) => command.name.startsWith(match[1]!.toLowerCase()));
+};
+const renderSlashMenu = (): void => {
+    const menu = el('slash-menu');
+    const matches = slashMatches();
+    if (!matches.length) {
+        menu.hidden = true;
+        return;
+    }
+    slashIndex = Math.min(slashIndex, matches.length - 1);
+    menu.hidden = false;
+    menu.replaceChildren(
+        ...matches.map((command, i) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset['active'] = String(i === slashIndex);
+            button.innerHTML = `/${esc(command.name)}<span class="cmd-desc">${esc(command.desc)}</span>`;
+            button.addEventListener('click', () => runSlash(command, ''));
+            return button;
+        }),
+    );
+};
+const hideSlashMenu = (): void => {
+    el('slash-menu').hidden = true;
+    slashIndex = 0;
+};
+const runSlash = (command: SlashCommand, arg: string): void => {
+    hideSlashMenu();
+    promptInput.value = '';
+    void command.run(arg);
+};
+const toggleHelp = (): void => {
+    const panel = el('help-panel');
+    panel.hidden = !panel.hidden;
+};
+
+const renderSessions = (): void => {
+    const list = el('session-list');
+    if (!serverSessions.length) {
+        list.innerHTML = '<p class="hint">No server sessions yet.</p>';
+        return;
+    }
+    list.replaceChildren(
+        ...serverSessions.map((session) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'session-row';
+            const title = document.createElement('strong');
+            title.textContent = session.name || session.preview || `Conversation ${session.id}`;
+            const preview = document.createElement('div');
+            preview.className = 'preview';
+            preview.textContent = `${session.preview ?? ''} · ${session.messages ?? 0} messages${
+                session.updatedAt ? ` · ${new Date(session.updatedAt).toLocaleString()}` : ''
+            }`;
+            button.append(title, preview);
+            button.addEventListener('click', () => {
+                ensureTab(session.id, session.name || session.preview?.slice(0, 28) || undefined);
+                activeID = session.id;
+                seq = undefined;
+                selectedID = transcriptLines(active().kernel).at(-1)?.id;
+                render();
+            });
+            return button;
+        }),
+    );
+};
+
+const openSessions = async (): Promise<void> => {
+    const panel = el('sessions');
+    if (!serverMode) {
+        panel.hidden = false;
+        el('session-list').innerHTML =
+            '<p class="hint">Session browser needs server mode (?server=1).</p>';
+        return;
+    }
+    panel.hidden = !panel.hidden;
+    if (panel.hidden) return;
+    try {
+        serverSessions = await fetch('/api/conversations').then(
+            (response) => response.json() as Promise<ServerSession[]>,
+        );
+        renderSessions();
+    } catch (error) {
+        setStatus(`Sessions failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+};
+el('sessions-button').addEventListener('click', () => void openSessions());
+promptInput.addEventListener('input', () => {
+    slashIndex = 0;
+    renderSlashMenu();
+});
 promptInput.addEventListener('keydown', (event) => {
+    if (slashMenuOpen()) {
+        const matches = slashMatches();
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            slashIndex =
+                (slashIndex + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) %
+                Math.max(1, matches.length);
+            renderSlashMenu();
+            return;
+        }
+        if (event.key === 'Enter' && matches[slashIndex]) {
+            event.preventDefault();
+            runSlash(matches[slashIndex]!, '');
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            hideSlashMenu();
+            return;
+        }
+    }
     if (event.key === 'ArrowUp' && promptHistory.length) {
         event.preventDefault();
         if (histPtr >= promptHistory.length) histDraft = promptInput.value;
@@ -782,6 +1140,12 @@ el('composer').addEventListener('submit', (event) => {
     if (seq !== undefined) return;
     const text = promptInput.value.trim();
     if (!text) return;
+    const slash = /^\/(\S+)(?:\s+(.*))?$/s.exec(text);
+    const command = slash ? COMMANDS.find((c) => c.name === slash[1]!.toLowerCase()) : undefined;
+    if (command) {
+        runSlash(command, slash?.[2] ?? '');
+        return;
+    }
     if (promptHistory.at(-1) !== text) {
         promptHistory.push(text);
         saveJSON(HISTORY_KEY, promptHistory.slice(-50));
@@ -792,7 +1156,7 @@ el('composer').addEventListener('submit', (event) => {
         pendingPrompt = true;
         el('cancel').hidden = false;
         setStatus('Waiting for answer…');
-        void postJSON(`/api/conversations/${activeID}/prompt`, { text, mode: 'steer' }).then(() =>
+        void postJSON(`/api/conversations/${activeID}/prompt`, { text, mode: el<HTMLSelectElement>('prompt-mode').value }).then(() =>
             setStatus('Prompt accepted — waiting for answer…'),
         ).catch((error: unknown) => {
             pendingPrompt = false;
@@ -843,9 +1207,17 @@ document.addEventListener('keydown', (event) => {
         }
         return;
     }
-    if (event.key === '/') {
+    if (event.key === '/' ) {
         event.preventDefault();
         promptInput.focus();
+    } else if (event.key === '?') {
+        toggleHelp();
+    } else if (event.shiftKey && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        void undoLastTurn();
+    } else if (event.shiftKey && event.key.toLowerCase() === 'y') {
+        event.preventDefault();
+        redoLastTurn();
     } else if (event.key === 'e') {
         lensOpen = !lensOpen;
         renderLens(viewKernel(active()));
@@ -897,8 +1269,17 @@ const initServer = async (): Promise<void> => {
                     Array<{ id: string; name?: string; preview?: string }>
                 >,
         );
+        serverSessions = sessions;
         for (const session of sessions)
             ensureTab(session.id, session.name || session.preview?.slice(0, 28) || undefined);
+        try {
+            const health = await fetch('/api/health').then((r) => r.json()) as {
+                contextWindow?: number;
+            };
+            healthWindow = health.contextWindow;
+        } catch {
+            // Status line simply omits the context budget.
+        }
         const urlTab = params.get('tab');
         activeID = urlTab && tabs.has(urlTab) ? urlTab : (sessions[0]?.id ?? '');
         if (!activeID) {
@@ -935,6 +1316,7 @@ const initServer = async (): Promise<void> => {
         source.onerror = () => setStatus('Event stream disconnected — retrying');
         const urlLine = params.get('line');
         if (urlLine) selectedID = urlLine;
+        el('sessions-button').hidden = false;
         setStatus('Connected to Pi server');
         render();
     } catch (error) {
@@ -954,5 +1336,7 @@ Object.assign(window, {
         selected: () => selectedID,
         opsCount: () => active().ops.length,
         serverMode,
+        checkpoints: () => checkpoints.map((cp) => ({ ...cp })),
+        undo: () => void undoLastTurn(),
     },
 });

@@ -68,6 +68,52 @@ test('chapter chips jump to their opening line', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
+test('status line shows model and tokens; slash menu runs fork', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await expect(page.locator('#statusbar')).toContainText('faux-1');
+    await expect(page.locator('#statusbar')).toContainText('tokens 8');
+
+    await page.fill('#prompt-input', '/fo');
+    await expect(page.locator('#slash-menu button[data-active="true"]')).toContainText('/fork');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tabs button[aria-selected="true"]')).toHaveText('Conversation 2');
+    expect(errors).toEqual([]);
+});
+
+test('undo restores the prompt text and redo brings the turn back', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await page.fill('#prompt-input', 'Undo me please');
+    await page.click('#send');
+    const userLine = page.locator('.line[data-node-id="d:1:entry:local-1-user"]');
+    await expect(userLine).toBeVisible();
+
+    await userLine.click();
+    await page.keyboard.press('Shift+Z');
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-user"]')).toHaveCount(0);
+    expect(await page.locator('#prompt-input').inputValue()).toBe('Undo me please');
+
+    await page.locator('.line').first().click();
+    await page.keyboard.press('Shift+Y');
+    await expect(userLine).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+test('named checkpoints rewind to their op point', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await page.fill('#prompt-input', '/checkpoint before-test');
+    await page.click('#send');
+    await expect(page.locator('#checkpoints')).toContainText('before-test');
+
+    await page.fill('#prompt-input', 'After checkpoint');
+    await page.click('#send');
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-user"]')).toBeVisible();
+
+    await page.locator('.checkpoint-row .label').click();
+    await expect(page.locator('#asof-badge')).toContainText('read-only');
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-user"]')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 test('conversations persist across reload; find and arrow-key navigation work', async ({
     page,
 }) => {

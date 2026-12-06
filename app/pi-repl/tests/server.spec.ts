@@ -14,6 +14,16 @@ test('server mode streams a real prompt answer over SSE', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
+test('server mode lists sessions in the browser', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/?server=1');
+    await expect(page.locator('#status')).toContainText('Connected', { timeout: 15_000 });
+    await page.locator('#sessions-button').click();
+    await expect(page.locator('#sessions .session-row').first()).toContainText('workspace show');
+    expect(errors).toEqual([]);
+});
+
 test('server mode forks the selected entry into a new conversation', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

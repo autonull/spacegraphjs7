@@ -116,6 +116,34 @@
                 min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 4px;
                 background: var(--panel2); color: var(--text); font: inherit; cursor: pointer;
             }
+            #prompt-mode {
+                min-height: 44px; border: 1px solid var(--line); border-radius: 4px;
+                background: var(--panel2); color: var(--text); font: inherit;
+            }
+            #statusbar {
+                font-size: 11px; color: var(--muted); padding: 0 0 6px;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            }
+            #slash-menu {
+                display: flex; flex-direction: column; gap: 2px;
+                border: 1px solid var(--line); border-radius: 4px; background: var(--panel2);
+                padding: 6px; margin-bottom: 8px; max-width: 560px;
+            }
+            #slash-menu[hidden] { display: none; }
+            #slash-menu button {
+                text-align: left; padding: 6px 10px; border: 0; border-radius: 3px;
+                background: transparent; color: var(--text); font: inherit; cursor: pointer;
+            }
+            #slash-menu button[data-active='true'] { background: var(--panel); color: var(--accent); }
+            #slash-menu .cmd-desc { color: var(--muted); font-size: 11px; margin-left: 8px; }
+            .session-row {
+                display: block; width: 100%; text-align: left; margin: 0 0 6px; padding: 8px 10px;
+                border: 1px solid var(--line); border-radius: 4px; background: var(--panel2);
+                color: var(--text); font: inherit; cursor: pointer;
+            }
+            .session-row .preview { color: var(--muted); font-size: 11px; }
+            .checkpoint-row { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; }
+            .checkpoint-row .label { flex: 1; overflow-wrap: anywhere; }
             #asof-bar {
                 display: flex; align-items: center; gap: 10px;
                 padding: 6px 12px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px;
@@ -151,6 +179,7 @@
                 <select id="scenario" aria-label="Scenario"></select>
             </label>
             <button type="button" class="act" id="export-button">Export JSON</button>
+            <button type="button" class="act" id="sessions-button" hidden>Sessions</button>
             <button type="button" class="act" id="reset-button">Reset demo</button>
         </header>
         <div id="find-bar" hidden>
@@ -170,6 +199,28 @@
                 <div class="panel-actions">
                     <button type="button" class="act" id="lens-toggle">Graph lens (e)</button>
                     <button type="button" class="act" id="fork-button" hidden>Fork here</button>
+                    <button type="button" class="act" id="checkpoint-button">Checkpoint</button>
+                </div>
+                <div id="checkpoints-wrap">
+                    <h2>Checkpoints</h2>
+                    <div id="checkpoints"><p class="hint">None yet — Checkpoint or /checkpoint name.</p></div>
+                </div>
+                <div id="sessions" hidden>
+                    <h2>Sessions</h2>
+                    <div id="session-list"></div>
+                </div>
+                <div id="help-panel" hidden>
+                    <h2>Shortcuts &amp; commands</h2>
+                    <dl>
+                        <dt>↑ / ↓</dt><dd>Move between lines</dd>
+                        <dt>Enter</dt><dd>Expand/collapse selected line</dd>
+                        <dt>e</dt><dd>Graph lens</dd>
+                        <dt>Ctrl+F</dt><dd>Find (F3 / Shift+F3 cycle)</dd>
+                        <dt>/</dt><dd>Focus prompt; type / for commands</dd>
+                        <dt>Shift+Z / Shift+Y</dt><dd>Undo / redo last turn</dd>
+                        <dt>Esc</dt><dd>Close menus, find, lens</dd>
+                    </dl>
+                    <p class="hint">Commands: /new /fork /undo /redo /checkpoint /compact /find /lens /export /sessions /help /reset</p>
                 </div>
                 <div id="lens" hidden>
                     <h2>Graph lens</h2>
@@ -184,8 +235,14 @@
             <span id="asof-badge">present</span>
         </div>
         <footer>
+            <div id="statusbar" aria-label="Session status">—</div>
+            <div id="slash-menu" hidden role="listbox" aria-label="Slash commands"></div>
             <form id="composer">
-                <textarea id="prompt-input" rows="2" placeholder="Send a message — the answer commits as new lines" aria-label="Prompt"></textarea>
+                <textarea id="prompt-input" rows="2" placeholder="Send a message, or type / for commands" aria-label="Prompt"></textarea>
+                <select id="prompt-mode" aria-label="Prompt mode" title="Steer now or queue for after the turn">
+                    <option value="steer">Steer</option>
+                    <option value="followUp">Queue</option>
+                </select>
                 <button type="button" id="cancel" hidden>Cancel</button>
                 <button type="submit" id="send">Send</button>
             </form>
