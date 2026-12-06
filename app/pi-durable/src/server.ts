@@ -885,7 +885,12 @@ const server = createServer(async (request, response) => {
                     recovery: 'choose another tab',
                 });
             const body = await readBody(request);
-            const entryID = body.entryId ?? views.get(id)?.entries.at(-1)?.id;
+            const rawEntryID = body.entryId ?? views.get(id)?.entries.at(-1)?.id;
+            // Entry ids are branded numbers; clients send the node-id tail as a string.
+            const entryID =
+                typeof rawEntryID === 'string' && /^\d+$/.test(rawEntryID)
+                    ? Number(rawEntryID)
+                    : rawEntryID;
             if (typeof entryID !== 'string' && typeof entryID !== 'number')
                 return json(response, 400, {
                     error: 'no-entry',

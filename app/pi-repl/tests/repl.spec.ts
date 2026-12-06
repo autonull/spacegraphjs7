@@ -32,7 +32,7 @@ test('foldable lines expand attached facts and the graph lens pins neighbours', 
     await expect(answer.locator('.expansion .chip').first()).toBeVisible();
     await answer.click();
     await page.keyboard.press('e');
-    await expect(page.locator('#lens svg')).toBeVisible();
+    await expect(page.locator('#lens canvas')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#lens')).toBeHidden();
     expect(errors).toEqual([]);
@@ -55,6 +55,16 @@ test('fork creates a tab, approve settles a sleeping task, slider rewinds lines'
     await page.locator('#asof').fill('1');
     await expect(page.locator('#asof-badge')).toContainText('read-only');
     expect(await page.locator('.line').count()).toBeLessThan(total);
+    expect(errors).toEqual([]);
+});
+
+test('chapter chips jump to their opening line', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    const chips = page.locator('#chapters button');
+    await expect(chips.first()).toBeVisible();
+    expect(await chips.count()).toBeGreaterThan(1);
+    await chips.last().click();
+    await expect(page.locator('.line[data-selected="true"]')).toHaveCount(1);
     expect(errors).toEqual([]);
 });
 

@@ -6,8 +6,21 @@ import {
     type JsonValue,
     type KernelOp,
 } from '@spacegraphjs/kernel';
+import {
+    DEFAULT_THEME,
+    type RenderEdge,
+    type RenderModel,
+    type RenderNode,
+} from '@spacegraphjs/renderer';
+import { defaultTokens, themeFromDesignTokens, type DesignTokens } from '@spacegraphjs/shared/tokens';
+import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import { demuxOp } from 'pi-kit';
-import { terminalLineHTML, terminalPalette, type TerminalLine } from 'spacegraphjs/terminal';
+import {
+    terminalChapters,
+    terminalLineHTML,
+    terminalPalette,
+    type TerminalLine,
+} from 'spacegraphjs/terminal';
 import { localFeed } from './data/local-feed';
 import { SCENARIOS, scenarioByID } from './data/scenarios';
 import { forkOps } from './data/translator';
@@ -17,7 +30,7 @@ const EXPANDED_KEY = 'pi-repl:expanded-lines';
 const STATE_KEY = 'pi-repl:state-v1';
 const HISTORY_KEY = 'pi-repl:prompt-history';
 
-type Tab = { readonly id: string; ops: KernelOp[]; kernel: Kernel };
+type Tab = { readonly id: string; label?: string; ops: KernelOp[]; kernel: Kernel };
 type SavedTab = { readonly id: string; readonly ops: KernelOp[] };
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -68,14 +81,18 @@ let lensOpen = params.get('lens') === '1';
 let seq: number | undefined;
 let findQuery = '';
 let findCurrentID: string | undefined;
+let pendingPrompt = false;
 
 const refold = (tab: Tab): void => {
     tab.kernel = foldKernelOps(tab.ops);
 };
-const ensureTab = (id: string): Tab => {
+const ensureTab = (id: string, label?: string): Tab => {
     const existing = tabs.get(id);
-    if (existing) return existing;
-    const tab: Tab = { id, ops: [], kernel: new Kernel() };
+    if (existing) {
+        if (label && !existing.label) existing.label = label;
+        return existing;
+    }
+    const tab: Tab = { id, label, ops: [], kernel: new Kernel() };
     tabs.set(id, tab);
     return tab;
 };
@@ -238,7 +255,7 @@ const renderTabs = (): void => {
         ...[...tabs.values()].map((tab) => {
             const button = document.createElement('button');
             button.type = 'button';
-            button.textContent = `Conversation ${tab.id}`;
+            button.textContent = tab.label ?? `Conversation ${tab.id}`;
             button.setAttribute('aria-selected', String(tab.id === activeID));
             button.addEventListener('click', () => {
                 activeID = tab.id;
@@ -361,37 +378,132 @@ const toggleExpanded = (id: string): void => {
     render();
 };
 
+const LENS_TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#0e1013',
+        card: '#16191d',
+        muted: '#14171b',
+        foreground: '#c7cdd5',
+        mutedForeground: '#8b949e',
+        border: '#30353c',
+        accent: '#9aa4b2',
+        success: '#8fae93',
+        warning: '#b6a276',
+        destructive: '#c17d7d',
+        edge: '#606a75',
+        edgeMuted: '#31363d',
+        selection: '#7cc4ff',
+        ring: '#7cc4ff',
+        canvasText: '#c7cdd5',
+    },
+};
+const LENS_THEME = themeFromDesignTokens(LENS_TOKENS, {
+    defaults: { ...DEFAULT_THEME, fontSize: 13 },
+});
+let lensRenderer: SpaceGraphRenderer | undefined;
+let lensMounting: Promise<void> | undefined;
+
+const lensStatus = (node: Kernel['nodes'][number]): RenderNode['status'] => {
+    const status = str(dataOf(node)['status']);
+    return status === 'failed' || status === 'error'
+        ? 'error'
+        : ['pending', 'sleeping', 'waiting', 'running'].includes(status)
+          ? 'warning'
+          : status === 'complete' || status === 'terminal' || status === 'settled'
+            ? 'success'
+            : 'neutral';
+};
+
+const applyLensModel = (): void => {
+    if (!lensRenderer || !lensOpen || !selectedID) return;
+    const kernel = viewKernel(active());
+    const target = kernel.nodes.find((node) => node.id === selectedID);
+    if (!target) return;
+    const neighbours = attachedOf(kernel, target.id);
+    const radius = 170;
+    const nodes: RenderNode[] = [
+        {
+            id: target.id,
+            kind: target.kind,
+            label: target.label ?? target.id,
+            position: [0, 0, 0],
+            size: [190, 60, 1],
+            status: lensStatus(target),
+            interactive: true,
+        },
+        ...neighbours.map((node, i) => {
+            const angle = (i * 2 * Math.PI) / Math.max(1, neighbours.length) - Math.PI / 2;
+            return {
+                id: node.id,
+                kind: node.kind,
+                label: node.label ?? node.id,
+                position: [Math.cos(angle) * radius, Math.sin(angle) * radius, 0] as [
+                    number,
+                    number,
+                    number,
+                ],
+                size: [170, 54, 1] as [number, number, number],
+                status: lensStatus(node),
+                interactive: true,
+            };
+        }),
+    ];
+    const member = new Set(nodes.map((node) => node.id));
+    const edges: RenderEdge[] = kernel.edges
+        .filter((edge) => member.has(edge.source) && member.has(edge.target))
+        .map((edge) => ({
+            id: `lens:${edge.kind}:${edge.source}:${edge.target}`,
+            source: edge.source,
+            target: edge.target,
+            kind: edge.kind,
+            directed: true,
+        }));
+    lensRenderer.setModel({ nodes, edges } satisfies RenderModel);
+    lensRenderer.fit(undefined, { padding: 16, minScale: 0.5 });
+};
+
+const ensureLensRenderer = (): Promise<void> => {
+    if (!lensMounting) {
+        lensRenderer = new SpaceGraphRenderer();
+        const renderer = lensRenderer;
+        lensMounting = renderer
+            .mount(el('lens-canvas'), { theme: LENS_THEME, projection: '2d' })
+            .then(() => {
+                renderer.on('nodeClick', ({ id }) => {
+                    selectedID = id;
+                    render();
+                });
+            });
+    }
+    return lensMounting;
+};
+
 const renderLens = (kernel: Kernel): void => {
     const lens = el('lens');
     lens.hidden = !lensOpen || !selectedID;
     if (!lensOpen || !selectedID) return;
-    const target = kernel.nodes.find((node) => node.id === selectedID);
-    if (!target) return;
-    const neighbours = attachedOf(kernel, target.id);
-    const cx = 165;
-    const cy = 105;
-    const radius = 78;
-    const points = neighbours.map((node, i) => {
-        const angle = (i * 2 * Math.PI) / Math.max(1, neighbours.length) - Math.PI / 2;
-        return { node, x: cx + Math.cos(angle) * radius, y: cy + Math.sin(angle) * radius };
-    });
-    const edges = points
-        .map(
-            (p) =>
-                `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#606a75" />`,
-        )
-        .join('');
-    const nodes = points
-        .map(
-            (p) =>
-                `<g class="lens-node" data-node-id="${esc(p.node.id)}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="16" fill="#1b1f24" stroke="#7cc4ff" /><text x="${p.x.toFixed(1)}" y="${(p.y + 30).toFixed(1)}" fill="#c7cdd5" font-size="9" text-anchor="middle">${esc((p.node.label ?? p.node.id).slice(0, 18))}</text></g>`,
-        )
-        .join('');
-    lens.innerHTML = `<h2>Graph lens</h2><svg viewBox="0 0 330 210" role="img" aria-label="Neighbours of selected line">${edges}<circle cx="${cx}" cy="${cy}" r="18" fill="#7cc4ff" /><text x="${cx}" y="${cy + 34}" fill="#7cc4ff" font-size="9" text-anchor="middle">${esc((target.label ?? target.id).slice(0, 22))}</text>${nodes}</svg>`;
-    lens.querySelectorAll<SVGGElement>('.lens-node').forEach((g) =>
-        g.addEventListener('click', () => {
-            selectedID = g.dataset['nodeId'];
-            render();
+    if (!kernel.nodes.some((node) => node.id === selectedID)) return;
+    void ensureLensRenderer().then(applyLensModel).catch(() => undefined);
+};
+
+const renderChapters = (kernel: Kernel): void => {
+    const bar = el('chapters');
+    const chapters = terminalChapters(transcriptLines(kernel).map(toLine));
+    bar.hidden = chapters.length < 2;
+    if (bar.hidden) return;
+    bar.replaceChildren(
+        ...chapters.map((chapter) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = chapter.label;
+            button.dataset['chapterFor'] = chapter.startID;
+            button.addEventListener('click', () => {
+                selectedID = chapter.startID;
+                render();
+            });
+            return button;
         }),
     );
 };
@@ -412,6 +524,7 @@ const render = (): void => {
     const kernel = viewKernel(active());
     renderTabs();
     renderTasks(kernel);
+    renderChapters(kernel);
     renderSpine(kernel);
     renderDetail(kernel);
     renderLens(kernel);
@@ -676,15 +789,32 @@ el('composer').addEventListener('submit', (event) => {
     histPtr = promptHistory.length;
     promptInput.value = '';
     if (serverMode) {
+        pendingPrompt = true;
+        el('cancel').hidden = false;
+        setStatus('Waiting for answer…');
         void postJSON(`/api/conversations/${activeID}/prompt`, { text, mode: 'steer' }).then(() =>
-            setStatus('Prompt accepted'),
-        ).catch((error: unknown) =>
-            setStatus(`Prompt failed: ${error instanceof Error ? error.message : String(error)}`),
-        );
+            setStatus('Prompt accepted — waiting for answer…'),
+        ).catch((error: unknown) => {
+            pendingPrompt = false;
+            el('cancel').hidden = true;
+            setStatus(`Prompt failed: ${error instanceof Error ? error.message : String(error)}`);
+        });
         return;
     }
     submitOffline(active(), text);
     promptInput.focus();
+});
+
+el('cancel').addEventListener('click', () => {
+    void postJSON(`/api/conversations/${activeID}/abort`)
+        .then(() => setStatus('Cancelled'))
+        .catch((error: unknown) =>
+            setStatus(`Cancel failed: ${error instanceof Error ? error.message : String(error)}`),
+        )
+        .finally(() => {
+            pendingPrompt = false;
+            el('cancel').hidden = true;
+        });
 });
 
 document.addEventListener('keydown', (event) => {
@@ -762,9 +892,13 @@ const initOffline = (): void => {
 const initServer = async (): Promise<void> => {
     try {
         const sessions = await fetch('/api/conversations').then(
-            (response) => response.json() as Promise<Array<{ id: string }>>,
+            (response) =>
+                response.json() as Promise<
+                    Array<{ id: string; name?: string; preview?: string }>
+                >,
         );
-        for (const session of sessions) ensureTab(session.id);
+        for (const session of sessions)
+            ensureTab(session.id, session.name || session.preview?.slice(0, 28) || undefined);
         const urlTab = params.get('tab');
         activeID = urlTab && tabs.has(urlTab) ? urlTab : (sessions[0]?.id ?? '');
         if (!activeID) {
@@ -778,6 +912,17 @@ const initServer = async (): Promise<void> => {
                 const tab = ensureTab(id);
                 tab.ops.push(op);
                 refold(tab);
+                if (
+                    pendingPrompt &&
+                    id === activeID &&
+                    op.op === 'add-node' &&
+                    op.node.kind === 'message' &&
+                    op.node.data?.['role'] === 'assistant'
+                ) {
+                    pendingPrompt = false;
+                    el('cancel').hidden = true;
+                    setStatus('');
+                }
                 if (id === activeID) {
                     if (!selectedID || !tab.kernel.nodes.some((n) => n.id === selectedID))
                         selectedID = transcriptLines(tab.kernel).at(-1)?.id;

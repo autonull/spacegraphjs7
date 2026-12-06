@@ -521,9 +521,18 @@ importers:
       '@spacegraphjs/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@spacegraphjs/renderer':
+        specifier: workspace:*
+        version: link:../../packages/renderer
+      '@spacegraphjs/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@spacegraphjs/source':
         specifier: workspace:*
         version: link:../../packages/domain/source
+      '@spacegraphjs/spacegraph-renderer':
+        specifier: workspace:*
+        version: link:../../packages/spacegraph-renderer
       pi-kit:
         specifier: workspace:*
         version: link:../pi-kit

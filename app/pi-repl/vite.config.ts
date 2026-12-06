@@ -24,6 +24,18 @@ export default defineConfig({
                 find: /^@spacegraphjs\/source$/,
                 replacement: resolve(workspace, 'packages/domain/source/src/index.ts'),
             },
+            {
+                find: /^@spacegraphjs\/renderer$/,
+                replacement: resolve(workspace, 'packages/renderer/src/index.ts'),
+            },
+            {
+                find: /^@spacegraphjs\/spacegraph-renderer$/,
+                replacement: resolve(workspace, 'packages/spacegraph-renderer/src/index.ts'),
+            },
+            {
+                find: /^@spacegraphjs\/shared\/tokens$/,
+                replacement: resolve(workspace, 'packages/shared/src/tokens.ts'),
+            },
         ],
     },
     server: {

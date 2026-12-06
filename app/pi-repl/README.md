@@ -13,8 +13,11 @@ A fresh start for the Pi Durable UI, reusing the proven data layer from
 - **Progressive disclosure**: foldable lines (those with attached neighbours —
   fork children, checkpoint targets, tool actions, other facts) expand inline.
   Fold state persists per line in `localStorage`.
-- **Graph is a lens, not a view**: `e` / Graph lens shows the selected line's
-  neighbours as a small SVG around it; `Esc` closes it. The spine never moves.
+- **Graph is a lens, not a view**: `e` / Graph lens mounts the real
+  SpaceGraphJS renderer in the side panel with the selected line's kernel
+  neighbourhood (pan/zoom, click a node to select it); `Esc` closes it. The
+  spine never moves. Chapter chips (from `terminalChapters`) jump between
+  turns of long transcripts.
 - **Fork** copies committed ops up to the selected entry and adds recorded
   `fork`/`forkedFrom` edges — a new tab, never a view change.
 - **Tasks** appear as a strip; approving a sleeping task commits a terminal

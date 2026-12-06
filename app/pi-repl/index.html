@@ -97,8 +97,25 @@
             aside#panel dt { color: var(--muted); }
             aside#panel dd { margin: 0; overflow-wrap: anywhere; }
             .panel-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-            #lens svg { width: 100%; height: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; }
-            #lens .lens-node { cursor: pointer; }
+            #lens-canvas {
+                width: 100%; height: 260px; background: var(--panel2);
+                border: 1px solid var(--line); border-radius: 4px; overflow: hidden;
+            }
+            #chapters {
+                display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+                padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--bg);
+                font-size: 11px; color: var(--muted);
+            }
+            #chapters[hidden] { display: none; }
+            #chapters button {
+                padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px;
+                background: var(--panel); color: var(--muted); font: inherit; cursor: pointer;
+            }
+            #chapters button:hover { color: var(--accent); border-color: var(--accent); }
+            #cancel {
+                min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 4px;
+                background: var(--panel2); color: var(--text); font: inherit; cursor: pointer;
+            }
             #asof-bar {
                 display: flex; align-items: center; gap: 10px;
                 padding: 6px 12px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px;
@@ -144,6 +161,7 @@
             <button type="button" class="act" id="find-close">Close (Esc)</button>
         </div>
         <div id="tasks" hidden></div>
+        <div id="chapters" hidden aria-label="Transcript chapters"></div>
         <main>
             <section id="spine" aria-label="Conversation transcript"></section>
             <aside id="panel" aria-label="Selected line">
@@ -153,7 +171,11 @@
                     <button type="button" class="act" id="lens-toggle">Graph lens (e)</button>
                     <button type="button" class="act" id="fork-button" hidden>Fork here</button>
                 </div>
-                <div id="lens" hidden></div>
+                <div id="lens" hidden>
+                    <h2>Graph lens</h2>
+                    <div id="lens-canvas" aria-label="Neighbourhood graph of the selected line"></div>
+                    <p class="hint">Real kernel neighbourhood — pan/zoom inside the lens; click a node to select it. Esc closes.</p>
+                </div>
             </aside>
         </main>
         <div id="asof-bar">
@@ -164,6 +186,7 @@
         <footer>
             <form id="composer">
                 <textarea id="prompt-input" rows="2" placeholder="Send a message — the answer commits as new lines" aria-label="Prompt"></textarea>
+                <button type="button" id="cancel" hidden>Cancel</button>
                 <button type="submit" id="send">Send</button>
             </form>
             <p class="hint">↑↓ move between lines · Enter expands · e graph lens · Ctrl+F find · / focuses the prompt</p>

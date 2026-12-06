@@ -13,7 +13,10 @@
     "dependencies": {
         "@spacegraphjs/agent": "workspace:*",
         "@spacegraphjs/kernel": "workspace:*",
+        "@spacegraphjs/renderer": "workspace:*",
+        "@spacegraphjs/shared": "workspace:*",
         "@spacegraphjs/source": "workspace:*",
+        "@spacegraphjs/spacegraph-renderer": "workspace:*",
         "pi-kit": "workspace:*",
         "spacegraphjs": "workspace:*"
     },
