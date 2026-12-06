@@ -1173,8 +1173,9 @@ test('hover-zoom: wheel over a line zooms toward it; off means untouched', async
         line.dispatchEvent(new WheelEvent('wheel', { deltaY: -420, bubbles: true, cancelable: true }));
     });
     await page.waitForTimeout(400);
-    // Off: the core may zoom to centre, but nothing pulls the centre in.
-    expect((await probe()).dist).toBeGreaterThanOrEqual(offDist - 1);
+    // Off: the core's own cursor-zoom may pull in slightly, but our 35%
+    // centre-lerp toward the target must not happen.
+    expect((await probe()).dist).toBeGreaterThan(offDist * 0.85);
     expect(errors).toEqual([]);
 });
 

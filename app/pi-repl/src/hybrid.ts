@@ -302,9 +302,11 @@ const persistState = (): void =>
 
 let statusLockedUntil = 0;
 const setStatus = (message: string, sticky = false): void => {
-    // Sticky confirmations (approve/copy/checkpoint) lock out hover status
-    // briefly, so a model-change hover echo can't clobber them instantly.
+    // Sticky confirmations (approve/copy/checkpoint) lock out passive
+    // status (hover, selection) briefly, so a model-change echo in the
+    // same tick can't clobber them instantly.
     if (sticky) statusLockedUntil = Date.now() + 2500;
+    else if (Date.now() < statusLockedUntil) return;
     el('status').textContent = message;
 };
 
@@ -1622,7 +1624,7 @@ const animateModel = (
 };
 
 const renderTimeline = (tab: Tab): void => {
-    el('timeline').hidden = !feature('timeline');
+    el('timeline-track').hidden = !feature('timeline');
     if (!feature('timeline')) return;
     const segs = el('timeline-segments');
     const segClass = (op: KernelOp): string => {
@@ -2307,7 +2309,7 @@ el('replay-button').addEventListener('click', () => {
 });
 
 {
-    const timelineEl = el('timeline');
+    const timelineEl = el('timeline-track');
     let scrubbing = false;
     const scrubTo = (clientX: number): void => {
         const rect = timelineEl.getBoundingClientRect();
@@ -3407,8 +3409,7 @@ const init = async (): Promise<void> => {
     renderer.on('hoverChange', ({ id }) => {
         if (!id) return;
         const node = viewKernel(active()).nodes.find((candidate) => candidate.id === id);
-        if (node && Date.now() >= statusLockedUntil)
-            setStatus(`${node.kind} · ${node.label ?? node.id}`);
+        if (node) setStatus(`${node.kind} · ${node.label ?? node.id}`);
     });
     renderer.on('viewportChange', () => {
         updateFrameRect();
@@ -3443,6 +3444,13 @@ const init = async (): Promise<void> => {
             },
             toggleExpand: (id: string) => toggleExpand(id),
             setZoomBand: (band: ZoomBand) => {
+                // Move the camera into the band too — bandChange derives
+                // the band from actual zoom and would revert a bare set.
+                const vp = renderer.getViewport?.();
+                if (vp) {
+                    const target = { dot: 0.18, chip: 0.34, card: 0.7, panel: 1.5 }[band];
+                    renderer.setViewport({ zoom: target, center: vp.center });
+                }
                 zoomBand = band;
                 render();
             },
