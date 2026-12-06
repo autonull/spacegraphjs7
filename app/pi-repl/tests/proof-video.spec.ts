@@ -81,6 +81,10 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.selectOption('#layout-mode', 'spine');
     await page.waitForTimeout(1200);
 
+    // Salience by role: user lines grow, tools/boundaries shrink.
+    await page.selectOption('#salience-mode', 'role');
+    await page.waitForTimeout(2000);
+
     // Orbit: neighbours arc around the selected line.
     await page.check('#orbit-toggle');
     await page.waitForTimeout(2000);

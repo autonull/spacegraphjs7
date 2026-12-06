@@ -135,6 +135,8 @@ let nodeStyle: NodeStyle = loadJSON<NodeStyle>('pi-repl:hybrid-node-style', 'row
 type Depth = 'facts' | 'neighbours' | 'deep';
 let depth: Depth = loadJSON<Depth>('pi-repl:hybrid-depth', 'neighbours');
 let orbitOn = loadJSON<boolean>('pi-repl:hybrid-orbit', false);
+type Salience = 'uniform' | 'role';
+let salience: Salience = loadJSON<Salience>('pi-repl:hybrid-salience', 'uniform');
 const chipTargets = new Map<string, string>();
 let expandStyle: ExpandStyle = loadJSON<ExpandStyle>('pi-repl:hybrid-expand-style', 'inline');
 
@@ -369,9 +371,24 @@ const buildModel = (kernel: Kernel): RenderModel => {
         }
         return { neighbours, deep };
     };
+    const salienceBase = (line: TerminalLine): number => {
+        if (salience !== 'role')
+            return zoomBand === 'panel' ? DENSITY_BASE[density] + 52 : DENSITY_BASE[density];
+        const roleBase =
+            line.role === 'user'
+                ? 30
+                : line.role === 'assistant'
+                  ? 26
+                  : line.kind === 'action'
+                    ? 20
+                    : line.kind === 'boundary'
+                      ? 14
+                      : 22;
+        return Math.round(roleBase * (DENSITY_BASE[density] / 24)) + (zoomBand === 'panel' ? 52 : 0);
+    };
     const slotHeights = new Map<string, number>();
     for (const line of termLines) {
-        const base = zoomBand === 'panel' ? DENSITY_BASE[density] + 52 : DENSITY_BASE[density];
+        const base = salienceBase(line);
         if (!expandedLines.has(line.id)) {
             slotHeights.set(line.id, base);
             continue;
@@ -475,7 +492,44 @@ const buildModel = (kernel: Kernel): RenderModel => {
         });
     }
 
-    lines.forEach((node) => {
+    const showTurnGroups = layoutMode === 'spine' && (zoomBand === 'dot' || zoomBand === 'chip');
+    const turnChapters = showTurnGroups ? terminalChapters(termLines) : [];
+    const parentByLine = new Map<string, string>();
+    if (showTurnGroups) {
+        for (const chapter of turnChapters) {
+            const start = termLines.findIndex((entry) => entry.id === chapter.startID);
+            const end = termLines.findIndex((entry) => entry.id === chapter.endID);
+            if (start < 0 || end < start) continue;
+            const gid = `turn:${chapter.id}`;
+            const members = termLines.slice(start, end + 1).map((entry) => entry.id);
+            if (members.length < 2) continue;
+            for (const member of members) parentByLine.set(member, gid);
+            const placed = members.map((id) => place(id));
+            const xs = placed.map((point) => point.x);
+            const ys = placed.map((point) => point.y);
+            nodes.push({
+                id: gid,
+                kind: 'chapter',
+                label: chapter.label,
+                shape: 'group',
+                position: [
+                    (Math.min(...xs) + Math.max(...xs)) / 2,
+                    (Math.min(...ys) + Math.max(...ys)) / 2,
+                    -1,
+                ],
+                size: [
+                    Math.max(...xs) - Math.min(...xs) + style.width + 40,
+                    Math.abs(Math.max(...ys) - Math.min(...ys)) + style.height + 24,
+                    1,
+                ],
+                status: 'neutral',
+                data: { members },
+            });
+        }
+    }
+    let turnIdx = 0;
+    lines.forEach((node, i) => {
+        if (i > 0 && toLine(node).role === 'user') turnIdx++;
         const pos = place(node.id);
         const line = toLine(node);
         const selected = node.id === selectedID;
@@ -512,7 +566,21 @@ const buildModel = (kernel: Kernel): RenderModel => {
         const isExpanded = expandedLines.has(node.id);
         const nodeY =
             isExpanded && expandStyle === 'below' ? pos.y + dy * (-slotH / 2 + 12) : pos.y;
-        const nodeH = isExpanded && expandStyle === 'inline' ? slotH : style.height;
+        const nodeH =
+            (isExpanded && expandStyle === 'inline') ||
+            (salience === 'role' && (zoomBand === 'card' || zoomBand === 'panel'))
+                ? slotH
+                : style.height;
+        const nodeW =
+            salience === 'role' && (zoomBand === 'card' || zoomBand === 'panel')
+                ? node.kind === 'action'
+                    ? 560
+                    : node.kind === 'boundary'
+                      ? 520
+                      : node.kind === 'state'
+                        ? 620
+                        : GRID.maxWidth
+                : style.width;
         const inlineFacts =
             isExpanded && expandStyle === 'inline'
                 ? `<div class="inline-facts">${factsRows(node)
@@ -528,9 +596,10 @@ const buildModel = (kernel: Kernel): RenderModel => {
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
-            html: `<div class="sg-terminal-line" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${lineActions}${inlineFacts}${facts}</div>`,
+            html: `<div class="sg-terminal-line turn-${turnIdx % 2}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${lineActions}${inlineFacts}${facts}</div>`,
             position: [pos.x, nodeY, 0],
-            size: [style.width, nodeH, 1],
+            size: [nodeW, nodeH, 1],
+            ...(parentByLine.get(node.id) ? { parent: parentByLine.get(node.id) } : {}),
             status: lineStatus(node),
             interactive: true,
             data: { useRawHtml: true, terminal: true },
@@ -744,6 +813,34 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     data: { useRawHtml: true },
                 });
             });
+        }
+    }
+
+    // Mention refs: @doc / @line:tail tokens in text link lines to the
+    // config/line nodes they name — cross-type edges from real content.
+    {
+        const docByName = new Map(
+            kernel.nodes
+                .filter((node) => str(dataOf(node)['doc']))
+                .map((node) => [str(dataOf(node)['doc']), node.id]),
+        );
+        const lineByTail = new Map(
+            lines.map((line) => [line.id.split(':entry:')[1] ?? line.id, line.id]),
+        );
+        const nodeIDs = new Set(nodes.map((node) => node.id));
+        const seenRef = new Set<string>();
+        for (const lineNode of lines) {
+            for (const match of toLine(lineNode).text.matchAll(/@([a-z0-9._-]+)/gi)) {
+                const token = match[1]!;
+                const target =
+                    docByName.get(token) ??
+                    (token.startsWith('line:') ? lineByTail.get(token.slice(5)) : undefined);
+                if (!target || target === lineNode.id || !nodeIDs.has(target)) continue;
+                const eid = `ref:${lineNode.id}:${target}`;
+                if (seenRef.has(eid)) continue;
+                seenRef.add(eid);
+                edges.push({ id: eid, source: lineNode.id, target, kind: 'ref', directed: true });
+            }
         }
     }
 
@@ -1038,6 +1135,13 @@ const moveSelection = (delta: number): void => {
     }
 };
 
+el<HTMLSelectElement>('salience-mode').value = salience;
+el<HTMLSelectElement>('salience-mode').addEventListener('change', (event) => {
+    salience = (event.target as HTMLSelectElement).value as Salience;
+    saveJSON('pi-repl:hybrid-salience', salience);
+    pendingFit = true;
+    render();
+});
 el<HTMLSelectElement>('density-mode').value = density;
 el<HTMLSelectElement>('density-mode').addEventListener('change', (event) => {
     density = (event.target as HTMLSelectElement).value as Density;
@@ -1396,6 +1500,13 @@ const init = async (): Promise<void> => {
             focus: (id: string) => renderer.focus(id),
             centerOn: (id: string) => centerOn(id),
             expandStyle: () => expandStyle,
+            setSalience: (value: Salience) => {
+                salience = value;
+                saveJSON('pi-repl:hybrid-salience', value);
+                el<HTMLSelectElement>('salience-mode').value = value;
+                pendingFit = true;
+                render();
+            },
             setDensity: (value: Density) => {
                 density = value;
                 saveJSON('pi-repl:hybrid-density', value);

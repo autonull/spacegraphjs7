@@ -114,6 +114,38 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1600);
     await page.screenshot({ path: `${OUT}/13-hybrid-organic.png` });
 
+    // Salience by role + kind shapes (chamfered tools, hexagonal boundary).
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setLayout: (m: string) => void; setSalience: (s: string) => void };
+            }
+        ).__piHybrid;
+        api.setLayout('spine');
+        api.setSalience('role');
+    });
+    await page.keyboard.press('0');
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/18-hybrid-salience.png` });
+
+    // Turn groups at dot band: chapters become backdrop groups.
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setZoomBand: (b: string) => void } }).__piHybrid.setZoomBand(
+            'dot',
+        );
+    });
+    await page.waitForTimeout(1400);
+    await page.screenshot({ path: `${OUT}/19-hybrid-groups.png` });
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setZoomBand: (b: string) => void; setSalience: (s: string) => void };
+            }
+        ).__piHybrid;
+        api.setZoomBand('card');
+        api.setSalience('uniform');
+    });
+
     // Timeline ruler scrubbed into history (constellation visible at right).
     await page.evaluate(() => {
         (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(9);

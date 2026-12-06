@@ -30,6 +30,10 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 | --- | --- |
 | ![Organic](proof/13-hybrid-organic.png) | ![Orbit](proof/14-hybrid-orbit.png) |
 
+| Hybrid salience by role (kind shapes) | Hybrid turn groups at dot band |
+| --- | --- |
+| ![Salience](proof/18-hybrid-salience.png) | ![Groups](proof/19-hybrid-groups.png) |
+
 ## Two entry points
 
 - `/` — the DOM transcript REPL (reference implementation, feature-complete:
@@ -54,7 +58,12 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   refits. Mixer controls (all persisted, all live): **Density**
   (Compact/Comfortable/Roomy line spacing), **Nodes** (Rows/Cards/Minimal
   line surfacing), **Depth** (Facts/Neighbours/Deep subgraph disclosure),
-  and **Orbit** (neighbours arc around the selected line). Non-line facts
+  and **Orbit** (neighbours arc around the selected line). Lines are
+  shaped by kind (chamfered tools, hexagonal boundaries, pill state) and
+  tinted alternately per turn; **Salience** sizes slots by role; `@doc` /
+  `@line:` mentions in text become `ref` edges to the named nodes; at dot/
+  chip bands turns render as backdrop groups nesting their lines.
+  Non-line facts
   (tasks, signals, config, usage) render as a persistent **constellation**
   column beside the spine; the op log has a scrubbable **timeline ruler**
   with replay; checkpoints (shared with the DOM REPL) mark the spine with

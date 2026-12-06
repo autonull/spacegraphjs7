@@ -222,7 +222,7 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
                 }
             ).__piHybrid.positions();
             const y = (id: string) => positions.find(([n]) => n === id)?.[2] ?? 0;
-            return Math.abs(y('d:1:entry:1-user') - y('d:1:entry:1-guide'));
+            return Math.abs(y('d:1:tool:1-lookup') - y('d:1:tool:1-format'));
         });
     const comfortable = await spacing();
     await page.evaluate(() => {
@@ -267,6 +267,40 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(9999);
     });
 
+    // Salience by role: boundary slots shrink, user slots grow.
+    const uniformGap = await page.evaluate(() => {
+        const positions = (
+            window as never as {
+                __piHybrid: { positions: () => Array<[string, number, number]> };
+            }
+        ).__piHybrid.positions();
+        const y = (id: string) => positions.find(([n]) => n === id)?.[2] ?? 0;
+        return Math.abs(y('d:1:tool:1-lookup') - y('d:1:tool:1-format'));
+    });
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setSalience: (s: string) => void } }).__piHybrid.setSalience(
+            'role',
+        );
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const positions = (
+                    window as never as {
+                        __piHybrid: { positions: () => Array<[string, number, number]> };
+                    }
+                ).__piHybrid.positions();
+                const y = (id: string) => positions.find(([n]) => n === id)?.[2] ?? 0;
+                return Math.abs(y('d:1:tool:1-lookup') - y('d:1:tool:1-format'));
+            }),
+        )
+        .toBeLessThan(uniformGap);
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setSalience: (s: string) => void } }).__piHybrid.setSalience(
+            'uniform',
+        );
+    });
+
     await page.fill('#prompt-input', 'Reply with exactly: ready.');
     await page.click('#send');
     await expect
@@ -275,6 +309,19 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
                 () =>
                     (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
                         .includes('d:1:entry:local-1-assistant'),
+            ),
+        )
+        .toBe(true);
+
+    // @mentions in text become ref edges to the named config node.
+    await page.fill('#prompt-input', 'see @pi.usage for tokens');
+    await page.click('#send');
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
+                        .some((id: string) => id.startsWith('ref:') && id.endsWith(':d:1:usage')),
             ),
         )
         .toBe(true);

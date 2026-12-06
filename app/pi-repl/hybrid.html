@@ -123,6 +123,28 @@
                 display: flex; align-items: center; justify-content: center; height: 100%;
                 color: var(--warn); font-size: 15px; cursor: pointer;
             }
+            #legend {
+                position: absolute; left: 12px; top: 12px; z-index: 3;
+                display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+                font-size: 10px; color: var(--muted);
+                border: 1px solid var(--line); border-radius: 999px;
+                background: color-mix(in srgb, var(--panel) 82%, transparent); padding: 4px 10px;
+            }
+            #legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+            #legend .dot.user { background: #9db8d9; }
+            #legend .dot.assistant { background: var(--ok); }
+            #legend .dot.action { background: var(--warn); border-radius: 2px; }
+            #legend .dot.boundary { background: #8250df; border-radius: 2px; transform: rotate(45deg); }
+            #legend .dot.ref { background: transparent; border-top: 2px solid var(--accent); border-radius: 0; height: 0; width: 14px; }
+            .sg-terminal-line[data-kind='action'] {
+                clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+            }
+            .sg-terminal-line[data-kind='boundary'] {
+                clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+            }
+            .sg-terminal-line[data-kind='state'] { border-radius: 999px; }
+            .sg-terminal-line[data-kind='message'] { border-radius: 4px; }
+            .sg-terminal-line.turn-1 { background: color-mix(in srgb, var(--panel) 80%, transparent); }
             .orbit-chip {
                 height: 100%; box-sizing: border-box; display: flex; align-items: center;
                 padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
@@ -250,6 +272,12 @@
                     <option value="deep">Deep</option>
                 </select>
             </label>
+            <label>Salience
+                <select id="salience-mode" aria-label="Size salience">
+                    <option value="uniform">Uniform</option>
+                    <option value="role">By role</option>
+                </select>
+            </label>
             <label title="Arc of neighbours around the selected line">
                 <input type="checkbox" id="orbit-toggle" /> Orbit
             </label>
@@ -259,6 +287,13 @@
         <main>
             <section id="stage" aria-label="Conversation graph">
                 <div id="graph"></div>
+                <div id="legend" aria-label="Legend">
+                    <span><i class="dot user"></i>You</span>
+                    <span><i class="dot assistant"></i>Assistant</span>
+                    <span><i class="dot action"></i>Tool</span>
+                    <span><i class="dot boundary"></i>Boundary</span>
+                    <span><i class="dot ref"></i>@mention ref</span>
+                </div>
                 <div id="timeline" aria-label="Operation timeline">
                     <div id="timeline-segments"></div>
                     <div id="timeline-playhead"></div>
