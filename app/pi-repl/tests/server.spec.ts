@@ -24,6 +24,21 @@ test('server mode lists sessions in the browser', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
+test('server session browser can delete a session', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const created = await page.request.post('/api/conversations', { data: {} });
+    const { id } = (await created.json()) as { id: string };
+    await page.goto('/?server=1');
+    await expect(page.locator('#status')).toContainText('Connected', { timeout: 15_000 });
+    await page.locator('#sessions-button').click();
+    const row = page.locator('.session-row', { hasText: `Conversation ${id}` });
+    await expect(row).toBeVisible();
+    await row.getByText('Delete').click();
+    await expect(page.locator('.session-row', { hasText: `Conversation ${id}` })).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 test('server mode forks the selected entry into a new conversation', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

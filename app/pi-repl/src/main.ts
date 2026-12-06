@@ -82,6 +82,22 @@ let seq: number | undefined;
 let findQuery = '';
 let findCurrentID: string | undefined;
 let pendingPrompt = false;
+
+type PermMode = 'build' | 'plan' | 'readonly';
+const permMode = (): PermMode =>
+    (el<HTMLSelectElement>('perm-mode').value as PermMode) || 'build';
+const guard = (action: string, planAllowed = false): boolean => {
+    const mode = permMode();
+    if (mode === 'readonly') {
+        setStatus(`Read-only mode — ${action} is disabled`);
+        return false;
+    }
+    if (mode === 'plan' && !planAllowed) {
+        setStatus(`Plan mode — ${action} disabled until you switch to Build`);
+        return false;
+    }
+    return true;
+};
 let healthWindow: number | undefined;
 let redoStack: KernelOp[][] = [];
 
@@ -535,10 +551,12 @@ const renderDetail = (kernel: Kernel): void => {
     if (!node) {
         el('detail').innerHTML = '<p class="hint">Select a line to inspect its committed facts.</p>';
         fork.hidden = true;
+        el('copy-button').hidden = true;
         return;
     }
     el('detail').innerHTML = factsHTML(kernel, node);
     fork.hidden = !node.id.includes(':entry:');
+    el('copy-button').hidden = false;
 };
 
 const renderStatusbar = (kernel: Kernel): void => {
@@ -599,11 +617,86 @@ const renderCheckpoints = (): void => {
     );
 };
 
+const renderContext = (kernel: Kernel): void => {
+    const wrap = el('context-panel');
+    const buckets = new Map<string, number>();
+    const bucketOf = (node: Kernel['nodes'][number]): string =>
+        node.kind === 'message'
+            ? 'Messages'
+            : node.kind === 'action'
+              ? 'Tools'
+              : node.kind === 'task'
+                ? 'Tasks'
+                : node.kind === 'config' || node.kind === 'state' || node.kind === 'boundary'
+                  ? 'State & config'
+                  : 'Other';
+    for (const node of kernel.nodes) {
+        const est = Math.ceil(toLine(node).text.length / 4);
+        buckets.set(bucketOf(node), (buckets.get(bucketOf(node)) ?? 0) + est);
+    }
+    if (!buckets.size) {
+        wrap.innerHTML = '<p class="hint">No committed facts yet.</p>';
+        return;
+    }
+    const usageNode = kernel.nodes.find((node) => str(dataOf(node)['doc']) === 'pi.usage');
+    const usageTokens = usageNode ? scalar(dataOf(usageNode)['totalTokens']) : '';
+    const max = Math.max(1, ...buckets.values());
+    const rows = [...buckets.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(
+            ([name, n]) =>
+                `<div class="ctx-row"><span>${esc(name)}</span><span class="bar"><span class="fill" style="width:${Math.round((n / max) * 100)}%"></span></span><span class="n">~${n} tok</span></div>`,
+        )
+        .join('');
+    wrap.innerHTML = `${rows}<p class="hint">Estimated from committed text. ${
+        usageTokens ? `Provider-reported usage: ${esc(usageTokens)} tokens.` : ''
+    }${healthWindow ? ` Context budget: ${healthWindow}.` : ''}</p>`;
+};
+
+const renderTaskList = (kernel: Kernel): void => {
+    const wrap = el('task-list');
+    const tasks = kernel.nodes.filter((node) => node.kind === 'task');
+    if (!tasks.length) {
+        wrap.innerHTML = '<p class="hint">No tasks on this conversation.</p>';
+        return;
+    }
+    wrap.replaceChildren(
+        ...tasks.map((task) => {
+            const status = str(dataOf(task)['status']) || 'unknown';
+            const row = document.createElement('div');
+            row.className = 'task-row';
+            const label = document.createElement('button');
+            label.type = 'button';
+            label.className = 'chip label';
+            label.textContent = task.label ?? task.id;
+            label.addEventListener('click', () => {
+                selectedID = task.id;
+                render();
+            });
+            const st = document.createElement('span');
+            st.className = 'st';
+            st.textContent = status;
+            row.append(label, st);
+            if (status === 'sleeping') {
+                const approve = document.createElement('button');
+                approve.type = 'button';
+                approve.className = 'chip';
+                approve.textContent = 'Approve';
+                approve.addEventListener('click', () => void approveTask(task));
+                row.append(approve);
+            }
+            return row;
+        }),
+    );
+};
+
 const render = (): void => {
     const kernel = viewKernel(active());
     renderTabs();
     renderTasks(kernel);
     renderStatusbar(kernel);
+    renderContext(kernel);
+    renderTaskList(kernel);
     renderCheckpoints();
     renderChapters(kernel);
     renderSpine(kernel);
@@ -624,6 +717,7 @@ const postJSON = async <T>(path: string, body: object = {}): Promise<T> => {
 };
 
 const approveTask = async (task: Kernel['nodes'][number]): Promise<void> => {
+    if (!guard('Approve')) return;
     const tab = active();
     if (serverMode) {
         try {
@@ -750,8 +844,17 @@ el('export-button').addEventListener('click', () => {
     URL.revokeObjectURL(url);
 });
 
+el<HTMLSelectElement>('perm-mode').value = loadJSON<string>('pi-repl:perm-mode', 'build');
+el<HTMLSelectElement>('perm-mode').addEventListener('change', (event) => {
+    const mode = (event.target as HTMLSelectElement).value;
+    saveJSON('pi-repl:perm-mode', mode);
+    setStatus(`Permission mode: ${mode}`);
+    renderStatusbar(viewKernel(active()));
+});
+
 el('new-tab').addEventListener('click', () => void newConversation());
 const newConversation = async (): Promise<void> => {
+    if (!guard('New conversation')) return;
     if (serverMode) {
         try {
             const created = await postJSON<{ id: string }>('/api/conversations');
@@ -793,6 +896,7 @@ const forkAtEntry = async (
     entryID: string,
     inheritedOps?: readonly KernelOp[],
 ): Promise<void> => {
+    if (!guard('Fork')) return;
     if (serverMode) {
         try {
             const result = await postJSON<{ id: string; entryId: string }>(
@@ -831,6 +935,7 @@ const forkSelected = async (): Promise<void> => {
 };
 
 const undoLastTurn = async (): Promise<void> => {
+    if (!guard('Undo')) return;
     const tab = active();
     const lines = transcriptLines(tab.kernel);
     const lastUser = [...lines].reverse().find((node) => str(dataOf(node)['role']) === 'user');
@@ -865,6 +970,7 @@ const undoLastTurn = async (): Promise<void> => {
 };
 
 const redoLastTurn = (): void => {
+    if (!guard('Redo')) return;
     const segment = redoStack.pop();
     if (!segment) {
         setStatus('Nothing to redo');
@@ -879,6 +985,7 @@ const redoLastTurn = (): void => {
 };
 
 const compact = (): void => {
+    if (!guard('Compact')) return;
     if (serverMode) {
         setStatus('Compaction is not exposed by the server API yet');
         return;
@@ -910,6 +1017,7 @@ const compact = (): void => {
 };
 
 const createCheckpoint = (label?: string): void => {
+    if (!guard('Checkpoint', true)) return;
     const tab = active();
     const cp: Checkpoint = {
         id: `cp-${Date.now()}`,
@@ -979,6 +1087,75 @@ el('find-close').addEventListener('click', () => {
 
 const promptInput = el<HTMLTextAreaElement>('prompt-input');
 
+type MentionItem = { readonly token: string; readonly label: string };
+let mentionIndex = 0;
+const mentionItems = (): MentionItem[] => {
+    const kernel = viewKernel(active());
+    const items = new Map<string, MentionItem>();
+    for (const node of kernel.nodes) {
+        const doc = str(dataOf(node)['doc']);
+        if (doc) items.set(`@${doc}`, { token: `@${doc}`, label: doc });
+    }
+    for (const line of transcriptLines(kernel)) {
+        const tail = line.id.split(':entry:')[1] ?? line.id;
+        items.set(`@line:${tail}`, {
+            token: `@line:${tail}`,
+            label: (line.label ?? line.id).slice(0, 44),
+        });
+    }
+    return [...items.values()];
+};
+const mentionState = (): { start: number; query: string } | undefined => {
+    const end = promptInput.selectionStart ?? promptInput.value.length;
+    const match = /(?:^|\s)@(\S*)$/.exec(promptInput.value.slice(0, end));
+    if (!match) return undefined;
+    return {
+        start: match.index + (match[0]!.startsWith(' ') ? 1 : 0),
+        query: match[1]!,
+    };
+};
+const mentionMatches = (): MentionItem[] => {
+    const state = mentionState();
+    if (!state) return [];
+    const needle = state.query.toLowerCase();
+    return mentionItems()
+        .filter((item) => item.token.toLowerCase().includes(needle) || item.label.toLowerCase().includes(needle))
+        .slice(0, 8);
+};
+const mentionOpen = (): boolean => !el('mention-menu').hidden;
+const renderMentionMenu = (): void => {
+    const menu = el('mention-menu');
+    const matches = mentionMatches();
+    if (!matches.length) {
+        menu.hidden = true;
+        return;
+    }
+    mentionIndex = Math.min(mentionIndex, matches.length - 1);
+    menu.hidden = false;
+    menu.replaceChildren(
+        ...matches.map((item, i) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset['active'] = String(i === mentionIndex);
+            button.innerHTML = `${esc(item.token)}<span class="cmd-desc">${esc(item.label)}</span>`;
+            button.addEventListener('click', () => insertMention(item));
+            return button;
+        }),
+    );
+};
+const insertMention = (item: MentionItem): void => {
+    const state = mentionState();
+    if (!state) return;
+    const end = promptInput.selectionStart ?? promptInput.value.length;
+    promptInput.value =
+        promptInput.value.slice(0, state.start) + item.token + ' ' + promptInput.value.slice(end);
+    const caret = state.start + item.token.length + 1;
+    promptInput.focus();
+    promptInput.setSelectionRange(caret, caret);
+    el('mention-menu').hidden = true;
+    mentionIndex = 0;
+};
+
 type SlashCommand = {
     readonly name: string;
     readonly desc: string;
@@ -1046,6 +1223,111 @@ const toggleHelp = (): void => {
     panel.hidden = !panel.hidden;
 };
 
+type PaletteAction = { readonly label: string; readonly run: () => void | Promise<void> };
+let paletteIndex = 0;
+const paletteActions = (): PaletteAction[] => [
+    ...COMMANDS.map((c) => ({ label: `/${c.name} — ${c.desc}`, run: () => c.run('') })),
+    { label: 'Focus prompt', run: () => promptInput.focus() },
+    { label: 'Next line', run: () => moveSelection(1) },
+    { label: 'Previous line', run: () => moveSelection(-1) },
+    { label: 'New conversation', run: () => void newConversation() },
+];
+const paletteItems = (): PaletteAction[] => {
+    const query = el<HTMLInputElement>('palette-input').value.toLowerCase();
+    return paletteActions().filter((action) => action.label.toLowerCase().includes(query));
+};
+const closePalette = (): void => {
+    el('palette').hidden = true;
+};
+const renderPalette = (): void => {
+    const items = paletteItems();
+    paletteIndex = Math.min(paletteIndex, Math.max(0, items.length - 1));
+    el('palette-list').replaceChildren(
+        ...items.map((action, i) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset['active'] = String(i === paletteIndex);
+            button.textContent = action.label;
+            button.addEventListener('click', () => {
+                closePalette();
+                void action.run();
+            });
+            return button;
+        }),
+    );
+};
+const openPalette = (): void => {
+    el('palette').hidden = false;
+    el<HTMLInputElement>('palette-input').value = '';
+    paletteIndex = 0;
+    renderPalette();
+    el<HTMLInputElement>('palette-input').focus();
+};
+el<HTMLInputElement>('palette-input').addEventListener('input', () => {
+    paletteIndex = 0;
+    renderPalette();
+});
+el<HTMLInputElement>('palette-input').addEventListener('keydown', (event) => {
+    const items = paletteItems();
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        paletteIndex =
+            (paletteIndex + (event.key === 'ArrowDown' ? 1 : -1) + items.length) %
+            Math.max(1, items.length);
+        renderPalette();
+    } else if (event.key === 'Enter' && items[paletteIndex]) {
+        event.preventDefault();
+        closePalette();
+        void items[paletteIndex]!.run();
+    } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closePalette();
+    }
+});
+
+const renameSession = async (session: ServerSession): Promise<void> => {
+    if (!guard('Rename session')) return;
+    const name = prompt('Session name', session.name ?? '');
+    if (!name?.trim()) return;
+    try {
+        await postJSON(`/api/conversations/${session.id}/name`, { name: name.trim() });
+        const tab = tabs.get(session.id);
+        if (tab) tab.label = name.trim();
+        serverSessions = serverSessions.map((entry) =>
+            entry.id === session.id ? { ...entry, name: name.trim() } : entry,
+        );
+        render();
+        renderSessions();
+    } catch (error) {
+        setStatus(`Rename failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+};
+
+const deleteSession = async (session: ServerSession): Promise<void> => {
+    if (!guard('Delete session')) return;
+    try {
+        await fetch(`/api/conversations/${session.id}`, { method: 'DELETE' });
+        tabs.delete(session.id);
+        serverSessions = serverSessions.filter((entry) => entry.id !== session.id);
+        if (activeID === session.id) {
+            const next = tabs.keys().next().value as string | undefined;
+            if (next) {
+                activeID = next;
+                seq = undefined;
+                selectedID = transcriptLines(active().kernel).at(-1)?.id;
+            } else {
+                activeID = '';
+                selectedID = undefined;
+            }
+        }
+        setStatus(`Session ${session.id} deleted`);
+        render();
+        renderSessions();
+    } catch (error) {
+        setStatus(`Delete failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+};
+
 const renderSessions = (): void => {
     const list = el('session-list');
     if (!serverSessions.length) {
@@ -1054,9 +1336,11 @@ const renderSessions = (): void => {
     }
     list.replaceChildren(
         ...serverSessions.map((session) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'session-row';
+            const row = document.createElement('div');
+            row.className = 'session-row';
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'open chip';
             const title = document.createElement('strong');
             title.textContent = session.name || session.preview || `Conversation ${session.id}`;
             const preview = document.createElement('div');
@@ -1064,15 +1348,26 @@ const renderSessions = (): void => {
             preview.textContent = `${session.preview ?? ''} · ${session.messages ?? 0} messages${
                 session.updatedAt ? ` · ${new Date(session.updatedAt).toLocaleString()}` : ''
             }`;
-            button.append(title, preview);
-            button.addEventListener('click', () => {
+            open.append(title, preview);
+            open.addEventListener('click', () => {
                 ensureTab(session.id, session.name || session.preview?.slice(0, 28) || undefined);
                 activeID = session.id;
                 seq = undefined;
                 selectedID = transcriptLines(active().kernel).at(-1)?.id;
                 render();
             });
-            return button;
+            const rename = document.createElement('button');
+            rename.type = 'button';
+            rename.className = 'chip';
+            rename.textContent = 'Rename';
+            rename.addEventListener('click', () => void renameSession(session));
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'chip';
+            del.textContent = 'Delete';
+            del.addEventListener('click', () => void deleteSession(session));
+            row.append(open, rename, del);
+            return row;
         }),
     );
 };
@@ -1099,9 +1394,32 @@ const openSessions = async (): Promise<void> => {
 el('sessions-button').addEventListener('click', () => void openSessions());
 promptInput.addEventListener('input', () => {
     slashIndex = 0;
+    mentionIndex = 0;
     renderSlashMenu();
+    renderMentionMenu();
 });
 promptInput.addEventListener('keydown', (event) => {
+    if (mentionOpen()) {
+        const matches = mentionMatches();
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            mentionIndex =
+                (mentionIndex + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) %
+                Math.max(1, matches.length);
+            renderMentionMenu();
+            return;
+        }
+        if (event.key === 'Enter' && matches[mentionIndex]) {
+            event.preventDefault();
+            insertMention(matches[mentionIndex]!);
+            return;
+        }
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            el('mention-menu').hidden = true;
+            return;
+        }
+    }
     if (slashMenuOpen()) {
         const matches = slashMatches();
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -1146,6 +1464,8 @@ el('composer').addEventListener('submit', (event) => {
         runSlash(command, slash?.[2] ?? '');
         return;
     }
+    if (!guard('Prompt', true)) return;
+    if (permMode() === 'plan') createCheckpoint('auto · before plan turn');
     if (promptHistory.at(-1) !== text) {
         promptHistory.push(text);
         saveJSON(HISTORY_KEY, promptHistory.slice(-50));
@@ -1181,12 +1501,27 @@ el('cancel').addEventListener('click', () => {
         });
 });
 
+el('copy-button').addEventListener('click', () => {
+    const node = viewKernel(active()).nodes.find((candidate) => candidate.id === selectedID);
+    if (!node) return;
+    const text = toLine(node).text;
+    void navigator.clipboard
+        ?.writeText(text)
+        .then(() => setStatus('Copied line text'))
+        .catch(() => setStatus('Copy failed — select the text manually'));
+});
+
 document.addEventListener('keydown', (event) => {
     const target = event.target as HTMLElement;
     const editable = Boolean(target.closest('input, textarea, select'));
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
         event.preventDefault();
         openFind();
+        return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+        event.preventDefault();
+        openPalette();
         return;
     }
     if (event.key === 'F3') {

@@ -135,12 +135,49 @@
                 background: transparent; color: var(--text); font: inherit; cursor: pointer;
             }
             #slash-menu button[data-active='true'] { background: var(--panel); color: var(--accent); }
+            #mention-menu {
+                display: flex; flex-direction: column; gap: 2px;
+                border: 1px solid var(--line); border-radius: 4px; background: var(--panel2);
+                padding: 6px; margin-bottom: 8px; max-width: 560px;
+            }
+            #mention-menu[hidden] { display: none; }
+            #mention-menu button {
+                text-align: left; padding: 6px 10px; border: 0; border-radius: 3px;
+                background: transparent; color: var(--text); font: inherit; cursor: pointer;
+            }
+            #mention-menu button[data-active='true'] { background: var(--panel); color: var(--accent); }
+            #palette {
+                position: fixed; top: 12vh; left: 50%; transform: translateX(-50%);
+                width: min(560px, 92vw); z-index: 50;
+                border: 1px solid var(--accent); border-radius: 6px; background: var(--panel);
+                padding: 10px; box-shadow: 0 12px 40px rgb(0 0 0 / 50%);
+            }
+            #palette[hidden] { display: none; }
+            #palette-input {
+                width: 100%; min-height: 40px; padding: 8px 10px; margin-bottom: 8px;
+                border: 1px solid var(--line); border-radius: 4px;
+                background: var(--bg); color: var(--text); font: inherit;
+            }
+            #palette-list { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow-y: auto; }
+            #palette-list button {
+                text-align: left; padding: 6px 10px; border: 0; border-radius: 3px;
+                background: transparent; color: var(--text); font: inherit; cursor: pointer;
+            }
+            #palette-list button[data-active='true'] { background: var(--panel2); color: var(--accent); }
+            .ctx-row { display: grid; grid-template-columns: 110px 1fr 74px; gap: 8px; align-items: center; font-size: 11px; margin: 0 0 5px; }
+            .ctx-row .bar { height: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+            .ctx-row .fill { height: 100%; background: var(--accent); }
+            .ctx-row .n { color: var(--muted); text-align: right; }
+            .task-row { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; font-size: 12px; }
+            .task-row .label { flex: 1; text-align: left; }
+            .task-row .st { color: var(--warn); font-size: 11px; }
             #slash-menu .cmd-desc { color: var(--muted); font-size: 11px; margin-left: 8px; }
             .session-row {
-                display: block; width: 100%; text-align: left; margin: 0 0 6px; padding: 8px 10px;
+                display: flex; gap: 6px; align-items: flex-start; margin: 0 0 6px; padding: 8px 10px;
                 border: 1px solid var(--line); border-radius: 4px; background: var(--panel2);
-                color: var(--text); font: inherit; cursor: pointer;
+                color: var(--text); font: inherit;
             }
+            .session-row .open { flex: 1; text-align: left; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; }
             .session-row .preview { color: var(--muted); font-size: 11px; }
             .checkpoint-row { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; }
             .checkpoint-row .label { flex: 1; overflow-wrap: anywhere; }
@@ -175,6 +212,13 @@
             <span class="sub">transcript spine prototype</span>
             <nav id="tabs" aria-label="Conversations"></nav>
             <button type="button" class="act" id="new-tab">+ New</button>
+            <label>Mode
+                <select id="perm-mode" aria-label="Permission mode" title="Build: everything allowed · Plan: prompts only, auto-checkpoint first · Read-only: no changes">
+                    <option value="build">Build</option>
+                    <option value="plan">Plan</option>
+                    <option value="readonly">Read-only</option>
+                </select>
+            </label>
             <label id="scenario-wrap">Scenario
                 <select id="scenario" aria-label="Scenario"></select>
             </label>
@@ -182,6 +226,10 @@
             <button type="button" class="act" id="sessions-button" hidden>Sessions</button>
             <button type="button" class="act" id="reset-button">Reset demo</button>
         </header>
+        <div id="palette" hidden role="dialog" aria-label="Command palette">
+            <input id="palette-input" type="text" placeholder="Type a command — fork, find, lens, export…" aria-label="Command palette" />
+            <div id="palette-list"></div>
+        </div>
         <div id="find-bar" hidden>
             <input id="find-input" type="search" placeholder="Find in transcript" aria-label="Find in transcript" />
             <span id="find-count" aria-live="polite"></span>
@@ -200,6 +248,15 @@
                     <button type="button" class="act" id="lens-toggle">Graph lens (e)</button>
                     <button type="button" class="act" id="fork-button" hidden>Fork here</button>
                     <button type="button" class="act" id="checkpoint-button">Checkpoint</button>
+                    <button type="button" class="act" id="copy-button" hidden>Copy line</button>
+                </div>
+                <div id="context-wrap">
+                    <h2>Context</h2>
+                    <div id="context-panel"><p class="hint">No committed facts yet.</p></div>
+                </div>
+                <div id="tasks-wrap">
+                    <h2>Tasks</h2>
+                    <div id="task-list"><p class="hint">No tasks on this conversation.</p></div>
                 </div>
                 <div id="checkpoints-wrap">
                     <h2>Checkpoints</h2>
@@ -237,6 +294,7 @@
         <footer>
             <div id="statusbar" aria-label="Session status">—</div>
             <div id="slash-menu" hidden role="listbox" aria-label="Slash commands"></div>
+            <div id="mention-menu" hidden role="listbox" aria-label="Insert reference"></div>
             <form id="composer">
                 <textarea id="prompt-input" rows="2" placeholder="Send a message, or type / for commands" aria-label="Prompt"></textarea>
                 <select id="prompt-mode" aria-label="Prompt mode" title="Steer now or queue for after the turn">

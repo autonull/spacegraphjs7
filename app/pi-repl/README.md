@@ -41,6 +41,16 @@ A fresh start for the Pi Durable UI, reusing the proven data layer from
   alongside conversations.
 - **Status line**: model, token usage (and context budget in server mode),
   sleeping/total tasks, and prompt mode (Steer vs Queue, sent to the server).
+- **`@` mentions**: typing `@` in the composer inserts committed references
+  (`@pi.usage`, `@line:<entry>`) from the kernel — docs and lines, not guesses.
+- **Permission modes**: Build / Plan / Read-only (persisted). Plan allows only
+  prompts and auto-checkpoints before each one; Read-only blocks every
+  mutation with a status explanation.
+- **Context & tasks panels**: estimated tokens per fact kind (provider usage
+  where reported) and a clickable list of every committed task with status.
+- **Command palette** (`Ctrl+P`): every slash command plus focus/navigation
+  actions in one fuzzy list. Selected lines can be copied; server sessions
+  can be renamed or deleted from the browser.
 - **Server mode** (`?server=1`): talks to the real Pi Durable harness server —
   sessions load as named tabs (Sessions browser lists previews/counts),
   prompts (steer/queue) go over HTTP with busy/cancel state, forks/approvals

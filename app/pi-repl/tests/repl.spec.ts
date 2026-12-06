@@ -114,6 +114,49 @@ test('named checkpoints rewind to their op point', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
+test('@ mentions insert committed doc references; palette runs commands', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await page.fill('#prompt-input', '@pi.usage');
+    await expect(page.locator('#mention-menu button[data-active="true"]')).toContainText(
+        '@pi.usage',
+    );
+    await page.keyboard.press('Enter');
+    expect(await page.locator('#prompt-input').inputValue()).toContain('@pi.usage');
+
+    await page.keyboard.press('Control+p');
+    await page.fill('#palette-input', 'fork');
+    await expect(page.locator('#palette-list button[data-active="true"]')).toContainText('/fork');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tabs button[aria-selected="true"]')).toHaveText('Conversation 2');
+    expect(errors).toEqual([]);
+});
+
+test('read-only mode blocks prompts; plan mode auto-checkpoints first', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await page.selectOption('#perm-mode', 'readonly');
+    await page.fill('#prompt-input', 'Should not send');
+    await page.click('#send');
+    await expect(page.locator('#status')).toContainText('Read-only');
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-user"]')).toHaveCount(0);
+
+    await page.selectOption('#perm-mode', 'plan');
+    await page.fill('#prompt-input', 'Plan this change');
+    await page.click('#send');
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-user"]')).toContainText(
+        'Plan this change',
+    );
+    await expect(page.locator('#checkpoints')).toContainText('auto · before plan turn');
+    expect(errors).toEqual([]);
+});
+
+test('context panel estimates tokens and tasks panel lists committed tasks', async ({ page }) => {
+    const errors = await boot(page, '?shot=sleeping-approval');
+    await expect(page.locator('#context-panel')).toContainText('Messages');
+    await expect(page.locator('#context-panel')).toContainText('Provider-reported usage');
+    await expect(page.locator('#task-list')).toContainText('sleeping');
+    expect(errors).toEqual([]);
+});
+
 test('conversations persist across reload; find and arrow-key navigation work', async ({
     page,
 }) => {
