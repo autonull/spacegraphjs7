@@ -280,6 +280,66 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1600);
     await page.screenshot({ path: `${OUT}/27-hybrid-ghost.png` });
 
+    // Context menu + hover peek on graph nodes.
+    const screenOf = async (id: string) => {
+        const box = await page.locator('#graph canvas').boundingBox();
+        const pos = await page.evaluate(
+            (target) =>
+                (window as never as {
+                    __piHybrid: { screenOf: (t: string) => { x: number; y: number } | undefined };
+                }).__piHybrid.screenOf(target),
+            id,
+        );
+        if (!box || !pos) throw new Error(`no screen position for ${id}`);
+        return { x: box.x + pos.x, y: box.y + pos.y };
+    };
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(9999);
+    });
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setSalience: (s: string) => void } }).__piHybrid.setSalience(
+            'uniform',
+        );
+    });
+    await page.fill('#prompt-input', '');
+    await page.mouse.click(180, 320);
+    await page.keyboard.press('0');
+    await page.waitForTimeout(1800);
+    await page.evaluate((id) => {
+        const el = document.querySelector(`.sg-terminal-line[data-node-id="${id}"]`);
+        if (!el) throw new Error(`no line element for ${id}`);
+        const r = el.getBoundingClientRect();
+        el.dispatchEvent(
+            new MouseEvent('contextmenu', {
+                bubbles: true,
+                cancelable: true,
+                clientX: r.left + r.width / 2,
+                clientY: r.top + r.height / 2,
+            }),
+        );
+    }, 'd:1:entry:1-answer');
+    await expect(page.locator('#ctx-menu')).toBeVisible();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${OUT}/28-hybrid-context.png` });
+    await page.keyboard.press('Escape');
+    const guidePos = await screenOf('d:1:entry:1-guide');
+    await page.mouse.move(guidePos.x, guidePos.y);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${OUT}/29-hybrid-peek.png` });
+
+    // Terminal MetaWidget: dragged to centre stage, font grown independently.
+    const termHead = await page.locator('#term-head').boundingBox();
+    if (termHead) {
+        await page.mouse.move(termHead.x + 80, termHead.y + 12);
+        await page.mouse.down();
+        await page.mouse.move(termHead.x - 60, termHead.y - 90, { steps: 10 });
+        await page.mouse.up();
+    }
+    await page.locator('#term-font-up').click();
+    await page.locator('#term-font-up').click();
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${OUT}/30-hybrid-widget.png` });
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

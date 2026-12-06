@@ -109,6 +109,41 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.uncheck('#ghost-toggle');
     await page.waitForTimeout(800);
 
+    // Right-click context menu on a line node.
+    {
+        const box = await page.locator('#graph canvas').boundingBox();
+        const pos = await page.evaluate(
+            () =>
+                (
+                    window as never as {
+                        __piHybrid: { screenOf: (t: string) => { x: number; y: number } | undefined };
+                    }
+                ).__piHybrid.screenOf('d:1:entry:1-answer'),
+        );
+        if (box && pos) {
+            await page.evaluate((target) => {
+                const el = document.querySelector(`.sg-terminal-line[data-node-id="${target}"]`);
+                if (!el) throw new Error(`no line element for ${target}`);
+                const r = el.getBoundingClientRect();
+                el.dispatchEvent(
+                    new MouseEvent('contextmenu', {
+                        bubbles: true,
+                        cancelable: true,
+                        clientX: r.left + r.width / 2,
+                        clientY: r.top + r.height / 2,
+                    }),
+                );
+            }, 'd:1:entry:1-answer');
+            await page.waitForTimeout(1400);
+            await page.locator('#ctx-menu button', { hasText: 'Attach' }).first().click({ timeout: 4000 }).catch(() => undefined);
+            await page.waitForTimeout(1000);
+        }
+        // Terminal widget font grows independently of the graph.
+        await page.locator('#term-font-up').click();
+        await page.locator('#term-font-up').click();
+        await page.waitForTimeout(1200);
+    }
+
     // Timeline ruler: scrub the op log, then replay a few steps.
     await page.locator('#timeline').click({ position: { x: 320, y: 15 } });
     await page.waitForTimeout(1500);

@@ -167,6 +167,49 @@
                 --text: #e6e6e6; --muted: #9a9a9a; --accent: #ffffff; --warn: #bfbfbf; --ok: #d9d9d9;
             }
             .sg-terminal-line.wrap-text { white-space: normal; overflow: hidden; }
+            #ctx-menu {
+                position: absolute; z-index: 9; min-width: 190px;
+                border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+                padding: 6px; box-shadow: 0 10px 32px rgb(0 0 0 / 55%);
+                display: flex; flex-direction: column; gap: 2px;
+            }
+            #ctx-menu[hidden] { display: none; }
+            #ctx-menu button {
+                text-align: left; padding: 6px 10px; border: 0; border-radius: 4px;
+                background: transparent; color: var(--text); font: inherit; cursor: pointer;
+            }
+            #ctx-menu button:hover { background: var(--panel2); color: var(--accent); }
+            #ctx-menu .ctx-head { padding: 4px 10px; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+            #peek {
+                position: absolute; z-index: 5; max-width: 340px; pointer-events: none;
+                border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--panel) 94%, transparent);
+                padding: 8px 10px; font-size: 11px; color: var(--text);
+            }
+            #peek[hidden] { display: none; }
+            #peek .peek-title { color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+            #pin-tray {
+                position: absolute; left: 12px; top: 52px; z-index: 3;
+                display: flex; flex-direction: column; gap: 6px; max-width: 260px;
+            }
+            #pin-tray[hidden] { display: none; }
+            .pin-chip {
+                display: flex; gap: 6px; align-items: center;
+                border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--panel) 88%, transparent);
+                padding: 3px 6px 3px 10px; font-size: 11px; color: var(--text); cursor: pointer;
+            }
+            .pin-chip .pin-x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font: inherit; padding: 0 2px; }
+            #multi-bar {
+                position: absolute; left: 50%; transform: translateX(-50%); bottom: 56px; z-index: 8;
+                display: flex; gap: 8px; align-items: center;
+                border: 1px solid var(--accent); border-radius: 999px;
+                background: color-mix(in srgb, var(--panel) 92%, transparent); padding: 6px 12px; font-size: 12px;
+            }
+            #multi-bar[hidden] { display: none; }
+            .meta-widget { font-size: var(--meta-font, 13px); }
+            .meta-widget.collapsed .meta-body { display: none; }
+            .meta-head { cursor: grab; touch-action: none; }
+            .meta-head:active { cursor: grabbing; }
+            .meta-resize { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; }
             .orbit-chip {
                 height: 100%; box-sizing: border-box; display: flex; align-items: center;
                 padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
@@ -240,6 +283,49 @@
                 background: var(--accent); color: #0b1220; font-weight: 700; cursor: pointer;
             }
             #composer[data-readonly='true'] #prompt-input, #composer[data-readonly='true'] #send { opacity: .45; }
+            #terminal-widget {
+                --meta-font: 13px;
+                position: absolute; right: 12px; bottom: 56px; z-index: 6;
+                width: 520px; height: 196px; display: flex; flex-direction: column;
+                border: 1px solid var(--line); border-radius: 8px;
+                background: color-mix(in srgb, var(--panel) 92%, transparent);
+                box-shadow: 0 12px 40px rgb(0 0 0 / 45%);
+                font-size: var(--meta-font);
+            }
+            #terminal-widget.collapsed { height: auto !important; }
+            #terminal-widget.collapsed #term-body { display: none; }
+            #term-head {
+                display: flex; align-items: center; gap: 8px;
+                padding: 6px 10px; border-bottom: 1px solid var(--line);
+                cursor: grab; user-select: none; touch-action: none;
+            }
+            #term-head:active { cursor: grabbing; }
+            #term-head .term-title { font-weight: 700; flex: none; }
+            #term-font-readout { color: var(--muted); font-size: 0.85em; }
+            #term-head button {
+                padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
+                background: var(--panel2); color: var(--text); font: inherit; cursor: pointer;
+            }
+            #term-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 8px 10px; gap: 6px; }
+            #term-tail { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+            #term-tail .term-line {
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                color: var(--muted); cursor: pointer; line-height: 1.5;
+            }
+            #term-tail .term-line:hover { color: var(--accent); }
+            #terminal-widget #composer { display: flex; gap: 8px; align-items: flex-end; }
+            #terminal-widget #prompt-input {
+                flex: 1; font-size: var(--meta-font); min-height: 44px;
+            }
+            #terminal-widget #status { margin: 0; }
+            #term-resize {
+                position: absolute; right: 0; bottom: 0; width: 18px; height: 18px;
+                cursor: nwse-resize; touch-action: none;
+            }
+            #term-resize::after {
+                content: '◢'; position: absolute; right: 3px; bottom: 1px;
+                color: var(--muted); font-size: 10px; line-height: 1;
+            }
             #status { color: var(--accent); font-size: 12px; min-height: 16px; margin-top: 6px; }
             @media (max-width: 820px) {
                 #stage-hint { display: none; }
@@ -339,6 +425,15 @@
         <main>
             <section id="stage" aria-label="Conversation graph">
                 <div id="graph"></div>
+                <div id="ctx-menu" hidden role="menu"></div>
+                <div id="peek" hidden></div>
+                <div id="pin-tray" hidden aria-label="Pinned nodes"></div>
+                <div id="multi-bar" hidden>
+                    <span id="multi-label"></span>
+                    <button type="button" class="act" id="multi-copy">Copy</button>
+                    <button type="button" class="act" id="multi-checkpoint">Checkpoint</button>
+                    <button type="button" class="act" id="multi-clear">Clear</button>
+                </div>
                 <div id="chapter-bar" hidden aria-label="Transcript chapters"></div>
                 <div id="legend" aria-label="Legend">
                     <span><i class="dot user"></i>You</span>
@@ -351,10 +446,32 @@
                     <div id="timeline-segments"></div>
                     <div id="timeline-playhead"></div>
                 </div>
-                <div id="sheet" hidden>
-                    <div class="sheet-head"><span id="sheet-title">Facts</span>
+                <div id="terminal-widget" class="meta-widget">
+                    <div id="term-head" class="meta-head" data-meta-drag>
+                        <span class="term-title">Terminal</span>
+                        <span id="term-font-readout" data-meta-font-readout>13px</span>
+                        <button type="button" id="term-font-down" data-meta-font-down aria-label="Decrease terminal font">A−</button>
+                        <button type="button" id="term-font-up" data-meta-font-up aria-label="Increase terminal font">A+</button>
+                        <button type="button" id="term-collapse" data-meta-collapse aria-label="Collapse terminal">▾</button>
+                    </div>
+                    <div id="term-body" class="meta-body">
+                        <div id="term-tail" aria-label="Recent lines"></div>
+                        <form id="composer">
+                            <textarea id="prompt-input" rows="2" placeholder="Send a message — the answer commits as a new node" aria-label="Prompt"></textarea>
+                            <button type="submit" id="send">Send</button>
+                        </form>
+                        <p id="status" role="status" aria-live="polite"></p>
+                    </div>
+                    <div id="term-resize" class="meta-resize" data-meta-resize aria-hidden="true"></div>
+                </div>
+                <div id="sheet" class="meta-widget" hidden>
+                    <div class="sheet-head meta-head" data-meta-drag><span id="sheet-title">Facts</span>
+                        <span data-meta-font-readout>13px</span>
+                        <button type="button" data-meta-font-down aria-label="Decrease sheet font">A−</button>
+                        <button type="button" data-meta-font-up aria-label="Increase sheet font">A+</button>
                         <button type="button" class="act" id="sheet-detach">Detach</button></div>
-                    <div id="sheet-body"></div>
+                    <div id="sheet-body" class="meta-body"></div>
+                    <div class="meta-resize" data-meta-resize aria-hidden="true"></div>
                 </div>
             </section>
         </main>
@@ -366,13 +483,7 @@
             <input type="range" id="asof" min="1" max="1" value="1" aria-label="Committed op to view" />
             <span id="asof-badge">present</span>
         </div>
-        <footer>
-            <form id="composer">
-                <textarea id="prompt-input" rows="2" placeholder="Send a message — the answer commits as a new node" aria-label="Prompt"></textarea>
-                <button type="submit" id="send">Send</button>
-            </form>
-            <p id="status" role="status" aria-live="polite"></p>
-        </footer>
+
         <script type="module" src="/src/hybrid.ts"></script>
     </body>
 </html>

@@ -23,6 +23,7 @@ import {
     type TerminalLine,
 } from 'spacegraphjs/terminal';
 import { localFeed } from './data/local-feed';
+import { mountMetaWidget } from './meta-widget';
 import { SCENARIOS, scenarioByID } from './data/scenarios';
 import { forkOps } from './data/translator';
 
@@ -187,6 +188,18 @@ type FadeMode = 'uniform' | 'age';
 let fadeMode: FadeMode = loadJSON<FadeMode>('pi-repl:hybrid-fade', 'uniform');
 let allTabsOn = loadJSON<boolean>('pi-repl:hybrid-alltabs', false);
 let ghostFuture = loadJSON<boolean>('pi-repl:hybrid-ghostfuture', false);
+type Pin = { readonly id: string; readonly label: string; readonly tabId: string };
+const pins: Pin[] = loadJSON<Pin[]>('pi-repl:hybrid-pins', []);
+const multiSel = new Set<string>();
+let lastPointerShift = false;
+let shiftHeld = false;
+window.addEventListener('keydown', (event) => {
+    if (event.key === 'Shift') shiftHeld = true;
+});
+window.addEventListener('keyup', (event) => {
+    if (event.key === 'Shift') shiftHeld = false;
+});
+let hoverId: string | undefined;
 let lastFocusSel: string | undefined;
 type Salience = 'uniform' | 'role' | 'wrapped';
 type EdgesMode = 'relations' | 'all' | 'none';
@@ -640,7 +653,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
         if (lineIndex > 0 && toLine(node).role === 'user') turnIdx++;
         const pos = place(node.id);
         const line = toLine(node);
-        const selected = node.id === selectedID;
+        const selected = node.id === selectedID || multiSel.has(node.id);
         const roleLabel =
             node.kind === 'action'
                 ? 'TOOL'
@@ -1099,6 +1112,68 @@ const renderSelection = (kernel: Kernel): void => {
     } else {
         sheet.hidden = true;
     }
+    const multiBar = el('multi-bar');
+    multiBar.hidden = multiSel.size < 2;
+    if (multiSel.size >= 2)
+        el('multi-label').textContent = `${multiSel.size} selected`;
+};
+
+const togglePin = (id: string): void => {
+    const at = pins.findIndex((pin) => pin.id === id);
+    if (at >= 0) pins.splice(at, 1);
+    else {
+        const ghostSep = id.indexOf(':d:');
+        const tabId =
+            ghostSep > 0 && tabs.has(id.slice(0, ghostSep))
+                ? id.slice(0, ghostSep)
+                : activeID;
+        const realID = ghostSep > 0 && tabId !== activeID ? id.slice(ghostSep + 1) : id;
+        const tab = tabs.get(tabId);
+        const node = tab?.kernel.nodes.find((candidate) => candidate.id === realID);
+        pins.push({ id, label: node?.label ?? realID, tabId });
+    }
+    saveJSON('pi-repl:hybrid-pins', pins);
+    render();
+};
+
+const renderPins = (): void => {
+    const tray = el('pin-tray');
+    tray.hidden = pins.length === 0;
+    if (!pins.length) return;
+    tray.replaceChildren(
+        ...pins.map((pin) => {
+            const chip = document.createElement('div');
+            chip.className = 'pin-chip';
+            const main = document.createElement('button');
+            main.type = 'button';
+            main.className = 'chip';
+            main.style.border = '0';
+            main.style.background = 'transparent';
+            main.textContent = pin.label;
+            main.title = pin.id;
+            main.addEventListener('click', () => {
+                if (pin.tabId !== activeID && tabs.has(pin.tabId)) {
+                    activeID = pin.tabId;
+                    seq = undefined;
+                    pendingFit = true;
+                }
+                const realID = pin.id.startsWith(`${pin.tabId}:d:`)
+                    ? pin.id.slice(pin.tabId.length + 1)
+                    : pin.id;
+                selectedID = realID;
+                render();
+                centerOn(realID);
+            });
+            const x = document.createElement('button');
+            x.type = 'button';
+            x.className = 'pin-x';
+            x.textContent = '×';
+            x.setAttribute('aria-label', `Unpin ${pin.label}`);
+            x.addEventListener('click', () => togglePin(pin.id));
+            chip.append(main, x);
+            return chip;
+        }),
+    );
 };
 
 const renderTasks = (kernel: Kernel): void => {
@@ -1289,6 +1364,8 @@ const render = (): void => {
     renderChapterBar(kernel);
     renderLineage();
     renderSelection(kernel);
+    renderTail(kernel);
+    renderPins();
     persistState();
 };
 
@@ -1604,6 +1681,249 @@ el('graph').addEventListener(
     true,
 );
 
+const closeCtxMenu = (): void => {
+    el('ctx-menu').hidden = true;
+};
+const openCtxMenu = (x: number, y: number, id: string): void => {
+    const ghostSep = id.indexOf(':d:');
+    const ghostTabID = ghostSep > 0 ? id.slice(0, ghostSep) : undefined;
+    const isGhost = Boolean(ghostTabID && ghostTabID !== activeID && tabs.has(ghostTabID));
+    const realID = isGhost ? id.slice(ghostSep + 1) : id;
+    const sourceTab = isGhost ? tabs.get(ghostTabID!)! : active();
+    const node = sourceTab.kernel.nodes.find((candidate) => candidate.id === realID);
+    if (!node && !isGhost) return;
+    const menu = el('ctx-menu');
+    const items: Array<{ label: string; run: () => void }> = [];
+    if (isGhost) {
+        items.push({
+            label: `Switch to conversation ${ghostTabID}`,
+            run: () => {
+                activeID = ghostTabID!;
+                seq = undefined;
+                pendingFit = true;
+                selectedID = realID;
+                render();
+            },
+        });
+    } else if (node) {
+        items.push({
+            label: expandedLines.has(realID) ? 'Detach subgraph' : 'Attach subgraph',
+            run: () => {
+                selectedID = realID;
+                toggleExpand(realID);
+            },
+        });
+        if (realID.includes(':entry:'))
+            items.push({
+                label: 'Fork here',
+                run: () => {
+                    selectedID = realID;
+                    forkSelected();
+                },
+            });
+        if (node.kind === 'task' && str(dataOf(node)['status']) === 'sleeping')
+            items.push({ label: 'Approve task', run: () => void approveTask(node) });
+        items.push({
+            label: pins.some((pin) => pin.id === id) ? 'Unpin' : 'Pin',
+            run: () => togglePin(id),
+        });
+        items.push({
+            label: 'Checkpoint here',
+            run: () => {
+                const idx = active().ops.findIndex(
+                    (op) => op.op === 'add-node' && op.node.id === realID,
+                );
+                checkpoints.push({
+                    id: `cp-${Date.now()}`,
+                    label: (node.label ?? realID).slice(0, 40),
+                    tabId: activeID,
+                    seq: idx >= 0 ? idx + 1 : active().ops.length,
+                    at: Date.now(),
+                });
+                saveCheckpoints();
+                render();
+            },
+        });
+        items.push({
+            label: 'Copy text',
+            run: () => {
+                void navigator.clipboard
+                    ?.writeText(toLine(node).text)
+                    .then(() => setStatus('Copied'))
+                    .catch(() => setStatus('Copy failed'));
+            },
+        });
+    }
+    menu.replaceChildren(
+        ...[
+            (() => {
+                const head = document.createElement('div');
+                head.className = 'ctx-head';
+                head.textContent = node ? `${node.kind} · ${node.label ?? node.id}` : id;
+                return head;
+            })(),
+            ...items.map((item) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = item.label;
+                button.addEventListener('click', () => {
+                    closeCtxMenu();
+                    item.run();
+                });
+                return button;
+            }),
+        ],
+    );
+    const stage = el('stage').getBoundingClientRect();
+    menu.style.left = `${Math.min(x, stage.width - 210)}px`;
+    menu.style.top = `${Math.min(y, stage.height - 260)}px`;
+    menu.hidden = false;
+};
+
+el('graph').addEventListener('click', (event) => {
+    if (!event.shiftKey && !shiftHeld) return;
+    const wrap = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
+    const id = wrap?.dataset['nodeId'];
+    if (!id || id.includes('#detail')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (multiSel.has(id)) multiSel.delete(id);
+    else multiSel.add(id);
+    selectedID = id;
+    render();
+});
+el('graph').addEventListener('contextmenu', (event) => {
+    const wrap = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
+    const id = wrap?.dataset['nodeId'];
+    if (!id) return;
+    event.preventDefault();
+    const rect = el('stage').getBoundingClientRect();
+    openCtxMenu(event.clientX - rect.left, event.clientY - rect.top, id);
+});
+el('graph').addEventListener(
+    'pointerdown',
+    (event) => {
+        lastPointerShift = event.shiftKey;
+        closeCtxMenu();
+    },
+    true,
+);
+document.addEventListener('pointerdown', (event) => {
+    if (!(event.target as HTMLElement).closest('#ctx-menu')) closeCtxMenu();
+});
+
+{
+    const graphEl = el('graph');
+    const peek = el('peek');
+    const renderPeek = (clientX: number, clientY: number): void => {
+        if (!hoverId || expandedLines.has(hoverId)) {
+            peek.hidden = true;
+            return;
+        }
+        const ghostSep = hoverId.indexOf(':d:');
+        const source =
+            ghostSep > 0 && tabs.has(hoverId.slice(0, ghostSep))
+                ? tabs.get(hoverId.slice(0, ghostSep))!
+                : active();
+        const realID = ghostSep > 0 && source.id !== activeID ? hoverId.slice(ghostSep + 1) : hoverId;
+        const node = source.kernel.nodes.find((candidate) => candidate.id === realID);
+        if (!node) {
+            peek.hidden = true;
+            return;
+        }
+        const line = toLine(node);
+        peek.innerHTML = `<div class="peek-title">${esc(node.kind)} · ${esc(node.label ?? node.id)}</div><div>${esc(line.text.slice(0, 180))}</div>`;
+        const stageRect = el('stage').getBoundingClientRect();
+        const x = clientX - stageRect.left + 16;
+        const y = clientY - stageRect.top + 16;
+        peek.style.left = `${Math.min(x, Math.max(8, stageRect.width - 360))}px`;
+        peek.style.top = `${Math.min(y, Math.max(8, stageRect.height - 130))}px`;
+        peek.hidden = false;
+    };
+    graphEl.addEventListener('pointermove', (event) => {
+        const wrap = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
+        hoverId = wrap?.dataset['nodeId'];
+        renderPeek(event.clientX, event.clientY);
+    });
+    graphEl.addEventListener('pointerleave', () => {
+        hoverId = undefined;
+        peek.hidden = true;
+    });
+    graphEl.addEventListener('pointerdown', () => {
+        peek.hidden = true;
+    });
+}
+
+el('multi-copy').addEventListener('click', () => {
+    const texts = transcriptLines(viewKernel(active()))
+        .filter((node) => multiSel.has(node.id))
+        .map((node) => toLine(node).text);
+    void navigator.clipboard
+        ?.writeText(texts.join('\n'))
+        .then(() => setStatus(`Copied ${texts.length} lines`))
+        .catch(() => setStatus('Copy failed'));
+});
+el('multi-checkpoint').addEventListener('click', () => {
+    const first = transcriptLines(viewKernel(active())).find((node) => multiSel.has(node.id));
+    if (!first) return;
+    const idx = active().ops.findIndex(
+        (op) => op.op === 'add-node' && op.node.id === first.id,
+    );
+    checkpoints.push({
+        id: `cp-${Date.now()}`,
+        label: `Multi (${multiSel.size})`,
+        tabId: activeID,
+        seq: idx >= 0 ? idx + 1 : active().ops.length,
+        at: Date.now(),
+    });
+    saveCheckpoints();
+    render();
+});
+el('multi-clear').addEventListener('click', () => {
+    multiSel.clear();
+    render();
+});
+
+const termWidget = mountMetaWidget(el('terminal-widget'), {
+    key: 'terminal',
+    stage: el('stage'),
+    minWidth: 300,
+    minHeight: 120,
+    defaultWidth: 520,
+    defaultHeight: 196,
+});
+const sheetWidget = mountMetaWidget(el('sheet'), {
+    key: 'sheet',
+    stage: el('stage'),
+    minWidth: 280,
+    minHeight: 120,
+    defaultWidth: Math.max(280, Math.round(el('stage').clientWidth * 0.55)),
+    defaultHeight: 190,
+});
+void termWidget;
+void sheetWidget;
+
+const renderTail = (kernel: Kernel): void => {
+    const tail = el('term-tail');
+    tail.replaceChildren(
+        ...transcriptLines(kernel)
+            .slice(-6)
+            .map((node) => {
+                const line = toLine(node);
+                const d = document.createElement('div');
+                d.className = 'term-line';
+                d.textContent = `${line.role === 'user' ? 'YOU' : line.role === 'assistant' ? 'ASST' : node.kind === 'action' ? 'TOOL' : 'SYS'} ${line.text}`;
+                d.title = node.id;
+                d.addEventListener('click', () => {
+                    selectedID = node.id;
+                    render();
+                    centerOn(node.id);
+                });
+                return d;
+            }),
+    );
+};
+
 el('composer').addEventListener('submit', (event) => {
     event.preventDefault();
     if (seq !== undefined) return;
@@ -1660,6 +1980,8 @@ document.addEventListener('keydown', (event) => {
     } else if (event.key === 'ArrowUp') {
         event.preventDefault();
         moveSelection(-1);
+    } else if (event.key === 'p' && selectedID) {
+        togglePin(selectedID);
     } else if (event.key === 'Enter' || event.key === 'e') {
         if (selectedID) toggleExpand(selectedID);
     } else if (event.key === '0') {
@@ -1672,6 +1994,11 @@ document.addEventListener('keydown', (event) => {
         event.preventDefault();
         el<HTMLTextAreaElement>('prompt-input').focus();
     } else if (event.key === 'Escape') {
+        if (multiSel.size) {
+            multiSel.clear();
+            render();
+            return;
+        }
         expandedLines.clear();
         saveJSON(EXPANDED_KEY, []);
         render();
@@ -1686,7 +2013,13 @@ const init = async (): Promise<void> => {
     const saved = savedRaw?.scenarioID === initialScenario ? savedRaw : undefined;
     if (saved?.tabs?.length) {
         for (const tab of saved.tabs)
-            tabs.set(tab.id, { id: tab.id, ops: tab.ops, kernel: foldKernelOps(tab.ops) });
+            tabs.set(tab.id, {
+                id: tab.id,
+                parentID: tab.parentID,
+                forkEntry: tab.forkEntry,
+                ops: tab.ops,
+                kernel: foldKernelOps(tab.ops),
+            });
         activeID = saved.activeID && tabs.has(saved.activeID) ? saved.activeID : saved.tabs[0]!.id;
     } else {
         const feed = localFeed(initialScenario);
@@ -1699,6 +2032,16 @@ const init = async (): Promise<void> => {
     document.body.dataset['theme'] = themeMode;
     await renderer.mount(el('graph'), { theme: THEMES[themeMode], projection: '2d' });
     renderer.on('nodeClick', ({ id }) => {
+        if (id.startsWith('checkpoint:')) {
+            const cp = checkpoints.find((entry) => `checkpoint:${entry.id}` === id);
+            if (cp && tabs.has(cp.tabId)) {
+                activeID = cp.tabId;
+                seq = Math.min(cp.seq, active().ops.length);
+                render();
+            }
+            return;
+        }
+        multiSel.clear();
         const ghostSep = id.indexOf(':d:');
         if (ghostSep > 0) {
             const ghostTabID = id.slice(0, ghostSep);
@@ -1806,6 +2149,9 @@ const init = async (): Promise<void> => {
                 pendingFit = true;
                 render();
             },
+            screenOf: (id: string) => renderer.getNodeScreenPosition?.(id),
+            pins: () => pins.map((pin) => ({ ...pin })),
+            multi: () => [...multiSel],
             setGhost: (value: boolean) => {
                 ghostFuture = value;
                 saveJSON('pi-repl:hybrid-ghostfuture', value);

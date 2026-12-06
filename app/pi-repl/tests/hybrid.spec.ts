@@ -106,6 +106,10 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     });
     await page.waitForTimeout(400);
     await expect(page.locator('#sheet')).toBeVisible();
+    // Sheet MetaWidget font is instance-independent from the terminal's.
+    await page.locator('#sheet [data-meta-font-up]').click();
+    await expect(page.locator('#sheet [data-meta-font-readout]')).toHaveText('14px');
+    await expect(page.locator('#term-font-readout')).toHaveText('13px');
     await page.evaluate(() => {
         const api = (
             window as never as { __piHybrid: { setStyle: (s: string) => void } }
@@ -561,5 +565,105 @@ test('hybrid experiments 2: focus spacing, ghost future, expandable constellatio
             ),
         )
         .toBe(true);
+    expect(errors).toEqual([]);
+});
+
+test('hybrid interactions: context menu, peek, pin, multi-select', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const screenOf = async (id: string) => {
+        const box = await page.locator('#graph canvas').boundingBox();
+        const pos = await page.evaluate(
+            (target) =>
+                (
+                    window as never as {
+                        __piHybrid: { screenOf: (t: string) => { x: number; y: number } | undefined };
+                    }
+                ).__piHybrid.screenOf(target),
+            id,
+        );
+        if (!box || !pos) throw new Error(`no screen position for ${id}`);
+        return { x: box.x + pos.x, y: box.y + pos.y };
+    };
+
+    // Right-click context menu acts on the node under the cursor.
+    const answer = await screenOf('d:1:entry:1-answer');
+    await page.mouse.click(answer.x, answer.y, { button: 'right' });
+    await expect(page.locator('#ctx-menu')).toBeVisible();
+    await expect(page.locator('#ctx-menu')).toContainText('Fork here');
+    await page.locator('#ctx-menu button', { hasText: 'Fork here' }).click();
+    await expect(page.locator('#tabs button')).toHaveCount(2);
+    await page.locator('#tabs button', { hasText: 'Conversation 1' }).click();
+
+    // Hover peek previews the line without expanding it.
+    const answerAgain = await screenOf('d:1:entry:1-answer');
+    await page.mouse.move(answerAgain.x, answerAgain.y);
+    await expect(page.locator('#peek')).toBeVisible();
+    await expect(page.locator('#peek')).toContainText('Paris');
+
+    // Pin the selected line to the tray.
+    await page.evaluate(() => {
+        (
+            window as never as { __piHybrid: { select: (id: string) => void } }
+        ).__piHybrid.select('d:1:entry:1-answer');
+    });
+    await page.keyboard.press('p');
+    await expect(page.locator('#pin-tray')).toContainText('Paris');
+
+    // Shift-click builds a multi-selection with batch actions.
+    const user = await screenOf('d:1:entry:1-user');
+    await page.keyboard.down('Shift');
+    await page.mouse.click(user.x, user.y);
+    await page.keyboard.up('Shift');
+    const answerFinal = await screenOf('d:1:entry:1-answer');
+    await page.keyboard.down('Shift');
+    await page.mouse.click(answerFinal.x, answerFinal.y);
+    await page.keyboard.up('Shift');
+    await expect(page.locator('#multi-bar')).toContainText('2 selected');
+    await page.locator('#multi-clear').click();
+    await expect(page.locator('#multi-bar')).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
+test('terminal widget moves, resizes, and keeps its own font size', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const widget = page.locator('#terminal-widget');
+    const before = await widget.boundingBox();
+    expect(before).toBeTruthy();
+
+    const headBox = await page.locator('#term-head').boundingBox();
+    expect(headBox).toBeTruthy();
+    await page.mouse.move(headBox!.x + 60, headBox!.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(headBox!.x - 60, headBox!.y - 20, { steps: 8 });
+    await page.mouse.up();
+    const moved = await widget.boundingBox();
+    expect(moved!.x).toBeLessThan(before!.x - 40);
+
+    const handle = await page.locator('#term-resize').boundingBox();
+    await page.mouse.move(handle!.x + 8, handle!.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(handle!.x + 90, handle!.y + 55, { steps: 8 });
+    await page.mouse.up();
+    const resized = await widget.boundingBox();
+    expect(resized!.width).toBeGreaterThan(before!.width + 40);
+
+    await page.locator('#term-font-up').click();
+    await expect(page.locator('#term-font-readout')).toHaveText('14px');
+    const fontSize = await page.locator('#prompt-input').evaluate(
+        (el) => window.getComputedStyle(el).fontSize,
+    );
+    expect(fontSize).toBe('14px');
+
+    await page.reload();
+    await page.waitForFunction(
+        () =>
+            (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
+            true,
+    );
+    await expect(page.locator('#term-font-readout')).toHaveText('14px');
+    const afterReload = await widget.boundingBox();
+    expect(Math.abs(afterReload!.x - resized!.x)).toBeLessThan(80);
     expect(errors).toEqual([]);
 });

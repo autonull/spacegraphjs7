@@ -42,6 +42,10 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 | --- | --- |
 | ![Focus](proof/26-hybrid-focus.png) | ![Ghost future](proof/27-hybrid-ghost.png) |
 
+| Hybrid context menu | Hybrid hover peek |
+| --- | --- |
+| ![Context menu](proof/28-hybrid-context.png) | ![Peek](proof/29-hybrid-peek.png) |
+
 ## Two entry points
 
 - `/` — the DOM transcript REPL (reference implementation, feature-complete:
@@ -58,7 +62,15 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   **Satellites** (tiny fact/neighbour chips clustered at the line —
   deliberately illegible until you zoom in). **Fade** dims older lines by
   age; a **chapter bar** jumps between turns; **All tabs** renders other
-  conversations as ghost subgraphs fork-linked to the spine. Zoom is fractal: dot band
+  conversations as ghost subgraphs fork-linked to the spine. Interactions
+  unify across node types: right-click any node for its actions (attach,
+  fork, checkpoint, copy, approve, pin), hover to peek without expanding,
+  `p` pins nodes to a tray, Shift-click multi-selects for batch actions.
+  Floating panels (terminal, bottom sheet) share a generic **MetaWidget**
+  frame — drag/resize/collapse with per-instance persisted geometry and
+  font size, so each widget's text scale is independent of the others
+  and of graph zoom.
+  Zoom is fractal: dot band
   (glyphs) → chip (short labels) → card (full lines) → panel (lines with
   inline facts). The **Layout** select switches between the vertical Spine,
   **Segments** (turns clustered into horizontal columns with header nodes),
