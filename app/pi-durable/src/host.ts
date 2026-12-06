@@ -846,7 +846,12 @@ const cardTemplate = (
         ? `<span class="card-status-dot" data-tone="${toneOf(node.kind, node.status)}" aria-hidden="true"></span>`
         : '';
     const name = `${label}${summary ? ` — ${summary}` : ''}${current ? ' · current' : ''}`;
-    return `<div class="durable-card ${node.importance} band-${node.band}" tabindex="-1" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${node.band}" data-current="${current}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${dot}${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span>${current ? '<span class="card-current" aria-hidden="true">here</span>' : ''}<span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${relationText ? `<span class="card-relations">${escapeHTML(relationText)}</span>` : ''}${detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
+    const band = node.band;
+    // Show more info at each band level
+    const showSummary = band !== 'dot' && band !== 'chip';
+    const showRelations = band === 'panel' || band === 'monument';
+    const showDetail = band === 'monument' && detail;
+    return `<div class="durable-card ${node.importance} band-${band}" tabindex="-1" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${band}" data-current="${current}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${dot}${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span>${current ? '<span class="card-current" aria-hidden="true">here</span>' : ''}<span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${showSummary && summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${showRelations && relationText ? `<span class="card-relations">${escapeHTML(relationText)}</span>` : ''}${showDetail && detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
 };
 
 /** One committed kernel, different captions per landmark: zoom changes detail, never facts. */
@@ -1389,6 +1394,8 @@ export class DurableHost {
         return this.#theme;
     }
 
+    #surveyEnabled = true;
+
     setPreference(key: string, value: string, announce = true): void {
         if (key === 'density') {
             if (['comfortable', 'compact', 'dense'].includes(value))
@@ -1402,6 +1409,10 @@ export class DurableHost {
             document.documentElement.dataset['motion'] = value === 'off' ? 'reduce' : 'auto';
         } else if (key === 'lens') {
             this.#lensAutoOpen = value === 'on';
+        } else if (key === 'survey') {
+            this.#surveyEnabled = value === 'on';
+            el('survey').hidden = !this.#surveyEnabled;
+            if (this.#surveyEnabled) this.renderOverview();
         }
         if (announce) this.announce(`Preference ${key}: ${value}`, { key: 'preference' });
     }
@@ -1414,6 +1425,7 @@ export class DurableHost {
             tail: this.registry.active()?.view.hudFollow === false ? 'off' : 'on',
             motion: motionPreference,
             lens: this.#lensAutoOpen ? 'on' : 'off',
+            survey: this.#surveyEnabled ? 'on' : 'off',
         };
     }
 
@@ -7472,28 +7484,36 @@ export class DurableHost {
             badge.append(glyph, document.createTextNode(label));
             badges.push(badge);
         };
-        addBadge(`provider: ${this.#status.provider}`, 'accent', 'i-signal');
-        addBadge(formatUsage(usage, this.#locale), 'accent', 'i-signal');
-        if (identity.model) addBadge(`model: ${identity.model}`, 'accent', 'i-signal');
-        if (identity.effort) addBadge(`effort: ${identity.effort}`, 'muted', 'i-labs');
-        addBadge(`storage: ${this.#status.storage}`, 'muted', 'i-docs');
-        addBadge(
-            `${tasks} task${tasks === 1 ? '' : 's'}`,
-            sleeping ? 'warn' : tasks ? 'ok' : 'muted',
-            'i-tasks',
-        );
-        if (pending) addBadge(`${pending} pending`, 'warn', 'i-docs');
+        // Provider + storage consolidated
+        addBadge(`${this.#status.provider} · ${this.#status.storage}`, 'accent', 'i-signal');
+        // Model + effort consolidated
+        if (identity.model) {
+            const modelLabel = identity.effort ? `${identity.model} (${identity.effort})` : identity.model;
+            addBadge(modelLabel, 'accent', 'i-signal');
+        }
+        // Usage + context visualizer
+        addBadge(formatUsage(usage, this.#locale), 'muted', 'i-signal');
+        if (ctxVisualizer) badges.push(ctxVisualizer);
+        // Tasks + pending consolidated
+        if (tasks || pending) {
+            const taskLabel = tasks ? `${tasks} task${tasks === 1 ? '' : 's'}` : '';
+            const pendingLabel = pending ? `${pending} pending` : '';
+            const combined = [taskLabel, pendingLabel].filter(Boolean).join(' · ');
+            const tone = sleeping ? 'warn' : tasks ? 'ok' : pending ? 'warn' : 'muted';
+            addBadge(combined, tone, 'i-tasks');
+        }
+        // Context percentage (only if we have a context window)
         if (ctxPct !== undefined) {
             addBadge(
-                `ctx: ${ctxPct}%`,
+                `ctx ${ctxPct}%`,
                 ctxPct >= 90 ? 'error' : ctxPct >= 75 ? 'warn' : 'ok',
                 'i-lens',
             );
         }
-        if (ctxVisualizer) badges.push(ctxVisualizer);
+        // Focus mode (only when active)
         if (this.#focusMode) addBadge('FOCUS', 'warn', 'i-inspect');
-        if (tab) addBadge(`tab ${this.registry.activeID()}`, 'ok', 'i-views');
-        if (this.#omitted) addBadge(`${this.#omitted} omitted by budget`, 'warn', 'i-lens');
+        // Omitted by budget (only when significant)
+        if (this.#omitted && this.#omitted > 5) addBadge(`${this.#omitted} omitted`, 'warn', 'i-lens');
         el('status-badges').replaceChildren(...badges);
     }
 
@@ -7726,7 +7746,11 @@ export class DurableHost {
     }
 
     private renderOverview(): void {
-        if (!this.#ready) return;
+        if (!this.#ready || !this.#surveyEnabled) {
+            el('survey').hidden = true;
+            return;
+        }
+        el('survey').hidden = false;
         const svg = document.getElementById('survey-svg') as unknown as SVGSVGElement;
         const positions = new Map(
             [...this.#simulation.view().positions].map(([id, point]) => [

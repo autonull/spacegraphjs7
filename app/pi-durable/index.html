@@ -1020,6 +1020,22 @@
             #empty-console .action {
                 min-height: 44px;
             }
+            #empty-console .empty-actions {
+                display: flex;
+                gap: 8px;
+                margin: 12px 0;
+                flex-wrap: wrap;
+            }
+            #empty-console .empty-actions .action {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            #empty-console .empty-divider {
+                height: 1px;
+                background: var(--line);
+                margin: 12px 0;
+            }
             #empty-console .empty-hint {
                 margin: 10px 0 0;
                 font-size: 11px;
@@ -2666,6 +2682,24 @@
                 gap: 8px;
                 align-items: flex-end;
             }
+            .prompt-actions {
+                display: flex;
+                gap: 4px;
+                align-items: flex-end;
+            }
+            .prompt-actions button {
+                min-height: 44px;
+                padding: 0 10px;
+                border: 1px solid var(--line);
+                border-radius: var(--radius);
+                background: var(--panel);
+                color: var(--text);
+                font-size: 11px;
+            }
+            .prompt-actions button:disabled {
+                color: var(--muted);
+                opacity: 0.6;
+            }
             #prompt-input {
                 flex: 1;
                 min-width: 0;
@@ -2687,6 +2721,7 @@
                 border-radius: 2px;
                 box-shadow: 0 1px 2px color-mix(in srgb, var(--bg) 60%, transparent);
                 background: var(--bg);
+                min-width: 100px;
             }
             #prompt-submit {
                 min-width: 96px;
@@ -2699,19 +2734,16 @@
             #prompt-submit[data-busy='true'] {
                 opacity: 0.65;
             }
-            #prompt-cancel,
-            #prompt-rewind,
-            #prompt-redo {
+            #prompt-cancel {
                 min-height: 44px;
-                padding: 0 12px;
+                padding: 0 16px;
                 border: 1px solid var(--line);
                 border-radius: var(--radius);
                 background: var(--panel);
                 color: var(--text);
             }
-            #prompt-rewind:disabled,
-            #prompt-redo:disabled {
-                color: var(--muted);
+            #prompt-cancel[hidden] {
+                display: none;
             }
             #app[data-observer='true'] #prompt-form,
             #app[data-observer='true'] #fork-button,
@@ -4241,13 +4273,23 @@
                             <button type="button" data-empty-prompt="Summarise this conversation.">
                                 Summarise this conversation.
                             </button>
+                            <button type="button" data-empty-prompt="Reply with exactly: ready.">
+                                Reply with exactly: ready.
+                            </button>
                         </div>
-                        <button type="button" class="action" id="empty-sessions">
-                            Open a recovered session
-                        </button>
+                        <div class="empty-divider"></div>
+                        <div class="empty-actions">
+                            <button type="button" class="action" id="empty-sessions">
+                                <svg class="icon" aria-hidden="true"><use href="#i-sessions" /></svg>
+                                Open a recovered session
+                            </button>
+                            <button type="button" class="action" id="empty-scenarios">
+                                <svg class="icon" aria-hidden="true"><use href="#i-docs" /></svg>
+                                Try a scenario
+                            </button>
+                        </div>
                         <p class="empty-hint">
-                            <kbd>Enter</kbd> sends · <kbd>/</kbd> focuses the prompt ·
-                            <kbd>?</kbd> shows shortcuts
+                            <kbd>Enter</kbd> sends · <kbd>Shift+Enter</kbd> new line · <kbd>/</kbd> focuses prompt · <kbd>?</kbd> shortcuts
                         </p>
                     </div>
                     <svg id="focus-connector" aria-hidden="true" hidden><line /></svg>
@@ -4585,6 +4627,25 @@
                     ><button type="button" id="readonly-return">Return to present</button>
                 </p>
                 <form id="prompt-form">
+                    <div class="prompt-actions" aria-label="Turn navigation">
+                        <button
+                            id="prompt-rewind"
+                            type="button"
+                            title="Undo the last user turn by recording a fork (Shift+Z)"
+                            aria-label="Undo the last user turn"
+                        >
+                            Undo
+                        </button>
+                        <button
+                            id="prompt-redo"
+                            type="button"
+                            title="Redo the last rewind (Shift+Y)"
+                            aria-label="Redo the last rewind"
+                            disabled
+                        >
+                            Redo
+                        </button>
+                    </div>
                     <textarea
                         id="prompt-input"
                         rows="1"
@@ -4592,23 +4653,6 @@
                         placeholder="Ask something — no API key needed (Enter sends, Shift+Enter adds a line)"
                         aria-label="Prompt"
                     ></textarea>
-                    <button
-                        id="prompt-rewind"
-                        type="button"
-                        title="Undo the last user turn by recording a fork"
-                        aria-label="Undo the last user turn"
-                    >
-                        Undo
-                    </button>
-                    <button
-                        id="prompt-redo"
-                        type="button"
-                        title="No rewind to redo in this tab"
-                        aria-label="Redo the last rewind"
-                        disabled
-                    >
-                        Redo
-                    </button>
                     <select
                         id="prompt-mode"
                         aria-label="Prompt mode while busy"
@@ -4625,6 +4669,7 @@
                         type="button"
                         title="Cancel prompt (Ctrl+Enter)"
                         aria-label="Cancel prompt"
+                        hidden
                     >
                         Cancel
                     </button>

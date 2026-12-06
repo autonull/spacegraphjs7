@@ -205,6 +205,8 @@ const setPromptBusy = (busy: boolean): void => {
     button.dataset['busy'] = String(busy);
     button.disabled = busy;
     button.setAttribute('aria-busy', String(busy));
+    const cancelButton = el<HTMLButtonElement>('prompt-cancel');
+    cancelButton.hidden = !busy;
 };
 
 const localPrompt = (id: string, text: string): void => {
@@ -1202,6 +1204,13 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
         run: toggleFractal,
     },
     {
+        keys: 'm',
+        label: 'Toggle survey plate (minimap)',
+        category: 'Labs',
+        match: plainKey('m'),
+        run: () => host.setPreference('survey', host.preferences().survey === 'on' ? 'off' : 'on'),
+    },
+    {
         keys: 'Ctrl+C',
         label: 'Copy selected node IDs',
         whileTyping: true,
@@ -1567,12 +1576,18 @@ const bindEmpty = (): void => {
             el<HTMLFormElement>('prompt-form').requestSubmit();
             return;
         }
-        if (!target.closest('#empty-sessions')) return;
-        const controlsSummary =
-            el<HTMLDetailsElement>('toolbar-controls').querySelector('summary')!;
-        void refreshSessions().then(() => {
-            openDrawer('sessions', controlsSummary);
-        });
+        if (target.closest('#empty-sessions')) {
+            const controlsSummary =
+                el<HTMLDetailsElement>('toolbar-controls').querySelector('summary')!;
+            void refreshSessions().then(() => {
+                openDrawer('sessions', controlsSummary);
+            });
+            return;
+        }
+        if (target.closest('#empty-scenarios')) {
+            el('catalog-button').click();
+            return;
+        }
     });
 };
 
