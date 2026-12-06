@@ -1,0 +1,25 @@
+{
+    "name": "pi-repl",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite --config vite.config.ts --port 5177 --strictPort",
+        "build": "vite build --config vite.config.ts",
+        "typecheck": "tsc --noEmit",
+        "test:e2e": "playwright test --config playwright.config.ts"
+    },
+    "dependencies": {
+        "@spacegraphjs/agent": "workspace:*",
+        "@spacegraphjs/kernel": "workspace:*",
+        "@spacegraphjs/source": "workspace:*",
+        "pi-kit": "workspace:*",
+        "spacegraphjs": "workspace:*"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.65.2",
+        "@types/node": "^26.6.11",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1"
+    }
+}
