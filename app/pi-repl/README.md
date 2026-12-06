@@ -48,7 +48,9 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   DOM REPL), **Below line** (separate detail card node), **Side column**
   (facts aligned in a right column), **Bottom sheet** (overlay panel), and
   **Satellites** (tiny fact/neighbour chips clustered at the line —
-  deliberately illegible until you zoom in). Zoom is fractal: dot band
+  deliberately illegible until you zoom in). **Fade** dims older lines by
+  age; a **chapter bar** jumps between turns; **All tabs** renders other
+  conversations as ghost subgraphs fork-linked to the spine. Zoom is fractal: dot band
   (glyphs) → chip (short labels) → card (full lines) → panel (lines with
   inline facts). The **Layout** select switches between the vertical Spine,
   **Segments** (turns clustered into horizontal columns with header nodes),

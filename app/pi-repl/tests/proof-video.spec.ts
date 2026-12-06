@@ -98,6 +98,14 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.waitForTimeout(2600);
     await page.locator('#replay-button').click();
 
+    // Chapter bar jump + all-tabs ghost graph.
+    await page.locator('#chapter-bar button').first().click();
+    await page.waitForTimeout(1500);
+    await page.check('#all-tabs-toggle');
+    await page.waitForTimeout(2000);
+    await page.uncheck('#all-tabs-toggle');
+    await page.waitForTimeout(800);
+
     // Real server round-trip over SSE.
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/?server=1');

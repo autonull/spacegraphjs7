@@ -145,6 +145,18 @@
             .sg-terminal-line[data-kind='state'] { border-radius: 999px; }
             .sg-terminal-line[data-kind='message'] { border-radius: 4px; }
             .sg-terminal-line.turn-1 { background: color-mix(in srgb, var(--panel) 80%, transparent); }
+            #chapter-bar {
+                position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 3;
+                display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 92%;
+            }
+            #chapter-bar[hidden] { display: none; }
+            #chapter-bar button {
+                padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px;
+                background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--muted);
+                font: inherit; font-size: 11px; cursor: pointer;
+            }
+            #chapter-bar button:hover { color: var(--accent); border-color: var(--accent); }
+            .sg-terminal-line.ghost-line { opacity: .5; border: 1px dashed var(--line); }
             .orbit-chip {
                 height: 100%; box-sizing: border-box; display: flex; align-items: center;
                 padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
@@ -281,12 +293,22 @@
             <label title="Arc of neighbours around the selected line">
                 <input type="checkbox" id="orbit-toggle" /> Orbit
             </label>
+            <label>Fade
+                <select id="fade-mode" aria-label="Age fading">
+                    <option value="uniform">Uniform</option>
+                    <option value="age">By age</option>
+                </select>
+            </label>
+            <label title="Render other conversations as ghost subgraphs">
+                <input type="checkbox" id="all-tabs-toggle" /> All tabs
+            </label>
         </header>
         <div id="tasks" hidden></div>
         <div id="lineage" hidden aria-label="Fork lineage"></div>
         <main>
             <section id="stage" aria-label="Conversation graph">
                 <div id="graph"></div>
+                <div id="chapter-bar" hidden aria-label="Transcript chapters"></div>
                 <div id="legend" aria-label="Legend">
                     <span><i class="dot user"></i>You</span>
                     <span><i class="dot assistant"></i>Assistant</span>

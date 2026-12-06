@@ -135,6 +135,9 @@ let nodeStyle: NodeStyle = loadJSON<NodeStyle>('pi-repl:hybrid-node-style', 'row
 type Depth = 'facts' | 'neighbours' | 'deep';
 let depth: Depth = loadJSON<Depth>('pi-repl:hybrid-depth', 'neighbours');
 let orbitOn = loadJSON<boolean>('pi-repl:hybrid-orbit', false);
+type FadeMode = 'uniform' | 'age';
+let fadeMode: FadeMode = loadJSON<FadeMode>('pi-repl:hybrid-fade', 'uniform');
+let allTabsOn = loadJSON<boolean>('pi-repl:hybrid-alltabs', false);
 type Salience = 'uniform' | 'role';
 let salience: Salience = loadJSON<Salience>('pi-repl:hybrid-salience', 'uniform');
 const chipTargets = new Map<string, string>();
@@ -528,8 +531,8 @@ const buildModel = (kernel: Kernel): RenderModel => {
         }
     }
     let turnIdx = 0;
-    lines.forEach((node, i) => {
-        if (i > 0 && toLine(node).role === 'user') turnIdx++;
+    lines.forEach((node, lineIndex) => {
+        if (lineIndex > 0 && toLine(node).role === 'user') turnIdx++;
         const pos = place(node.id);
         const line = toLine(node);
         const selected = node.id === selectedID;
@@ -596,7 +599,11 @@ const buildModel = (kernel: Kernel): RenderModel => {
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
-            html: `<div class="sg-terminal-line turn-${turnIdx % 2}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${lineActions}${inlineFacts}${facts}</div>`,
+            html: `<div class="sg-terminal-line turn-${turnIdx % 2}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
+                fadeMode === 'age'
+                    ? ` style="opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}"`
+                    : ''
+            }>${html}${lineActions}${inlineFacts}${facts}</div>`,
             position: [pos.x, nodeY, 0],
             size: [nodeW, nodeH, 1],
             ...(parentByLine.get(node.id) ? { parent: parentByLine.get(node.id) } : {}),
@@ -864,6 +871,46 @@ const buildModel = (kernel: Kernel): RenderModel => {
         });
     }
 
+    if (allTabsOn) {
+        let ghostCol = 0;
+        for (const otherTab of tabs.values()) {
+            if (otherTab.id === activeID) continue;
+            ghostCol++;
+            const ghostLines = transcriptLines(otherTab.kernel);
+            const ghostX = ghostCol * (GRID.maxWidth + 90) + GRID.maxWidth / 2;
+            let ghostY = 0;
+            for (const lineNode of ghostLines) {
+                const gLine = toLine(lineNode);
+                const h = DENSITY_BASE[density];
+                nodes.push({
+                    id: `${otherTab.id}:${lineNode.id}`,
+                    kind: lineNode.kind,
+                    label: lineNode.label ?? lineNode.id,
+                    html: `<div class="sg-terminal-line ghost-line" data-kind="${esc(lineNode.kind)}" data-role="${esc(gLine.role ?? '')}">${esc(gLine.text)}</div>`,
+                    position: [ghostX, ghostY - h / 2, 0],
+                    size: [GRID.maxWidth, h, 1],
+                    status: lineStatus(lineNode),
+                    interactive: true,
+                    data: { useRawHtml: true, ghostTab: otherTab.id },
+                });
+                ghostY -= h + DENSITY_GAP[density];
+            }
+            if (otherTab.parentID === activeID && otherTab.forkEntry && ghostLines[0]) {
+                const parentLine = lines.find(
+                    (line) => line.id.split(':entry:')[1] === otherTab.forkEntry,
+                );
+                if (parentLine)
+                    edges.push({
+                        id: `fork:${parentLine.id}:${otherTab.id}:${ghostLines[0].id}`,
+                        source: parentLine.id,
+                        target: `${otherTab.id}:${ghostLines[0].id}`,
+                        kind: 'fork',
+                        directed: true,
+                    });
+            }
+        }
+    }
+
     lastNodeIds = nodes.map((node) => node.id);
     lastEdgeIds = edges.map((edge) => edge.id);
     const model: RenderModel = { nodes, edges };
@@ -1024,6 +1071,26 @@ const renderLineage = (): void => {
     );
 };
 
+const renderChapterBar = (kernel: Kernel): void => {
+    const bar = el('chapter-bar');
+    const chapters = terminalChapters(transcriptLines(kernel).map(toLine));
+    bar.hidden = chapters.length < 2;
+    if (bar.hidden) return;
+    bar.replaceChildren(
+        ...chapters.map((chapter) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = chapter.label;
+            button.addEventListener('click', () => {
+                selectedID = chapter.startID;
+                render();
+                centerOn(chapter.startID);
+            });
+            return button;
+        }),
+    );
+};
+
 const render = (): void => {
     const tab = active();
     const kernel = viewKernel(tab);
@@ -1060,6 +1127,7 @@ const render = (): void => {
     renderTabs();
     renderTasks(kernel);
     renderTimeline(tab);
+    renderChapterBar(kernel);
     renderLineage();
     renderSelection(kernel);
     persistState();
@@ -1167,6 +1235,19 @@ el<HTMLInputElement>('orbit-toggle').checked = orbitOn;
 el<HTMLInputElement>('orbit-toggle').addEventListener('change', (event) => {
     orbitOn = (event.target as HTMLInputElement).checked;
     saveJSON('pi-repl:hybrid-orbit', orbitOn);
+    render();
+});
+el<HTMLSelectElement>('fade-mode').value = fadeMode;
+el<HTMLSelectElement>('fade-mode').addEventListener('change', (event) => {
+    fadeMode = (event.target as HTMLSelectElement).value as FadeMode;
+    saveJSON('pi-repl:hybrid-fade', fadeMode);
+    render();
+});
+el<HTMLInputElement>('all-tabs-toggle').checked = allTabsOn;
+el<HTMLInputElement>('all-tabs-toggle').addEventListener('change', (event) => {
+    allTabsOn = (event.target as HTMLInputElement).checked;
+    saveJSON('pi-repl:hybrid-alltabs', allTabsOn);
+    pendingFit = true;
     render();
 });
 el<HTMLSelectElement>('expand-style').value = expandStyle;
@@ -1438,6 +1519,19 @@ const init = async (): Promise<void> => {
 
     await renderer.mount(el('graph'), { theme: THEME, projection: '2d' });
     renderer.on('nodeClick', ({ id }) => {
+        const ghostSep = id.indexOf(':d:');
+        if (ghostSep > 0) {
+            const ghostTabID = id.slice(0, ghostSep);
+            const ghostLineID = id.slice(ghostSep + 1);
+            if (ghostTabID !== activeID && tabs.has(ghostTabID)) {
+                activeID = ghostTabID;
+                seq = undefined;
+                pendingFit = true;
+                selectedID = ghostLineID;
+                render();
+                return;
+            }
+        }
         if (id.includes('#detail')) return;
         selectedID = chipTargets.get(id) ?? id;
         render();
@@ -1525,6 +1619,19 @@ const init = async (): Promise<void> => {
                 depth = value;
                 saveJSON('pi-repl:hybrid-depth', value);
                 el<HTMLSelectElement>('depth-mode').value = value;
+                pendingFit = true;
+                render();
+            },
+            setFade: (value: FadeMode) => {
+                fadeMode = value;
+                saveJSON('pi-repl:hybrid-fade', value);
+                el<HTMLSelectElement>('fade-mode').value = value;
+                render();
+            },
+            setAllTabs: (value: boolean) => {
+                allTabsOn = value;
+                saveJSON('pi-repl:hybrid-alltabs', value);
+                el<HTMLInputElement>('all-tabs-toggle').checked = value;
                 pendingFit = true;
                 render();
             },

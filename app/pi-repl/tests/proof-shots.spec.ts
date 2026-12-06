@@ -171,6 +171,23 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1800);
     await page.screenshot({ path: `${OUT}/17-hybrid-lineage.png` });
 
+    // Age fade on the parent conversation + all-tabs ghost graph.
+    await page.locator('#tabs button', { hasText: 'Conversation 1' }).click();
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setFade: (f: string) => void } }).__piHybrid.setFade(
+            'age',
+        );
+    });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${OUT}/20-hybrid-agefade.png` });
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setAllTabs: (v: boolean) => void } }).__piHybrid.setAllTabs(
+            true,
+        );
+    });
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/21-hybrid-alltabs.png` });
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

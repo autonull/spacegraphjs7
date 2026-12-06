@@ -337,5 +337,54 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         api.fork();
     });
     await expect(page.locator('#lineage')).toContainText('fork@1-user');
+
+    // Age fade dims older lines; chapter bar navigates; all-tabs ghosts render.
+    await page.locator('#tabs button', { hasText: 'Conversation 1' }).click();
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setFade: (f: string) => void; setAllTabs: (v: boolean) => void };
+            }
+        ).__piHybrid;
+        api.setFade('age');
+    });
+    await page.waitForTimeout(300);
+    const opacities = await page.evaluate(() => {
+        const read = (id: string): number => {
+            const el = document.querySelector<HTMLElement>(`.sg-terminal-line[data-node-id="${id}"]`);
+            return el ? Number.parseFloat(el.style.opacity || '1') : 1;
+        };
+        return {
+            first: read('d:1:entry:1-guide'),
+            last: read('d:1:entry:1-resume'),
+        };
+    });
+    expect(opacities.first).toBeLessThan(opacities.last);
+
+    await page.locator('#chapter-bar button').last().click();
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { selected: () => string | undefined } })
+                        .__piHybrid.selected(),
+            ),
+        )
+        .toContain(':entry:');
+
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setAllTabs: (v: boolean) => void } }).__piHybrid.setAllTabs(
+            true,
+        );
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                        .some((id: string) => id.startsWith('2:d:2:')),
+            ),
+        )
+        .toBe(true);
     expect(errors).toEqual([]);
 });
