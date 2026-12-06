@@ -938,3 +938,85 @@ test('metaframe tracks its target through layout transitions', async ({ page }) 
         .toBeLessThan(6);
     expect(errors).toEqual([]);
 });
+
+test('features: parts toggle independently, gate selects, and persist', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const setFeature = (id: string, on: boolean) =>
+        page.evaluate(
+            ([featureId, enabled]) => {
+                const api = (
+                    window as never as { __piHybrid: { setFeature: (id: string, on: boolean) => void } }
+                ).__piHybrid;
+                api.setFeature(featureId, enabled);
+            },
+            [id, on] as const,
+        );
+
+    // Panel lists every part, grouped.
+    await page.locator('#features-toggle').click();
+    await expect(page.locator('#features-panel')).toBeVisible();
+    const boxCount = await page.locator('#features-panel input[type="checkbox"]').count();
+    expect(boxCount).toBeGreaterThan(40);
+    await page.locator('#features-toggle').click();
+
+    // Disabling affordance-select kills 👆 frames but ✋ move still works.
+    const box = await page.locator('#graph canvas').boundingBox();
+    const answer = await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return api.screenOf('d:1:entry:1-answer');
+    });
+    await setFeature('affordance-select', false);
+    await page.mouse.move(box!.x + answer.x, box!.y + answer.y);
+    await page.waitForTimeout(300);
+    await expect(page.locator('.metaframe[data-affordance="select"]')).toHaveCount(0);
+    const headBox = await page.locator('#frame-head').boundingBox();
+    await page.mouse.move(headBox!.x + 30, headBox!.y + 10);
+    await expect(page.locator('.metaframe[data-affordance="move"]')).toBeVisible();
+
+    // Master switch off: no frames at all.
+    await setFeature('metaframes', false);
+    await page.mouse.move(box!.x + answer.x, box!.y + answer.y);
+    await page.mouse.move(headBox!.x + 30, headBox!.y + 10);
+    await page.waitForTimeout(300);
+    await expect(page.locator('.metaframe.on')).toHaveCount(0);
+    await setFeature('metaframes', true);
+    await setFeature('affordance-select', true);
+
+    // Disabling a layout removes the option and blocks setLayout.
+    await setFeature('layout-composite', false);
+    await expect(page.locator('#layout-mode option[value="composite"]')).toBeDisabled();
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setLayout: (m: string) => void; layout: () => string };
+            }
+        ).__piHybrid;
+        api.setLayout('composite');
+    });
+    const layoutNow = await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { layout: () => string } }).__piHybrid;
+        return api.layout();
+    });
+    expect(layoutNow).not.toBe('composite');
+
+    // Toggles persist across reload.
+    await setFeature('affordance-zoom', false);
+    await page.reload();
+    await page.waitForFunction(
+        () =>
+            (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
+            true,
+    );
+    const persisted = await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { features: () => Record<string, boolean> } }
+        ).__piHybrid;
+        return api.features();
+    });
+    expect(persisted['affordance-zoom']).toBe(false);
+    expect(persisted['metaframes']).toBe(true);
+    expect(errors).toEqual([]);
+});

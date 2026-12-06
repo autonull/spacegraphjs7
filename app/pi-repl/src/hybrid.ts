@@ -24,7 +24,9 @@ import {
 } from 'spacegraphjs/terminal';
 import { localFeed } from './data/local-feed';
 import { mountMetaWidget } from './meta-widget';
-import { mountMetaframes } from './metaframe';
+import { mountMetaframes, type Affordance, type MetaframeHandle } from './metaframe';
+import { loadFeatures, saveFeatures, type FeatureState } from './features';
+import { mountFeaturePanel } from './feature-panel';
 import { SCENARIOS, scenarioByID } from './data/scenarios';
 import { forkOps } from './data/translator';
 
@@ -195,6 +197,10 @@ const frameState: TranscriptFrame = loadJSON<TranscriptFrame>(
     { x: 0, y: 0, scale: 1, font: 13 },
 );
 const saveFrame = (): void => saveJSON('pi-repl:hybrid-transcript-frame', frameState);
+const features: FeatureState = loadFeatures();
+const feature = (id: string): boolean => features[id] !== false;
+const IDENTITY_FRAME: TranscriptFrame = { x: 0, y: 0, scale: 1, font: 13 };
+const activeFrame = (): TranscriptFrame => (feature('transcript-frame') ? frameState : IDENTITY_FRAME);
 type Pin = { readonly id: string; readonly label: string; readonly tabId: string };
 const pins: Pin[] = loadJSON<Pin[]>('pi-repl:hybrid-pins', []);
 const multiSel = new Set<string>();
@@ -572,7 +578,10 @@ const solveComposite = (model: RenderModel, groups: readonly (readonly string[])
 
 const buildModel = (kernel: Kernel): RenderModel => {
     const viewLines = transcriptLines(kernel);
-    const lines = ghostFuture && seq !== undefined ? transcriptLines(active().kernel) : viewLines;
+    const lines =
+        ghostFuture && feature('ghost-future') && seq !== undefined
+            ? transcriptLines(active().kernel)
+            : viewLines;
     const viewLineIDs = new Set(viewLines.map((line) => line.id));
     const termLines = lines.map(toLine);
     const style =
@@ -725,8 +734,8 @@ const buildModel = (kernel: Kernel): RenderModel => {
     const place = (id: string): { x: number; y: number } => {
         const raw = rawPlace(id);
         return {
-            x: frameState.x + (raw.x - minLeft) * frameState.scale,
-            y: frameState.y + raw.y * frameState.scale,
+            x: activeFrame().x + (raw.x - minLeft) * activeFrame().scale,
+            y: activeFrame().y + raw.y * activeFrame().scale,
         };
     };
     lastPlaced = new Map(termLines.map((line) => [line.id, place(line.id)]));
@@ -893,7 +902,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                           ? `opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}`
                           : '',
                     zoomBand === 'card' || zoomBand === 'panel'
-                        ? `font-size:${frameState.font}px`
+                        ? `font-size:${activeFrame().font}px`
                         : '',
                 ]
                     .filter(Boolean)
@@ -901,7 +910,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     .join('')
             }>${html}${lineActions}${inlineFacts}${facts}</div>`,
             position: [pos.x, nodeY, 0],
-            size: [nodeW * frameState.scale, nodeH * frameState.scale, 1],
+            size: [nodeW * activeFrame().scale, nodeH * activeFrame().scale, 1],
             ...(parentByLine.get(node.id) ? { parent: parentByLine.get(node.id) } : {}),
             status: lineStatus(node),
             interactive: true,
@@ -1038,7 +1047,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
     if (zoomBand === 'panel' && selectedID && lineIDs.has(selectedID) && !expandedLines.has(selectedID))
         attachTo(selectedID);
 
-    if (orbitOn && selectedID && lineIDs.has(selectedID)) {
+    if (orbitOn && feature('orbit') && selectedID && lineIDs.has(selectedID)) {
         const sel = selectedID;
         const byID = new Map(kernel.nodes.map((n) => [n.id, n] as const));
         const orbitNeighbours: Array<Kernel['nodes'][number]> = [];
@@ -1187,7 +1196,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
         });
     }
 
-    if (allTabsOn) {
+    if (allTabsOn && feature('all-tabs')) {
         let ghostCol = 0;
         for (const otherTab of tabs.values()) {
             if (otherTab.id === activeID) continue;
@@ -1338,6 +1347,7 @@ const renderSelection = (kernel: Kernel): void => {
 };
 
 const togglePin = (id: string): void => {
+    if (!feature('pins')) return;
     const at = pins.findIndex((pin) => pin.id === id);
     if (at >= 0) pins.splice(at, 1);
     else {
@@ -1357,7 +1367,7 @@ const togglePin = (id: string): void => {
 
 const renderPins = (): void => {
     const tray = el('pin-tray');
-    tray.hidden = pins.length === 0;
+    tray.hidden = !feature('pins') || pins.length === 0;
     if (!pins.length) return;
     tray.replaceChildren(
         ...pins.map((pin) => {
@@ -1473,6 +1483,8 @@ const animateModel = (
 };
 
 const renderTimeline = (tab: Tab): void => {
+    el('timeline').hidden = !feature('timeline');
+    if (!feature('timeline')) return;
     const segs = el('timeline-segments');
     const segClass = (op: KernelOp): string => {
         if (op.op !== 'add-node') return 'seg seg-edge';
@@ -1498,6 +1510,10 @@ const renderTimeline = (tab: Tab): void => {
 
 const renderLineage = (): void => {
     const bar = el('lineage');
+    if (!feature('lineage')) {
+        bar.hidden = true;
+        return;
+    }
     const children = [...tabs.values()].filter((tab) => tab.parentID);
     bar.hidden = children.length === 0;
     if (!children.length) return;
@@ -1522,6 +1538,10 @@ const renderLineage = (): void => {
 
 const renderChapterBar = (kernel: Kernel): void => {
     const bar = el('chapter-bar');
+    if (!feature('chapter-bar')) {
+        bar.hidden = true;
+        return;
+    }
     const chapters = terminalChapters(transcriptLines(kernel).map(toLine));
     bar.hidden = chapters.length < 2;
     if (bar.hidden) return;
@@ -1668,8 +1688,8 @@ const zoomGroup = (groupID: string): void => {
     }
     const xs = pts.map((pt) => pt.x);
     const ys = pts.map((pt) => pt.y);
-    const spanX = Math.max(...xs) - Math.min(...xs) + GRID.maxWidth * frameState.scale;
-    const spanY = Math.max(...ys) - Math.min(...ys) + 64 * frameState.scale;
+    const spanX = Math.max(...xs) - Math.min(...xs) + GRID.maxWidth * activeFrame().scale;
+    const spanY = Math.max(...ys) - Math.min(...ys) + 64 * activeFrame().scale;
     const stage = el('stage');
     const fitFactor = Math.min(
         (stage.clientWidth * 0.8) / Math.max(1, spanX),
@@ -2043,6 +2063,7 @@ const openCtxMenu = (x: number, y: number, id: string): void => {
 };
 
 el('graph').addEventListener('click', (event) => {
+    if (!feature('multi-select')) return;
     if (!event.shiftKey && !shiftHeld) return;
     const wrap = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
     const id = wrap?.dataset['nodeId'];
@@ -2055,6 +2076,7 @@ el('graph').addEventListener('click', (event) => {
     render();
 });
 el('graph').addEventListener('contextmenu', (event) => {
+    if (!feature('context-menu')) return;
     const wrap = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
     const id = wrap?.dataset['nodeId'];
     if (!id) return;
@@ -2078,7 +2100,7 @@ document.addEventListener('pointerdown', (event) => {
     const graphEl = el('graph');
     const peek = el('peek');
     const renderPeek = (clientX: number, clientY: number): void => {
-        if (!hoverId || expandedLines.has(hoverId)) {
+        if (!feature('peek') || !hoverId || expandedLines.has(hoverId)) {
             peek.hidden = true;
             return;
         }
@@ -2148,6 +2170,10 @@ el('multi-clear').addEventListener('click', () => {
 
 const frameEl = el('transcript-frame');
 const updateFrameRect = (): void => {
+    if (!feature('transcript-frame')) {
+        frameEl.hidden = true;
+        return;
+    }
     const current = transcriptLines(viewKernel(active()));
     const first = current[0];
     const last = current.at(-1);
@@ -2268,7 +2294,117 @@ const sheetWidget = mountMetaWidget(el('sheet'), {
     defaultHeight: 190,
 });
 void sheetWidget;
-const metaframes = mountMetaframes(el('stage'));
+const stubMetaframes: MetaframeHandle = {
+    active: () => [],
+    refresh: () => undefined,
+    release: () => undefined,
+    destroy: () => undefined,
+};
+const makeMetaframes = (): MetaframeHandle => {
+    if (!feature('metaframes')) return stubMetaframes;
+    const disabled = new Set<Affordance>();
+    for (const affordance of ['select', 'zoom', 'move', 'resize', 'activate'] as const) {
+        if (!feature(`affordance-${affordance}`)) disabled.add(affordance);
+    }
+    return mountMetaframes(el('stage'), { disabledAffordances: disabled });
+};
+let metaframes: MetaframeHandle = makeMetaframes();
+
+/**
+ * Gate a select's options by per-value features (`<prefix>-<value>`):
+ * disabled parts cannot be picked, and a current value whose part was just
+ * switched off falls back (never leaving an empty selection).
+ */
+const gateSelect = (
+    id: string,
+    prefix: string,
+    fallback: string,
+    apply: (value: string) => void,
+): void => {
+    const select = el<HTMLSelectElement>(id);
+    let firstEnabled = '';
+    for (const option of [...select.options]) {
+        const on = feature(`${prefix}-${option.value}`);
+        option.disabled = !on;
+        if (on && !firstEnabled) firstEnabled = option.value;
+    }
+    if (!firstEnabled) {
+        firstEnabled = fallback;
+        const option = [...select.options].find((o) => o.value === fallback);
+        if (option) option.disabled = false;
+    }
+    const current = feature(`${prefix}-${select.value}`) || select.value === fallback
+        ? select.value
+        : firstEnabled;
+    select.value = current;
+    apply(current);
+};
+
+const persistPresentation = (): void => {
+    saveJSON('pi-repl:hybrid-layout', layoutMode);
+    saveJSON('pi-repl:hybrid-expand-style', expandStyle);
+    saveJSON('pi-repl:hybrid-density', density);
+    saveJSON('pi-repl:hybrid-node-style', nodeStyle);
+    saveJSON('pi-repl:hybrid-depth', depth);
+    saveJSON('pi-repl:hybrid-salience', salience);
+    saveJSON('pi-repl:hybrid-edges', edgesMode);
+    saveJSON('pi-repl:hybrid-fade', fadeMode);
+    saveJSON('pi-repl:hybrid-theme', themeMode);
+};
+
+const applyFeatures = (renderNow = true): void => {
+    saveFeatures(features);
+    gateSelect('layout-mode', 'layout', 'spine', (v) => {
+        layoutMode = v as LayoutMode;
+    });
+    gateSelect('expand-style', 'expand', 'inline', (v) => {
+        expandStyle = v as ExpandStyle;
+    });
+    gateSelect('density-mode', 'density', 'comfortable', (v) => {
+        density = v as Density;
+    });
+    gateSelect('node-style', 'nodes', 'rows', (v) => {
+        nodeStyle = v as NodeStyle;
+        document.body.dataset['nodes'] = nodeStyle;
+    });
+    gateSelect('depth-mode', 'depth', 'neighbours', (v) => {
+        depth = v as Depth;
+    });
+    gateSelect('salience-mode', 'salience', 'uniform', (v) => {
+        salience = v as Salience;
+    });
+    gateSelect('edges-mode', 'edges', 'relations', (v) => {
+        edgesMode = v as EdgesMode;
+    });
+    gateSelect('theme-mode', 'theme', 'midnight', (v) => {
+        themeMode = v as ThemeMode;
+        document.body.dataset['theme'] = themeMode;
+        renderer.setTheme(THEMES[themeMode]);
+    });
+    gateSelect('fade-mode', 'fade', 'uniform', (v) => {
+        fadeMode = v as FadeMode;
+    });
+    persistPresentation();
+    metaframes.destroy();
+    metaframes = makeMetaframes();
+    el('sheet').classList.toggle('meta-off', !feature('sheet-widget'));
+    el<HTMLInputElement>('ghost-toggle').disabled = !feature('ghost-future');
+    el<HTMLInputElement>('orbit-toggle').disabled = !feature('orbit');
+    el<HTMLInputElement>('all-tabs-toggle').disabled = !feature('all-tabs');
+    featurePanel.refresh();
+    if (renderNow) render();
+};
+
+const featurePanel = mountFeaturePanel(
+    el<HTMLButtonElement>('features-toggle'),
+    el('features-panel'),
+    features,
+    (id, on) => {
+        features[id] = on;
+        applyFeatures();
+    },
+);
+applyFeatures(false);
 
 /**
  * Pinch-to-frame (composite layout): two simultaneous touch pointers whose
@@ -2336,7 +2472,14 @@ const metaframes = mountMetaframes(el('stage'));
             pointer.x = event.clientX;
             pointer.y = event.clientY;
             const [a, b] = [...pinchPointers.values()];
-            if (layoutMode !== 'composite' || !a || !b || !a.key || a.key !== b.key) {
+            if (
+                !feature('pinch-zoom') ||
+                layoutMode !== 'composite' ||
+                !a ||
+                !b ||
+                !a.key ||
+                a.key !== b.key
+            ) {
                 pinchDist = spans();
                 return;
             }
@@ -2600,6 +2743,11 @@ const init = async (): Promise<void> => {
             pins: () => pins.map((pin) => ({ ...pin })),
             multi: () => [...multiSel],
             metaframes: () => metaframes.active(),
+            features: () => ({ ...features }),
+            setFeature: (id: string, on: boolean) => {
+                features[id] = on;
+                applyFeatures();
+            },
             zoomGroup: (index: number) => zoomGroup([...compositeGroupMembers.keys()][index] ?? ''),
             groups: () => [...compositeGroupMembers.keys()],
             compositeStats: () => ({ ...compositeStats }),
@@ -2644,6 +2792,7 @@ const init = async (): Promise<void> => {
             },
             layout: () => layoutMode,
             setLayout: (mode: LayoutMode) => {
+                if (!feature(`layout-${mode}`)) return;
                 layoutMode = mode;
                 saveJSON('pi-repl:hybrid-layout', mode);
                 el<HTMLSelectElement>('layout-mode').value = mode;

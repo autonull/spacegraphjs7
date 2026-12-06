@@ -270,6 +270,23 @@
             #stage[data-mf-cursor='zoom'] { cursor: zoom-in; }
             #stage[data-mf-cursor='select'],
             #stage[data-mf-cursor='activate'] { cursor: pointer; }
+            #features-panel {
+                position: fixed; top: 118px; right: 12px; z-index: 30; width: 280px;
+                max-height: calc(100vh - 140px); overflow-y: auto;
+                background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+                padding: 10px 14px; box-shadow: 0 8px 28px rgb(0 0 0 / 45%);
+            }
+            #features-panel[hidden] { display: none; }
+            .features-group h3 {
+                margin: 10px 0 4px; font-size: 10px; letter-spacing: 0.12em;
+                text-transform: uppercase; color: var(--accent);
+            }
+            .features-group:first-child h3 { margin-top: 0; }
+            .features-row { display: flex; gap: 8px; align-items: center; padding: 2px 0; font-size: 12px; cursor: pointer; }
+            .features-row input { accent-color: var(--accent); }
+            #sheet.meta-off [data-meta-drag],
+            #sheet.meta-off [data-meta-resize] { pointer-events: none; }
+            #sheet.meta-off [data-meta-resize] { opacity: 0; }
             .orbit-chip {
                 height: 100%; box-sizing: border-box; display: flex; align-items: center;
                 padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
@@ -438,7 +455,9 @@
             <label title="Render other conversations as ghost subgraphs">
                 <input type="checkbox" id="all-tabs-toggle" /> All tabs
             </label>
+            <button type="button" class="act" id="features-toggle" aria-expanded="false" title="Toggle individual features">Features</button>
         </header>
+        <div id="features-panel" hidden aria-label="Feature configuration"></div>
         <div id="tasks" hidden></div>
         <div id="lineage" hidden aria-label="Fork lineage"></div>
         <main>

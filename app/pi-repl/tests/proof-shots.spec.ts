@@ -360,6 +360,12 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${OUT}/31-hybrid-composite.png` });
 
+    // Features panel: every subsystem is an individually switchable part.
+    await page.locator('#features-toggle').click();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${OUT}/32-hybrid-features.png` });
+    await page.locator('#features-toggle').click();
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

@@ -99,7 +99,11 @@ const resolve = (stage: HTMLElement, raw: EventTarget | null): Resolution | unde
     return undefined;
 };
 
-export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
+export const mountMetaframes = (
+    stage: HTMLElement,
+    opts?: { readonly disabledAffordances?: ReadonlySet<Affordance> },
+): MetaframeHandle => {
+    const disabled = opts?.disabledAffordances ?? new Set<Affordance>();
     const live = new Map<number, LiveFrame>();
     const free: HTMLElement[] = [];
 
@@ -144,6 +148,10 @@ export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
     };
 
     const show = (pointerId: number, hit: Resolution): void => {
+        if (disabled.has(hit.affordance)) {
+            release(pointerId);
+            return;
+        }
         let frame = live.get(pointerId);
         if (!frame) {
             const pooled = free.pop();

@@ -99,7 +99,13 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   config, and usage in the constellation unfold like lines do. **Edges**
   toggles Relations/All/None; **Theme** switches Midnight/Paper/Mono across
   both chrome and canvas. The camera fits the spine on load; `0`
-  refits. Mixer controls (all persisted, all live): **Density**
+  refits. **Features** (header button) decomposes the whole surface into individually
+  switchable parts — each metaframe affordance, pinch zoom, the transcript
+  frame, every layout/expansion/presentation value, overlays (ghost, orbit,
+  timeline…), and interactions (menu, peek, pins, multi-select) — persisted
+  under `pi-repl:hybrid-features` and applied live via `src/features.ts` +
+  `src/feature-panel.ts`. Disabled parts vanish from their selects (with
+  safe fallbacks) and stop mounting. Mixer controls (all persisted, all live): **Density**
   (Compact/Comfortable/Roomy line spacing), **Nodes** (Rows/Cards/Minimal
   line surfacing), **Depth** (Facts/Neighbours/Deep subgraph disclosure),
   and **Orbit** (neighbours arc around the selected line). Lines are
