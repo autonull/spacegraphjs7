@@ -651,7 +651,17 @@ test('transcript frame moves, resizes, and keeps its own font size', async ({ pa
             return el?.getBoundingClientRect().width ?? 0;
         });
 
-    const beforePos = await screenOf('d:1:entry:1-answer');
+    let beforePos = await screenOf('d:1:entry:1-answer');
+    // Let the boot camera fit fully settle (samples 400ms apart) so the
+    // drag delta measures only the drag, not the tail of the fit glide.
+    for (let i = 0; i < 25; i++) {
+        await page.waitForTimeout(400);
+        const next = await screenOf('d:1:entry:1-answer');
+        const stable =
+            Math.abs(next.x - beforePos.x) < 1 && Math.abs(next.y - beforePos.y) < 1;
+        beforePos = next;
+        if (stable) break;
+    }
     const headBox = await page.locator('#frame-head').boundingBox();
     expect(headBox).toBeTruthy();
     await page.mouse.move(headBox!.x + 40, headBox!.y + 10);
@@ -1049,7 +1059,7 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
     expect(afterSplit[1]!.from).toBeGreaterThan(0);
 
     // Dragging pane 2's head moves only pane 2's lines.
-    const earlyBefore = await page.evaluate(() => {
+    let earlyBefore = await page.evaluate(() => {
         const hybrid = (
             window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
         ).__piHybrid;
@@ -1060,6 +1070,28 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
             window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
         ).__piHybrid;
         return hybrid.screenOf('d:1:entry:1-answer');
+    });
+    // Split triggers a refit; wait for the camera to fully settle first.
+    let settled = lateBefore;
+    for (let i = 0; i < 25; i++) {
+        await page.waitForTimeout(400);
+        const next = await page.evaluate(() => {
+            const hybrid = (
+                window as never as {
+                    __piHybrid: { screenOf: (t: string) => { x: number; y: number } };
+                }
+            ).__piHybrid;
+            return hybrid.screenOf('d:1:entry:1-answer');
+        });
+        const stable = Math.abs(next.x - settled.x) < 1 && Math.abs(next.y - settled.y) < 1;
+        settled = next;
+        if (stable) break;
+    }
+    earlyBefore = await page.evaluate(() => {
+        const hybrid = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return hybrid.screenOf('d:1:entry:1-guide');
     });
     const head2 = page.locator('.pane-frame').nth(1).locator('.pane-head');
     const headBox = await head2.boundingBox();
@@ -1080,7 +1112,7 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
         ).__piHybrid;
         return hybrid.screenOf('d:1:entry:1-guide');
     });
-    expect(lateAfter.x).toBeGreaterThan(lateBefore.x + 60);
+    expect(lateAfter.x).toBeGreaterThan(settled.x + 60);
     expect(Math.abs(earlyAfter.x - earlyBefore.x)).toBeLessThan(8);
 
     // Merge pane 1 with pane 2 (its next) collapses back to one pane…

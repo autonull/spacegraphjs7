@@ -26,6 +26,7 @@ import { localFeed } from './data/local-feed';
 import { mountMetaWidget } from './meta-widget';
 import { mountMetaframes, type Affordance, type MetaframeHandle } from './metaframe';
 import { loadFeatures, saveFeatures, type FeatureState } from './features';
+import { DIMENSIONS } from './dimensions';
 import { mountFeaturePanel } from './feature-panel';
 import { SCENARIOS, scenarioByID } from './data/scenarios';
 import { forkOps } from './data/translator';
@@ -287,7 +288,11 @@ const persistState = (): void =>
         activeID,
     });
 
-const setStatus = (message: string): void => {
+let statusLockedUntil = 0;
+const setStatus = (message: string, sticky = false): void => {
+    // Sticky confirmations (approve/copy/checkpoint) lock out hover status
+    // briefly, so a model-change hover echo can't clobber them instantly.
+    if (sticky) statusLockedUntil = Date.now() + 2500;
     el('status').textContent = message;
 };
 
@@ -1790,87 +1795,141 @@ const moveSelection = (delta: number): void => {
     }
 };
 
-el<HTMLSelectElement>('salience-mode').value = salience;
-el<HTMLSelectElement>('salience-mode').addEventListener('change', (event) => {
-    salience = (event.target as HTMLSelectElement).value as Salience;
-    saveJSON('pi-repl:hybrid-salience', salience);
-    pendingFit = true;
-    render();
-});
-el<HTMLSelectElement>('density-mode').value = density;
-el<HTMLSelectElement>('density-mode').addEventListener('change', (event) => {
-    density = (event.target as HTMLSelectElement).value as Density;
-    saveJSON('pi-repl:hybrid-density', density);
-    pendingFit = true;
-    render();
-});
+const dimensionValue = (id: string): string => {
+    switch (id) {
+        case 'layout':
+            return layoutMode;
+        case 'expand':
+            return expandStyle;
+        case 'density':
+            return density;
+        case 'nodes':
+            return nodeStyle;
+        case 'depth':
+            return depth;
+        case 'salience':
+            return salience;
+        case 'edges':
+            return edgesMode;
+        case 'theme':
+            return themeMode;
+        case 'fade':
+            return fadeMode;
+        default:
+            return '';
+    }
+};
+
+const applyDimension = (id: string, value: string): void => {
+    switch (id) {
+        case 'layout':
+            layoutMode = value as LayoutMode;
+            animateNextModel = true;
+            break;
+        case 'expand':
+            expandStyle = value as ExpandStyle;
+            break;
+        case 'density':
+            density = value as Density;
+            break;
+        case 'nodes':
+            nodeStyle = value as NodeStyle;
+            document.body.dataset['nodes'] = nodeStyle;
+            break;
+        case 'depth':
+            depth = value as Depth;
+            break;
+        case 'salience':
+            salience = value as Salience;
+            break;
+        case 'edges':
+            edgesMode = value as EdgesMode;
+            break;
+        case 'theme':
+            themeMode = value as ThemeMode;
+            document.body.dataset['theme'] = themeMode;
+            renderer.setTheme(THEMES[themeMode]);
+            break;
+        case 'fade':
+            fadeMode = value as FadeMode;
+            break;
+    }
+};
+
+for (const dim of DIMENSIONS) {
+    const select = el<HTMLSelectElement>(dim.selectId);
+    select.replaceChildren(
+        ...dim.values.map((value) => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = dim.valueLabels[value] ?? value;
+            return option;
+        }),
+    );
+    select.value = dimensionValue(dim.id);
+    select.addEventListener('change', () => {
+        const value = select.value;
+        if (!feature(`${dim.featurePrefix}-${value}`)) {
+            select.value = dimensionValue(dim.id);
+            return;
+        }
+        applyDimension(dim.id, value);
+        saveJSON(dim.storageKey, value);
+        if (dim.fitOnSet) pendingFit = true;
+        render();
+    });
+}
 document.body.dataset['nodes'] = nodeStyle;
-el<HTMLSelectElement>('node-style').value = nodeStyle;
-el<HTMLSelectElement>('node-style').addEventListener('change', (event) => {
-    nodeStyle = (event.target as HTMLSelectElement).value as NodeStyle;
-    saveJSON('pi-repl:hybrid-node-style', nodeStyle);
-    document.body.dataset['nodes'] = nodeStyle;
-    render();
-});
-el<HTMLSelectElement>('depth-mode').value = depth;
-el<HTMLSelectElement>('depth-mode').addEventListener('change', (event) => {
-    depth = (event.target as HTMLSelectElement).value as Depth;
-    saveJSON('pi-repl:hybrid-depth', depth);
-    render();
-});
-el<HTMLInputElement>('orbit-toggle').checked = orbitOn;
-el<HTMLInputElement>('orbit-toggle').addEventListener('change', (event) => {
-    orbitOn = (event.target as HTMLInputElement).checked;
-    saveJSON('pi-repl:hybrid-orbit', orbitOn);
-    render();
-});
-el<HTMLSelectElement>('edges-mode').value = edgesMode;
-el<HTMLSelectElement>('edges-mode').addEventListener('change', (event) => {
-    edgesMode = (event.target as HTMLSelectElement).value as EdgesMode;
-    saveJSON('pi-repl:hybrid-edges', edgesMode);
-    render();
-});
-el<HTMLSelectElement>('theme-mode').value = themeMode;
-el<HTMLSelectElement>('theme-mode').addEventListener('change', (event) => {
-    themeMode = (event.target as HTMLSelectElement).value as ThemeMode;
-    saveJSON('pi-repl:hybrid-theme', themeMode);
-    document.body.dataset['theme'] = themeMode;
-    renderer.setTheme(THEMES[themeMode]);
-    render();
-});
-el<HTMLInputElement>('ghost-toggle').checked = ghostFuture;
-el<HTMLInputElement>('ghost-toggle').addEventListener('change', (event) => {
-    ghostFuture = (event.target as HTMLInputElement).checked;
-    saveJSON('pi-repl:hybrid-ghostfuture', ghostFuture);
-    render();
-});
-el<HTMLSelectElement>('fade-mode').value = fadeMode;
-el<HTMLSelectElement>('fade-mode').addEventListener('change', (event) => {
-    fadeMode = (event.target as HTMLSelectElement).value as FadeMode;
-    saveJSON('pi-repl:hybrid-fade', fadeMode);
-    render();
-});
-el<HTMLInputElement>('all-tabs-toggle').checked = allTabsOn;
-el<HTMLInputElement>('all-tabs-toggle').addEventListener('change', (event) => {
-    allTabsOn = (event.target as HTMLInputElement).checked;
-    saveJSON('pi-repl:hybrid-alltabs', allTabsOn);
-    pendingFit = true;
-    render();
-});
-el<HTMLSelectElement>('expand-style').value = expandStyle;
-el<HTMLSelectElement>('layout-mode').value = layoutMode;
-el<HTMLSelectElement>('layout-mode').addEventListener('change', (event) => {
-    layoutMode = (event.target as HTMLSelectElement).value as LayoutMode;
-    saveJSON('pi-repl:hybrid-layout', layoutMode);
-    animateNextModel = true;
-    render();
-});
-el<HTMLSelectElement>('expand-style').addEventListener('change', (event) => {
-    expandStyle = (event.target as HTMLSelectElement).value as ExpandStyle;
-    saveJSON('pi-repl:hybrid-expand-style', expandStyle);
-    pendingFit = true;
-    render();
-});
+
+type BoolToggle = {
+    setter: string;
+    checkbox: string;
+    storageKey: string;
+    fitOnSet?: boolean;
+    get: () => boolean;
+    set: (value: boolean) => void;
+};
+const boolToggles: BoolToggle[] = [
+    {
+        setter: 'setGhost',
+        checkbox: 'ghost-toggle',
+        storageKey: 'pi-repl:hybrid-ghostfuture',
+        get: () => ghostFuture,
+        set: (value) => {
+            ghostFuture = value;
+        },
+    },
+    {
+        setter: 'setOrbit',
+        checkbox: 'orbit-toggle',
+        storageKey: 'pi-repl:hybrid-orbit',
+        get: () => orbitOn,
+        set: (value) => {
+            orbitOn = value;
+        },
+    },
+    {
+        setter: 'setAllTabs',
+        checkbox: 'all-tabs-toggle',
+        storageKey: 'pi-repl:hybrid-alltabs',
+        fitOnSet: true,
+        get: () => allTabsOn,
+        set: (value) => {
+            allTabsOn = value;
+        },
+    },
+];
+for (const toggle of boolToggles) {
+    const box = el<HTMLInputElement>(toggle.checkbox);
+    box.checked = toggle.get();
+    box.addEventListener('change', () => {
+        toggle.set(box.checked);
+        saveJSON(toggle.storageKey, box.checked);
+        if (toggle.fitOnSet) pendingFit = true;
+        render();
+    });
+}
+
 el('sheet-detach').addEventListener('click', () => {
     if (selectedID) toggleExpand(selectedID);
 });
@@ -1931,7 +1990,7 @@ el('checkpoint-button').addEventListener('click', () => {
     checkpoints.push(cp);
     saveCheckpoints();
     render();
-    setStatus(`Checkpoint saved: ${cp.label}`);
+    setStatus(`Checkpoint saved: ${cp.label}`, true);
 });
 
 let replayTimer: number | undefined;
@@ -2035,6 +2094,75 @@ el('graph').addEventListener(
 const closeCtxMenu = (): void => {
     el('ctx-menu').hidden = true;
 };
+type NodeActionCtx = {
+    id: string;
+    realID: string;
+    node: Kernel['nodes'][number];
+};
+
+/** Node actions as data: the context menu is generated from this table. */
+const NODE_ACTIONS: Array<{
+    label: (ctx: NodeActionCtx) => string;
+    when: (ctx: NodeActionCtx) => boolean;
+    run: (ctx: NodeActionCtx) => void;
+}> = [
+    {
+        label: (ctx) => (expandedLines.has(ctx.realID) ? 'Detach subgraph' : 'Attach subgraph'),
+        when: () => true,
+        run: (ctx) => {
+            selectedID = ctx.realID;
+            toggleExpand(ctx.realID);
+        },
+    },
+    {
+        label: () => 'Fork here',
+        when: (ctx) => ctx.realID.includes(':entry:'),
+        run: (ctx) => {
+            selectedID = ctx.realID;
+            forkSelected();
+        },
+    },
+    {
+        label: () => 'Approve task',
+        when: (ctx) =>
+            ctx.node.kind === 'task' && str(dataOf(ctx.node)['status']) === 'sleeping',
+        run: (ctx) => void approveTask(ctx.node),
+    },
+    {
+        label: (ctx) => (pins.some((pin) => pin.id === ctx.id) ? 'Unpin' : 'Pin'),
+        when: () => true,
+        run: (ctx) => togglePin(ctx.id),
+    },
+    {
+        label: () => 'Checkpoint here',
+        when: () => true,
+        run: (ctx) => {
+            const idx = active().ops.findIndex(
+                (op) => op.op === 'add-node' && op.node.id === ctx.realID,
+            );
+            checkpoints.push({
+                id: `cp-${Date.now()}`,
+                label: (ctx.node.label ?? ctx.realID).slice(0, 40),
+                tabId: activeID,
+                seq: idx >= 0 ? idx + 1 : active().ops.length,
+                at: Date.now(),
+            });
+            saveCheckpoints();
+            render();
+        },
+    },
+    {
+        label: () => 'Copy text',
+        when: () => true,
+        run: (ctx) => {
+            void navigator.clipboard
+                ?.writeText(toLine(ctx.node).text)
+                .then(() => setStatus('Copied', true))
+                .catch(() => setStatus('Copy failed', true));
+        },
+    },
+];
+
 const openCtxMenu = (x: number, y: number, id: string): void => {
     const ghostSep = id.indexOf(':d:');
     const ghostTabID = ghostSep > 0 ? id.slice(0, ghostSep) : undefined;
@@ -2057,53 +2185,10 @@ const openCtxMenu = (x: number, y: number, id: string): void => {
             },
         });
     } else if (node) {
-        items.push({
-            label: expandedLines.has(realID) ? 'Detach subgraph' : 'Attach subgraph',
-            run: () => {
-                selectedID = realID;
-                toggleExpand(realID);
-            },
-        });
-        if (realID.includes(':entry:'))
-            items.push({
-                label: 'Fork here',
-                run: () => {
-                    selectedID = realID;
-                    forkSelected();
-                },
-            });
-        if (node.kind === 'task' && str(dataOf(node)['status']) === 'sleeping')
-            items.push({ label: 'Approve task', run: () => void approveTask(node) });
-        items.push({
-            label: pins.some((pin) => pin.id === id) ? 'Unpin' : 'Pin',
-            run: () => togglePin(id),
-        });
-        items.push({
-            label: 'Checkpoint here',
-            run: () => {
-                const idx = active().ops.findIndex(
-                    (op) => op.op === 'add-node' && op.node.id === realID,
-                );
-                checkpoints.push({
-                    id: `cp-${Date.now()}`,
-                    label: (node.label ?? realID).slice(0, 40),
-                    tabId: activeID,
-                    seq: idx >= 0 ? idx + 1 : active().ops.length,
-                    at: Date.now(),
-                });
-                saveCheckpoints();
-                render();
-            },
-        });
-        items.push({
-            label: 'Copy text',
-            run: () => {
-                void navigator.clipboard
-                    ?.writeText(toLine(node).text)
-                    .then(() => setStatus('Copied'))
-                    .catch(() => setStatus('Copy failed'));
-            },
-        });
+        const ctx: NodeActionCtx = { id, realID, node };
+        for (const action of NODE_ACTIONS) {
+            if (action.when(ctx)) items.push({ label: action.label(ctx), run: () => action.run(ctx) });
+        }
     }
     menu.replaceChildren(
         ...[
@@ -2207,47 +2292,85 @@ document.addEventListener('pointerdown', (event) => {
     });
 }
 
-el('multi-copy').addEventListener('click', () => {
-    const texts = transcriptLines(viewKernel(active()))
-        .filter((node) => multiSel.has(node.id))
-        .map((node) => toLine(node).text);
-    void navigator.clipboard
-        ?.writeText(texts.join('\n'))
-        .then(() => setStatus(`Copied ${texts.length} lines`))
-        .catch(() => setStatus('Copy failed'));
-});
-el('multi-checkpoint').addEventListener('click', () => {
-    const first = transcriptLines(viewKernel(active())).find((node) => multiSel.has(node.id));
-    if (!first) return;
-    const idx = active().ops.findIndex(
-        (op) => op.op === 'add-node' && op.node.id === first.id,
-    );
-    checkpoints.push({
-        id: `cp-${Date.now()}`,
-        label: `Multi (${multiSel.size})`,
-        tabId: activeID,
-        seq: idx >= 0 ? idx + 1 : active().ops.length,
-        at: Date.now(),
-    });
-    saveCheckpoints();
-    render();
-});
-el('multi-fork').addEventListener('click', () => {
-    const first = transcriptLines(viewKernel(active())).find((node) => multiSel.has(node.id));
-    if (!first) return;
-    selectedID = first.id;
-    forkSelected();
-});
-el('multi-approve').addEventListener('click', async () => {
-    const kernel = viewKernel(active());
-    const tasks = kernel.nodes.filter((node) => multiSel.has(node.id) && node.kind === 'task');
-    for (const task of tasks) await approveTask(task);
-    if (tasks.length) setStatus(`Approved ${tasks.length} task${tasks.length === 1 ? '' : 's'}`);
-});
-el('multi-clear').addEventListener('click', () => {
-    multiSel.clear();
-    render();
-});
+const MULTI_ACTIONS: Array<{ id: string; label: string; run: () => void | Promise<void> }> = [
+    {
+        id: 'multi-copy',
+        label: 'Copy',
+        run: () => {
+            const texts = transcriptLines(viewKernel(active()))
+                .filter((node) => multiSel.has(node.id))
+                .map((node) => toLine(node).text);
+            void navigator.clipboard
+                ?.writeText(texts.join('\n'))
+                .then(() => setStatus(`Copied ${texts.length} lines`, true))
+                .catch(() => setStatus('Copy failed', true));
+        },
+    },
+    {
+        id: 'multi-checkpoint',
+        label: 'Checkpoint',
+        run: () => {
+            const first = transcriptLines(viewKernel(active())).find((node) =>
+                multiSel.has(node.id),
+            );
+            if (!first) return;
+            const idx = active().ops.findIndex(
+                (op) => op.op === 'add-node' && op.node.id === first.id,
+            );
+            checkpoints.push({
+                id: `cp-${Date.now()}`,
+                label: `Multi (${multiSel.size})`,
+                tabId: activeID,
+                seq: idx >= 0 ? idx + 1 : active().ops.length,
+                at: Date.now(),
+            });
+            saveCheckpoints();
+            render();
+        },
+    },
+    {
+        id: 'multi-fork',
+        label: 'Fork',
+        run: () => {
+            const first = transcriptLines(viewKernel(active())).find((node) =>
+                multiSel.has(node.id),
+            );
+            if (!first) return;
+            selectedID = first.id;
+            forkSelected();
+        },
+    },
+    {
+        id: 'multi-approve',
+        label: 'Approve',
+        run: async () => {
+            const kernel = viewKernel(active());
+            const tasks = kernel.nodes.filter(
+                (node) => multiSel.has(node.id) && node.kind === 'task',
+            );
+            for (const task of tasks) await approveTask(task);
+            if (tasks.length)
+                setStatus(`Approved ${tasks.length} task${tasks.length === 1 ? '' : 's'}`, true);
+        },
+    },
+    {
+        id: 'multi-clear',
+        label: 'Clear',
+        run: () => {
+            multiSel.clear();
+            render();
+        },
+    },
+];
+for (const action of MULTI_ACTIONS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'act';
+    button.id = action.id;
+    button.textContent = action.label;
+    button.addEventListener('click', () => void action.run());
+    el('multi-bar').append(button);
+}
 
 const pxPerUnit = (): { sx: number; sy: number } | undefined => {
     const origin = renderer.projectWorld?.([0, 0, 0]);
@@ -2258,6 +2381,13 @@ const pxPerUnit = (): { sx: number; sy: number } | undefined => {
     const sy = (unitY.y - origin.y) / 100;
     return sx && sy ? { sx, sy } : undefined;
 };
+
+const PANE_BUTTONS = [
+    { act: 'font-down', id: 'frame-font-down', text: 'A−', label: 'Decrease pane font' },
+    { act: 'font-up', id: 'frame-font-up', text: 'A+', label: 'Increase pane font' },
+    { act: 'split', text: '⧉', title: 'Split pane after the selected line' },
+    { act: 'merge', text: 'Merge', title: 'Merge with the next pane' },
+] as const;
 
 type PaneDom = { frame: HTMLElement; head: HTMLElement; title: HTMLElement; readout: HTMLElement; split: HTMLButtonElement; merge: HTMLButtonElement };
 const paneDoms = new Map<string, PaneDom>();
@@ -2320,11 +2450,14 @@ const ensurePaneDom = (pane: Pane): PaneDom => {
         legacy ? ' id="frame-head"' : ''
     }><span class="pane-title">Transcript</span><span class="pane-font-readout"${
         legacy ? ' id="frame-font-readout"' : ''
-    }>${pane.font}px</span><button type="button" data-act="font-down"${
-        legacy ? ' id="frame-font-down"' : ''
-    } aria-label="Decrease pane font">A−</button><button type="button" data-act="font-up"${
-        legacy ? ' id="frame-font-up"' : ''
-    } aria-label="Increase pane font">A+</button><button type="button" data-act="split" title="Split pane after the selected line">⧉</button><button type="button" data-act="merge" title="Merge with the next pane">Merge</button></div><div class="pane-resize" data-metaframe-resize${
+    }>${pane.font}px</span>${PANE_BUTTONS.map(
+        (b) =>
+            `<button type="button" data-act="${b.act}"${
+                legacy && 'id' in b ? ` id="${b.id}"` : ''
+            }${'title' in b ? ` title="${b.title}"` : ''}${
+                'label' in b ? ` aria-label="${b.label}"` : ''
+            }>${b.text}</button>`,
+    ).join('')}</div><div class="pane-resize" data-metaframe-resize${
         legacy ? ' id="frame-resize"' : ''
     } aria-hidden="true"></div>`;
     el('stage').append(frame);
@@ -2555,49 +2688,16 @@ const gateSelect = (
 };
 
 const persistPresentation = (): void => {
-    saveJSON('pi-repl:hybrid-layout', layoutMode);
-    saveJSON('pi-repl:hybrid-expand-style', expandStyle);
-    saveJSON('pi-repl:hybrid-density', density);
-    saveJSON('pi-repl:hybrid-node-style', nodeStyle);
-    saveJSON('pi-repl:hybrid-depth', depth);
-    saveJSON('pi-repl:hybrid-salience', salience);
-    saveJSON('pi-repl:hybrid-edges', edgesMode);
-    saveJSON('pi-repl:hybrid-fade', fadeMode);
-    saveJSON('pi-repl:hybrid-theme', themeMode);
+    for (const dim of DIMENSIONS) saveJSON(dim.storageKey, dimensionValue(dim.id));
 };
 
 const applyFeatures = (renderNow = true): void => {
     saveFeatures(features);
-    gateSelect('layout-mode', 'layout', 'spine', (v) => {
-        layoutMode = v as LayoutMode;
-    });
-    gateSelect('expand-style', 'expand', 'inline', (v) => {
-        expandStyle = v as ExpandStyle;
-    });
-    gateSelect('density-mode', 'density', 'comfortable', (v) => {
-        density = v as Density;
-    });
-    gateSelect('node-style', 'nodes', 'rows', (v) => {
-        nodeStyle = v as NodeStyle;
-        document.body.dataset['nodes'] = nodeStyle;
-    });
-    gateSelect('depth-mode', 'depth', 'neighbours', (v) => {
-        depth = v as Depth;
-    });
-    gateSelect('salience-mode', 'salience', 'uniform', (v) => {
-        salience = v as Salience;
-    });
-    gateSelect('edges-mode', 'edges', 'relations', (v) => {
-        edgesMode = v as EdgesMode;
-    });
-    gateSelect('theme-mode', 'theme', 'midnight', (v) => {
-        themeMode = v as ThemeMode;
-        document.body.dataset['theme'] = themeMode;
-        renderer.setTheme(THEMES[themeMode]);
-    });
-    gateSelect('fade-mode', 'fade', 'uniform', (v) => {
-        fadeMode = v as FadeMode;
-    });
+    for (const dim of DIMENSIONS) {
+        gateSelect(dim.selectId, dim.featurePrefix, dim.fallback, (value) =>
+            applyDimension(dim.id, value),
+        );
+    }
     persistPresentation();
     metaframes.destroy();
     metaframes = makeMetaframes();
@@ -2905,7 +3005,8 @@ const init = async (): Promise<void> => {
     renderer.on('hoverChange', ({ id }) => {
         if (!id) return;
         const node = viewKernel(active()).nodes.find((candidate) => candidate.id === id);
-        if (node) setStatus(`${node.kind} · ${node.label ?? node.id}`);
+        if (node && Date.now() >= statusLockedUntil)
+            setStatus(`${node.kind} · ${node.label ?? node.id}`);
     });
     renderer.on('viewportChange', () => {
         updateFrameRect();
@@ -2921,8 +3022,7 @@ const init = async (): Promise<void> => {
         });
     });
     render();
-    Object.assign(window, {
-        __piHybrid: {
+    const hybridApi: Record<string, unknown> = {
             ready: () => true,
             nodes: () => [...lastNodeIds],
             edges: () => [...lastEdgeIds],
@@ -2963,34 +3063,6 @@ const init = async (): Promise<void> => {
             focus: (id: string) => renderer.focus(id),
             centerOn: (id: string) => centerOn(id),
             expandStyle: () => expandStyle,
-            setSalience: (value: Salience) => {
-                salience = value;
-                saveJSON('pi-repl:hybrid-salience', value);
-                el<HTMLSelectElement>('salience-mode').value = value;
-                pendingFit = true;
-                render();
-            },
-            setDensity: (value: Density) => {
-                density = value;
-                saveJSON('pi-repl:hybrid-density', value);
-                el<HTMLSelectElement>('density-mode').value = value;
-                pendingFit = true;
-                render();
-            },
-            setNodeStyle: (value: NodeStyle) => {
-                nodeStyle = value;
-                saveJSON('pi-repl:hybrid-node-style', value);
-                document.body.dataset['nodes'] = value;
-                el<HTMLSelectElement>('node-style').value = value;
-                render();
-            },
-            setDepth: (value: Depth) => {
-                depth = value;
-                saveJSON('pi-repl:hybrid-depth', value);
-                el<HTMLSelectElement>('depth-mode').value = value;
-                pendingFit = true;
-                render();
-            },
             screenOf: (id: string) => renderer.getNodeScreenPosition?.(id),
             pins: () => pins.map((pin) => ({ ...pin })),
             multi: () => [...multiSel],
@@ -3022,63 +3094,28 @@ const init = async (): Promise<void> => {
             zoomGroup: (index: number) => zoomGroup([...compositeGroupMembers.keys()][index] ?? ''),
             groups: () => [...compositeGroupMembers.keys()],
             compositeStats: () => ({ ...compositeStats }),
-            setGhost: (value: boolean) => {
-                ghostFuture = value;
-                saveJSON('pi-repl:hybrid-ghostfuture', value);
-                el<HTMLInputElement>('ghost-toggle').checked = value;
-                render();
-            },
-            setFade: (value: FadeMode) => {
-                fadeMode = value;
-                saveJSON('pi-repl:hybrid-fade', value);
-                el<HTMLSelectElement>('fade-mode').value = value;
-                render();
-            },
-            setEdges: (value: EdgesMode) => {
-                edgesMode = value;
-                saveJSON('pi-repl:hybrid-edges', value);
-                el<HTMLSelectElement>('edges-mode').value = value;
-                render();
-            },
-            setTheme: (value: ThemeMode) => {
-                themeMode = value;
-                saveJSON('pi-repl:hybrid-theme', value);
-                document.body.dataset['theme'] = value;
-                el<HTMLSelectElement>('theme-mode').value = value;
-                renderer.setTheme(THEMES[value]);
-                render();
-            },
-            setAllTabs: (value: boolean) => {
-                allTabsOn = value;
-                saveJSON('pi-repl:hybrid-alltabs', value);
-                el<HTMLInputElement>('all-tabs-toggle').checked = value;
-                pendingFit = true;
-                render();
-            },
-            setOrbit: (value: boolean) => {
-                orbitOn = value;
-                saveJSON('pi-repl:hybrid-orbit', value);
-                el<HTMLInputElement>('orbit-toggle').checked = value;
-                render();
-            },
             layout: () => layoutMode,
-            setLayout: (mode: LayoutMode) => {
-                if (!feature(`layout-${mode}`)) return;
-                layoutMode = mode;
-                saveJSON('pi-repl:hybrid-layout', mode);
-                el<HTMLSelectElement>('layout-mode').value = mode;
-                animateNextModel = true;
-                render();
-            },
-            setStyle: (style: ExpandStyle) => {
-                expandStyle = style;
-                saveJSON('pi-repl:hybrid-expand-style', style);
-                el<HTMLSelectElement>('expand-style').value = style;
-                pendingFit = true;
-                render();
-            },
-        },
-    });
+    };
+    for (const dim of DIMENSIONS) {
+        hybridApi[dim.setter] = (value: string) => {
+            if (dim.id === 'layout' && !feature(`layout-${value}`)) return;
+            applyDimension(dim.id, value);
+            saveJSON(dim.storageKey, value);
+            el<HTMLSelectElement>(dim.selectId).value = value;
+            if (dim.fitOnSet) pendingFit = true;
+            render();
+        };
+    }
+    for (const toggle of boolToggles) {
+        hybridApi[toggle.setter] = (value: boolean) => {
+            toggle.set(value);
+            saveJSON(toggle.storageKey, value);
+            el<HTMLInputElement>(toggle.checkbox).checked = value;
+            if (toggle.fitOnSet) pendingFit = true;
+            render();
+        };
+    }
+    Object.assign(window, { __piHybrid: hybridApi });
 };
 
 void init();
