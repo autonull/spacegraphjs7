@@ -58,6 +58,12 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await boot(page, 'hybrid.html?shot=basic-turn');
     await expect(page.locator('#graph canvas')).toBeVisible();
     await page.waitForTimeout(1500);
+    // Hovering the (otherwise invisible) transcript chrome lights its frame.
+    const frameHead = await page.locator('#frame-head').boundingBox();
+    if (frameHead) {
+        await page.mouse.move(frameHead.x + 40, frameHead.y + 10);
+        await page.waitForTimeout(1500);
+    }
     await page.mouse.move(480, 350);
     await page.mouse.wheel(0, -700);
     await page.waitForTimeout(1800);
@@ -138,9 +144,9 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
             await page.locator('#ctx-menu button', { hasText: 'Attach' }).first().click({ timeout: 4000 }).catch(() => undefined);
             await page.waitForTimeout(1000);
         }
-        // Terminal widget font grows independently of the graph.
-        await page.locator('#term-font-up').click();
-        await page.locator('#term-font-up').click();
+        // Transcript frame font grows independently of graph zoom.
+        await page.locator('#frame-font-up').click();
+        await page.locator('#frame-font-up').click();
         await page.waitForTimeout(1200);
     }
 

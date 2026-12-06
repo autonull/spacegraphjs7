@@ -66,10 +66,17 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   unify across node types: right-click any node for its actions (attach,
   fork, checkpoint, copy, approve, pin), hover to peek without expanding,
   `p` pins nodes to a tray, Shift-click multi-selects for batch actions.
-  Floating panels (terminal, bottom sheet) share a generic **MetaWidget**
-  frame — drag/resize/collapse with per-instance persisted geometry and
-  font size, so each widget's text scale is independent of the others
-  and of graph zoom.
+  The transcript itself is a movable/resizable **frame**: drag its header
+  to reposition the whole spine in world space, drag the corner to scale
+  it, and set its font size independently of graph zoom. Frame chrome is
+  invisible until hovered, when a color-coded **metaframe** (`src/metaframe.ts`)
+  outlines the target with a border-only highlight (no fill) and a one-icon
+  chip — 👆 `select` on a line, 🔍 `zoom` on the canvas, ✋ `move` on a widget
+  header, 🤏 `resize` on a corner grip, 🔘 `activate` on a control. Frames
+  are pooled per pointer, so simultaneous cursors (mouse, pen, each touch
+  finger) each light their own target instead of stealing one highlight.
+  Floating panels (bottom sheet) share a generic **MetaWidget** frame —
+  drag/resize/collapse with per-instance persisted geometry and font size.
   Zoom is fractal: dot band
   (glyphs) → chip (short labels) → card (full lines) → panel (lines with
   inline facts). The **Layout** select switches between the vertical Spine,

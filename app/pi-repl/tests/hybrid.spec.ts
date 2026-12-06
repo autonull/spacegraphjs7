@@ -109,7 +109,7 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     // Sheet MetaWidget font is instance-independent from the terminal's.
     await page.locator('#sheet [data-meta-font-up]').click();
     await expect(page.locator('#sheet [data-meta-font-readout]')).toHaveText('14px');
-    await expect(page.locator('#term-font-readout')).toHaveText('13px');
+    await expect(page.locator('#frame-font-readout')).toHaveText('13px');
     await page.evaluate(() => {
         const api = (
             window as never as { __piHybrid: { setStyle: (s: string) => void } }
@@ -625,35 +625,64 @@ test('hybrid interactions: context menu, peek, pin, multi-select', async ({ page
     expect(errors).toEqual([]);
 });
 
-test('terminal widget moves, resizes, and keeps its own font size', async ({ page }) => {
+test('transcript frame moves, resizes, and keeps its own font size', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
-    const widget = page.locator('#terminal-widget');
-    const before = await widget.boundingBox();
-    expect(before).toBeTruthy();
+    const frame = page.locator('#transcript-frame');
+    await expect(frame).toBeVisible();
+    // Metaframe chrome is invisible until a pointer hovers its handles.
+    await expect
+        .poll(() => frame.evaluate((el) => getComputedStyle(el).opacity))
+        .toBe('0');
+    await expect(page.locator('.metaframe.on')).toHaveCount(0);
+    const screenOf = async (id: string) => {
+        const box = await page.locator('#graph canvas').boundingBox();
+        const pos = await page.evaluate(
+            (t) => (window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }).__piHybrid.screenOf(t),
+            id,
+        );
+        return { x: box!.x + pos.x, y: box!.y + pos.y };
+    };
+    const lineWidth = async () =>
+        page.evaluate(() => {
+            const el = document.querySelector<HTMLElement>(
+                '.sg-terminal-line[data-node-id="d:1:entry:1-guide"]',
+            );
+            return el?.getBoundingClientRect().width ?? 0;
+        });
 
-    const headBox = await page.locator('#term-head').boundingBox();
+    const beforePos = await screenOf('d:1:entry:1-answer');
+    const headBox = await page.locator('#frame-head').boundingBox();
     expect(headBox).toBeTruthy();
-    await page.mouse.move(headBox!.x + 60, headBox!.y + 10);
+    await page.mouse.move(headBox!.x + 40, headBox!.y + 10);
+    await expect
+        .poll(() => frame.evaluate((el) => getComputedStyle(el).opacity))
+        .toBe('1');
+    await expect(page.locator('.metaframe[data-affordance="move"]')).toBeVisible();
+    await expect(
+        page.locator('.metaframe[data-affordance="move"] .metaframe-label'),
+    ).toHaveText('✋');
     await page.mouse.down();
-    await page.mouse.move(headBox!.x - 60, headBox!.y - 20, { steps: 8 });
+    await page.mouse.move(headBox!.x + 130, headBox!.y + 60, { steps: 8 });
     await page.mouse.up();
-    const moved = await widget.boundingBox();
-    expect(moved!.x).toBeLessThan(before!.x - 40);
+    const movedPos = await screenOf('d:1:entry:1-answer');
+    expect(movedPos.x).toBeGreaterThan(beforePos.x + 40);
 
-    const handle = await page.locator('#term-resize').boundingBox();
+    const widthBefore = await lineWidth();
+    const handle = await page.locator('#frame-resize').boundingBox();
+    expect(handle).toBeTruthy();
     await page.mouse.move(handle!.x + 8, handle!.y + 8);
+    await expect(page.locator('.metaframe[data-affordance="resize"]')).toBeVisible();
     await page.mouse.down();
-    await page.mouse.move(handle!.x + 90, handle!.y + 55, { steps: 8 });
+    await page.mouse.move(handle!.x + 110, handle!.y + 30, { steps: 8 });
     await page.mouse.up();
-    const resized = await widget.boundingBox();
-    expect(resized!.width).toBeGreaterThan(before!.width + 40);
+    await expect.poll(lineWidth).toBeGreaterThan(widthBefore + 40);
 
-    await page.locator('#term-font-up').click();
-    await expect(page.locator('#term-font-readout')).toHaveText('14px');
-    const fontSize = await page.locator('#prompt-input').evaluate(
-        (el) => window.getComputedStyle(el).fontSize,
-    );
+    await page.locator('#frame-font-up').click();
+    await expect(page.locator('#frame-font-readout')).toHaveText('14px');
+    const fontSize = await page
+        .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
+        .evaluate((el) => window.getComputedStyle(el).fontSize);
     expect(fontSize).toBe('14px');
 
     await page.reload();
@@ -662,8 +691,75 @@ test('terminal widget moves, resizes, and keeps its own font size', async ({ pag
             (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
             true,
     );
-    await expect(page.locator('#term-font-readout')).toHaveText('14px');
-    const afterReload = await widget.boundingBox();
-    expect(Math.abs(afterReload!.x - resized!.x)).toBeLessThan(80);
+    await expect(page.locator('#frame-font-readout')).toHaveText('14px');
+    expect(errors).toEqual([]);
+});
+
+test('metaframes: hover-only, color-coded, pooled per pointer', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await expect(page.locator('.metaframe.on')).toHaveCount(0);
+
+    // Real mouse hover over a line lights a select frame around that line.
+    const box = await page.locator('#graph canvas').boundingBox();
+    const answer = await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return api.screenOf('d:1:entry:1-answer');
+    });
+    await page.mouse.move(box!.x + answer.x, box!.y + answer.y);
+    await expect(page.locator('.metaframe[data-affordance="select"]')).toBeVisible();
+
+    // Leaving the stage releases the mouse pointer's frame.
+    await page.mouse.move(8, 8);
+    await expect(page.locator('.metaframe.on')).toHaveCount(0);
+
+    // Simultaneous pointers (one per finger) each own a frame on their own
+    // target: zoom on the canvas, select on two different lines.
+    await page.evaluate(() => {
+        const fire = (el: Element, pointerId: number, type = 'pointermove') => {
+            const r = el.getBoundingClientRect();
+            el.dispatchEvent(
+                new PointerEvent(type, {
+                    pointerId,
+                    pointerType: 'touch',
+                    clientX: r.left + r.width / 2,
+                    clientY: r.top + r.height / 2,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            );
+        };
+        fire(document.querySelector('#graph canvas')!, 301);
+        fire(document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-guide"]')!, 302);
+        fire(document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!, 303);
+    });
+    await expect(page.locator('.metaframe[data-pointer-id="301"]')).toHaveAttribute(
+        'data-affordance',
+        'zoom',
+    );
+    await expect(page.locator('.metaframe[data-pointer-id="302"]')).toHaveAttribute(
+        'data-affordance',
+        'select',
+    );
+    await expect(page.locator('.metaframe[data-pointer-id="303"]')).toHaveAttribute(
+        'data-affordance',
+        'select',
+    );
+    const a = await page.locator('.metaframe[data-pointer-id="302"]').boundingBox();
+    const b = await page.locator('.metaframe[data-pointer-id="303"]').boundingBox();
+    expect(a).toBeTruthy();
+    expect(b).toBeTruthy();
+    expect(Math.abs(a!.y - b!.y)).toBeGreaterThan(20);
+
+    // Releasing one finger hides only its frame; the other persists.
+    await page.evaluate(() => {
+        document
+            .querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-guide"]')!
+            .dispatchEvent(new PointerEvent('pointerup', { pointerId: 302, pointerType: 'touch', bubbles: true }));
+    });
+    await expect(page.locator('.metaframe.on')).toHaveCount(2);
+    await expect(page.locator('.metaframe[data-pointer-id="303"]')).toBeVisible();
     expect(errors).toEqual([]);
 });

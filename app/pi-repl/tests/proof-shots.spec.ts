@@ -327,18 +327,20 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${OUT}/29-hybrid-peek.png` });
 
-    // Terminal MetaWidget: dragged to centre stage, font grown independently.
-    const termHead = await page.locator('#term-head').boundingBox();
-    if (termHead) {
-        await page.mouse.move(termHead.x + 80, termHead.y + 12);
+    // Transcript frame: dragged, then font grown independently of zoom.
+    const frameHead = await page.locator('#frame-head').boundingBox();
+    if (frameHead) {
+        await page.mouse.move(frameHead.x + 60, frameHead.y + 10);
         await page.mouse.down();
-        await page.mouse.move(termHead.x - 60, termHead.y - 90, { steps: 10 });
+        await page.mouse.move(frameHead.x + 150, frameHead.y + 60, { steps: 10 });
         await page.mouse.up();
     }
-    await page.locator('#term-font-up').click();
-    await page.locator('#term-font-up').click();
+    await page.locator('#frame-font-up').click();
+    await page.locator('#frame-font-up').click();
+    const headAgain = await page.locator('#frame-head').boundingBox();
+    if (headAgain) await page.mouse.move(headAgain.x + 30, headAgain.y + 10);
     await page.waitForTimeout(900);
-    await page.screenshot({ path: `${OUT}/30-hybrid-widget.png` });
+    await page.screenshot({ path: `${OUT}/30-hybrid-frame.png` });
 
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {

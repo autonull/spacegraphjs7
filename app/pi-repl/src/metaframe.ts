@@ -1,0 +1,247 @@
+/**
+ * Hover-activated affordance frames ("metaframes").
+ *
+ * A metaframe is invisible until a pointer is over its target. It then
+ * draws a subtle, border-only, color-coded outline with a one-icon chip
+ * naming what the target offers (no fill, no words):
+ *
+ *   select   (blue)    click to select / expand        cursor: pointer
+ *   zoom     (violet)  scroll or pinch to change band  cursor: zoom-in
+ *   move     (amber)   drag to reposition              cursor: grab
+ *   resize   (green)   drag the corner to rescale      cursor: nwse-resize
+ *   activate (rose)    press the control               cursor: pointer
+ *
+ * Frames are pooled per pointer: each active pointer (the mouse, a pen,
+ * or each finger of a multitouch gesture) owns its own frame element, so
+ * simultaneous cursors can light up different targets at once instead of
+ * stealing one shared highlight. Released frames return to the pool.
+ *
+ * Targets declare themselves declaratively:
+ *   [data-metaframe="select|zoom|move|resize|activate"] — frame this element
+ *   [data-metaframe-move] / [data-metaframe-resize] — frame the owning
+ *       [data-metaframe-owner] ancestor (e.g. a widget head / corner grip)
+ *   <button>, links, inputs — framed as `activate` around themselves
+ *
+ * The OS cursor is singular, so the stage cursor follows the most recent
+ * pointer; the per-pointer frames are what disambiguate multiple cursors.
+ */
+export type Affordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';
+
+export const AFFORDANCES: Record<Affordance, { color: string; icon: string; cursor: string }> = {
+    select: { color: '#5b8cff', icon: '👆', cursor: 'pointer' },
+    zoom: { color: '#a678ff', icon: '🔍', cursor: 'zoom-in' },
+    move: { color: '#e8a33d', icon: '✋', cursor: 'grab' },
+    resize: { color: '#2fbf8f', icon: '🤏', cursor: 'nwse-resize' },
+    activate: { color: '#e35d7a', icon: '🔘', cursor: 'pointer' },
+};
+
+export type MetaframeInfo = { pointerId: number; affordance: Affordance };
+
+export type MetaframeHandle = {
+    /** Frames currently shown, one per active pointer. */
+    active: () => MetaframeInfo[];
+    /** Re-pin every live frame to its target (call after camera moves). */
+    refresh: () => void;
+    /** Hide the frame owned by one pointer; other pointers keep theirs. */
+    release: (pointerId: number) => void;
+    destroy: () => void;
+};
+
+type LiveFrame = {
+    el: HTMLElement;
+    label: HTMLElement;
+    affordance: Affordance;
+    /** Element the outline hugs; re-queried by nodeId after re-renders. */
+    target: HTMLElement;
+    owner: HTMLElement | null;
+    nodeId: string | undefined;
+};
+
+const isAffordance = (value: string | null): value is Affordance =>
+    value !== null && value in AFFORDANCES;
+
+const ownerOf = (el: HTMLElement): HTMLElement | null =>
+    el.closest<HTMLElement>('[data-metaframe-owner]');
+
+type Resolution = { affordance: Affordance; target: HTMLElement; owner: HTMLElement | null; nodeId: string | undefined };
+
+const resolve = (stage: HTMLElement, raw: EventTarget | null): Resolution | undefined => {
+    let node = raw instanceof Element ? raw : null;
+    while (node && stage.contains(node)) {
+        const el = node as HTMLElement;
+        if (el.hasAttribute('data-metaframe-resize')) {
+            const owner = ownerOf(el);
+            return { affordance: 'resize', target: owner ?? el, owner, nodeId: undefined };
+        }
+        if (el.hasAttribute('data-metaframe-move')) {
+            const owner = ownerOf(el);
+            return { affordance: 'move', target: owner ?? el, owner, nodeId: undefined };
+        }
+        if (el.closest('button, a[href], input, textarea, select, [role="button"]') === el) {
+            return { affordance: 'activate', target: el, owner: ownerOf(el), nodeId: undefined };
+        }
+        const declared = el.getAttribute('data-metaframe');
+        if (isAffordance(declared)) {
+            return {
+                affordance: declared,
+                target: el,
+                owner: ownerOf(el),
+                nodeId: el.dataset.nodeId,
+            };
+        }
+        if (el === stage) break;
+        node = el.parentElement;
+    }
+    return undefined;
+};
+
+export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
+    const live = new Map<number, LiveFrame>();
+    const free: HTMLElement[] = [];
+
+    const createFrame = (): LiveFrame => {
+        const el = document.createElement('div');
+        el.className = 'metaframe';
+        el.dataset.metaframeFrame = '';
+        el.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.className = 'metaframe-label';
+        el.append(label);
+        stage.append(el);
+        return { el, label, affordance: 'select', target: stage, owner: null, nodeId: undefined };
+    };
+
+    const syncOwners = (): void => {
+        for (const owner of stage.querySelectorAll('[data-mf-active]')) {
+            owner.removeAttribute('data-mf-active');
+        }
+        for (const frame of live.values()) frame.owner?.setAttribute('data-mf-active', 'true');
+    };
+
+    const pin = (frame: LiveFrame): void => {
+        const stageRect = stage.getBoundingClientRect();
+        const rect = frame.target.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const pad = frame.affordance === 'resize' ? 0 : 2;
+        const left = rect.left - stageRect.left - pad;
+        const top = rect.top - stageRect.top - pad;
+        frame.el.style.left = `${left}px`;
+        frame.el.style.top = `${top}px`;
+        frame.el.style.width = `${rect.width + pad * 2}px`;
+        frame.el.style.height = `${rect.height + pad * 2}px`;
+        // Keep the label clear of an external head pill (e.g. the transcript
+        // frame's header floats above its box) by tucking it just inside.
+        const head = frame.owner?.querySelector<HTMLElement>('[data-metaframe-move]');
+        const externalHead = head ? head.getBoundingClientRect().top < rect.top - 4 : false;
+        frame.el.classList.toggle('label-inside', top < 26 || externalHead);
+        const info = AFFORDANCES[frame.affordance];
+        frame.el.style.setProperty('--mf-color', info.color);
+        frame.label.textContent = info.icon;
+    };
+
+    const show = (pointerId: number, hit: Resolution): void => {
+        let frame = live.get(pointerId);
+        if (!frame) {
+            const pooled = free.pop();
+            frame = pooled
+                ? {
+                      el: pooled,
+                      label: pooled.querySelector<HTMLElement>('.metaframe-label')!,
+                      affordance: hit.affordance,
+                      target: hit.target,
+                      owner: hit.owner,
+                      nodeId: hit.nodeId,
+                  }
+                : createFrame();
+            if (pooled && !pooled.isConnected) stage.append(pooled);
+            live.set(pointerId, frame);
+        }
+        frame.affordance = hit.affordance;
+        frame.target = hit.target;
+        frame.owner = hit.owner;
+        frame.nodeId = hit.nodeId;
+        frame.el.dataset.pointerId = String(pointerId);
+        frame.el.dataset.affordance = hit.affordance;
+        pin(frame);
+        frame.el.classList.add('on');
+        stage.dataset.mfCursor = hit.affordance;
+        syncOwners();
+    };
+
+    const release = (pointerId: number): void => {
+        const frame = live.get(pointerId);
+        if (!frame) return;
+        live.delete(pointerId);
+        frame.el.classList.remove('on');
+        frame.el.removeAttribute('data-pointer-id');
+        frame.el.removeAttribute('data-affordance');
+        free.push(frame.el);
+        syncOwners();
+        if (live.size === 0) delete stage.dataset.mfCursor;
+    };
+
+    const refresh = (): void => {
+        for (const [pointerId, frame] of [...live]) {
+            if (!frame.target.isConnected && frame.nodeId) {
+                const next = stage.querySelector<HTMLElement>(
+                    `[data-node-id="${CSS.escape(frame.nodeId)}"]`,
+                );
+                if (!next) {
+                    release(pointerId);
+                    continue;
+                }
+                frame.target = next;
+            }
+            if (!frame.target.isConnected) {
+                release(pointerId);
+                continue;
+            }
+            pin(frame);
+        }
+    };
+
+    const onPoint = (event: PointerEvent): void => {
+        // Touch/pen pointers exist only while pressed; a mouse move is a
+        // hover. Either way this pointer owns the frame it lights up.
+        const hit = resolve(stage, event.target);
+        if (!hit) {
+            release(event.pointerId);
+            return;
+        }
+        show(event.pointerId, hit);
+    };
+
+    const onUp = (event: PointerEvent): void => {
+        // A released finger stops pointing; a released mouse button is
+        // still hovering where it stopped.
+        if (event.pointerType !== 'mouse') release(event.pointerId);
+    };
+    const onLeave = (event: PointerEvent): void => {
+        if (event.pointerType === 'mouse') release(event.pointerId);
+    };
+
+    stage.addEventListener('pointermove', onPoint);
+    stage.addEventListener('pointerdown', onPoint);
+    stage.addEventListener('pointerleave', onLeave);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+
+    return {
+        active: () =>
+            [...live.entries()].map(([pointerId, frame]) => ({
+                pointerId,
+                affordance: frame.affordance,
+            })),
+        refresh,
+        release,
+        destroy: () => {
+            stage.removeEventListener('pointermove', onPoint);
+            stage.removeEventListener('pointerdown', onPoint);
+            stage.removeEventListener('pointerleave', onLeave);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            for (const id of [...live.keys()]) release(id);
+            for (const el of free) el.remove();
+        },
+    };
+};

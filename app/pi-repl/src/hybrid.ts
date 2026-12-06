@@ -24,6 +24,7 @@ import {
 } from 'spacegraphjs/terminal';
 import { localFeed } from './data/local-feed';
 import { mountMetaWidget } from './meta-widget';
+import { mountMetaframes } from './metaframe';
 import { SCENARIOS, scenarioByID } from './data/scenarios';
 import { forkOps } from './data/translator';
 
@@ -188,6 +189,12 @@ type FadeMode = 'uniform' | 'age';
 let fadeMode: FadeMode = loadJSON<FadeMode>('pi-repl:hybrid-fade', 'uniform');
 let allTabsOn = loadJSON<boolean>('pi-repl:hybrid-alltabs', false);
 let ghostFuture = loadJSON<boolean>('pi-repl:hybrid-ghostfuture', false);
+type TranscriptFrame = { x: number; y: number; scale: number; font: number };
+const frameState: TranscriptFrame = loadJSON<TranscriptFrame>(
+    'pi-repl:hybrid-transcript-frame',
+    { x: 0, y: 0, scale: 1, font: 13 },
+);
+const saveFrame = (): void => saveJSON('pi-repl:hybrid-transcript-frame', frameState);
 type Pin = { readonly id: string; readonly label: string; readonly tabId: string };
 const pins: Pin[] = loadJSON<Pin[]>('pi-repl:hybrid-pins', []);
 const multiSel = new Set<string>();
@@ -563,7 +570,10 @@ const buildModel = (kernel: Kernel): RenderModel => {
     const minLeft = Math.min(0, ...termLines.map((line) => rawPlace(line.id).x - style.width / 2));
     const place = (id: string): { x: number; y: number } => {
         const raw = rawPlace(id);
-        return { x: raw.x - minLeft, y: raw.y };
+        return {
+            x: frameState.x + (raw.x - minLeft) * frameState.scale,
+            y: frameState.y + raw.y * frameState.scale,
+        };
     };
     lastPlaced = new Map(termLines.map((line) => [line.id, place(line.id)]));
 
@@ -718,15 +728,23 @@ const buildModel = (kernel: Kernel): RenderModel => {
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
-            html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
-                !viewLineIDs.has(node.id)
-                    ? ' style="opacity:0.25"'
-                    : fadeMode === 'age'
-                      ? ` style="opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}"`
-                      : ''
+            html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-metaframe="select" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
+                [
+                    !viewLineIDs.has(node.id)
+                        ? 'opacity:0.25'
+                        : fadeMode === 'age'
+                          ? `opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}`
+                          : '',
+                    zoomBand === 'card' || zoomBand === 'panel'
+                        ? `font-size:${frameState.font}px`
+                        : '',
+                ]
+                    .filter(Boolean)
+                    .map((part) => ` style="${part}"`)
+                    .join('')
             }>${html}${lineActions}${inlineFacts}${facts}</div>`,
             position: [pos.x, nodeY, 0],
-            size: [nodeW, nodeH, 1],
+            size: [nodeW * frameState.scale, nodeH * frameState.scale, 1],
             ...(parentByLine.get(node.id) ? { parent: parentByLine.get(node.id) } : {}),
             status: lineStatus(node),
             interactive: true,
@@ -1027,7 +1045,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     id: `${otherTab.id}:${lineNode.id}`,
                     kind: lineNode.kind,
                     label: lineNode.label ?? lineNode.id,
-                    html: `<div class="sg-terminal-line ghost-line" data-kind="${esc(lineNode.kind)}" data-role="${esc(gLine.role ?? '')}">${esc(gLine.text)}</div>`,
+                    html: `<div class="sg-terminal-line ghost-line" data-metaframe="select" data-kind="${esc(lineNode.kind)}" data-role="${esc(gLine.role ?? '')}">${esc(gLine.text)}</div>`,
                     position: [ghostX, ghostY - h / 2, 0],
                     size: [GRID.maxWidth, h, 1],
                     status: lineStatus(lineNode),
@@ -1364,9 +1382,12 @@ const render = (): void => {
     renderChapterBar(kernel);
     renderLineage();
     renderSelection(kernel);
-    renderTail(kernel);
     renderPins();
     persistState();
+    requestAnimationFrame(() => {
+        updateFrameRect();
+        metaframes.refresh();
+    });
 };
 
 const toggleExpand = (id: string): void => {
@@ -1884,14 +1905,109 @@ el('multi-clear').addEventListener('click', () => {
     render();
 });
 
-const termWidget = mountMetaWidget(el('terminal-widget'), {
-    key: 'terminal',
-    stage: el('stage'),
-    minWidth: 300,
-    minHeight: 120,
-    defaultWidth: 520,
-    defaultHeight: 196,
-});
+const frameEl = el('transcript-frame');
+const updateFrameRect = (): void => {
+    const current = transcriptLines(viewKernel(active()));
+    const first = current[0];
+    const last = current.at(-1);
+    if (!first || !last) {
+        frameEl.hidden = true;
+        return;
+    }
+    const rectOf = (id: string) =>
+        document.querySelector(`[data-node-id="${id}"]`)?.getBoundingClientRect();
+    const a = rectOf(first.id);
+    const b = rectOf(last.id);
+    if (!a || !b) {
+        frameEl.hidden = true;
+        return;
+    }
+    const stageRect = el('stage').getBoundingClientRect();
+    const left = Math.min(a.left, b.left) - stageRect.left - 12;
+    const top = Math.min(a.top, b.top) - stageRect.top - 34;
+    const right = Math.max(a.right, b.right) - stageRect.left + 12;
+    const bottom = Math.max(a.bottom, b.bottom) - stageRect.top + 12;
+    frameEl.hidden = false;
+    frameEl.style.left = `${left}px`;
+    frameEl.style.top = `${top}px`;
+    frameEl.style.width = `${right - left}px`;
+    frameEl.style.height = `${bottom - top}px`;
+};
+const pxPerUnit = (): { sx: number; sy: number } | undefined => {
+    const origin = renderer.projectWorld?.([0, 0, 0]);
+    const unitX = renderer.projectWorld?.([100, 0, 0]);
+    const unitY = renderer.projectWorld?.([0, 100, 0]);
+    if (!origin || !unitX || !unitY) return undefined;
+    const sx = (unitX.x - origin.x) / 100;
+    const sy = (unitY.y - origin.y) / 100;
+    return sx && sy ? { sx, sy } : undefined;
+};
+{
+    const head = el('frame-head');
+    let drag: { x: number; y: number; fx: number; fy: number } | undefined;
+    head.addEventListener('pointerdown', (event) => {
+        if ((event.target as HTMLElement).closest('button')) return;
+        drag = { x: event.clientX, y: event.clientY, fx: frameState.x, fy: frameState.y };
+        head.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    });
+    head.addEventListener('pointermove', (event) => {
+        if (!drag) return;
+        const scale = pxPerUnit();
+        if (!scale) return;
+        frameState.x = drag.fx + (event.clientX - drag.x) / scale.sx;
+        frameState.y = drag.fy + (event.clientY - drag.y) / scale.sy;
+        render();
+        requestAnimationFrame(updateFrameRect);
+    });
+    head.addEventListener('pointerup', () => {
+        if (!drag) return;
+        drag = undefined;
+        saveFrame();
+    });
+
+    const resize = el('frame-resize');
+    let rDrag: { x: number; w: number; scale: number } | undefined;
+    resize.addEventListener('pointerdown', (event) => {
+        const rect = frameEl.getBoundingClientRect();
+        rDrag = { x: event.clientX, w: rect.width, scale: frameState.scale };
+        resize.setPointerCapture(event.pointerId);
+        event.preventDefault();
+        event.stopPropagation();
+    });
+    resize.addEventListener('pointermove', (event) => {
+        if (!rDrag || !rDrag.w) return;
+        frameState.scale = Math.min(
+            2.2,
+            Math.max(0.45, rDrag.scale * ((rDrag.w + event.clientX - rDrag.x) / rDrag.w)),
+        );
+        render();
+        requestAnimationFrame(updateFrameRect);
+    });
+    resize.addEventListener('pointerup', () => {
+        if (!rDrag) return;
+        rDrag = undefined;
+        saveFrame();
+    });
+
+    const applyFrameFont = (): void => {
+        el('frame-font-readout').textContent = `${frameState.font}px`;
+    };
+    applyFrameFont();
+    el('frame-font-up').addEventListener('click', () => {
+        frameState.font = Math.min(22, frameState.font + 1);
+        applyFrameFont();
+        saveFrame();
+        render();
+    });
+    el('frame-font-down').addEventListener('click', () => {
+        frameState.font = Math.max(10, frameState.font - 1);
+        applyFrameFont();
+        saveFrame();
+        render();
+    });
+}
+
 const sheetWidget = mountMetaWidget(el('sheet'), {
     key: 'sheet',
     stage: el('stage'),
@@ -1900,29 +2016,8 @@ const sheetWidget = mountMetaWidget(el('sheet'), {
     defaultWidth: Math.max(280, Math.round(el('stage').clientWidth * 0.55)),
     defaultHeight: 190,
 });
-void termWidget;
 void sheetWidget;
-
-const renderTail = (kernel: Kernel): void => {
-    const tail = el('term-tail');
-    tail.replaceChildren(
-        ...transcriptLines(kernel)
-            .slice(-6)
-            .map((node) => {
-                const line = toLine(node);
-                const d = document.createElement('div');
-                d.className = 'term-line';
-                d.textContent = `${line.role === 'user' ? 'YOU' : line.role === 'assistant' ? 'ASST' : node.kind === 'action' ? 'TOOL' : 'SYS'} ${line.text}`;
-                d.title = node.id;
-                d.addEventListener('click', () => {
-                    selectedID = node.id;
-                    render();
-                    centerOn(node.id);
-                });
-                return d;
-            }),
-    );
-};
+const metaframes = mountMetaframes(el('stage'));
 
 el('composer').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -2069,6 +2164,10 @@ const init = async (): Promise<void> => {
         const node = viewKernel(active()).nodes.find((candidate) => candidate.id === id);
         if (node) setStatus(`${node.kind} · ${node.label ?? node.id}`);
     });
+    renderer.on('viewportChange', () => {
+        updateFrameRect();
+        metaframes.refresh();
+    });
     renderer.on('bandChange', () => {
         requestAnimationFrame(() => {
             const next = bandForZoom(renderer.getViewport?.().zoom ?? 1);
@@ -2152,6 +2251,7 @@ const init = async (): Promise<void> => {
             screenOf: (id: string) => renderer.getNodeScreenPosition?.(id),
             pins: () => pins.map((pin) => ({ ...pin })),
             multi: () => [...multiSel],
+            metaframes: () => metaframes.active(),
             setGhost: (value: boolean) => {
                 ghostFuture = value;
                 saveJSON('pi-repl:hybrid-ghostfuture', value);
