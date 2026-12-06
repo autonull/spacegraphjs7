@@ -26,6 +26,24 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
             'd:1:entry:1-answer',
         ),
     );
+    // Default Inline style: facts grow inside the line node — no new graph nodes.
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                        .length,
+            ),
+        )
+        .toBe(before);
+
+    // Below style: a separate detail node attaches with exactly one edge.
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setStyle: (s: string) => void } }
+        ).__piHybrid;
+        api.setStyle('below');
+    });
     await expect
         .poll(() =>
             page.evaluate(
@@ -54,6 +72,42 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
             ),
         )
         .toBe('dot');
+
+    // Inline style: facts live inside the line node, no detached detail node.
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setStyle: (s: string) => void } }
+        ).__piHybrid;
+        api.setStyle('inline');
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    !(window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                        .some((id: string) => id.includes('#detail')),
+            ),
+        )
+        .toBe(true);
+
+    // Sheet style: facts move to the bottom sheet overlay for the selected line.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setStyle: (s: string) => void; select: (id: string) => void };
+            }
+        ).__piHybrid;
+        api.setStyle('sheet');
+        api.select('d:1:entry:1-answer');
+    });
+    await page.waitForTimeout(400);
+    await expect(page.locator('#sheet')).toBeVisible();
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setStyle: (s: string) => void } }
+        ).__piHybrid;
+        api.setStyle('below');
+    });
 
     await page.fill('#prompt-input', 'Reply with exactly: ready.');
     await page.click('#send');

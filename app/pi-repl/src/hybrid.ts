@@ -98,6 +98,8 @@ let lastNodeIds: string[] = [];
 let lastEdgeIds: string[] = [];
 const ordinals = new Map<string, number>();
 const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
+type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet';
+let expandStyle: ExpandStyle = loadJSON<ExpandStyle>('pi-repl:hybrid-expand-style', 'inline');
 
 const refold = (tab: Tab): void => {
     tab.kernel = foldKernelOps(tab.ops);
@@ -213,7 +215,12 @@ const buildModel = (kernel: Kernel): RenderModel => {
         const extraNeighbours = attachedOf(kernel, line.id).filter(
             (other) => !termLines.some((entry) => entry.id === other.id),
         ).length;
-        slotHeights.set(line.id, base + 104 + extraNeighbours * 92);
+        slotHeights.set(
+            line.id,
+            expandStyle === 'below' || expandStyle === 'inline'
+                ? base + 104 + extraNeighbours * 92
+                : base,
+        );
     }
     const slotCenters = new Map<string, { x: number; y: number }>();
     {
@@ -296,16 +303,27 @@ const buildModel = (kernel: Kernel): RenderModel => {
                       .join(' · ')}</div>`
                 : '';
         const slotH = (slotHeights.get(node.id) ?? 24) * style.scaleY;
-        const nodeY = expandedLines.has(node.id)
-            ? pos.y + dy * (-slotH / 2 + 12)
-            : pos.y;
+        const isExpanded = expandedLines.has(node.id);
+        const nodeY =
+            isExpanded && expandStyle === 'below' ? pos.y + dy * (-slotH / 2 + 12) : pos.y;
+        const nodeH = isExpanded && expandStyle === 'inline' ? slotH : style.height;
+        const inlineFacts =
+            isExpanded && expandStyle === 'inline'
+                ? `<div class="inline-facts">${factsRows(node)
+                      .slice(0, 6)
+                      .map(([k, v]) => `<div class="card-row">${esc(k)}: ${esc(v)}</div>`)
+                      .join('')}${attachedOf(kernel, node.id)
+                      .filter((other) => !lineIDs.has(other.id))
+                      .map((other) => `<div class="card-row">↳ ${esc(other.kind)}: ${esc(other.label ?? other.id)}</div>`)
+                      .join('')}</div>`
+                : '';
         nodes.push({
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
-            html: `<div class="sg-terminal-line" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${lineActions}${facts}</div>`,
+            html: `<div class="sg-terminal-line" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${lineActions}${inlineFacts}${facts}</div>`,
             position: [pos.x, nodeY, 0],
-            size: [style.width, style.height, 1],
+            size: [style.width, nodeH, 1],
             status: lineStatus(node),
             interactive: true,
             data: { useRawHtml: true, terminal: true },
@@ -315,6 +333,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
     // Attachments: expanded lines (and the selected line at panel band) grow
     // a detail card plus any non-line neighbours into the canvas.
     const attachTo = (lineID: string): void => {
+        if (expandStyle === 'inline' || expandStyle === 'sheet') return;
         const node = kernel.nodes.find((n) => n.id === lineID);
         const pos = place(lineID);
         if (!node) return;
@@ -330,7 +349,8 @@ const buildModel = (kernel: Kernel): RenderModel => {
             kind: 'detail',
             label: 'facts',
             html: `<div class="durable-card"><div class="card-title">${esc(node.kind)} facts</div>${rows}</div>`,
-            position: [pos.x, detailY, 0],
+            position:
+                expandStyle === 'column' ? [886, pos.y, 0] : [pos.x, detailY, 0],
             size: [340, 96, 1],
             status: 'neutral',
             interactive: true,
@@ -351,7 +371,10 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     kind: other.kind,
                     label: other.label ?? nid,
                     html: `<div class="durable-card"><div class="card-title">${esc(other.kind)}</div><div class="card-row">${esc(other.label ?? nid)}</div></div>`,
-                    position: [pos.x, detailY + dy * (i + 1) * 100, 0],
+                    position:
+                        expandStyle === 'column'
+                            ? [886, pos.y + dy * (i + 1) * 100, 0]
+                            : [pos.x, detailY + dy * (i + 1) * 100, 0],
                     size: [300, 84, 1],
                     status: lineStatus(other),
                     interactive: true,
@@ -384,10 +407,26 @@ const renderSelection = (kernel: Kernel): void => {
     const node = kernel.nodes.find((candidate) => candidate.id === selectedID);
     const zoom = renderer.getViewport?.().zoom ?? 1;
     if (!node) {
+        el('sheet').hidden = true;
         setStatus(`zoom ${Math.round(zoom * 100)}% · ${zoomBand} · no selection`);
         return;
     }
     setStatus(`zoom ${Math.round(zoom * 100)}% · ${zoomBand} · ${node.kind} ${node.id}`);
+    const sheet = el('sheet');
+    if (expandStyle === 'sheet' && expandedLines.has(node.id)) {
+        sheet.hidden = false;
+        el('sheet-title').textContent = `${node.kind} facts — ${node.label ?? node.id}`;
+        const links = kernel.edges
+            .filter((edge) => edge.source === node.id || edge.target === node.id)
+            .map((edge) => (edge.source === node.id ? `→ ${edge.target}` : `← ${edge.source}`));
+        el('sheet-body').innerHTML = `<dl>${[
+            `<dt>id</dt><dd>${esc(node.id)}</dd>`,
+            ...factsRows(node).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`),
+            ...(links.length ? [`<dt>links</dt><dd>${links.map(esc).join('<br>')}</dd>`] : []),
+        ].join('')}</dl>`;
+    } else {
+        sheet.hidden = true;
+    }
 };
 
 const renderTasks = (kernel: Kernel): void => {
@@ -523,6 +562,17 @@ const moveSelection = (delta: number): void => {
             centerOn(selectedID);
     }
 };
+
+el<HTMLSelectElement>('expand-style').value = expandStyle;
+el<HTMLSelectElement>('expand-style').addEventListener('change', (event) => {
+    expandStyle = (event.target as HTMLSelectElement).value as ExpandStyle;
+    saveJSON('pi-repl:hybrid-expand-style', expandStyle);
+    pendingFit = true;
+    render();
+});
+el('sheet-detach').addEventListener('click', () => {
+    if (selectedID) toggleExpand(selectedID);
+});
 
 el<HTMLSelectElement>('scenario').replaceChildren(
     ...SCENARIOS.filter((scenario) => scenario.tier === 'Core').map((scenario) => {
@@ -761,6 +811,14 @@ const init = async (): Promise<void> => {
             },
             focus: (id: string) => renderer.focus(id),
             centerOn: (id: string) => centerOn(id),
+            expandStyle: () => expandStyle,
+            setStyle: (style: ExpandStyle) => {
+                expandStyle = style;
+                saveJSON('pi-repl:hybrid-expand-style', style);
+                el<HTMLSelectElement>('expand-style').value = style;
+                pendingFit = true;
+                render();
+            },
         },
     });
 };

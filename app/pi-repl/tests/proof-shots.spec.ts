@@ -48,7 +48,24 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1800);
     await page.screenshot({ path: `${OUT}/06-hybrid.png` });
 
+    for (const [style, file] of [
+        ['column', '09-hybrid-column.png'],
+        ['sheet', '10-hybrid-sheet.png'],
+    ] as const) {
+        await page.evaluate(
+            (value) =>
+                (window as never as { __piHybrid: { setStyle: (s: string) => void } }).__piHybrid.setStyle(
+                    value,
+                ),
+            style,
+        );
+        await page.waitForTimeout(1400);
+        await page.screenshot({ path: `${OUT}/${file}` });
+    }
     await page.evaluate(() => {
+        (window as never as { __piHybrid: { setStyle: (s: string) => void } }).__piHybrid.setStyle(
+            'below',
+        );
         (window as never as { __piHybrid: { setZoom: (z: number) => void } }).__piHybrid.setZoom(0.18);
     });
     await page.waitForTimeout(1200);

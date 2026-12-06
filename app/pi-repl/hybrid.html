@@ -52,6 +52,19 @@
             #stage { position: relative; flex: 1; min-width: 0; }
             #graph { position: absolute; inset: 0; width: 100%; height: 100%; }
             #graph canvas { display: block; }
+            #sheet {
+                position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 4;
+                max-height: 44%; overflow-y: auto;
+                border: 1px solid var(--line); border-radius: 6px;
+                background: color-mix(in srgb, var(--panel) 94%, transparent); padding: 10px 12px;
+            }
+            #sheet[hidden] { display: none; }
+            #sheet .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; color: var(--accent); font-weight: 700; }
+            #sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 12px; }
+            #sheet dt { color: var(--muted); }
+            #sheet dd { margin: 0; overflow-wrap: anywhere; }
+            .inline-facts { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.5; }
+            .inline-facts .card-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             #selection-actions {
                 position: absolute; right: 12px; bottom: 12px; z-index: 3;
                 display: flex; gap: 8px; align-items: center;
@@ -134,11 +147,24 @@
             <label>Scenario
                 <select id="scenario" aria-label="Scenario"></select>
             </label>
+            <label>Expand
+                <select id="expand-style" aria-label="Expansion presentation">
+                    <option value="below">Below line</option>
+                    <option value="inline">Inline</option>
+                    <option value="column">Side column</option>
+                    <option value="sheet">Bottom sheet</option>
+                </select>
+            </label>
         </header>
         <div id="tasks" hidden></div>
         <main>
             <section id="stage" aria-label="Conversation graph">
                 <div id="graph"></div>
+                <div id="sheet" hidden>
+                    <div class="sheet-head"><span id="sheet-title">Facts</span>
+                        <button type="button" class="act" id="sheet-detach">Detach</button></div>
+                    <div id="sheet-body"></div>
+                </div>
             </section>
         </main>
         <div id="asof-bar">
