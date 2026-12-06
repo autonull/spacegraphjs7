@@ -151,7 +151,7 @@ export function createTeaserSteps(): ProofStep[] {
       waitMs: 9000,
     },
 
-    // 3. Inspect + switch views
+    // 3. Transcript home: expand a line, pin an overlay, Esc back home
     {
       name: 'Reveal answer',
       action: async (page) => {
@@ -160,23 +160,32 @@ export function createTeaserSteps(): ProofStep[] {
       waitMs: 4500,
     },
     {
-      name: 'Switch to transcript view',
+      name: 'Transcript is home',
       action: async (page) => {
         await proofActions.setView(page, 'transcript');
+      },
+      waitMs: 3000,
+    },
+    {
+      name: 'Expand answer line subgraph',
+      action: async (page) => {
+        const { call } = await import('./boot');
+        await call(page, 'toggleLineExpansion', 'd:1:entry:1-answer');
       },
       waitMs: 4500,
     },
     {
-      name: 'Switch to spine view (hybrid)',
+      name: 'Pin graph overlay from transcript',
       action: async (page) => {
-        await proofActions.setView(page, 'spine');
+        const { call } = await import('./boot');
+        await call(page, 'toggleOverlayPin', 'graph');
       },
       waitMs: 5000,
     },
     {
-      name: 'Switch back to graph view',
+      name: 'Esc clears overlays back to clean REPL',
       action: async (page) => {
-        await proofActions.setView(page, 'graph');
+        await page.keyboard.press('Escape');
       },
       waitMs: 3500,
     },

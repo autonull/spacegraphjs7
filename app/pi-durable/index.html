@@ -1812,6 +1812,40 @@
             .sg-terminal-line[data-lod='glyph'] .tg-node-count {
                 display: block;
             }
+            .tg-drag-handle {
+                color: var(--muted);
+                font-size: 10px;
+                line-height: 1;
+                margin-inline-end: 6px;
+                cursor: grab;
+                opacity: 0.35;
+                user-select: none;
+            }
+            .tg-drag-handle:hover {
+                opacity: 1;
+                color: var(--accent);
+            }
+            .tg-drag-handle:active {
+                cursor: grabbing;
+            }
+            .tg-fold-btn {
+                background: transparent;
+                border: none;
+                color: var(--accent);
+                font-size: 10px;
+                line-height: 1;
+                padding: 0 4px;
+                margin-inline-end: 4px;
+                cursor: pointer;
+                opacity: 0.6;
+                transition: opacity 0.15s ease;
+            }
+            .tg-fold-btn:hover {
+                opacity: 1;
+            }
+            .sg-terminal-line:not(:hover) .tg-fold-btn {
+                opacity: 0.3;
+            }
             #lens-bar {
                 display: flex;
                 align-items: center;

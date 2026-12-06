@@ -5,14 +5,14 @@ import { translateView, type DurableEntry, type DurableTask, type DurableView } 
 export type ScenarioTier = 'Core' | 'Next';
 export type ViewName = 'graph' | 'tasks' | 'timeline' | 'diff' | 'trace' | 'docs' | 'transcript' | 'spine';
 export const VIEW_NAMES: readonly ViewName[] = [
+    'transcript',
+    'spine',
     'graph',
     'tasks',
     'timeline',
     'diff',
     'trace',
     'docs',
-    'transcript',
-    'spine',
 ];
 
 export type Scenario = {

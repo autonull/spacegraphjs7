@@ -993,7 +993,7 @@ export class DurableHost {
         tasks: 0,
         contextWindow: undefined,
     };
-    #viewName: ViewName = 'graph';
+    #viewName: ViewName = 'transcript';
     #profile: SurfaceProfile = profileByID('studio');
     #modules: readonly string[] = [];
     #consolePolicyID = 'logs';
@@ -1076,6 +1076,7 @@ export class DurableHost {
     #locale: string | undefined;
     #growChipClick = false;
     readonly #overlays = new Map<'menu' | 'reading' | 'help' | 'modes' | 'lens', ScopedOverlay>();
+    #overlayPins = new Set<'graph' | 'tasks' | 'timeline' | 'diff' | 'trace' | 'docs' | 'spine'>();
     #commandValue = '';
     #terminalPrompt: TerminalPromptController | undefined;
     #matchIndex = 0;
@@ -1098,6 +1099,8 @@ export class DurableHost {
     readonly #changeListeners = new Set<() => void>();
     readonly #selectionListeners = new Set<(id: string) => void>();
     #innerFolded = new Map<string, boolean>();
+    #expandedLines = new Set<string>();
+    #focusLensLine: string | undefined;
     #teamEnabled = false;
     #teamState: TeamState = { active: '', scope: [], log: [] };
     #teamAgentTabs = new Map<string, string>();
@@ -1172,6 +1175,30 @@ export class DurableHost {
         this.#rung = rung && isRung(rung) ? rung : this.#rung;
         this.#labs = labs;
         this.#theme = document.documentElement.dataset['theme'] === 'light' ? 'light' : 'dark';
+        try {
+            const saved: unknown = JSON.parse(
+                localStorage.getItem('pi-durable:expanded-lines') ?? '[]',
+            );
+            if (Array.isArray(saved))
+                this.#expandedLines = new Set(saved.filter((id) => typeof id === 'string'));
+        } catch {
+            this.#expandedLines = new Set();
+        }
+    }
+
+    #persistExpandedLines(): void {
+        try {
+            localStorage.setItem(
+                'pi-durable:expanded-lines',
+                JSON.stringify([...this.#expandedLines]),
+            );
+        } catch {
+            // Persistence is a convenience; the fold still applies for this session.
+        }
+    }
+
+    #isLineExpanded(lineId: string): boolean {
+        return this.#expandedLines.has(lineId) || this.#expandedLine === lineId;
     }
 
     async mount(container: HTMLElement): Promise<void> {
@@ -1305,7 +1332,6 @@ export class DurableHost {
         this.refresh();
         this.#recordHistory();
         this.viewOps.fit(undefined, DEFAULT_FIT_OPTIONS);
-        this.#recordTrail('view:' + this.#viewName, this.#viewName, this.#viewName);
         this.#recordTrail('rung:' + this.#rung, this.#rung, this.#viewName);
         this.#recordTrail('layout:' + this.#layoutName, this.#layoutName, this.#viewName);
     }
@@ -1916,8 +1942,15 @@ export class DurableHost {
         this.#baseModel = labModel;
         const consoleDiff = this.#viewName === 'diff' && this.#consoleCompare;
         const isSpine = this.#viewName === 'spine';
-        if (this.#viewName !== 'transcript' && !consoleDiff && !isSpine)
+        const hasOverlayPins = this.#viewName === 'transcript' && this.#overlayPins.size > 0;
+
+        // Determine what to render
+        if (hasOverlayPins) {
+            // Render transcript with overlay pins
+            this.#renderTranscriptWithOverlays(kernel, labModel);
+        } else if (this.#viewName !== 'transcript' && !consoleDiff && !isSpine) {
             this.#setModel(this.#emphasised(labModel));
+        }
         this.#edgeLabels = model.edges.flatMap((edge) => (edge.label ? [edge.label] : []));
         if (!this.#fitted && presented.nodes.length) {
             this.#fitted = true;
@@ -2067,7 +2100,46 @@ export class DurableHost {
     opsCount = 0;
 
     cycleView(): void {
-        this.setView(VIEW_NAMES[(VIEW_NAMES.indexOf(this.#viewName) + 1) % VIEW_NAMES.length]!);
+        if (this.#viewName === 'transcript') {
+            this.cycleOverlayPin();
+        } else {
+            this.setView(VIEW_NAMES[(VIEW_NAMES.indexOf(this.#viewName) + 1) % VIEW_NAMES.length]!);
+        }
+    }
+
+    private cycleOverlayPin(): void {
+        const pins: Array<'graph' | 'tasks' | 'timeline' | 'diff' | 'trace' | 'docs' | 'spine'> = [
+            'graph',
+            'tasks',
+            'timeline',
+            'diff',
+            'trace',
+            'docs',
+            'spine',
+        ];
+        const active = [...this.#overlayPins];
+        if (active.length === 0) {
+            this.#overlayPins.add('graph');
+            this.announce('Overlay: graph');
+        } else if (active.length === 1) {
+            const current = active[0];
+            const idx = pins.indexOf(current);
+            const next = pins[(idx + 1) % pins.length];
+            this.#overlayPins.clear();
+            this.#overlayPins.add(next);
+            this.announce(`Overlay: ${next}`);
+        } else {
+            this.clearOverlayPins();
+        }
+        this.refresh();
+    }
+
+    clearOverlayPins(): void {
+        if (this.#overlayPins.size > 0) {
+            this.#overlayPins.clear();
+            this.announce('Cleared overlays');
+            this.refresh();
+        }
     }
 
     setProfile(id: ProfileID | string): boolean {
@@ -2108,11 +2180,23 @@ export class DurableHost {
             : this.#profile.modules.map((module) => module.id);
     }
 
+    currentView(): ViewName {
+        return this.#viewName;
+    }
+
     setView(name: ViewName): void {
         this.onFractalExit?.();
-        if (name === this.#viewName) return;
+        if (name === this.#viewName) {
+            if (this.#overlayPins.size > 0) {
+                this.#overlayPins.clear();
+                this.refresh();
+                this.announce('Cleared overlays');
+            }
+            return;
+        }
         if (name !== 'transcript') this.#replay?.cancel();
         if (this.#viewName === 'transcript') this.#consoleFramed = false;
+        this.#overlayPins.clear();
         const wasSpine = this.#viewName === 'spine';
         const isSpine = name === 'spine';
         this.#viewName = name;
@@ -2126,6 +2210,25 @@ export class DurableHost {
             this.#recordHistory();
         }
         this.#recordTrail('view:' + name, name, name);
+    }
+
+    toggleOverlayPin(name: Exclude<ViewName, 'transcript'>): void {
+        if (this.#overlayPins.has(name)) {
+            this.#overlayPins.delete(name);
+            this.announce(`Overlay removed: ${name}`);
+        } else {
+            this.#overlayPins.add(name);
+            this.announce(`Overlay: ${name}`);
+        }
+        this.refresh();
+    }
+
+    hasOverlayPin(name: Exclude<ViewName, 'transcript'>): boolean {
+        return this.#overlayPins.has(name);
+    }
+
+    getOverlayPins(): readonly ViewName[] {
+        return [...this.#overlayPins];
     }
 
     /** Zoom the console to the visible stage and keep its first line at the top-left. */
@@ -2337,7 +2440,10 @@ export class DurableHost {
     }
 
     toggleFocusLens(id?: string): boolean {
-        const target = id ?? this.registry.active()?.view.focus;
+        const target =
+            id ??
+            this.registry.active()?.view.focus ??
+            (this.#viewName === 'transcript' ? this.#terminalController?.tail() : undefined);
         if (!target) {
             this.announce('Select a node to focus its neighbourhood');
             return false;
@@ -2352,6 +2458,14 @@ export class DurableHost {
         }
         this.#focusPrior = this.registry.active()?.view.focus;
         this.#focusNeighbours = neighbours;
+        // In the transcript home, pin the contextual subgraph inline on that line.
+        if (
+            this.#viewName === 'transcript' &&
+            kernel.nodes.some((node) => node.id === target && TRANSCRIPT_KINDS.has(node.kind))
+        ) {
+            if (!this.#expandedLines.has(target)) this.#focusLensLine = target;
+            this.#expandedLines.add(target);
+        }
         this.select(target);
         this.refresh();
         this.announce(`Focus lens: ${neighbours.size} related facts`);
@@ -2361,6 +2475,10 @@ export class DurableHost {
     exitFocusLens(): boolean {
         if (!this.#focusNeighbours) return false;
         this.#focusNeighbours = undefined;
+        if (this.#focusLensLine) {
+            this.#expandedLines.delete(this.#focusLensLine);
+            this.#focusLensLine = undefined;
+        }
         this.patchView({ focus: this.#focusPrior });
         this.#focusPrior = undefined;
         this.refresh();
@@ -6667,6 +6785,14 @@ export class DurableHost {
             focusLensActive: () => this.focusLensActive(),
             toggleFocusLens: (id?: string) => this.toggleFocusLens(id),
             exitFocusLens: () => this.exitFocusLens(),
+            overlayPins: () => this.getOverlayPins(),
+            toggleOverlayPin: (name: string) => {
+                if (name !== 'transcript')
+                    this.toggleOverlayPin(name as Exclude<ViewName, 'transcript'>);
+            },
+            clearOverlayPins: () => this.clearOverlayPins(),
+            toggleLineExpansion: (id: string) => this.toggleLineExpansion(id),
+            isLineExpanded: (id: string) => this.isLineExpanded(id),
             callouts: () => this.#callouts,
             filters: () => ({ filter: this.#filter, counts: this.filterCounts() }),
             setFilter: (group: 'kind' | 'status', value: string) => this.setFilter(group, value),
@@ -7803,13 +7929,21 @@ export class DurableHost {
     private renderView(): void {
         el('app').dataset['view'] = this.#viewName;
         if (this.#viewName !== 'transcript') this.#syncEmpty(false);
-        el('view-badge').textContent = this.#viewName;
+        el('view-badge').textContent =
+            this.#viewName === 'transcript' && this.#overlayPins.size > 0
+                ? `transcript + ${[...this.#overlayPins].join(', ')}`
+                : this.#viewName;
         el('tasks').toggleAttribute('data-active', this.#viewName === 'tasks');
         el('timeline').toggleAttribute('data-active', this.#viewName === 'timeline');
         for (const element of document.querySelectorAll<HTMLButtonElement>('#view-switch button'))
             element.setAttribute(
                 'aria-pressed',
-                String(element.dataset['view'] === this.#viewName),
+                String(
+                    element.dataset['view'] === this.#viewName ||
+                        this.#overlayPins.has(
+                            element.dataset['view'] as Exclude<ViewName, 'transcript'>,
+                        ),
+                ),
             );
         this.#renderChapterRail();
     }
@@ -7848,7 +7982,8 @@ export class DurableHost {
             });
             return;
         }
-        if (this.#viewName === 'transcript') this.#renderConsole(kernel);
+        if (this.#viewName === 'transcript' && this.#overlayPins.size === 0)
+            this.#renderConsole(kernel);
     }
 
     #terminal(): TerminalController {
@@ -7876,11 +8011,23 @@ export class DurableHost {
             presentation: this.#consolePresentation,
             project: (context) => {
                 const selection = this.#terminalController?.selection();
+                const lines = this.#terminalController?.lines() ?? [];
+                const foldedLines = new Set<string>();
+                const expandableLines = new Set<string>();
+                const tab = this.registry.active();
+                const kernel = tab ? tabKernel(tab) : undefined;
+                for (const line of lines) {
+                    const attached = kernel ? this.#getAttachedSubgraphNodes(kernel, line) : [];
+                    if (attached.length > 0) {
+                        expandableLines.add(line.id);
+                        if (!this.#isLineExpanded(line.id)) foldedLines.add(line.id);
+                    }
+                }
                 return consoleModel(context, {
                     grid,
                     glyphs: terminalPalette(this.#terminalController?.palette() ?? 'classic')
                         .glyphs,
-                    lines: this.#terminalController?.lines() ?? [],
+                    lines,
                     selection,
                     index: context.index,
                     direction: document.documentElement.dir === 'rtl' ? 'rtl' : undefined,
@@ -7891,6 +8038,8 @@ export class DurableHost {
                     edges: Boolean(this.#consolePresentation.graphEdges),
                     chapterFrames: Boolean(this.#consolePresentation.graphEdges),
                     graphTarget: selection ? { kind: 'range', range: selection } : undefined,
+                    foldedLines,
+                    expandableLines,
                 });
             },
             onReveal: (id) => {
@@ -7969,6 +8118,53 @@ export class DurableHost {
             },
             onComplete: (prefix, matches) => this.#completeConsole(prefix, matches),
         });
+
+        // Fold buttons toggle the inline subgraph; drag handles pull it into the canvas.
+        // Pointerdown capture owns the fold: a renderer drag would otherwise retarget the click.
+        const canvasEl = el('canvas');
+        let lastFoldLine = '';
+        let lastFoldAt = 0;
+        const foldFromEvent = (event: Event): boolean => {
+            const foldBtn = (event.target as HTMLElement).closest('.tg-fold-btn');
+            const lineId = foldBtn?.getAttribute('data-fold-target');
+            if (!foldBtn || !lineId) return false;
+            event.stopPropagation();
+            event.preventDefault();
+            lastFoldLine = lineId;
+            lastFoldAt = Date.now();
+            this.toggleLineExpansion(lineId);
+            return true;
+        };
+        canvasEl.addEventListener('pointerdown', foldFromEvent, true);
+        canvasEl.addEventListener('click', (event) => {
+            const foldBtn = (event.target as HTMLElement).closest('.tg-fold-btn');
+            const lineId = foldBtn?.getAttribute('data-fold-target');
+            if (!foldBtn || !lineId) return;
+            if (lineId === lastFoldLine && Date.now() - lastFoldAt < 500) return;
+            foldFromEvent(event);
+        }, true);
+        canvasEl.addEventListener(
+            'dragstart',
+            (event) => {
+                const handle = (event.target as HTMLElement).closest<HTMLElement>(
+                    '[data-drag-line]',
+                );
+                if (!handle?.dataset['dragLine'] || !event.dataTransfer) return;
+                event.dataTransfer.setData('text/plain', handle.dataset['dragLine']);
+                event.dataTransfer.effectAllowed = 'copy';
+            },
+            true,
+        );
+        canvasEl.addEventListener('dragover', (event) => {
+            if (event.dataTransfer?.types.includes('text/plain')) event.preventDefault();
+        });
+        canvasEl.addEventListener('drop', (event) => {
+            const lineId = event.dataTransfer?.getData('text/plain');
+            if (!lineId) return;
+            event.preventDefault();
+            this.consoleGrow(lineId);
+        });
+
         return this.#terminalController;
     }
 
@@ -8111,6 +8307,121 @@ export class DurableHost {
         };
     }
 
+    #getLineExpansion(kernel: Kernel, line: TerminalLine): readonly TerminalOverlay[] {
+        const expansions: TerminalOverlay[] = [];
+
+        // Always show detail when expanded
+        const content = this.#consoleDetail(kernel, line);
+        const code =
+            line.text.includes('```') &&
+            parseDocument(line.text).some((block) => block.kind === 'code');
+        const format = code || this.#consolePresentation.markdownDetail ? 'markdown' : 'text';
+        const [width, height] = terminalDetailSize(
+            content,
+            this.#consoleGrid,
+            format,
+            'inline',
+        );
+        expansions.push({
+            id: `detail-${line.id}`,
+            lineID: line.id,
+            slot: 'margin',
+            reveal: 'always',
+            mode: 'inline',
+            node: {
+                id: `detail-${line.id}`,
+                type: 'HtmlNode',
+                label: 'detail',
+                data: {
+                    html: terminalDetailHTML(content, {
+                        format,
+                        ...(code ? { codeCopy: true } : {}),
+                    }),
+                    width,
+                    height,
+                    fieldCount: content.fields.length,
+                },
+            } as NodeSpec,
+        });
+
+        // Find attached subgraph nodes for this transcript line
+        const attachedNodes = this.#getAttachedSubgraphNodes(kernel, line);
+        if (attachedNodes.length > 0) {
+            attachedNodes.forEach((node, i) => {
+                const nodeId = `line-subgraph-${line.id}-${node.id}`;
+                expansions.push({
+                    id: nodeId,
+                    lineID: line.id,
+                    slot: 'margin',
+                    reveal: 'always',
+                    mode: 'rail',
+                    node: {
+                        id: nodeId,
+                        type: 'HtmlNode',
+                        label: node.kind,
+                        data: {
+                            html: `<div class="durable-card band-card subgraph-node" data-kind="${escapeHTML(node.kind)}" data-original="${escapeHTML(node.id)}">${escapeHTML(node.label ?? node.id)}</div>`,
+                            width: 280,
+                            height: 80,
+                            fieldCount: 1,
+                        },
+                    } as NodeSpec,
+                });
+            });
+        }
+
+        return expansions;
+    }
+
+    /**
+     * Direct neighbours that disclose from a transcript line: fork children, checkpoint
+     * targets, adjacent tool actions and any non-transcript fact. Plain chat neighbours
+     * on `orders` edges are already lines on the spine, so they stay out of the subgraph.
+     */
+    #getAttachedSubgraphNodes(kernel: Kernel, line: TerminalLine): Kernel['nodes'] {
+        const byID = new Map(kernel.nodes.map((node) => [node.id, node] as const));
+        if (!byID.has(line.id)) return [];
+        const attached: Array<Kernel['nodes'][number]> = [];
+        const seen = new Set<string>([line.id]);
+        for (const edge of kernel.edges) {
+            const otherID =
+                edge.source === line.id ? edge.target : edge.target === line.id ? edge.source : undefined;
+            if (!otherID || seen.has(otherID)) continue;
+            const other = byID.get(otherID);
+            if (!other || other.kind === 'conversation' || other.kind === 'run') continue;
+            if (edge.kind === 'orders' && other.kind !== 'action') continue;
+            seen.add(otherID);
+            attached.push(other);
+        }
+        return attached;
+    }
+
+    toggleLineExpansion(lineId: string): void {
+        if (this.#expandedLines.has(lineId)) this.#expandedLines.delete(lineId);
+        else this.#expandedLines.add(lineId);
+        this.#persistExpandedLines();
+        this.refresh();
+    }
+
+    isLineExpanded(lineId: string): boolean {
+        return this.#isLineExpanded(lineId);
+    }
+
+    toggleLineFold(lineId: string): void {
+        this.toggleLineExpansion(lineId);
+    }
+
+    isLineFolded(lineId: string): boolean {
+        return !this.#isLineExpanded(lineId);
+    }
+
+    setLineFold(lineId: string, folded: boolean): void {
+        if (folded) this.#expandedLines.delete(lineId);
+        else this.#expandedLines.add(lineId);
+        this.#persistExpandedLines();
+        this.refresh();
+    }
+
     #consoleOverlays(kernel: Kernel, lines: readonly TerminalLine[]): readonly TerminalOverlay[] {
         const gap = (line: TerminalLine): TerminalOverlay[] => [
             { id: `gap-${line.id}`, lineID: line.id, slot: 'gap', reveal: 'always' },
@@ -8176,7 +8487,7 @@ export class DurableHost {
         const base = lines.flatMap((line, index) => [
             ...(index % 4 === 0 ? gap(line) : []),
             ...(index % 3 === 0 ? gutter(line) : []),
-            ...(this.#expandedLine === line.id ? detail(line) : []),
+            ...(this.#isLineExpanded(line.id) ? this.#getLineExpansion(kernel, line) : []),
         ]);
         const grown =
             this.#growth && lines.some((line) => line.id === this.#growth?.seed)
@@ -8220,13 +8531,18 @@ export class DurableHost {
         const show = empty && this.#viewName === 'transcript';
         el('empty-console').hidden = !show;
         if (!show) {
-            this.#emptyFocused = false;
+            if (this.#emptyFocused) {
+                this.#emptyFocused = false;
+                const field = el<HTMLTextAreaElement>('prompt-input');
+                if (document.activeElement === field && !field.value) field.blur();
+            }
             return;
         }
         this.#consoleFramed = false;
         if (this.#emptyFocused) return;
         this.#emptyFocused = true;
         requestAnimationFrame(() => {
+            if (el('empty-console').hidden) return;
             const field = el<HTMLTextAreaElement>('prompt-input');
             field.focus({ preventScroll: true });
         });
@@ -8348,6 +8664,358 @@ export class DurableHost {
         this.announce('Spine view — transcript spine with graph branches');
     }
 
+    #renderTranscriptWithOverlays(kernel: Kernel, baseModel: RenderModel): void {
+        // Render the transcript (console) as the base
+        this.#renderConsole(kernel);
+
+        // For each overlay pin, add its content to the model
+        for (const pin of this.#overlayPins) {
+            switch (pin) {
+                case 'graph':
+                    this.#addGraphOverlay(kernel);
+                    break;
+                case 'tasks':
+                    this.#addTasksOverlay(kernel);
+                    break;
+                case 'timeline':
+                    this.#addTimelineOverlay(kernel);
+                    break;
+                case 'diff':
+                    this.#addDiffOverlay(kernel);
+                    break;
+                case 'trace':
+                    this.#addTraceOverlay(kernel);
+                    break;
+                case 'docs':
+                    this.#addDocsOverlay(kernel);
+                    break;
+                case 'spine':
+                    // Spine is already a hybrid, delegate to #renderSpine
+                    this.#renderSpine(kernel);
+                    return; // Spine replaces the transcript+overlays entirely
+            }
+        }
+    }
+
+    #addGraphOverlay(kernel: Kernel): void {
+        // Add graph nodes to the existing transcript model
+        const currentModel = this.renderer.getModel?.();
+        if (!currentModel) return;
+
+        const lines = this.#consoleView(kernel);
+        const visible = lines.filter((line) => line.id.startsWith('d:'));
+        const layout = terminalPlace(visible, this.#consoleGrid, {
+            width: this.#consoleGrid.maxWidth,
+            rowGap: 4,
+            trimGutter: true,
+        });
+
+        const graphNodes: RenderNode[] = [];
+        const graphEdges: RenderEdge[] = [];
+        const seenGraph = new Set<string>();
+        const angleStep = (2 * Math.PI) / 8;
+        const radius = 280;
+
+        for (const edge of kernel.edges) {
+            if (edge.kind === 'orders') {
+                const sourceEntry = kernel.nodes.find((n) => n.id === edge.source);
+                const targetEntry = kernel.nodes.find((n) => n.id === edge.target);
+                if (
+                    sourceEntry &&
+                    targetEntry &&
+                    !seenGraph.has(targetEntry.id) &&
+                    currentModel.nodes.some((n) => n.id === sourceEntry.id)
+                ) {
+                    seenGraph.add(targetEntry.id);
+                    const spinePlacement = layout.placements.get(sourceEntry.id);
+                    if (!spinePlacement) continue;
+                    const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
+                    const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2;
+                    const node = targetEntry;
+                    const angle = graphNodes.length * angleStep;
+                    const x = cx + Math.cos(angle) * radius;
+                    const y = cy + Math.sin(angle) * radius;
+                    const nodeId = `overlay-graph:${node.id}`;
+                    graphNodes.push({
+                        id: nodeId,
+                        kind: node.kind,
+                        label: node.label ?? node.id,
+                        html: `<div class="durable-card band-card overlay-node" data-kind="${escapeHTML(node.kind)}">${escapeHTML(node.label ?? node.id)}</div>`,
+                        position: [x, y, 0] as [number, number, number],
+                        size: [200, 80, 0] as [number, number, number],
+                        data: { overlayGraph: true, originalId: node.id },
+                    });
+                    graphEdges.push({
+                        id: `overlay-edge:${sourceEntry.id}-${node.id}`,
+                        source: sourceEntry.id,
+                        target: nodeId,
+                        kind: 'orders',
+                    });
+                }
+            }
+        }
+
+        this.renderer.setModel({
+            nodes: [...currentModel.nodes, ...graphNodes],
+            edges: [...currentModel.edges, ...graphEdges],
+        });
+    }
+
+    #addTasksOverlay(kernel: Kernel): void {
+        const currentModel = this.renderer.getModel?.();
+        if (!currentModel) return;
+
+        const taskNodes = kernel.nodes.filter((n) => n.kind === 'task');
+        if (taskNodes.length === 0) return;
+
+        const lines = this.#consoleView(kernel);
+        const visible = lines.filter((line) => line.id.startsWith('d:'));
+        const layout = terminalPlace(visible, this.#consoleGrid, {
+            width: this.#consoleGrid.maxWidth,
+            rowGap: 4,
+            trimGutter: true,
+        });
+
+        const overlayNodes: RenderNode[] = [];
+        const overlayEdges: RenderEdge[] = [];
+
+        taskNodes.forEach((task, i) => {
+            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
+            if (!spinePlacement) return;
+            const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
+            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 100;
+            const nodeId = `overlay-task:${task.id}`;
+            const status = String(task.data?.['status'] ?? '');
+            const statusClass = status === 'sleeping' ? 'warning' : status === 'running' ? 'active' : 'neutral';
+            overlayNodes.push({
+                id: nodeId,
+                kind: 'task',
+                label: task.label ?? task.id,
+                html: `<div class="durable-card band-card overlay-node task-${statusClass}" data-kind="task" data-status="${escapeHTML(status)}">${escapeHTML(task.label ?? task.id)}</div>`,
+                position: [cx, cy, 0] as [number, number, number],
+                size: [240, 90, 0] as [number, number, number],
+                data: { overlayTask: true, originalId: task.id },
+            });
+            // Connect to the first visible transcript line
+            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
+                overlayEdges.push({
+                    id: `overlay-task-edge:${visible[0].id}-${task.id}`,
+                    source: visible[0].id,
+                    target: nodeId,
+                    kind: 'orders',
+                });
+            }
+        });
+
+        this.renderer.setModel({
+            nodes: [...currentModel.nodes, ...overlayNodes],
+            edges: [...currentModel.edges, ...overlayEdges],
+        });
+    }
+
+    #addTimelineOverlay(kernel: Kernel): void {
+        const currentModel = this.renderer.getModel?.();
+        if (!currentModel) return;
+
+        // Timeline shows entries in temporal order
+        const entryNodes = kernel.nodes.filter((n) => n.kind.startsWith('pi.'));
+        if (entryNodes.length === 0) return;
+
+        const lines = this.#consoleView(kernel);
+        const visible = lines.filter((line) => line.id.startsWith('d:'));
+        const layout = terminalPlace(visible, this.#consoleGrid, {
+            width: this.#consoleGrid.maxWidth,
+            rowGap: 4,
+            trimGutter: true,
+        });
+
+        const overlayNodes: RenderNode[] = [];
+        const overlayEdges: RenderEdge[] = [];
+
+        entryNodes.forEach((entry, i) => {
+            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
+            if (!spinePlacement) return;
+            const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
+            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 80;
+            const nodeId = `overlay-timeline:${entry.id}`;
+            overlayNodes.push({
+                id: nodeId,
+                kind: entry.kind,
+                label: entry.label ?? entry.id,
+                html: `<div class="durable-card band-card overlay-node" data-kind="${escapeHTML(entry.kind)}">${escapeHTML(entry.label ?? entry.id)}</div>`,
+                position: [cx, cy, 0] as [number, number, number],
+                size: [240, 70, 0] as [number, number, number],
+                data: { overlayTimeline: true, originalId: entry.id },
+            });
+            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
+                overlayEdges.push({
+                    id: `overlay-timeline-edge:${visible[0].id}-${entry.id}`,
+                    source: visible[0].id,
+                    target: nodeId,
+                    kind: 'orders',
+                });
+            }
+        });
+
+        this.renderer.setModel({
+            nodes: [...currentModel.nodes, ...overlayNodes],
+            edges: [...currentModel.edges, ...overlayEdges],
+        });
+    }
+
+    #addDiffOverlay(kernel: Kernel): void {
+        // Diff overlay shows comparison with pinned conversation
+        const currentModel = this.renderer.getModel?.();
+        if (!currentModel || !this.#pinnedID) return;
+
+        const peer = this.registry.get(this.#pinnedID);
+        if (!peer) return;
+
+        const peerKernel = tabKernel(peer);
+        const peerLines = this.#consoleLines(peerKernel);
+        const peerVisible = peerLines.filter((line) => line.id.startsWith('d:'));
+
+        const lines = this.#consoleView(kernel);
+        const visible = lines.filter((line) => line.id.startsWith('d:'));
+
+        const layout = terminalPlace(visible, this.#consoleGrid, {
+            width: this.#consoleGrid.maxWidth,
+            rowGap: 4,
+            trimGutter: true,
+        });
+
+        const overlayNodes: RenderNode[] = [];
+        const overlayEdges: RenderEdge[] = [];
+
+        peerVisible.forEach((entry, i) => {
+            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
+            if (!spinePlacement) return;
+            const cx = spinePlacement.position[0] - 300; // To the left
+            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 80;
+            const nodeId = `overlay-diff:${entry.id}`;
+            overlayNodes.push({
+                id: nodeId,
+                kind: entry.kind,
+                label: entry.label ?? entry.id,
+                html: `<div class="durable-card band-card overlay-node diff-peer" data-kind="${escapeHTML(entry.kind)}">${escapeHTML(entry.label ?? entry.id)}</div>`,
+                position: [cx, cy, 0] as [number, number, number],
+                size: [280, 70, 0] as [number, number, number],
+                data: { overlayDiff: true, originalId: entry.id },
+            });
+            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
+                overlayEdges.push({
+                    id: `overlay-diff-edge:${visible[0].id}-${entry.id}`,
+                    source: visible[0].id,
+                    target: nodeId,
+                    kind: 'orders',
+                });
+            }
+        });
+
+        this.renderer.setModel({
+            nodes: [...currentModel.nodes, ...overlayNodes],
+            edges: [...currentModel.edges, ...overlayEdges],
+        });
+    }
+
+    #addTraceOverlay(kernel: Kernel): void {
+        const currentModel = this.renderer.getModel?.();
+        if (!currentModel) return;
+
+        const traceNodes = kernel.nodes.filter((n) => n.kind === 'trace' || n.kind.startsWith('pi.trace'));
+        if (traceNodes.length === 0) return;
+
+        const lines = this.#consoleView(kernel);
+        const visible = lines.filter((line) => line.id.startsWith('d:'));
+        const layout = terminalPlace(visible, this.#consoleGrid, {
+            width: this.#consoleGrid.maxWidth,
+            rowGap: 4,
+            trimGutter: true,
+        });
+
+        const overlayNodes: RenderNode[] = [];
+        const overlayEdges: RenderEdge[] = [];
+
+        traceNodes.forEach((trace, i) => {
+            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
+            if (!spinePlacement) return;
+            const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
+            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 80;
+            const nodeId = `overlay-trace:${trace.id}`;
+            overlayNodes.push({
+                id: nodeId,
+                kind: trace.kind,
+                label: trace.label ?? trace.id,
+                html: `<div class="durable-card band-card overlay-node trace-node" data-kind="${escapeHTML(trace.kind)}">${escapeHTML(trace.label ?? trace.id)}</div>`,
+                position: [cx, cy, 0] as [number, number, number],
+                size: [240, 70, 0] as [number, number, number],
+                data: { overlayTrace: true, originalId: trace.id },
+            });
+            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
+                overlayEdges.push({
+                    id: `overlay-trace-edge:${visible[0].id}-${trace.id}`,
+                    source: visible[0].id,
+                    target: nodeId,
+                    kind: 'orders',
+                });
+            }
+        });
+
+        this.renderer.setModel({
+            nodes: [...currentModel.nodes, ...overlayNodes],
+            edges: [...currentModel.edges, ...overlayEdges],
+        });
+    }
+
+    #addDocsOverlay(kernel: Kernel): void {
+        const currentModel = this.renderer.getModel?.();
+        if (!currentModel) return;
+
+        const docNodes = kernel.nodes.filter((n) => n.kind === 'doc' || n.kind === 'pi.doc');
+        if (docNodes.length === 0) return;
+
+        const lines = this.#consoleView(kernel);
+        const visible = lines.filter((line) => line.id.startsWith('d:'));
+        const layout = terminalPlace(visible, this.#consoleGrid, {
+            width: this.#consoleGrid.maxWidth,
+            rowGap: 4,
+            trimGutter: true,
+        });
+
+        const overlayNodes: RenderNode[] = [];
+        const overlayEdges: RenderEdge[] = [];
+
+        docNodes.forEach((doc, i) => {
+            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
+            if (!spinePlacement) return;
+            const cx = spinePlacement.position[0] - 300; // To the left
+            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 80;
+            const nodeId = `overlay-doc:${doc.id}`;
+            overlayNodes.push({
+                id: nodeId,
+                kind: doc.kind,
+                label: doc.label ?? doc.id,
+                html: `<div class="durable-card band-card overlay-node doc-node" data-kind="${escapeHTML(doc.kind)}">${escapeHTML(doc.label ?? doc.id)}</div>`,
+                position: [cx, cy, 0] as [number, number, number],
+                size: [280, 70, 0] as [number, number, number],
+                data: { overlayDoc: true, originalId: doc.id },
+            });
+            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
+                overlayEdges.push({
+                    id: `overlay-doc-edge:${visible[0].id}-${doc.id}`,
+                    source: visible[0].id,
+                    target: nodeId,
+                    kind: 'orders',
+                });
+            }
+        });
+
+        this.renderer.setModel({
+            nodes: [...currentModel.nodes, ...overlayNodes],
+            edges: [...currentModel.edges, ...overlayEdges],
+        });
+    }
+
     #renderConsoleDiff(kernel: Kernel): void {
         const peer = this.registry.list().find((tab) => tab.id !== this.registry.activeID());
         if (!peer) return;
@@ -8377,6 +9045,8 @@ export class DurableHost {
                         direction: document.documentElement.dir === 'rtl' ? 'rtl' : undefined,
                         promptID: `terminal-prompt-${tag}`,
                         detailMode: 'inline',
+                        foldedLines: new Set(),
+                        expandableLines: new Set(),
                     }),
             });
             controller.setLines(lines);
@@ -8470,9 +9140,13 @@ export class DurableHost {
 
     private bindChrome(): void {
         for (const element of document.querySelectorAll<HTMLButtonElement>('#view-switch button'))
-            element.addEventListener('click', () =>
-                this.setView(element.dataset['view'] as ViewName),
-            );
+            element.addEventListener('click', () => {
+                const view = element.dataset['view'] as ViewName;
+                // From the transcript home the drawer pins overlays; elsewhere it switches.
+                if (this.#viewName === 'transcript' && view !== 'transcript')
+                    this.toggleOverlayPin(view);
+                else this.setView(view);
+            });
         el('help-close').addEventListener('click', () => this.toggleHelp(false));
         el<HTMLInputElement>('session-search').addEventListener('input', (event) =>
             this.setSessionQuery((event.target as HTMLInputElement).value),

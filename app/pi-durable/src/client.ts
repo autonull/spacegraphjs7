@@ -864,6 +864,12 @@ const togglePresentation = (on?: boolean): void => {
 };
 
 const closePriority = (): void => {
+    // First priority: clear overlay pins when in transcript view
+    if (host.getOverlayPins().length > 0) {
+        host.clearOverlayPins();
+        return;
+    }
+
     const openMenu = document.querySelector<HTMLDetailsElement>(
         '#toolbar > details[open], #tab-overflow[open]',
     );
@@ -927,6 +933,8 @@ const closePriority = (): void => {
     else if (!el('catalog').hidden) el('catalog').hidden = true;
     else if (!el('drawer').hidden) closeDrawer();
     else if (host.consoleBandZoomed()) host.consoleBandBack();
+    // Last resort: return to the clean REPL home from any view.
+    else if (host.currentView() !== 'transcript') host.setView('transcript');
 };
 
 const focusSelection = (): void => {
@@ -1014,7 +1022,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     },
     {
         keys: 'Esc',
-        label: 'Close panels',
+        label: 'Clear overlays / close panels',
         whileTyping: true,
         category: 'Panels',
         match: (event) => event.key === 'Escape',
@@ -1074,7 +1082,7 @@ const KEY_BINDINGS: readonly KeyBinding[] = [
     },
     {
         keys: 'g',
-        label: 'Cycle views',
+        label: 'Cycle overlay pins (transcript) / views',
         category: 'Navigation',
         match: plainKey('g'),
         run: () => host.cycleView(),

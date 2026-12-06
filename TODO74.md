@@ -13,13 +13,21 @@ The **transcript/terminal/log** (built from SpaceGraphJS nodes) is the **REPL "h
 - **Spine view** (`?view=spine` / `view spine` / `g` cycle) — transcript column with radial graph branches
 - **Transcript as SpaceGraphJS nodes** — each line is a `sg-terminal-line` node, selectable, focusable, addressable
 - **Parameterized proof test** (`proof-utils.ts`) with `timeStretch` config
-- **Teaser video** ~104s at `app/pi-durable/proof/teaser-demo.webm`
+- **Teaser video** ~106s at `app/pi-durable/proof/teaser-demo.webm` (re-recorded for this flow)
+- **Transcript is default home** — app boots into transcript view by default (`#viewName = 'transcript'`); `setView` remains a true switch for deep links/shots, while overlay pins are toggled by `g` and by drawer view buttons while in transcript
+- **Overlay pins** — `g` key cycles overlay pins (graph, tasks, timeline, diff, trace, docs, spine) from transcript without leaving it
+- **Inline expand** — Click `▸`/fold button on any foldable line → expands attached subgraph inline (detail facts + rail subgraph cards)
+- **Per-line fold state, persisted** — Expanded lines tracked per-line (`#expandedLines`) and persisted to `localStorage` (`pi-durable:expanded-lines`); lines start collapsed
+- **Clean REPL escape** — `Esc` clears overlay pins first, then closes panels, then returns to transcript from any view
+- **Subgraph attachment** — Direct neighbours disclose from a line: fork children, checkpoint targets, adjacent tool actions, and non-transcript facts (plain chat neighbours on `orders` stay on the spine)
+- **Per-line focus lens** — `e` on the focused/followed transcript line pins its contextual subgraph inline; exiting the lens restores the line's prior fold
+- **Drag handle** — `⠿` handle on foldable lines; dropping it on the canvas grows the tethered subgraph (`consoleGrow`)
 
-### ⚠️ Not Yet Right
-- Spine view still feels like a "mode" — not the default home
-- Graph nodes branch radially but don't progressively disclose from the spine
-- No clean "return to REPL" escape hatch from any view
-- Transcript lines don't yet act as expandable disclosure widgets for their attached subgraphs
+### ⚠️ Not Yet Right / Remaining
+- Overlay pins are session state only — not yet in permalink/history (`?pins=graph,tasks`)
+- `Ctrl+L` still clears the transcript view globally (kept from the old console contract); it is not per-line
+- Story screenshot PNGs under `docs/screenshots/pi-durable/stories/` regenerate with slightly different framing after this change — re-capture and review visually before committing them
+- Pre-existing e2e failures on this branch (also fail without these changes): `detail.spec.ts` (2), `actions.spec.ts` prompt-cancel/online-cancel (2), `repl-fidelity.spec.ts` status-badge text (1), `time-travel.spec.ts` history-after-asOf (1), `user-journey.spec.ts` narrow viewport (1)
 
 ---
 
@@ -85,14 +93,21 @@ Each transcript line (SpaceGraphJS node) gets:
 
 ## Definition of Done (Next Session)
 
-- [ ] App boots into transcript (clean REPL) by default
-- [ ] Click `▸` on any line → expands attached subgraph inline
-- [ ] `e` / `Ctrl+L` on line → focus lens pins contextual graph
-- [ ] Drag from line → pulls subgraph into canvas, tethered
-- [ ] `Esc` from anywhere → clean transcript (no overlays)
-- [ ] `g` cycles overlay pins (graph/tasks/timeline/diff) without leaving transcript
-- [ ] Fold state per-line persists across sessions
-- [ ] Teaser video re-recorded showing this flow (~2 min)
+- [x] App boots into transcript (clean REPL) by default
+- [x] Click `▸` on any line → expands attached subgraph inline
+- [x] `e` on line → focus lens pins contextual graph (per-line; `Ctrl+L` kept as clear-view)
+- [x] Drag from line → pulls subgraph into canvas, tethered (drag handle → `consoleGrow`)
+- [x] `Esc` from anywhere → clean transcript (no overlays)
+- [x] `g` cycles overlay pins (graph/tasks/timeline/diff) without leaving transcript
+- [x] Fold state per-line persists across sessions (localStorage)
+- [x] Teaser video re-recorded showing this flow (~106s, `proof/teaser-demo.webm`)
+- [x] Covered by `tests/spine-home.spec.ts` (boot home, fold toggle + persistence, `g` pin, `Esc` clear)
+
+### Remaining work
+- [ ] Add overlay pins to permalink/history (`?pins=…`) and restore on boot
+- [ ] Re-capture story PNGs (`docs/screenshots/pi-durable/stories/`) and review framing diffs
+- [ ] Fix pre-existing e2e failures listed under Current State (separate session)
+- [ ] Horizontal spine variant (`?spine=horizontal`) — see Future
 
 ---
 
@@ -109,9 +124,9 @@ Each transcript line (SpaceGraphJS node) gets:
 # Dev (boots into transcript by default after changes)
 pnpm -C app/pi-durable dev
 
-# Teaser test (with spine demo)
-SG_DURABLE_PROOF=1 SG_DURABLE_SHOTS=../proof pnpm -C app/pi-durable test proof-video.spec.ts
+# Teaser test (with spine demo) — Playwright, then copy test-results video to proof/
+SG_DURABLE_PROOF=1 SG_DURABLE_SHOTS=../proof pnpm -C app/pi-durable exec playwright test --config playwright.config.ts tests/proof-video.spec.ts
 
-# Typecheck
-pnpm run check
+# Typecheck + unit tests
+pnpm -C app/pi-durable run check:fast
 ```

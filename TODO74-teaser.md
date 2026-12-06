@@ -125,7 +125,7 @@ test('teaser tour: prompt → fork → approve → time-travel', async ({ page }
 - [x] No console errors
 - [x] File at `app/pi-durable/proof/teaser-demo.webm`
 
-**Recording**: `SG_DURABLE_PROOF=1 SG_DURABLE_SHOTS=../proof pnpm -C app/pi-durable test proof-video.spec.ts`  
+**Recording**: `SG_DURABLE_PROOF=1 SG_DURABLE_SHOTS=../proof pnpm -C app/pi-durable exec playwright test --config playwright.config.ts tests/proof-video.spec.ts` (video lands in `test-results/…/video.webm`; copy to `proof/teaser-demo.webm`)  
 **Time stretch**: `SG_DURABLE_TIME_STRETCH=1.5` for slower pacing (CI-friendly parameterized test)
 
 ---
@@ -145,3 +145,11 @@ test('teaser tour: prompt → fork → approve → time-travel', async ({ page }
 **Teaser complete.** The current spine implementation is a "mode" — not the home.
 
 **Next session**: See `TODO74.md` — make the transcript/REPL the **default home**, with all subgraphs attaching via progressive disclosure from transcript lines. The spine becomes the spine, not a view.
+
+---
+
+## Follow-up completed (TODO74)
+
+✅ Transcript/REPL is now the default home; spine/graph/tasks/etc. attach via overlay pins (`g`, drawer in transcript) and per-line progressive disclosure (fold button, `e` focus lens, drag-to-grow). `Esc` returns to the clean transcript.
+
+✅ Teaser re-recorded (~106s at `app/pi-durable/proof/teaser-demo.webm`) with segment 3 showing: transcript home → expand answer line → pin graph overlay → `Esc` back to clean REPL. Remaining work is tracked in `TODO74.md` ("Remaining work").

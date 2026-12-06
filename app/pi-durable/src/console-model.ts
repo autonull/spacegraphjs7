@@ -56,6 +56,10 @@ export type ConsoleModelState = {
     readonly graphTarget?: TerminalLensTarget;
     readonly edges?: boolean;
     readonly chapterFrames?: boolean;
+    /** Set of line IDs that are folded (have hidden subgraph content). */
+    readonly foldedLines?: ReadonlySet<string>;
+    /** Set of line IDs that have attachable subgraph content. */
+    readonly expandableLines?: ReadonlySet<string>;
 };
 
 const lineStatus = (status: string): RenderNode['status'] =>
@@ -169,13 +173,22 @@ export const consoleModel = (
         ]
             .filter(Boolean)
             .join(' ');
+        const isFolded = state.foldedLines?.has(entry.id) ?? false;
+        const isExpandable = state.expandableLines?.has(entry.id) ?? false;
+        const foldAttrs = [
+            isExpandable ? `data-foldable="true"` : '',
+            isFolded ? `data-folded="true"` : '',
+            isExpandable && !isFolded ? `data-expanded="true"` : '',
+        ]
+            .filter(Boolean)
+            .join(' ');
         const attrs = `data-selected="${selected.has(entry.id)}" data-kind="${escapeHtml(
             entry.kind,
         )}" data-status="${escapeHtml(entry.status)}" data-role="${escapeHtml(entry.role ?? '')}"${
             flags?.zoomLOD && state.lod ? ` data-lod="${escapeHtml(state.lod)}"` : ''
         }${flags?.lineNumbers ? ` data-line-no="${number}"` : ''}${
             chrome.source ? ` data-source="${escapeHtml(chrome.source)}"` : ''
-        }${carrierAttrs ? ` ${carrierAttrs}` : ''}`;
+        }${carrierAttrs ? ` ${carrierAttrs}` : ''}${foldAttrs ? ` ${foldAttrs}` : ''}`;
         const className = `sg-terminal-line${flags?.wrap ? ' sg-terminal-wrap' : ''}${
             flags?.reflow ? ' sg-terminal-reflow' : ''
         }`;
@@ -190,17 +203,28 @@ export const consoleModel = (
         const expansionHTML = strips
             ? `<div class="tg-node-expansions" style="height:${extra}px">${strips}</div>`
             : '';
+        const lineHTML = terminalLineHTML(entry, glyphs, {
+            direction: state.direction,
+            matches: ranges,
+            band: flags?.zoomLOD ? state.lod : undefined,
+            chrome,
+            tokens,
+        });
+        // Inject fold button and drag handle into the gutter for foldable lines
+        let finalLineHTML = lineHTML;
+        if (isExpandable) {
+            const foldButton = `<button class="tg-fold-btn" data-fold-target="${escapeHtml(entry.id)}" aria-label="${isFolded ? 'Expand' : 'Collapse'} subgraph" tabindex="-1">${isFolded ? '▸' : '▾'}</button>`;
+            const dragHandle = `<span class="tg-drag-handle" draggable="true" data-drag-line="${escapeHtml(entry.id)}" title="Drag to pull the subgraph into the canvas" aria-hidden="true">⠿</span>`;
+            finalLineHTML = lineHTML.replace(
+                '<span class="tg-gutter">',
+                `<span class="tg-gutter">${foldButton}${dragHandle}`,
+            );
+        }
         return {
             id: entry.id,
             kind: entry.kind,
             label: entry.label,
-            html: `<div class="${className}" ${attrs}>${terminalLineHTML(entry, glyphs, {
-                direction: state.direction,
-                matches: ranges,
-                band: flags?.zoomLOD ? state.lod : undefined,
-                chrome,
-                tokens,
-            })}${expansionHTML}</div>`,
+            html: `<div class="${className}" ${attrs}>${finalLineHTML}${expansionHTML}</div>`,
             position: [
                 placement.position[0],
                 placement.position[1] + (offsets.get(entry.id) ?? 0) - extra / 2,
