@@ -33,6 +33,10 @@ export default defineConfig({
             process.env.SG_DURABLE_E2E === '1'
                 ? { 'Cache-Control': 'public, max-age=3600' }
                 : undefined,
+        proxy: {
+            '/events': { target: 'http://127.0.0.1:8788', changeOrigin: false },
+            '/api': { target: 'http://127.0.0.1:8788', changeOrigin: false },
+        },
     },
     build: {
         outDir: resolve(root, 'dist'),

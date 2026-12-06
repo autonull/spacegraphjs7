@@ -52,8 +52,38 @@ test('fork creates a tab, approve settles a sleeping task, slider rewinds lines'
 
     await page.locator('#tabs button', { hasText: 'Conversation 1' }).click();
     const total = await page.locator('.line').count();
-    await page.locator('#asof').fill(String(Math.max(1, total - 1)));
+    await page.locator('#asof').fill('1');
     await expect(page.locator('#asof-badge')).toContainText('read-only');
-    await expect(page.locator('.line')).toHaveCount(total - 1);
+    expect(await page.locator('.line').count()).toBeLessThan(total);
+    expect(errors).toEqual([]);
+});
+
+test('conversations persist across reload; find and arrow-key navigation work', async ({
+    page,
+}) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await page.fill('#prompt-input', 'Persisted question');
+    await page.click('#send');
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-user"]')).toContainText(
+        'Persisted question',
+    );
+
+    await page.reload();
+    await page.waitForFunction(
+        () => (window as { __piRepl?: { ready?: () => boolean } }).__piRepl?.ready?.() === true,
+    );
+    // A bare reload carries the permalink (tab/line), so the offline state above is restored
+    // from durable local ops, not rebuilt from the fixture.
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-user"]')).toContainText(
+        'Persisted question',
+    );
+
+    await page.keyboard.press('Control+f');
+    await page.fill('#find-input', 'Persisted');
+    await expect(page.locator('mark.find-hit.current')).toHaveText('Persisted');
+    await page.keyboard.press('Escape');
+
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('.line[data-selected="true"]')).toContainText('Persisted question');
     expect(errors).toEqual([]);
 });

@@ -43,6 +43,20 @@
                 font-size: 12px; color: var(--warn);
             }
             #tasks[hidden] { display: none; }
+            #find-bar {
+                display: flex; gap: 8px; align-items: center;
+                padding: 6px 12px; border-bottom: 1px solid var(--line); background: var(--panel2);
+            }
+            #find-bar[hidden] { display: none; }
+            #find-input {
+                flex: 1; min-height: 32px; padding: 4px 10px;
+                border: 1px solid var(--line); border-radius: 4px;
+                background: var(--bg); color: var(--text); font: inherit;
+            }
+            #find-count { color: var(--muted); font-size: 12px; min-width: 90px; }
+            mark.find-hit { background: color-mix(in srgb, var(--warn) 55%, transparent); color: inherit; border-radius: 2px; }
+            mark.find-hit.current { background: var(--accent); color: #0b1220; }
+            #status { color: var(--accent); font-size: 12px; min-height: 16px; margin-top: 6px; }
             #tasks button {
                 min-height: 28px; padding: 2px 10px; border: 1px solid var(--warn); border-radius: 999px;
                 background: transparent; color: var(--warn); font: inherit; cursor: pointer;
@@ -116,10 +130,19 @@
             <span class="sub">transcript spine prototype</span>
             <nav id="tabs" aria-label="Conversations"></nav>
             <button type="button" class="act" id="new-tab">+ New</button>
-            <label>Scenario
+            <label id="scenario-wrap">Scenario
                 <select id="scenario" aria-label="Scenario"></select>
             </label>
+            <button type="button" class="act" id="export-button">Export JSON</button>
+            <button type="button" class="act" id="reset-button">Reset demo</button>
         </header>
+        <div id="find-bar" hidden>
+            <input id="find-input" type="search" placeholder="Find in transcript" aria-label="Find in transcript" />
+            <span id="find-count" aria-live="polite"></span>
+            <button type="button" class="act" id="find-prev">↑ Prev</button>
+            <button type="button" class="act" id="find-next">Next ↓</button>
+            <button type="button" class="act" id="find-close">Close (Esc)</button>
+        </div>
         <div id="tasks" hidden></div>
         <main>
             <section id="spine" aria-label="Conversation transcript"></section>
@@ -143,7 +166,8 @@
                 <textarea id="prompt-input" rows="2" placeholder="Send a message — the answer commits as new lines" aria-label="Prompt"></textarea>
                 <button type="submit" id="send">Send</button>
             </form>
-            <p class="hint">Click a line to select · ▸ expands its attached facts · e / Graph lens shows neighbours · Esc closes the lens · / focuses the prompt</p>
+            <p class="hint">↑↓ move between lines · Enter expands · e graph lens · Ctrl+F find · / focuses the prompt</p>
+            <p id="status" role="status" aria-live="polite"></p>
         </footer>
         <script type="module" src="/src/main.ts"></script>
     </body>

@@ -19,8 +19,20 @@ A fresh start for the Pi Durable UI, reusing the proven data layer from
   `fork`/`forkedFrom` edges — a new tab, never a view change.
 - **Tasks** appear as a strip; approving a sleeping task commits a terminal
   task fact.
-- **Time travel** is a slider over committed lines (`asOf`); earlier points are
-  read-only.
+- **Time travel** is a slider over the committed op log (`seq`); earlier points
+  fold only that prefix and are read-only. This is the kernel's own history,
+  not a line-count slice.
+- **Durable locally**: offline conversations (prompts, forks, approvals) persist
+  as ops in `localStorage` and survive reload. Scenario switching (`?shot=`)
+  always starts from the fixture.
+- **Find & keys**: `Ctrl+F` find with highlights and match cycling, `↑`/`↓`
+  move between lines, `Enter` expands, `/` focuses the prompt, prompt history
+  on `↑`/`↓` inside the composer. The URL carries `tab`/`line`/`lens`/`seq`
+  as a permalink.
+- **Server mode** (`?server=1`): talks to the real Pi Durable harness server —
+  sessions load as tabs, prompts/forks/approvals go over HTTP, and committed
+  ops stream back over SSE (`/events`). The server is the faux provider by
+  default, so answers are deterministic canned by prompt.
 
 State is deliberately small: tabs (ops + folded kernel), `selectedID`,
 `expandedLines`, `lensOpen`, `asOf`.
@@ -33,16 +45,23 @@ State is deliberately small: tabs (ops + folded kernel), `selectedID`,
 
 Dropped: `host.ts`/`client.ts` god objects, canvas camera as home, the eight
 views + overlay pins, modes/lens/rungs/octaves/weave/labs/density/atlas/team
-windows and their specs. The server (`app/pi-durable/src/server.ts`) is not
-needed by this offline prototype.
+windows and their specs.
+
+`app/pi-durable/src/server.ts` is reused as-is (not copied): `pnpm -C app/pi-repl dev`
+starts it alongside Vite via `script/dev-runner`, and Vite proxies `/api` and
+`/events` to it.
 
 ## Run
 
 ```bash
 pnpm install            # from the workspace root, once
-pnpm -C app/pi-repl dev # http://localhost:5177
+pnpm -C app/pi-repl dev # Pi server (8788) + http://localhost:5177
 pnpm -C app/pi-repl typecheck
 pnpm -C app/pi-repl test:e2e
 ```
 
-Boot URLs: `/` (basic-turn fixture) or `/?shot=sleeping-approval`.
+Boot URLs:
+
+- `/` — basic-turn fixture (offline, persisted locally)
+- `/?shot=sleeping-approval` — other scenario fixtures
+- `/?server=1` — real Pi server sessions over SSE
