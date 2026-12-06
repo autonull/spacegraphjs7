@@ -142,4 +142,6 @@ test('teaser tour: prompt → fork → approve → time-travel', async ({ page }
 - Card templates show more context at each zoom band
 - History suppression for transient views (spine, asOf) to avoid recursion
 
-Next: expand to `TODO74.md` (complete tour) or re-record at full 2–3 min pacing via Option B.
+**Teaser complete.** The current spine implementation is a "mode" — not the home.
+
+**Next session**: See `TODO74.md` — make the transcript/REPL the **default home**, with all subgraphs attaching via progressive disclosure from transcript lines. The spine becomes the spine, not a view.
