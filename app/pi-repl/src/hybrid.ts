@@ -1,0 +1,721 @@
+import {
+    addEdge,
+    addNode,
+    foldKernelOps,
+    Kernel,
+    type JsonValue,
+    type KernelOp,
+} from '@spacegraphjs/kernel';
+import {
+    DEFAULT_THEME,
+    type RenderEdge,
+    type RenderModel,
+    type RenderNode,
+} from '@spacegraphjs/renderer';
+import { defaultTokens, themeFromDesignTokens, type DesignTokens } from '@spacegraphjs/shared/tokens';
+import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
+import { createViewportController } from 'pi-kit';
+import {
+    terminalChapters,
+    terminalGrid,
+    terminalLineHTML,
+    terminalPalette,
+    terminalPlace,
+    type TerminalLine,
+} from 'spacegraphjs/terminal';
+import { localFeed } from './data/local-feed';
+import { SCENARIOS, scenarioByID } from './data/scenarios';
+import { forkOps } from './data/translator';
+
+const TRANSCRIPT_KINDS = new Set(['message', 'state', 'action', 'boundary']);
+const EXPANDED_KEY = 'pi-repl:expanded-lines';
+const STATE_KEY = 'pi-repl:state-v1';
+const GRID = terminalGrid({ charWidth: 7.4, lineHeight: 18, gutter: 0, minWidth: 260, maxWidth: 680 });
+
+type Tab = { readonly id: string; ops: KernelOp[]; kernel: Kernel };
+type ZoomBand = 'dot' | 'chip' | 'card' | 'panel';
+
+const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+const str = (value: unknown): string => (typeof value === 'string' ? value : '');
+const dataOf = (node: Kernel['nodes'][number]): Readonly<Record<string, unknown>> =>
+    (node.data ?? {}) as Readonly<Record<string, unknown>>;
+const esc = (value: string): string =>
+    value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+const loadJSON = <T>(key: string, fallback: T): T => {
+    try {
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+        return parsed === null ? fallback : (parsed as T);
+    } catch {
+        return fallback;
+    }
+};
+const saveJSON = (key: string, value: unknown): void => {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // Session-only then; the fold still applies.
+    }
+};
+
+const params = new URLSearchParams(location.search);
+const glyphs = terminalPalette('classic').glyphs;
+
+const TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#0e1013',
+        card: '#16191d',
+        muted: '#14171b',
+        foreground: '#c7cdd5',
+        mutedForeground: '#8b949e',
+        border: '#30353c',
+        accent: '#9aa4b2',
+        success: '#8fae93',
+        warning: '#b6a276',
+        destructive: '#c17d7d',
+        edge: '#606a75',
+        edgeMuted: '#31363d',
+        selection: '#7cc4ff',
+        ring: '#7cc4ff',
+        canvasText: '#c7cdd5',
+    },
+};
+const THEME = themeFromDesignTokens(TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } });
+
+const tabs = new Map<string, Tab>();
+let activeID = '';
+let selectedID: string | undefined;
+let seq: number | undefined;
+let zoomBand: ZoomBand = 'card';
+let fitNext = true;
+let lastNodeIds: string[] = [];
+const ordinals = new Map<string, number>();
+const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
+
+const refold = (tab: Tab): void => {
+    tab.kernel = foldKernelOps(tab.ops);
+};
+const active = (): Tab => tabs.get(activeID)!;
+const viewKernel = (tab: Tab): Kernel =>
+    seq === undefined || seq >= tab.ops.length ? tab.kernel : foldKernelOps(tab.ops.slice(0, seq));
+const persistState = (): void =>
+    saveJSON(STATE_KEY, {
+        scenarioID: params.get('shot') ?? 'basic-turn',
+        tabs: [...tabs.values()].map((tab) => ({ id: tab.id, ops: tab.ops })),
+        activeID,
+    });
+
+const setStatus = (message: string): void => {
+    el('status').textContent = message;
+};
+
+const transcriptLines = (kernel: Kernel): Kernel['nodes'] => {
+    const lines = kernel.nodes.filter((node) => TRANSCRIPT_KINDS.has(node.kind));
+    const next = new Map<string, string>();
+    for (const edge of kernel.edges)
+        if (edge.kind === 'orders' && !next.has(edge.source)) next.set(edge.source, edge.target);
+    const byID = new Map(lines.map((node) => [node.id, node] as const));
+    const head = kernel.nodes.find((node) => node.kind === 'conversation');
+    const ordered: Array<Kernel['nodes'][number]> = [];
+    const seen = new Set<string>();
+    let cursor = head ? next.get(head.id) : undefined;
+    while (cursor && byID.has(cursor) && !seen.has(cursor)) {
+        ordered.push(byID.get(cursor)!);
+        seen.add(cursor);
+        cursor = next.get(cursor);
+    }
+    for (const line of lines) if (!seen.has(line.id)) ordered.push(line);
+    return ordered;
+};
+
+const toLine = (node: Kernel['nodes'][number]): TerminalLine => {
+    const data = dataOf(node);
+    return {
+        id: node.id,
+        kind: node.kind,
+        status: str(data['status']) || 'complete',
+        label: node.label ?? node.id,
+        text: str(data['text']) || node.label || node.id,
+        role: str(data['role']) || undefined,
+    };
+};
+
+const attachedOf = (kernel: Kernel, id: string): Kernel['nodes'] => {
+    const byID = new Map(kernel.nodes.map((node) => [node.id, node] as const));
+    const out: Array<Kernel['nodes'][number]> = [];
+    const seen = new Set<string>([id]);
+    for (const edge of kernel.edges) {
+        const otherID =
+            edge.source === id ? edge.target : edge.target === id ? edge.source : undefined;
+        if (!otherID || seen.has(otherID)) continue;
+        const other = byID.get(otherID);
+        if (!other || other.kind === 'conversation' || other.kind === 'run') continue;
+        if (edge.kind === 'orders' && other.kind !== 'action') continue;
+        seen.add(otherID);
+        out.push(other);
+    }
+    return out;
+};
+
+const lineStatus = (node: Kernel['nodes'][number]): RenderNode['status'] => {
+    const status = str(dataOf(node)['status']);
+    return status === 'failed' || status === 'error'
+        ? 'error'
+        : ['pending', 'sleeping', 'waiting', 'running'].includes(status)
+          ? 'warning'
+          : status === 'complete' || status === 'terminal' || status === 'settled'
+            ? 'success'
+            : 'neutral';
+};
+
+const factsRows = (node: Kernel['nodes'][number]): Array<readonly [string, string]> => {
+    const data = dataOf(node);
+    return [
+        ['kind', node.kind],
+        ...Object.entries(data)
+            .filter(([key]) => key !== 'text')
+            .map(([key, value]) => [key, typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : ''] as const)
+            .filter((row) => Boolean(row[1])),
+    ];
+};
+
+const bandForZoom = (zoom: number): ZoomBand =>
+    zoom < 0.22 ? 'dot' : zoom < 0.5 ? 'chip' : zoom < 1.7 ? 'card' : 'panel';
+
+const BAND_STYLE: Readonly<Record<ZoomBand, { readonly scaleY: number; readonly height: number; readonly width: number }>> = {
+    dot: { scaleY: 0.34, height: 18, width: 52 },
+    chip: { scaleY: 0.6, height: 26, width: 300 },
+    card: { scaleY: 1, height: 24, width: GRID.maxWidth },
+    panel: { scaleY: 1.18, height: 74, width: GRID.maxWidth },
+};
+
+const renderer = new SpaceGraphRenderer();
+const viewOps = createViewportController(renderer, { min: 0.001, max: 1000 });
+
+const buildModel = (kernel: Kernel): RenderModel => {
+    const lines = transcriptLines(kernel);
+    const termLines = lines.map(toLine);
+    const layout = terminalPlace(termLines, GRID, {
+        width: GRID.maxWidth,
+        rowGap: 6,
+        trimGutter: true,
+    });
+    const style = BAND_STYLE[zoomBand];
+    const first = layout.placements.get(termLines[0]?.id ?? '');
+    const originY = first?.position[1] ?? 0;
+    const dy = (layout.placements.get(termLines[1]?.id ?? '')?.position[1] ?? originY) >= originY ? 1 : -1;
+    const place = (id: string): { x: number; y: number } => {
+        const placement = layout.placements.get(id);
+        if (!placement) return { x: 0, y: originY };
+        return {
+            x: placement.position[0],
+            y: originY + (placement.position[1] - originY) * style.scaleY,
+        };
+    };
+
+    const nodes: RenderNode[] = [];
+    const edges: RenderEdge[] = [];
+    const lineIDs = new Set(lines.map((node) => node.id));
+
+    const conversation = kernel.nodes.find((node) => node.kind === 'conversation');
+    if (conversation && lines.length) {
+        const head = place(lines[0]!.id);
+        nodes.push({
+            id: conversation.id,
+            kind: 'conversation',
+            label: conversation.label ?? conversation.id,
+            html: `<div class="sg-terminal-line" data-kind="conversation"><span class="tg-gutter">◆</span>${esc(conversation.label ?? conversation.id)}</div>`,
+            position: [head.x, head.y - dy * (style.height + 26), 0],
+            size: [280, 30, 1],
+            status: 'neutral',
+            interactive: true,
+            data: { useRawHtml: true },
+        });
+        edges.push({
+            id: `orders:${conversation.id}:${lines[0]!.id}`,
+            source: conversation.id,
+            target: lines[0]!.id,
+            kind: 'orders',
+        });
+    }
+
+    lines.forEach((node, i) => {
+        const pos = place(node.id);
+        const line = toLine(node);
+        const selected = node.id === selectedID;
+        const band = zoomBand === 'dot' ? 'dot' : zoomBand === 'chip' ? 'glyph' : undefined;
+        const html = terminalLineHTML(line, glyphs, band ? { band } : {});
+        const facts =
+            zoomBand === 'panel'
+                ? `<div class="card-row">${factsRows(node)
+                      .slice(0, 4)
+                      .map(([k, v]) => `${esc(k)}: ${esc(v)}`)
+                      .join(' · ')}</div>`
+                : '';
+        nodes.push({
+            id: node.id,
+            kind: node.kind,
+            label: node.label ?? node.id,
+            html: `<div class="sg-terminal-line" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${facts}</div>`,
+            position: [pos.x, pos.y, 0],
+            size: [style.width, style.height, 1],
+            status: lineStatus(node),
+            interactive: true,
+            data: { useRawHtml: true, terminal: true },
+        });
+        const prev = lines[i - 1];
+        if (prev)
+            edges.push({
+                id: `orders:${prev.id}:${node.id}`,
+                source: prev.id,
+                target: node.id,
+                kind: 'orders',
+            });
+    });
+
+    // Chapter groups become visible structure when zoomed out.
+    if (zoomBand === 'dot' || zoomBand === 'chip') {
+        for (const chapter of terminalChapters(termLines)) {
+            const members = termLines
+                .filter((line) => lineIDs.has(line.id))
+                .slice(
+                    termLines.findIndex((line) => line.id === chapter.startID),
+                    termLines.findIndex((line) => line.id === chapter.endID) + 1,
+                )
+                .map((line) => line.id)
+                .filter((id) => id);
+            if (members.length < 2) continue;
+            const ys = members.map((id) => place(id).y);
+            const xs = members.map((id) => place(id).x);
+            const gid = `chapter:${chapter.id}`;
+            nodes.push({
+                id: gid,
+                kind: 'chapter',
+                label: chapter.label,
+                shape: 'group',
+                position: [
+                    (Math.min(...xs) + Math.max(...xs)) / 2,
+                    (Math.min(...ys) + Math.max(...ys)) / 2,
+                    0,
+                ],
+                size: [style.width + 48, Math.abs(Math.max(...ys) - Math.min(...ys)) + style.height + 18, 1],
+                status: 'neutral',
+                data: { members, chapter: chapter.id },
+            });
+            for (const member of members) {
+                const node = nodes.find((n) => n.id === member);
+                if (node && !node.parent) node.parent = gid;
+            }
+        }
+    }
+
+    // Attachments: expanded lines (and the selected line at panel band) grow
+    // a detail card plus any non-line neighbours into the canvas.
+    const attachTo = (lineID: string): void => {
+        const node = kernel.nodes.find((n) => n.id === lineID);
+        const pos = place(lineID);
+        if (!node) return;
+        const detailID = `${lineID}#detail`;
+        const rows = factsRows(node)
+            .slice(0, 6)
+            .map(([k, v]) => `<div class="card-row">${esc(k)}: ${esc(v)}</div>`)
+            .join('');
+        nodes.push({
+            id: detailID,
+            kind: 'detail',
+            label: 'facts',
+            html: `<div class="durable-card"><div class="card-title">${esc(node.kind)} facts</div>${rows}</div>`,
+            position: [pos.x + style.width / 2 + 190, pos.y, 0],
+            size: [300, 96, 1],
+            status: 'neutral',
+            interactive: true,
+            data: { useRawHtml: true },
+        });
+        edges.push({
+            id: `attach:${lineID}:${detailID}`,
+            source: lineID,
+            target: detailID,
+            kind: 'orders',
+        });
+        attachedOf(kernel, lineID)
+            .filter((other) => !lineIDs.has(other.id))
+            .forEach((other, i) => {
+                const nid = other.id;
+                nodes.push({
+                    id: nid,
+                    kind: other.kind,
+                    label: other.label ?? nid,
+                    html: `<div class="durable-card"><div class="card-title">${esc(other.kind)}</div><div class="card-row">${esc(other.label ?? nid)}</div></div>`,
+                    position: [pos.x + style.width / 2 + 190, pos.y + dy * (i + 1) * 108, 0],
+                    size: [300, 84, 1],
+                    status: lineStatus(other),
+                    interactive: true,
+                    data: { useRawHtml: true },
+                });
+                const edge = kernel.edges.find(
+                    (e) =>
+                        (e.source === lineID && e.target === nid) ||
+                        (e.source === nid && e.target === lineID),
+                );
+                edges.push({
+                    id: `attach:${lineID}:${nid}`,
+                    source: lineID,
+                    target: nid,
+                    kind: edge?.kind ?? 'orders',
+                    directed: true,
+                });
+            });
+    };
+    for (const id of expandedLines) if (lineIDs.has(id)) attachTo(id);
+    if (zoomBand === 'panel' && selectedID && lineIDs.has(selectedID) && !expandedLines.has(selectedID))
+        attachTo(selectedID);
+
+    lastNodeIds = nodes.map((node) => node.id);
+    return { nodes, edges };
+};
+
+const renderDetail = (kernel: Kernel): void => {
+    const node = kernel.nodes.find((candidate) => candidate.id === selectedID);
+    const fork = el<HTMLButtonElement>('fork-button');
+    const expand = el<HTMLButtonElement>('expand-button');
+    if (!node) {
+        el('detail').innerHTML =
+            '<p class="hint">Click a line node. Double-click or press Enter to attach its subgraph.</p>';
+        fork.hidden = true;
+        expand.hidden = true;
+        return;
+    }
+    const rows = factsRows(node);
+    const links = kernel.edges
+        .filter((edge) => edge.source === node.id || edge.target === node.id)
+        .map((edge) => (edge.source === node.id ? `→ ${edge.target}` : `← ${edge.source}`));
+    el('detail').innerHTML = `<dl>${[
+        `<dt>id</dt><dd>${esc(node.id)}</dd>`,
+        ...rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`),
+        ...(links.length ? [`<dt>links</dt><dd>${links.map(esc).join('<br>')}</dd>`] : []),
+    ].join('')}</dl>`;
+    fork.hidden = !node.id.includes(':entry:');
+    expand.hidden = !TRANSCRIPT_KINDS.has(node.kind);
+    expand.textContent = expandedLines.has(node.id) ? 'Detach subgraph' : 'Attach subgraph';
+};
+
+const renderTasks = (kernel: Kernel): void => {
+    const sleeping = kernel.nodes.filter(
+        (node) => node.kind === 'task' && str(dataOf(node)['status']) === 'sleeping',
+    );
+    const bar = el('tasks');
+    bar.hidden = sleeping.length === 0;
+    bar.replaceChildren(
+        ...sleeping.map((task) => {
+            const wrap = document.createElement('span');
+            wrap.textContent = `${task.label ?? task.id} is sleeping`;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'Approve';
+            button.addEventListener('click', () => approveTask(task));
+            wrap.append(' ', button);
+            return wrap;
+        }),
+    );
+};
+
+const renderTabs = (): void => {
+    el('tabs').replaceChildren(
+        ...[...tabs.values()].map((tab) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = `Conversation ${tab.id}`;
+            button.setAttribute('aria-selected', String(tab.id === activeID));
+            button.addEventListener('click', () => {
+                activeID = tab.id;
+                seq = undefined;
+                fitNext = true;
+                selectedID = transcriptLines(tab.kernel).at(-1)?.id;
+                render();
+            });
+            return button;
+        }),
+    );
+};
+
+const render = (): void => {
+    const tab = active();
+    const kernel = viewKernel(tab);
+    const slider = el<HTMLInputElement>('asof');
+    slider.max = String(Math.max(1, tab.ops.length));
+    slider.value = String(seq ?? tab.ops.length);
+    el('asof-badge').textContent =
+        seq === undefined ? 'present' : `op ${seq}/${tab.ops.length} (read-only)`;
+    el('composer').dataset['readonly'] = String(seq !== undefined);
+    renderer.setModel(buildModel(kernel));
+    if (fitNext) {
+        fitNext = false;
+        viewOps.fit(undefined, { padding: 12, minScale: 0.05 });
+        // Fit animates the camera; re-read the settled zoom on the next frames.
+        requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+                const next = bandForZoom(renderer.getViewport?.().zoom ?? 1);
+                if (next !== zoomBand) {
+                    zoomBand = next;
+                    render();
+                }
+            }),
+        );
+    }
+    renderTabs();
+    renderTasks(kernel);
+    renderDetail(kernel);
+    persistState();
+};
+
+const toggleExpand = (id: string): void => {
+    if (expandedLines.has(id)) expandedLines.delete(id);
+    else expandedLines.add(id);
+    saveJSON(EXPANDED_KEY, [...expandedLines]);
+    render();
+};
+
+const approveTask = async (task: Kernel['nodes'][number]): Promise<void> => {
+    const tab = active();
+    tab.ops.push(
+        addNode(task.id, 'task', task.label ?? task.id, {
+            ...(dataOf(task) as Record<string, JsonValue>),
+            status: 'terminal',
+            outcome: 'completed',
+        }),
+    );
+    refold(tab);
+    seq = undefined;
+    render();
+};
+
+const forkSelected = (): void => {
+    if (!selectedID) return;
+    const parent = active();
+    const entryID = selectedID.split(':entry:')[1];
+    if (!entryID) return;
+    const childID = String(Math.max(0, ...[...tabs.keys()].map((id) => Number(id) || 0)) + 1);
+    const upto = parent.ops.findIndex(
+        (op) => op.op === 'add-node' && op.node.id === selectedID,
+    );
+    const inherited = upto >= 0 ? parent.ops.slice(0, upto + 1) : parent.ops;
+    const ops = [...inherited, ...forkOps(parent.id, childID, entryID)];
+    tabs.set(childID, { id: childID, ops, kernel: foldKernelOps(ops) });
+    activeID = childID;
+    seq = undefined;
+    fitNext = true;
+    selectedID = transcriptLines(tabs.get(childID)!.kernel).at(-1)?.id;
+    render();
+};
+
+const moveSelection = (delta: number): void => {
+    const lines = transcriptLines(viewKernel(active()));
+    if (!lines.length) return;
+    const index = lines.findIndex((node) => node.id === selectedID);
+    const next = lines[Math.min(lines.length - 1, Math.max(0, (index < 0 ? 0 : index) + delta))];
+    selectedID = next?.id;
+    render();
+    if (selectedID) renderer.focus(selectedID);
+};
+
+el<HTMLSelectElement>('scenario').replaceChildren(
+    ...SCENARIOS.filter((scenario) => scenario.tier === 'Core').map((scenario) => {
+        const option = document.createElement('option');
+        option.value = scenario.id;
+        option.textContent = scenario.title;
+        return option;
+    }),
+);
+const initialScenario = params.get('shot') ?? 'basic-turn';
+el<HTMLSelectElement>('scenario').value = scenarioByID(initialScenario)
+    ? initialScenario
+    : 'basic-turn';
+el<HTMLSelectElement>('scenario').addEventListener('change', (event) => {
+    location.search = `?shot=${(event.target as HTMLSelectElement).value}`;
+});
+
+el('new-tab').addEventListener('click', () => {
+    const next = Math.max(0, ...[...tabs.keys()].map((id) => Number(id) || 0)) + 1;
+    const id = String(next);
+    const tab: Tab = {
+        id,
+        ops: [
+            addNode(`d:${id}:conversation`, 'conversation', `Conversation ${id}`, {
+                runId: id,
+                status: 'complete',
+            }),
+            addNode(`d:${id}:run`, 'run', 'Conversation run', {
+                runId: id,
+                status: 'active',
+                lane: 'run',
+            }),
+        ],
+        kernel: new Kernel(),
+    };
+    refold(tab);
+    tabs.set(id, tab);
+    activeID = id;
+    seq = undefined;
+    fitNext = true;
+    selectedID = undefined;
+    render();
+});
+
+el('fork-button').addEventListener('click', forkSelected);
+el('expand-button').addEventListener('click', () => {
+    if (selectedID) toggleExpand(selectedID);
+});
+
+el<HTMLInputElement>('asof').addEventListener('input', (event) => {
+    const value = Number((event.target as HTMLInputElement).value);
+    seq = value >= active().ops.length ? undefined : value;
+    if (seq !== undefined && !transcriptLines(viewKernel(active())).some((n) => n.id === selectedID))
+        selectedID = transcriptLines(viewKernel(active())).at(-1)?.id;
+    render();
+});
+el<HTMLInputElement>('asof').addEventListener('change', () => {
+    fitNext = true;
+    render();
+});
+
+el('composer').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (seq !== undefined) return;
+    const input = el<HTMLTextAreaElement>('prompt-input');
+    const text = input.value.trim();
+    if (!text) return;
+    const tab = active();
+    const n = (ordinals.get(tab.id) ?? 0) + 1;
+    ordinals.set(tab.id, n);
+    const userID = `d:${tab.id}:entry:local-${n}-user`;
+    const answerID = `d:${tab.id}:entry:local-${n}-assistant`;
+    const exact = /^Reply with exactly:\s*(.+)$/i.exec(text)?.[1];
+    const answer = exact ?? `Local answer to: ${text.slice(0, 80)}`;
+    const tail = transcriptLines(tab.kernel).at(-1)?.id;
+    const ops: KernelOp[] = [
+        addNode(userID, 'message', text, {
+            runId: tab.id,
+            role: 'user',
+            text,
+            status: 'complete',
+            lane: 'message',
+        }),
+        addNode(answerID, 'message', answer, {
+            runId: tab.id,
+            role: 'assistant',
+            text: answer,
+            status: 'complete',
+            lane: 'message',
+        }),
+    ];
+    if (tail) ops.push(addEdge('orders', tail, userID));
+    ops.push(addEdge('orders', userID, answerID));
+    tab.ops.push(...ops);
+    refold(tab);
+    selectedID = answerID;
+    input.value = '';
+    render();
+    renderer.focus(answerID);
+    input.focus();
+});
+
+document.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.closest('input, textarea, select')) {
+        if (event.key === '/' && target.id !== 'prompt-input') {
+            event.preventDefault();
+            el<HTMLTextAreaElement>('prompt-input').focus();
+        }
+        return;
+    }
+    if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        moveSelection(1);
+    } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        moveSelection(-1);
+    } else if (event.key === 'Enter' || event.key === 'e') {
+        if (selectedID) toggleExpand(selectedID);
+    } else if (event.key === '0') {
+        fitNext = true;
+        render();
+    } else if (event.key === 'f' && selectedID) {
+        renderer.focus(selectedID);
+    } else if (event.key === '/') {
+        event.preventDefault();
+        el<HTMLTextAreaElement>('prompt-input').focus();
+    } else if (event.key === 'Escape') {
+        expandedLines.clear();
+        saveJSON(EXPANDED_KEY, []);
+        render();
+    }
+});
+
+const init = async (): Promise<void> => {
+    const savedRaw = loadJSON<{ scenarioID?: string; tabs: Tab[]; activeID: string } | undefined>(
+        STATE_KEY,
+        undefined,
+    );
+    const saved = savedRaw?.scenarioID === initialScenario ? savedRaw : undefined;
+    if (saved?.tabs?.length) {
+        for (const tab of saved.tabs)
+            tabs.set(tab.id, { id: tab.id, ops: tab.ops, kernel: foldKernelOps(tab.ops) });
+        activeID = saved.activeID && tabs.has(saved.activeID) ? saved.activeID : saved.tabs[0]!.id;
+    } else {
+        const feed = localFeed(initialScenario);
+        for (const tab of feed.tabs)
+            tabs.set(tab.id, { id: tab.id, ops: [...tab.ops], kernel: foldKernelOps(tab.ops) });
+        activeID = feed.active;
+    }
+    selectedID = transcriptLines(active().kernel).at(-1)?.id;
+
+    await renderer.mount(el('graph'), { theme: THEME, projection: '2d' });
+    renderer.on('nodeClick', ({ id }) => {
+        if (id.includes('#detail')) return;
+        selectedID = id;
+        renderDetail(viewKernel(active()));
+        render();
+    });
+    renderer.on('nodeDoubleClick', ({ id }) => {
+        selectedID = id;
+        if (TRANSCRIPT_KINDS.has(viewKernel(active()).nodes.find((n) => n.id === id)?.kind ?? ''))
+            toggleExpand(id);
+        else render();
+    });
+    renderer.on('bandChange', () => {
+        requestAnimationFrame(() => {
+            const next = bandForZoom(renderer.getViewport?.().zoom ?? 1);
+            if (next !== zoomBand) {
+                zoomBand = next;
+                render();
+            }
+        });
+    });
+    render();
+    Object.assign(window, {
+        __piHybrid: {
+            ready: () => true,
+            nodes: () => [...lastNodeIds],
+            selected: () => selectedID,
+            select: (id: string) => {
+                selectedID = id;
+                render();
+            },
+            toggleExpand: (id: string) => toggleExpand(id),
+            setZoomBand: (band: ZoomBand) => {
+                zoomBand = band;
+                render();
+            },
+            band: () => zoomBand,
+            zoom: () => renderer.getViewport?.().zoom ?? 0,
+            focus: (id: string) => renderer.focus(id),
+        },
+    });
+};
+
+void init();

@@ -53,5 +53,11 @@ export default defineConfig({
     build: {
         outDir: resolve(root, 'dist'),
         emptyOutDir: true,
+        rollupOptions: {
+            input: {
+                main: resolve(root, 'index.html'),
+                hybrid: resolve(root, 'hybrid.html'),
+            },
+        },
     },
 });

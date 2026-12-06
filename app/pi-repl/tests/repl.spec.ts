@@ -1,14 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-const boot = async (page: import('@playwright/test').Page, query = ''): Promise<string[]> => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(`/${query}`);
-    await page.waitForFunction(
-        () => (window as { __piRepl?: { ready?: () => boolean } }).__piRepl?.ready?.() === true,
-    );
-    return errors;
-};
+import { boot } from './helpers';
 
 test('boots into the transcript spine and appends a prompt answer inline', async ({ page }) => {
     const errors = await boot(page);
@@ -33,6 +24,15 @@ test('foldable lines expand attached facts and the graph lens pins neighbours', 
     await answer.click();
     await page.keyboard.press('e');
     await expect(page.locator('#lens canvas')).toBeVisible();
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as { __piRepl?: { lensNodes?: () => string[] } }).__piRepl?.lensNodes?.()
+                        .length ?? 0,
+            ),
+        )
+        .toBeGreaterThan(2);
     await page.keyboard.press('Escape');
     await expect(page.locator('#lens')).toBeHidden();
     expect(errors).toEqual([]);
@@ -154,6 +154,15 @@ test('context panel estimates tokens and tasks panel lists committed tasks', asy
     await expect(page.locator('#context-panel')).toContainText('Messages');
     await expect(page.locator('#context-panel')).toContainText('Provider-reported usage');
     await expect(page.locator('#task-list')).toContainText('sleeping');
+    expect(errors).toEqual([]);
+});
+
+test('/recap summarizes the conversation in one line', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await page.fill('#prompt-input', '/recap');
+    await page.click('#send');
+    await expect(page.locator('#status')).toContainText('Asked: Capital of France?');
+    await expect(page.locator('#status')).toContainText('Answered:');
     expect(errors).toEqual([]);
 });
 

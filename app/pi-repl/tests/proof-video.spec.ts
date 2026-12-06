@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test';
+import { boot } from './helpers';
+
+test.skip(!process.env.SG_REPL_PROOF, 'capture-only: SG_REPL_PROOF=1');
+test.use({ video: { mode: 'on', size: { width: 1280, height: 800 } } });
+test.setTimeout(300_000);
+
+test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', async ({
+    page,
+}) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await page.waitForTimeout(1800);
+
+    // Expand the answer line's attached tool facts, then open the graph lens.
+    const answer = page.locator('.line[data-node-id="d:1:entry:1-answer"]');
+    await answer.scrollIntoViewIfNeeded();
+    await answer.locator('.fold-btn').click();
+    await page.waitForTimeout(1500);
+    await answer.click();
+    await page.keyboard.press('e');
+    await expect(page.locator('#lens canvas')).toBeVisible();
+    await page.waitForTimeout(3000);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
+
+    // Prompt -> committed answer inline.
+    await page.fill('#prompt-input', 'Reply with exactly: ready.');
+    await page.click('#send');
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-assistant"]')).toBeVisible();
+    await page.waitForTimeout(2000);
+
+    // Find highlights the committed answer.
+    await page.keyboard.press('Control+f');
+    await page.fill('#find-input', 'ready');
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('Escape');
+    await page.click('#spine .line[data-node-id="d:1:entry:local-1-user"]');
+
+    // Fork at the selected entry.
+    await page.locator('#fork-button').click();
+    await expect(page.locator('#tabs button[aria-selected="true"]')).toHaveText('Conversation 2');
+    await page.waitForTimeout(1800);
+
+    // Sleeping approval settles.
+    await boot(page, '?shot=sleeping-approval');
+    await expect(page.locator('#tasks')).toBeVisible();
+    await page.waitForTimeout(1200);
+    await page.locator('#tasks button').click();
+    await expect(page.locator('#tasks')).toBeHidden();
+    await page.waitForTimeout(1500);
+
+    // Rewind the op log.
+    await page.locator('#asof').fill('2');
+    await expect(page.locator('#asof-badge')).toContainText('read-only');
+    await page.waitForTimeout(1800);
+
+    // Hybrid WebGL spine: same lines as graph nodes, fractal zoom bands.
+    await boot(page, 'hybrid.html?shot=basic-turn');
+    await expect(page.locator('#graph canvas')).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.mouse.move(480, 350);
+    await page.mouse.wheel(0, -700);
+    await page.waitForTimeout(1800);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1800);
+    await page.keyboard.press('0');
+    await page.waitForTimeout(1800);
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(1800);
+
+    // Real server round-trip over SSE.
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/?server=1');
+    await expect(page.locator('#status')).toContainText('Connected', { timeout: 15_000 });
+    await page.fill('#prompt-input', 'Capital of France?');
+    await page.click('#send');
+    await expect(page.locator('#spine')).toContainText('Paris.', { timeout: 15_000 });
+    await page.waitForTimeout(2200);
+
+    expect(errors).toEqual([]);
+});

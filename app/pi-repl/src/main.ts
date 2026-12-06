@@ -115,6 +115,7 @@ type ServerSession = {
     readonly id: string;
     readonly name?: string;
     readonly preview?: string;
+    readonly recap?: string;
     readonly messages?: number;
     readonly updatedAt?: number;
 };
@@ -453,25 +454,49 @@ const lensStatus = (node: Kernel['nodes'][number]): RenderNode['status'] => {
             : 'neutral';
 };
 
+let lensNodeIds: string[] = [];
+
 const applyLensModel = (): void => {
     if (!lensRenderer || !lensOpen || !selectedID) return;
     const kernel = viewKernel(active());
     const target = kernel.nodes.find((node) => node.id === selectedID);
     if (!target) return;
-    const neighbours = attachedOf(kernel, target.id);
-    const radius = 170;
-    const nodes: RenderNode[] = [
-        {
-            id: target.id,
-            kind: target.kind,
-            label: target.label ?? target.id,
-            position: [0, 0, 0],
-            size: [190, 60, 1],
-            status: lensStatus(target),
-            interactive: true,
-        },
-        ...neighbours.map((node, i) => {
-            const angle = (i * 2 * Math.PI) / Math.max(1, neighbours.length) - Math.PI / 2;
+    const directNeighbours = (id: string): Kernel['nodes'] => {
+        const byID = new Map(kernel.nodes.map((node) => [node.id, node] as const));
+        const out: Array<Kernel['nodes'][number]> = [];
+        const seen = new Set<string>([id]);
+        for (const edge of kernel.edges) {
+            const otherID =
+                edge.source === id ? edge.target : edge.target === id ? edge.source : undefined;
+            if (!otherID || seen.has(otherID)) continue;
+            const other = byID.get(otherID);
+            if (!other || other.kind === 'conversation' || other.kind === 'run') continue;
+            seen.add(otherID);
+            out.push(other);
+        }
+        return out;
+    };
+    const hop1 = directNeighbours(target.id).slice(0, 12);
+    const hop1IDs = new Set(hop1.map((node) => node.id));
+    const hop2: Array<Kernel['nodes'][number]> = [];
+    const seen2 = new Set<string>([target.id, ...hop1IDs]);
+    for (const node of hop1) {
+        for (const other of directNeighbours(node.id)) {
+            if (seen2.has(other.id)) continue;
+            seen2.add(other.id);
+            hop2.push(other);
+            if (hop2.length >= 12) break;
+        }
+        if (hop2.length >= 12) break;
+    }
+    const ring = (
+        nodes: Kernel['nodes'],
+        radius: number,
+        size: [number, number, number],
+        offset: number,
+    ): RenderNode[] =>
+        nodes.map((node, i) => {
+            const angle = (i * 2 * Math.PI) / Math.max(1, nodes.length) - Math.PI / 2 + offset;
             return {
                 id: node.id,
                 kind: node.kind,
@@ -481,13 +506,26 @@ const applyLensModel = (): void => {
                     number,
                     number,
                 ],
-                size: [170, 54, 1] as [number, number, number],
+                size,
                 status: lensStatus(node),
                 interactive: true,
             };
-        }),
+        });
+    const nodes: RenderNode[] = [
+        {
+            id: target.id,
+            kind: target.kind,
+            label: target.label ?? target.id,
+            position: [0, 0, 0],
+            size: [148, 42, 1],
+            status: lensStatus(target),
+            interactive: true,
+        },
+        ...ring(hop1, 128, [128, 40, 1], 0),
+        ...ring(hop2, 198, [102, 34, 1], Math.PI / Math.max(1, hop1.length)),
     ];
-    const member = new Set(nodes.map((node) => node.id));
+    lensNodeIds = nodes.map((node) => node.id);
+    const member = new Set(lensNodeIds);
     const edges: RenderEdge[] = kernel.edges
         .filter((edge) => member.has(edge.source) && member.has(edge.target))
         .map((edge) => ({
@@ -498,7 +536,7 @@ const applyLensModel = (): void => {
             directed: true,
         }));
     lensRenderer.setModel({ nodes, edges } satisfies RenderModel);
-    lensRenderer.fit(undefined, { padding: 16, minScale: 0.5 });
+    lensRenderer.fit(undefined, { padding: 10, minScale: 0.05 });
 };
 
 const ensureLensRenderer = (): Promise<void> => {
@@ -522,6 +560,7 @@ const renderLens = (kernel: Kernel): void => {
     lens.hidden = !lensOpen || !selectedID;
     if (!lensOpen || !selectedID) return;
     if (!kernel.nodes.some((node) => node.id === selectedID)) return;
+    lens.scrollIntoView({ block: 'nearest' });
     void ensureLensRenderer().then(applyLensModel).catch(() => undefined);
 };
 
@@ -1161,6 +1200,24 @@ type SlashCommand = {
     readonly desc: string;
     readonly run: (arg: string) => void | Promise<void>;
 };
+const computeRecap = (kernel: Kernel): string => {
+    const lines = transcriptLines(kernel);
+    const firstUser = lines.find((node) => str(dataOf(node)['role']) === 'user');
+    const lastAnswer = [...lines]
+        .reverse()
+        .find((node) => str(dataOf(node)['role']) === 'assistant');
+    const ask = firstUser ? toLine(firstUser).text : '';
+    const answer = lastAnswer ? toLine(lastAnswer).text : '';
+    if (!ask && !answer) return 'Nothing committed yet.';
+    const trim = (value: string): string =>
+        value.length > 72 ? `${value.slice(0, 72)}…` : value;
+    return `Asked: ${trim(ask)} · Answered: ${trim(answer)}`;
+};
+const showRecap = (): void => {
+    const server = serverSessions.find((session) => session.id === activeID);
+    setStatus(server?.recap ?? computeRecap(viewKernel(active())));
+};
+
 const COMMANDS: readonly SlashCommand[] = [
     { name: 'new', desc: 'New conversation', run: () => void newConversation() },
     { name: 'fork', desc: 'Fork at the selected line', run: () => void forkSelected() },
@@ -1178,6 +1235,7 @@ const COMMANDS: readonly SlashCommand[] = [
         },
     },
     { name: 'export', desc: 'Export conversation JSON', run: () => el('export-button').click() },
+    { name: 'recap', desc: 'One-line recap of this conversation', run: () => showRecap() },
     { name: 'sessions', desc: 'Browse server sessions', run: () => void openSessions() },
     { name: 'help', desc: 'Shortcuts & commands', run: () => toggleHelp() },
     { name: 'reset', desc: 'Reset the offline demo', run: () => el('reset-button').click() },
@@ -1347,7 +1405,7 @@ const renderSessions = (): void => {
             preview.className = 'preview';
             preview.textContent = `${session.preview ?? ''} · ${session.messages ?? 0} messages${
                 session.updatedAt ? ` · ${new Date(session.updatedAt).toLocaleString()}` : ''
-            }`;
+            }${session.recap ? `\n${session.recap}` : ''}`;
             open.append(title, preview);
             open.addEventListener('click', () => {
                 ensureTab(session.id, session.name || session.preview?.slice(0, 28) || undefined);
@@ -1672,6 +1730,7 @@ Object.assign(window, {
         opsCount: () => active().ops.length,
         serverMode,
         checkpoints: () => checkpoints.map((cp) => ({ ...cp })),
+        lensNodes: () => [...lensNodeIds],
         undo: () => void undoLastTurn(),
     },
 });

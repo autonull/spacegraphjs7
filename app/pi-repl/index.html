@@ -166,7 +166,7 @@
             #palette-list button[data-active='true'] { background: var(--panel2); color: var(--accent); }
             .ctx-row { display: grid; grid-template-columns: 110px 1fr 74px; gap: 8px; align-items: center; font-size: 11px; margin: 0 0 5px; }
             .ctx-row .bar { height: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-            .ctx-row .fill { height: 100%; background: var(--accent); }
+            .ctx-row .fill { display: block; height: 100%; background: var(--accent); }
             .ctx-row .n { color: var(--muted); text-align: right; }
             .task-row { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; font-size: 12px; }
             .task-row .label { flex: 1; text-align: left; }
@@ -210,6 +210,7 @@
         <header>
             <h1>Pi REPL</h1>
             <span class="sub">transcript spine prototype</span>
+            <a class="act" href="/hybrid.html" style="text-decoration:none;display:inline-flex;align-items:center">Hybrid graph →</a>
             <nav id="tabs" aria-label="Conversations"></nav>
             <button type="button" class="act" id="new-tab">+ New</button>
             <label>Mode
@@ -277,7 +278,7 @@
                         <dt>Shift+Z / Shift+Y</dt><dd>Undo / redo last turn</dd>
                         <dt>Esc</dt><dd>Close menus, find, lens</dd>
                     </dl>
-                    <p class="hint">Commands: /new /fork /undo /redo /checkpoint /compact /find /lens /export /sessions /help /reset</p>
+                    <p class="hint">Commands: /new /fork /undo /redo /checkpoint /compact /find /lens /export /recap /sessions /help /reset</p>
                 </div>
                 <div id="lens" hidden>
                     <h2>Graph lens</h2>

@@ -1,0 +1,79 @@
+import { expect, test } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { boot } from './helpers';
+
+const OUT = resolve(import.meta.dirname, '../proof');
+mkdirSync(OUT, { recursive: true });
+
+test.skip(!process.env.SG_REPL_PROOF, 'capture-only: SG_REPL_PROOF=1');
+test.use({ viewport: { width: 1280, height: 800 } });
+test.setTimeout(120_000);
+
+test('proof screenshots', async ({ page }) => {
+    const errors = await boot(page, '?shot=basic-turn');
+    await expect(page.locator('.line[data-node-id="d:1:entry:1-answer"]')).toBeVisible();
+    await page.screenshot({ path: `${OUT}/01-boot.png` });
+
+    const answer = page.locator('.line[data-node-id="d:1:entry:1-answer"]');
+    await answer.locator('.fold-btn').click();
+    await expect(answer.locator('.expansion .chip').first()).toBeVisible();
+    await answer.click();
+    await page.keyboard.press('e');
+    await expect(page.locator('#lens canvas')).toBeVisible();
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${OUT}/02-lens.png` });
+    await page.keyboard.press('Escape');
+
+    await page.fill('#prompt-input', 'Reply with exactly: ready.');
+    await page.click('#send');
+    await expect(page.locator('.line[data-node-id="d:1:entry:local-1-assistant"]')).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}/03-prompt.png` });
+    expect(errors).toEqual([]);
+});
+
+test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ page }) => {
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await expect(page.locator('#graph canvas')).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => {
+        const api = (window as never as {
+            __piHybrid: { select: (id: string) => void; toggleExpand: (id: string) => void };
+        }).__piHybrid;
+        api.select('d:1:entry:1-answer');
+        api.toggleExpand('d:1:entry:1-answer');
+    });
+    await page.keyboard.press('0');
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/06-hybrid.png` });
+
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setZoomBand: (b: string) => void } }).__piHybrid.setZoomBand(
+            'dot',
+        );
+    });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${OUT}/07-hybrid-dot.png` });
+    expect(errors).toEqual([]);
+});
+
+test('proof screenshot: sleeping approval', async ({ page }) => {
+    const errors = await boot(page, '?shot=sleeping-approval');
+    await expect(page.locator('#tasks')).toBeVisible();
+    await page.screenshot({ path: `${OUT}/04-approval.png` });
+    expect(errors).toEqual([]);
+});
+
+test('proof screenshot: server mode answer', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/?server=1');
+    await expect(page.locator('#status')).toContainText('Connected', { timeout: 15_000 });
+    await page.fill('#prompt-input', 'Capital of France?');
+    await page.click('#send');
+    await expect(page.locator('#spine')).toContainText('Paris.', { timeout: 15_000 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}/05-server.png` });
+    expect(errors).toEqual([]);
+});
