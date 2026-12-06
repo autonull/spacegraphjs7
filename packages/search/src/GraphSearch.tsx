@@ -6,7 +6,14 @@ import type { IconComponent } from '@spacegraphjs/shared';
 import type { I18n } from '@spacegraphjs/shared';
 import { useDebounce } from '@spacegraphjs/shared';
 import { createSignal, createMemo, createEffect } from 'solid-js';
-import { createComponent, getNextElement, insert, setAttribute, template, memo } from '@solidjs/web';
+import {
+    createComponent,
+    getNextElement,
+    insert,
+    setAttribute,
+    template,
+    memo,
+} from '@solidjs/web';
 import type { ComputeFunction, EffectFunction } from '@solidjs/signals';
 
 export type GraphSearchProps = {
@@ -119,12 +126,8 @@ export const GraphSearch = (props: GraphSearchProps) => {
             setQueryRaw(target.value);
         };
         input.onkeydown = (event) =>
-            navigateResults(
-                event,
-                results().length,
-                active(),
-                setActive,
-                (index) => props.onSelect(results()[index]!),
+            navigateResults(event, results().length, active(), setActive, (index) =>
+                props.onSelect(results()[index]!),
             );
         button.onclick = props.onClose;
 
@@ -135,7 +138,7 @@ export const GraphSearch = (props: GraphSearchProps) => {
         ensureTemplates();
         const hints = navigationHint();
         if (hints.length === 0) return null;
-        
+
         const container = getNextElement(hintTemplate!) as HTMLElement;
         hints.forEach((entry) => {
             const btn = getNextElement(buttonTemplate!) as HTMLElement;
@@ -153,7 +156,7 @@ export const GraphSearch = (props: GraphSearchProps) => {
         ensureTemplates();
         const res = results();
         const container = getNextElement(listTemplate!) as HTMLElement;
-        
+
         if (res.length === 0) {
             const noResults = getNextElement(noResultsTemplate!) as HTMLElement;
             insert(noResults, () => props.t('ui.search.noResults'));
@@ -171,14 +174,14 @@ export const GraphSearch = (props: GraphSearchProps) => {
             const button = li.firstChild as HTMLButtonElement;
             const labelSpan = button.firstChild as HTMLElement;
             const summarySpan = labelSpan.nextSibling as HTMLElement;
-            
+
             setAttribute(button, 'data-index', String(index));
             setAttribute(button, 'data-node-id', node.id);
             setAttribute(button, 'data-active', String(index === active()));
             setAttribute(button, 'aria-selected', String(index === active()));
             setAttribute(button, 'id', `graph-search-option-${index}`);
             insert(labelSpan, () => node.label);
-            
+
             if (node.summary) {
                 insert(summarySpan, () => node.summary);
                 summarySpan.style.display = '';

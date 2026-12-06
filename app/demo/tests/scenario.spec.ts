@@ -35,13 +35,9 @@ test.describe('scenario lab', () => {
         await page.goto('/html/core/scenario.html?domain=workflow&layout=grid');
         await page.waitForFunction(() => Boolean((globalThis as any).__scenario));
         await page.getByRole('link', { name: 'data', exact: true }).click();
-        await page.waitForFunction(
-            () => (globalThis as any).__scenario?.domain === 'data',
-        );
+        await page.waitForFunction(() => (globalThis as any).__scenario?.domain === 'data');
         await page.getByRole('link', { name: 'chapters', exact: true }).click();
-        await page.waitForFunction(
-            () => (globalThis as any).__scenario?.layout === 'chapters',
-        );
+        await page.waitForFunction(() => (globalThis as any).__scenario?.layout === 'chapters');
         expect(await page.evaluate(() => (globalThis as any).__scenario?.domain)).toBe('data');
     });
 });

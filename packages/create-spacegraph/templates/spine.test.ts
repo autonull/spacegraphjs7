@@ -1,6 +1,16 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { PRESETS, SCENARIOS, Recorder, decode, defaults, encode, preset, resolve, scene } from '../src/spine';
+import {
+    PRESETS,
+    SCENARIOS,
+    Recorder,
+    decode,
+    defaults,
+    encode,
+    preset,
+    resolve,
+    scene,
+} from '../src/spine';
 
 describe('generated experiment spine', () => {
     it('resolves knobs with provenance and fixed precedence', () => {

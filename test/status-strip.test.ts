@@ -23,7 +23,9 @@ describe('visible status strip', () => {
             actions: [{ label: 'Retry', run: retry }],
         });
         expect(region.children).toHaveLength(2);
-        const error = region.querySelector<HTMLElement>('[data-status-key="Event stream stopped"]')!;
+        const error = region.querySelector<HTMLElement>(
+            '[data-status-key="Event stream stopped"]',
+        )!;
         expect(error.dataset['tone']).toBe('error');
         error.querySelector<HTMLButtonElement>('[data-status-action="retry"]')!.click();
         expect(retry).toHaveBeenCalledOnce();

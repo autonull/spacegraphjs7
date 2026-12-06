@@ -12,7 +12,7 @@ appear in `TODO2.md`.
 3. Motion, physics, depth, salience, widgets and vision are pure, host-composed mechanisms.
 
 Therefore a rectangle is not a label — it is a **zoomable portal into a live interface or a nested
-graph**. The graph stops being a diagram *about* a domain and becomes the domain's workspace.
+graph**. The graph stops being a diagram _about_ a domain and becomes the domain's workspace.
 
 ---
 
@@ -21,12 +21,12 @@ graph**. The graph stops being a diagram *about* a domain and becomes the domain
 `docs/screenshots/spacegraphj/full_gui.png` and `graph_view.png` show the two ends: a dense instrument
 workspace built from rectangles, and the same structure seen from far away. One node, four rungs:
 
-| Rung | What the rectangle shows |
-| ---- | ------------------------ |
-| overview | one line of text, size by salience, glyph identity for composition nodes |
-| execution | mini-instrument: sparkline, status bar, short log excerpt, edge count |
-| detail | full working panel: chart, statistics rows, slider, tab strip, console |
-| portal | the rectangle opens a child scope; the parent keeps its body as a summary |
+| Rung      | What the rectangle shows                                                  |
+| --------- | ------------------------------------------------------------------------- |
+| overview  | one line of text, size by salience, glyph identity for composition nodes  |
+| execution | mini-instrument: sparkline, status bar, short log excerpt, edge count     |
+| detail    | full working panel: chart, statistics rows, slider, tab strip, console    |
+| portal    | the rectangle opens a child scope; the parent keeps its body as a summary |
 
 Representation can be a **function**, not a fixed ladder: `(node, zoom, activity, vision)` → rung.
 Salience promotes a hot node to a richer rung; a vision overlap warning demotes it; a scope portal
@@ -62,18 +62,18 @@ keep the spectacle legible: spectacle never outruns measurement.
 The six-slot wrapper recipe (`docs/semantic-wrappers.md`) makes each of these a vocabulary change, not
 a library change:
 
-| Domain | Nested scope | Instrument inside a node |
-| ------ | ------------ | ------------------------ |
-| agent (Pi, shipped) | run / turn / delegation | five selector answers, activity, transcript excerpt |
-| workflow (shipped) | subworkflow / step | retry chain, artifact, duration bars |
-| filesystem (planned) | directory / symbol | diff, blame strip, dependents |
-| data | pipeline / stage | schema, sample rows, metric sparkline |
-| knowledge | note / tag cluster | backlinks, text, edit history |
-| infrastructure | service / deploy | live metrics panel, incident timeline |
-| education | topic / lesson | quiz, progress, worked example |
-| games | room / level | the level itself — physics play is the mechanic |
-| music | session / track | waveform, mixer strip, clip list (the screenshot literally) |
-| science | experiment / result | chart, raw data, provenance |
+| Domain               | Nested scope            | Instrument inside a node                                    |
+| -------------------- | ----------------------- | ----------------------------------------------------------- |
+| agent (Pi, shipped)  | run / turn / delegation | five selector answers, activity, transcript excerpt         |
+| workflow (shipped)   | subworkflow / step      | retry chain, artifact, duration bars                        |
+| filesystem (planned) | directory / symbol      | diff, blame strip, dependents                               |
+| data                 | pipeline / stage        | schema, sample rows, metric sparkline                       |
+| knowledge            | note / tag cluster      | backlinks, text, edit history                               |
+| infrastructure       | service / deploy        | live metrics panel, incident timeline                       |
+| education            | topic / lesson          | quiz, progress, worked example                              |
+| games                | room / level            | the level itself — physics play is the mechanic             |
+| music                | session / track         | waveform, mixer strip, clip list (the screenshot literally) |
+| science              | experiment / result     | chart, raw data, provenance                                 |
 
 ## 5. Compositional worlds
 

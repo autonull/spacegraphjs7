@@ -9,132 +9,141 @@ import { fileURLToPath } from 'url';
 const __dirname = join(fileURLToPath(import.meta.url), '..');
 
 interface BenchmarkConfig {
-  nodeCount: number;
-  durationMs: number;
-  targetFps: number;
-  maxFrameTimeMs: number;
-  maxGpuTimeMs: number;
-  headless: boolean;
+    nodeCount: number;
+    durationMs: number;
+    targetFps: number;
+    maxFrameTimeMs: number;
+    maxGpuTimeMs: number;
+    headless: boolean;
 }
 
 interface FrameSample {
-  frameTime: number;
-  cpuTime: number;
-  gpuTime: number;
-  drawCalls: number;
-  triangles: number;
-  nodes: number;
-  edges: number;
+    frameTime: number;
+    cpuTime: number;
+    gpuTime: number;
+    drawCalls: number;
+    triangles: number;
+    nodes: number;
+    edges: number;
 }
 
 interface BenchmarkResult {
-  config: BenchmarkConfig;
-  passed: boolean;
-  timestamp: string;
-  hardware: {
-    platform: string;
-    cpu: string;
-    gpu: string;
-    memory: string;
-  };
-  metrics: {
-    frames: number;
-    fps: { avg: number; p50: number; p95: number; p99: number; min: number; max: number };
-    frameTime: { avg: number; p50: number; p95: number; p99: number; min: number; max: number };
-    cpuTime: { avg: number; p50: number; p95: number; p99: number; min: number; max: number };
-    gpuTime: { avg: number; p50: number; p95: number; p99: number; min: number; max: number };
-    drawCalls: { avg: number; max: number };
-    triangles: { avg: number; max: number };
-    memory: { jsHeapUsed: number; jsHeapTotal: number };
-  };
-  thresholds: {
-    p99FrameTime: { value: number; limit: number; passed: boolean };
-    p99GpuTime: { value: number; limit: number; passed: boolean };
-    avgFps: { value: number; limit: number; passed: boolean };
-  };
+    config: BenchmarkConfig;
+    passed: boolean;
+    timestamp: string;
+    hardware: {
+        platform: string;
+        cpu: string;
+        gpu: string;
+        memory: string;
+    };
+    metrics: {
+        frames: number;
+        fps: { avg: number; p50: number; p95: number; p99: number; min: number; max: number };
+        frameTime: { avg: number; p50: number; p95: number; p99: number; min: number; max: number };
+        cpuTime: { avg: number; p50: number; p95: number; p99: number; min: number; max: number };
+        gpuTime: { avg: number; p50: number; p95: number; p99: number; min: number; max: number };
+        drawCalls: { avg: number; max: number };
+        triangles: { avg: number; max: number };
+        memory: { jsHeapUsed: number; jsHeapTotal: number };
+    };
+    thresholds: {
+        p99FrameTime: { value: number; limit: number; passed: boolean };
+        p99GpuTime: { value: number; limit: number; passed: boolean };
+        avgFps: { value: number; limit: number; passed: boolean };
+    };
 }
 
 const DEFAULT_CONFIG: BenchmarkConfig = {
-  nodeCount: 5000,
-  durationMs: 30000,
-  targetFps: 60,
-  maxFrameTimeMs: 16.67,
-  maxGpuTimeMs: 12,
-  headless: true,
+    nodeCount: 5000,
+    durationMs: 30000,
+    targetFps: 60,
+    maxFrameTimeMs: 16.67,
+    maxGpuTimeMs: 12,
+    headless: true,
 };
 
 function percentile(sorted: number[], p: number): number {
-  if (sorted.length === 0) return 0;
-  const idx = Math.max(0, Math.ceil((p / 100) * sorted.length) - 1);
-  return sorted[idx];
+    if (sorted.length === 0) return 0;
+    const idx = Math.max(0, Math.ceil((p / 100) * sorted.length) - 1);
+    return sorted[idx];
 }
 
 function stats(values: number[]) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const sum = values.reduce((a, b) => a + b, 0);
-  return {
-    avg: sum / values.length,
-    p50: percentile(sorted, 50),
-    p95: percentile(sorted, 95),
-    p99: percentile(sorted, 99),
-    min: sorted[0],
-    max: sorted[sorted.length - 1],
-  };
+    const sorted = [...values].sort((a, b) => a - b);
+    const sum = values.reduce((a, b) => a + b, 0);
+    return {
+        avg: sum / values.length,
+        p50: percentile(sorted, 50),
+        p95: percentile(sorted, 95),
+        p99: percentile(sorted, 99),
+        min: sorted[0],
+        max: sorted[sorted.length - 1],
+    };
 }
 
 async function runBenchmark(config: BenchmarkConfig): Promise<BenchmarkResult> {
-  console.log(`[Benchmark] Starting: ${config.nodeCount} nodes for ${config.durationMs}ms`);
-  console.log(`[Benchmark] Target: ${config.targetFps} FPS (${config.maxFrameTimeMs}ms frame budget)`);
+    console.log(`[Benchmark] Starting: ${config.nodeCount} nodes for ${config.durationMs}ms`);
+    console.log(
+        `[Benchmark] Target: ${config.targetFps} FPS (${config.maxFrameTimeMs}ms frame budget)`,
+    );
 
-  const frames: FrameSample[] = [];
+    const frames: FrameSample[] = [];
 
-  const distDir = resolve(__dirname, '../../../dist');
+    const distDir = resolve(__dirname, '../../../dist');
 
-  const browser = await chromium.launch({ headless: config.headless });
-  const context = await browser.newContext();
-  const page = await context.newPage();
+    const browser = await chromium.launch({ headless: config.headless });
+    const context = await browser.newContext();
+    const page = await context.newPage();
 
-  await page.exposeFunction('onFrameMetrics', (metrics: FrameSample) => {
-    frames.push(metrics);
-  });
+    await page.exposeFunction('onFrameMetrics', (metrics: FrameSample) => {
+        frames.push(metrics);
+    });
 
-  page.on('console', msg => console.log(`[Browser Console] ${msg.type()}: ${msg.text()}`));
-  page.on('pageerror', err => console.error(`[Browser Error] ${err.message}`));
+    page.on('console', (msg) => console.log(`[Browser Console] ${msg.type()}: ${msg.text()}`));
+    page.on('pageerror', (err) => console.error(`[Browser Error] ${err.message}`));
 
-  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    if (req.url === '/benchmark.html' || req.url?.startsWith('/benchmark.html?')) {
-      res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end(benchmarkHtml);
-      return;
-    }
-    let filePath = join(distDir, req.url === '/' ? 'index.html' : req.url!.slice(1));
-    if (!filePath.startsWith(distDir)) {
-      res.writeHead(403);
-      res.end('Forbidden');
-      return;
-    }
-    try {
-      const content = readFileSync(filePath);
-      const ext = filePath.split('.').pop();
-      const mime = ext === 'js' ? 'application/javascript' : ext === 'html' ? 'text/html' : ext === 'css' ? 'text/css' : 'text/plain';
-      res.writeHead(200, { 'Content-Type': mime });
-      res.end(content);
-    } catch {
-      res.writeHead(404);
-      res.end('Not Found');
-    }
-  });
+    const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+        if (req.url === '/benchmark.html' || req.url?.startsWith('/benchmark.html?')) {
+            res.writeHead(200, { 'Content-Type': 'text/html' });
+            res.end(benchmarkHtml);
+            return;
+        }
+        let filePath = join(distDir, req.url === '/' ? 'index.html' : req.url!.slice(1));
+        if (!filePath.startsWith(distDir)) {
+            res.writeHead(403);
+            res.end('Forbidden');
+            return;
+        }
+        try {
+            const content = readFileSync(filePath);
+            const ext = filePath.split('.').pop();
+            const mime =
+                ext === 'js'
+                    ? 'application/javascript'
+                    : ext === 'html'
+                      ? 'text/html'
+                      : ext === 'css'
+                        ? 'text/css'
+                        : 'text/plain';
+            res.writeHead(200, { 'Content-Type': mime });
+            res.end(content);
+        } catch {
+            res.writeHead(404);
+            res.end('Not Found');
+        }
+    });
 
-  await new Promise<void>((resolve, reject) => {
-    server.listen(0, () => resolve());
-    server.on('error', reject);
-  });
+    await new Promise<void>((resolve, reject) => {
+        server.listen(0, () => resolve());
+        server.on('error', reject);
+    });
 
-  const address = server.address();
-  const port = typeof address === 'object' && address ? address.port : 0;
-  console.log(`[Benchmark] Serving local build at http://localhost:${port}`);
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    console.log(`[Benchmark] Serving local build at http://localhost:${port}`);
 
-  const benchmarkHtml = `
+    const benchmarkHtml = `
     <!DOCTYPE html>
     <html>
     <head>
@@ -261,72 +270,93 @@ async function runBenchmark(config: BenchmarkConfig): Promise<BenchmarkResult> {
     </html>
   `;
 
-  await page.goto(`http://localhost:${port}/benchmark.html?nodes=${config.nodeCount}&duration=${config.durationMs}`, { waitUntil: 'networkidle' });
+    await page.goto(
+        `http://localhost:${port}/benchmark.html?nodes=${config.nodeCount}&duration=${config.durationMs}`,
+        { waitUntil: 'networkidle' },
+    );
 
-  await page.waitForTimeout(config.durationMs + 5000);
-  await browser.close();
+    await page.waitForTimeout(config.durationMs + 5000);
+    await browser.close();
 
-  if (frames.length === 0) {
-    throw new Error('No frame metrics collected. Ensure the app exposes performance monitor.');
-  }
+    if (frames.length === 0) {
+        throw new Error('No frame metrics collected. Ensure the app exposes performance monitor.');
+    }
 
-  const frameTimes = frames.map(f => f.frameTime);
-  const cpuTimes = frames.map(f => f.cpuTime);
-  const gpuTimes = frames.map(f => f.gpuTime);
-  const drawCalls = frames.map(f => f.drawCalls);
-  const triangles = frames.map(f => f.triangles);
+    const frameTimes = frames.map((f) => f.frameTime);
+    const cpuTimes = frames.map((f) => f.cpuTime);
+    const gpuTimes = frames.map((f) => f.gpuTime);
+    const drawCalls = frames.map((f) => f.drawCalls);
+    const triangles = frames.map((f) => f.triangles);
 
-  const frameTimeStats = stats(frameTimes);
-  const cpuTimeStats = stats(cpuTimes);
-  const gpuTimeStats = stats(gpuTimes);
+    const frameTimeStats = stats(frameTimes);
+    const cpuTimeStats = stats(cpuTimes);
+    const gpuTimeStats = stats(gpuTimes);
 
-  const passed =
-    frameTimeStats.p99 <= config.maxFrameTimeMs &&
-    gpuTimeStats.p99 <= config.maxGpuTimeMs &&
-    1000 / frameTimeStats.avg >= config.targetFps * 0.95;
+    const passed =
+        frameTimeStats.p99 <= config.maxFrameTimeMs &&
+        gpuTimeStats.p99 <= config.maxGpuTimeMs &&
+        1000 / frameTimeStats.avg >= config.targetFps * 0.95;
 
-  const result: BenchmarkResult = {
-    config,
-    passed,
-    timestamp: new Date().toISOString(),
-    hardware: {
-      platform: process.platform,
-      cpu: process.env.CPU_MODEL || 'unknown',
-      gpu: process.env.GPU_MODEL || 'unknown',
-      memory: `${Math.round(process.memoryUsage().heapTotal / 1024 / 1024)} MB`,
-    },
-    metrics: {
-      frames: frames.length,
-      fps: {
-        avg: 1000 / frameTimeStats.avg,
-        p50: 1000 / frameTimeStats.p50,
-        p95: 1000 / frameTimeStats.p95,
-        p99: 1000 / frameTimeStats.p99,
-        min: 1000 / frameTimeStats.max,
-        max: 1000 / frameTimeStats.min,
-      },
-      frameTime: frameTimeStats,
-      cpuTime: cpuTimeStats,
-      gpuTime: gpuTimeStats,
-      drawCalls: { avg: drawCalls.reduce((a, b) => a + b, 0) / drawCalls.length, max: Math.max(...drawCalls) },
-      triangles: { avg: triangles.reduce((a, b) => a + b, 0) / triangles.length, max: Math.max(...triangles) },
-      memory: { jsHeapUsed: 0, jsHeapTotal: 0 },
-    },
-    thresholds: {
-      p99FrameTime: { value: frameTimeStats.p99, limit: config.maxFrameTimeMs, passed: frameTimeStats.p99 <= config.maxFrameTimeMs },
-      p99GpuTime: { value: gpuTimeStats.p99, limit: config.maxGpuTimeMs, passed: gpuTimeStats.p99 <= config.maxGpuTimeMs },
-      avgFps: { value: 1000 / frameTimeStats.avg, limit: config.targetFps, passed: 1000 / frameTimeStats.avg >= config.targetFps * 0.95 },
-    },
-  };
+    const result: BenchmarkResult = {
+        config,
+        passed,
+        timestamp: new Date().toISOString(),
+        hardware: {
+            platform: process.platform,
+            cpu: process.env.CPU_MODEL || 'unknown',
+            gpu: process.env.GPU_MODEL || 'unknown',
+            memory: `${Math.round(process.memoryUsage().heapTotal / 1024 / 1024)} MB`,
+        },
+        metrics: {
+            frames: frames.length,
+            fps: {
+                avg: 1000 / frameTimeStats.avg,
+                p50: 1000 / frameTimeStats.p50,
+                p95: 1000 / frameTimeStats.p95,
+                p99: 1000 / frameTimeStats.p99,
+                min: 1000 / frameTimeStats.max,
+                max: 1000 / frameTimeStats.min,
+            },
+            frameTime: frameTimeStats,
+            cpuTime: cpuTimeStats,
+            gpuTime: gpuTimeStats,
+            drawCalls: {
+                avg: drawCalls.reduce((a, b) => a + b, 0) / drawCalls.length,
+                max: Math.max(...drawCalls),
+            },
+            triangles: {
+                avg: triangles.reduce((a, b) => a + b, 0) / triangles.length,
+                max: Math.max(...triangles),
+            },
+            memory: { jsHeapUsed: 0, jsHeapTotal: 0 },
+        },
+        thresholds: {
+            p99FrameTime: {
+                value: frameTimeStats.p99,
+                limit: config.maxFrameTimeMs,
+                passed: frameTimeStats.p99 <= config.maxFrameTimeMs,
+            },
+            p99GpuTime: {
+                value: gpuTimeStats.p99,
+                limit: config.maxGpuTimeMs,
+                passed: gpuTimeStats.p99 <= config.maxGpuTimeMs,
+            },
+            avgFps: {
+                value: 1000 / frameTimeStats.avg,
+                limit: config.targetFps,
+                passed: 1000 / frameTimeStats.avg >= config.targetFps * 0.95,
+            },
+        },
+    };
 
-  return result;
+    return result;
 }
 
 function generateMarkdown(result: BenchmarkResult): string {
-  const { passed, timestamp, hardware, metrics, thresholds } = result;
-  const status = passed ? '✅ PASS' : '❌ FAIL';
+    const { passed, timestamp, hardware, metrics, thresholds } = result;
+    const status = passed ? '✅ PASS' : '❌ FAIL';
 
-  return `# SpaceGraphJS Performance Benchmark ${status}
+    return `# SpaceGraphJS Performance Benchmark ${status}
 
 **Timestamp:** ${timestamp}
 **Platform:** ${hardware.platform} | CPU: ${hardware.cpu} | GPU: ${hardware.gpu}
@@ -362,57 +392,60 @@ ${passed ? 'All thresholds passed.' : 'One or more thresholds failed.'}
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  console.log('[DEBUG] Raw args:', args);
-  
-  const config = { ...DEFAULT_CONFIG };
-  
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (arg === '--ci') {
-      config.headless = true;
-    } else if (arg.startsWith('--headless')) {
-      const val = arg.includes('=') ? arg.split('=')[1] : args[i + 1];
-      config.headless = val !== 'false';
-      if (!arg.includes('=')) i++;
-    } else if (arg.startsWith('--nodes')) {
-      const val = arg.includes('=') ? arg.split('=')[1] : args[i + 1];
-      config.nodeCount = parseInt(val, 10);
-      if (!arg.includes('=')) i++;
-    } else if (arg.startsWith('--duration')) {
-      const val = arg.includes('=') ? arg.split('=')[1] : args[i + 1];
-      config.durationMs = parseInt(val, 10);
-      if (!arg.includes('=')) i++;
+    const args = process.argv.slice(2);
+    console.log('[DEBUG] Raw args:', args);
+
+    const config = { ...DEFAULT_CONFIG };
+
+    for (let i = 0; i < args.length; i++) {
+        const arg = args[i];
+        if (arg === '--ci') {
+            config.headless = true;
+        } else if (arg.startsWith('--headless')) {
+            const val = arg.includes('=') ? arg.split('=')[1] : args[i + 1];
+            config.headless = val !== 'false';
+            if (!arg.includes('=')) i++;
+        } else if (arg.startsWith('--nodes')) {
+            const val = arg.includes('=') ? arg.split('=')[1] : args[i + 1];
+            config.nodeCount = parseInt(val, 10);
+            if (!arg.includes('=')) i++;
+        } else if (arg.startsWith('--duration')) {
+            const val = arg.includes('=') ? arg.split('=')[1] : args[i + 1];
+            config.durationMs = parseInt(val, 10);
+            if (!arg.includes('=')) i++;
+        }
     }
-  }
-  
-  console.error('[DEBUG] Parsed config:', JSON.stringify(config));
 
-  try {
-    console.log('[DEBUG] Calling runBenchmark...');
-    const result = await runBenchmark(config);
-    console.log('[DEBUG] runBenchmark returned');
+    console.error('[DEBUG] Parsed config:', JSON.stringify(config));
 
-    const jsonPath = resolve(__dirname, '../benchmark-result.json');
-    const mdPath = resolve(__dirname, '../benchmark-result.md');
+    try {
+        console.log('[DEBUG] Calling runBenchmark...');
+        const result = await runBenchmark(config);
+        console.log('[DEBUG] runBenchmark returned');
 
-    writeFileSync(jsonPath, JSON.stringify(result, null, 2));
-    writeFileSync(mdPath, generateMarkdown(result));
+        const jsonPath = resolve(__dirname, '../benchmark-result.json');
+        const mdPath = resolve(__dirname, '../benchmark-result.md');
 
-    console.log('\n' + generateMarkdown(result));
-    console.log(`\nResults written to ${jsonPath} and ${mdPath}`);
+        writeFileSync(jsonPath, JSON.stringify(result, null, 2));
+        writeFileSync(mdPath, generateMarkdown(result));
 
-    if (!result.passed) {
-      console.error('\n❌ Benchmark FAILED: thresholds not met');
-      process.exit(1);
-    } else {
-      console.log('\n✅ Benchmark PASSED');
-      process.exit(0);
+        console.log('\n' + generateMarkdown(result));
+        console.log(`\nResults written to ${jsonPath} and ${mdPath}`);
+
+        if (!result.passed) {
+            console.error('\n❌ Benchmark FAILED: thresholds not met');
+            process.exit(1);
+        } else {
+            console.log('\n✅ Benchmark PASSED');
+            process.exit(0);
+        }
+    } catch (error) {
+        console.error('Benchmark error:', error);
+        process.exit(1);
     }
-  } catch (error) {
-    console.error('Benchmark error:', error);
-    process.exit(1);
-  }
 }
 
-main().catch(e => { console.error('Unhandled:', e); process.exit(1); });
+main().catch((e) => {
+    console.error('Unhandled:', e);
+    process.exit(1);
+});

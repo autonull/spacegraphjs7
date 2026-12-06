@@ -2,7 +2,7 @@
 import { CameraControls, ObjectPoolManager, PluginManager, VisionManager } from './core';
 import { listLayouts } from './core/layout-registry';
 import { InputManager } from './input';
-import { FingeringPriority } from './core/constants';
+import { FingeringPriority, CameraDefaults, SimpleGraphDefaults } from './core/constants';
 import { ErgonomicsAPI } from './core/Ergonomics';
 import { EventEmitter } from './core/EventEmitter';
 import { Graph } from './core/Graph';
@@ -181,14 +181,18 @@ export class SpaceGraph {
         this.graph.clear();
     }
     fitView(
-        padding = 100,
-        duration = 1.5,
+        padding = CameraDefaults.FIT_PADDING,
+        duration = CameraDefaults.FIT_DURATION,
         ids?: readonly string[],
         options?: { minScale?: number; insets?: FitInsets },
     ): SpaceGraph {
         return this.cameraController.fitView(padding, duration, ids, options);
     }
-    focusNode(id: string, _padding = 100, duration = 1): SpaceGraph {
+    focusNode(
+        id: string,
+        _padding = CameraDefaults.FOCUS_PADDING,
+        duration = CameraDefaults.FOCUS_DURATION,
+    ): SpaceGraph {
         return this.cameraController.focusNode(id, _padding, duration);
     }
     /** Frame one id, a set of ids, or the whole graph with named options. */
@@ -197,14 +201,19 @@ export class SpaceGraph {
         options: FrameOptions = {},
     ): SpaceGraph {
         const ids = target == null ? undefined : typeof target === 'string' ? [target] : target;
-        return this.fitView(options.padding ?? 100, options.duration ?? 0.6, ids, {
-            minScale: options.minScale,
-            insets: options.insets,
-        });
+        return this.fitView(
+            options.padding ?? CameraDefaults.FRAME_PADDING,
+            options.duration ?? CameraDefaults.FRAME_DURATION,
+            ids,
+            {
+                minScale: options.minScale,
+                insets: options.insets,
+            },
+        );
     }
     /** Bring one node under the camera without changing zoom. */
     inspect(id: string, options: { duration?: number } = {}): SpaceGraph {
-        return this.focusNode(id, 0, options.duration ?? 0.35);
+        return this.focusNode(id, 0, options.duration ?? CameraDefaults.INSPECT_DURATION);
     }
     center(x: number, y: number, z = 0): SpaceGraph {
         return this.cameraController.center(x, y, z);
@@ -572,9 +581,9 @@ export const SimpleGraph = {
         // Apply force layout once
         if (spec.nodes && spec.nodes.length > 0) {
             await sg.layoutOnce('force-layout', {
-                spacing: layout.spacing ?? 120,
-                iterations: layout.iterations ?? 200,
-                seed: layout.seed ?? 42,
+                spacing: layout.spacing ?? SimpleGraphDefaults.FORCE_SPACING,
+                iterations: layout.iterations ?? SimpleGraphDefaults.FORCE_ITERATIONS,
+                seed: layout.seed ?? SimpleGraphDefaults.FORCE_SEED,
                 randomize: true,
             });
         }

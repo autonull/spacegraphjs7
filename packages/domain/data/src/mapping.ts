@@ -1,5 +1,11 @@
 import {
-    addEdge, addNode, createRunStepOps, DomainEventMapper, ownerOf, relationOp, type KernelOp,
+    addEdge,
+    addNode,
+    createRunStepOps,
+    DomainEventMapper,
+    ownerOf,
+    relationOp,
+    type KernelOp,
 } from '@spacegraphjs/kernel';
 
 export type DataEvent =
@@ -101,14 +107,17 @@ export class DataEventMapper extends DomainEventMapper {
         const { id, next } = this;
         const root = id(event.pipelineId, 'pipeline');
         const owner = ownerOf(id, event.pipelineId, 'pipeline');
-        const steps = createRunStepOps({ id, next }, {
-            rootKey: 'pipelineId',
-            rootKind: 'pipeline',
-            rootLabel: 'Pipeline',
-            rootLane: 'pipeline',
-            stepLane: 'step',
-            runLane: 'run',
-        });
+        const steps = createRunStepOps(
+            { id, next },
+            {
+                rootKey: 'pipelineId',
+                rootKind: 'pipeline',
+                rootLabel: 'Pipeline',
+                rootLane: 'pipeline',
+                stepLane: 'step',
+                runLane: 'run',
+            },
+        );
 
         switch (event.type) {
             case 'pipeline-start':
@@ -133,9 +142,19 @@ export class DataEventMapper extends DomainEventMapper {
             case 'step-end':
                 return steps.stepEnd(event.pipelineId, event.stepId, event.status);
             case 'run-start':
-                return steps.runStart(event.pipelineId, event.stepId, event.runId ?? next(), event.at);
+                return steps.runStart(
+                    event.pipelineId,
+                    event.stepId,
+                    event.runId ?? next(),
+                    event.at,
+                );
             case 'run-end':
-                return steps.runEnd(event.pipelineId, event.stepId, event.runId ?? next(), event.status);
+                return steps.runEnd(
+                    event.pipelineId,
+                    event.stepId,
+                    event.runId ?? next(),
+                    event.status,
+                );
             case 'model': {
                 const target = id(event.pipelineId, event.id);
                 const ops: KernelOp[] = [
@@ -177,7 +196,11 @@ export class DataEventMapper extends DomainEventMapper {
                 ];
             case 'retries':
                 return steps.retry(
-                    event.pipelineId, event.stepId, event.runId, event.id, event.reason,
+                    event.pipelineId,
+                    event.stepId,
+                    event.runId,
+                    event.id,
+                    event.reason,
                 );
         }
     }

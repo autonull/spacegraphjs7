@@ -23,8 +23,6 @@ export default defineConfig({
                 },
             ],
         },
-        socialLinks: [
-            { icon: 'github', link: 'https://github.com/spacegraphjs/spacegraphjs' },
-        ],
+        socialLinks: [{ icon: 'github', link: 'https://github.com/spacegraphjs/spacegraphjs' }],
     },
 });

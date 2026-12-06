@@ -10,13 +10,31 @@ import {
     relationOf,
 } from '@spacegraphjs/shared/domain';
 
-export const AGENT_KINDS = ['run', 'unit', 'message', 'action', 'artifact', 'state', 'retry'] as const;
+export const AGENT_KINDS = [
+    'run',
+    'unit',
+    'message',
+    'action',
+    'artifact',
+    'state',
+    'retry',
+] as const;
 export type AgentKind = (typeof AGENT_KINDS)[number];
 
 export const EDGE_KINDS = ['contains', 'orders', 'writes', 'delegates', 'retry'] as const;
 export type AgentEdgeKind = (typeof EDGE_KINDS)[number];
 
-export const AGENT_ROLES = ['run', 'unit', 'message', 'action', 'failure', 'retry', 'delegation', 'artifact', 'state'] as const;
+export const AGENT_ROLES = [
+    'run',
+    'unit',
+    'message',
+    'action',
+    'failure',
+    'retry',
+    'delegation',
+    'artifact',
+    'state',
+] as const;
 export type AgentRole = (typeof AGENT_ROLES)[number];
 
 export const ROLE_TAGS = createRoleTags(AGENT_ROLES);
@@ -73,7 +91,8 @@ export function buildAgentView(kernel: Kernel): AgentView {
             : { ...node, label, data: { ...node.data, fullLabel: node.label } };
     });
     const edges = mapViewEdges(kernel.edges);
-    const root = kernel.nodes.find((node) => roleOf(node) === 'run')?.id ?? kernel.nodes[0]?.id ?? '';
+    const root =
+        kernel.nodes.find((node) => roleOf(node) === 'run')?.id ?? kernel.nodes[0]?.id ?? '';
     const activeTurn = [...kernel.nodes]
         .reverse()
         .find((node) => roleOf(node) === 'unit' && dataString(node, 'status') === 'active')?.id;

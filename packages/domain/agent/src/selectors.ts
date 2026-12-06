@@ -57,7 +57,8 @@ export const failureDetails = (
     return view.nodes
         .filter(
             (node) =>
-                roles.has(roleOf(node)) || (options.includeFailedStatus !== false && node.status === 'failed'),
+                roles.has(roleOf(node)) ||
+                (options.includeFailedStatus !== false && node.status === 'failed'),
         )
         .map((node) => {
             const turn = turnContextOf(view, node.id);
@@ -144,5 +145,6 @@ export const changedArtifacts = (view: AgentView, source?: string): readonly str
         .filter((file) => source === undefined || file.writers.includes(source))
         .map((file) => file.id);
 
-export const delegationContributions = (view: AgentView, actionID: string): readonly string[] =>
-    [...walk(view, actionID, 'out', ['delegates']).answerIds];
+export const delegationContributions = (view: AgentView, actionID: string): readonly string[] => [
+    ...walk(view, actionID, 'out', ['delegates']).answerIds,
+];

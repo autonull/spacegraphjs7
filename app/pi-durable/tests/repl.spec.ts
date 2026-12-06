@@ -12,7 +12,10 @@ test('the plain REPL loop answers, appends and recalls prompts offline', async (
     await prompt.press('Enter');
     await expect(page.locator('#announcer')).toContainText('Local answer accepted');
     await expect.poll(() => transcript(page)).toContain('Paris.');
-    const representation = await call<{ readonly nodeIDs: readonly string[] }>(page, 'representation');
+    const representation = await call<{ readonly nodeIDs: readonly string[] }>(
+        page,
+        'representation',
+    );
     expect(representation.nodeIDs.some((id) => id.includes('live:answer'))).toBe(false);
 
     await prompt.press('ArrowUp');

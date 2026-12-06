@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-    POLICY_SCHEMA,
-    decodePolicyVector,
-    encodePolicyVector,
-} from '../src/policy';
+import { POLICY_SCHEMA, decodePolicyVector, encodePolicyVector } from '../src/policy';
 import {
     decodePermalink,
     encodePermalink,

@@ -499,7 +499,8 @@
                     monospace;
                 white-space: normal;
             }
-            .zcard:hover, .zcard:focus-visible {
+            .zcard:hover,
+            .zcard:focus-visible {
                 border-color: var(--border);
                 background: var(--surface);
             }
@@ -520,7 +521,12 @@
                 border: 1px solid var(--accent);
                 border-radius: 3px;
                 color: var(--text);
-                font: 13px/16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font:
+                    13px/16px ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
             }
             .tg-caret {
                 flex: none;
@@ -565,14 +571,34 @@
                 border: 1px solid var(--border);
                 border-radius: 3px;
                 color: var(--text);
-                font: 11px/14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font:
+                    11px/14px ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
             }
-            .tg-detail strong { color: var(--accent); }
-            .tg-detail p { margin: 4px 0; }
-            .tg-detail-fields { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); }
-            .zcard[data-kind='error'] .zcard-meta { color: var(--error); }
-            .zcard[data-kind='approval'] .zcard-meta { color: var(--warning); }
-            .zcard[data-kind='artifact'] .zcard-meta { color: var(--success); }
+            .tg-detail strong {
+                color: var(--accent);
+            }
+            .tg-detail p {
+                margin: 4px 0;
+            }
+            .tg-detail-fields {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                color: var(--muted);
+            }
+            .zcard[data-kind='error'] .zcard-meta {
+                color: var(--error);
+            }
+            .zcard[data-kind='approval'] .zcard-meta {
+                color: var(--warning);
+            }
+            .zcard[data-kind='artifact'] .zcard-meta {
+                color: var(--success);
+            }
             .zcard[data-selected='true'] {
                 outline: 2px solid var(--accent);
                 outline-offset: 2px;
@@ -690,7 +716,13 @@
                     <div id="canvas"></div>
                     <div class="stage-tools">
                         <button type="button" id="fit">Fit</button>
-                        <button type="button" id="reset" title="Clear the filter and jump to the first event">Reset filter</button>
+                        <button
+                            type="button"
+                            id="reset"
+                            title="Clear the filter and jump to the first event"
+                        >
+                            Reset filter
+                        </button>
                     </div>
                     <div class="stage-hint">
                         Drag void to pan · wheel to zoom · click a row to expand · ↑/↓ move ·

@@ -80,8 +80,9 @@ describe('EventEmitter', () => {
 
     it('delivers batched events emitted from inside a batched handler', () => {
         vi.useFakeTimers();
-        vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) =>
-            setTimeout(() => cb(Date.now()), 16) as any);
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+            (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16) as any,
+        );
         const system = new EventEmitter();
         const seen: string[] = [];
         system.on('first' as any, () => {

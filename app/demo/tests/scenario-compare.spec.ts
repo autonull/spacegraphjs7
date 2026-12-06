@@ -11,7 +11,9 @@ const OUT =
 const capture = async (page: import('@playwright/test').Page, layout: string, file: string) => {
     await page.goto(`/html/core/scenario.html?domain=workflow&layout=${layout}`);
     await page.waitForFunction(() => Boolean((globalThis as any).__scenario));
-    await expect.poll(() => page.evaluate(() => (globalThis as any).__scenario.layout)).toBe(layout);
+    await expect
+        .poll(() => page.evaluate(() => (globalThis as any).__scenario.layout))
+        .toBe(layout);
     await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: file, animations: 'disabled' });

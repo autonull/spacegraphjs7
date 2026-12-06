@@ -6,7 +6,9 @@ test('continuous fidelity follows zoom and snaps under reduced motion', async ({
     const opacity = (): Promise<string> =>
         page
             .locator('#canvas')
-            .evaluate((node) => (node as HTMLElement).style.getPropertyValue('--tg-fidelity-opacity'));
+            .evaluate((node) =>
+                (node as HTMLElement).style.getPropertyValue('--tg-fidelity-opacity'),
+            );
 
     await call(page, 'consolePresentation', { continuousFidelity: true });
     await expect.poll(opacity).not.toBe('');

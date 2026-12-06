@@ -5,9 +5,15 @@ import { provenanceFor } from '../src/provenance';
 
 const ops: readonly KernelOp[] = [
     { op: 'add-node', node: { id: 'c:1', kind: 'conversation', label: 'Conversation' } },
-    { op: 'add-node', node: { id: 'm:1', kind: 'message', label: 'Paris?', data: { lane: 'transcript' } } },
+    {
+        op: 'add-node',
+        node: { id: 'm:1', kind: 'message', label: 'Paris?', data: { lane: 'transcript' } },
+    },
     { op: 'add-edge', edge: { id: 'e:1', kind: 'orders', source: 'c:1', target: 'm:1' } },
-    { op: 'add-node', node: { id: 'd:1', kind: 'artifact', label: 'Host todos', data: { deferred: true } } },
+    {
+        op: 'add-node',
+        node: { id: 'd:1', kind: 'artifact', label: 'Host todos', data: { deferred: true } },
+    },
 ];
 
 const tab = new TabRegistry().add('1', ops);

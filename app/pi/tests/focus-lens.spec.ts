@@ -39,9 +39,7 @@ test('the actions tab offers 44px targets for the bounded chips', async ({ page 
     expect(smallest).toBeGreaterThanOrEqual(44);
     const before = await page.evaluate(() => (window as any).__pi.revealed());
     await targets.first().click();
-    await expect
-        .poll(() => page.evaluate(() => (window as any).__pi.revealed()))
-        .not.toBe(before);
+    await expect.poll(() => page.evaluate(() => (window as any).__pi.revealed())).not.toBe(before);
 });
 
 test('lens controls show a visible keyboard focus ring', async ({ page }) => {
@@ -88,7 +86,9 @@ test('the lens leaves its source card readable in the node-detail shot', async (
                 page.evaluate(() => {
                     const lens = document.querySelector('#focus-lens')!.getBoundingClientRect();
                     const focus = (window as any).__pi.revealed();
-                    const card = document.getElementById(`node-html-${focus}`)?.getBoundingClientRect();
+                    const card = document
+                        .getElementById(`node-html-${focus}`)
+                        ?.getBoundingClientRect();
                     if (!card) return 1;
                     const width = Math.max(
                         0,
@@ -98,7 +98,10 @@ test('the lens leaves its source card readable in the node-detail shot', async (
                         0,
                         Math.min(lens.bottom, card.bottom) - Math.max(lens.top, card.top),
                     );
-                    return (width * height) / Math.min(lens.width * lens.height, card.width * card.height);
+                    return (
+                        (width * height) /
+                        Math.min(lens.width * lens.height, card.width * card.height)
+                    );
                 }),
             { timeout: 8000 },
         )

@@ -84,7 +84,9 @@ export function drawMinimap(
 /** Roving overview selection: arrows move the active dot, Enter reveals it. */
 export function installMinimapKeys(reveal: (id: string) => void): void {
     const container = el('minimap');
-    const dots = () => [...container.querySelectorAll<SVGElement>('[data-minimap-node]:not([data-minimap-hit])')];
+    const dots = () => [
+        ...container.querySelectorAll<SVGElement>('[data-minimap-node]:not([data-minimap-hit])'),
+    ];
     const select = (id: string) => {
         activeID = id;
         container.setAttribute('aria-activedescendant', id ? dotID(id) : '');
@@ -98,13 +100,12 @@ export function installMinimapKeys(reveal: (id: string) => void): void {
         const list = dots().map((dot) => dot.dataset.minimapNode ?? '');
         const index = list.indexOf(activeID);
         const flip = getComputedStyle(container).direction === 'rtl' ? -1 : 1;
-        const step = (
-            event.key === 'ArrowRight' || event.key === 'ArrowDown'
+        const step =
+            (event.key === 'ArrowRight' || event.key === 'ArrowDown'
                 ? 1
                 : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
                   ? -1
-                  : 0
-        ) * flip;
+                  : 0) * flip;
         if (step) select(list[(index + step + list.length) % list.length] ?? '');
         else if (event.key === 'Home') select(list[0] ?? '');
         else if (event.key === 'End') select(list.at(-1) ?? '');

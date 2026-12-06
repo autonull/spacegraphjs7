@@ -11,7 +11,11 @@ describe('fractal detail card', () => {
         expect(card.element.hidden).toBe(true);
 
         card.show({
-            id: 'n:1', label: 'Node', kind: 'task', status: 'committed', links: [],
+            id: 'n:1',
+            label: 'Node',
+            kind: 'task',
+            status: 'committed',
+            links: [],
         });
         expect(card.element.hidden).toBe(false);
         expect(card.element.textContent).toContain('n:1');

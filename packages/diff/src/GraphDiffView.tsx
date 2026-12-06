@@ -1,4 +1,9 @@
-import { passthroughI18n, type I18n, type CodeDiffSource, type CodeDiff } from '@spacegraphjs/shared';
+import {
+    passthroughI18n,
+    type I18n,
+    type CodeDiffSource,
+    type CodeDiff,
+} from '@spacegraphjs/shared';
 import { For, Show, createEffect, createMemo } from 'solid-js';
 import { diffTone, type DiffTone, TONE_CLASS } from './diff';
 import type { JSX } from '@solidjs/web';
@@ -57,7 +62,11 @@ export const GraphDiffView = (props: GraphDiffViewProps): JSX.Element => {
                                     </span>
                                 </div>
                                 <pre class="mt-1 max-h-64 overflow-auto rounded-sm bg-background-weak p-2 text-12-mono">
-                                    <For each={diff.patch.split('\n')} fallback={<></>} keyed={true}>
+                                    <For
+                                        each={diff.patch.split('\n')}
+                                        fallback={<></>}
+                                        keyed={true}
+                                    >
                                         {(line: string) => (
                                             <div class={TONE_CLASS[diffTone(line) as DiffTone]}>
                                                 {line || ' '}

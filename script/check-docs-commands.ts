@@ -41,13 +41,15 @@ const check = (command: string, doc: string, line: number): void => {
         const pkg = manifests.get(args[1] ?? '');
         const script = args[2] === 'run' ? args[3] : args[2];
         if (!pkg) failures.push(`${doc}:${line}: unknown workspace package ${args[1]}`);
-        else if (!pkg.has(script ?? '')) failures.push(`${doc}:${line}: ${args[1]} has no ${script} script`);
+        else if (!pkg.has(script ?? ''))
+            failures.push(`${doc}:${line}: ${args[1]} has no ${script} script`);
         return;
     }
     if (args[0] === 'dlx' || args[0] === 'create') {
         const name = (args[1] ?? '').replace(/@[^/]+$/, '').replace(/-y$/, '');
         const bin = args[0] === 'create' ? `create-${name}` : name;
-        if (!knownPackages.has(bin)) failures.push(`${doc}:${line}: ${bin} is not a workspace package`);
+        if (!knownPackages.has(bin))
+            failures.push(`${doc}:${line}: ${bin} is not a workspace package`);
         return;
     }
     if (builtins.has(args[0] ?? '')) {
@@ -64,7 +66,8 @@ const check = (command: string, doc: string, line: number): void => {
 for (const doc of ['docs/QUICKSTART.md', 'README.md']) {
     const lines = readFileSync(resolve(root, doc), 'utf8').split('\n');
     lines.forEach((line, index) => {
-        for (const match of line.matchAll(/pnpm\s+[^\n`|]+/g)) check(match[0].trim(), doc, index + 1);
+        for (const match of line.matchAll(/pnpm\s+[^\n`|]+/g))
+            check(match[0].trim(), doc, index + 1);
     });
 }
 

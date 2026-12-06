@@ -86,7 +86,8 @@ export class HierarchicalLayout extends BaseLayout<HierarchicalLayoutOptions> {
 
         let orphanX = 0;
         const maxLevel = Math.max(...level.values(), 0);
-        const orphanLevelHeight = config.levelHeight ?? (maxHeightByLevel.get(maxLevel + 1) ?? 0) + padding;
+        const orphanLevelHeight =
+            config.levelHeight ?? (maxHeightByLevel.get(maxLevel + 1) ?? 0) + padding;
         for (const node of nodes) {
             if (visited.has(node.id) || this.isPinned(node)) continue;
             const bounds = getNodeBounds(node);

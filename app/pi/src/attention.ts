@@ -53,7 +53,9 @@ export const applyNodeAttention = (
         salience,
         attentionMapping(policy.salienceSize),
     );
-    const scaled = mapped.size?.map((dimension: number) => dimension * focusScale) as RenderNode['size'];
+    const scaled = mapped.size?.map(
+        (dimension: number) => dimension * focusScale,
+    ) as RenderNode['size'];
     return { ...mapped, size: scaled };
 };
 
@@ -70,10 +72,15 @@ export const crossScopeTint = (
     const ribbon = edge.data?.ribbon;
     if (!sourceScope || !targetScope || sourceScope === targetScope || !colors.length) return edge;
     if (!ribbon || typeof ribbon !== 'object' || !('color' in ribbon)) return edge;
-    const index = [...sourceScope].reduce((sum, char) => sum + char.charCodeAt(0), 0) % colors.length;
+    const index =
+        [...sourceScope].reduce((sum, char) => sum + char.charCodeAt(0), 0) % colors.length;
     return {
         ...edge,
-        data: { ...edge.data, crossScope: sourceScope, ribbon: { ...ribbon, color: colors[index] } },
+        data: {
+            ...edge.data,
+            crossScope: sourceScope,
+            ribbon: { ...ribbon, color: colors[index] },
+        },
     };
 };
 
@@ -118,8 +125,7 @@ export const applyEdgeAttention = (
                   weight,
                   minRadius: policy.ribbonWidth * (causal ? 0.15 : 0.1),
                   maxRadius:
-                      policy.ribbonWidth *
-                      (policy.ribbonKinds === 'all' || causal ? 1 : 0.5),
+                      policy.ribbonWidth * (policy.ribbonKinds === 'all' || causal ? 1 : 0.5),
                   segments: 3,
                   fluid: true,
                   curve: continuity ? baseCurve * (0.7 + 0.6 * salience) : baseCurve,

@@ -107,7 +107,10 @@
                 border: 1px solid #28364b;
                 border-radius: 0;
                 padding: 7px 13px;
-                font: 11px 'SFMono-Regular', Consolas, monospace;
+                font:
+                    11px 'SFMono-Regular',
+                    Consolas,
+                    monospace;
                 cursor: pointer;
             }
             .controls button:hover,
@@ -228,11 +231,19 @@
                 link('module-spec', 'module-grow', 'DottedEdge'),
             ];
 
-            const sg = await SpaceGraph.create(el('app'), { nodes, edges }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x070b12 },
-            });
+            const sg = await SpaceGraph.create(
+                el('app'),
+                { nodes, edges },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x070b12,
+                    },
+                },
+            );
             window._sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
@@ -263,10 +274,13 @@
                             `<button type="button" data-stop="${stop.id}" data-active="${stop.id === active}">${stop.label}</button>`,
                     )
                     .join('');
-                el('controls').querySelectorAll('[data-stop]').forEach((button) => {
-                    button.addEventListener('click', () => visit(button.dataset.stop));
-                });
-                el('trail').innerHTML = `path: <b>${trail.entries.map((entry) => entry.label).join(' › ')}</b>`;
+                el('controls')
+                    .querySelectorAll('[data-stop]')
+                    .forEach((button) => {
+                        button.addEventListener('click', () => visit(button.dataset.stop));
+                    });
+                el('trail').innerHTML =
+                    `path: <b>${trail.entries.map((entry) => entry.label).join(' › ')}</b>`;
             };
 
             const visit = (stopID) => {
@@ -285,7 +299,8 @@
             sg.events.on('zoom:change', ({ zoom }) => {
                 const { sample, band } = terminalFidelitySample(zoom, scale);
                 el('scale-name').textContent = sample.label ?? sample.stop;
-                el('scale-detail').textContent = `importance ${sample.importance.toFixed(2)} · ${band} · zoom ${zoom.toFixed(2)}`;
+                el('scale-detail').textContent =
+                    `importance ${sample.importance.toFixed(2)} · ${band} · zoom ${zoom.toFixed(2)}`;
                 el('scale-bar').style.width = `${Math.round(sample.importance * 100)}%`;
                 if (band !== lastBand) {
                     lastBand = band;

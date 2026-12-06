@@ -9,9 +9,9 @@ test('catalog groups evidence and exposes one canonical question list', async ({
     await expect(page.locator('#catalog [data-group="experiments"]')).toBeVisible();
     await expect(page.locator('#catalog [data-group="questions"]')).toBeVisible();
 
-    const questions = await page.locator('#catalog [data-question]').evaluateAll((rows) =>
-        rows.map((row) => row.getAttribute('data-question')),
-    );
+    const questions = await page
+        .locator('#catalog [data-question]')
+        .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-question')));
     expect(questions).toEqual([
         'question-1',
         'question-2',
@@ -25,7 +25,9 @@ test('catalog groups evidence and exposes one canonical question list', async ({
     expect(box?.height).toBe(40);
     const total = await page.locator('#catalog .catalog-card').count();
     await search.fill('session.ts');
-    await expect.poll(() => page.locator('#catalog .catalog-card:visible').count()).toBeLessThan(total);
+    await expect
+        .poll(() => page.locator('#catalog .catalog-card:visible').count())
+        .toBeLessThan(total);
     for (const group of await page.locator('#catalog [data-group]:visible').all())
         expect(await group.locator('.catalog-card:visible').count()).toBeGreaterThan(0);
     await search.fill('no-such-entry');
@@ -38,7 +40,9 @@ test('catalog groups evidence and exposes one canonical question list', async ({
     expect(errors).toEqual([]);
 });
 
-test('catalog preset links apply policy in place without discarding session state', async ({ page }) => {
+test('catalog preset links apply policy in place without discarding session state', async ({
+    page,
+}) => {
     const errors = await boot(page);
     await page.evaluate(() => {
         (window as any).__catalogProbe = 'kept';
@@ -53,12 +57,18 @@ test('catalog preset links apply policy in place without discarding session stat
     expect(errors).toEqual([]);
 });
 
-test('both question entry points open the canonical list and a question runs its evidence', async ({ page }) => {
+test('both question entry points open the canonical list and a question runs its evidence', async ({
+    page,
+}) => {
     await boot(page);
     await page.evaluate(() => (window as any).__pi.openRailPanel('rail-learn'));
     await page.locator('#guided-replay').click();
-    await expect(page.locator('#catalog [data-group="questions"] .catalog-card').first()).toBeVisible();
-    const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-question'));
+    await expect(
+        page.locator('#catalog [data-group="questions"] .catalog-card').first(),
+    ).toBeVisible();
+    const focused = await page.evaluate(() =>
+        document.activeElement?.getAttribute('data-question'),
+    );
     expect(focused).toBe('question-1');
 
     await page.locator('#catalog [data-question="question-3"]').click();

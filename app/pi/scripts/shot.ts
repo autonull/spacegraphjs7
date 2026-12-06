@@ -17,12 +17,19 @@ const watch = args.includes('--watch') || args.includes('-w');
 const sheetOnly = args.includes('--sheet');
 const positional = args.filter((arg) => !arg.startsWith('-'));
 const id = positional[0] ?? 'all';
-const requested = id.split(',').map((entry) => entry.trim()).filter(Boolean);
+const requested = id
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
 const outIndex = args.indexOf('--out');
 const out = resolve(root, outIndex >= 0 ? args[outIndex + 1]! : '../../docs/screenshots');
 mkdirSync(out, { recursive: true });
-const review = loadJSON<Record<string, { verdict?: string; note?: string }>>(resolve(out, 'review.json')) ?? {};
-const experiments = loadJSON<{ experiments?: StudioExperiment[] }>(resolve(out, 'experiments.json'))?.experiments ?? [];
+const review =
+    loadJSON<Record<string, { verdict?: string; note?: string }>>(resolve(out, 'review.json')) ??
+    {};
+const experiments =
+    loadJSON<{ experiments?: StudioExperiment[] }>(resolve(out, 'experiments.json'))?.experiments ??
+    [];
 const valid = id === 'all' ? SHOTS : SHOTS.filter((shot) => requested.includes(shot.id));
 if (id !== 'all' && (!valid.length || valid.length !== requested.length)) {
     console.error(`Unknown shot "${id}". Available: ${SHOTS.map((shot) => shot.id).join(', ')}`);
@@ -30,13 +37,28 @@ if (id !== 'all' && (!valid.length || valid.length !== requested.length)) {
 }
 const capture = (): boolean => {
     backupFiles(SHOTS.map((shot) => resolve(out, shot.file)));
-    const env = { ...process.env, SG_PI_SHOTS: out, SG_PI_SHOT: id === 'all' ? '' : requested.join(',') };
+    const env = {
+        ...process.env,
+        SG_PI_SHOTS: out,
+        SG_PI_SHOT: id === 'all' ? '' : requested.join(','),
+    };
     const grep = id === 'all' ? 'shot:' : `shot: (${requested.join('|')})`;
-    return spawnSync(
-        'pnpm',
-        ['exec', 'playwright', 'test', '--config', 'playwright.config.ts', 'tests/screenshots.spec.ts', '--grep', grep],
-        { cwd: root, env, stdio: 'inherit' },
-    ).status === 0;
+    return (
+        spawnSync(
+            'pnpm',
+            [
+                'exec',
+                'playwright',
+                'test',
+                '--config',
+                'playwright.config.ts',
+                'tests/screenshots.spec.ts',
+                '--grep',
+                grep,
+            ],
+            { cwd: root, env, stdio: 'inherit' },
+        ).status === 0
+    );
 };
 const cards: readonly StudioCard[] = SHOTS.map((shot) => ({
     id: shot.id,
@@ -71,7 +93,10 @@ const sourceFiles = (): string => {
     walk('src');
     walk('../../packages/shared/src');
     return files
-        .map((file) => `${file}:${existsSync(resolve(root, file)) ? statSync(resolve(root, file)).mtimeMs : 0}`)
+        .map(
+            (file) =>
+                `${file}:${existsSync(resolve(root, file)) ? statSync(resolve(root, file)).mtimeMs : 0}`,
+        )
         .join('|');
 };
 if (sheetOnly || capture()) sheet();

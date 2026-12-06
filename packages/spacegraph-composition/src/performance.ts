@@ -57,7 +57,9 @@ export function createPerformanceMonitor(config: PerformanceConfig = {}): Perfor
     const profiles = new Map<string, number[]>();
     const thresholds = new Map(Object.entries(config.thresholds ?? {}));
     const frameListeners = new Set<(m: FrameMetrics) => void>();
-    const thresholdListeners = new Set<(metric: string, value: number, threshold: number) => void>();
+    const thresholdListeners = new Set<
+        (metric: string, value: number, threshold: number) => void
+    >();
 
     let frameStart = 0;
     let drawCalls = 0;
@@ -74,16 +76,34 @@ export function createPerformanceMonitor(config: PerformanceConfig = {}): Perfor
     };
 
     return {
-        get fps() { return frames.length === 0 ? 0 : 1000 / mean(frames); },
-        get frameTime() { return mean(frames); },
-        get cpuTime() { return mean(cpu); },
-        get gpuTime() { return mean(gpu); },
-        get drawCalls() { return drawCalls; },
-        get triangles() { return triangles; },
-        get nodes() { return nodes; },
-        get edges() { return edges; },
+        get fps() {
+            return frames.length === 0 ? 0 : 1000 / mean(frames);
+        },
+        get frameTime() {
+            return mean(frames);
+        },
+        get cpuTime() {
+            return mean(cpu);
+        },
+        get gpuTime() {
+            return mean(gpu);
+        },
+        get drawCalls() {
+            return drawCalls;
+        },
+        get triangles() {
+            return triangles;
+        },
+        get nodes() {
+            return nodes;
+        },
+        get edges() {
+            return edges;
+        },
 
-        mark(name) { marks.set(name, performance.now()); },
+        mark(name) {
+            marks.set(name, performance.now());
+        },
         measure(name, start, end) {
             const from = marks.get(start);
             const to = marks.get(end);
@@ -91,7 +111,9 @@ export function createPerformanceMonitor(config: PerformanceConfig = {}): Perfor
             marks.set(name, to - from);
             return to - from;
         },
-        startProfile(name) { profiles.set(name, [performance.now()]); },
+        startProfile(name) {
+            profiles.set(name, [performance.now()]);
+        },
         stopProfile(name) {
             const samples = profiles.get(name);
             if (!samples) return null;
@@ -108,7 +130,9 @@ export function createPerformanceMonitor(config: PerformanceConfig = {}): Perfor
             };
         },
 
-        beginFrame() { frameStart = performance.now(); },
+        beginFrame() {
+            frameStart = performance.now();
+        },
         endFrame(stats) {
             const now = performance.now();
             const frameTime = now - frameStart;
@@ -136,20 +160,37 @@ export function createPerformanceMonitor(config: PerformanceConfig = {}): Perfor
             for (const listener of frameListeners) listener(metrics);
 
             const values: Record<string, number> = {
-                fps: metrics.fps, frameTime, cpuTime: metrics.cpuTime, gpuTime: metrics.gpuTime,
-                drawCalls, triangles, nodes, edges,
+                fps: metrics.fps,
+                frameTime,
+                cpuTime: metrics.cpuTime,
+                gpuTime: metrics.gpuTime,
+                drawCalls,
+                triangles,
+                nodes,
+                edges,
             };
             for (const [metric, threshold] of thresholds) {
                 if (values[metric] > threshold) {
-                    for (const listener of thresholdListeners) listener(metric, values[metric], threshold);
+                    for (const listener of thresholdListeners)
+                        listener(metric, values[metric], threshold);
                 }
             }
         },
 
-        setThreshold(metric, value) { thresholds.set(metric, value); },
-        clearThreshold(metric) { thresholds.delete(metric); },
-        onFrame(fn) { frameListeners.add(fn); return () => frameListeners.delete(fn); },
-        onThresholdExceeded(fn) { thresholdListeners.add(fn); return () => thresholdListeners.delete(fn); },
+        setThreshold(metric, value) {
+            thresholds.set(metric, value);
+        },
+        clearThreshold(metric) {
+            thresholds.delete(metric);
+        },
+        onFrame(fn) {
+            frameListeners.add(fn);
+            return () => frameListeners.delete(fn);
+        },
+        onThresholdExceeded(fn) {
+            thresholdListeners.add(fn);
+            return () => thresholdListeners.delete(fn);
+        },
         reset() {
             frames.length = 0;
             cpu.length = 0;
@@ -179,7 +220,9 @@ export function createGPUTimer(): GPUTimer {
     const active = new Map<string, number>();
     return {
         available: false,
-        beginQuery(name) { active.set(name, performance.now()); },
+        beginQuery(name) {
+            active.set(name, performance.now());
+        },
         endQuery(name) {
             const start = active.get(name);
             if (start !== undefined) {
@@ -189,7 +232,10 @@ export function createGPUTimer(): GPUTimer {
         },
         getResult: (name) => results.get(name) ?? null,
         getAll: () => new Map(results),
-        clear() { results.clear(); active.clear(); },
+        clear() {
+            results.clear();
+            active.clear();
+        },
     };
 }
 
@@ -297,7 +343,9 @@ export function createWebGPUGPUTimer(device: GPUDevice): GPUTimer | null {
 }
 
 /** Auto-detect and create the best available GPU timer. */
-export function createAutoGPUTimer(context: WebGL2RenderingContext | GPUDevice | HTMLCanvasElement): GPUTimer {
+export function createAutoGPUTimer(
+    context: WebGL2RenderingContext | GPUDevice | HTMLCanvasElement,
+): GPUTimer {
     if (context instanceof WebGL2RenderingContext) {
         return createWebGL2GPUTimer(context) ?? createGPUTimer();
     }
@@ -323,7 +371,11 @@ export interface DevToolsIntegration {
     connect(port: { postMessage(message: unknown): void }): void;
     disconnect(): void;
     recordTimeline(name: string): TimelineRecording;
-    stopTimeline(recording: TimelineRecording): { name: string; duration: number; events: TimelineRecording['events'] };
+    stopTimeline(recording: TimelineRecording): {
+        name: string;
+        duration: number;
+        events: TimelineRecording['events'];
+    };
     mark(name: string): void;
 }
 
@@ -331,9 +383,15 @@ export function createDevToolsIntegration(): DevToolsIntegration {
     const recordings = new Map<string, TimelineRecording>();
     let connected = false;
     return {
-        get connected() { return connected; },
-        connect() { connected = true; },
-        disconnect() { connected = false; },
+        get connected() {
+            return connected;
+        },
+        connect() {
+            connected = true;
+        },
+        disconnect() {
+            connected = false;
+        },
         recordTimeline(name) {
             const recording = { name, startTime: performance.now(), events: [] };
             recordings.set(name, recording);
@@ -353,7 +411,9 @@ export function createDevToolsIntegration(): DevToolsIntegration {
 }
 
 export const calculateFPS = (frameTimes: number[]): number =>
-    frameTimes.length === 0 ? 0 : 1000 / (frameTimes.reduce((sum, value) => sum + value, 0) / frameTimes.length);
+    frameTimes.length === 0
+        ? 0
+        : 1000 / (frameTimes.reduce((sum, value) => sum + value, 0) / frameTimes.length);
 
 export function formatBytes(bytes: number): string {
     if (bytes === 0) return '0 B';

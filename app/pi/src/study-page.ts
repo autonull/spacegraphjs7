@@ -181,11 +181,13 @@ element<HTMLButtonElement>('start').addEventListener('click', () => {
 answer.addEventListener('change', requireAnswer);
 submitButton.addEventListener('click', submit);
 copyReport.addEventListener('click', () => {
-    void navigator.clipboard
-        .writeText(reportElement.textContent ?? '')
-        .then(
-            () => { status.textContent = 'Report copied to clipboard.'; },
-            () => { status.textContent = 'Copy failed — select the report text manually.'; },
-        );
+    void navigator.clipboard.writeText(reportElement.textContent ?? '').then(
+        () => {
+            status.textContent = 'Report copied to clipboard.';
+        },
+        () => {
+            status.textContent = 'Copy failed — select the report text manually.';
+        },
+    );
 });
 void preparePractice();

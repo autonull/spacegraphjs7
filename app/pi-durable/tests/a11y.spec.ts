@@ -25,8 +25,12 @@ test('tablist exposes selection, roving focus and RTL arrows', async ({ page }) 
 test('chrome announces every outcome and has no dead control offline', async ({ page }) => {
     const errors = await boot(page, '?shot=basic-turn');
     const announcer = page.locator('#announcer');
-    await expect(page.locator('#status-strip [data-status-key="usage"] .status-message')).toContainText('tok');
-    await expect(page.locator('#status-strip [data-status-key="usage"] .status-count')).toBeHidden();
+    await expect(
+        page.locator('#status-strip [data-status-key="usage"] .status-message'),
+    ).toContainText('tok');
+    await expect(
+        page.locator('#status-strip [data-status-key="usage"] .status-count'),
+    ).toBeHidden();
     expect((await call<{ totalTokens: number }>(page, 'usage')).totalTokens).toBeGreaterThan(0);
     await openPanel(page);
 
@@ -108,7 +112,9 @@ test('the status strip keeps outcomes in place and runs their actions', async ({
             ],
         });
     });
-    const failure = page.locator('#status-strip [data-status-key="Event stream interrupted — reconnecting"]');
+    const failure = page.locator(
+        '#status-strip [data-status-key="Event stream interrupted — reconnecting"]',
+    );
     await expect(failure).toHaveAttribute('data-tone', 'error');
     await expect(failure.locator('[data-status-action="retry"]')).toBeVisible();
     await expect(
@@ -140,7 +146,9 @@ test('toolbar keeps every control named, tabbable and off hover only', async ({ 
         await button.focus();
         await expect(button).toBeFocused();
     }
-    const stage = await page.locator('#stage').evaluate((node) => node.getBoundingClientRect().width);
+    const stage = await page
+        .locator('#stage')
+        .evaluate((node) => node.getBoundingClientRect().width);
     expect(stage / 1600).toBeGreaterThanOrEqual(0.7);
     expect(errors).toEqual([]);
 });
@@ -151,9 +159,34 @@ test('shortcut overlay lists the real bindings behind every control', async ({ p
     await expect(page.locator('#help')).toBeVisible();
     const text = await page.locator('#help-shortcuts').innerText();
     const bindings = [
-        '1–0 · - = _ · [ ] · ↑↓', 'Ctrl/⌘ K', 'Ctrl/⌘ F', 'F3 / Shift+F3', 'Esc',
-        'Alt+← / →', '/', '?', 'Shift+F', 'g', 't', 'a', 'i', 'd', 'b', 'w', 'v',
-        'f', 'h', '0', 'm', 'Shift+M', 'e', 'x', 'Ctrl+Enter', 'Shift+R', 'n', '[ / ]',
+        '1–0 · - = _ · [ ] · ↑↓',
+        'Ctrl/⌘ K',
+        'Ctrl/⌘ F',
+        'F3 / Shift+F3',
+        'Esc',
+        'Alt+← / →',
+        '/',
+        '?',
+        'Shift+F',
+        'g',
+        't',
+        'a',
+        'i',
+        'd',
+        'b',
+        'w',
+        'v',
+        'f',
+        'h',
+        '0',
+        'm',
+        'Shift+M',
+        'e',
+        'x',
+        'Ctrl+Enter',
+        'Shift+R',
+        'n',
+        '[ / ]',
     ];
     for (const binding of bindings) expect(text).toContain(binding);
     await page.locator('#help-close').click();
@@ -178,7 +211,9 @@ test('presentation mode hides chrome, keeps the view and exits by keyboard', asy
     expect(await call<string>(page, 'permalink')).toBe(before);
 });
 
-test('dot-band cards expose the committed summary and raise on keyboard focus', async ({ page }) => {
+test('dot-band cards expose the committed summary and raise on keyboard focus', async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     const errors = await boot(page, '?shot=basic-turn&rung=grain');
     const dots = page.locator('#canvas .durable-card.band-dot');
@@ -186,10 +221,17 @@ test('dot-band cards expose the committed summary and raise on keyboard focus', 
     const dot = dots.first();
     const title = await dot.getAttribute('title');
     expect(title).toBeTruthy();
-    const id = await dot.evaluate((node) => (node.closest('[data-node-id]') as HTMLElement).dataset['nodeId']!);
+    const id = await dot.evaluate(
+        (node) => (node.closest('[data-node-id]') as HTMLElement).dataset['nodeId']!,
+    );
     await dot.focus();
-    await expect(page.locator(`[data-node-id="${id}"] .durable-card`)).toHaveAttribute('data-band', 'card');
-    await expect(page.locator('#inspector')).toContainText(title!.split(' — ').at(-1)!.slice(0, 12));
+    await expect(page.locator(`[data-node-id="${id}"] .durable-card`)).toHaveAttribute(
+        'data-band',
+        'card',
+    );
+    await expect(page.locator('#inspector')).toContainText(
+        title!.split(' — ').at(-1)!.slice(0, 12),
+    );
     expect(errors).toEqual([]);
 });
 
@@ -234,9 +276,20 @@ test('narrow viewport keeps controls at touch-target size', async ({ page }) => 
     const errors = await boot(page, '?shot=basic-turn');
     await page.setViewportSize({ width: 375, height: 812 });
     await openPanel(page);
-    for (const selector of ['#drawer-close', '#view-switch button', '#rung-switch button',
-        '#trail button', '.action', '.filter-chip', '#route-prev', '#compare-pin',
-        '#thread-follow', '#lens-input', '#toolbar-controls summary', '#toolbar-help summary']) {
+    for (const selector of [
+        '#drawer-close',
+        '#view-switch button',
+        '#rung-switch button',
+        '#trail button',
+        '.action',
+        '.filter-chip',
+        '#route-prev',
+        '#compare-pin',
+        '#thread-follow',
+        '#lens-input',
+        '#toolbar-controls summary',
+        '#toolbar-help summary',
+    ]) {
         const control = page.locator(selector).first();
         if (await control.count()) await expect(control).toHaveCSS('min-height', '44px');
     }
@@ -255,7 +308,9 @@ test('narrow viewport keeps controls and graph reachable', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(page.locator('#drawer')).toBeHidden();
     await expect(page.locator('#toolbar-panels summary')).toBeFocused();
-    const stage = await page.locator('#stage').evaluate((node) => node.getBoundingClientRect().width);
+    const stage = await page
+        .locator('#stage')
+        .evaluate((node) => node.getBoundingClientRect().width);
     expect(stage / 375).toBeGreaterThanOrEqual(0.7);
     expect(errors).toEqual([]);
 });

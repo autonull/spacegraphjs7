@@ -62,20 +62,20 @@ were run on 2026-11-22 from the repository root unless noted:
   and samples `requestAnimationFrame` timestamps for 1.2 s at rest and during
   `__pi.traverseEdge(__pi.edges()[0].id)`. Run twice, identical results:
 
-  | Sample | Frames | Median ms | p95 ms | Max ms |
-  | ------ | ------ | --------- | ------ | ------ |
-  | At rest (`?shot=cockpit`) | 71 | 16.7 | 16.7 | 33.3 |
-  | Camera flight (same route) | 18 | 66.7 | **99.9** | 99.9 |
+    | Sample                     | Frames | Median ms | p95 ms   | Max ms |
+    | -------------------------- | ------ | --------- | -------- | ------ |
+    | At rest (`?shot=cockpit`)  | 71     | 16.7      | 16.7     | 33.3   |
+    | Camera flight (same route) | 18     | 66.7      | **99.9** | 99.9   |
 
-  No page errors in either run.
+    No page errors in either run.
 
 ### Verdict
 
-| Metric | Budget | Measured | Result |
-| ------ | ------ | -------- | ------ |
-| Play frame (`scale`, Node simulation) | < 8 ms | 0.822 ms, settled | met |
-| Browser rAF p95 during a flight | < 80 ms | 99.9 ms (headless Chromium, software GPU) | **missed** |
-| Browser rAF p95 at rest | — | 16.7 ms | — |
+| Metric                                | Budget  | Measured                                  | Result     |
+| ------------------------------------- | ------- | ----------------------------------------- | ---------- |
+| Play frame (`scale`, Node simulation) | < 8 ms  | 0.822 ms, settled                         | met        |
+| Browser rAF p95 during a flight       | < 80 ms | 99.9 ms (headless Chromium, software GPU) | **missed** |
+| Browser rAF p95 at rest               | —       | 16.7 ms                                   | —          |
 
 The flight budget is missed. Likely host-side cause: `renderField()` (`app/pi/src/host.ts:1002`)
 writes `data-kind`, `--field-kind`, `--field-size` and a transform for every visible node on each
@@ -89,12 +89,12 @@ layer alone.
 Same host and commands as the baseline; the fixes changed CSS tokens, label typography and lens
 placement, none of which are on the Node-side simulation path.
 
-| Metric | Baseline | After fixes | Budget | Result |
-| ------ | -------- | ----------- | ------ | ------ |
-| Play frame (`scale`, Node simulation) | 0.822 ms | 1.177 ms | < 8 ms | met |
-| 60-turn force layout (`scale`, isolated run) | ~200 ms | 1476 ms | < 1500 ms | met, tight |
-| Browser rAF p95 at rest | 16.7 ms | 16.7 ms | — | unchanged |
-| Browser rAF p95 during a flight | 99.9 ms | 99.9 ms | < 80 ms (gate 120) | still missed |
+| Metric                                       | Baseline | After fixes | Budget             | Result       |
+| -------------------------------------------- | -------- | ----------- | ------------------ | ------------ |
+| Play frame (`scale`, Node simulation)        | 0.822 ms | 1.177 ms    | < 8 ms             | met          |
+| 60-turn force layout (`scale`, isolated run) | ~200 ms  | 1476 ms     | < 1500 ms          | met, tight   |
+| Browser rAF p95 at rest                      | 16.7 ms  | 16.7 ms     | —                  | unchanged    |
+| Browser rAF p95 during a flight              | 99.9 ms  | 99.9 ms     | < 80 ms (gate 120) | still missed |
 
 The rAF result is identical, so the audit fixes neither regressed nor improved flight cost. The
 99.9 ms remains a headless SwiftShader / `SCHED_IDLE` measurement; a display-backed GPU run is still
@@ -125,7 +125,7 @@ Backends without an override keep the full `setModel()` fallback. The host uses 
 host-specific renderer branch was added.
 
 - Presentation-backed attempt: `xvfb-run -a --server-args='-screen 0 1600x1000x24' node
-  /tmp/opencode/frame-measure-headed.mjs` (temporary script, headed Chromium on an Xvfb X server;
+/tmp/opencode/frame-measure-headed.mjs` (temporary script, headed Chromium on an Xvfb X server;
   software GPU, so still not a physical-GPU run). At rest p95 16.8 ms. Flight p95 216.6 ms before
   the change and 200 ms after (9 and 8 frames in the 1.2 s window). The sample is too small and the
   GPU is software, so this is evidence that the target hardware is still missing, not a speed claim.

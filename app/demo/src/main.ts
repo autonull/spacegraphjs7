@@ -5,11 +5,7 @@ import { createPatchPainter } from '@spacegraphjs/adapter';
 import { SvgRenderer } from '@spacegraphjs/svg-renderer';
 import { CytoscapeRenderer } from '@spacegraphjs/cytoscape-renderer';
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-import {
-    DEFAULT_THEME,
-    resolveTheme,
-    type GraphRenderer,
-} from '@spacegraphjs/renderer';
+import { DEFAULT_THEME, resolveTheme, type GraphRenderer } from '@spacegraphjs/renderer';
 import type { RenderTheme, RenderModel } from '@spacegraphjs/composition';
 import { a11y, control, layout, levels, motion, zoom } from '@spacegraphjs/composition';
 import type { DepthMode } from '@spacegraphjs/composition';
@@ -615,7 +611,8 @@ async function main(): Promise<void> {
             else closeDiff();
             return;
         }
-        if (event.ctrlKey || event.metaKey || event.altKey || isEditableTarget(event.target)) return;
+        if (event.ctrlKey || event.metaKey || event.altKey || isEditableTarget(event.target))
+            return;
         if (event.key === 'f') {
             event.preventDefault();
             fitCamera();

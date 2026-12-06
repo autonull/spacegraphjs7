@@ -47,14 +47,20 @@ export const Animate = {
         to: { x?: number; y?: number; z?: number },
         duration = 1000,
     ): Promise<void> {
-        await tweenNode(sg, nodeId, duration / 1000, (node) => node.position, (node) => ({
-            x: to.x ?? node.position.x,
-            y: to.y ?? node.position.y,
-            z: to.z ?? node.position.z,
-            onUpdate: () => {
-                node.updatePosition(node.position.x, node.position.y, node.position.z);
-            },
-        }));
+        await tweenNode(
+            sg,
+            nodeId,
+            duration / 1000,
+            (node) => node.position,
+            (node) => ({
+                x: to.x ?? node.position.x,
+                y: to.y ?? node.position.y,
+                z: to.z ?? node.position.z,
+                onUpdate: () => {
+                    node.updatePosition(node.position.x, node.position.y, node.position.z);
+                },
+            }),
+        );
     },
 
     async fade(sg: SpaceGraph, nodeId: string, to: number, duration = 500): Promise<void> {
@@ -63,7 +69,9 @@ export const Animate = {
 
     async scale(sg: SpaceGraph, nodeId: string, to: number, duration = 500): Promise<void> {
         await tweenNode(sg, nodeId, duration / 1000, (node) => node.object.scale, {
-            x: to, y: to, z: to,
+            x: to,
+            y: to,
+            z: to,
         });
     },
 
@@ -74,7 +82,9 @@ export const Animate = {
         duration = 1000,
     ): Promise<void> {
         await tweenNode(sg, nodeId, duration / 1000, (node) => node.object.rotation, {
-            x: to.x ?? 0, y: to.y ?? 0, z: to.z ?? 0,
+            x: to.x ?? 0,
+            y: to.y ?? 0,
+            z: to.z ?? 0,
         });
     },
 

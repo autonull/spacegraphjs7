@@ -6,7 +6,11 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createPackedConsumer, pickPackages, RUNTIME_DEPENDENCIES } from '../../../script/publish-check/pack.js';
+import {
+    createPackedConsumer,
+    pickPackages,
+    RUNTIME_DEPENDENCIES,
+} from '../../../script/publish-check/pack.js';
 
 const root = resolve(import.meta.dirname, '../../..');
 const tsx = resolve(root, 'node_modules/.bin/tsx');
@@ -32,7 +36,13 @@ const workspace = mkdtempSync(join(tmpdir(), 'spacegraph-demo-'));
 const consumer = join(workspace, 'consumer');
 
 try {
-    createPackedConsumer(root, packages, RUNTIME_DEPENDENCIES, consumer, join(workspace, 'tarballs'));
+    createPackedConsumer(
+        root,
+        packages,
+        RUNTIME_DEPENDENCIES,
+        consumer,
+        join(workspace, 'tarballs'),
+    );
 
     const demo = join(consumer, 'src');
     mkdirSync(demo, { recursive: true });

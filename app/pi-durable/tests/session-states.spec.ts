@@ -12,11 +12,21 @@ test('the session browser states loading, empty and no-match conditions', async 
     await expect(state).toContainText('Loading recovered conversations');
     await expect(list).toHaveAttribute('aria-busy', 'true');
 
-    await call(page, 'setSessionBrowser', [{
-        id: 'test-session', status: 'idle', agent: null, name: 'Test session',
-        preview: '', content: '', recap: 'No committed messages', messages: 0,
-        updatedAt: 0, watched: true, parentID: undefined,
-    }]);
+    await call(page, 'setSessionBrowser', [
+        {
+            id: 'test-session',
+            status: 'idle',
+            agent: null,
+            name: 'Test session',
+            preview: '',
+            content: '',
+            recap: 'No committed messages',
+            messages: 0,
+            updatedAt: 0,
+            watched: true,
+            parentID: undefined,
+        },
+    ]);
     await expect(state).toBeHidden();
     await expect(list).toHaveAttribute('aria-busy', 'false');
     await expect(page.locator('#session-list .session-row')).toHaveCount(1);

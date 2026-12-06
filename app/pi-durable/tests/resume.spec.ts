@@ -28,7 +28,11 @@ test('a server restart resumes the conversation without a duplicate answer', asy
             await fetch(`${server.base}/api/conversations/1/prompt`, {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ text: 'Capital of France?', requestId: 'restart-check-1', mode: 'steer' }),
+                body: JSON.stringify({
+                    text: 'Capital of France?',
+                    requestId: 'restart-check-1',
+                    mode: 'steer',
+                }),
             })
         ).json();
         expect(accepted).toMatchObject({ status: 'accepted' });
@@ -44,7 +48,11 @@ test('a server restart resumes the conversation without a duplicate answer', asy
             await fetch(`${server.base}/api/conversations/1/prompt`, {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ text: 'Capital of France?', requestId: 'restart-check-1', mode: 'steer' }),
+                body: JSON.stringify({
+                    text: 'Capital of France?',
+                    requestId: 'restart-check-1',
+                    mode: 'steer',
+                }),
             })
         ).json();
         expect(retry).toMatchObject({ status: 'duplicate' });
@@ -64,9 +72,13 @@ test('a restart keeps delegation, gate and retry facts', async () => {
             body: JSON.stringify({ question: 'Plan the release' }),
         });
         await expect
-            .poll(async () => (await taskList(server.base)).some((task) => task.kind === 'durable.worker'), {
-                timeout: 10_000,
-            })
+            .poll(
+                async () =>
+                    (await taskList(server.base)).some((task) => task.kind === 'durable.worker'),
+                {
+                    timeout: 10_000,
+                },
+            )
             .toBe(true);
         let facts = await taskList(server.base);
         const gate = facts.find((task) => task.kind === 'durable.gate')!;

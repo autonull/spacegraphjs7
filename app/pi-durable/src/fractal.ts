@@ -42,14 +42,20 @@ const config: FractalAppConfig = {
     reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
     kernel: api.kernel,
     reveal: api.reveal,
-    catalog: () => api.consoleCommands()
-        .filter((command) => command.run && !command.disabledReason)
-        .map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) })),
-    runVerb: (id) => { api.consoleCommand(id); },
+    catalog: () =>
+        api
+            .consoleCommands()
+            .filter((command) => command.run && !command.disabledReason)
+            .map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) })),
+    runVerb: (id) => {
+        api.consoleCommand(id);
+    },
     onKernelChange: api.onKernelChange,
     onSelection: api.onSelection,
     scrollback: () => api.replLines?.() ?? [],
-    onLineActivate: (id: string) => { api.reveal(id); },
+    onLineActivate: (id: string) => {
+        api.reveal(id);
+    },
     camera: () => cameraFromAddress(api.address()),
 };
 

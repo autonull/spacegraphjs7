@@ -95,7 +95,7 @@ export interface NoteNodePolicy<NodeID> {
  * The host can override any part.
  */
 export function createDefaultNoteNodePolicy<NodeID>(
-    noteNodeIDPrefix = "note:",
+    noteNodeIDPrefix = 'note:',
 ): NoteNodePolicy<NodeID> {
     const noteNodeID = (annotationID: string) => `${noteNodeIDPrefix}${annotationID}` as NodeID;
     const createNoteNode = (
@@ -103,14 +103,14 @@ export function createDefaultNoteNodePolicy<NodeID>(
         targetNode: { id: string; turnID?: string; kind: string },
         policy: NoteNodePolicy<NodeID>,
     ) => {
-        const turnID = targetNode.kind === "turn" ? targetNode.id : targetNode.turnID;
+        const turnID = targetNode.kind === 'turn' ? targetNode.id : targetNode.turnID;
         return {
             id: policy.noteNodeID(annotation.id),
-            kind: "note",
-            label: annotation.body.split("\n")[0] || annotation.body,
+            kind: 'note',
+            label: annotation.body.split('\n')[0] || annotation.body,
             summary: annotation.body,
-            status: "neutral",
-            minLevel: "execution",
+            status: 'neutral',
+            minLevel: 'execution',
             ...(turnID === undefined ? {} : { turnID }),
             ...(annotation.createdAt === undefined ? {} : { time: annotation.createdAt }),
             data: { noteID: annotation.id, target: annotation.target },
@@ -118,7 +118,7 @@ export function createDefaultNoteNodePolicy<NodeID>(
     };
     return {
         noteNodeID,
-        annotatesEdgeKind: "annotates",
+        annotatesEdgeKind: 'annotates',
         createNoteNode,
     };
 }
@@ -185,7 +185,7 @@ export function withAnnotations<NodeID extends string>(
             kind: policy.annotatesEdgeKind,
             source: noteNode.id,
             target: annotation.target as NodeID,
-            confidence: "explicit",
+            confidence: 'explicit',
         });
     }
 

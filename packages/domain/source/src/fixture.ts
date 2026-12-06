@@ -16,9 +16,22 @@ export const fixtureSnapshot = (): SourceSnapshot => ({
             id: 'index',
             path: 'src/index.ts',
             packageId: 'spacegraphjs',
-            symbols: [{ name: 'Graph', kind: 'class', fileId: 'index', line: 3, signature: 'class Graph' }],
+            symbols: [
+                {
+                    name: 'Graph',
+                    kind: 'class',
+                    fileId: 'index',
+                    line: 3,
+                    signature: 'class Graph',
+                },
+            ],
             imports: [
-                { specifier: './core/Graph', fileId: 'core/graph', names: ['Graph'], kind: 'export' },
+                {
+                    specifier: './core/Graph',
+                    fileId: 'core/graph',
+                    names: ['Graph'],
+                    kind: 'export',
+                },
             ],
         },
         {

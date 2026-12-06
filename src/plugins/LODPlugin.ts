@@ -125,7 +125,8 @@ export class LODPlugin extends BaseSystemPlugin {
             );
 
             if ((node as any).isDOMNode) {
-                if ((node as any).cssObject?.visible !== visible) (node as any).setVisibility(visible);
+                if ((node as any).cssObject?.visible !== visible)
+                    (node as any).setVisibility(visible);
                 if (visible) {
                     const fogOpacity = depthFade(
                         isOrtho ? camera.position.distanceTo(node.position) : distanceOrExtent,

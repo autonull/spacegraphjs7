@@ -1591,7 +1591,6 @@ describe('VisionManager Auto-Correction Loop', () => {
     let autoLayout: any;
 
     beforeEach(() => {
-
         // Setup AutoLayoutPlugin double
         autoLayout = {
             id: 'AutoLayoutPlugin',

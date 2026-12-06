@@ -15,9 +15,10 @@ describe('source snapshot mapping', () => {
         expect(events.filter((event) => event.type === 'file')).toHaveLength(3);
         expect(events.filter((event) => event.type === 'symbol')).toHaveLength(4);
         expect(
-            events.filter((event) => event.type === 'edge').map((event) =>
-                event.type === 'edge' ? event.kind : '',
-            ).sort(),
+            events
+                .filter((event) => event.type === 'edge')
+                .map((event) => (event.type === 'edge' ? event.kind : ''))
+                .sort(),
         ).toEqual(['exports', 'imports', 'references']);
     });
 

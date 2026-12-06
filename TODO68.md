@@ -22,18 +22,18 @@
 ## 2. Slice
 
 1. `app/pi-durable/src/host.ts`:
-   - `#mixedViewport`: optional second viewport state (zoom, center, projection).
-   - `toggleMixedViewport(projection?)`: opens/closes mixed viewport with given projection.
-   - `#weaveHandle`: manages weave surface (already exists via `toggleWeave`).
-   - Render both viewports in `#renderLoop` or via renderer's multi-viewport support.
+    - `#mixedViewport`: optional second viewport state (zoom, center, projection).
+    - `toggleMixedViewport(projection?)`: opens/closes mixed viewport with given projection.
+    - `#weaveHandle`: manages weave surface (already exists via `toggleWeave`).
+    - Render both viewports in `#renderLoop` or via renderer's multi-viewport support.
 2. `app/pi-durable/index.html`:
-   - `#mixed-viewport`: container for second viewport (absolute positioned, resizable).
-   - `#lab-weave`: existing weave surface (already implemented).
-   - Focus styles for viewport switching.
+    - `#mixed-viewport`: container for second viewport (absolute positioned, resizable).
+    - `#lab-weave`: existing weave surface (already implemented).
+    - Focus styles for viewport switching.
 3. `app/pi-durable/src/client.ts`:
-   - `w` key already toggles weave (`host.toggleWeave()`).
-   - Add `Ctrl+Shift+W` for mixed viewport toggle.
-   - Focus management between viewports.
+    - `w` key already toggles weave (`host.toggleWeave()`).
+    - Add `Ctrl+Shift+W` for mixed viewport toggle.
+    - Focus management between viewports.
 4. Tests: `tests/weave.spec.ts` (existing), add `tests/mixed.spec.ts` (new).
 
 ## 3. Proof
@@ -55,14 +55,14 @@
 
 - **2026-12-01 (opened):** plan created; code slice has not started.
 - **2026-12-01 (landed):**
-  - Weave panel already implemented (`toggleWeave`, `setWeaveMode`, keyboard 1-9/0/-/=/_/[]/`Esc`)
-  - Mixed viewport: `#mixedRenderer` (second SpaceGraphRenderer instance), `#mountMixedViewport`/`#destroyMixedViewport`
-  - `Ctrl+Shift+W` toggles mixed viewport; close button in panel
-  - Both viewports share the same renderer contract; no second canvas type
-  - Weave E2E 3/3 pass; unit tests 170/170 pass; no new E2E failures
+    - Weave panel already implemented (`toggleWeave`, `setWeaveMode`, keyboard 1-9/0/-/=/_/[]/`Esc`)
+    - Mixed viewport: `#mixedRenderer` (second SpaceGraphRenderer instance), `#mountMixedViewport`/`#destroyMixedViewport`
+    - `Ctrl+Shift+W` toggles mixed viewport; close button in panel
+    - Both viewports share the same renderer contract; no second canvas type
+    - Weave E2E 3/3 pass; unit tests 170/170 pass; no new E2E failures
 - **2026-12-01 (completed):**
-  - `toggleMixedViewport(projection?)` accepts optional `'2d' | '3d'` projection parameter
-  - Mixed viewport now updates on every `refresh()` via `#renderMixedViewport(kernel)`
-  - `#buildMixedModel` builds proper graph overview model (not console model)
-  - `Esc` key closes mixed viewport (added to `closePriority` in client.ts)
-  - All checks pass: `tsc`, `vitest`, `check:plan-status`, `check:paths`
+    - `toggleMixedViewport(projection?)` accepts optional `'2d' | '3d'` projection parameter
+    - Mixed viewport now updates on every `refresh()` via `#renderMixedViewport(kernel)`
+    - `#buildMixedModel` builds proper graph overview model (not console model)
+    - `Esc` key closes mixed viewport (added to `closePriority` in client.ts)
+    - All checks pass: `tsc`, `vitest`, `check:plan-status`, `check:paths`

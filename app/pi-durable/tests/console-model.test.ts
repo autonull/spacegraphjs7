@@ -98,7 +98,11 @@ describe('consoleModel', () => {
                 id: 'grow-a',
                 type: 'HtmlNode',
                 label: 'grown graph',
-                data: { html: '<button data-grow-id="b">neighbour</button>', width: 360, height: 260 },
+                data: {
+                    html: '<button data-grow-id="b">neighbour</button>',
+                    width: 360,
+                    height: 260,
+                },
             },
         };
         const model = consoleModel(context([grown]), state);
@@ -211,7 +215,11 @@ describe('consoleModel', () => {
     });
 
     it('gates hover and zoom overlays by interaction and LOD state', () => {
-        const withNode = (id: string, reveal: TerminalOverlay['reveal'], band?: string): TerminalOverlay => ({
+        const withNode = (
+            id: string,
+            reveal: TerminalOverlay['reveal'],
+            band?: string,
+        ): TerminalOverlay => ({
             ...overlay(id, 'a', 'margin'),
             reveal,
             band,
@@ -257,6 +265,8 @@ describe('consoleModel', () => {
         );
         expect(model.nodes.find((node) => node.id === 'a')?.data?.['opacity']).toBe(1);
         expect(model.nodes.find((node) => node.id === 'b')?.data?.['opacity']).toBe(0.35);
-        expect(model.nodes.find((node) => node.id === 'terminal-prompt')?.data?.['opacity']).toBe(1);
+        expect(model.nodes.find((node) => node.id === 'terminal-prompt')?.data?.['opacity']).toBe(
+            1,
+        );
     });
 });

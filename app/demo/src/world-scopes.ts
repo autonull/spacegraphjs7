@@ -43,7 +43,9 @@ export const worldScopes = (domains: readonly WorldDomain[]): WorldScopes => {
         }),
     ];
     const tree = layout.buildScopeTree(specs);
-    const unknown = [...domainByQualified.keys()].filter((qualified) => !tree.nodePaths.has(qualified));
+    const unknown = [...domainByQualified.keys()].filter(
+        (qualified) => !tree.nodePaths.has(qualified),
+    );
     if (unknown.length) throw new Error(`worldScopes: unresolved nodes ${unknown.join(', ')}`);
     return { root, specs, qualifiedByNode, domainByQualified };
 };

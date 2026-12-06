@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { demoPath } from '../../app/demo/src/registry.js';
 
-test('agent team forks, diffs and replays a conversation branch without a pointer', async ({ page }) => {
+test('agent team forks, diffs and replays a conversation branch without a pointer', async ({
+    page,
+}) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {

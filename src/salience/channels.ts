@@ -40,14 +40,25 @@ export function applyEmphasis(
     mapping: EmphasisMapping,
 ): RenderNode {
     const size = node.size?.map((dimension) => dimension * (at(mapping.size, emphasis) ?? 1)) as
-        | RenderNode['size']
-        | undefined;
+        RenderNode['size'] | undefined;
     const data: Record<string, unknown> = { ...node.data };
-    for (const channel of ['opacity', 'lift', 'glow', 'labelDensity', 'saturation', 'motion'] as const) {
+    for (const channel of [
+        'opacity',
+        'lift',
+        'glow',
+        'labelDensity',
+        'saturation',
+        'motion',
+    ] as const) {
         const value = at(mapping[channel], emphasis);
         if (value !== undefined) data[channel] = value;
     }
-    return { ...node, emphasis, ...(size ? { size } : {}), ...(Object.keys(data).length ? { data } : {}) };
+    return {
+        ...node,
+        emphasis,
+        ...(size ? { size } : {}),
+        ...(Object.keys(data).length ? { data } : {}),
+    };
 }
 
 /** Edges inherit the louder endpoint so a causal ribbon is as loud as what it connects. */
@@ -74,7 +85,11 @@ export function applyModelEmphasis(
         ...model,
         nodes: model.nodes.map((node) => applyEmphasis(node, values.get(node.id) ?? 0, mapping)),
         edges: model.edges.map((edge) =>
-            applyEdgeEmphasis(edge, Math.max(values.get(edge.source) ?? 0, values.get(edge.target) ?? 0), mapping),
+            applyEdgeEmphasis(
+                edge,
+                Math.max(values.get(edge.source) ?? 0, values.get(edge.target) ?? 0),
+                mapping,
+            ),
         ),
     };
 }

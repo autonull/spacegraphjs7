@@ -11,15 +11,15 @@
 Version `8.5.0`, alpha — not yet released to npm. The **mechanism layer is complete and verified**.
 Workstreams A–F of `TODO3.md` are implemented, plus the code-side proof surface of G:
 
-| Workstream                               | State     | What landed                                                                                                             |
-| ---------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| A — Configuration spine                  | done      | 30-knob typed schema, provenance resolver, live panel, permalink v2, recorder/counterfactual replay                     |
-| B — Navigation & continuity              | core done | navigation verbs + touch bindings, two-rung compositing, portal dissolve, ergonomic counters                            |
-| C — Living rectangles & Pi orchestration | core done | instrument kit (two hosts), prompt/steer/approve/reject/retry/compare from graph affordances                            |
-| D — One world & proliferation            | done      | one canvas / one `ScopeSimulation` / one cross-domain camera flight; domains born experimentable from the scaffold      |
-| E — Experimentation program              | done      | seeded sampling, experiment layer, offline/online/human tiers, decision artifacts, negative results published verbatim  |
-| F — Truth pass                           | done      | 13 ADRs, glossary, changelog, reconciled docs, isolated `scale` job, clean root `tsc` gate                              |
-| G — Proof & delivery                     | partial   | code-side proof surface and decision seams landed; participant study, npm release and hosting are deferred               |
+| Workstream                               | State     | What landed                                                                                                            |
+| ---------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| A — Configuration spine                  | done      | 30-knob typed schema, provenance resolver, live panel, permalink v2, recorder/counterfactual replay                    |
+| B — Navigation & continuity              | core done | navigation verbs + touch bindings, two-rung compositing, portal dissolve, ergonomic counters                           |
+| C — Living rectangles & Pi orchestration | core done | instrument kit (two hosts), prompt/steer/approve/reject/retry/compare from graph affordances                           |
+| D — One world & proliferation            | done      | one canvas / one `ScopeSimulation` / one cross-domain camera flight; domains born experimentable from the scaffold     |
+| E — Experimentation program              | done      | seeded sampling, experiment layer, offline/online/human tiers, decision artifacts, negative results published verbatim |
+| F — Truth pass                           | done      | 13 ADRs, glossary, changelog, reconciled docs, isolated `scale` job, clean root `tsc` gate                             |
+| G — Proof & delivery                     | partial   | code-side proof surface and decision seams landed; participant study, npm release and hosting are deferred             |
 
 No immersive mode, ladder, gesture map or visual default has been promoted. Presets are examples,
 never recommendations. The `n >= 5` study has no winner.
@@ -90,10 +90,10 @@ load.
 
 Nothing is scheduled. Code-side work is complete; the proof/delivery items are fully deferred.
 
-| Workstream      | Goal                                                 | State                                               |
-| --------------- | ---------------------------------------------------- | --------------------------------------------------- |
-| G proof surface | Launchable preset/experiment catalog on the flagship | done — `app/pi/src/catalog.ts`                      |
-| G               | Study published, release live, hosted flagship       | deferred; naming pass / beta → 1.0 follows them     |
+| Workstream      | Goal                                                 | State                                           |
+| --------------- | ---------------------------------------------------- | ----------------------------------------------- |
+| G proof surface | Launchable preset/experiment catalog on the flagship | done — `app/pi/src/catalog.ts`                  |
+| G               | Study published, release live, hosted flagship       | deferred; naming pass / beta → 1.0 follows them |
 
 See `TODO3.md` §12 for the definition of done and §11 for explicit anti-goals.
 

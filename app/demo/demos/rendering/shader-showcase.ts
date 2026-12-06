@@ -8,7 +8,8 @@ interface ShaderNode {
         shape?: string;
         color?: number;
         size?: number;
-        shaderType?: 'pulse' | 'wave' | 'noise' | 'hologram' | 'plasma' | 'crystal' | 'nebula' | 'grid';
+        shaderType?:
+            'pulse' | 'wave' | 'noise' | 'hologram' | 'plasma' | 'crystal' | 'nebula' | 'grid';
         parameters?: Record<string, number>;
         textureUrl?: string;
         animationSpeed?: number;
@@ -31,7 +32,14 @@ interface ShaderEdge {
 }
 
 const SHADER_TYPES = [
-    'pulse', 'wave', 'noise', 'hologram', 'plasma', 'crystal', 'nebula', 'grid'
+    'pulse',
+    'wave',
+    'noise',
+    'hologram',
+    'plasma',
+    'crystal',
+    'nebula',
+    'grid',
 ] as const;
 
 const SHADER_COLORS: Record<string, number> = {
@@ -188,7 +196,7 @@ function createShaderShowcase(rand: () => number): { nodes: ShaderNode[]; edges:
     };
     nodes.push(centerNode);
 
-    SHADER_TYPES.forEach(shaderType => {
+    SHADER_TYPES.forEach((shaderType) => {
         edges.push({
             id: `center-${shaderType}`,
             source: 'shader-center',
@@ -286,7 +294,8 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
         <div style="border-top: 1px solid #333; padding-top: 8px; margin-top: 8px;">
             <div style="color: #888; margin-bottom: 4px; font-size: 10px;">Individual Shaders:</div>
             <div id="shader-list" style="max-height: 300px; overflow-y: auto;">
-                ${SHADER_TYPES.map(shaderType => `
+                ${SHADER_TYPES.map(
+                    (shaderType) => `
                     <details style="margin: 4px 0; border: 1px solid #333; border-radius: 4px;">
                         <summary style="padding: 4px 8px; cursor: pointer; color: #${SHADER_COLORS[shaderType].toString(16).padStart(6, '0')}; font-weight: bold;">
                             ${shaderType.toUpperCase()}
@@ -310,14 +319,15 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
                             </label>
                         </div>
                     </details>
-                `).join('')}
+                `,
+                ).join('')}
             </div>
         </div>
     `;
     document.body.appendChild(controlPanel);
 
     const shaderParams: Record<string, Record<string, number>> = {};
-    SHADER_TYPES.forEach(type => {
+    SHADER_TYPES.forEach((type) => {
         shaderParams[type] = { speed: 1, intensity: 1, frequency: 1, amplitude: 1 };
     });
 
@@ -325,19 +335,22 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
         const globalSpeed = document.getElementById('global-speed') as HTMLInputElement;
         globalSpeed?.addEventListener('input', () => {
             globalParams.globalSpeed = parseFloat(globalSpeed.value);
-            document.getElementById('global-speed-val')!.textContent = globalParams.globalSpeed.toFixed(1);
+            document.getElementById('global-speed-val')!.textContent =
+                globalParams.globalSpeed.toFixed(1);
         });
 
         const globalIntensity = document.getElementById('global-intensity') as HTMLInputElement;
         globalIntensity?.addEventListener('input', () => {
             globalParams.globalIntensity = parseFloat(globalIntensity.value);
-            document.getElementById('global-intensity-val')!.textContent = globalParams.globalIntensity.toFixed(1);
+            document.getElementById('global-intensity-val')!.textContent =
+                globalParams.globalIntensity.toFixed(1);
         });
 
         const timeScale = document.getElementById('time-scale') as HTMLInputElement;
         timeScale?.addEventListener('input', () => {
             globalParams.timeScale = parseFloat(timeScale.value);
-            document.getElementById('time-scale-val')!.textContent = globalParams.timeScale.toFixed(1);
+            document.getElementById('time-scale-val')!.textContent =
+                globalParams.timeScale.toFixed(1);
         });
 
         const wireframe = document.getElementById('wireframe') as HTMLInputElement;
@@ -350,7 +363,7 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
             globalParams.bloom = bloom.checked;
         });
 
-        document.querySelectorAll('#shader-list input[type="range"]').forEach(input => {
+        document.querySelectorAll('#shader-list input[type="range"]').forEach((input) => {
             input.addEventListener('input', (e) => {
                 const target = e.target as HTMLInputElement;
                 const shaderType = target.dataset.shader!;
@@ -366,16 +379,23 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
     function animateShaders() {
         animationTime += 0.016 * globalParams.timeScale;
 
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             const meta = node.data.metadata || {};
             const shaderType = node.data.shaderType;
 
             if (!shaderType || !SHADER_TYPES.includes(shaderType as any)) return;
 
-            const params = shaderParams[shaderType] || { speed: 1, intensity: 1, frequency: 1, amplitude: 1 };
+            const params = shaderParams[shaderType] || {
+                speed: 1,
+                intensity: 1,
+                frequency: 1,
+                amplitude: 1,
+            };
             const baseParams = node.data.parameters || {};
-            const effectiveSpeed = (baseParams.speed || 1) * params.speed * globalParams.globalSpeed;
-            const effectiveIntensity = (baseParams.intensity || 1) * params.intensity * globalParams.globalIntensity;
+            const effectiveSpeed =
+                (baseParams.speed || 1) * params.speed * globalParams.globalSpeed;
+            const effectiveIntensity =
+                (baseParams.intensity || 1) * params.intensity * globalParams.globalIntensity;
             const effectiveFrequency = (baseParams.frequency || 1) * params.frequency;
             const effectiveAmplitude = (baseParams.amplitude || 1) * params.amplitude;
 
@@ -398,22 +418,31 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
                 case 'wave': {
                     const wave = Math.sin(phase * effectiveFrequency) * effectiveAmplitude;
                     node.position[1] = wave * 30 * effectiveIntensity;
-                    node.data.size = (baseParams.baseSize || 40) * (1 + Math.abs(wave) * 0.2 * effectiveIntensity);
+                    node.data.size =
+                        (baseParams.baseSize || 40) *
+                        (1 + Math.abs(wave) * 0.2 * effectiveIntensity);
                     break;
                 }
                 case 'noise': {
                     const noise = (Math.sin(phase * 12.9898) * 43758.5453) % 1;
                     const noise2 = (Math.sin(phase * 12.9898 * 1.7) * 43758.5453) % 1;
-                    node.position[0] = (meta.basePosition?.[0] || 0) + (noise - 0.5) * 20 * effectiveIntensity;
-                    node.position[2] = (meta.basePosition?.[2] || 0) + (noise2 - 0.5) * 20 * effectiveIntensity;
-                    node.data.size = (baseParams.baseSize || 40) * (0.8 + noise * 0.4 * effectiveIntensity);
+                    node.position[0] =
+                        (meta.basePosition?.[0] || 0) + (noise - 0.5) * 20 * effectiveIntensity;
+                    node.position[2] =
+                        (meta.basePosition?.[2] || 0) + (noise2 - 0.5) * 20 * effectiveIntensity;
+                    node.data.size =
+                        (baseParams.baseSize || 40) * (0.8 + noise * 0.4 * effectiveIntensity);
                     break;
                 }
                 case 'hologram': {
-                    const scanline = Math.sin(phase * effectiveFrequency * 5 + node.position[1] * 0.1) * effectiveAmplitude;
+                    const scanline =
+                        Math.sin(phase * effectiveFrequency * 5 + node.position[1] * 0.1) *
+                        effectiveAmplitude;
                     const opacity = 0.3 + 0.7 * Math.abs(scanline) * effectiveIntensity;
                     node.data.color = SHADER_COLORS[shaderType];
-                    node.data.size = (baseParams.baseSize || 30) * (1 + Math.sin(phase * effectiveFrequency * 0.5) * 0.1 * effectiveIntensity);
+                    node.data.size =
+                        (baseParams.baseSize || 30) *
+                        (1 + Math.sin(phase * effectiveFrequency * 0.5) * 0.1 * effectiveIntensity);
 
                     if (meta.isCenter) {
                         const rotation = phase * 0.2;
@@ -423,20 +452,30 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
                     break;
                 }
                 case 'plasma': {
-                    const plasma = Math.sin(phase * effectiveFrequency + Math.sin(phase * effectiveFrequency * 1.3)) * effectiveAmplitude;
+                    const plasma =
+                        Math.sin(
+                            phase * effectiveFrequency + Math.sin(phase * effectiveFrequency * 1.3),
+                        ) * effectiveAmplitude;
                     const colorShift = Math.sin(phase * effectiveFrequency * 0.7) * 180;
                     const baseHue = (shaderType === 'plasma' ? 30 : 0) + colorShift;
                     const h = baseHue / 360;
                     const s = 0.8;
                     const l = 0.5 + plasma * 0.3 * effectiveIntensity;
                     const rgb = hslToRgb(h, s, l);
-                    node.data.color = (Math.floor(rgb.r * 255) << 16) | (Math.floor(rgb.g * 255) << 8) | Math.floor(rgb.b * 255);
-                    node.data.size = (baseParams.baseSize || 40) * (1 + Math.abs(plasma) * 0.3 * effectiveIntensity);
+                    node.data.color =
+                        (Math.floor(rgb.r * 255) << 16) |
+                        (Math.floor(rgb.g * 255) << 8) |
+                        Math.floor(rgb.b * 255);
+                    node.data.size =
+                        (baseParams.baseSize || 40) *
+                        (1 + Math.abs(plasma) * 0.3 * effectiveIntensity);
                     break;
                 }
                 case 'crystal': {
                     const facets = Math.floor(3 + Math.sin(phase * effectiveFrequency * 0.5) * 2);
-                    node.data.size = (baseParams.baseSize || 40) * (1 + Math.sin(phase * effectiveFrequency) * 0.15 * effectiveIntensity);
+                    node.data.size =
+                        (baseParams.baseSize || 40) *
+                        (1 + Math.sin(phase * effectiveFrequency) * 0.15 * effectiveIntensity);
                     const sparkle = Math.sin(phase * effectiveFrequency * 10) > 0.95 ? 1 : 0;
                     if (sparkle) {
                         node.data.color = 0xffffff;
@@ -448,46 +487,68 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
                 case 'nebula': {
                     const drift = Math.sin(phase * effectiveFrequency * 0.3) * effectiveAmplitude;
                     const swirl = Math.cos(phase * effectiveFrequency * 0.5) * effectiveAmplitude;
-                    node.position[0] = (meta.basePosition?.[0] || 0) + drift * 15 * effectiveIntensity;
-                    node.position[2] = (meta.basePosition?.[2] || 0) + swirl * 15 * effectiveIntensity;
-                    node.position[1] = Math.sin(phase * effectiveFrequency * 0.7) * 10 * effectiveIntensity;
-                    node.data.size = (baseParams.baseSize || 40) * (0.7 + 0.3 * Math.sin(phase * effectiveFrequency * 0.4) * effectiveIntensity);
+                    node.position[0] =
+                        (meta.basePosition?.[0] || 0) + drift * 15 * effectiveIntensity;
+                    node.position[2] =
+                        (meta.basePosition?.[2] || 0) + swirl * 15 * effectiveIntensity;
+                    node.position[1] =
+                        Math.sin(phase * effectiveFrequency * 0.7) * 10 * effectiveIntensity;
+                    node.data.size =
+                        (baseParams.baseSize || 40) *
+                        (0.7 +
+                            0.3 * Math.sin(phase * effectiveFrequency * 0.4) * effectiveIntensity);
                     break;
                 }
                 case 'grid': {
                     const gridPulse = Math.sin(phase * effectiveFrequency * 2) * effectiveAmplitude;
-                    node.data.size = (baseParams.baseSize || 40) * (1 + gridPulse * 0.2 * effectiveIntensity);
+                    node.data.size =
+                        (baseParams.baseSize || 40) * (1 + gridPulse * 0.2 * effectiveIntensity);
                     const gridPhase = Math.floor(phase * effectiveFrequency * 4) % 4;
-                    const colors = [SHADER_COLORS[shaderType], 0xffffff, SHADER_COLORS[shaderType], 0x888888];
+                    const colors = [
+                        SHADER_COLORS[shaderType],
+                        0xffffff,
+                        SHADER_COLORS[shaderType],
+                        0x888888,
+                    ];
                     node.data.color = colors[gridPhase];
                     break;
                 }
             }
 
             if (meta.isSatellite) {
-                const orbitAngle = (meta.orbitAngle || 0) + animationTime * (meta.orbitSpeed || 0.1);
+                const orbitAngle =
+                    (meta.orbitAngle || 0) + animationTime * (meta.orbitSpeed || 0.1);
                 const orbitRadius = meta.orbitRadius || 60;
-                const parentNode = nodes.find(n => n.id === `shader-${meta.parentShader}`);
+                const parentNode = nodes.find((n) => n.id === `shader-${meta.parentShader}`);
                 if (parentNode) {
                     node.position[0] = parentNode.position[0] + Math.cos(orbitAngle) * orbitRadius;
                     node.position[2] = parentNode.position[2] + Math.sin(orbitAngle) * orbitRadius;
-                    node.position[1] = parentNode.position[1] + Math.sin(orbitAngle * 2 + phase) * 15 * effectiveIntensity;
+                    node.position[1] =
+                        parentNode.position[1] +
+                        Math.sin(orbitAngle * 2 + phase) * 15 * effectiveIntensity;
                 }
             }
         });
 
-        edges.forEach(edge => {
+        edges.forEach((edge) => {
             if (edge.data?.shaderType) {
                 const shaderType = edge.data.shaderType;
                 const baseSpeed = edge.data.flowSpeed || 1;
-                edge.data.flowSpeed = baseSpeed * globalParams.globalSpeed * (0.8 + Math.sin(animationTime * 2) * 0.2);
+                edge.data.flowSpeed =
+                    baseSpeed *
+                    globalParams.globalSpeed *
+                    (0.8 + Math.sin(animationTime * 2) * 0.2);
 
                 if (shaderType === 'energy') {
-                    edge.data.color = SHADER_COLORS[edge.data.metadata?.parentShader as string] || 0xffffff;
+                    edge.data.color =
+                        SHADER_COLORS[edge.data.metadata?.parentShader as string] || 0xffffff;
                 } else if (shaderType === 'plasma') {
-                    const hue = (animationTime * 50) % 360 / 360;
+                    const hue = ((animationTime * 50) % 360) / 360;
                     const rgb = hslToRgb(hue, 0.8, 0.6);
-                    edge.data.color = (Math.floor(rgb.r * 255) << 16) | (Math.floor(rgb.g * 255) << 8) | Math.floor(rgb.b * 255);
+                    edge.data.color =
+                        (Math.floor(rgb.r * 255) << 16) |
+                        (Math.floor(rgb.g * 255) << 8) |
+                        Math.floor(rgb.b * 255);
                 } else if (shaderType === 'lightning') {
                     edge.data.color = Math.random() > 0.5 ? 0xffffff : 0x00ffff;
                 }
@@ -506,16 +567,16 @@ export default async function shaderShowcaseDemo(): Promise<SpaceGraph> {
             const hue2rgb = (p: number, q: number, t: number) => {
                 if (t < 0) t += 1;
                 if (t > 1) t -= 1;
-                if (t < 1/6) return p + (q - p) * 6 * t;
-                if (t < 1/2) return q;
-                if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                if (t < 1 / 6) return p + (q - p) * 6 * t;
+                if (t < 1 / 2) return q;
+                if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
                 return p;
             };
             const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
             const p = 2 * l - q;
-            r = hue2rgb(p, q, h + 1/3);
+            r = hue2rgb(p, q, h + 1 / 3);
             g = hue2rgb(p, q, h);
-            b = hue2rgb(p, q, h - 1/3);
+            b = hue2rgb(p, q, h - 1 / 3);
         }
         return { r, g, b };
     }

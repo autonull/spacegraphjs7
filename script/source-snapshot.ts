@@ -59,12 +59,19 @@ const GRAIN_BUDGET = 1_500_000;
 let grainBudget = GRAIN_BUDGET;
 const grainFor = (text: string, line: number): string => {
     if (grainBudget <= 0) return '';
-    const excerpt = text.split(/\r?\n/).slice(Math.max(0, line - 3), line + 8).join('\n').slice(0, GRAIN_CAP);
+    const excerpt = text
+        .split(/\r?\n/)
+        .slice(Math.max(0, line - 3), line + 8)
+        .join('\n')
+        .slice(0, GRAIN_CAP);
     grainBudget = Math.max(0, grainBudget - excerpt.length);
     return excerpt;
 };
 const fileID = (rel: string): string =>
-    relative(workspace, rel).split(sep).join('/').replace(/\.tsx?$/, '');
+    relative(workspace, rel)
+        .split(sep)
+        .join('/')
+        .replace(/\.tsx?$/, '');
 
 const sourceFiles = [...walk(resolve(workspace, 'src')), ...walk(resolve(workspace, 'packages'))]
     .filter((abs) => Boolean(packageOf(relative(workspace, abs))))
@@ -77,7 +84,8 @@ for (const id of ids) {
     if (!name) continue;
     const path = id.includes('/src/') ? id.slice(id.indexOf('/src/') + 5) : id.slice(4);
     byPackageAndPath.set(`${name}:${path}`, id);
-    if (path.endsWith('/index')) byPackageAndPath.set(`${name}:${path.slice(0, -'/index'.length)}`, id);
+    if (path.endsWith('/index'))
+        byPackageAndPath.set(`${name}:${path.slice(0, -'/index'.length)}`, id);
 }
 
 const resolveSpecifier = (fromID: string, specifier: string): string | undefined => {
@@ -89,7 +97,8 @@ const resolveSpecifier = (fromID: string, specifier: string): string | undefined
             .find((candidate) => ids.has(candidate));
     }
     if (specifier === 'spacegraphjs' || specifier.startsWith('spacegraphjs/')) {
-        const sub = specifier === 'spacegraphjs' ? 'index' : specifier.slice('spacegraphjs/'.length);
+        const sub =
+            specifier === 'spacegraphjs' ? 'index' : specifier.slice('spacegraphjs/'.length);
         return byPackageAndPath.get(`spacegraphjs:${sub}`);
     }
     if (specifier.startsWith('@spacegraphjs/')) {
@@ -112,11 +121,7 @@ const kindOf = (node: ts.Declaration): SourceSymbolKind | undefined => {
 };
 
 const signatureOf = (node: ts.Declaration, source: ts.SourceFile): string =>
-    node
-        .getText(source)
-        .split('\n')[0]!
-        .replace(/\s+/g, ' ')
-        .slice(0, 180);
+    node.getText(source).split('\n')[0]!.replace(/\s+/g, ' ').slice(0, 180);
 
 const docOf = (node: ts.Declaration, source: ts.SourceFile): string | undefined => {
     const ranges = ts.getLeadingCommentRanges(source.text, node.getFullStart()) ?? [];
@@ -190,11 +195,16 @@ for (const abs of sourceFiles) {
             if (fileId) entries.push({ specifier, fileId, names, kind: 'import' });
             continue;
         }
-        if (ts.isExportDeclaration(statement) && statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier)) {
+        if (
+            ts.isExportDeclaration(statement) &&
+            statement.moduleSpecifier &&
+            ts.isStringLiteral(statement.moduleSpecifier)
+        ) {
             const specifier = statement.moduleSpecifier.text;
-            const names = statement.exportClause && ts.isNamedExports(statement.exportClause)
-                ? statement.exportClause.elements.map((element) => element.name.text)
-                : ['*'];
+            const names =
+                statement.exportClause && ts.isNamedExports(statement.exportClause)
+                    ? statement.exportClause.elements.map((element) => element.name.text)
+                    : ['*'];
             const fileId = resolveSpecifier(id, specifier);
             if (fileId) entries.push({ specifier, fileId, names, kind: 'export' });
         }

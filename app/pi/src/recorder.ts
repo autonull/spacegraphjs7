@@ -46,9 +46,7 @@ export const ERGO_SIGNALS = [
     'answer',
 ] as const;
 
-export const ergonomicCounters = (
-    recording: SessionRecording,
-): Readonly<Record<string, number>> =>
+export const ergonomicCounters = (recording: SessionRecording): Readonly<Record<string, number>> =>
     ERGO_SIGNALS.reduce<Record<string, number>>((counts, kind) => {
         counts[kind] = recording.events.filter((event) => event.kind === kind).length;
         return counts;
@@ -56,7 +54,8 @@ export const ergonomicCounters = (
 
 const sumMeta = (recording: SessionRecording, key: string): number =>
     recording.events.reduce(
-        (total, event) => total + (typeof event.meta[key] === 'number' ? Number(event.meta[key]) : 0),
+        (total, event) =>
+            total + (typeof event.meta[key] === 'number' ? Number(event.meta[key]) : 0),
         0,
     );
 
@@ -64,9 +63,7 @@ const sumMeta = (recording: SessionRecording, key: string): number =>
  * Derived ergonomic measures over one recording. They are neutral measurements for the experiment
  * program, never success criteria or silent auto-fixes: a protocol decides what they mean.
  */
-export const ergonomicProfile = (
-    recording: SessionRecording,
-): Readonly<Record<string, number>> => {
+export const ergonomicProfile = (recording: SessionRecording): Readonly<Record<string, number>> => {
     const first = recording.events[0]?.atMs ?? 0;
     const relevant = recording.events.find(
         (event) => event.kind === 'reveal' || event.kind === 'answer',
@@ -123,7 +120,11 @@ export class SessionRecorder {
     }
 }
 
-const scoreEvents = (recording: SessionRecording, policy: PolicyVector, scorer: EventScorer): ErgonomicScore => {
+const scoreEvents = (
+    recording: SessionRecording,
+    policy: PolicyVector,
+    scorer: EventScorer,
+): ErgonomicScore => {
     const totals = { ...EMPTY_SCORE };
     let scored = 0;
     for (const event of recording.events) {
@@ -155,7 +156,12 @@ export const counterfactual = (
     incumbent: PolicyVector,
     variant: PolicyVector,
     scorer: EventScorer,
-): { incumbent: ErgonomicScore; variant: ErgonomicScore; successDelta: number; travelDelta: number } => {
+): {
+    incumbent: ErgonomicScore;
+    variant: ErgonomicScore;
+    successDelta: number;
+    travelDelta: number;
+} => {
     const base = replaySession(recording, incumbent, scorer);
     const candidate = replaySession(recording, variant, scorer);
     return {
@@ -166,4 +172,5 @@ export const counterfactual = (
     };
 };
 
-export const eventKnob = (event: RecordedEvent, id: string): KnobValue | undefined => event.policy[id];
+export const eventKnob = (event: RecordedEvent, id: string): KnobValue | undefined =>
+    event.policy[id];

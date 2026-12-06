@@ -93,7 +93,10 @@ export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
                             value: arrangement,
                         }),
                     )}
-                    <Show when={rest.onArrangementSideChange && rest.arrangement !== 'floating'} fallback={<></>}>
+                    <Show
+                        when={rest.onArrangementSideChange && rest.arrangement !== 'floating'}
+                        fallback={<></>}
+                    >
                         {menuOption({
                             label: i18n.t(VOCABULARY_KEYS.side[rest.arrangementSide ?? 'start']),
                             onClick: () =>

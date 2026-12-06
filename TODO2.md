@@ -23,17 +23,17 @@ or blocked on a condition this repository cannot create without participants or 
 second-renderer and measurement gates for Phase F were met in a second 2026-11-21 pass and Phase F is
 complete. Only Phase G's study (n >= 5 participants) and npm release (credentials) remain external.
 
-| Phase              | State       | Evidence                                                          | Outstanding                              |
-| ------------------ | ----------- | ----------------------------------------------------------------- | ---------------------------------------- |
-| A — flagship       | Landed      | pi test 38, e2e 28, visual 12, `verify`, `scale`, build           | none                                     |
-| A — follow-ups     | Landed      | portal glyph/breadcrumb, Trail/minimap, 2 extra e2e               | none                                     |
-| B — domains        | Landed      | filesystem + data, four-domain composition, root test 761         | none                                     |
-| C — worlds/scenes  | Landed      | compositional (2), graph diff (1), flagship (1), report/notes (2) | none                                     |
-| D — vision loop    | Landed      | `vision-loop.test.ts` (4), visual 14, root test 776               | none                                     |
-| E — senses/forms   | Landed      | `world.test.ts` (6), Graph IDE, root test 782                     | none                                     |
-| F — unblocked      | Landed      | `force-core.test.ts` (2), `docs/scopes.md`, root test 786         | none                                     |
-| F — promotions     | Landed      | 3 helpers, descriptors + gates, patch painter, root test 798      | none                                     |
-| G — proof/delivery | **Partial** | `docs/not-decided.md` settled section                             | study n ≥ 5, npm release credentials     |
+| Phase              | State       | Evidence                                                          | Outstanding                          |
+| ------------------ | ----------- | ----------------------------------------------------------------- | ------------------------------------ |
+| A — flagship       | Landed      | pi test 38, e2e 28, visual 12, `verify`, `scale`, build           | none                                 |
+| A — follow-ups     | Landed      | portal glyph/breadcrumb, Trail/minimap, 2 extra e2e               | none                                 |
+| B — domains        | Landed      | filesystem + data, four-domain composition, root test 761         | none                                 |
+| C — worlds/scenes  | Landed      | compositional (2), graph diff (1), flagship (1), report/notes (2) | none                                 |
+| D — vision loop    | Landed      | `vision-loop.test.ts` (4), visual 14, root test 776               | none                                 |
+| E — senses/forms   | Landed      | `world.test.ts` (6), Graph IDE, root test 782                     | none                                 |
+| F — unblocked      | Landed      | `force-core.test.ts` (2), `docs/scopes.md`, root test 786         | none                                 |
+| F — promotions     | Landed      | 3 helpers, descriptors + gates, patch painter, root test 798      | none                                 |
+| G — proof/delivery | **Partial** | `docs/not-decided.md` settled section                             | study n ≥ 5, npm release credentials |
 
 **Destination.** The full design space is mapped in [`docs/POSSIBILITIES.md`](docs/POSSIBILITIES.md).
 This plan turns it into a sequence: first a runnable flagship (Phase A), then domain generality (B),
@@ -332,7 +332,7 @@ game-engine API; additional domains beyond the four until a host needs them; the
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Flagship             | `pnpm --filter pi test` (38), `test:e2e` (28), `verify:visual` (12), `verify`, `scale`, `build`, package `tsc --noEmit` — green incl. portal glyph/breadcrumb and Trail/minimap                                                                 |
 | Vision on new states | `verify:visual` asserts overlap, legibility, hierarchy, ergonomics and layout score on settled, playing, trace, zoom-ladder rungs and reduced-motion scenes; strategy recorded per capture                                                      |
-| Domains              | `pnpm test` + `typecheck` + `build` in each of the four `packages/domain/*`; conformance included — Phase B green                                                                                                                                |
+| Domains              | `pnpm test` + `typecheck` + `build` in each of the four `packages/domain/*`; conformance included — Phase B green                                                                                                                               |
 | Composition + scenes | **Phase C green:** compositional trace (2), graph diff (1), flagship (1) specs; Pi annotation/report specs (2); `pnpm --filter demo build`, demo-error check (39), `video:flagship` recaptured                                                  |
 | Runtime loop         | **Phase D green:** `test/vision-loop.test.ts` deterministic fixture; `createVisionAssert.record()` records gate/loop agreement or the explicit fixer-path note; `verify:visual` (14) covers toggle and `?visionLoop=on`                         |
 | Adapter seams        | **Phase E green:** `test/world.test.ts` (6) + demo adapter spec/unit; Graph IDE page spec; no library implementation; `docs/world.md` and `docs/semantic-wrappers.md` updated; demo-error check (40)                                            |
@@ -597,18 +597,18 @@ Re-run against this worktree before closing this plan; all gates green.
 
 **2026-11-21 (final, descriptors + patch painter landed):**
 
-| Command                                          | Result                                                      |
-| ------------------------------------------------ | ----------------------------------------------------------- |
-| `pnpm test` (root)                               | 101 files, 798 tests passed                                 |
-| `pnpm --filter demo test`                        | 6 files, 25 tests passed                                    |
-| `pnpm --filter demo test:e2e`                    | 19 passed (browser, renderer switch, gallery)               |
-| `pnpm --filter pi test`                          | 12 files, 38 tests passed                                   |
-| `pnpm --filter pi test:e2e`                      | 28 passed (browser + vision atlas)                          |
-| `pnpm --filter pi verify`                        | one-way dependency guard passed (27 packages)               |
-| `pnpm exec tsc --noEmit -p app/pi/tsconfig.json` | clean (exit 0)                                              |
-| renderer/adapter/3 renderer `tsc --noEmit`       | clean (exit 0)                                              |
-| `pnpm run build:packages`                        | built; new gates and painter in `dist`                      |
-| `pnpm --filter pi scale`                         | budgets met; see below                                      |
+| Command                                          | Result                                        |
+| ------------------------------------------------ | --------------------------------------------- |
+| `pnpm test` (root)                               | 101 files, 798 tests passed                   |
+| `pnpm --filter demo test`                        | 6 files, 25 tests passed                      |
+| `pnpm --filter demo test:e2e`                    | 19 passed (browser, renderer switch, gallery) |
+| `pnpm --filter pi test`                          | 12 files, 38 tests passed                     |
+| `pnpm --filter pi test:e2e`                      | 28 passed (browser + vision atlas)            |
+| `pnpm --filter pi verify`                        | one-way dependency guard passed (27 packages) |
+| `pnpm exec tsc --noEmit -p app/pi/tsconfig.json` | clean (exit 0)                                |
+| renderer/adapter/3 renderer `tsc --noEmit`       | clean (exit 0)                                |
+| `pnpm run build:packages`                        | built; new gates and painter in `dist`        |
+| `pnpm --filter pi scale`                         | budgets met; see below                        |
 
 `scale` ran alone (not under concurrent load): modelBuild300 2 ms / 1207 nodes, fullPipeline5001
 9.8 ms / 20105 nodes, forceLayout60Turns 1137.9 ms, playSession120Bodies 0.838 ms per frame (settled),
@@ -617,15 +617,15 @@ regression (`diffRenderModels` 40.5 ms on a 20k-node worst case).
 
 **2026-11-21 (earlier re-check, no code changes):**
 
-| Command                                          | Result                                                      |
-| ------------------------------------------------ | ----------------------------------------------------------- |
-| `pnpm test` (root)                               | 100 files, 793 tests passed                                 |
-| `pnpm --filter demo test`                        | 6 files, 24 tests passed                                    |
-| `pnpm --filter pi test`                          | 12 files, 38 tests passed                                   |
-| `pnpm --filter pi test:e2e`                      | 28 passed (browser + vision atlas)                          |
-| `pnpm --filter pi verify`                        | one-way dependency guard passed (27 packages)               |
-| `pnpm exec tsc --noEmit -p app/pi/tsconfig.json` | clean (exit 0)                                              |
-| `pnpm --filter pi scale`                         | budgets met; see below                                      |
+| Command                                          | Result                                        |
+| ------------------------------------------------ | --------------------------------------------- |
+| `pnpm test` (root)                               | 100 files, 793 tests passed                   |
+| `pnpm --filter demo test`                        | 6 files, 24 tests passed                      |
+| `pnpm --filter pi test`                          | 12 files, 38 tests passed                     |
+| `pnpm --filter pi test:e2e`                      | 28 passed (browser + vision atlas)            |
+| `pnpm --filter pi verify`                        | one-way dependency guard passed (27 packages) |
+| `pnpm exec tsc --noEmit -p app/pi/tsconfig.json` | clean (exit 0)                                |
+| `pnpm --filter pi scale`                         | budgets met; see below                        |
 
 `scale` ran alone (not under concurrent load): modelBuild300 1.8 ms / 1207 nodes, fullPipeline5001
 8.2 ms / 20105 nodes, forceLayout60Turns 1115.5 ms, playSession120Bodies 0.762 ms per frame (settled),

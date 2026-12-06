@@ -80,22 +80,28 @@ export const readingHTML = (
     sections: readonly ReadingSection[],
     options: ReadingHTMLOptions = {},
 ): string => {
-    const items = sections.map((section) => {
-        const level = clamp(section.depth + 2, 2, 6);
-        const meta = Object.entries(section.meta)
-            .map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`)
-            .join('');
-        const text = section.text
-            ? section.format === 'markdown' ? readingTextHTML(section.text) : `<p class="reading-text">${escapeHtml(section.text)}</p>`
-            : '';
-        const details = meta ? `<dl class="reading-meta">${meta}</dl>` : '';
-        const href = escapeHtml(options.link?.(section.nodeID) ?? `#${section.id}`);
-        return `<li><section class="reading-section" id="${escapeHtml(section.id)}" data-node-id="${escapeHtml(section.nodeID)}"`
-            + ` tabindex="0" aria-label="${escapeHtml(section.label)}">`
-            + `<h${level}>${escapeHtml(section.label)}</h${level}>${text}${details}`
-            + `<a class="reading-backlink" href="${href}" data-node-id="${escapeHtml(section.nodeID)}">Show in graph</a>`
-            + '</section></li>';
-    }).join('');
+    const items = sections
+        .map((section) => {
+            const level = clamp(section.depth + 2, 2, 6);
+            const meta = Object.entries(section.meta)
+                .map(([key, value]) => `<dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`)
+                .join('');
+            const text = section.text
+                ? section.format === 'markdown'
+                    ? readingTextHTML(section.text)
+                    : `<p class="reading-text">${escapeHtml(section.text)}</p>`
+                : '';
+            const details = meta ? `<dl class="reading-meta">${meta}</dl>` : '';
+            const href = escapeHtml(options.link?.(section.nodeID) ?? `#${section.id}`);
+            return (
+                `<li><section class="reading-section" id="${escapeHtml(section.id)}" data-node-id="${escapeHtml(section.nodeID)}"` +
+                ` tabindex="0" aria-label="${escapeHtml(section.label)}">` +
+                `<h${level}>${escapeHtml(section.label)}</h${level}>${text}${details}` +
+                `<a class="reading-backlink" href="${href}" data-node-id="${escapeHtml(section.nodeID)}">Show in graph</a>` +
+                '</section></li>'
+            );
+        })
+        .join('');
     const title = options.title
         ? `<header class="reading-head"><h1>${escapeHtml(options.title)}</h1></header>`
         : '';
@@ -132,7 +138,10 @@ export const mountReading = (
         sections.find((section) => section.nodeID === element.dataset['nodeId']);
     const say = (kind: 'focus' | 'reveal', section: ReadingSection): void => {
         const position = `Passage ${sections.indexOf(section) + 1} of ${sections.length}`;
-        const message = kind === 'focus' ? `${position}: ${section.label}` : `Reading ${position}: ${section.label}`;
+        const message =
+            kind === 'focus'
+                ? `${position}: ${section.label}`
+                : `Reading ${position}: ${section.label}`;
         (options.announce ?? announcer?.announce)?.(message);
     };
     const focusSection = (element?: HTMLElement): void => {
@@ -146,13 +155,17 @@ export const mountReading = (
         if (nodeID) onReveal?.(nodeID);
     };
     const onClick = (event: MouseEvent): void => {
-        const section = (event.target as HTMLElement | null)?.closest<HTMLElement>('.reading-section');
+        const section = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+            '.reading-section',
+        );
         if (!section || !container.contains(section)) return;
         event.preventDefault();
         activate(section);
     };
     const onKeyDown = (event: KeyboardEvent): void => {
-        const section = (event.target as HTMLElement | null)?.closest<HTMLElement>('.reading-section');
+        const section = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+            '.reading-section',
+        );
         if (!section) return;
         const list = items();
         const index = list.indexOf(section);

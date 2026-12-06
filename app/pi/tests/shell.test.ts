@@ -72,8 +72,12 @@ describe('the HUD contrast and ergonomic gate', () => {
             for (const surface of surfaces) {
                 expect(contrastRatio(colors.foreground, surface)!).toBeGreaterThanOrEqual(4.5);
                 expect(contrastRatio(colors.mutedForeground, surface)!).toBeGreaterThanOrEqual(4.5);
-                expect(contrastRatio(colors.primaryForeground, colors.primary)!).toBeGreaterThanOrEqual(4.5);
-                expect(contrastRatio(colors.accentForeground, colors.accent)!).toBeGreaterThanOrEqual(4.5);
+                expect(
+                    contrastRatio(colors.primaryForeground, colors.primary)!,
+                ).toBeGreaterThanOrEqual(4.5);
+                expect(
+                    contrastRatio(colors.accentForeground, colors.accent)!,
+                ).toBeGreaterThanOrEqual(4.5);
             }
             for (const status of [colors.destructive, colors.success, colors.warning]) {
                 expect(contrastRatio(status, colors.card)!).toBeGreaterThanOrEqual(3);

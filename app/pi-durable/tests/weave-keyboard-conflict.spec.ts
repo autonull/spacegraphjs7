@@ -13,7 +13,8 @@ type WeaveState = {
 
 const getWeaveState = async (page: import('@playwright/test').Page): Promise<WeaveState> =>
     page.evaluate((): WeaveState => {
-        const api = (window as unknown as { __durable?: { weaveState: () => WeaveState } }).__durable!;
+        const api = (window as unknown as { __durable?: { weaveState: () => WeaveState } })
+            .__durable!;
         return api.weaveState();
     });
 
@@ -23,8 +24,8 @@ test('weave mode captures ArrowUp/ArrowDown on canvas, steps selection', async (
     await call(page, 'toggleWeave', true);
     expect(await call<boolean>(page, 'weaveEnabled')).toBe(true);
 
-    page.on('console', msg => console.log('Browser console:', msg.type(), msg.text()));
-    page.on('pageerror', err => console.log('Page error:', err.message));
+    page.on('console', (msg) => console.log('Browser console:', msg.type(), msg.text()));
+    page.on('pageerror', (err) => console.log('Page error:', err.message));
 
     // Check weave state before
     const weaveStateBefore = await getWeaveState(page);
@@ -35,7 +36,7 @@ test('weave mode captures ArrowUp/ArrowDown on canvas, steps selection', async (
     await page.waitForTimeout(100);
 
     await page.keyboard.press('ArrowDown');
-    
+
     // Wait longer for any async operations
     await page.waitForTimeout(3000);
 
@@ -67,7 +68,9 @@ test('weave mode does not capture ArrowUp/ArrowDown in prompt input', async ({ p
     expect(errors).toEqual([]);
 });
 
-test('Ctrl+W does not close conversation when weave mode is active and not typing', async ({ page }) => {
+test('Ctrl+W does not close conversation when weave mode is active and not typing', async ({
+    page,
+}) => {
     const errors = await boot(page, '?shot=basic-turn&labs=1');
     await call(page, 'enableLabs');
     await call(page, 'toggleWeave', true);
@@ -86,7 +89,9 @@ test('Ctrl+W does not close conversation when weave mode is active and not typin
     expect(errors).toEqual([]);
 });
 
-test('Ctrl+W closes conversation when weave mode is active and typing in prompt', async ({ page }) => {
+test('Ctrl+W closes conversation when weave mode is active and typing in prompt', async ({
+    page,
+}) => {
     const errors = await boot(page, '?shot=basic-turn&labs=1');
     await call(page, 'enableLabs');
     await call(page, 'toggleWeave', true);

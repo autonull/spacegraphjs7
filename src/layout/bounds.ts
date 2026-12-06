@@ -25,8 +25,12 @@ export const accumulateBoundsFrom = <T>(
     items: Iterable<T>,
     pointOf: (item: T) => Position,
 ): CenterBounds | undefined => {
-    let minX = Infinity, minY = Infinity, minZ = Infinity;
-    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    let minX = Infinity,
+        minY = Infinity,
+        minZ = Infinity;
+    let maxX = -Infinity,
+        maxY = -Infinity,
+        maxZ = -Infinity;
     let any = false;
     for (const item of items) {
         any = true;

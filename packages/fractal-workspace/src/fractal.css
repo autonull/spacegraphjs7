@@ -32,10 +32,22 @@
     color: var(--text, #c7cdd5);
     font-size: 12px;
 }
-.fractal-workspace .fractal-detail header { display: flex; gap: 8px; align-items: baseline; }
-.fractal-workspace .fractal-detail ul { margin: 6px 0 0; padding-inline-start: 18px; }
-.fractal-workspace .fractal-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.fractal-workspace .fractal-detail[hidden] { display: none; }
+.fractal-workspace .fractal-detail header {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+}
+.fractal-workspace .fractal-detail ul {
+    margin: 6px 0 0;
+    padding-inline-start: 18px;
+}
+.fractal-workspace .fractal-detail pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.fractal-workspace .fractal-detail[hidden] {
+    display: none;
+}
 
 .fractal-workspace .fractal-repl {
     position: relative;
@@ -72,13 +84,17 @@
     text-align: start;
     cursor: pointer;
 }
-.fractal-workspace .fractal-repl-line:hover { background: var(--panel-2, #20252b); }
-.fractal-workspace .fractal-repl-line[aria-current="true"] {
+.fractal-workspace .fractal-repl-line:hover {
+    background: var(--panel-2, #20252b);
+}
+.fractal-workspace .fractal-repl-line[aria-current='true'] {
     border-inline-start-color: var(--accent, #7cc4ff);
     color: var(--text, #c7cdd5);
 }
 .fractal-workspace .fractal-repl-role,
-.fractal-workspace .fractal-repl-status { color: var(--accent, #7cc4ff); }
+.fractal-workspace .fractal-repl-status {
+    color: var(--accent, #7cc4ff);
+}
 .fractal-workspace .fractal-repl-text {
     flex: 1;
     min-inline-size: 0;
@@ -127,7 +143,9 @@
     color: var(--text, #c7cdd5);
     font: inherit;
 }
-.fractal-workspace .fractal-verb[hidden] { display: none; }
+.fractal-workspace .fractal-verb[hidden] {
+    display: none;
+}
 .fractal-workspace .fractal-detail-dismiss {
     float: inline-end;
     min-width: 44px;
@@ -139,7 +157,9 @@
     font: inherit;
     cursor: pointer;
 }
-.fractal-workspace .fractal-detail-content { clear: both; }
+.fractal-workspace .fractal-detail-content {
+    clear: both;
+}
 .fractal-workspace .fractal-sr-only {
     position: absolute;
     inline-size: 1px;

@@ -10,7 +10,6 @@ const readers = [...block.matchAll(/'([^']+)'/g)].map((match) => match[1]!);
 describe('demo settings readers', () => {
     it('lists only axes the host actually reads', () => {
         expect(readers.length).toBeGreaterThan(0);
-        for (const id of readers)
-            expect(source).toMatch(new RegExp(`\\.get\\('${id}'\\)`));
+        for (const id of readers) expect(source).toMatch(new RegExp(`\\.get\\('${id}'\\)`));
     });
 });

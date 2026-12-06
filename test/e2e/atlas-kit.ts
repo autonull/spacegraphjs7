@@ -35,9 +35,9 @@ export const sha256 = (data: Buffer | string): string =>
 /** Visible SVG text metrics for a frame; callers keep their own selectors and gates. */
 export const legibility = (page: Page, selector: string) =>
     page.evaluate((query) => {
-        const shapes = [
-            ...document.querySelectorAll<SVGElement>(query),
-        ].filter((shape) => shape.getClientRects().length > 0);
+        const shapes = [...document.querySelectorAll<SVGElement>(query)].filter(
+            (shape) => shape.getClientRects().length > 0,
+        );
         const texts = shapes.filter((shape) => shape.tagName === 'text');
         const sizes = texts.map((text) => Number.parseFloat(getComputedStyle(text).fontSize));
         return {

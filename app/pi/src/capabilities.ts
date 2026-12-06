@@ -24,7 +24,11 @@ export type PiHostState = {
     readonly level: string;
     readonly arrangement: string;
     readonly scopes: number;
-    readonly simulation: { readonly settled: boolean; readonly energy: number; readonly steps: number };
+    readonly simulation: {
+        readonly settled: boolean;
+        readonly energy: number;
+        readonly steps: number;
+    };
     readonly motion: { readonly verbs: readonly string[]; readonly active: readonly string[] };
     readonly vision: { readonly overlap: number; readonly legibility: number };
     readonly visionLoop?: {
@@ -70,7 +74,10 @@ const labels = (view: AgentView, values: Iterable<string>): string => {
 const nodeWith = (view: AgentView, predicate: (node: AgentView['nodes'][number]) => boolean) =>
     view.nodes.find(predicate)?.id ?? '';
 const failingAction = (view: AgentView): string =>
-    failureDetails(view).find((failure) => failure.id.endsWith(':retry') === false && byKind(view, failure.id) === 'action')?.id ?? '';
+    failureDetails(view).find(
+        (failure) =>
+            failure.id.endsWith(':retry') === false && byKind(view, failure.id) === 'action',
+    )?.id ?? '';
 const byKind = (view: AgentView, id: string): string =>
     view.nodes.find((node) => node.id === id)?.kind ?? '';
 
@@ -132,8 +139,9 @@ export const CAPABILITIES: readonly Capability[] = [
         run: ({ view }) => {
             const found = failureDetails(view);
             return found.length
-                ? found.map((failure) =>
-                      `${failure.label}${failure.turnNumber > 0 ? ` · Turn ${failure.turnNumber}` : ''}`,
+                ? found.map(
+                      (failure) =>
+                          `${failure.label}${failure.turnNumber > 0 ? ` · Turn ${failure.turnNumber}` : ''}`,
                   )
                 : ['failures: none'];
         },
@@ -145,7 +153,10 @@ export const CAPABILITIES: readonly Capability[] = [
         run: ({ view }) => {
             const files = changedFiles(view);
             return files.length
-                ? files.map((file) => `${file.path} · ${file.writers.length} writer(s) · ${file.readers.length} reader(s)`)
+                ? files.map(
+                      (file) =>
+                          `${file.path} · ${file.writers.length} writer(s) · ${file.readers.length} reader(s)`,
+                  )
                 : ['changed: none'];
         },
     },
@@ -172,7 +183,11 @@ export const CAPABILITIES: readonly Capability[] = [
         title: 'Faceted filtering',
         summary: 'The library filters the agent model through host accessors.',
         run: ({ view }) => {
-            const result = applyFacets({ model: view, facets: emptyFacets, accessors: agentFacetAccessors });
+            const result = applyFacets({
+                model: view,
+                facets: emptyFacets,
+                accessors: agentFacetAccessors,
+            });
             return [`kept ${result.nodes.length} of ${view.nodes.length} nodes`];
         },
     },
@@ -291,8 +306,18 @@ export const CAPABILITIES: readonly Capability[] = [
         title: STUDY_TASKS[0].question,
         summary: 'Provenance walks backwards from the artifact to its writers and their turn.',
         run: ({ view }) => {
-            const id = nodeWith(view, (node) => node.kind === 'artifact' && String(node.data?.path ?? '').endsWith('session.ts'));
-            return id ? [`changed ${labelOf(view, id)}`, `answers: ${labels(view, why(view, id).answerIds)}`] : ['changed: none'];
+            const id = nodeWith(
+                view,
+                (node) =>
+                    node.kind === 'artifact' &&
+                    String(node.data?.path ?? '').endsWith('session.ts'),
+            );
+            return id
+                ? [
+                      `changed ${labelOf(view, id)}`,
+                      `answers: ${labels(view, why(view, id).answerIds)}`,
+                  ]
+                : ['changed: none'];
         },
     },
     {
@@ -301,7 +326,12 @@ export const CAPABILITIES: readonly Capability[] = [
         summary: 'The failure node is the entry point for a forward ledHere trace.',
         run: ({ view }) => {
             const id = failingAction(view);
-            return id ? [`failure ${labelOf(view, id)}`, `answers: ${labels(view, ledHere(view, id).answerIds)}`] : ['failures: none'];
+            return id
+                ? [
+                      `failure ${labelOf(view, id)}`,
+                      `answers: ${labels(view, ledHere(view, id).answerIds)}`,
+                  ]
+                : ['failures: none'];
         },
     },
     {
@@ -309,9 +339,17 @@ export const CAPABILITIES: readonly Capability[] = [
         title: STUDY_TASKS[2].question,
         summary: 'Delegation edges project into contribution selectors across scopes.',
         run: ({ view }) => {
-            const source = nodeWith(view, (node) => node.kind === 'action' && view.edges.some((edge) => edge.kind === 'delegates' && edge.source === node.id));
+            const source = nodeWith(
+                view,
+                (node) =>
+                    node.kind === 'action' &&
+                    view.edges.some((edge) => edge.kind === 'delegates' && edge.source === node.id),
+            );
             return source
-                ? [`from ${labelOf(view, source)}`, `contributions: ${labels(view, delegationContributions(view, source))}`]
+                ? [
+                      `from ${labelOf(view, source)}`,
+                      `contributions: ${labels(view, delegationContributions(view, source))}`,
+                  ]
                 : ['delegations: none'];
         },
     },
@@ -332,9 +370,20 @@ export const CAPABILITIES: readonly Capability[] = [
         title: STUDY_TASKS[4].question,
         summary: 'Retry nodes and explicit state changes mark reversals without inferred causes.',
         run: ({ view }) => {
-            const retries = failureDetails(view).filter((failure) => byKind(view, failure.id) === 'retry').map((failure) => failure.id);
-            const changes = view.nodes.filter((node) => node.kind === 'state' && String(node.data?.reason ?? '').includes('direction')).map((node) => node.id);
-            return [`retries: ${labels(view, retries)}`, `direction changes: ${labels(view, changes)}`];
+            const retries = failureDetails(view)
+                .filter((failure) => byKind(view, failure.id) === 'retry')
+                .map((failure) => failure.id);
+            const changes = view.nodes
+                .filter(
+                    (node) =>
+                        node.kind === 'state' &&
+                        String(node.data?.reason ?? '').includes('direction'),
+                )
+                .map((node) => node.id);
+            return [
+                `retries: ${labels(view, retries)}`,
+                `direction changes: ${labels(view, changes)}`,
+            ];
         },
     },
 ];

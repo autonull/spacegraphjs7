@@ -7,10 +7,10 @@
 ## 0. Outcome
 
 - Two new mode families join the catalogue without removing any entry:
-  - `scope:all | scope:turn | scope:group | scope:focus` narrows which committed
-    nodes the one renderer presents. `scope:all` restores the full fold.
-  - `focus:1 | focus:2 | focus:3` grades attention by BFS distance from the
-    focused node; every committed node and edge stays present.
+    - `scope:all | scope:turn | scope:group | scope:focus` narrows which committed
+      nodes the one renderer presents. `scope:all` restores the full fold.
+    - `focus:1 | focus:2 | focus:3` grades attention by BFS distance from the
+      focused node; every committed node and edge stays present.
 - The status bar gains a **mode chip** that shows the applied scope/focus layers
   and opens a **mode gallery** on click or `Shift+M`.
 - The gallery lists every `VIEW_MODES` entry grouped by scope, filters as you
@@ -51,19 +51,19 @@
 
 1. `src/focus.ts`: `focusDistances(ids, edges, root, maxDepth)` breadth-first
    over recorded edges (both directions) and `focusRingLens(octaves, weights,
-   distances, depth)` returning the same `FocusLens` shape.
+distances, depth)` returning the same `FocusLens` shape.
 2. `src/modes.ts`:
-   - `ViewModeScope` adds `scope | focus`; `MODE_SCOPES`/`MODE_SCOPE_LABELS`.
-   - `VIEW_MODES` adds `scope:all|turn|group|focus` and `focus:1|2|3`.
-   - `PORTAL_DEPTH = 2`, `FOCUS_DEPTHS = ['1','2','3']`.
+    - `ViewModeScope` adds `scope | focus`; `MODE_SCOPES`/`MODE_SCOPE_LABELS`.
+    - `VIEW_MODES` adds `scope:all|turn|group|focus` and `focus:1|2|3`.
+    - `PORTAL_DEPTH = 2`, `FOCUS_DEPTHS = ['1','2','3']`.
 3. `src/host.ts`:
-   - State `#scope: 'all'|'turn'|'group'|'focus'`, `#focusDepth: number`.
-   - `#presentation` filters through `#scoped`; `#scoped` reads `#groups` and
-     `focusDistances`; `#attentionFor` uses `focusRingLens` when depth > 0.
-   - `applyMode` handles `scope`/`focus`; `modeState` reports both.
-   - `renderModeBadge`, `openModeGallery`, `closeModeGallery`,
-     `filterModeGallery`, `stepModeGallery`, `chooseModeGallery`; hooks for each.
-   - `#overlays` and `#openOverlay`/`#closeOverlay` keys add `modes`.
+    - State `#scope: 'all'|'turn'|'group'|'focus'`, `#focusDepth: number`.
+    - `#presentation` filters through `#scoped`; `#scoped` reads `#groups` and
+      `focusDistances`; `#attentionFor` uses `focusRingLens` when depth > 0.
+    - `applyMode` handles `scope`/`focus`; `modeState` reports both.
+    - `renderModeBadge`, `openModeGallery`, `closeModeGallery`,
+      `filterModeGallery`, `stepModeGallery`, `chooseModeGallery`; hooks for each.
+    - `#overlays` and `#openOverlay`/`#closeOverlay` keys add `modes`.
 4. `src/client.ts`: `bindModeGallery` wires the chip, filter, arrows, Enter,
    Esc and option clicks; `Shift+M` opens the gallery.
 5. `index.html`: `#mode-badge`, `#mode-gallery` dialog with filter/list, and

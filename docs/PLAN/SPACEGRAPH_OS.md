@@ -54,8 +54,8 @@ The private `app/pi-durable` consumer models a session as persistent OS state ra
 - **Tabs** are workspace views over one owner, restoring selection, camera and transcript position
   instead of starting competing sessions.
 
-This maps directly onto *Autonomous Layout Stability* (the same folded kernel keeps its spatial
-arrangement across tab switches) and *Semantic Edge Navigation* (`orders`, `owns`, `sleeps-on` and
+This maps directly onto _Autonomous Layout Stability_ (the same folded kernel keeps its spatial
+arrangement across tab switches) and _Semantic Edge Navigation_ (`orders`, `owns`, `sleeps-on` and
 `fork` are the paths a user follows). The host owns layout; the durable adapter owns facts.
 
 ## The Road Ahead

@@ -67,8 +67,13 @@ interface UIPreset {
     id: string;
     title: string;
     hypothesis: string;
-    knobs: PolicyVector;          // existing knob ids -> values
-    flags?: { graphLayout?: string; graphAligned?: boolean; ribbonCorridor?: boolean; graphMorph?: boolean };
+    knobs: PolicyVector; // existing knob ids -> values
+    flags?: {
+        graphLayout?: string;
+        graphAligned?: boolean;
+        ribbonCorridor?: boolean;
+        graphMorph?: boolean;
+    };
     chrome?: 'full' | 'compact' | 'minimal'; // the only new axis, implemented with body data attribute + CSS
     gates: readonly string[];
 }
@@ -92,7 +97,7 @@ existing graph flags via their setters, and sets `body.dataset.uiChrome`. It is 
 
 ### 3.3 Why this is more efficient
 
-- No new schema validation, encoder, registry or lab UI: the preset table *is* the UI.
+- No new schema validation, encoder, registry or lab UI: the preset table _is_ the UI.
 - No parallel authority: `policy` still owns knobs; `ui` is shorthand for a bundle.
 - No two-iframe sync: `?shot=<id>&ui=<preset>` produces deterministic incumbent/variant images; a
   script writes `docs/screenshots/<preset>/comparison.json` in the existing ADR 0008 shape.
@@ -170,18 +175,18 @@ incumbent/variant evidence; (3) a pilot can compare presets by task performance;
 
 Each row names the surviving gate. Do this before adding presets.
 
-| Test | Problem | Action | Surviving gate |
-| ---- | ------- | ------ | -------------- |
-| `app/pi/tests/browser.spec.ts:5-13,117-131` | `__pi.ready` precedes SSE data; row count can be 0 (observed flake) | **Fix**: poll `__pi.ops() > 0`; auto-retry first row; `toHaveCount` parity | Same spine behavior |
-| `graph-layout.spec.ts:3-7`, `vision.spec.ts:11-18`, `motion.spec.ts:5-11`, `policy.spec.ts:3-6` | Same weak boot | **Fix**: shared polling boot from `shell.spec.ts:8-12` | Existing assertions |
-| `app/pi/tests/graph-layout.test.ts:30-35` | Deep-equality baseline blocks intentional layout changes | **Document regeneration** in plan and keep as a snapshot gate; assert invariants at `:39-83` separately | Short edges, zero overlap, warm start plus drift detection |
-| `grammar.spec.ts:166-191`, `shell.spec.ts:51`, `screenshots.spec.ts:16` | Fixed sleeps and tight timing budgets | **Fix** with `expect.poll`; relax p95 to evidence | Same behavioral assertions |
-| `shell.spec.ts:169,246`, `vision.spec.ts:118-121`, `focus-lens.spec.ts:21-30`, `demo/tests/host.spec.ts:123,127` | Exact DOM counts tied to implementation | **Relax** to bounds (`>0`, `<=6`) | Bounded behavior tests |
-| `test/e2e/{demo-interaction,comprehensive-interaction,behavioral,layout}.spec.ts` | Four overlapping smoke suites, not in CI | **Disable with reason**; keep `test/interaction.spec.ts`, replace its 11 sleeps with polls | App e2e plus real interaction suite |
-| `test/vision.spec.ts:15-56` | Library negative control uses `npx`, fixed port, spawn sleep | **Keep in CI** (`benchmark.yml:43`) but fix: `pnpm`, ephemeral port, poll readiness | Library assert behavior stays covered |
-| `test/e2e/visual-regression.spec.ts:39-58` | Byte snapshot with self-writing reference | **Disable with reason** | `verify:visual` semantic gates |
-| `capture-matrix.spec.ts:78-87`, `inner-layout.spec.ts:127` | Hash identity as behavior | **Relax** to evidence; keep config/signature gates | Axis config and geometry semantics |
-| `app/pi/playwright.config.ts:10,21,27` | `retries: 1` hides flakes; stale server reuse | **Fix** after ledger: `retries: 0`, clean boot for full gates | Deterministic waits |
+| Test                                                                                                             | Problem                                                             | Action                                                                                                  | Surviving gate                                             |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `app/pi/tests/browser.spec.ts:5-13,117-131`                                                                      | `__pi.ready` precedes SSE data; row count can be 0 (observed flake) | **Fix**: poll `__pi.ops() > 0`; auto-retry first row; `toHaveCount` parity                              | Same spine behavior                                        |
+| `graph-layout.spec.ts:3-7`, `vision.spec.ts:11-18`, `motion.spec.ts:5-11`, `policy.spec.ts:3-6`                  | Same weak boot                                                      | **Fix**: shared polling boot from `shell.spec.ts:8-12`                                                  | Existing assertions                                        |
+| `app/pi/tests/graph-layout.test.ts:30-35`                                                                        | Deep-equality baseline blocks intentional layout changes            | **Document regeneration** in plan and keep as a snapshot gate; assert invariants at `:39-83` separately | Short edges, zero overlap, warm start plus drift detection |
+| `grammar.spec.ts:166-191`, `shell.spec.ts:51`, `screenshots.spec.ts:16`                                          | Fixed sleeps and tight timing budgets                               | **Fix** with `expect.poll`; relax p95 to evidence                                                       | Same behavioral assertions                                 |
+| `shell.spec.ts:169,246`, `vision.spec.ts:118-121`, `focus-lens.spec.ts:21-30`, `demo/tests/host.spec.ts:123,127` | Exact DOM counts tied to implementation                             | **Relax** to bounds (`>0`, `<=6`)                                                                       | Bounded behavior tests                                     |
+| `test/e2e/{demo-interaction,comprehensive-interaction,behavioral,layout}.spec.ts`                                | Four overlapping smoke suites, not in CI                            | **Disable with reason**; keep `test/interaction.spec.ts`, replace its 11 sleeps with polls              | App e2e plus real interaction suite                        |
+| `test/vision.spec.ts:15-56`                                                                                      | Library negative control uses `npx`, fixed port, spawn sleep        | **Keep in CI** (`benchmark.yml:43`) but fix: `pnpm`, ephemeral port, poll readiness                     | Library assert behavior stays covered                      |
+| `test/e2e/visual-regression.spec.ts:39-58`                                                                       | Byte snapshot with self-writing reference                           | **Disable with reason**                                                                                 | `verify:visual` semantic gates                             |
+| `capture-matrix.spec.ts:78-87`, `inner-layout.spec.ts:127`                                                       | Hash identity as behavior                                           | **Relax** to evidence; keep config/signature gates                                                      | Axis config and geometry semantics                         |
+| `app/pi/playwright.config.ts:10,21,27`                                                                           | `retries: 1` hides flakes; stale server reuse                       | **Fix** after ledger: `retries: 0`, clean boot for full gates                                           | Deterministic waits                                        |
 
 ---
 
@@ -189,18 +194,18 @@ Each row names the surviving gate. Do this before adding presets.
 
 Starting set; each maps to existing knobs or the single `uiChrome` axis.
 
-| Preset | Composition | Question |
-| ------ | ----------- | -------- |
-| `full` | current defaults | Does the shipped arrangement still win? |
-| `compact` | `uiChrome=compact`, hide minimap/trail/breadcrumbs | How little chrome is usable? |
-| `reading` | `ladder.minLabelPx=16`, comfortable spacing | Is a larger label floor worth the density cost? |
-| `presentation` | `ladder.minLabelPx=18`, glow and ribbons up, transcript collapsed | Does a quiet frame improve demo clarity? |
-| `one-index` | transcript visible, secondary indexes hidden | Does one primary index beat five? |
-| `light-shell` | `theme.variant=light` applied to shell and view | Does the light view need the shell themed too? |
-| `mono` | `theme.glow=0`, semantic color off | Is status color in chrome signal or noise? |
-| `morph` | `graphMorph=1` | Does animation aid orientation or cost time? |
-| `failure-first` | `emphasis.*` salience focused on failures | Does one dominant node improve accuracy? |
-| `task-1` … `task-5` | bundles tuned per pinned question | Which UI wins each task, not on average? |
+| Preset              | Composition                                                       | Question                                        |
+| ------------------- | ----------------------------------------------------------------- | ----------------------------------------------- |
+| `full`              | current defaults                                                  | Does the shipped arrangement still win?         |
+| `compact`           | `uiChrome=compact`, hide minimap/trail/breadcrumbs                | How little chrome is usable?                    |
+| `reading`           | `ladder.minLabelPx=16`, comfortable spacing                       | Is a larger label floor worth the density cost? |
+| `presentation`      | `ladder.minLabelPx=18`, glow and ribbons up, transcript collapsed | Does a quiet frame improve demo clarity?        |
+| `one-index`         | transcript visible, secondary indexes hidden                      | Does one primary index beat five?               |
+| `light-shell`       | `theme.variant=light` applied to shell and view                   | Does the light view need the shell themed too?  |
+| `mono`              | `theme.glow=0`, semantic color off                                | Is status color in chrome signal or noise?      |
+| `morph`             | `graphMorph=1`                                                    | Does animation aid orientation or cost time?    |
+| `failure-first`     | `emphasis.*` salience focused on failures                         | Does one dominant node improve accuracy?        |
+| `task-1` … `task-5` | bundles tuned per pinned question                                 | Which UI wins each task, not on average?        |
 
 New knobs are not added to make a preset; a preset that needs a new knob is a TODO7-style decision
 with a vector version plan.
@@ -227,12 +232,12 @@ gate run is green; only human gates and the follow-up documentation remain**. `u
 existing knobs and view flags applied through existing setters. No default has changed; no verdict or
 pilot result has been fabricated.
 
-| Phase | Status | Evidence |
-| ----- | ------ | -------- |
-| 0 — experiment loop and test agility | complete | §6 ledger applied; `retries: 0`; full app e2e 138 passed |
-| 1 — presets as evidence | captures complete; verdicts pending | five `ui-*` shots, eight incumbent/variant pairs, ADR scaffold |
-| 2 — task comparison | harness support complete; pilot external | `?studyUI=`, `__study.ui`, per-preset report rows |
-| 3 — graduation and verification | blocked on human decision | no ADR 0008 decision closed; all automated gates green including root `check`, app `check:fast`, `test:e2e`, `verify:visual`, `shots:all`, `scale` |
+| Phase                                | Status                                   | Evidence                                                                                                                                           |
+| ------------------------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — experiment loop and test agility | complete                                 | §6 ledger applied; `retries: 0`; full app e2e 138 passed                                                                                           |
+| 1 — presets as evidence              | captures complete; verdicts pending      | five `ui-*` shots, eight incumbent/variant pairs, ADR scaffold                                                                                     |
+| 2 — task comparison                  | harness support complete; pilot external | `?studyUI=`, `__study.ui`, per-preset report rows                                                                                                  |
+| 3 — graduation and verification      | blocked on human decision                | no ADR 0008 decision closed; all automated gates green including root `check`, app `check:fast`, `test:e2e`, `verify:visual`, `shots:all`, `scale` |
 
 ### Delivered
 

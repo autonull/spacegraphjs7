@@ -10,7 +10,6 @@ import {
     type SemanticTokenMap,
 } from '@spacegraphjs/renderer';
 
-
 export interface DesignTokens {
     /** Color tokens */
     colors: {

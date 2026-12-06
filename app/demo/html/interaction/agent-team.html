@@ -205,15 +205,35 @@
     <body>
         <div id="app"></div>
         <svg id="lasso"></svg>
-        <div class="hud top"><b id="band">detail</b> · <span id="info">5 agents · 6 links · 1 operator</span></div>
-        <div class="hud team"><b>TEAM</b><div id="team-stats">no scope · hover or brush to select</div></div>
-        <div class="hud inspector" id="inspector"><h3>Agent</h3><div class="k">Select an agent.</div></div>
+        <div class="hud top">
+            <b id="band">detail</b> · <span id="info">5 agents · 6 links · 1 operator</span>
+        </div>
+        <div class="hud team">
+            <b>TEAM</b>
+            <div id="team-stats">no scope · hover or brush to select</div>
+        </div>
+        <div class="hud inspector" id="inspector">
+            <h3>Agent</h3>
+            <div class="k">Select an agent.</div>
+        </div>
         <div class="hud tabs-hud" id="tabs-hud"></div>
         <div class="hud taskbar" id="taskbar" role="tablist" aria-label="Agents"></div>
-        <output class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></output>
+        <output
+            class="sr-only"
+            id="announcer"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+        ></output>
 
         <script type="module">
-            import { LADDER, editableTarget, el, escape, screenPoint } from '../../src/lab-utils.ts';
+            import {
+                LADDER,
+                editableTarget,
+                el,
+                escape,
+                screenPoint,
+            } from '../../src/lab-utils.ts';
             import { Vector3 } from 'three';
             import { terminalLODFor } from 'spacegraphjs/terminal';
             import { SpaceGraph } from 'spacegraphjs';
@@ -231,13 +251,67 @@
             } from '../../../../packages/domain/agent/src/tabs';
             import '../../../../packages/domain/agent/src/tabs.css';
 
-
             const agents = [
-                { id: 'lead', label: 'lead', role: 'coordinator', status: 'working', tool: 'plan()', tokens: 12400, files: ['AGENTS.md'], tone: '#7aa2f7', pos: [-420, -210], tasks: ['split work', 'review handoffs'] },
-                { id: 'scout', label: 'scout', role: 'explorer', status: 'working', tool: 'grep()', tokens: 8200, files: ['src/terminal.ts'], tone: '#5fd0a0', pos: [-40, 10], tasks: ['find projection', 'map callers'] },
-                { id: 'writer', label: 'writer', role: 'editor', status: 'waiting', tool: 'edit()', tokens: 6700, files: ['src/terminal.ts'], tone: '#e0af68', pos: [430, -180], tasks: ['patch terminalSpec'] },
-                { id: 'tester', label: 'tester', role: 'verifier', status: 'blocked', tool: 'test()', tokens: 4100, files: ['test/terminal.test.ts'], tone: '#f07178', pos: [360, 210], tasks: ['run unit suite', 'await approval'] },
-                { id: 'review', label: 'review', role: 'reviewer', status: 'done', tool: 'diff()', tokens: 3900, files: ['test/terminal.test.ts'], tone: '#bb9af7', pos: [-260, 240], tasks: ['read diff'] },
+                {
+                    id: 'lead',
+                    label: 'lead',
+                    role: 'coordinator',
+                    status: 'working',
+                    tool: 'plan()',
+                    tokens: 12400,
+                    files: ['AGENTS.md'],
+                    tone: '#7aa2f7',
+                    pos: [-420, -210],
+                    tasks: ['split work', 'review handoffs'],
+                },
+                {
+                    id: 'scout',
+                    label: 'scout',
+                    role: 'explorer',
+                    status: 'working',
+                    tool: 'grep()',
+                    tokens: 8200,
+                    files: ['src/terminal.ts'],
+                    tone: '#5fd0a0',
+                    pos: [-40, 10],
+                    tasks: ['find projection', 'map callers'],
+                },
+                {
+                    id: 'writer',
+                    label: 'writer',
+                    role: 'editor',
+                    status: 'waiting',
+                    tool: 'edit()',
+                    tokens: 6700,
+                    files: ['src/terminal.ts'],
+                    tone: '#e0af68',
+                    pos: [430, -180],
+                    tasks: ['patch terminalSpec'],
+                },
+                {
+                    id: 'tester',
+                    label: 'tester',
+                    role: 'verifier',
+                    status: 'blocked',
+                    tool: 'test()',
+                    tokens: 4100,
+                    files: ['test/terminal.test.ts'],
+                    tone: '#f07178',
+                    pos: [360, 210],
+                    tasks: ['run unit suite', 'await approval'],
+                },
+                {
+                    id: 'review',
+                    label: 'review',
+                    role: 'reviewer',
+                    status: 'done',
+                    tool: 'diff()',
+                    tokens: 3900,
+                    files: ['test/terminal.test.ts'],
+                    tone: '#bb9af7',
+                    pos: [-260, 240],
+                    tasks: ['read diff'],
+                },
             ];
             const links = [
                 ['operator', 'lead', 'steer'],
@@ -248,23 +322,40 @@
                 ['tester', 'review', 'delegates'],
                 ['review', 'lead', 'reports'],
             ];
-            const state = new Map(agents.map((agent) => {
-                const log = [`${agent.role} started`, `${agent.tool} called`];
-                const id = `${agent.id}:main`;
-                const entries = log.map((text, index) => ({ id: `${id}:${index + 1}`, text }));
-                return [agent.id, {
-                    tab: 'context',
-                    active: false,
-                    log,
-                    tabs: { tabs: [{ id, label: `${agent.label} · main`, entries, prefix: entries.length }], active: id },
-                    showDiff: false,
-                }];
-            }));
+            const state = new Map(
+                agents.map((agent) => {
+                    const log = [`${agent.role} started`, `${agent.tool} called`];
+                    const id = `${agent.id}:main`;
+                    const entries = log.map((text, index) => ({ id: `${id}:${index + 1}`, text }));
+                    return [
+                        agent.id,
+                        {
+                            tab: 'context',
+                            active: false,
+                            log,
+                            tabs: {
+                                tabs: [
+                                    {
+                                        id,
+                                        label: `${agent.label} · main`,
+                                        entries,
+                                        prefix: entries.length,
+                                    },
+                                ],
+                                active: id,
+                            },
+                            showDiff: false,
+                        },
+                    ];
+                }),
+            );
             let band = 'detail';
             let active = 'lead';
             let team = { active, scope: [], log: [] };
 
-            const announce = (message) => { el('announcer').textContent = message; };
+            const announce = (message) => {
+                el('announcer').textContent = message;
+            };
             const tabAction = (action) => {
                 const s = state.get(active);
                 const agent = agents.find((entry) => entry.id === active);
@@ -273,19 +364,52 @@
                     announce(`Conversation ${s.tabs.active}`);
                 } else if (action === 'fork') {
                     const id = `${active}:fork-${s.tabs.tabs.length}`;
-                    const next = reduceTabs(s.tabs, { type: 'fork', id, from: s.tabs.active, at: state.get(active).tabs.tabs.find((tab) => tab.id === s.tabs.active)?.entries.length ?? 0 });
+                    const next = reduceTabs(s.tabs, {
+                        type: 'fork',
+                        id,
+                        from: s.tabs.active,
+                        at:
+                            state.get(active).tabs.tabs.find((tab) => tab.id === s.tabs.active)
+                                ?.entries.length ?? 0,
+                    });
                     if (next === s.tabs) return;
                     s.tabs = next;
-                    sg.addNode({ id: `fork:${id}`, type: 'ShapeNode', label: `fork ${s.tabs.active}`, position: [agent.pos[0] + 110, agent.pos[1] + 110, 0], data: { label: 'fork', size: 32, color: 0xe0af68 } });
-                    sg.addEdge({ id: `fork-edge:${id}`, source: active, target: `fork:${id}`, type: 'DottedEdge', data: { kind: 'fork' } });
-                    sg.addEdge({ id: `forkedFrom:${id}`, source: `fork:${id}`, target: active, type: 'DottedEdge', data: { kind: 'forkedFrom' } });
+                    sg.addNode({
+                        id: `fork:${id}`,
+                        type: 'ShapeNode',
+                        label: `fork ${s.tabs.active}`,
+                        position: [agent.pos[0] + 110, agent.pos[1] + 110, 0],
+                        data: { label: 'fork', size: 32, color: 0xe0af68 },
+                    });
+                    sg.addEdge({
+                        id: `fork-edge:${id}`,
+                        source: active,
+                        target: `fork:${id}`,
+                        type: 'DottedEdge',
+                        data: { kind: 'fork' },
+                    });
+                    sg.addEdge({
+                        id: `forkedFrom:${id}`,
+                        source: `fork:${id}`,
+                        target: active,
+                        type: 'DottedEdge',
+                        data: { kind: 'forkedFrom' },
+                    });
                     announce(`Forked ${s.tabs.active} at entry ${next.tabs.at(-1)?.forkAt ?? 0}`);
                 } else if (action === 'diff') {
                     s.showDiff = !s.showDiff;
-                    announce(s.showDiff ? 'Parent and child diff shown' : 'Parent and child diff hidden');
+                    announce(
+                        s.showDiff ? 'Parent and child diff shown' : 'Parent and child diff hidden',
+                    );
                 } else if (action.startsWith('replay:')) {
-                    s.tabs = reduceTabs(s.tabs, { type: 'replay', id: s.tabs.active, prefix: Number(action.slice(7)) });
-                    announce(`Replay prefix ${s.tabs.tabs.find((tab) => tab.id === s.tabs.active)?.prefix ?? 0}`);
+                    s.tabs = reduceTabs(s.tabs, {
+                        type: 'replay',
+                        id: s.tabs.active,
+                        prefix: Number(action.slice(7)),
+                    });
+                    announce(
+                        `Replay prefix ${s.tabs.tabs.find((tab) => tab.id === s.tabs.active)?.prefix ?? 0}`,
+                    );
                 }
                 refresh();
             };
@@ -330,9 +454,16 @@
                     { id: 'tasks', label: 'tasks', value: String(agent.tasks.length) },
                     { id: 'status', label: 'status', value: agent.status },
                     { id: 'tool', label: 'tool', value: agent.tool },
-                    { id: 'links', label: 'links', value: String(links.filter(([, target]) => target === agent.id).length) },
+                    {
+                        id: 'links',
+                        label: 'links',
+                        value: String(links.filter(([, target]) => target === agent.id).length),
+                    },
                 ];
-                return `<div style="position:relative;width:100%;height:100%">${innerPlacements(widgets, 'grid')
+                return `<div style="position:relative;width:100%;height:100%">${innerPlacements(
+                    widgets,
+                    'grid',
+                )
                     .map(
                         ({ chip, left, top, width, height }) =>
                             `<div style="position:absolute;left:${left}%;top:${top}%;width:${width}%;height:${height}%;border:1px solid var(--border);background:var(--surface-2);padding:3px;overflow:hidden"><span class="k">${escape(chip.label)}</span><br /><b class="v">${escape(chip.value)}</b></div>`,
@@ -350,7 +481,10 @@
                         : s.tab === 'tasks'
                           ? agent.tasks.map((task) => `<div>· ${escape(task)}</div>`).join('')
                           : s.tab === 'log'
-                            ? s.log.slice(-4).map((line) => `<div class="logline">${escape(line)}</div>`).join('')
+                            ? s.log
+                                  .slice(-4)
+                                  .map((line) => `<div class="logline">${escape(line)}</div>`)
+                                  .join('')
                             : `<div><span class="k">role</span> <b class="v">${escape(agent.role)}</b></div>
                                <div><span class="k">tool</span> <b>${escape(agent.tool)}</b></div>
                                <div><span class="k">files</span> ${agent.files.map((file) => escape(file)).join(', ')}</div>`;
@@ -366,7 +500,11 @@
                 {
                     chrome: false,
                     plugins: [],
-                    render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x0a0e15 },
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x0a0e15,
+                    },
                 },
             );
             window._sg = sg;
@@ -374,23 +512,31 @@
             sg.frame(null, { duration: 0.01 });
 
             const refresh = () => {
-                sg.update({ nodes: agents.map((agent) => ({ id: agent.id, data: { html: htmlFor(agent) } })) });
+                sg.update({
+                    nodes: agents.map((agent) => ({
+                        id: agent.id,
+                        data: { html: htmlFor(agent) },
+                    })),
+                });
                 el('taskbar').innerHTML = agents
                     .map(
                         (agent) =>
                             `<button type="button" role="tab" aria-selected="${agent.id === active}" tabindex="${agent.id === active ? 0 : -1}" data-agent="${agent.id}" data-active="${agent.id === active}">${escape(agent.label)} ${escape(agent.status.slice(0, 1).toUpperCase())}</button>`,
                     )
                     .join('');
-                el('taskbar').querySelectorAll('[data-agent]').forEach((button) => {
-                    button.addEventListener('click', () => selectAgent(button.dataset.agent));
-                });
+                el('taskbar')
+                    .querySelectorAll('[data-agent]')
+                    .forEach((button) => {
+                        button.addEventListener('click', () => selectAgent(button.dataset.agent));
+                    });
                 const s = state.get(active);
                 el('tabs-hud').innerHTML = tabPanelHTML({
                     model: s.tabs,
                     showDiff: s.showDiff,
                     ...(s.showDiff ? { diff: tabDiff(s.tabs) } : {}),
                 });
-                el('info').textContent = `${agents.length} agents · ${links.length} links · 1 operator · ${s.tabs.tabs.length} tabs · band ${band}`;
+                el('info').textContent =
+                    `${agents.length} agents · ${links.length} links · 1 operator · ${s.tabs.tabs.length} tabs · band ${band}`;
             };
 
             const renderInspector = () => {
@@ -411,19 +557,28 @@
                         <button id="focus-agent">FOCUS</button>
                     </div>
                     <div class="k">recent log</div>
-                    ${s.log.slice(-3).map((line) => `<div class="logline">${escape(line)}</div>`).join('')}`;
-                el('inspector').querySelectorAll('[data-inspector-tab]').forEach((button) => {
-                    button.addEventListener('click', () => {
-                        state.get(agent.id).tab = button.dataset.inspectorTab;
-                        refresh();
-                        renderInspector();
+                    ${s.log
+                        .slice(-3)
+                        .map((line) => `<div class="logline">${escape(line)}</div>`)
+                        .join('')}`;
+                el('inspector')
+                    .querySelectorAll('[data-inspector-tab]')
+                    .forEach((button) => {
+                        button.addEventListener('click', () => {
+                            state.get(agent.id).tab = button.dataset.inspectorTab;
+                            refresh();
+                            renderInspector();
+                        });
                     });
-                });
                 el('steer').addEventListener('click', () => {
                     const value = el('steer-input').value.trim();
                     if (!value) return;
                     s.log.push(`operator: ${value}`);
-                    s.tabs = reduceTabs(s.tabs, { type: 'write', id: s.tabs.active, entry: `operator: ${value}` });
+                    s.tabs = reduceTabs(s.tabs, {
+                        type: 'write',
+                        id: s.tabs.active,
+                        entry: `operator: ${value}`,
+                    });
                     team = reduceTeam(team, { type: 'steer', agentID: agent.id, text: value });
                     agent.status = 'working';
                     sg.addEdge({
@@ -440,7 +595,11 @@
                     agent.status = 'working';
                     team = reduceTeam(team, { type: 'approve', agentID: agent.id });
                     s.log.push('operator approved the pending action');
-                    s.tabs = reduceTabs(s.tabs, { type: 'write', id: s.tabs.active, entry: 'operator approved the pending action' });
+                    s.tabs = reduceTabs(s.tabs, {
+                        type: 'write',
+                        id: s.tabs.active,
+                        entry: 'operator approved the pending action',
+                    });
                     refresh();
                     renderInspector();
                     announce(`Approved ${agent.label}`);
@@ -469,11 +628,15 @@
                     position: [agent.pos[0], agent.pos[1], 0],
                     size: [300, 190],
                 }));
-                const frame = layout.groupFrame(items, items.map((item) => item.id), {
-                    id: 'team-scope',
-                    padding: [360, 260],
-                    z: -10,
-                });
+                const frame = layout.groupFrame(
+                    items,
+                    items.map((item) => item.id),
+                    {
+                        id: 'team-scope',
+                        padding: [360, 260],
+                        z: -10,
+                    },
+                );
                 sg.addNode({
                     id: 'team-scope',
                     type: 'GroupNode',
@@ -491,7 +654,8 @@
                 const ids = picked.map((agent) => agent.id);
                 team = reduceTeam(team, { type: 'scope', ids });
                 const stats = teamScopeStats(agents, ids);
-                el('team-stats').innerHTML = `<b>${stats.count} agents</b> · ${stats.tokens.toLocaleString()} tokens · ${stats.blocked} blocked<br />${stats.labels.map(escape).join(' · ')}`;
+                el('team-stats').innerHTML =
+                    `<b>${stats.count} agents</b> · ${stats.tokens.toLocaleString()} tokens · ${stats.blocked} blocked<br />${stats.labels.map(escape).join(' · ')}`;
                 announce(`Team scope ${stats.count} agents`);
             };
 
@@ -499,7 +663,10 @@
             const lasso = el('lasso');
             el('app').addEventListener('pointerdown', (event) => {
                 if (event.target.closest?.('.agent')) return;
-                drag = { a: { x: event.clientX, y: event.clientY }, b: { x: event.clientX, y: event.clientY } };
+                drag = {
+                    a: { x: event.clientX, y: event.clientY },
+                    b: { x: event.clientX, y: event.clientY },
+                };
                 sg.setOrbitEnabled(false);
             });
             el('app').addEventListener('pointermove', (event) => {
@@ -522,13 +689,19 @@
                 const picked = agents.filter((agent) => {
                     const node = sg.graph.nodes.get(agent.id);
                     const p = screenPoint(sg.camera, new Vector3(...node.position));
-                    return p.x >= Math.min(a.x, b.x) && p.x <= Math.max(a.x, b.x) && p.y >= Math.min(a.y, b.y) && p.y <= Math.max(a.y, b.y);
+                    return (
+                        p.x >= Math.min(a.x, b.x) &&
+                        p.x <= Math.max(a.x, b.x) &&
+                        p.y >= Math.min(a.y, b.y) &&
+                        p.y <= Math.max(a.y, b.y)
+                    );
                 });
                 applyScope(picked);
             });
 
             sg.events.on('node:click', ({ id }) => {
-                if (typeof id === 'string' && agents.some((agent) => agent.id === id)) selectAgent(id);
+                if (typeof id === 'string' && agents.some((agent) => agent.id === id))
+                    selectAgent(id);
             });
             sg.events.on('zoom:change', ({ zoom }) => {
                 const next = terminalLODFor(zoom, LADDER);
@@ -540,7 +713,8 @@
             });
 
             el('tabs-hud').addEventListener('click', (event) => {
-                const action = event.target.closest('[data-tab-action]:not(input)')?.dataset.tabAction;
+                const action = event.target.closest('[data-tab-action]:not(input)')?.dataset
+                    .tabAction;
                 if (action) tabAction(action);
             });
             el('tabs-hud').addEventListener('input', (event) => {

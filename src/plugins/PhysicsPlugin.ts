@@ -105,7 +105,8 @@ export class PhysicsPlugin extends BaseSystemPlugin {
             withPooledVectors(pool, 1, (diff) => {
                 diff.subVectors(n2.position, n1.position);
                 const dist = diff.length() || 0.0001;
-                const force = (dist - this.settings.springRestLength) * this.settings.springStiffness;
+                const force =
+                    (dist - this.settings.springRestLength) * this.settings.springStiffness;
                 diff.normalize().multiplyScalar(force * 0.5);
 
                 if (this.movable(n1)) n1.position.add(diff);
@@ -130,7 +131,9 @@ export class PhysicsPlugin extends BaseSystemPlugin {
                     diffNormalized.copy(diff).divideScalar(dist);
 
                     if (this.settings.collide && dist < this.settings.collisionRadius * 2) {
-                        push.copy(diffNormalized).multiplyScalar((this.settings.collisionRadius * 2 - dist) * 0.5);
+                        push.copy(diffNormalized).multiplyScalar(
+                            (this.settings.collisionRadius * 2 - dist) * 0.5,
+                        );
                         if (this.movable(n1)) n1.position.add(push);
                         if (this.movable(n2)) n2.position.sub(push);
                     }

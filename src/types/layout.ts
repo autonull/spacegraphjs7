@@ -40,11 +40,13 @@ export type LayoutOptionsFor<Name extends keyof LayoutOptionsMap> = LayoutOption
 
 /** Typed layoutOnce options - pass layout name and corresponding options */
 export type TypedLayoutOptions<Name extends keyof LayoutOptionsMap = keyof LayoutOptionsMap> =
-    | { layout: Name; options?: Partial<LayoutOptionsFor<Name>> }
-    | Partial<LayoutOptionsFor<Name>>;
+    { layout: Name; options?: Partial<LayoutOptionsFor<Name>> } | Partial<LayoutOptionsFor<Name>>;
 
 /** Type-safe layoutOnce call signature */
 export interface LayoutOnceOptions {
-    <Name extends keyof LayoutOptionsMap>(layout: Name, options?: Partial<LayoutOptionsFor<Name>>): Promise<void>;
+    <Name extends keyof LayoutOptionsMap>(
+        layout: Name,
+        options?: Partial<LayoutOptionsFor<Name>>,
+    ): Promise<void>;
     (layout: string, options?: Record<string, unknown>): Promise<void>;
 }

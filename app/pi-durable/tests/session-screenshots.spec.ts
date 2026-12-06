@@ -5,10 +5,13 @@ import type { SessionInfo } from '../src/api';
 import { SESSION_SHOTS, type SessionShot } from '../src/session-shots';
 import { boot, call, openPanel } from './boot';
 
-const OUT = process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
+const OUT =
+    process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
 const API = `http://127.0.0.1:${process.env.PI_DURABLE_SERVER_PORT ?? 8788}`;
 mkdirSync(OUT, { recursive: true });
-const requested = process.env.SG_DURABLE_SESSION_SHOT?.split(',').map((id) => id.trim()).filter(Boolean);
+const requested = process.env.SG_DURABLE_SESSION_SHOT?.split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
 const shots: readonly SessionShot[] = requested?.length
     ? SESSION_SHOTS.filter((shot) => requested.includes(shot.id))
     : SESSION_SHOTS;
@@ -24,10 +27,12 @@ const seed = async (request: APIRequestContext, prompt: string, name?: string): 
         data: { text: prompt, requestId: `shot-${created.id}` },
     });
     await expect
-        .poll(async () => (await sessions(request)).find((row) => row.id === created.id)?.content.length)
+        .poll(
+            async () =>
+                (await sessions(request)).find((row) => row.id === created.id)?.content.length,
+        )
         .toBeGreaterThan(prompt.length);
-    if (name)
-        await request.post(`${API}/api/conversations/${created.id}/name`, { data: { name } });
+    if (name) await request.post(`${API}/api/conversations/${created.id}/name`, { data: { name } });
     return created.id;
 };
 
@@ -39,7 +44,10 @@ test.beforeAll(async ({ request }) => {
 
 for (const shot of shots) {
     test(`session shot: ${shot.id} — ${shot.title}`, async ({ page }) => {
-        test.skip(!process.env.SG_DURABLE_SHOTS, 'capture-only: use pnpm --filter pi-durable shots:sessions');
+        test.skip(
+            !process.env.SG_DURABLE_SHOTS,
+            'capture-only: use pnpm --filter pi-durable shots:sessions',
+        );
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
         await page.setViewportSize({ width: 1600, height: 1000 });

@@ -73,7 +73,9 @@ describe('scale-aware packing comparison', () => {
     it('raises mid and near coverage without packing the topology view', () => {
         const comparison = presenceVariant();
         expect(comparison.incumbent.samples).toHaveLength(comparison.samples.length);
-        const incumbent = new Map(comparison.incumbent.samples.map((sample) => [sample.id, sample]));
+        const incumbent = new Map(
+            comparison.incumbent.samples.map((sample) => [sample.id, sample]),
+        );
         for (const sample of comparison.samples) {
             const before = incumbent.get(sample.id)!;
             const midOrNear = sample.octave >= 0;

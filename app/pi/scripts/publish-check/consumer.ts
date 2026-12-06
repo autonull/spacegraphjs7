@@ -15,7 +15,14 @@ const ops: KernelOp[] = [
         phase: 'end',
         isError: true,
     }),
-    ...mapper.map({ type: 'artifact', runId: 'r1', unitId: 'u1', id: 'f1', path: 'src/a.ts', producerId: 't1' }),
+    ...mapper.map({
+        type: 'artifact',
+        runId: 'r1',
+        unitId: 'u1',
+        id: 'f1',
+        path: 'src/a.ts',
+        producerId: 't1',
+    }),
 ];
 
 const kernel = ops.reduce(
@@ -30,11 +37,14 @@ const view = agentDomain.build(kernel);
 const failures = failureDetails(view);
 const files = changedFiles(view);
 
-if (!failures.some((failure) => failure.id === 'pi:r1:t1')) throw new Error('packed agent lost its failure selector');
+if (!failures.some((failure) => failure.id === 'pi:r1:t1'))
+    throw new Error('packed agent lost its failure selector');
 if (!files.some((file) => file.path === 'src/a.ts' && file.writers.includes('pi:r1:t1')))
     throw new Error('packed agent lost its changed-file selector');
 
-const manifest = JSON.parse(readFileSync('node_modules/@spacegraphjs/agent/package.json', 'utf8')) as {
+const manifest = JSON.parse(
+    readFileSync('node_modules/@spacegraphjs/agent/package.json', 'utf8'),
+) as {
     dependencies?: Record<string, string>;
     peerDependencies?: Record<string, string>;
 };

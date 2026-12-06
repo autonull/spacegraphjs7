@@ -22,11 +22,14 @@ describe('read-only observer', () => {
         const owner = await startServer(8861);
         try {
             await post(owner.base, '/api/conversations/1/prompt', {
-                text: 'observer-visible', requestId: 'observer-1',
+                text: 'observer-visible',
+                requestId: 'observer-1',
             });
             await waitFor(async () => {
                 const reply = await fetch(`${owner.base}${exportURL('json', '1')}`);
-                const body = await reply.json() as { view?: { entries?: readonly { kind: string }[] } };
+                const body = (await reply.json()) as {
+                    view?: { entries?: readonly { kind: string }[] };
+                };
                 return body.view?.entries?.some((entry) => entry.kind === 'pi.assistant') ?? false;
             });
 
@@ -37,18 +40,24 @@ describe('read-only observer', () => {
             try {
                 expect(await observer.health()).toMatchObject({ observer: true, readOnly: true });
                 const controller = new AbortController();
-                const stream = await fetch(`${observer.base}/events/observe`, { signal: controller.signal });
+                const stream = await fetch(`${observer.base}/events/observe`, {
+                    signal: controller.signal,
+                });
                 const reader = stream.body!.getReader();
                 const { value } = await reader.read();
                 controller.abort();
-                expect(Buffer.from(value ?? new Uint8Array()).toString()).toContain('observer-visible');
+                expect(Buffer.from(value ?? new Uint8Array()).toString()).toContain(
+                    'observer-visible',
+                );
 
                 const rejected = await post(observer.base, '/api/conversations/1/prompt', {
-                    text: 'must not commit', requestId: 'observer-2',
+                    text: 'must not commit',
+                    requestId: 'observer-2',
                 });
                 expect(rejected.status).toBe(403);
                 expect(await rejected.json()).toMatchObject({
-                    error: 'read-only', recovery: 'commit through the owner server',
+                    error: 'read-only',
+                    recovery: 'commit through the owner server',
                 });
             } finally {
                 await observer.stop();

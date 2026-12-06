@@ -47,7 +47,9 @@ export type UseGroupCollapseReturn = {
 const DWELL_MS = 150;
 
 export function useGroupCollapse(options: UseGroupCollapseOptions): UseGroupCollapseReturn {
-    const [localExplicitlyCollapsed, setLocalExplicitlyCollapsed] = createSignal<ReadonlySet<string>>(new Set());
+    const [localExplicitlyCollapsed, setLocalExplicitlyCollapsed] = createSignal<
+        ReadonlySet<string>
+    >(new Set());
     const [pointerDownOnGroup, setPointerDownOnGroup] = createSignal(false);
 
     // Use controlled explicitlyCollapsedGroups when provided, otherwise local state
@@ -67,7 +69,9 @@ export function useGroupCollapse(options: UseGroupCollapseOptions): UseGroupColl
         if (!id) return undefined;
         const model = options.model();
         const node = model.nodes.find((n) => n.id === id);
-        return node && (node.clusterOf?.length ?? 0) > 0 ? { id: node.id, clusterOf: node.clusterOf } : undefined;
+        return node && (node.clusterOf?.length ?? 0) > 0
+            ? { id: node.id, clusterOf: node.clusterOf }
+            : undefined;
     });
 
     // Compute ambient folded groups based on band
@@ -133,7 +137,9 @@ export function useGroupCollapse(options: UseGroupCollapseOptions): UseGroupColl
             new Set(
                 options
                     .model()
-                    .nodes.filter((node) => node.id !== group.id && (node.clusterOf?.length ?? 0) > 0)
+                    .nodes.filter(
+                        (node) => node.id !== group.id && (node.clusterOf?.length ?? 0) > 0,
+                    )
                     .map((node) => node.id),
             ),
         );

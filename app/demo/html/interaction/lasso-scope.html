@@ -87,7 +87,10 @@
                 border: 1px solid #28364b;
                 border-radius: 0;
                 padding: 7px 14px;
-                font: 11px 'SFMono-Regular', Consolas, monospace;
+                font:
+                    11px 'SFMono-Regular',
+                    Consolas,
+                    monospace;
                 cursor: pointer;
             }
             .hint {
@@ -102,8 +105,15 @@
     <body>
         <div id="app"></div>
         <svg id="lasso"></svg>
-        <div class="panel top"><b id="state">drag on empty space to brush</b><br /><span id="detail">selection becomes a real group frame</span></div>
-        <div class="panel scope"><span>SCOPE</span><div id="scope-list">none</div></div>
+        <div class="panel top">
+            <b id="state">drag on empty space to brush</b><br /><span id="detail"
+                >selection becomes a real group frame</span
+            >
+        </div>
+        <div class="panel scope">
+            <span>SCOPE</span>
+            <div id="scope-list">none</div>
+        </div>
         <div class="panel controls"><button id="clear" type="button">Clear scope</button></div>
         <div class="panel hint">brush → frame → click a node to inspect · Esc clears</div>
         <div class="panel densityhost" id="density"></div>
@@ -153,11 +163,19 @@
                 }
             }
 
-            const sg = await SpaceGraph.create(el('app'), { nodes, edges }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x070b12 },
-            });
+            const sg = await SpaceGraph.create(
+                el('app'),
+                { nodes, edges },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x070b12,
+                    },
+                },
+            );
             window._sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
@@ -195,7 +213,8 @@
             const applyScope = (ids) => {
                 selected = ids;
                 density = reduceDensity(density, { type: 'scope', ids });
-                const inside = layout.scopeFromSelection({ nodes, edges }, ids).internalEdges.length;
+                const inside = layout.scopeFromSelection({ nodes, edges }, ids).internalEdges
+                    .length;
                 renderDensity(ids, inside);
                 if (sg.hasNode('lasso-frame')) sg.removeNode('lasso-frame');
                 if (!ids.length) {
@@ -228,10 +247,11 @@
                     },
                 });
                 el('state').textContent = `${ids.length} nodes brushed`;
-                el('detail').textContent = `${inside} edges inside the scope · real GroupNode frame`;
-                el('scope-list').innerHTML = ids
-                    .map((id) => `<div>${id}</div>`)
-                    .join('') + `<div><b>${inside} internal edges</b></div>`;
+                el('detail').textContent =
+                    `${inside} edges inside the scope · real GroupNode frame`;
+                el('scope-list').innerHTML =
+                    ids.map((id) => `<div>${id}</div>`).join('') +
+                    `<div><b>${inside} internal edges</b></div>`;
             };
 
             el('app').addEventListener('pointerdown', (event) => {
@@ -245,7 +265,10 @@
                 }
                 if (near) return;
                 sg.setOrbitEnabled(false);
-                drag = { start: { x: event.clientX, y: event.clientY }, current: { x: event.clientX, y: event.clientY } };
+                drag = {
+                    start: { x: event.clientX, y: event.clientY },
+                    current: { x: event.clientX, y: event.clientY },
+                };
             });
             el('app').addEventListener('pointermove', (event) => {
                 if (!drag) return;
@@ -264,8 +287,18 @@
                 const right = Math.max(a.x, b.x);
                 const top = Math.min(a.y, b.y);
                 const bottom = Math.max(a.y, b.y);
-                const points = nodes.map((node) => ({ id: node.id, ...screenPoint(sg.camera, new Vector3(...node.position)) }));
-                applyScope(lassoScope(points, { x: left, y: top, width: right - left, height: bottom - top }));
+                const points = nodes.map((node) => ({
+                    id: node.id,
+                    ...screenPoint(sg.camera, new Vector3(...node.position)),
+                }));
+                applyScope(
+                    lassoScope(points, {
+                        x: left,
+                        y: top,
+                        width: right - left,
+                        height: bottom - top,
+                    }),
+                );
             });
 
             sg.events.on('node:click', (event) => {
@@ -283,7 +316,10 @@
                     width,
                     height,
                 };
-                const points = nodes.map((node) => ({ id: node.id, ...screenPoint(sg.camera, new Vector3(...node.position)) }));
+                const points = nodes.map((node) => ({
+                    id: node.id,
+                    ...screenPoint(sg.camera, new Vector3(...node.position)),
+                }));
                 applyScope(lassoScope(points, rect));
                 brushStep = (brushStep + 1) % 4;
             };

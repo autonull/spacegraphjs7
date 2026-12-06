@@ -88,11 +88,7 @@ export interface UseFindReturn {
 /**
  * Headless hook for the unified Find panel (search + filters + outline).
  */
-export function useFind({
-    model,
-    facets,
-    initialTab = 'search',
-}: UseFindOptions): UseFindReturn {
+export function useFind({ model, facets, initialTab = 'search' }: UseFindOptions): UseFindReturn {
     const [query, setQuery] = createSignal('');
     const [activeIndex, setActiveIndex] = createSignal(0);
     const [activeTab, setActiveTab] = createSignal<'search' | 'filters' | 'outline'>(initialTab);

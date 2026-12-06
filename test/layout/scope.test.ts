@@ -63,7 +63,9 @@ describe('scope tree', () => {
         expect(resolveScopeRef(tree, 'root', 'a')).toBe('root/a');
         expect(resolveScopeRef(tree, 'root', 'inner')).toBe('root/inner');
         expect(resolveScopeRef(tree, 'root', 'root/inner/x')).toBe('root/inner/x');
-        expect(errorOf(() => resolveScopeRef(tree, 'root', 'missing')).code).toBe('unknown-endpoint');
+        expect(errorOf(() => resolveScopeRef(tree, 'root', 'missing')).code).toBe(
+            'unknown-endpoint',
+        );
     });
 
     it('rejects cycles, duplicates, missing parents and unknown portals', () => {
@@ -75,20 +77,24 @@ describe('scope tree', () => {
                 ]),
             ).code,
         ).toBe('cycle');
-        expect(errorOf(() => buildScopeTree([{ id: 'a', nodes: [] }, { id: 'a', nodes: [] }])).code).toBe(
-            'duplicate-scope',
-        );
+        expect(
+            errorOf(() =>
+                buildScopeTree([
+                    { id: 'a', nodes: [] },
+                    { id: 'a', nodes: [] },
+                ]),
+            ).code,
+        ).toBe('duplicate-scope');
         expect(errorOf(() => buildScopeTree([{ id: 'a', parent: 'none', nodes: [] }])).code).toBe(
             'unknown-parent',
         );
         expect(
-            errorOf(() =>
-                buildScopeTree([{ id: 'a', nodes: [{ id: 'p', scope: 'missing' }] }]),
-            ).code,
+            errorOf(() => buildScopeTree([{ id: 'a', nodes: [{ id: 'p', scope: 'missing' }] }]))
+                .code,
         ).toBe('unknown-portal');
-        expect(errorOf(() => buildScopeTree([{ id: 'a', nodes: [{ id: 'x' }, { id: 'x' }] }])).code).toBe(
-            'duplicate-node',
-        );
+        expect(
+            errorOf(() => buildScopeTree([{ id: 'a', nodes: [{ id: 'x' }, { id: 'x' }] }])).code,
+        ).toBe('duplicate-node');
     });
 
     it('rejects ids containing the path separator', () => {

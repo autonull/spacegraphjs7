@@ -9,8 +9,8 @@ export const matchesFilter = (
     node: { readonly kind: string; readonly status: string },
     filter: MuteFilter,
 ): boolean =>
-    (!filter.kinds.length || filter.kinds.includes(node.kind))
-    && (!filter.statuses.length || filter.statuses.includes(node.status));
+    (!filter.kinds.length || filter.kinds.includes(node.kind)) &&
+    (!filter.statuses.length || filter.statuses.includes(node.status));
 
 export const filterCounts = (
     nodes: readonly { readonly kind: string; readonly status: string }[],

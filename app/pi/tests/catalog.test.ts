@@ -25,7 +25,9 @@ describe('public catalog', () => {
     });
 
     test('lists the five canonical study questions exactly once each', () => {
-        expect(catalog.questions.map((entry) => entry.id)).toEqual(STUDY_TASKS.map((task) => task.id));
+        expect(catalog.questions.map((entry) => entry.id)).toEqual(
+            STUDY_TASKS.map((task) => task.id),
+        );
         expect(new Set(catalog.questions.map((entry) => entry.id)).size).toBe(STUDY_TASKS.length);
         for (const [index, entry] of catalog.questions.entries()) {
             expect(entry.label).toBe(STUDY_TASKS[index].question);

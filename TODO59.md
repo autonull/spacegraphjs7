@@ -23,19 +23,19 @@ octave.
 
 ## 1. Evidence
 
-| ID | Evidence | Severity |
-| -- | -------- | -------- |
-| E1 | At 520×900 the open rail overlays the drawer: close, sort and `Rename` are clipped. Both pin to `right: 0` (`index.html:809-817`). | Critical |
-| E2 | At 520×900 the prompt textarea collapses to a ~20px column. | High |
-| E3 | Session rows show local time, but the approval card still shows `wakes 2030-01-01T00:00Z` (`host.ts:723`). | Medium |
-| E4 | Session meta is `42 · 12 messages · Dec 1, 2026, 4:42 AM · fork of 41`: the timestamp is buried; the id is noise; the fork parent is an id. | Medium |
-| E5 | Every session row repeats `Recap · Open · Rename`; the recap is always truncated. | Medium |
-| E6 | `1× · 8 tok · $0.0000` appears twice; the lens placeholder cuts at “fi”. | Low–medium |
-| E7 | The long red dashed orchestration edge crosses cards with no legend. | Medium |
-| E8 | A new conversation is a blank canvas/transcript; an empty live server still loads a fixture (`client.ts:971`); the `1 task` badge goes stale. | Critical |
-| E9 | The console is a filtered graph (`host.ts:5680-5720`): large gaps, no user/assistant labels, no continuous scroll, first line under the header. | High |
-| E10 | `consoleEmbed` is a `Console — 0 lines` stub; `x` growth is a clipped strip rather than a bounded graph. | High |
-| E11 | Seven peer view buttons present modes as a picker; no mixed view. | High |
+| ID      | Evidence                                                                                                                                                     | Severity     |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| E1      | At 520×900 the open rail overlays the drawer: close, sort and `Rename` are clipped. Both pin to `right: 0` (`index.html:809-817`).                           | Critical     |
+| E2      | At 520×900 the prompt textarea collapses to a ~20px column.                                                                                                  | High         |
+| E3      | Session rows show local time, but the approval card still shows `wakes 2030-01-01T00:00Z` (`host.ts:723`).                                                   | Medium       |
+| E4      | Session meta is `42 · 12 messages · Dec 1, 2026, 4:42 AM · fork of 41`: the timestamp is buried; the id is noise; the fork parent is an id.                  | Medium       |
+| E5      | Every session row repeats `Recap · Open · Rename`; the recap is always truncated.                                                                            | Medium       |
+| E6      | `1× · 8 tok · $0.0000` appears twice; the lens placeholder cuts at “fi”.                                                                                     | Low–medium   |
+| E7      | The long red dashed orchestration edge crosses cards with no legend.                                                                                         | Medium       |
+| E8      | A new conversation is a blank canvas/transcript; an empty live server still loads a fixture (`client.ts:971`); the `1 task` badge goes stale.                | Critical     |
+| E9      | The console is a filtered graph (`host.ts:5680-5720`): large gaps, no user/assistant labels, no continuous scroll, first line under the header.              | High         |
+| E10     | `consoleEmbed` is a `Console — 0 lines` stub; `x` growth is a clipped strip rather than a bounded graph.                                                     | High         |
+| E11     | Seven peer view buttons present modes as a picker; no mixed view.                                                                                            | High         |
 | **E12** | **A DOM transcript pane was added instead of extending the console. It duplicated the lines, lost density and camera, and wasted space. Never repeat this.** | **Critical** |
 
 ## 2. The spine — one vector scene, five zoom bands
@@ -73,36 +73,36 @@ territory band < 0.1      forks, teams, cross-session context
 
 Reuse these; add no renderer, store or text index.
 
-| Material | Role in the vector console |
-| -------- | -------------------------- |
-| `terminalPlace`, `terminalLayout`, `terminalLineHTML`, `terminalGrid`, `terminalLODFor` | line band layout, glyph/label/text LOD, safe text |
-| `terminalChapters`, `terminalChapterTargets`, `terminalReplaySteps`, `terminalVisibleAt` | turn/chapter frames and replay |
-| `terminalGrow`, `innerTree`, `innerPlacements`, `terminalLens`, `terminalLensRect` | local growth and the lens |
-| `fractalModel`, `scaleAtFractal`, `mountFractalSurface`, `fractalCSS` | field band and the zoom continuum |
-| `mountTerminalSink`, `mountTerminalCamera`, `consoleModel` | one console projection and camera |
-| `GraphMinimap`, `GraphBreadcrumbs`, `Trail`, `GraphLegend` | orientation and history |
-| `playRepresentationChanges`, `diffPositions` | legible transitions; reduced motion snaps |
-| `weaveFactsFrom`, `MODES` | lab-only representations; not a default |
+| Material                                                                                 | Role in the vector console                        |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `terminalPlace`, `terminalLayout`, `terminalLineHTML`, `terminalGrid`, `terminalLODFor`  | line band layout, glyph/label/text LOD, safe text |
+| `terminalChapters`, `terminalChapterTargets`, `terminalReplaySteps`, `terminalVisibleAt` | turn/chapter frames and replay                    |
+| `terminalGrow`, `innerTree`, `innerPlacements`, `terminalLens`, `terminalLensRect`       | local growth and the lens                         |
+| `fractalModel`, `scaleAtFractal`, `mountFractalSurface`, `fractalCSS`                    | field band and the zoom continuum                 |
+| `mountTerminalSink`, `mountTerminalCamera`, `consoleModel`                               | one console projection and camera                 |
+| `GraphMinimap`, `GraphBreadcrumbs`, `Trail`, `GraphLegend`                               | orientation and history                           |
+| `playRepresentationChanges`, `diffPositions`                                             | legible transitions; reduced motion snaps         |
+| `weaveFactsFrom`, `MODES`                                                                | lab-only representations; not a default           |
 
 No new node kind, no second renderer, no second store, no second text index, no
 parallel DOM transcript.
 
 ## 4. What each band is for
 
-| Job | Line band (console) | Field band (graph) | Mixed |
-| --- | ------------------- | ------------------ | ----- |
-| First run / empty | **best** with the empty overlay | blank | n/a |
-| Read prose/code/tool output | **best**, dense, full width | text clipped | line band |
-| Select/copy/quote | **best** | hard | line band |
-| Compose/steer/retry | **best** | composer detached | line band |
-| Precise order, turns, replay | **best** | gaps and topology | line + chapters |
-| Why did this happen? | weak | **best** | grow from the line |
-| Owners, waits, gates | weak | **best** | field |
-| Forks, retries, comparison | weak | **best** | field + diff strip |
-| Multi-agent | weak | **best** | field/team |
-| Search | **best** list | highlight | both |
-| Whole-session orientation | weak | **best** | minimap |
-| Narrow/mobile | **best** | one lens | line band |
+| Job                          | Line band (console)             | Field band (graph) | Mixed              |
+| ---------------------------- | ------------------------------- | ------------------ | ------------------ |
+| First run / empty            | **best** with the empty overlay | blank              | n/a                |
+| Read prose/code/tool output  | **best**, dense, full width     | text clipped       | line band          |
+| Select/copy/quote            | **best**                        | hard               | line band          |
+| Compose/steer/retry          | **best**                        | composer detached  | line band          |
+| Precise order, turns, replay | **best**                        | gaps and topology  | line + chapters    |
+| Why did this happen?         | weak                            | **best**           | grow from the line |
+| Owners, waits, gates         | weak                            | **best**           | field              |
+| Forks, retries, comparison   | weak                            | **best**           | field + diff strip |
+| Multi-agent                  | weak                            | **best**           | field/team         |
+| Search                       | **best** list                   | highlight          | both               |
+| Whole-session orientation    | weak                            | **best**           | minimap            |
+| Narrow/mobile                | **best**                        | one lens           | line band          |
 
 The field band is unhelpful when it replaces the text a reader needs, hides the
 composer, has unlabeled edges, or is empty. The line band is unhelpful when it
@@ -113,7 +113,7 @@ zoom and growth, not a page swap.
 
 1. **Land.** No fixture when live and empty. The line band shows an **empty
    overlay** over the scene: “Start with a question,” three examples, `Open a
-   recovered session`, and the keyboard hint. The composer is focused.
+recovered session`, and the keyboard hint. The composer is focused.
 2. **Ask.** The user line and pending assistant line appear in the line band.
 3. **Tool call.** The tool line shows status and result; the line earns a small
    `Grow` control only on focus/selection.
@@ -151,20 +151,20 @@ If P0.1 is not legible, stop and fix the camera/density before any other slice.
 
 ## 7. Phases after P0.1
 
-| Phase | Slice | Work | Proof |
-| ----- | ----- | ---- | ----- |
-| **P0.2** | Empty overlay | Welcome over the same scene; no fixture leak; `0 tasks`; examples; recovered sessions. | empty-state E2E, first-run, live empty |
-| **P0.3** | Console density | First line at the top, tail follow, header/selection, full-width text, inline tokens, chapters; no 1.55 list spacing. | `reading`/`zoom-lod`/captures |
-| **P0.4** | Narrow/a11y | Drawer/rail, prompt form, 44px close, focus overlay, keyboard/RTL. | `a11y`/narrow, RTL |
-| **P1.1** | Local growth | Promote `terminalGrow`/`innerTree` in place; `Esc` collapse; no DOM side panel. | `grow` E2E, reduced motion |
-| **P1.2** | Lens/peek/portal | `terminalLens`/`extractSubgraph`/`Trail`; one selection; no second transcript. | `reading`/`lens` E2E |
-| **P1.3** | `consoleEmbed` | Landed: any committed set becomes a compact line view → `TODO61.md`. | `views` E2E, `grow` |
-| **P1.4** | View modes | Landed: one catalogue, heuristic defaults, every mode reachable → `TODO62.md`. | `modes` E2E, unit |
-| **P1.4b** | Mode gallery | Landed: scope/focus layers, header chip, keyboard gallery → `TODO63.md`. | `mode-gallery` E2E, `a11y` |
-| **P2** | Mixed/weave | Two cameras/viewports over the same scene, or a pinned lens; no second renderer. | `weave` E2E, narrow/RTL |
-| **P3** | Orchestration | Edge labels/legend, owner lanes, readable task times, session atlas. | `journey`/`team` E2E |
-| **P3.5** | Observed defects | Session row hierarchy, timestamp coherence, status/lens duplication, narrow session actions. | focused E2E/captures |
-| **P4** | Study | Compare line-first, field-first and zoom/weave in the five-task study; no default before ADR 0008. | `docs/pi-study.md`, report |
+| Phase     | Slice            | Work                                                                                                                  | Proof                                  |
+| --------- | ---------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **P0.2**  | Empty overlay    | Welcome over the same scene; no fixture leak; `0 tasks`; examples; recovered sessions.                                | empty-state E2E, first-run, live empty |
+| **P0.3**  | Console density  | First line at the top, tail follow, header/selection, full-width text, inline tokens, chapters; no 1.55 list spacing. | `reading`/`zoom-lod`/captures          |
+| **P0.4**  | Narrow/a11y      | Drawer/rail, prompt form, 44px close, focus overlay, keyboard/RTL.                                                    | `a11y`/narrow, RTL                     |
+| **P1.1**  | Local growth     | Promote `terminalGrow`/`innerTree` in place; `Esc` collapse; no DOM side panel.                                       | `grow` E2E, reduced motion             |
+| **P1.2**  | Lens/peek/portal | `terminalLens`/`extractSubgraph`/`Trail`; one selection; no second transcript.                                        | `reading`/`lens` E2E                   |
+| **P1.3**  | `consoleEmbed`   | Landed: any committed set becomes a compact line view → `TODO61.md`.                                                  | `views` E2E, `grow`                    |
+| **P1.4**  | View modes       | Landed: one catalogue, heuristic defaults, every mode reachable → `TODO62.md`.                                        | `modes` E2E, unit                      |
+| **P1.4b** | Mode gallery     | Landed: scope/focus layers, header chip, keyboard gallery → `TODO63.md`.                                              | `mode-gallery` E2E, `a11y`             |
+| **P2**    | Mixed/weave      | Two cameras/viewports over the same scene, or a pinned lens; no second renderer.                                      | `weave` E2E, narrow/RTL                |
+| **P3**    | Orchestration    | Edge labels/legend, owner lanes, readable task times, session atlas.                                                  | `journey`/`team` E2E                   |
+| **P3.5**  | Observed defects | Session row hierarchy, timestamp coherence, status/lens duplication, narrow session actions.                          | focused E2E/captures                   |
+| **P4**    | Study            | Compare line-first, field-first and zoom/weave in the five-task study; no default before ADR 0008.                    | `docs/pi-study.md`, report             |
 
 P0.1 and P0.2 are landed. P0.3 is next: console density. P0.4 follows before
 any new feature. P1.3 (`TODO61.md`) is landed as general per-part line views.
@@ -281,19 +281,19 @@ P1.2 and P2+ remain queued and need their own plan/progress.
 
 ## 12. Remaining decisions
 
-| Decision | Recommendation | Gate |
-| -------- | -------------- | ---- |
-| Line band density | use the existing console density; no list spacing | P0.3 landed |
-| Empty state | overlay in the same scene; not a DOM page | P0.2 landed |
-| Mixed mode | second viewport/lens over the same renderer; not a split DOM | P2 landed |
-| `consoleEmbed` | any committed set becomes a compact line view | P1.3 landed |
-| Default for returning users | line band; remember the band | P4 |
-| Graph-first default | only after a recorded study win | P4 |
-| Very long sessions | measure; virtualize only past a recorded threshold | P0.3 landed |
-| Narrow/a11y | drawer focus trap, 44px targets, focus ring, RTL, reduced motion | P0.4 landed |
-| Local growth | inline graph from console line, Esc collapses, no side panel | P1.1 landed |
-| Lens/peek/portal | one focusID, Trail breadcrumbs, hover peek, chip→portal | P1.2 landed |
-| Mixed/weave | weave panel (13 modes), mixed viewport (Ctrl+Shift+W) | P2 landed |
+| Decision                    | Recommendation                                                   | Gate        |
+| --------------------------- | ---------------------------------------------------------------- | ----------- |
+| Line band density           | use the existing console density; no list spacing                | P0.3 landed |
+| Empty state                 | overlay in the same scene; not a DOM page                        | P0.2 landed |
+| Mixed mode                  | second viewport/lens over the same renderer; not a split DOM     | P2 landed   |
+| `consoleEmbed`              | any committed set becomes a compact line view                    | P1.3 landed |
+| Default for returning users | line band; remember the band                                     | P4          |
+| Graph-first default         | only after a recorded study win                                  | P4          |
+| Very long sessions          | measure; virtualize only past a recorded threshold               | P0.3 landed |
+| Narrow/a11y                 | drawer focus trap, 44px targets, focus ring, RTL, reduced motion | P0.4 landed |
+| Local growth                | inline graph from console line, Esc collapses, no side panel     | P1.1 landed |
+| Lens/peek/portal            | one focusID, Trail breadcrumbs, hover peek, chip→portal          | P1.2 landed |
+| Mixed/weave                 | weave panel (13 modes), mixed viewport (Ctrl+Shift+W)            | P2 landed   |
 
 ## 13. Design methodology — enforced
 

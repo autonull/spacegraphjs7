@@ -67,13 +67,16 @@ test('theme and installed capabilities follow the surface', async ({ page }) => 
     expect(await call<string>(page, 'theme')).toBe('light');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.goto('/?shot=orchestration&theme=light');
-    await page.waitForFunction(() =>
-        (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true);
+    await page.waitForFunction(
+        () => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
+    );
     expect(await call<string>(page, 'theme')).toBe('light');
 
     await call(page, 'setCapabilities', { orchestration: false, codemode: false, images: false });
     expect(await call<string>(page, 'profile')).toBe('chat');
-    await expect(page.locator('#profile-badge')).toContainText('caps missing: orchestration, codemode, images');
+    await expect(page.locator('#profile-badge')).toContainText(
+        'caps missing: orchestration, codemode, images',
+    );
     await expect(page.locator('#announcer')).toContainText(/Profile lowered to chat/);
     expect(await call<boolean>(page, 'setProfile', 'studio')).toBe(false);
     expect(errors).toEqual([]);
@@ -102,7 +105,9 @@ test('the pinned window follows a selection and undoes its geometry', async ({ p
     expect(errors).toEqual([]);
 });
 
-test('the surface keeps one selection at RTL, narrow width and reduced motion', async ({ page }) => {
+test('the surface keeps one selection at RTL, narrow width and reduced motion', async ({
+    page,
+}) => {
     const errors = await boot(page, '?scenario=orchestration');
     await page.setViewportSize({ width: 390, height: 700 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -113,14 +118,15 @@ test('the surface keeps one selection at RTL, narrow width and reduced motion', 
     await expect(page.locator('#lab-hud .gw-window')).toBeVisible();
     expect(await page.locator('#lab-hud .gw-plan').first()).toContainText('why');
     const handle = page.locator('#lab-hud [data-hud-handle="move"]');
-    expect(await handle.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    expect(
+        await handle.evaluate((element) => element.getBoundingClientRect().height),
+    ).toBeGreaterThanOrEqual(44);
     await drag(page, '#lab-hud [data-hud-handle="move"]', -40, 20);
     expect((await hud(page)).left).toBeGreaterThanOrEqual(0);
     await call(page, 'closeHud');
     expect(await call<{ focus?: string }>(page, 'address')).toMatchObject({ focus: 'd:1:task:3' });
     expect(errors).toEqual([]);
 });
-
 
 test('a focused node keeps a chip and an anchored facts card', async ({ page }) => {
     const errors = await boot(page, '?scenario=orchestration');
@@ -135,7 +141,9 @@ test('a focused node keeps a chip and an anchored facts card', async ({ page }) 
     await expect(card).toContainText(id);
     await expect(page.locator('#inspector')).toContainText(id);
     await expect(page.locator('#focus-connector')).toBeVisible();
-    expect(Number(await page.locator('#focus-connector line').getAttribute('x1'))).toBeGreaterThan(0);
+    expect(Number(await page.locator('#focus-connector line').getAttribute('x1'))).toBeGreaterThan(
+        0,
+    );
 
     const position = (): Promise<string> =>
         card.evaluate((element) => `${element.style.insetInlineStart}:${element.style.top}`);
@@ -159,8 +167,12 @@ test('a focused node keeps a chip and an anchored facts card', async ({ page }) 
     const within = await page.evaluate(() => {
         const stage = document.getElementById('stage')!.getBoundingClientRect();
         const pane = document.getElementById('focus-inspector')!.getBoundingClientRect();
-        return pane.left >= stage.left - 1 && pane.right <= stage.right + 1 &&
-            pane.top >= stage.top - 1 && pane.bottom <= stage.bottom + 1;
+        return (
+            pane.left >= stage.left - 1 &&
+            pane.right <= stage.right + 1 &&
+            pane.top >= stage.top - 1 &&
+            pane.bottom <= stage.bottom + 1
+        );
     });
     expect(within).toBe(true);
     expect(errors).toEqual([]);

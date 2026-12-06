@@ -10,7 +10,9 @@ const sessions = async (base: string): Promise<readonly SessionInfo[]> =>
     (await (await fetch(`${base}/api/conversations`)).json()) as readonly SessionInfo[];
 
 test('the browser lists, searches and sorts committed sessions', async ({ page, request }) => {
-    const created = (await (await request.post(`${API}/api/conversations`, { data: {} })).json()) as { id: string };
+    const created = (await (
+        await request.post(`${API}/api/conversations`, { data: {} })
+    ).json()) as { id: string };
     const errors = await boot(page);
     await openPanel(page, 'Sessions');
     await expect(page.locator('#session-list .session-row')).toHaveCount(
@@ -25,7 +27,9 @@ test('the browser lists, searches and sorts committed sessions', async ({ page, 
 });
 
 test('search finds a phrase present only in a committed answer', async ({ page, request }) => {
-    const created = (await (await request.post(`${API}/api/conversations`, { data: { agent: 'faux-1' } })).json()) as { id: string };
+    const created = (await (
+        await request.post(`${API}/api/conversations`, { data: { agent: 'faux-1' } })
+    ).json()) as { id: string };
     await request.post(`${API}/api/conversations/${created.id}/prompt`, {
         data: { text: 'Capital of France?', requestId: `search-${created.id}` },
     });
@@ -43,8 +47,13 @@ test('search finds a phrase present only in a committed answer', async ({ page, 
     expect(errors).toEqual([]);
 });
 
-test('recap reports the first prompt and last answer from committed entries', async ({ page, request }) => {
-    const created = (await (await request.post(`${API}/api/conversations`, { data: { agent: 'faux-1' } })).json()) as { id: string };
+test('recap reports the first prompt and last answer from committed entries', async ({
+    page,
+    request,
+}) => {
+    const created = (await (
+        await request.post(`${API}/api/conversations`, { data: { agent: 'faux-1' } })
+    ).json()) as { id: string };
     await request.post(`${API}/api/conversations/${created.id}/prompt`, {
         data: { text: 'Capital of France?', requestId: `recap-${created.id}` },
     });
@@ -56,8 +65,10 @@ test('recap reports the first prompt and last answer from committed entries', as
     const errors = await boot(page);
     await openPanel(page, 'Sessions');
     await page.fill('#session-search', created.id);
-    await page.locator(`#session-list .session-row[data-session="${created.id}"]`)
-        .getByRole('button', { name: /Recap/ }).click();
+    await page
+        .locator(`#session-list .session-row[data-session="${created.id}"]`)
+        .getByRole('button', { name: /Recap/ })
+        .click();
     await expect(page.locator('#announcer')).toContainText(`Recap for session ${created.id}`);
     await expect(page.locator('#announcer')).toContainText('Asked: Capital of France?');
     await expect(page.locator('#announcer')).toContainText('Answered: Paris.');
@@ -65,22 +76,31 @@ test('recap reports the first prompt and last answer from committed entries', as
 });
 
 test('recap reports an empty session honestly', async ({ page, request }) => {
-    const created = (await (await request.post(`${API}/api/conversations`, { data: {} })).json()) as { id: string };
+    const created = (await (
+        await request.post(`${API}/api/conversations`, { data: {} })
+    ).json()) as { id: string };
     const errors = await boot(page);
     await openPanel(page, 'Sessions');
     await page.fill('#session-search', created.id);
-    await page.locator(`#session-list .session-row[data-session="${created.id}"]`)
-        .getByRole('button', { name: /Recap/ }).click();
+    await page
+        .locator(`#session-list .session-row[data-session="${created.id}"]`)
+        .getByRole('button', { name: /Recap/ })
+        .click();
     await expect(page.locator('#announcer')).toContainText('No committed messages');
     expect(errors).toEqual([]);
 });
 
 test('a name is committed, announced and still present after reload', async ({ page, request }) => {
-    const created = (await (await request.post(`${API}/api/conversations`, { data: {} })).json()) as { id: string };
+    const created = (await (
+        await request.post(`${API}/api/conversations`, { data: {} })
+    ).json()) as { id: string };
     const errors = await boot(page);
     await openPanel(page, 'Sessions');
     await page.fill('#session-search', created.id);
-    await page.locator('#session-list .session-row').getByRole('button', { name: /Rename/ }).click();
+    await page
+        .locator('#session-list .session-row')
+        .getByRole('button', { name: /Rename/ })
+        .click();
     await page.fill('#session-name-input', 'Auth review');
     await page.getByRole('button', { name: /Save/ }).click();
     await expect(page.locator('#announcer')).toContainText('Renamed session');
@@ -92,8 +112,13 @@ test('a name is committed, announced and still present after reload', async ({ p
     expect(errors).toEqual([]);
 });
 
-test('Open watches a listed session and makes it the active writable tab', async ({ page, request }) => {
-    const created = (await (await request.post(`${API}/api/conversations`, { data: {} })).json()) as { id: string };
+test('Open watches a listed session and makes it the active writable tab', async ({
+    page,
+    request,
+}) => {
+    const created = (await (
+        await request.post(`${API}/api/conversations`, { data: {} })
+    ).json()) as { id: string };
     const errors = await boot(page);
     await openPanel(page, 'Sessions');
     await page.fill('#session-search', created.id);
@@ -117,13 +142,13 @@ test('observer can browse but cannot open or rename', async ({ page }) => {
 test('a recovered conversation is browsable and opens writable after restart', async () => {
     let server = await startServer(PORT);
     try {
-        const created = await (
+        const created = (await (
             await fetch(`${server.base}/api/conversations`, {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
                 body: '{}',
             })
-        ).json() as { id: string };
+        ).json()) as { id: string };
         await server.stop();
         server = await startServer(PORT, { PI_DURABLE_DIR: server.dir });
         const recovered = (await sessions(server.base)).find((row) => row.id === created.id);
@@ -132,7 +157,9 @@ test('a recovered conversation is browsable and opens writable after restart', a
             method: 'POST',
         });
         expect(opened.ok).toBe(true);
-        expect((await sessions(server.base)).find((row) => row.id === created.id)?.watched).toBe(true);
+        expect((await sessions(server.base)).find((row) => row.id === created.id)?.watched).toBe(
+            true,
+        );
     } finally {
         await server.stop();
         rmSync(server.dir, { recursive: true, force: true });

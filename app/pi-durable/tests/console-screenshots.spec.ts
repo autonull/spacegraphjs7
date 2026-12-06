@@ -4,7 +4,8 @@ import { dirname, resolve } from 'node:path';
 import { CONSOLE_SHOTS, type ConsoleShot } from '../src/shots';
 import { call, settle } from './boot';
 
-const OUT = process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
+const OUT =
+    process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
 mkdirSync(OUT, { recursive: true });
 
 const requested = process.env.SG_DURABLE_CONSOLE_SHOT?.split(',')
@@ -21,7 +22,9 @@ const lineIDs = (page: Page): Promise<string[]> =>
     page
         .locator('#canvas .sg-terminal-line')
         .evaluateAll((nodes) =>
-            nodes.map((node) => node.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'] ?? ''),
+            nodes.map(
+                (node) => node.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'] ?? '',
+            ),
         );
 
 for (const shot of shots) {
@@ -35,7 +38,8 @@ for (const shot of shots) {
             for (const [key, value] of new URLSearchParams(shot.query)) params.set(key, value);
         await page.goto(`/?${params.toString()}`);
         await page.waitForFunction(
-            () => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
+            () =>
+                (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
         );
         await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
         if (shot.focusLine !== undefined) {

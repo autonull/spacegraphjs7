@@ -26,14 +26,14 @@ fresh-session audit is for.
 
 ## 1. Current state (verified 2026-11-22)
 
-| Area | State | Evidence |
-| ---- | ----- | -------- |
-| Plan TODO5 | complete | `TODO5.md` status table and §6 "Status: met" |
-| Gates | green | root `check`; e2e 104/104; `verify:visual` 21/21; `scale` budgets met; `shots:all` 23/23 |
-| Gallery | reviewed | verdicts for all 21 shots in `docs/screenshots/review.json` |
-| Visual language | ADR 0016 | registered `FluxEdge`, field halos, ring artifacts, deep navy gradient, square cards, arrowheads, glow 0.2 |
-| Fit and recursion | ADR 0015 + TODO5 phases 2/4 | bounded aspect refit, 3 octaves x 2 aspects, bounded depth-3 inner graph |
-| Mockups | local reference only | `docs/screenshots/mockup/` ignored via `docs/screenshots/.gitignore` |
+| Area              | State                       | Evidence                                                                                                   |
+| ----------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Plan TODO5        | complete                    | `TODO5.md` status table and §6 "Status: met"                                                               |
+| Gates             | green                       | root `check`; e2e 104/104; `verify:visual` 21/21; `scale` budgets met; `shots:all` 23/23                   |
+| Gallery           | reviewed                    | verdicts for all 21 shots in `docs/screenshots/review.json`                                                |
+| Visual language   | ADR 0016                    | registered `FluxEdge`, field halos, ring artifacts, deep navy gradient, square cards, arrowheads, glow 0.2 |
+| Fit and recursion | ADR 0015 + TODO5 phases 2/4 | bounded aspect refit, 3 octaves x 2 aspects, bounded depth-3 inner graph                                   |
+| Mockups           | local reference only        | `docs/screenshots/mockup/` ignored via `docs/screenshots/.gitignore`                                       |
 
 ### Known, accepted limitations
 
@@ -97,16 +97,16 @@ visual language.
 **Goal:** an honest, structured review from a session that did not build the feature.
 
 1. Launch a fresh session (subagent with a clean context) with this brief:
-   - Inputs: this file, `TODO5.md`, ADR 0015/0016, `docs/screenshots/review.json`, the current gallery,
-     and a running app (`PI_LOCAL_FEED=1 pnpm --filter pi dev`).
-   - Method: inspect every gallery shot and drive the live app; verify findings against DOM/hooks rather
-     than memory. Use `createVisionAssert`, `__pi` hooks and Playwright where useful.
-   - Focus: legibility and overlap after grid packing (`cockpit`, `node-detail`, `light-theme`, narrow
-     `fit-*`); whether status, direction and causality read without explanation; wasted space and the
-     remaining diagonals; interaction affordances (focus lens, tabs, catalog, keyboard, transcript);
-     light theme and reduced-motion states.
-   - Out of scope: re-litigating settled ADRs, pixel identity, the two external decisions in
-     `TODO5.md:§7`, and implementing fixes.
+    - Inputs: this file, `TODO5.md`, ADR 0015/0016, `docs/screenshots/review.json`, the current gallery,
+      and a running app (`PI_LOCAL_FEED=1 pnpm --filter pi dev`).
+    - Method: inspect every gallery shot and drive the live app; verify findings against DOM/hooks rather
+      than memory. Use `createVisionAssert`, `__pi` hooks and Playwright where useful.
+    - Focus: legibility and overlap after grid packing (`cockpit`, `node-detail`, `light-theme`, narrow
+      `fit-*`); whether status, direction and causality read without explanation; wasted space and the
+      remaining diagonals; interaction affordances (focus lens, tabs, catalog, keyboard, transcript);
+      light theme and reduced-motion states.
+    - Out of scope: re-litigating settled ADRs, pixel identity, the two external decisions in
+      `TODO5.md:§7`, and implementing fixes.
 2. Require findings as tracked data: one entry per finding
    with `id`, `severity`, `shot`/`route`, `observation`, `evidence` path, and `suggested_change`. Use
    "no finding" entries where a focus area is clean; absence of an entry means it was not checked.
@@ -174,16 +174,16 @@ docs current.
 
 ## 4. File map
 
-| Concern | Files |
-| ------- | ----- |
-| Plans / gates | `TODO4.md`, `TODO5.md`, `TODO6.md` (this file), `AGENTS.md` |
-| Visual decisions | `docs/adr/0015-bounded-aspect-refit.md`, `docs/adr/0016-flux-edges-and-field.md`, `docs/motion.md` |
-| Audit evidence | `docs/screenshots/review.json`, `docs/performance.md`, `docs/screenshots/mockup/` (gitignored) |
-| Host style | `app/pi/index.html`, `app/pi/src/host.ts`, `app/pi/src/attention.ts`, `app/pi/src/theme.ts`, `app/pi/src/shell/tokens.ts` |
-| Edge type | `src/edges/FluxEdge.ts`, `src/edges/index.ts`, `src/core/defaults.ts`, `packages/spacegraph-renderer/src/mapping.ts` |
-| Layout / packing | `src/layout/scope-layout.ts`, `app/pi/src/scopes.ts`, `app/pi/src/policy/adaptive-fit.ts` |
-| Shots / capture | `app/pi/src/shots.ts`, `app/pi/tests/screenshots.spec.ts`, `app/pi/scripts/shot.ts` |
-| Gates | `app/pi/tests/{shell,vision,grammar,browser,motion}.spec.ts`, `app/pi/scripts/scale.ts`, strobe skill |
+| Concern          | Files                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Plans / gates    | `TODO4.md`, `TODO5.md`, `TODO6.md` (this file), `AGENTS.md`                                                               |
+| Visual decisions | `docs/adr/0015-bounded-aspect-refit.md`, `docs/adr/0016-flux-edges-and-field.md`, `docs/motion.md`                        |
+| Audit evidence   | `docs/screenshots/review.json`, `docs/performance.md`, `docs/screenshots/mockup/` (gitignored)                            |
+| Host style       | `app/pi/index.html`, `app/pi/src/host.ts`, `app/pi/src/attention.ts`, `app/pi/src/theme.ts`, `app/pi/src/shell/tokens.ts` |
+| Edge type        | `src/edges/FluxEdge.ts`, `src/edges/index.ts`, `src/core/defaults.ts`, `packages/spacegraph-renderer/src/mapping.ts`      |
+| Layout / packing | `src/layout/scope-layout.ts`, `app/pi/src/scopes.ts`, `app/pi/src/policy/adaptive-fit.ts`                                 |
+| Shots / capture  | `app/pi/src/shots.ts`, `app/pi/tests/screenshots.spec.ts`, `app/pi/scripts/shot.ts`                                       |
+| Gates            | `app/pi/tests/{shell,vision,grammar,browser,motion}.spec.ts`, `app/pi/scripts/scale.ts`, strobe skill                     |
 
 ---
 
@@ -238,25 +238,25 @@ frame-time measurement, now **explicitly deferred** (§7 item 1) by user decisio
 feasibility probe. No source change is pending; the rule against further renderer changes stands unless
 that measurement is later performed.
 
-| Phase | Status | Evidence |
-| ----- | ------ | -------- |
-| 1 — baseline and frame time | complete | `docs/performance.md` baseline table; play frame 0.822 ms, rAF flight p95 99.9 ms recorded |
-| 2 — fresh audit | complete | 13 entries, 21 shot verdicts |
-| 3 — triage and decision | complete | `audit.json:triage`: user chose all four medium/high findings, then all three deferred findings |
-| 4 — accepted fixes | complete | seven slices below, each with a failing-then-passing gate and recaptured shots |
+| Phase                        | Status   | Evidence                                                                                                          |
+| ---------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1 — baseline and frame time  | complete | `docs/performance.md` baseline table; play frame 0.822 ms, rAF flight p95 99.9 ms recorded                        |
+| 2 — fresh audit              | complete | 13 entries, 21 shot verdicts                                                                                      |
+| 3 — triage and decision      | complete | `audit.json:triage`: user chose all four medium/high findings, then all three deferred findings                   |
+| 4 — accepted fixes           | complete | seven slices below, each with a failing-then-passing gate and recaptured shots                                    |
 | 5 — verification and handoff | complete | root `check`; `check:fast` 141/141; e2e 107 passed; `verify:visual` 21/21; `shots:all` 23/23; `scale` budgets met |
 
 ### Closed findings
 
-| Finding | Change | Gate | Result |
-| ------- | ------ | ---- | ------ |
-| AUDIT-01 (high) | `canvasText` HUD token in both themes; `#hud` no longer uses dark-theme foreground | `tests/shell.test.ts`, `light-theme` shot | 1.1:1 → 17.72:1 |
-| AUDIT-02 (medium) | 44px square bordered catalog summary rows | `tests/browser.spec.ts`, `catalog` shot | min row 18px → 44px |
-| AUDIT-03 (medium) | `labelFontPx` reserves glyph and padding width; portal glyph counted in label length | `tests/adapter.test.ts`, `tests/vision.spec.ts`, fit shots | zero truncated labels in the four audited shots |
-| AUDIT-04 (medium) | Lens measures the source card DOM rect and picks free space before clamping | `tests/focus-lens.spec.ts`, `node-detail` shot | source card no longer covered |
-| AUDIT-05 (low) | Cross-scope causal ribbons take a stable source-scope tint via `data.ribbon.color` | `tests/attention.test.ts`, `tests/vision.spec.ts`, cockpit/node-detail shots | relation preserved, origin traceable |
-| AUDIT-06 (low) | Narrow command bar drops secondary labels and shortens the proof line | `tests/shell.spec.ts`, `fit-narrow-*` shots | canvas top 112px → 62px |
-| AUDIT-07 (low) | Inner chips reveal full names on hover or keyboard focus | `tests/focus-lens.spec.ts`, `recursion` shot | names reachable without enlarging the lens |
+| Finding           | Change                                                                               | Gate                                                                         | Result                                          |
+| ----------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------- |
+| AUDIT-01 (high)   | `canvasText` HUD token in both themes; `#hud` no longer uses dark-theme foreground   | `tests/shell.test.ts`, `light-theme` shot                                    | 1.1:1 → 17.72:1                                 |
+| AUDIT-02 (medium) | 44px square bordered catalog summary rows                                            | `tests/browser.spec.ts`, `catalog` shot                                      | min row 18px → 44px                             |
+| AUDIT-03 (medium) | `labelFontPx` reserves glyph and padding width; portal glyph counted in label length | `tests/adapter.test.ts`, `tests/vision.spec.ts`, fit shots                   | zero truncated labels in the four audited shots |
+| AUDIT-04 (medium) | Lens measures the source card DOM rect and picks free space before clamping          | `tests/focus-lens.spec.ts`, `node-detail` shot                               | source card no longer covered                   |
+| AUDIT-05 (low)    | Cross-scope causal ribbons take a stable source-scope tint via `data.ribbon.color`   | `tests/attention.test.ts`, `tests/vision.spec.ts`, cockpit/node-detail shots | relation preserved, origin traceable            |
+| AUDIT-06 (low)    | Narrow command bar drops secondary labels and shortens the proof line                | `tests/shell.spec.ts`, `fit-narrow-*` shots                                  | canvas top 112px → 62px                         |
+| AUDIT-07 (low)    | Inner chips reveal full names on hover or keyboard focus                             | `tests/focus-lens.spec.ts`, `recursion` shot                                 | names reachable without enlarging the lens      |
 
 ### Second follow-up — ADR 0008 record
 

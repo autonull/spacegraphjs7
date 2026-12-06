@@ -15,21 +15,78 @@ export const fixtureEvents = (): readonly AgentEvent[] => {
         { type: 'run-start', runId: run },
         { type: 'unit-start', ...u1 },
         { type: 'message', ...u1, id: 'ask', role: 'user', text: 'Fix auth session', final: true },
-        { type: 'action', ...u1, id: 'read-auth', toolName: 'read', args: { path: 'src/auth/session.ts' }, phase: 'start' },
+        {
+            type: 'action',
+            ...u1,
+            id: 'read-auth',
+            toolName: 'read',
+            args: { path: 'src/auth/session.ts' },
+            phase: 'start',
+        },
         { type: 'action', ...u1, id: 'read-auth', toolName: 'read', phase: 'end', durationMs: 8 },
-        { type: 'action', ...u1, id: 'run-tests', toolName: 'test', args: { target: 'auth.test.ts' }, phase: 'start' },
-        { type: 'action', ...u1, id: 'run-tests', toolName: 'test', result: { failing: 'auth.test.ts' }, isError: true, phase: 'end', durationMs: 30 },
+        {
+            type: 'action',
+            ...u1,
+            id: 'run-tests',
+            toolName: 'test',
+            args: { target: 'auth.test.ts' },
+            phase: 'start',
+        },
+        {
+            type: 'action',
+            ...u1,
+            id: 'run-tests',
+            toolName: 'test',
+            result: { failing: 'auth.test.ts' },
+            isError: true,
+            phase: 'end',
+            durationMs: 30,
+        },
         { type: 'unit-end', ...u1, stopReason: 'error' },
         { type: 'unit-start', ...u2 },
         { type: 'action', ...u2, id: 'delegate', toolName: 'delegate', phase: 'start' },
-        { type: 'action', ...u2, id: 'subagent-fix', toolName: 'edit', args: { path: 'src/auth/session.ts' }, parentId: 'delegate', phase: 'start' },
-        { type: 'action', ...u2, id: 'subagent-fix', toolName: 'edit', phase: 'end', durationMs: 12 },
-        { type: 'artifact', ...u2, id: 'f-session', path: 'src/auth/session.ts', producerId: 'subagent-fix' },
+        {
+            type: 'action',
+            ...u2,
+            id: 'subagent-fix',
+            toolName: 'edit',
+            args: { path: 'src/auth/session.ts' },
+            parentId: 'delegate',
+            phase: 'start',
+        },
+        {
+            type: 'action',
+            ...u2,
+            id: 'subagent-fix',
+            toolName: 'edit',
+            phase: 'end',
+            durationMs: 12,
+        },
+        {
+            type: 'artifact',
+            ...u2,
+            id: 'f-session',
+            path: 'src/auth/session.ts',
+            producerId: 'subagent-fix',
+        },
         { type: 'action', ...u2, id: 'verify', toolName: 'test', phase: 'start' },
         { type: 'action', ...u2, id: 'verify', toolName: 'test', phase: 'end', durationMs: 20 },
         { type: 'artifact', ...u2, id: 'f-report', path: 'test-report.md', producerId: 'verify' },
-        { type: 'message', ...u2, id: 'answer', role: 'assistant', text: 'Session fixed and verified.', final: true },
-        { type: 'state', ...u2, id: 'direction', reason: 'direction-change', level: 'after failing test' },
+        {
+            type: 'message',
+            ...u2,
+            id: 'answer',
+            role: 'assistant',
+            text: 'Session fixed and verified.',
+            final: true,
+        },
+        {
+            type: 'state',
+            ...u2,
+            id: 'direction',
+            reason: 'direction-change',
+            level: 'after failing test',
+        },
         { type: 'unit-end', ...u2, stopReason: 'stop' },
         { type: 'run-settled', runId: run },
     ];
@@ -107,10 +164,12 @@ export const richFixtureKernel = (): Kernel => foldKernelOps([...localOps(), ...
 /** The chapters shot gives Turn 3/4 contained work so every chapter card carries real chips. */
 export const chaptersFixtureOps = (): KernelOp[] => [
     ...richFixtureOps(),
-    ...([
-        ['x3', 'grep', 'auth.ts'],
-        ['x4', 'edit', 'patch.diff'],
-    ] as const).flatMap(([unit, tool, artifact]) => [
+    ...(
+        [
+            ['x3', 'grep', 'auth.ts'],
+            ['x4', 'edit', 'patch.diff'],
+        ] as const
+    ).flatMap(([unit, tool, artifact]) => [
         richEdge(`contains-${unit}-${tool}`, 'contains', unit, tool),
         richEdge(`contains-${unit}-${artifact}`, 'contains', unit, artifact),
     ]),
@@ -147,11 +206,21 @@ export const octavesFixtureOps = (): KernelOp[] => {
             },
             {
                 op: 'add-edge',
-                edge: { id: `ocontains-root-${branch}`, kind: 'contains', source: root, target: parent },
+                edge: {
+                    id: `ocontains-root-${branch}`,
+                    kind: 'contains',
+                    source: root,
+                    target: parent,
+                },
             },
             {
                 op: 'add-edge',
-                edge: { id: `oorders-root-${branch}`, kind: 'orders', source: root, target: parent },
+                edge: {
+                    id: `oorders-root-${branch}`,
+                    kind: 'orders',
+                    source: root,
+                    target: parent,
+                },
             },
         );
         for (let leaf = 1; leaf <= 3; leaf++) {
@@ -168,11 +237,21 @@ export const octavesFixtureOps = (): KernelOp[] => {
                 },
                 {
                     op: 'add-edge',
-                    edge: { id: `ocontains-${branch}-${leaf}`, kind: 'contains', source: parent, target: child },
+                    edge: {
+                        id: `ocontains-${branch}-${leaf}`,
+                        kind: 'contains',
+                        source: parent,
+                        target: child,
+                    },
                 },
                 {
                     op: 'add-edge',
-                    edge: { id: `oorders-${branch}-${leaf}`, kind: 'orders', source: parent, target: child },
+                    edge: {
+                        id: `oorders-${branch}-${leaf}`,
+                        kind: 'orders',
+                        source: parent,
+                        target: child,
+                    },
                 },
             );
         }
@@ -182,10 +261,7 @@ export const octavesFixtureOps = (): KernelOp[] => {
 
 export const octavesFixtureKernel = (): Kernel => foldKernelOps(octavesFixtureOps());
 
-export const fixtureFor = (
-    fixture: string | null,
-    scenario: string | null,
-): Kernel | undefined =>
+export const fixtureFor = (fixture: string | null, scenario: string | null): Kernel | undefined =>
     fixture === 'octaves'
         ? octavesFixtureKernel()
         : fixture === 'chapters'

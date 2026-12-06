@@ -60,7 +60,10 @@ for (const name of [
         },
     };
     manifest.files = ['dist', 'README.md'];
-    writeFileSync(output(join('packages', name, 'package.json')), `${JSON.stringify(manifest, null, 4)}\n`);
+    writeFileSync(
+        output(join('packages', name, 'package.json')),
+        `${JSON.stringify(manifest, null, 4)}\n`,
+    );
 }
 
 console.log('wrote the exports maps');

@@ -9,4 +9,8 @@ export const edge = (id: string, source: string, target: string, kind = 'edge'):
     target,
 });
 
-export const hyperedge = (id: string, nodes: string[]): Hyperedge => ({ id, kind: 'hyperedge', nodes });
+export const hyperedge = (id: string, nodes: string[]): Hyperedge => ({
+    id,
+    kind: 'hyperedge',
+    nodes,
+});

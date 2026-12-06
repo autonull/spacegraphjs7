@@ -15,11 +15,27 @@ export type OctaveTarget = AttentionTarget & {
 
 /** Base octave of each committed role. Intermediate roles interpolate through these anchors. */
 const ROLE_OCTAVE: Readonly<Record<string, number>> = {
-    conversation: 5, answer: 5, boundary: 5, fork: 5,
-    run: 4, task: 4,
-    message: 3.5, action: 3.5, state: 3.5, user: 3.5, assistant: 3.5, 'nested call': 3.5,
-    artifact: 2, config: 2, doc: 2, plate: 2, image: 2,
-    pending: 1, signal: 1, trace: 1, span: 1,
+    conversation: 5,
+    answer: 5,
+    boundary: 5,
+    fork: 5,
+    run: 4,
+    task: 4,
+    message: 3.5,
+    action: 3.5,
+    state: 3.5,
+    user: 3.5,
+    assistant: 3.5,
+    'nested call': 3.5,
+    artifact: 2,
+    config: 2,
+    doc: 2,
+    plate: 2,
+    image: 2,
+    pending: 1,
+    signal: 1,
+    trace: 1,
+    span: 1,
 };
 
 const TIER_OCTAVE: Readonly<Record<string, number>> = { hero: 0.5, medium: 0, compact: -0.5 };
@@ -29,22 +45,33 @@ export const clampOctave = (octave: number): number =>
 
 /** One size authority: every rendered footprint is a point on the same power-of-two ladder. */
 export const sizeForOctave = (octave: number): readonly [number, number] => {
-    const width = Math.min(512, Math.max(OCTAVE_UNIT, Math.round(OCTAVE_UNIT * 2 ** clampOctave(octave))));
-    const height = width <= OCTAVE_UNIT * 2 ? width : Math.max(OCTAVE_UNIT, Math.round(width * 0.45));
+    const width = Math.min(
+        512,
+        Math.max(OCTAVE_UNIT, Math.round(OCTAVE_UNIT * 2 ** clampOctave(octave))),
+    );
+    const height =
+        width <= OCTAVE_UNIT * 2 ? width : Math.max(OCTAVE_UNIT, Math.round(width * 0.45));
     return [width, height];
 };
 
 export const bandForOctave = (octave: number): OctaveBand =>
-    octave <= 1 ? 'dot' : octave < 3 ? 'chip' : octave < 4 ? 'card' : octave < 5 ? 'panel' : 'monument';
+    octave <= 1
+        ? 'dot'
+        : octave < 3
+          ? 'chip'
+          : octave < 4
+            ? 'card'
+            : octave < 5
+              ? 'panel'
+              : 'monument';
 
 /** Centrality is shared by both attention projections; it rises toward the cosmos landmark. */
-const centralityOf = (sample: ScaleSample): number =>
-    (sample.importance + 1 - sample.position) / 2;
+const centralityOf = (sample: ScaleSample): number => (sample.importance + 1 - sample.position) / 2;
 
 const baseOctave = (node: OctaveTarget): number => {
     const role = node.role ?? node.kind;
     const declared = node.data?.['importance'];
-    const tier = typeof declared === 'string' ? TIER_OCTAVE[declared] ?? 0 : 0;
+    const tier = typeof declared === 'string' ? (TIER_OCTAVE[declared] ?? 0) : 0;
     return (ROLE_OCTAVE[role] ?? 3) + tier;
 };
 

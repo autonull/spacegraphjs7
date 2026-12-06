@@ -71,7 +71,12 @@ export class TaperedEdge extends MeshEdge {
         this.mountMesh(this.mesh, 'edge-taper');
     }
 
-    protected place(direction: THREE.Vector3, _target: THREE.Vector3, width: number, length: number): void {
+    protected place(
+        direction: THREE.Vector3,
+        _target: THREE.Vector3,
+        width: number,
+        length: number,
+    ): void {
         // Align local +Y with the source→target direction so the broad end stays at the source.
         this.mesh.rotation.z = -Math.atan2(direction.x, direction.y);
         this.mesh.scale.set(width, length, 1);

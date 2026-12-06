@@ -4,9 +4,14 @@ import { dirname, resolve } from 'node:path';
 import { call, expectSurface, settle } from './boot';
 import { STORIES, type Story, type StoryFrame } from '../src/stories';
 
-const OUT = process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
-const requested = process.env.SG_DURABLE_STORY?.split(',').map((id) => id.trim()).filter(Boolean);
-const stories: readonly Story[] = requested?.length ? STORIES.filter((story) => requested.includes(story.id)) : STORIES;
+const OUT =
+    process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
+const requested = process.env.SG_DURABLE_STORY?.split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+const stories: readonly Story[] = requested?.length
+    ? STORIES.filter((story) => requested.includes(story.id))
+    : STORIES;
 
 const ready = async (page: Page): Promise<void> => {
     await page.waitForFunction(
@@ -22,9 +27,14 @@ const apply = async (page: Page, frame: StoryFrame): Promise<void> => {
             ...(frame.replayId ? { replay: true } : {}),
             ...(frame.asOf !== undefined ? { asOf: frame.asOf } : {}),
         };
-        const mounted = await page.evaluate(() =>
-            Boolean((window as unknown as { __durable?: { loadShot?: unknown } }).__durable?.loadShot),
-        ).catch(() => false);
+        const mounted = await page
+            .evaluate(() =>
+                Boolean(
+                    (window as unknown as { __durable?: { loadShot?: unknown } }).__durable
+                        ?.loadShot,
+                ),
+            )
+            .catch(() => false);
         if (frame.observer || !mounted) {
             await page.goto('about:blank');
             const params = new URLSearchParams({ seed: 'fixed' });
@@ -49,7 +59,12 @@ const apply = async (page: Page, frame: StoryFrame): Promise<void> => {
     } else if (frame.action === 'approve') {
         await page.locator('#approve-button').dispatchEvent('click');
         await expect
-            .poll(() => page.locator('#canvas .durable-card[data-kind="task"]').first().getAttribute('data-status'))
+            .poll(() =>
+                page
+                    .locator('#canvas .durable-card[data-kind="task"]')
+                    .first()
+                    .getAttribute('data-status'),
+            )
             .toBe('complete');
     } else {
         await call(page, frame.action, frame.value ?? '');
@@ -110,8 +125,15 @@ for (const story of stories) {
             await apply(page, frame);
             const vision = await call<{ score: number }>(page, 'vision');
             expect(vision.score).toBeGreaterThan(0.5);
-            const shot = await page.screenshot({ type: 'jpeg', quality: 85, animations: 'disabled' });
-            frames.push({ data: `data:image/jpeg;base64,${shot.toString('base64')}`, caption: frame.caption });
+            const shot = await page.screenshot({
+                type: 'jpeg',
+                quality: 85,
+                animations: 'disabled',
+            });
+            frames.push({
+                data: `data:image/jpeg;base64,${shot.toString('base64')}`,
+                caption: frame.caption,
+            });
         }
         const composite = await compose(page, frames);
         expect(composite.length).toBeGreaterThan(10_000);

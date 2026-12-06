@@ -44,7 +44,9 @@ test.describe('the one-surface shell', () => {
         await expect(page.locator('#proof-menu > div')).toBeVisible();
         await page.locator('#proof-menu [data-proof-group="experiments"]').click();
         await expect(page.locator('body')).toHaveAttribute('data-catalog', 'open');
-        await expect(page.locator('#catalog [data-group="experiments"] > details').first()).toBeVisible();
+        await expect(
+            page.locator('#catalog [data-group="experiments"] > details').first(),
+        ).toBeVisible();
         await expect(page.locator('#proof-menu')).not.toHaveAttribute('open', '');
         expect(errors).toEqual([]);
     });
@@ -97,9 +99,7 @@ test.describe('the one-surface shell', () => {
         expect(errors).toEqual([]);
     });
 
-    test('the readout stays on the canvas when the transcript moves below it', async ({
-        page,
-    }) => {
+    test('the readout stays on the canvas when the transcript moves below it', async ({ page }) => {
         await boot(page);
         await page.evaluate(() => (window as any).__pi.setArrangement('stacked'));
         const bounds = await page.evaluate(() => {
@@ -209,7 +209,10 @@ test.describe('the one-surface shell', () => {
                     listTop: rect('#transcript-list').top,
                 };
             });
-        for (const [width, height] of [[1600, 900], [900, 1000]]) {
+        for (const [width, height] of [
+            [1600, 900],
+            [900, 1000],
+        ]) {
             await page.setViewportSize({ width, height });
             const bounds = await fits();
             expect(bounds.overflow).toBeLessThanOrEqual(1);
@@ -241,9 +244,9 @@ test.describe('the one-surface shell', () => {
         const target = await expand.getAttribute('data-expand');
         await expand.focus();
         await page.keyboard.press('Enter');
-        expect(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.expand)).toBe(
-            target,
-        );
+        expect(
+            await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.expand),
+        ).toBe(target);
         expect(errors).toEqual([]);
     });
 
@@ -252,11 +255,20 @@ test.describe('the one-surface shell', () => {
         await expect(page.locator('#announcer')).toHaveAttribute('role', 'status');
         await expect(page.locator('#announcer')).toHaveAttribute('aria-live', 'polite');
         await expect(page.locator('#status')).toHaveAttribute('aria-live', 'off');
-        await expect(page.locator('#status-strip [data-status-key="usage"] .status-message')).toContainText('tok');
-        await expect(page.locator('#status-strip [data-status-key="usage"] .status-count')).toBeHidden();
-        expect(await page.evaluate(() => (window as any).__pi.usage().totalTokens)).toBeGreaterThan(0);
+        await expect(
+            page.locator('#status-strip [data-status-key="usage"] .status-message'),
+        ).toContainText('tok');
+        await expect(
+            page.locator('#status-strip [data-status-key="usage"] .status-count'),
+        ).toBeHidden();
+        expect(await page.evaluate(() => (window as any).__pi.usage().totalTokens)).toBeGreaterThan(
+            0,
+        );
         await page.evaluate(() => (window as any).__pi.setFrame('failed', 'stream gone'));
-        await expect(page.locator('#state-frame .state-frame-card')).toHaveAttribute('role', 'alert');
+        await expect(page.locator('#state-frame .state-frame-card')).toHaveAttribute(
+            'role',
+            'alert',
+        );
         await expect(page.locator('[data-frame-retry]')).toBeVisible();
         await page.evaluate(() => {
             const region = document.querySelector('#announcer')!;
@@ -294,7 +306,9 @@ test.describe('the one-surface shell', () => {
         expect(errors).toEqual([]);
     });
 
-    test('focus collapses the transcript to one row per turn and reveals thinking', async ({ page }) => {
+    test('focus collapses the transcript to one row per turn and reveals thinking', async ({
+        page,
+    }) => {
         const errors = await boot(page);
         const full = await page.locator('#transcript-list .spine-row').count();
         await page.click('#transcript-compact');
@@ -313,7 +327,9 @@ test.describe('the one-surface shell', () => {
     test('a pending prompt can be cancelled before it resolves', async ({ page }) => {
         const errors = await boot(page);
         let release!: () => void;
-        const pending = new Promise<void>((resolve) => { release = resolve; });
+        const pending = new Promise<void>((resolve) => {
+            release = resolve;
+        });
         await page.route('**/prompt', async (route) => {
             await pending;
             await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
@@ -348,7 +364,10 @@ test.describe('the one-surface shell', () => {
         await expect(page.getByRole('button', { name: 'Keyboard help' })).toBeVisible();
         await page.locator('#help-open').click();
         expect(await page.evaluate(() => (window as any).__pi.commandMode())).toBe('help');
-        await expect(page.locator('#command-input')).toHaveAttribute('placeholder', 'Search shortcuts…');
+        await expect(page.locator('#command-input')).toHaveAttribute(
+            'placeholder',
+            'Search shortcuts…',
+        );
         await page.keyboard.press('Escape');
         await expect(page.locator('#command-surface')).toBeHidden();
 
@@ -401,7 +420,14 @@ test.describe('the one-surface shell', () => {
         });
         await expect(page.locator('.focus-button').first()).toBeVisible();
         const smallest = await page.evaluate(() =>
-            ['#command-open', '#help-open', '#transcript-compact', '#depth-mode', '#rail #vision-loop-toggle', '.focus-button']
+            [
+                '#command-open',
+                '#help-open',
+                '#transcript-compact',
+                '#depth-mode',
+                '#rail #vision-loop-toggle',
+                '.focus-button',
+            ]
                 .map((selector) => {
                     const rect = document.querySelector(selector)!.getBoundingClientRect();
                     return Math.min(rect.width, rect.height);
@@ -457,7 +483,8 @@ test.describe('the one-surface shell', () => {
         expect(
             await page.evaluate(() => {
                 (document.querySelector('#settings-menu') as HTMLElement).setAttribute('open', '');
-                return getComputedStyle(document.querySelector('#settings-menu > div')!).insetInlineEnd;
+                return getComputedStyle(document.querySelector('#settings-menu > div')!)
+                    .insetInlineEnd;
             }),
         ).toBe('0px');
         await page.locator('#focus-lens [data-tab-target="detail"]').focus();
@@ -523,8 +550,8 @@ test.describe('the one-surface shell', () => {
 
     test('reference maps render from the same table as command help', async ({ page }) => {
         const errors = await boot(page);
-        const entries: readonly { hint?: string; label: string }[] = await page.evaluate(
-            () => (window as any).__pi.help(),
+        const entries: readonly { hint?: string; label: string }[] = await page.evaluate(() =>
+            (window as any).__pi.help(),
         );
         const keys = entries
             .map((entry) => entry.hint)

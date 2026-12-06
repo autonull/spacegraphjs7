@@ -75,7 +75,7 @@ function seededRandom(seed: number) {
 function createQuantumCircuit(
     qubitCount: number,
     depth: number,
-    rand: () => number
+    rand: () => number,
 ): { nodes: QuantumNode[]; edges: QuantumEdge[] } {
     const nodes: QuantumNode[] = [];
     const edges: QuantumEdge[] = [];
@@ -187,7 +187,10 @@ function createQuantumCircuit(
                     });
                 }
             } else if (gateChoice < 0.8 && availableQubits.length >= 2) {
-                const q1 = availableQubits.splice(Math.floor(rand() * availableQubits.length), 1)[0];
+                const q1 = availableQubits.splice(
+                    Math.floor(rand() * availableQubits.length),
+                    1,
+                )[0];
                 const q2Index = Math.floor(rand() * availableQubits.length);
                 const q2 = availableQubits.splice(q2Index, 1)[0];
                 const gateType = twoQubitGates[Math.floor(rand() * twoQubitGates.length)];
@@ -273,9 +276,18 @@ function createQuantumCircuit(
                     });
                 }
             } else if (availableQubits.length >= 3) {
-                const q1 = availableQubits.splice(Math.floor(rand() * availableQubits.length), 1)[0];
-                const q2 = availableQubits.splice(Math.floor(rand() * availableQubits.length), 1)[0];
-                const q3 = availableQubits.splice(Math.floor(rand() * availableQubits.length), 1)[0];
+                const q1 = availableQubits.splice(
+                    Math.floor(rand() * availableQubits.length),
+                    1,
+                )[0];
+                const q2 = availableQubits.splice(
+                    Math.floor(rand() * availableQubits.length),
+                    1,
+                )[0];
+                const q3 = availableQubits.splice(
+                    Math.floor(rand() * availableQubits.length),
+                    1,
+                )[0];
                 const gateType = 'TOFFOLI';
                 const color = GATE_COLORS[gateType];
 
@@ -418,7 +430,7 @@ export default async function quantumCircuitDemo(): Promise<SpaceGraph> {
     `;
 
     const gateCounts: Record<string, number> = {};
-    nodes.forEach(n => {
+    nodes.forEach((n) => {
         if (n.data.gateType && !n.data.metadata?.isWire) {
             const baseType = n.data.gateType.split('-')[0];
             gateCounts[baseType] = (gateCounts[baseType] || 0) + 1;
@@ -431,20 +443,24 @@ export default async function quantumCircuitDemo(): Promise<SpaceGraph> {
         </div>
         <div style="margin-bottom: 8px;">
             <span style="color: #888;">Total Gates: </span>
-            <span>${nodes.filter(n => n.data.metadata?.isGate).length}</span>
+            <span>${nodes.filter((n) => n.data.metadata?.isGate).length}</span>
         </div>
         <div style="margin-bottom: 8px;">
             <span style="color: #888;">Measurements: </span>
-            <span>${nodes.filter(n => n.data.metadata?.isMeasurement).length}</span>
+            <span>${nodes.filter((n) => n.data.metadata?.isMeasurement).length}</span>
         </div>
         <div style="border-top: 1px solid #333; padding-top: 8px; margin-top: 8px;">
             <div style="color: #888; margin-bottom: 4px;">Gate Breakdown:</div>
-            ${Object.entries(gateCounts).map(([gate, count]) => `
+            ${Object.entries(gateCounts)
+                .map(
+                    ([gate, count]) => `
                 <div style="display: flex; justify-content: space-between; margin: 2px 0;">
                     <span style="color: #${GATE_COLORS[gate].toString(16).padStart(6, '0')}">${GATE_SYMBOLS[gate]} ${gate}</span>
                     <span>${count}</span>
                 </div>
-            `).join('')}
+            `,
+                )
+                .join('')}
         </div>
         <div style="border-top: 1px solid #333; padding-top: 8px; margin-top: 8px; font-size: 10px; color: #888;">
             ← → Rotate | Scroll Zoom | Drag Pan

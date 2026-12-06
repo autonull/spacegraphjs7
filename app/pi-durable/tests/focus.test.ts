@@ -31,7 +31,15 @@ describe('focus rings', () => {
             ['b', 0.1],
             ['d', 0.4],
         ]);
-        const lens = focusRingLens(octaves, weights, new Map([['a', 0], ['b', 1]]), 2);
+        const lens = focusRingLens(
+            octaves,
+            weights,
+            new Map([
+                ['a', 0],
+                ['b', 1],
+            ]),
+            2,
+        );
         expect([...lens.octaves.keys()]).toEqual(['a', 'b', 'd']);
         expect(lens.muted.has('d')).toBe(true);
         expect(lens.muted.has('a')).toBe(false);

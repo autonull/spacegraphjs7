@@ -12,7 +12,11 @@ describe('policy experiments', () => {
     it('samples any policy families into seeded, launchable cells', () => {
         const experiment = experimentById('bands-x-surface')!;
         const sampled = sampleExperiment(POLICY_SCHEMA, experiment);
-        expect(sampled.matrix.axes).toEqual(['bands.overviewMax', 'bands.detailMin', 'surface.mode']);
+        expect(sampled.matrix.axes).toEqual([
+            'bands.overviewMax',
+            'bands.detailMin',
+            'surface.mode',
+        ]);
         expect(sampled.matrix.strategy).toBe('sampled');
         expect(sampled.cells.length).toBe(experiment.maxCells);
         for (const cell of sampled.cells) {

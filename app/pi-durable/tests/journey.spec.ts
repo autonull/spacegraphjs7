@@ -34,11 +34,13 @@ const CLOSED_PORT = 8897;
 const get = async <T>(base: string, path: string): Promise<T> =>
     (await fetch(`${base}${path}`)).json() as Promise<T>;
 const post = async <T>(base: string, path: string, body: object): Promise<T> =>
-    (await fetch(`${base}${path}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-    })).json() as Promise<T>;
+    (
+        await fetch(`${base}${path}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+        })
+    ).json() as Promise<T>;
 const tasks = (base: string): Promise<readonly Task[]> => get<readonly Task[]>(base, '/api/tasks');
 
 test('delegate, steer, gate and retry are committed task facts', async () => {
@@ -47,7 +49,9 @@ test('delegate, steer, gate and retry are committed task facts', async () => {
         expect(await get<{ orchestration: boolean }>(server.base, '/api/health')).toMatchObject({
             orchestration: true,
         });
-        expect(await post(server.base, '/api/agents', { question: 'Plan the release' })).toMatchObject({
+        expect(
+            await post(server.base, '/api/agents', { question: 'Plan the release' }),
+        ).toMatchObject({
             kind: 'durable.orchestrator',
         });
         await expect
@@ -80,24 +84,36 @@ test('delegate, steer, gate and retry are committed task facts', async () => {
         expect(gate.state.signals).toEqual([{ signal: 'durable.approval', key: 'approve' }]);
         expect(worker.state.signals).toEqual([{ signal: 'durable.steer', key: 'steer' }]);
 
-        expect(await post(server.base, `/api/tasks/${worker.id}/signal`, {
-            key: 'steer',
-            value: { text: 'focus on tests' },
-        })).toMatchObject({ status: 'delivered' });
+        expect(
+            await post(server.base, `/api/tasks/${worker.id}/signal`, {
+                key: 'steer',
+                value: { text: 'focus on tests' },
+            }),
+        ).toMatchObject({ status: 'delivered' });
         await expect
-            .poll(async () => (await tasks(server.base)).every((task) => task.kind !== 'durable.worker'), {
-                timeout: 10_000,
-            })
+            .poll(
+                async () =>
+                    (await tasks(server.base)).every((task) => task.kind !== 'durable.worker'),
+                {
+                    timeout: 10_000,
+                },
+            )
             .toBe(true);
 
-        expect(await post(server.base, `/api/tasks/${gate.id}/signal`, {
-            key: 'approve',
-            value: false,
-        })).toMatchObject({ status: 'delivered' });
+        expect(
+            await post(server.base, `/api/tasks/${gate.id}/signal`, {
+                key: 'approve',
+                value: false,
+            }),
+        ).toMatchObject({ status: 'delivered' });
         await expect
-            .poll(async () => (await tasks(server.base)).find((task) => task.retryOf === String(gate.id)), {
-                timeout: 10_000,
-            })
+            .poll(
+                async () =>
+                    (await tasks(server.base)).find((task) => task.retryOf === String(gate.id)),
+                {
+                    timeout: 10_000,
+                },
+            )
             .toBeTruthy();
 
         const retry = (await tasks(server.base)).find((task) => task.retryOf === String(gate.id))!;
@@ -108,18 +124,28 @@ test('delegate, steer, gate and retry are committed task facts', async () => {
             '/api/export?format=json',
         );
         expect(exported.ops.some((op) => op.edge?.kind === 'retry')).toBe(true);
-        expect(await post(server.base, `/api/tasks/${retry.id}/signal`, {
-            key: 'approve',
-            value: true,
-        })).toMatchObject({ status: 'delivered' });
+        expect(
+            await post(server.base, `/api/tasks/${retry.id}/signal`, {
+                key: 'approve',
+                value: true,
+            }),
+        ).toMatchObject({ status: 'delivered' });
         await expect
-            .poll(async () => (await tasks(server.base)).every((task) => task.kind !== 'durable.orchestrator'), {
-                timeout: 10_000,
-            })
+            .poll(
+                async () =>
+                    (await tasks(server.base)).every(
+                        (task) => task.kind !== 'durable.orchestrator',
+                    ),
+                {
+                    timeout: 10_000,
+                },
+            )
             .toBe(true);
-        expect(await get<{ wake: { active: boolean } }>(server.base, '/api/inspect')).toMatchObject({
-            wake: { active: false },
-        });
+        expect(await get<{ wake: { active: boolean } }>(server.base, '/api/inspect')).toMatchObject(
+            {
+                wake: { active: false },
+            },
+        );
     } finally {
         await server.stop();
         rmSync(server.dir, { recursive: true, force: true });

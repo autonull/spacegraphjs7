@@ -49,7 +49,10 @@ describe('fractal REPL', () => {
         const runVerb = vi.fn();
         const repl = mountFractalRepl(stage, {
             composer,
-            verbs: [{ id: 'a', label: 'Alpha', hint: 'a' }, { id: 'b', label: 'Beta' }],
+            verbs: [
+                { id: 'a', label: 'Alpha', hint: 'a' },
+                { id: 'b', label: 'Beta' },
+            ],
             runVerb,
         });
         const buttons = [...repl.element.querySelectorAll<HTMLButtonElement>('button[data-verb]')];
@@ -74,8 +77,10 @@ describe('fractal REPL', () => {
             ],
             runVerb: () => {},
         });
-        const labels = (): string[] => [...repl.element.querySelectorAll<HTMLButtonElement>('button[data-verb]')]
-            .map((button) => button.textContent!);
+        const labels = (): string[] =>
+            [...repl.element.querySelectorAll<HTMLButtonElement>('button[data-verb]')].map(
+                (button) => button.textContent!,
+            );
         expect(labels()).toEqual(['Alpha', 'Beta']);
         expect(repl.element.querySelector('summary')!.textContent).toBe('Verbs (2)');
 
@@ -96,9 +101,10 @@ describe('fractal REPL', () => {
             runVerb: () => {},
         });
         const filter = repl.element.querySelector<HTMLInputElement>('.fractal-verb-filter')!;
-        const visible = (): string[] => [...repl.element.querySelectorAll<HTMLButtonElement>('button[data-verb]')]
-            .filter((button) => !button.hidden)
-            .map((button) => button.textContent!);
+        const visible = (): string[] =>
+            [...repl.element.querySelectorAll<HTMLButtonElement>('button[data-verb]')]
+                .filter((button) => !button.hidden)
+                .map((button) => button.textContent!);
         filter.value = 'second';
         filter.dispatchEvent(new Event('input'));
         expect(visible()).toEqual(['Beta']);
@@ -115,7 +121,9 @@ describe('fractal REPL', () => {
                 { id: 'd:1:entry:1-user', role: 'user', text: '<b>prompt</b>' },
                 { id: 'd:1:entry:2', role: 'assistant', text: 'Answer', status: 'pending' },
             ],
-            onActivate: (id) => { activated.push(id); },
+            onActivate: (id) => {
+                activated.push(id);
+            },
         });
         const buttons = scrollback.element.querySelectorAll<HTMLButtonElement>('button');
         expect(buttons).toHaveLength(2);
@@ -134,15 +142,22 @@ describe('fractal REPL', () => {
         const stage = document.createElement('div');
         document.body.append(stage);
         const scrollback = mountFractalScrollback(stage, { lines: [], onActivate: () => {} });
-        scrollback.render([{ id: 'a', text: 'one' }, { id: 'b', role: 'assistant', text: 'two' }]);
+        scrollback.render([
+            { id: 'a', text: 'one' },
+            { id: 'b', role: 'assistant', text: 'two' },
+        ]);
         scrollback.setActive('b');
         expect(scrollback.element.querySelectorAll('button')).toHaveLength(2);
-        expect(scrollback.element.querySelector('[data-repl-line="b"]')).toHaveAttribute('aria-current', 'true');
+        expect(scrollback.element.querySelector('[data-repl-line="b"]')).toHaveAttribute(
+            'aria-current',
+            'true',
+        );
         scrollback.render([{ id: 'c', text: 'three' }]);
         expect(scrollback.element.querySelector('[data-repl-line="b"]')).toBeNull();
-        expect(scrollback.element.querySelector('[data-repl-line="c"]')).not.toHaveAttribute('aria-current');
+        expect(scrollback.element.querySelector('[data-repl-line="c"]')).not.toHaveAttribute(
+            'aria-current',
+        );
     });
-
 
     it('uses the declared bounded scrollback class', () => {
         document.body.replaceChildren();
@@ -182,9 +197,11 @@ describe('fractal REPL', () => {
             onActivate: () => {},
         });
         scrollback.element.scrollTop = 42;
-        scrollback.render([{ id: 'a', text: 'one' }, { id: 'b', text: 'two' }]);
+        scrollback.render([
+            { id: 'a', text: 'one' },
+            { id: 'b', text: 'two' },
+        ]);
         expect(scrollback.element.scrollTop).toBe(42);
         expect(scrollback.element.querySelectorAll('button')).toHaveLength(2);
     });
-
 });

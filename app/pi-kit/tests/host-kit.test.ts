@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { dataText, el, escapeHTML, row } from '../src/dom';
-import { dispatchKeys, plainKey, renderShortcuts, shiftedKey, type KeyBinding } from '../src/keyboard';
+import {
+    dispatchKeys,
+    plainKey,
+    renderShortcuts,
+    shiftedKey,
+    type KeyBinding,
+} from '../src/keyboard';
 import { TabRegistry } from '../src/session';
 import { clampZoom, createViewportController } from '../src/viewport';
 const event = (key: string, extra: Partial<KeyboardEvent> = {}): KeyboardEvent => {
@@ -53,14 +59,24 @@ describe('host keyboard bindings', () => {
     it('groups categorized bindings under headings', () => {
         const container = document.createElement('div');
         renderShortcuts(container, [
-            { keys: 'g', label: 'Graph', category: 'Navigation', match: plainKey('g'), run: () => {} },
+            {
+                keys: 'g',
+                label: 'Graph',
+                category: 'Navigation',
+                match: plainKey('g'),
+                run: () => {},
+            },
             { keys: 'z', label: 'Lines', category: 'Lens', match: plainKey('z'), run: () => {} },
             { keys: 'a', label: 'Atlas', category: 'Labs', match: plainKey('a'), run: () => {} },
         ]);
-        expect([...container.querySelectorAll('.shortcut-group')].map((node) => node.textContent))
-            .toEqual(['Navigation', 'Lens', 'Labs']);
-        expect([...container.querySelectorAll('kbd')].map((node) => node.textContent))
-            .toEqual(['g', 'z', 'a']);
+        expect(
+            [...container.querySelectorAll('.shortcut-group')].map((node) => node.textContent),
+        ).toEqual(['Navigation', 'Lens', 'Labs']);
+        expect([...container.querySelectorAll('kbd')].map((node) => node.textContent)).toEqual([
+            'g',
+            'z',
+            'a',
+        ]);
     });
 });
 describe('tab registry close', () => {
@@ -89,7 +105,8 @@ describe('viewport controller', () => {
         const renderer = {
             getViewport: () => viewport,
             setViewport: (next: typeof viewport) => Object.assign(viewport, next),
-            fit: (ids: readonly string[] | undefined, options?: unknown) => fitted.push([ids, options]),
+            fit: (ids: readonly string[] | undefined, options?: unknown) =>
+                fitted.push([ids, options]),
         };
         const view = createViewportController(renderer, { min: 0.25, max: 4 });
         expect(view.zoomBy(16)).toBe(4);

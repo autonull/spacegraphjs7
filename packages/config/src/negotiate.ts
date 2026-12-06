@@ -29,12 +29,20 @@ function negotiateAxis(
 ): NegotiatedAxis {
     const reason = unavailableReason(axis, requested, context);
     if (reason === undefined) {
-        return { axis: axis.id, requested, value: requested, status: 'supported', reason: 'available' };
+        return {
+            axis: axis.id,
+            requested,
+            value: requested,
+            status: 'supported',
+            reason: 'available',
+        };
     }
 
     const candidates = [
         ...new Set(
-            [axis.default, ...axis.values].filter((value): value is ConfigValue => value !== undefined),
+            [axis.default, ...axis.values].filter(
+                (value): value is ConfigValue => value !== undefined,
+            ),
         ),
     ];
     const fallback = candidates.find(
@@ -58,9 +66,7 @@ export function negotiate(
     state: ConfigState,
     context: NegotiationContext = {},
 ): Negotiation {
-    const axes = space.axes.map((axis) =>
-        negotiateAxis(axis, state.get(axis.id) ?? '', context),
-    );
+    const axes = space.axes.map((axis) => negotiateAxis(axis, state.get(axis.id) ?? '', context));
     const effective = Object.fromEntries(axes.map((axis) => [axis.axis, axis.value]));
     return {
         axes,

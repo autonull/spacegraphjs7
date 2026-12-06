@@ -1,7 +1,14 @@
 import { foldKernelOps } from '@spacegraphjs/kernel';
 import { describe, expect, it } from 'vitest';
 import { scenarioByID, scenarioOps } from '../src/scenarios';
-import { sourceAt, sourceExplain, sourceFixture, sourceOps, sourceText, sourceView } from '../src/source-plan';
+import {
+    sourceAt,
+    sourceExplain,
+    sourceFixture,
+    sourceOps,
+    sourceText,
+    sourceView,
+} from '../src/source-plan';
 import { buildSourceView } from '@spacegraphjs/source';
 
 const scenario = scenarioByID('source')!;
@@ -19,15 +26,24 @@ describe('source read model', () => {
 
     it('joins only recorded paths and captions test adjacency, not coverage', () => {
         const edges = kernel.edges;
-        expect(edges.some((edge) => edge.kind === 'writes'
-            && edge.source === 'd:1:tool:1-write'
-            && edge.target === 'source:pi-durable:pi-durable:src/translator')).toBe(true);
+        expect(
+            edges.some(
+                (edge) =>
+                    edge.kind === 'writes' &&
+                    edge.source === 'd:1:tool:1-write' &&
+                    edge.target === 'source:pi-durable:pi-durable:src/translator',
+            ),
+        ).toBe(true);
         const adjacent = edges.filter(
-            (edge) => (edge.data as Record<string, unknown> | undefined)?.['relation'] === 'test-adjacency',
+            (edge) =>
+                (edge.data as Record<string, unknown> | undefined)?.['relation'] ===
+                'test-adjacency',
         );
         expect(adjacent).toHaveLength(1);
         expect(adjacent[0]?.kind).toBe('references');
-        expect(sourceFixture.files.flatMap((file) => file.symbols).every((s) => !('calls' in s))).toBe(true);
+        expect(
+            sourceFixture.files.flatMap((file) => file.symbols).every((s) => !('calls' in s)),
+        ).toBe(true);
     });
 
     it('discloses by zoom band without hiding committed facts', () => {
@@ -46,7 +62,9 @@ describe('source read model', () => {
         expect(explain.why.some((id) => id.startsWith('source:'))).toBe(true);
         expect(sourceText(view, symbol)).toContain('translateTasks');
         expect(sourceText(view, symbol)).toContain('tasks.flatMap');
-        expect(sourceText(view, 'source:pi-durable:pi-durable:src/translator')).toContain('answerFor');
+        expect(sourceText(view, 'source:pi-durable:pi-durable:src/translator')).toContain(
+            'answerFor',
+        );
         expect(sourceText(view, 'missing')).toBe('');
     });
 });

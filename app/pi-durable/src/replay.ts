@@ -16,7 +16,12 @@ export type ReplayEvent = { readonly at: number; readonly action: ReplayAction }
 const isAction = (value: unknown): value is ReplayAction => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
     const action = value as { readonly kind?: unknown };
-    return action.kind === 'prompt' || action.kind === 'fork' || action.kind === 'approve' || action.kind === 'view';
+    return (
+        action.kind === 'prompt' ||
+        action.kind === 'fork' ||
+        action.kind === 'approve' ||
+        action.kind === 'view'
+    );
 };
 
 /** The replay document is deferred host state: the browser reads it, storage never folds it as a fact. */
@@ -50,9 +55,17 @@ export const replayOps = (
                 const answer = `${prefix}:entry:replay-${ordinal}-assistant`;
                 const text = event.action.text;
                 ops.push(
-                    addNode(user, 'message', text, { role: 'user', text, status: 'complete', at: event.at }),
+                    addNode(user, 'message', text, {
+                        role: 'user',
+                        text,
+                        status: 'complete',
+                        at: event.at,
+                    }),
                     addNode(answer, 'message', 'Durable facts, navigable as a graph.', {
-                        role: 'assistant', text: 'Durable facts, navigable as a graph.', status: 'complete', at: event.at,
+                        role: 'assistant',
+                        text: 'Durable facts, navigable as a graph.',
+                        status: 'complete',
+                        at: event.at,
                     }),
                     addEdge('orders', previous, user),
                     addEdge('orders', user, answer),
@@ -62,14 +75,32 @@ export const replayOps = (
             }
             case 'fork': {
                 const child = Number(prefix.slice(2)) + 10;
-                ops.push(...forkOps(prefix.slice(2), child, event.action.entryId ?? String(scenario.view.entries.at(-1)?.id ?? 'answer')));
+                ops.push(
+                    ...forkOps(
+                        prefix.slice(2),
+                        child,
+                        event.action.entryId ??
+                            String(scenario.view.entries.at(-1)?.id ?? 'answer'),
+                    ),
+                );
                 break;
             }
             case 'approve': {
                 const task = scenario.tasks.find((entry) => entry.state.status === 'sleeping');
-                if (task) ops.push(addNode(`${prefix}:task:${String(task.id)}`, 'task', `Task ${String(task.id)}`, {
-                    status: 'complete', taskId: String(task.id), kind: task.kind ?? 'task', at: event.at,
-                }));
+                if (task)
+                    ops.push(
+                        addNode(
+                            `${prefix}:task:${String(task.id)}`,
+                            'task',
+                            `Task ${String(task.id)}`,
+                            {
+                                status: 'complete',
+                                taskId: String(task.id),
+                                kind: task.kind ?? 'task',
+                                at: event.at,
+                            },
+                        ),
+                    );
                 break;
             }
             case 'view':

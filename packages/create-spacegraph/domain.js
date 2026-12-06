@@ -3,8 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const template = (name) =>
-    fs.readFileSync(new URL(`./templates/${name}`, import.meta.url), 'utf8');
+const template = (name) => fs.readFileSync(new URL(`./templates/${name}`, import.meta.url), 'utf8');
 
 const argument = process.argv[2] ?? 'my-domain';
 const name = argument.replace(/^@[^/]+\//, '');

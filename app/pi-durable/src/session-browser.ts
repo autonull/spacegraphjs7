@@ -36,11 +36,12 @@ export const sessionBrowser = (
     const needle = query.trim().toLowerCase();
     const rows = records
         .filter((record) => !watchedOnly || record.watched)
-        .filter((record) =>
-            !needle ||
-            [displayName(record), record.id, record.preview, record.content].some((value) =>
-                value.toLowerCase().includes(needle),
-            ),
+        .filter(
+            (record) =>
+                !needle ||
+                [displayName(record), record.id, record.preview, record.content].some((value) =>
+                    value.toLowerCase().includes(needle),
+                ),
         )
         .map((record) => {
             const label = displayName(record);

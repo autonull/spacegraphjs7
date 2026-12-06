@@ -103,36 +103,36 @@ tasks. This is the same path `tests/resume.spec.ts` exercises on restart, not a 
    directory — point at the directory, never a single file. The validator is read-only and prints
    the exact commands:
 
-   ```bash
-   pnpm --filter pi-durable session /path/to/pi-session
-   # Session directory: /path/to/pi-session
-   # JSONL files: doc-2.jsonl, main.jsonl, task-11.jsonl, …
-   ```
+    ```bash
+    pnpm --filter pi-durable session /path/to/pi-session
+    # Session directory: /path/to/pi-session
+    # JSONL files: doc-2.jsonl, main.jsonl, task-11.jsonl, …
+    ```
 
-   It fails with `missing`, `not-directory` or `no-jsonl`. A typo'd path would otherwise be created
-   as a fresh empty session, which boots the faux seed instead of your data.
+    It fails with `missing`, `not-directory` or `no-jsonl`. A typo'd path would otherwise be created
+    as a fresh empty session, which boots the faux seed instead of your data.
 
 2. Choose a mode and run. Use an isolated port pair so a restart cannot adopt a dying server
    (`TODO21.md` §10; the defaults 5176/8788 are often held):
 
-   ```bash
-   # Browse the committed transcript with deterministic faux answers; no model calls
-   PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=faux \
-     PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 \
-     pnpm --filter pi-durable dev
+    ```bash
+    # Browse the committed transcript with deterministic faux answers; no model calls
+    PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=faux \
+      PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 \
+      pnpm --filter pi-durable dev
 
-   # Live prompts: pick openai or local
-   PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=openai OPENAI_API_KEY=… \
-     PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 pnpm --filter pi-durable dev
-   PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=local \
-     PI_DURABLE_MODEL_URL=http://127.0.0.1:9931/v1 \
-     PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 pnpm --filter pi-durable dev
-   ```
+    # Live prompts: pick openai or local
+    PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=openai OPENAI_API_KEY=… \
+      PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 pnpm --filter pi-durable dev
+    PI_DURABLE_DIR=/path/to/pi-session PI_DURABLE_PROVIDER=local \
+      PI_DURABLE_MODEL_URL=http://127.0.0.1:9931/v1 \
+      PI_DURABLE_WEB_PORT=5196 PI_DURABLE_SERVER_PORT=8971 pnpm --filter pi-durable dev
+    ```
 
-   Add `PI_DURABLE_ORCH=1` when the session contains gate/worker/orchestrator tasks and you need
-   `GET /api/tasks`, `GET /api/inspect`, `POST /api/agents` or `POST /api/tasks/:id/signal`; otherwise
-   those routes return `orchestration-disabled`. Prompts on a resumed conversation use that
-   conversation's recorded agent, so boot provider flags do not re-point it.
+    Add `PI_DURABLE_ORCH=1` when the session contains gate/worker/orchestrator tasks and you need
+    `GET /api/tasks`, `GET /api/inspect`, `POST /api/agents` or `POST /api/tasks/:id/signal`; otherwise
+    those routes return `orchestration-disabled`. Prompts on a resumed conversation use that
+    conversation's recorded agent, so boot provider flags do not re-point it.
 
 3. Verify on the server port (8971 here): `/api/health` reports `storage: "jsonl"`,
    `conversations: 1`, a positive `recovered` count and the chosen `provider`/`providerMode`.
@@ -234,58 +234,58 @@ sheet keeps before/after pairs without writing a verdict.
 
 ## Environment
 
-| Variable | Default | Purpose |
-| -------- | ------- | ------- |
-| `PI_DURABLE_LOCAL_FEED` | off in dev | Marks the browser harness as a local fixture run |
-| `PI_DURABLE_STORAGE` | `jsonl` | `jsonl`, `memory` or `sqlite` store |
-| `PI_DURABLE_DIR` | `.pi-durable` | JSONL directory; an isolated directory is used by the restart test |
-| `PI_DURABLE_PROVIDER` | `faux` | `faux` (default), `openai` or `local` / `llamacpp` (live modes) |
-| `PI_DURABLE_MODEL` | `gpt-4o-mini` / `local-model` | Model id for live modes; faux mode always uses `faux-1` |
-| `OPENAI_API_KEY` | unset | Required for `openai`; otherwise prompts fail with typed `no-provider` |
-| `PI_DURABLE_MODEL_PATH` | unset | GGUF path for `local` mode, validated at boot (`model-unavailable` if unreadable) |
-| `PI_DURABLE_MODEL_URL` | `http://127.0.0.1:9931/v1` | OpenAI-compatible endpoint served by a local `llama-server` |
-| `PI_DURABLE_MODEL_CTX` | `2048` | Context window for the local model |
-| `PI_DURABLE_MODEL_MAX_TOKENS` | `256` | Maximum generated tokens for the local model |
-| `PI_DURABLE_TEST_GGUF` | 0.8B Qwen path | GGUF used by the offline local-model smoke test |
-| `PI_DURABLE_FAUX_SEED` | `fixed` | Keeps screenshot answers deterministic |
-| `PI_DURABLE_SERVER_PORT` | `8788` | Node server port |
-| `PI_DURABLE_WEB_PORT` | `5176` | Vite port |
-| `SG_DURABLE_SHOTS` | `docs/screenshots` | Screenshot output directory |
-| `SG_DURABLE_SHOT` | heroes | Comma-separated hero shot ids |
-| `SG_DURABLE_STORY` | all | Comma-separated story ids |
-| `PI_DURABLE_OBSERVER` | `0` | Open the JSONL directory read-only; commits return typed `read-only` |
-| `PI_DURABLE_OBSERVER_URL` | — | Observer base URL advertised by the owner server |
-| `PI_DURABLE_OBSERVE_IDS` | — | Extra conversation ids an observer may watch |
-| `PI_DURABLE_CONFORMANCE` | `0` | Run upstream storage conformance at boot; results at `/api/conformance` |
-| `PI_DURABLE_CODEMODE` | `0` | Install the code-mode workshop in the server registry; advertised by `/api/health` |
-| `PI_DURABLE_IMAGES` | `0` | Install Photon's fit workshop; image artifacts are read from committed `data` |
-| `PI_DURABLE_ORCH` | `0` | Install orchestration tasks and enable the task control routes; `/api/health` reports `orchestration` |
+| Variable                      | Default                       | Purpose                                                                                               |
+| ----------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `PI_DURABLE_LOCAL_FEED`       | off in dev                    | Marks the browser harness as a local fixture run                                                      |
+| `PI_DURABLE_STORAGE`          | `jsonl`                       | `jsonl`, `memory` or `sqlite` store                                                                   |
+| `PI_DURABLE_DIR`              | `.pi-durable`                 | JSONL directory; an isolated directory is used by the restart test                                    |
+| `PI_DURABLE_PROVIDER`         | `faux`                        | `faux` (default), `openai` or `local` / `llamacpp` (live modes)                                       |
+| `PI_DURABLE_MODEL`            | `gpt-4o-mini` / `local-model` | Model id for live modes; faux mode always uses `faux-1`                                               |
+| `OPENAI_API_KEY`              | unset                         | Required for `openai`; otherwise prompts fail with typed `no-provider`                                |
+| `PI_DURABLE_MODEL_PATH`       | unset                         | GGUF path for `local` mode, validated at boot (`model-unavailable` if unreadable)                     |
+| `PI_DURABLE_MODEL_URL`        | `http://127.0.0.1:9931/v1`    | OpenAI-compatible endpoint served by a local `llama-server`                                           |
+| `PI_DURABLE_MODEL_CTX`        | `2048`                        | Context window for the local model                                                                    |
+| `PI_DURABLE_MODEL_MAX_TOKENS` | `256`                         | Maximum generated tokens for the local model                                                          |
+| `PI_DURABLE_TEST_GGUF`        | 0.8B Qwen path                | GGUF used by the offline local-model smoke test                                                       |
+| `PI_DURABLE_FAUX_SEED`        | `fixed`                       | Keeps screenshot answers deterministic                                                                |
+| `PI_DURABLE_SERVER_PORT`      | `8788`                        | Node server port                                                                                      |
+| `PI_DURABLE_WEB_PORT`         | `5176`                        | Vite port                                                                                             |
+| `SG_DURABLE_SHOTS`            | `docs/screenshots`            | Screenshot output directory                                                                           |
+| `SG_DURABLE_SHOT`             | heroes                        | Comma-separated hero shot ids                                                                         |
+| `SG_DURABLE_STORY`            | all                           | Comma-separated story ids                                                                             |
+| `PI_DURABLE_OBSERVER`         | `0`                           | Open the JSONL directory read-only; commits return typed `read-only`                                  |
+| `PI_DURABLE_OBSERVER_URL`     | —                             | Observer base URL advertised by the owner server                                                      |
+| `PI_DURABLE_OBSERVE_IDS`      | —                             | Extra conversation ids an observer may watch                                                          |
+| `PI_DURABLE_CONFORMANCE`      | `0`                           | Run upstream storage conformance at boot; results at `/api/conformance`                               |
+| `PI_DURABLE_CODEMODE`         | `0`                           | Install the code-mode workshop in the server registry; advertised by `/api/health`                    |
+| `PI_DURABLE_IMAGES`           | `0`                           | Install Photon's fit workshop; image artifacts are read from committed `data`                         |
+| `PI_DURABLE_ORCH`             | `0`                           | Install orchestration tasks and enable the task control routes; `/api/health` reports `orchestration` |
 
 ## Server API (Core)
 
-| Route | Purpose |
-| ----- | ------- |
-| `GET /events` | One SSE stream; `id:` is the conversation id and `data:` is one `KernelOp` |
-| `GET /api/health` | Harness state, storage, provider, recovered task count and installed workshops |
-| `GET /events/observe` | Read-only SSE stream from an observer process |
-| `GET /api/observer` | Observer URL advertised by the owner |
-| `GET /api/conformance` | Storage conformance results when enabled |
-| `GET /api/conversations` / `POST /api/conversations` | Conversation registry |
-| `POST /api/conversations/:id/prompt` | `{ text, mode: steer\|followUp, requestId }` |
-| `POST /api/conversations/:id/fork` | `{ entryId }` → new conversation |
-| `POST /api/conversations/:id/signal` | `{ key, value }` wakes a sleeping task |
-| `POST /api/conversations/:id/abort` | Withdraw queued work |
-| `GET /api/scenarios` / `POST /api/scenarios/:id/load` | Named sessions |
-| `GET /api/export?format=json\|session\|svg\|md` | Model, session document, SVG or transcript |
+| Route                                                 | Purpose                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /events`                                         | One SSE stream; `id:` is the conversation id and `data:` is one `KernelOp`     |
+| `GET /api/health`                                     | Harness state, storage, provider, recovered task count and installed workshops |
+| `GET /events/observe`                                 | Read-only SSE stream from an observer process                                  |
+| `GET /api/observer`                                   | Observer URL advertised by the owner                                           |
+| `GET /api/conformance`                                | Storage conformance results when enabled                                       |
+| `GET /api/conversations` / `POST /api/conversations`  | Conversation registry                                                          |
+| `POST /api/conversations/:id/prompt`                  | `{ text, mode: steer\|followUp, requestId }`                                   |
+| `POST /api/conversations/:id/fork`                    | `{ entryId }` → new conversation                                               |
+| `POST /api/conversations/:id/signal`                  | `{ key, value }` wakes a sleeping task                                         |
+| `POST /api/conversations/:id/abort`                   | Withdraw queued work                                                           |
+| `GET /api/scenarios` / `POST /api/scenarios/:id/load` | Named sessions                                                                 |
+| `GET /api/export?format=json\|session\|svg\|md`       | Model, session document, SVG or transcript                                     |
 
 Orchestration routes are enabled by `PI_DURABLE_ORCH=1` and return `orchestration-disabled` otherwise.
 
-| Route | Purpose |
-| ----- | ------- |
-| `GET /api/tasks` | Live task facts: owner, delegates, waits, signals, wake, abort, block, retry |
-| `GET /api/inspect` | `Harness.inspect()` plus `wake()` and the projected task facts |
-| `POST /api/agents` | `{ question, ownerTaskId? }` delegates an orchestrator in a conversation |
-| `POST /api/tasks/:id/signal` | `{ key: approve\|steer, value }` commits a gate decision or a steer |
+| Route                        | Purpose                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| `GET /api/tasks`             | Live task facts: owner, delegates, waits, signals, wake, abort, block, retry |
+| `GET /api/inspect`           | `Harness.inspect()` plus `wake()` and the projected task facts               |
+| `POST /api/agents`           | `{ question, ownerTaskId? }` delegates an orchestrator in a conversation     |
+| `POST /api/tasks/:id/signal` | `{ key: approve\|steer, value }` commits a gate decision or a steer          |
 
 `POST /api/agents` installs an orchestrator that commits `plan → delegate → wait → synthesize`. Its gate
 sleeps on `approve`, its worker sleeps on `steer`, and a rejected gate makes the orchestrator commit a

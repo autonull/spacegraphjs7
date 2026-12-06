@@ -13,7 +13,9 @@ function checkBundleSize() {
     const bundlePath = path.resolve(__dirname, '../dist/index.js');
 
     if (!fs.existsSync(bundlePath)) {
-        console.error(`[Error] Bundle not found at ${bundlePath}. Did you run "pnpm run build:lib"?`);
+        console.error(
+            `[Error] Bundle not found at ${bundlePath}. Did you run "pnpm run build:lib"?`,
+        );
         process.exit(1);
     }
 

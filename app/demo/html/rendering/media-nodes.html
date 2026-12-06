@@ -8,7 +8,6 @@
         <link rel="stylesheet" href="../shared-container.css" />
         <link rel="stylesheet" href="../shared-header.css" />
         <style>
-
             .controls {
                 position: absolute;
                 bottom: 20px;
@@ -75,8 +74,7 @@ We are tracking multiple inbound shipments across the Atlantic. Key indicators s
                     data: {
                         radius: 120,
                         // Bundled earth texture
-                        textureUrl:
-                            '../../media/earth.jpg',
+                        textureUrl: '../../media/earth.jpg',
                         segments: 64,
                         markers: [
                             { lat: 40.7128, lng: -74.006, size: 4, color: 0xef4444 }, // NYC
@@ -174,9 +172,7 @@ We are tracking multiple inbound shipments across the Atlantic. Key indicators s
                     hasTexture = !hasTexture;
                     earth.updateSpec({
                         data: {
-                            textureUrl: hasTexture
-                                ? '../../media/earth.jpg'
-                                : null,
+                            textureUrl: hasTexture ? '../../media/earth.jpg' : null,
                             color: 0x1e293b, // Dark blue fallback
                         },
                     });

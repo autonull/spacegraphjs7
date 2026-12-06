@@ -84,7 +84,8 @@ export class LabeledEdge extends Edge {
         );
 
         const visibility = lodVisibility(level);
-        if (this.labelEl.style.visibility !== visibility) this.labelEl.style.visibility = visibility;
+        if (this.labelEl.style.visibility !== visibility)
+            this.labelEl.style.visibility = visibility;
         const transform = level?.scale !== undefined ? `scale(${level.scale})` : '';
         if (this.labelEl.style.transform !== transform) this.labelEl.style.transform = transform;
     }

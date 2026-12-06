@@ -29,8 +29,10 @@ import type {
     DetailFraming,
 } from '@spacegraphjs/shared/types';
 
-export interface GraphToolbarProps
-    extends Omit<GraphLayersControlProps, 'model' | 'i18n' | 'Icon' | 'Popover'> {
+export interface GraphToolbarProps extends Omit<
+    GraphLayersControlProps,
+    'model' | 'i18n' | 'Icon' | 'Popover'
+> {
     /** Current checkpoint/turn index. */
     checkpoint?: number;
     /** Total turn count. */
@@ -201,12 +203,7 @@ function GraphToolbarViewControls(props: GraphToolbarViewControlsProps): JSX.Ele
 
     return (
         <ToolbarMenu {...menu}>
-            <GraphToolbarViewControlsInner
-                {...rest}
-                i18n={i18n}
-                Icon={Icon}
-                Popover={Popover}
-            />
+            <GraphToolbarViewControlsInner {...rest} i18n={i18n} Icon={Icon} Popover={Popover} />
             <GraphToolbarCommandControlsInner {...rest} i18n={i18n} Icon={Icon} />
         </ToolbarMenu>
     );
@@ -302,7 +299,6 @@ interface GraphToolbarCommandControlsProps {
     i18n: I18n;
     Icon?: IconComponent;
 }
-
 
 const RENDERER_LABELS: Record<string, string> = {
     spacegraph: 'SpaceGraph',

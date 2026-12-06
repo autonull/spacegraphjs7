@@ -19,16 +19,19 @@ export const provenanceFor = (tab: Tab, id: string): Provenance | undefined => {
     const kernel = tabKernel(tab);
     const node = kernel.nodes.find((candidate) => candidate.id === id);
     if (!node) return undefined;
-    const index = tab.session.entries.findIndex((entry) =>
-        entry.op.op === 'add-node' && entry.op.node.id === id);
+    const index = tab.session.entries.findIndex(
+        (entry) => entry.op.op === 'add-node' && entry.op.node.id === id,
+    );
     const entry = index >= 0 ? tab.session.entries[index] : undefined;
     const incoming = kernel.edges.filter((edge) => edge.target === id);
     const outgoing = kernel.edges.filter((edge) => edge.source === id);
-    const predecessor = incoming.find((edge) => edge.kind === 'orders')?.source
-        ?? incoming.find((edge) => edge.kind === 'forkedFrom')?.source;
+    const predecessor =
+        incoming.find((edge) => edge.kind === 'orders')?.source ??
+        incoming.find((edge) => edge.kind === 'forkedFrom')?.source;
     const successor = outgoing.find((edge) => edge.kind === 'orders')?.target;
-    const facets = [stringOf(node.data?.['lane']), stringOf(node.data?.['role']), node.kind]
-        .filter((value): value is string => Boolean(value));
+    const facets = [stringOf(node.data?.['lane']), stringOf(node.data?.['role']), node.kind].filter(
+        (value): value is string => Boolean(value),
+    );
     return {
         id,
         sequence: index + 1,

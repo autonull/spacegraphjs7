@@ -11,7 +11,10 @@ describe('event-to-op trace', () => {
         const domains = opTrace();
         expect(opTrace()).toEqual(domains);
         expect(domains.map((entry) => entry.domain)).toEqual([
-            'data', 'filesystem', 'source', 'workflow',
+            'data',
+            'filesystem',
+            'source',
+            'workflow',
         ]);
         expect(domains.every((entry) => entry.rows.length > 0 && entry.ops.length > 0)).toBe(true);
         expect(domains.every((entry) => entry.ops.length >= entry.rows.length)).toBe(true);

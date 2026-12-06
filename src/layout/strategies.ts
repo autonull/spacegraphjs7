@@ -451,7 +451,10 @@ function timelineLayout<Node extends LayoutNode, Edge extends LayoutEdge, Name e
 
     if (!rows) return finishLayout(positions, 'timeline', clusters);
     const oriented = new Map(
-        [...positions].map(([id, position]) => [id, { x: position.y, y: position.x, z: position.z }]),
+        [...positions].map(([id, position]) => [
+            id,
+            { x: position.y, y: position.x, z: position.z },
+        ]),
     );
     const orientedClusters = new Map(
         [...clusters].map(([id, bounds]) => [

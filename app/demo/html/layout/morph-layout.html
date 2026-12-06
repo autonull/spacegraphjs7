@@ -72,7 +72,10 @@
                 border: 1px solid #28364b;
                 border-radius: 0;
                 padding: 7px 14px;
-                font: 11px 'SFMono-Regular', Consolas, monospace;
+                font:
+                    11px 'SFMono-Regular',
+                    Consolas,
+                    monospace;
                 cursor: pointer;
             }
             .choices button[data-active='true'],
@@ -108,7 +111,10 @@
         </div>
         <div class="panel choices" id="choices"></div>
         <div class="panel densityhost" id="density"></div>
-        <div class="panel note">Zoom is the only input. <b>diffPositions</b> finds what moved; <b>playRepresentationChanges</b> drives the morph. Layout stays arrangement-only.</div>
+        <div class="panel note">
+            Zoom is the only input. <b>diffPositions</b> finds what moved;
+            <b>playRepresentationChanges</b> drives the morph. Layout stays arrangement-only.
+        </div>
 
         <script type="module">
             import { el, reducedMotion, runPlayback } from '../../src/lab-utils.ts';
@@ -123,12 +129,33 @@
 
             const count = 12;
             const ids = Array.from({ length: count }, (_, i) => `n${i + 1}`);
-            const labels = ['inspect', 'select', 'search', 'facets', 'grow', 'embed', 'frame', 'focus', 'trail', 'lod', 'quality', 'export'];
+            const labels = [
+                'inspect',
+                'select',
+                'search',
+                'facets',
+                'grow',
+                'embed',
+                'frame',
+                'focus',
+                'trail',
+                'lod',
+                'quality',
+                'export',
+            ];
 
             const layouts = {
-                ring: (i) => ({ x: Math.cos((i / count) * Math.PI * 2) * 430, y: Math.sin((i / count) * Math.PI * 2) * 430, z: 0 }),
-                grid: (i) => ({ x: (i % 2 ? 1 : -1) * 320, y: (Math.floor(i / 2) - 3) * 105, z: 0 }),
-                lane: (i) => ({ x: (i % 3 - 1) * 300, y: (Math.floor(i / 3) - 1.5) * 160, z: 0 }),
+                ring: (i) => ({
+                    x: Math.cos((i / count) * Math.PI * 2) * 430,
+                    y: Math.sin((i / count) * Math.PI * 2) * 430,
+                    z: 0,
+                }),
+                grid: (i) => ({
+                    x: (i % 2 ? 1 : -1) * 320,
+                    y: (Math.floor(i / 2) - 3) * 105,
+                    z: 0,
+                }),
+                lane: (i) => ({ x: ((i % 3) - 1) * 300, y: (Math.floor(i / 3) - 1.5) * 160, z: 0 }),
             };
             const names = { ring: 'Ring', grid: 'Two columns', lane: 'Chapter lanes' };
             const STOPS = [
@@ -137,8 +164,7 @@
                 { id: 'lane', at: 0.7 },
             ];
             const targetFor = (zoom) => morphTarget(zoom, STOPS);
-            const mapOf = (name) =>
-                new Map(ids.map((id, i) => [id, layouts[name](i)]));
+            const mapOf = (name) => new Map(ids.map((id, i) => [id, layouts[name](i)]));
 
             const nodes = ids.map((id, i) => ({
                 id,
@@ -155,11 +181,19 @@
             }));
             edges.push({ id: 'bridge', source: 'n1', target: 'n7', type: 'DottedEdge' });
 
-            const sg = await SpaceGraph.create(el('app'), { nodes, edges }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x070b12 },
-            });
+            const sg = await SpaceGraph.create(
+                el('app'),
+                { nodes, edges },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x070b12,
+                    },
+                },
+            );
             window._sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
@@ -191,9 +225,11 @@
                             `<button type="button" data-layout="${name}" data-active="${name === current}">${names[name]}</button>`,
                     )
                     .join('');
-                el('choices').querySelectorAll('[data-layout]').forEach((button) => {
-                    button.addEventListener('click', () => morph(button.dataset.layout));
-                });
+                el('choices')
+                    .querySelectorAll('[data-layout]')
+                    .forEach((button) => {
+                        button.addEventListener('click', () => morph(button.dataset.layout));
+                    });
             };
 
             const morph = (next) => {
@@ -202,21 +238,26 @@
                 const layoutDiff = layout.diffPositions(target, previous);
                 const change = { id: `layout:${next}`, from: current, to: next, duration: 0.62 };
                 const reduced = reducedMotion();
-                playback = representations.playRepresentationChanges([change], (_, t) => {
-                    const positions = layout.interpolatedPositions(layoutDiff, t);
-                    sg.setPositions(
-                        Object.fromEntries(
-                            [...positions].map(([id, p]) => [id, [p.x, p.y, p.z ?? 0]]),
-                        ),
-                    );
-                    el('layout-bar').style.width = `${Math.round(t * 100)}%`;
-                }, { reducedMotion: reduced, ease: 'power2.inOut' });
+                playback = representations.playRepresentationChanges(
+                    [change],
+                    (_, t) => {
+                        const positions = layout.interpolatedPositions(layoutDiff, t);
+                        sg.setPositions(
+                            Object.fromEntries(
+                                [...positions].map(([id, p]) => [id, [p.x, p.y, p.z ?? 0]]),
+                            ),
+                        );
+                        el('layout-bar').style.width = `${Math.round(t * 100)}%`;
+                    },
+                    { reducedMotion: reduced, ease: 'power2.inOut' },
+                );
                 current = next;
                 previous = target;
                 density = reduceDensity(density, { type: 'layout', id: next });
                 renderDensity();
                 el('layout-name').textContent = names[next];
-                el('layout-detail').textContent = `${layoutDiff.moved.size} nodes moved · target ${names[next]}`;
+                el('layout-detail').textContent =
+                    `${layoutDiff.moved.size} nodes moved · target ${names[next]}`;
                 renderChoices();
             };
 

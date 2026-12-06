@@ -35,17 +35,24 @@ export type SessionInfo = ConversationInfo & {
     readonly parentID: string | undefined;
 };
 
-export type Scenario = { readonly id: string; readonly question: string; readonly description: string };
+export type Scenario = {
+    readonly id: string;
+    readonly question: string;
+    readonly description: string;
+};
 
 export const parse = async <T>(response: Response): Promise<T> => {
     if (!response.ok) {
         const body = (await response.json()) as { error?: string; recovery?: string };
-        throw new Error(`${body.error ?? `HTTP ${response.status}`}${body.recovery ? ` — ${body.recovery}` : ''}`);
+        throw new Error(
+            `${body.error ?? `HTTP ${response.status}`}${body.recovery ? ` — ${body.recovery}` : ''}`,
+        );
     }
     return (await response.json()) as T;
 };
 
-export const getJSON = <T>(path: string): Promise<T> => fetch(path).then((response) => parse<T>(response));
+export const getJSON = <T>(path: string): Promise<T> =>
+    fetch(path).then((response) => parse<T>(response));
 
 export const postJSON = <T>(path: string, body: object = {}): Promise<T> =>
     fetch(path, {

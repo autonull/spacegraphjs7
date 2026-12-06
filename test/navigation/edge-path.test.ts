@@ -15,7 +15,10 @@ const model = {
 
 describe('edgePath', () => {
     it('walks only the requested kinds in breadth-first order and visits cycles once', () => {
-        expect(edgePath(model, 'a', { kinds: ['orders'] }).map((step) => step.id)).toEqual(['b', 'c']);
+        expect(edgePath(model, 'a', { kinds: ['orders'] }).map((step) => step.id)).toEqual([
+            'b',
+            'c',
+        ]);
         expect(edgePath(model, 'a', { kinds: ['orders'] })).toEqual([
             { id: 'b', via: 'a', kind: 'orders', forward: true },
             { id: 'c', via: 'b', kind: 'orders', forward: true },

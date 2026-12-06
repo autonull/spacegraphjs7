@@ -1,18 +1,18 @@
 {
-  "manifest_version": 3,
-  "name": "SpaceGraphJS DevTools",
-  "version": "1.0.0",
-  "description": "DevTools panel for SpaceGraphJS performance profiling and timeline inspection",
-  "permissions": ["scripting", "activeTab"],
-  "host_permissions": ["<all_urls>"],
-  "background": {
-    "service_worker": "background.js",
-    "type": "module"
-  },
-  "devtools_page": "devtools.html",
-  "icons": {
-    "16": "icons/icon16.png",
-    "48": "icons/icon48.png",
-    "128": "icons/icon128.png"
-  }
+    "manifest_version": 3,
+    "name": "SpaceGraphJS DevTools",
+    "version": "1.0.0",
+    "description": "DevTools panel for SpaceGraphJS performance profiling and timeline inspection",
+    "permissions": ["scripting", "activeTab"],
+    "host_permissions": ["<all_urls>"],
+    "background": {
+        "service_worker": "background.js",
+        "type": "module"
+    },
+    "devtools_page": "devtools.html",
+    "icons": {
+        "16": "icons/icon16.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    }
 }

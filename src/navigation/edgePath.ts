@@ -40,11 +40,12 @@ export const edgePath = (
         const current = queue[cursor]!;
         for (const edge of model.edges) {
             if (kinds && !kinds.has(edge.kind)) continue;
-            const next = edge.source === current
-                ? { id: edge.target, forward: true }
-                : !directed && edge.target === current
-                    ? { id: edge.source, forward: false }
-                    : undefined;
+            const next =
+                edge.source === current
+                    ? { id: edge.target, forward: true }
+                    : !directed && edge.target === current
+                      ? { id: edge.source, forward: false }
+                      : undefined;
             if (!next || !ids.has(next.id) || seen.has(next.id)) continue;
             seen.add(next.id);
             steps.push({ id: next.id, via: current, kind: edge.kind, forward: next.forward });

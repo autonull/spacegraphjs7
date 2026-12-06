@@ -9,7 +9,7 @@
 A text console is the lowest common denominator of agent interaction: an ordered tail of lines, a
 prompt, and a caret. SpaceGraphJS can emulate that feel without inheriting its limits. If each
 committed entry is a node on an append-only spine in vector space, then line height, inter-line gaps,
-gutter columns and margins become writable scene values. An overlay can be inserted *between* two
+gutter columns and margins become writable scene values. An overlay can be inserted _between_ two
 lines by opening a gap, parked in a margin at half or quarter scale, or disclosed progressively as
 the camera zooms — then collapsed back to a tight text rhythm. The result reads like a console, but
 behaves like a ZUI: zoom out to see the shape of a conversation, zoom in to read a character, open a
@@ -34,8 +34,8 @@ from the ordered entry sequence.
   `app/pi-durable/src/host.ts:2430-2488` hides the canvas for the `transcript` view and mounts
   `mountReading` from `spacegraphjs/reading` — a readable document, not a console.
 - `app/pi-durable/src/scenarios.ts:10` closes `ViewName` to `graph | tasks | timeline | diff | trace |
-  docs | transcript`; `app/pi-durable/src/address.ts:6` carries `s, shot, view, rung, layout, asOf,
-  zoom, focus`. `src/octaves.ts` owns the `dot → chip → card → panel → monument` band ladder.
+docs | transcript`; `app/pi-durable/src/address.ts:6` carries `s, shot, view, rung, layout, asOf,
+zoom, focus`. `src/octaves.ts` owns the `dot → chip → card → panel → monument` band ladder.
 - There is no terminal component today. `src/widgets/index.ts` is the existing host-agnostic widget
   export surface.
 
@@ -58,20 +58,20 @@ from the ordered entry sequence.
 
 ## 3. Confirmed decisions (design interview)
 
-| Choice | Decision |
-| ------ | -------- |
-| View slot | Replace the existing `transcript` view; relabel it "console". No eighth `ViewName`, no shot or scenario churn. |
-| Component home | New library export `spacegraphjs/terminal` (`src/terminal.ts`), consumed by both the demo and Pi Durable. |
-| Overlay substrate | Vector nodes in ZUI space. Rejected DOM-text-plus-canvas overlay and DOM-only HUD decorations. |
-| Fidelity | Visual and keyboard emulation only. No ANSI/SGR parser, no PTY, no cursor-control emulation. |
-| Granularity | One node per committed entry; wrapped text sets node height. |
-| Scroll | Camera is the scroll: wheel pans, bottom-anchored until the user pans away; survey minimap is the scrollbar. |
-| Buffer | Windowed node set: only the visible `[start, end]` slice exists as nodes. |
-| Overlays | Flexible: some ever present, others zoom-progressively disclosed. |
-| Prompt | An `HtmlNode` at the spine tail containing a real textarea, wired to `mountComposer`. |
-| Selection | Linear transcript order; per-node synthetic highlights; copy aggregates text. |
-| Emoji | Gutters/status columns only — most monospace fonts render emoji double-width and that breaks the character grid. |
-| Permalinks | Add selection range and tail ids beside camera/as-of/focus fields. |
+| Choice            | Decision                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- |
+| View slot         | Replace the existing `transcript` view; relabel it "console". No eighth `ViewName`, no shot or scenario churn.   |
+| Component home    | New library export `spacegraphjs/terminal` (`src/terminal.ts`), consumed by both the demo and Pi Durable.        |
+| Overlay substrate | Vector nodes in ZUI space. Rejected DOM-text-plus-canvas overlay and DOM-only HUD decorations.                   |
+| Fidelity          | Visual and keyboard emulation only. No ANSI/SGR parser, no PTY, no cursor-control emulation.                     |
+| Granularity       | One node per committed entry; wrapped text sets node height.                                                     |
+| Scroll            | Camera is the scroll: wheel pans, bottom-anchored until the user pans away; survey minimap is the scrollbar.     |
+| Buffer            | Windowed node set: only the visible `[start, end]` slice exists as nodes.                                        |
+| Overlays          | Flexible: some ever present, others zoom-progressively disclosed.                                                |
+| Prompt            | An `HtmlNode` at the spine tail containing a real textarea, wired to `mountComposer`.                            |
+| Selection         | Linear transcript order; per-node synthetic highlights; copy aggregates text.                                    |
+| Emoji             | Gutters/status columns only — most monospace fonts render emoji double-width and that breaks the character grid. |
+| Permalinks        | Add selection range and tail ids beside camera/as-of/focus fields.                                               |
 
 The emoji and permalink rows were working assumptions; both were confirmed in Stage 3 (§3.1) and
 extended by backlog #11 (optional width map) and #2/#13 (`pal`, `det`, range export).
@@ -80,7 +80,7 @@ extended by backlog #11 (optional width map) and #2/#13 (`pal`, `det`, range exp
 
 - **Band ladder.** The plan's `src/octaves.ts` and `dot → chip → card → panel → monument` ladder do
   not exist. The repository's ladder is `DEFAULT_RUNG_IDS = ['dot', 'glyph', 'card', 'widget',
-  'detail']` in `src/representations/ladder.ts`. `terminalVisible` defaults to that real ladder and
+'detail']` in `src/representations/ladder.ts`. `terminalVisible` defaults to that real ladder and
   accepts a caller-supplied one. Stage 3 kept the library default: Pi's `bandChange` event supplies the
   same band ids, so no second vocabulary was introduced.
 - **Emoji.** Adopted for Stage 1: the default glyph tables use single-width symbols only, and inline
@@ -97,41 +97,41 @@ extended by backlog #11 (optional width map) and #2/#13 (`pal`, `det`, range exp
 ```ts
 // src/terminal.ts — exported as `spacegraphjs/terminal`
 export type TerminalLine = {
-  readonly id: string;          // stable durable entry id
-  readonly kind: string;
-  readonly status: string;
-  readonly label: string;
-  readonly text: string;
-  readonly turn?: number;
-  readonly parent?: string;     // branch/context attachment
-  readonly octave?: number;     // 0 primary, -1/-2 context
-}
+    readonly id: string; // stable durable entry id
+    readonly kind: string;
+    readonly status: string;
+    readonly label: string;
+    readonly text: string;
+    readonly turn?: number;
+    readonly parent?: string; // branch/context attachment
+    readonly octave?: number; // 0 primary, -1/-2 context
+};
 
 export type TerminalOverlay = {
-  readonly id: string;
-  readonly lineID: string;
-  readonly slot: 'gap' | 'gutter' | 'margin';
-  readonly reveal: 'always' | 'zoom' | 'hover' | 'select';
-  readonly band?: Band;         // reuse src/octaves.ts ladder
-  readonly node: NodeSpec;
-  readonly edge?: EdgeSpec;
-}
+    readonly id: string;
+    readonly lineID: string;
+    readonly slot: 'gap' | 'gutter' | 'margin';
+    readonly reveal: 'always' | 'zoom' | 'hover' | 'select';
+    readonly band?: Band; // reuse src/octaves.ts ladder
+    readonly node: NodeSpec;
+    readonly edge?: EdgeSpec;
+};
 
 export type TerminalRange = {
-  readonly anchor: { readonly nodeID: string; readonly offset: number };
-  readonly focus: { readonly nodeID: string; readonly offset: number };
-}
+    readonly anchor: { readonly nodeID: string; readonly offset: number };
+    readonly focus: { readonly nodeID: string; readonly offset: number };
+};
 
 export type TerminalController = {
-  append(lines: readonly TerminalLine[]): void;
-  setWindow(startID: string, endID: string): void;
-  select(range?: TerminalRange): void;
-  selection(): TerminalRange | undefined;
-  setOverlays(overlays: readonly TerminalOverlay[]): void;
-  followTail(enabled: boolean): void;
-  focusLine(id: string): void;
-  destroy(): void;
-}
+    append(lines: readonly TerminalLine[]): void;
+    setWindow(startID: string, endID: string): void;
+    select(range?: TerminalRange): void;
+    selection(): TerminalRange | undefined;
+    setOverlays(overlays: readonly TerminalOverlay[]): void;
+    followTail(enabled: boolean): void;
+    focusLine(id: string): void;
+    destroy(): void;
+};
 ```
 
 `mountTerminal(container, spec, hooks)` owns: line→node projection via `transcriptLane`, the
@@ -151,7 +151,7 @@ vocabulary and theme tokens; the library never imports Pi.
 - **Prompt:** tail node with `›` caret and a real textarea; `mountComposer` supplies submit, history
   and multiline behavior. Steer/followUp/cancel route to the existing Durable prompt path.
 - **Camera:** orthographic, flat, transparent (`render: { projection: 'orthographic', depth: 'flat',
-  transparent: true }` as in the demo). Wheel pans; modifier/key zooms; tail-follow re-engages on an
+transparent: true }` as in the demo). Wheel pans; modifier/key zooms; tail-follow re-engages on an
   explicit action (End, minimap click, or a badge).
 - **Window:** ordered ids with `[start, end]`; mount/unmount with a prefetch margin and hysteresis so
   fast pans do not thrash. Anchors are ids, so selection survives unmount/remount.
@@ -165,20 +165,20 @@ vocabulary and theme tokens; the library never imports Pi.
 The terminal is a general **line-addressable vector surface**. Each extension below is a small
 primitive on the same lane/gap/rail/range model, and each is a candidate for its own subpath.
 
-| # | Primitive | Constructs it enables |
-| - | --------- | --------------------- |
-| E1 | Elastic gap objects between lines, sized in line units | Inline callouts, tooltips, progress bars, sparklines, approval cards, diff hunks, "why is this here?" provenance — all unfolded in place without leaving the console |
-| E2 | Gutter/margin slot registry (kind/status glyph, line number, fold marker, attention bar, provenance dot, bookmark) | Diagnostics and blame rails, importance/attention display, collapsible branches, bookmark navigation |
-| E3 | Overlay reveal policies (`always`, `zoom`, `hover`, `select`) | General level-of-detail/progressive disclosure for any node type: octaves, minimap labels, callouts, inspector previews |
-| E4 | Windowed lane + tail-follow camera | Log viewer, timeline rows, table/grid projections, trace and diff viewers, infinite scroll over committed history |
-| E5 | Anchored ranges over linear order | Copy/quote/cite, bookmarks, fork-at-range, review comments, durable annotations (a new committed fact), shareable excerpts |
-| E6 | Prompt node with slash grammar, completion and history | Command palette, in-scene search (`/`), notebook cells, code REPL cells, mode switching (steer/followUp) |
-| E7 | Character-span → entry-id mapping | Inline links, hover cards, "open file at line", URL/entity overlays, syntax-like coloring without ANSI |
-| E8 | Time-axis integration (`asOf`, replay, chapters) | Historical tail with read-only badge, replay-as-typing animation, two-tail diff, chapter scrubbing |
-| E9 | Multiple consoles over one kernel | Fork tabs as side-by-side consoles, synchronized pan, linked selection across tabs, compare two futures |
-| E10 | Theme/glyph grammar as data | Amber/green-phosphor/retro/light console palettes, icon sets, consistent visual language across cards and lines |
-| E11 | A11y parity layer | Roving focus over lines, ARIA list roles, announced ranges, keyboard selection, caret movement within a node, live tail announcements |
-| E12 | Export and sharing | Copy range, Markdown/JSON session export, permalink carrying selection and tail |
+| #   | Primitive                                                                                                          | Constructs it enables                                                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | Elastic gap objects between lines, sized in line units                                                             | Inline callouts, tooltips, progress bars, sparklines, approval cards, diff hunks, "why is this here?" provenance — all unfolded in place without leaving the console |
+| E2  | Gutter/margin slot registry (kind/status glyph, line number, fold marker, attention bar, provenance dot, bookmark) | Diagnostics and blame rails, importance/attention display, collapsible branches, bookmark navigation                                                                 |
+| E3  | Overlay reveal policies (`always`, `zoom`, `hover`, `select`)                                                      | General level-of-detail/progressive disclosure for any node type: octaves, minimap labels, callouts, inspector previews                                              |
+| E4  | Windowed lane + tail-follow camera                                                                                 | Log viewer, timeline rows, table/grid projections, trace and diff viewers, infinite scroll over committed history                                                    |
+| E5  | Anchored ranges over linear order                                                                                  | Copy/quote/cite, bookmarks, fork-at-range, review comments, durable annotations (a new committed fact), shareable excerpts                                           |
+| E6  | Prompt node with slash grammar, completion and history                                                             | Command palette, in-scene search (`/`), notebook cells, code REPL cells, mode switching (steer/followUp)                                                             |
+| E7  | Character-span → entry-id mapping                                                                                  | Inline links, hover cards, "open file at line", URL/entity overlays, syntax-like coloring without ANSI                                                               |
+| E8  | Time-axis integration (`asOf`, replay, chapters)                                                                   | Historical tail with read-only badge, replay-as-typing animation, two-tail diff, chapter scrubbing                                                                   |
+| E9  | Multiple consoles over one kernel                                                                                  | Fork tabs as side-by-side consoles, synchronized pan, linked selection across tabs, compare two futures                                                              |
+| E10 | Theme/glyph grammar as data                                                                                        | Amber/green-phosphor/retro/light console palettes, icon sets, consistent visual language across cards and lines                                                      |
+| E11 | A11y parity layer                                                                                                  | Roving focus over lines, ARIA list roles, announced ranges, keyboard selection, caret movement within a node, live tail announcements                                |
+| E12 | Export and sharing                                                                                                 | Copy range, Markdown/JSON session export, permalink carrying selection and tail                                                                                      |
 
 Downstream UI constructs that fall out of E1–E12: agent REPL console, log viewer, chat transcript,
 notebook, diff viewer, trace/timeline, inspector breadcrumb, command palette and review/comment
@@ -399,45 +399,45 @@ rationale, not outstanding work.
   `neutral`, and the controller's initial band comes from `DEFAULT_RUNG_IDS` instead of a literal.
 - **Backlog pass (2026-11-27).** Six low-effort items from §11 landed together; each is library-first
   with a unit test and an app assertion:
-  - **#1 Keyboard range selection.** `mountTerminalA11y` reads `selection()` and extends the anchored
-    range with Shift+Arrow/Home/End, announcing the span; Pi Durable restricts roving focus to line
-    nodes with `[data-node-id]:has(.sg-terminal-line)` and routes selection to the controller.
-  - **#2 Persist palette and detail state.** `Address` carries `pal` and `det` (`mode~lineID`);
-    `applyAddress` hydrates both, and `permalink()`/`address()` emit them. `setConsoleDetailMode` and
-    `toggleConsoleDetail` share one `#setConsoleDetail` path.
-  - **#3 Minimap-click tail-follow.** `mountTerminalCamera().follow(enabled)` reuses the badge and
-    announcement path; a `#survey` click in the console view re-engages follow.
-  - **#7 Cache hot-path indices.** The controller caches ids, `terminalOrder` and `terminalFlatten`
-    in `commit()`; the projection context exposes `index`, `consoleModel` consumes it, and copy/text
-    reuse the cached flat text.
-  - **#12 Demo detail modalities.** The demo projects `terminalDetailHTML` cards in inline/popup/rail
-    modes and toggles them from scene clicks; row clicks and scene clicks share `toggleExpanded`.
-  - **#13 Range export.** `terminalExcerpt` and `terminalExport` emit Markdown/JSON excerpts with
-    stable ids; Pi Durable exposes `exportConsole(format)`.
+    - **#1 Keyboard range selection.** `mountTerminalA11y` reads `selection()` and extends the anchored
+      range with Shift+Arrow/Home/End, announcing the span; Pi Durable restricts roving focus to line
+      nodes with `[data-node-id]:has(.sg-terminal-line)` and routes selection to the controller.
+    - **#2 Persist palette and detail state.** `Address` carries `pal` and `det` (`mode~lineID`);
+      `applyAddress` hydrates both, and `permalink()`/`address()` emit them. `setConsoleDetailMode` and
+      `toggleConsoleDetail` share one `#setConsoleDetail` path.
+    - **#3 Minimap-click tail-follow.** `mountTerminalCamera().follow(enabled)` reuses the badge and
+      announcement path; a `#survey` click in the console view re-engages follow.
+    - **#7 Cache hot-path indices.** The controller caches ids, `terminalOrder` and `terminalFlatten`
+      in `commit()`; the projection context exposes `index`, `consoleModel` consumes it, and copy/text
+      reuse the cached flat text.
+    - **#12 Demo detail modalities.** The demo projects `terminalDetailHTML` cards in inline/popup/rail
+      modes and toggles them from scene clicks; row clicks and scene clicks share `toggleExpanded`.
+    - **#13 Range export.** `terminalExcerpt` and `terminalExport` emit Markdown/JSON excerpts with
+      stable ids; Pi Durable exposes `exportConsole(format)`.
 - **Backlog-pass checks (2026-11-27).** Root `pnpm run check`, full suite 201 files / 1353 tests,
   `test:exports` (6), Pi Durable `verify:fast` (84 E2E passing, 16 capture-only skipped), demo
   `transcript.spec.ts` (5 passing). No console shot was regenerated: the pass changed interaction,
   address codec and caching, not visual shape.
 - **Second backlog pass (2026-11-27).** Seven more items landed; the shared primitives are in
   `src/terminal.ts` with unit tests and Pi Durable hooks:
-  - **#4 Chapter rail.** `#chapter-rail` renders `terminalChapters` over the console as buttons that
-    focus a turn and, when a story is loaded, `scrub` to its frame. `terminalChapters` now falls back
-    to starting a chapter at each `user` line when a host has no recorded `turn`.
-  - **#5 Two-tail diff.** `setConsoleCompare(true)` in the `diff` view projects both tabs through
-    `consoleModel` into two prefixed columns; `terminalLink(...).sync()` copies selection and tail;
-    `consoleDiffLinked` exposes the linked range. The graph diff remains the default.
-  - **#6 Replay-as-typing.** `playTerminalReplay` steps through `terminalReplaySteps` with a timer,
-    jumps to the final prefix under `prefers-reduced-motion`, and can be cancelled; chapter loads
-    with a `replayId` prime it, and `replayConsole` exposes it to tests.
-  - **#9 RTL.** `lineHTML` accepts a direction used only on `.tg-text`; the gutter and spine stay
-    LTR and selection order stays logical. `setDirection('rtl')` reprojects, with a `console-rtl` shot.
-  - **#10 Telemetry.** `TerminalChurn` counts mounted/unmounted nodes and window slides, exposed via
-    `onCamera` and `controller.churn()`; Pi Durable has a `consoleChurn` hook.
-  - **#11 Width map.** `terminalWrap`/`terminalTextWidth` accept a per-codepoint width callback
-    (default 1); wide glyphs and combining marks stay addressable without a console behaviour change.
-  - **#14 Visual gate.** `check:console-shots` validates every declared capture's PNG signature,
-    viewport dimensions and studio entry, and runs in `verify:library`. Pixel hashes are not compared
-    because detail captures vary with animation timing.
+    - **#4 Chapter rail.** `#chapter-rail` renders `terminalChapters` over the console as buttons that
+      focus a turn and, when a story is loaded, `scrub` to its frame. `terminalChapters` now falls back
+      to starting a chapter at each `user` line when a host has no recorded `turn`.
+    - **#5 Two-tail diff.** `setConsoleCompare(true)` in the `diff` view projects both tabs through
+      `consoleModel` into two prefixed columns; `terminalLink(...).sync()` copies selection and tail;
+      `consoleDiffLinked` exposes the linked range. The graph diff remains the default.
+    - **#6 Replay-as-typing.** `playTerminalReplay` steps through `terminalReplaySteps` with a timer,
+      jumps to the final prefix under `prefers-reduced-motion`, and can be cancelled; chapter loads
+      with a `replayId` prime it, and `replayConsole` exposes it to tests.
+    - **#9 RTL.** `lineHTML` accepts a direction used only on `.tg-text`; the gutter and spine stay
+      LTR and selection order stays logical. `setDirection('rtl')` reprojects, with a `console-rtl` shot.
+    - **#10 Telemetry.** `TerminalChurn` counts mounted/unmounted nodes and window slides, exposed via
+      `onCamera` and `controller.churn()`; Pi Durable has a `consoleChurn` hook.
+    - **#11 Width map.** `terminalWrap`/`terminalTextWidth` accept a per-codepoint width callback
+      (default 1); wide glyphs and combining marks stay addressable without a console behaviour change.
+    - **#14 Visual gate.** `check:console-shots` validates every declared capture's PNG signature,
+      viewport dimensions and studio entry, and runs in `verify:library`. Pixel hashes are not compared
+      because detail captures vary with animation timing.
 - **Second-pass checks (2026-11-27).** Root `pnpm run check`, full suite 201 files / 1359 tests,
   `test:exports` (6), `check:console-shots` (12), Pi Durable `verify:fast` (89 E2E passing, 17
   capture-only skipped), demo `transcript.spec.ts` (5 passing), and `shots:console` (12 captures).
@@ -479,22 +479,22 @@ Ordered by value per unit of effort. **Done** items landed in the 2026-11-27 bac
 and **large** items touch multiple layers and should land separately, each with its own test and shot
 when the visual shape changes.
 
-| Priority | Opportunity | Effort | Status | Why / remaining step |
-| -------- | ----------- | ------ | ------ | -------------------- |
-| 1 | **Keyboard range selection.** Shift+Arrow extends the anchored range and announces the span. | low | **Done** | Parity of interaction (§2.6); copy/permalink work without a mouse. |
-| 2 | **Persist palette and detail state.** `pal` and `det` in `Address`, hydrated by `applyAddress`. | low | **Done** | Console appearance is shareable; codec accepts extra string keys. |
-| 3 | **Minimap-click tail-follow.** `#survey` click calls the camera controller's `follow(true)`. | low | **Done** | Closes the last open question in §8. |
-| 4 | **Chapter scrubbing UI.** Chapter rail over `terminalChapters`, wired to focus and story scrubbing. | medium | **Done** | Rail in the stage; user-role fallback keeps chapters meaningful without recorded turns. |
-| 5 | **Two-tail diff view.** Side-by-side consoles over one kernel using `terminalLink`. | medium | **Done** | `setConsoleCompare(true)` in the `diff` view; `consoleDiffLinked` asserts linked selection. Graph diff stays the default. |
-| 6 | **Replay-as-typing.** Animate `terminalReplaySteps` prefixes on chapter load. | medium | **Done** | Timer-driven prefixes, reduced-motion jump and cancel; `replayConsole` hook with E2E for both motion paths. |
-| 7 | **Cache hot-path indices.** Controller caches ids, order map and flat text. | low | **Done** | `apply()`, `text()` and `copy()` no longer rebuild both on every change. |
-| 8 | **Unify projection contracts.** `terminalPlace` serves `terminalSpec` and `consoleModel`. | large | **Done** | One placement result; only styling, edges and overlay anchoring stay host-specific. Eight deterministic console shots are byte-identical before and after. |
-| 9 | **RTL (§8).** Mirror text only; keep spine/gutter geometry and logical selection order LTR. | medium | **Done** | `lineHTML` direction on `.tg-text` only; `setDirection` reprojects; `console-rtl` shot added. Mirrored geometry is explicitly out of scope. |
-| 10 | **Hysteresis telemetry.** Measure mount/unmount churn during fast pans. | medium | **Done** | `TerminalChurn` in `onCamera` and `controller.churn()`; `consoleChurn` hook exposes it. Constants are still the source of truth; tune only with recorded numbers. |
-| 11 | **Emoji/wide-glyph width map.** Extend `terminalWrap` beyond fixed character counts. | medium | **Done** | Optional per-codepoint width callback, surrogate pairs and combining marks covered by unit tests; console keeps the default unit grid. |
-| 12 | **Demo detail modalities.** `terminalDetailHTML` cards with click-to-toggle in the demo. | low | **Done** | The demo is now a full reference consumer, not just the library smoke test. |
-| 13 | **Range export.** Markdown/JSON excerpts via `terminalExcerpt`/`terminalExport`. | low | **Done** | Completes E12's copy/quote/cite story; `exportConsole(format)` is exposed to hosts and tests. |
-| 14 | **Visual regression gate.** Validate committed `shots:console` captures in CI. | medium | **Done** | `check:console-shots` verifies PNG signature, viewport dimensions and studio entries in `verify:library`; pixel hashes are not used because detail shots vary with animation timing. |
+| Priority | Opportunity                                                                                         | Effort | Status   | Why / remaining step                                                                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1        | **Keyboard range selection.** Shift+Arrow extends the anchored range and announces the span.        | low    | **Done** | Parity of interaction (§2.6); copy/permalink work without a mouse.                                                                                                                   |
+| 2        | **Persist palette and detail state.** `pal` and `det` in `Address`, hydrated by `applyAddress`.     | low    | **Done** | Console appearance is shareable; codec accepts extra string keys.                                                                                                                    |
+| 3        | **Minimap-click tail-follow.** `#survey` click calls the camera controller's `follow(true)`.        | low    | **Done** | Closes the last open question in §8.                                                                                                                                                 |
+| 4        | **Chapter scrubbing UI.** Chapter rail over `terminalChapters`, wired to focus and story scrubbing. | medium | **Done** | Rail in the stage; user-role fallback keeps chapters meaningful without recorded turns.                                                                                              |
+| 5        | **Two-tail diff view.** Side-by-side consoles over one kernel using `terminalLink`.                 | medium | **Done** | `setConsoleCompare(true)` in the `diff` view; `consoleDiffLinked` asserts linked selection. Graph diff stays the default.                                                            |
+| 6        | **Replay-as-typing.** Animate `terminalReplaySteps` prefixes on chapter load.                       | medium | **Done** | Timer-driven prefixes, reduced-motion jump and cancel; `replayConsole` hook with E2E for both motion paths.                                                                          |
+| 7        | **Cache hot-path indices.** Controller caches ids, order map and flat text.                         | low    | **Done** | `apply()`, `text()` and `copy()` no longer rebuild both on every change.                                                                                                             |
+| 8        | **Unify projection contracts.** `terminalPlace` serves `terminalSpec` and `consoleModel`.           | large  | **Done** | One placement result; only styling, edges and overlay anchoring stay host-specific. Eight deterministic console shots are byte-identical before and after.                           |
+| 9        | **RTL (§8).** Mirror text only; keep spine/gutter geometry and logical selection order LTR.         | medium | **Done** | `lineHTML` direction on `.tg-text` only; `setDirection` reprojects; `console-rtl` shot added. Mirrored geometry is explicitly out of scope.                                          |
+| 10       | **Hysteresis telemetry.** Measure mount/unmount churn during fast pans.                             | medium | **Done** | `TerminalChurn` in `onCamera` and `controller.churn()`; `consoleChurn` hook exposes it. Constants are still the source of truth; tune only with recorded numbers.                    |
+| 11       | **Emoji/wide-glyph width map.** Extend `terminalWrap` beyond fixed character counts.                | medium | **Done** | Optional per-codepoint width callback, surrogate pairs and combining marks covered by unit tests; console keeps the default unit grid.                                               |
+| 12       | **Demo detail modalities.** `terminalDetailHTML` cards with click-to-toggle in the demo.            | low    | **Done** | The demo is now a full reference consumer, not just the library smoke test.                                                                                                          |
+| 13       | **Range export.** Markdown/JSON excerpts via `terminalExcerpt`/`terminalExport`.                    | low    | **Done** | Completes E12's copy/quote/cite story; `exportConsole(format)` is exposed to hosts and tests.                                                                                        |
+| 14       | **Visual regression gate.** Validate committed `shots:console` captures in CI.                      | medium | **Done** | `check:console-shots` verifies PNG signature, viewport dimensions and studio entries in `verify:library`; pixel hashes are not used because detail shots vary with animation timing. |
 
 ### Remaining work at a glance
 

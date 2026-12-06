@@ -121,7 +121,13 @@ export class OnnxStrategy implements VisionStrategy {
             const input = new Float32Array([bg.r, bg.g, bg.b, fg.r, fg.g, fg.b, size, weight]);
             const tensor = await this.tensor(input, [1, 8]);
 
-            const score = await this.infer(session, { text_features: tensor }, 'legibility_score', 100, 'TLA');
+            const score = await this.infer(
+                session,
+                { text_features: tensor },
+                'legibility_score',
+                100,
+                'TLA',
+            );
             if (score === undefined) continue;
             totalScore += score;
             if (score < 70) {
@@ -204,7 +210,12 @@ export class OnnxStrategy implements VisionStrategy {
         const input = new Float32Array([0.5, 0.5, nodes.length / 1000, edges / 2000]);
         const tensor = await this.tensor(input, [1, 4]);
 
-        const score = await this.infer(session, { hierarchy_features: tensor }, 'hierarchy_score', 100);
+        const score = await this.infer(
+            session,
+            { hierarchy_features: tensor },
+            'hierarchy_score',
+            100,
+        );
         return score === undefined
             ? { hasRoot: false, rootIds: [], depth: 0, levels: [], score: 50 }
             : { hasRoot: true, rootIds: [], depth: 3, levels: [], score };
@@ -222,7 +233,12 @@ export class OnnxStrategy implements VisionStrategy {
         const input = new Float32Array([pctSmall, nodes.length / 1000, 1.0, 1.0]);
         const tensor = await this.tensor(input, [1, 4]);
 
-        const score = await this.infer(session, { ergonomic_features: tensor }, 'fittslaw_score', 100);
+        const score = await this.infer(
+            session,
+            { ergonomic_features: tensor },
+            'fittslaw_score',
+            100,
+        );
         if (score === undefined)
             return { fittsLawCompliant: true, averageTargetSize: 44, smallTargets: [], score: 50 };
         return {
@@ -255,7 +271,13 @@ export class OnnxStrategy implements VisionStrategy {
             const input = new Float32Array([c1.r, c1.g, c1.b, c2.r, c2.g, c2.b, c3.r, c3.g, c3.b]);
             const tensor = await this.tensor(input, [1, 9]);
 
-            const score = await this.infer(session, { color_neighborhood: tensor }, 'harmony_score', 100, 'CHE');
+            const score = await this.infer(
+                session,
+                { color_neighborhood: tensor },
+                'harmony_score',
+                100,
+                'CHE',
+            );
             if (score === undefined) continue;
             totalScore += score;
             count++;

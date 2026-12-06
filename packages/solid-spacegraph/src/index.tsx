@@ -46,7 +46,9 @@ export const GraphView = (props: GraphViewProps) => {
     );
     createEffect(
         () => props.projection,
-        (projection) => { if (projection) binding?.setProjection(projection); },
+        (projection) => {
+            if (projection) binding?.setProjection(projection);
+        },
     );
     createEffect(
         () => props.selection ?? [],

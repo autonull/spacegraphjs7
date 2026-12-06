@@ -21,7 +21,9 @@ const app = mountFractalBridge({
     kernel: api.kernel,
     reveal: api.reveal,
     catalog: api.commandList,
-    runVerb: (id) => { api.runCommand(id); },
+    runVerb: (id) => {
+        api.runCommand(id);
+    },
     onKernelChange: api.onKernelChange,
     onSelection: api.onSelection,
     camera: () => {

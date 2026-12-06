@@ -34,12 +34,12 @@ inspector/HUD, so the canvas tells the story and the panels explain it.
 - `app/pi-durable/src/edge-style.ts`: add the missing committed kinds (`contains`, `writes`,
   `references`), a `success` tone, and mark directional relations as directed.
 - `app/pi-durable/src/host.ts`:
-  - map tone → live theme color and publish it through `data.ribbon.color`; set
-    `directed` plus `data.arrowhead: 'target'` on every directed edge;
-  - mark the current node in node data (`tab.view.focus ?? selection`), render `data-current` and
-    a `here` badge in `cardTemplate`, and expand `ATTENTION_MAPPING` with a modest size range;
-  - give dark `selection`/`ring` a distinct color and mark the current node in `renderOverview`;
-  - color the legend's edge rows by their semantic tone.
+    - map tone → live theme color and publish it through `data.ribbon.color`; set
+      `directed` plus `data.arrowhead: 'target'` on every directed edge;
+    - mark the current node in node data (`tab.view.focus ?? selection`), render `data-current` and
+      a `here` badge in `cardTemplate`, and expand `ATTENTION_MAPPING` with a modest size range;
+    - give dark `selection`/`ring` a distinct color and mark the current node in `renderOverview`;
+    - color the legend's edge rows by their semantic tone.
 - `app/pi-durable/index.html`: add `--selection`/`--ring` tokens, a current-node ring/badge,
   minimap-current styling and legend swatch colors.
 

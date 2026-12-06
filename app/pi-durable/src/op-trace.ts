@@ -39,10 +39,14 @@ const traceDomain = <E extends TraceEvent>(
 
 export const opSummary = (op: KernelOp): string => {
     switch (op.op) {
-        case 'add-node': return `add-node ${op.node.id}`;
-        case 'add-edge': return `add-edge ${op.edge.id}`;
-        case 'add-hyperedge': return `add-hyperedge ${op.hyperedge.id}`;
-        default: return `${op.op} ${op.id}`;
+        case 'add-node':
+            return `add-node ${op.node.id}`;
+        case 'add-edge':
+            return `add-edge ${op.edge.id}`;
+        case 'add-hyperedge':
+            return `add-hyperedge ${op.hyperedge.id}`;
+        default:
+            return `${op.op} ${op.id}`;
     }
 };
 

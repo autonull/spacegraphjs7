@@ -35,10 +35,18 @@ export type PiEvent = {
         readonly delta?: string;
         readonly partial?: Message;
     };
-    readonly entry?: { readonly type?: string; readonly provider?: string; readonly modelId?: string; readonly thinkingLevel?: string };
+    readonly entry?: {
+        readonly type?: string;
+        readonly provider?: string;
+        readonly modelId?: string;
+        readonly thinkingLevel?: string;
+    };
 };
 
-const contentOf = (message: Message | undefined, field: 'text' | 'thinking'): string | undefined => {
+const contentOf = (
+    message: Message | undefined,
+    field: 'text' | 'thinking',
+): string | undefined => {
     const parts = (message?.content ?? [])
         .filter((part) => part.type === field)
         .map((part) => part[field])

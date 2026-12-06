@@ -3,7 +3,6 @@
  * These are the minimal types needed for kernel operations.
  */
 
-
 /** Graph node - generic version. */
 export interface GraphNode {
     id: string;

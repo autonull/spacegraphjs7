@@ -11,28 +11,88 @@
         <style>
             :root {
                 color-scheme: dark;
-                font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+                font-family:
+                    ui-sans-serif,
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
                 background: #0c0c10;
                 color: #f5f5f7;
                 line-height: 1.55;
             }
-            * { box-sizing: border-box; }
-            body { margin: 0; }
-            a { color: #7dd3fc; text-decoration: none; }
-            a:hover { text-decoration: underline; }
-            .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-            header { padding: 72px 0 40px; border-bottom: 1px solid #262630; }
-            h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.05; margin: 0 0 16px; }
-            .lede { font-size: 18px; max-width: 700px; }
-            section { padding: 48px 0; border-bottom: 1px solid #262630; }
-            h2 { font-size: 24px; margin: 0 0 12px; }
-            .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
-            figure { margin: 0; }
-            img { width: 100%; border: 1px solid #262630; border-radius: 12px; display: block; }
-            figcaption { font-size: 14px; color: #a1a1aa; margin-top: 8px; }
-            pre { padding: 16px; overflow: auto; border-radius: 12px; background: #16161d; border: 1px solid #262630; }
-            code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-            footer { padding: 32px 0 56px; color: #a1a1aa; font-size: 14px; }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+            }
+            a {
+                color: #7dd3fc;
+                text-decoration: none;
+            }
+            a:hover {
+                text-decoration: underline;
+            }
+            .wrap {
+                max-width: 1120px;
+                margin: 0 auto;
+                padding: 0 24px;
+            }
+            header {
+                padding: 72px 0 40px;
+                border-bottom: 1px solid #262630;
+            }
+            h1 {
+                font-size: clamp(34px, 6vw, 58px);
+                line-height: 1.05;
+                margin: 0 0 16px;
+            }
+            .lede {
+                font-size: 18px;
+                max-width: 700px;
+            }
+            section {
+                padding: 48px 0;
+                border-bottom: 1px solid #262630;
+            }
+            h2 {
+                font-size: 24px;
+                margin: 0 0 12px;
+            }
+            .shots {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+                gap: 24px;
+            }
+            figure {
+                margin: 0;
+            }
+            img {
+                width: 100%;
+                border: 1px solid #262630;
+                border-radius: 12px;
+                display: block;
+            }
+            figcaption {
+                font-size: 14px;
+                color: #a1a1aa;
+                margin-top: 8px;
+            }
+            pre {
+                padding: 16px;
+                overflow: auto;
+                border-radius: 12px;
+                background: #16161d;
+                border: 1px solid #262630;
+            }
+            code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            }
+            footer {
+                padding: 32px 0 56px;
+                color: #a1a1aa;
+                font-size: 14px;
+            }
         </style>
     </head>
     <body>
@@ -40,9 +100,10 @@
             <div class="wrap">
                 <h1>Durable sessions, mapped.</h1>
                 <p class="lede">
-                    Pi Durable commits conversation state to storage. This private workspace consumer
-                    folds those commits into one kernel per tab and places them as a graph, a task
-                    tree, or an ordered timeline. No provider, API key, or flagship default changes.
+                    Pi Durable commits conversation state to storage. This private workspace
+                    consumer folds those commits into one kernel per tab and places them as a graph,
+                    a task tree, or an ordered timeline. No provider, API key, or flagship default
+                    changes.
                 </p>
             </div>
         </header>
@@ -66,20 +127,44 @@ pnpm --filter pi-durable shots:all</code></pre>
                 <h2>One kernel, many views</h2>
                 <div class="shots">
                     <figure>
-                        <img src="./pi-durable/basic-turn.png" alt="A committed faux answer in the graph" />
-                        <figcaption>A provider-free turn: user, run and assistant nodes linked by order edges.</figcaption>
+                        <img
+                            src="./pi-durable/basic-turn.png"
+                            alt="A committed faux answer in the graph"
+                        />
+                        <figcaption>
+                            A provider-free turn: user, run and assistant nodes linked by order
+                            edges.
+                        </figcaption>
                     </figure>
                     <figure>
-                        <img src="./pi-durable/fork-tabs.png" alt="Two forked conversations open as tabs" />
-                        <figcaption>A fork is a recorded edge, not an inferred cause; each tab keeps its own view state.</figcaption>
+                        <img
+                            src="./pi-durable/fork-tabs.png"
+                            alt="Two forked conversations open as tabs"
+                        />
+                        <figcaption>
+                            A fork is a recorded edge, not an inferred cause; each tab keeps its own
+                            view state.
+                        </figcaption>
                     </figure>
                     <figure>
-                        <img src="./pi-durable/stories/task-wake.png" alt="A sleeping approval waking across four frames" />
-                        <figcaption>Four frames show a sleeping approval, the Approve action, its settled task and the task in context.</figcaption>
+                        <img
+                            src="./pi-durable/stories/task-wake.png"
+                            alt="A sleeping approval waking across four frames"
+                        />
+                        <figcaption>
+                            Four frames show a sleeping approval, the Approve action, its settled
+                            task and the task in context.
+                        </figcaption>
                     </figure>
                     <figure>
-                        <img src="./pi-durable/stories/inspect-flow.png" alt="Usage, traces and document views across four frames" />
-                        <figcaption>Usage, agent-event spans and deferred host documents are facets of one folded kernel.</figcaption>
+                        <img
+                            src="./pi-durable/stories/inspect-flow.png"
+                            alt="Usage, traces and document views across four frames"
+                        />
+                        <figcaption>
+                            Usage, agent-event spans and deferred host documents are facets of one
+                            folded kernel.
+                        </figcaption>
                     </figure>
                 </div>
             </div>
@@ -88,8 +173,8 @@ pnpm --filter pi-durable shots:all</code></pre>
         <footer>
             <div class="wrap">
                 <a href="./">Back to the demo gallery</a> ·
-                <a href="../../docs/screenshots/README.md">Screenshot catalog</a> ·
-                Source: <code>app/pi-durable</code>
+                <a href="../../docs/screenshots/README.md">Screenshot catalog</a> · Source:
+                <code>app/pi-durable</code>
             </div>
         </footer>
     </body>

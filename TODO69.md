@@ -30,15 +30,16 @@
 
 **File:** `app/pi-durable/src/client.ts`, `app/pi-durable/index.html`, `app/pi-durable/src/host.ts`
 
-| Button | Action | Shortcut | Notes |
-|--------|--------|----------|-------|
-| **Graph** | Cycle view: graph → tasks → timeline → transcript | `g` | Current view highlighted |
-| **Team** | Toggle agent team (labs) | `t` | Requires labs |
-| **Weave** | Toggle representation weave | `w` | Requires labs |
-| **Labs ▼** | Dropdown: Atlas, Tabs, Density, Inner, Branches | — | Consolidates `a`, `b`, `d`, `i` |
-| **Controls ▼** | Dropdown: Theme, Help, Presentation, Fractal, Density Kit | — | Consolidates theme, `?`, `Shift+F`, `v`, `d` |
+| Button         | Action                                                    | Shortcut | Notes                                        |
+| -------------- | --------------------------------------------------------- | -------- | -------------------------------------------- |
+| **Graph**      | Cycle view: graph → tasks → timeline → transcript         | `g`      | Current view highlighted                     |
+| **Team**       | Toggle agent team (labs)                                  | `t`      | Requires labs                                |
+| **Weave**      | Toggle representation weave                               | `w`      | Requires labs                                |
+| **Labs ▼**     | Dropdown: Atlas, Tabs, Density, Inner, Branches           | —        | Consolidates `a`, `b`, `d`, `i`              |
+| **Controls ▼** | Dropdown: Theme, Help, Presentation, Fractal, Density Kit | —        | Consolidates theme, `?`, `Shift+F`, `v`, `d` |
 
 **Implementation:**
+
 - Replace `#rail` with `#toolbar` (fixed top/bottom, responsive).
 - Each button has `aria-label`, `title`, and visible text label (not just icon).
 - Dropdowns use native `<details>`/`<summary>` for zero-JS fallback.
@@ -226,12 +227,12 @@
 **File:** `app/pi-durable/src/host.ts` (`setPreferences`), `app/pi-durable/index.html` (`#controls` drawer)
 
 - Persisted to `localStorage` (synced across tabs via `storage` event):
-  - Theme: `dark` | `light` | `system`
-  - Density: `comfortable` | `compact` | `dense`
-  - Rung: `fact` | `passage` | `territory` | `cosmos` | `grain`
-  - Tail follow: `on` | `off`
-  - Reduced motion: `auto` | `on` | `off`
-  - Lens auto-open: `on` | `off`
+    - Theme: `dark` | `light` | `system`
+    - Density: `comfortable` | `compact` | `dense`
+    - Rung: `fact` | `passage` | `territory` | `cosmos` | `grain`
+    - Tail follow: `on` | `off`
+    - Reduced motion: `auto` | `on` | `off`
+    - Lens auto-open: `on` | `off`
 - Preferences panel in Controls drawer; changes apply instantly.
 
 ### 2.20 Focus management
@@ -288,39 +289,39 @@
 
 **File:** `app/pi-durable/src/client.ts` (KEYBINDINGS), `app/pi-durable/src/host.ts`
 
-| Action | Shortcut | Context |
-|--------|----------|---------|
-| Send prompt | `Enter` | Prompt input |
-| Newline | `Shift+Enter` | Prompt input |
-| Cancel + clear | `Ctrl+Enter` | Prompt input |
-| Focus prompt | `/` | Anywhere (not in input) |
-| Lens command | `Ctrl+K` | Anywhere |
-| Find in console | `Ctrl+F` | Transcript view |
-| Next/prev find | `F3` / `Shift+F3` | Transcript view |
-| Cycle views | `g` | Anywhere |
-| Toggle weave | `w` | Labs |
-| Toggle mixed | `Ctrl+Shift+W` | Labs |
-| Focus lens | `e` | Graph |
-| Grow graph | `x` | Transcript |
-| View selection | `z` | Anywhere |
-| Transcript | `z` (toggle) | Anywhere |
-| Tab next/prev | `]` / `[` | Anywhere |
-| New conversation | `n` | Anywhere |
-| Fork | `Shift+R` | Anywhere |
-| Help | `?` | Anywhere |
-| Theme | `Ctrl+Shift+T` | Anywhere |
-| Presentation | `Shift+F` | Anywhere |
-| Fractal | `v` | Anywhere |
-| Density | `d` | Labs |
-| Atlas | `a` | Labs |
-| Team | `t` | Labs |
-| Tabs | `b` | Labs |
-| Inner | `i` | Labs |
-| Close panel | `Escape` | Panel open |
-| Close all | `Escape` (repeat) | Any |
-| History back/fwd | `Alt+←` / `Alt+→` | Anywhere |
-| Undo | `Shift+Z` | Prompt input |
-| Redo | `Shift+Y` | Prompt input |
+| Action           | Shortcut          | Context                 |
+| ---------------- | ----------------- | ----------------------- |
+| Send prompt      | `Enter`           | Prompt input            |
+| Newline          | `Shift+Enter`     | Prompt input            |
+| Cancel + clear   | `Ctrl+Enter`      | Prompt input            |
+| Focus prompt     | `/`               | Anywhere (not in input) |
+| Lens command     | `Ctrl+K`          | Anywhere                |
+| Find in console  | `Ctrl+F`          | Transcript view         |
+| Next/prev find   | `F3` / `Shift+F3` | Transcript view         |
+| Cycle views      | `g`               | Anywhere                |
+| Toggle weave     | `w`               | Labs                    |
+| Toggle mixed     | `Ctrl+Shift+W`    | Labs                    |
+| Focus lens       | `e`               | Graph                   |
+| Grow graph       | `x`               | Transcript              |
+| View selection   | `z`               | Anywhere                |
+| Transcript       | `z` (toggle)      | Anywhere                |
+| Tab next/prev    | `]` / `[`         | Anywhere                |
+| New conversation | `n`               | Anywhere                |
+| Fork             | `Shift+R`         | Anywhere                |
+| Help             | `?`               | Anywhere                |
+| Theme            | `Ctrl+Shift+T`    | Anywhere                |
+| Presentation     | `Shift+F`         | Anywhere                |
+| Fractal          | `v`               | Anywhere                |
+| Density          | `d`               | Labs                    |
+| Atlas            | `a`               | Labs                    |
+| Team             | `t`               | Labs                    |
+| Tabs             | `b`               | Labs                    |
+| Inner            | `i`               | Labs                    |
+| Close panel      | `Escape`          | Panel open              |
+| Close all        | `Escape` (repeat) | Any                     |
+| History back/fwd | `Alt+←` / `Alt+→` | Anywhere                |
+| Undo             | `Shift+Z`         | Prompt input            |
+| Redo             | `Shift+Y`         | Prompt input            |
 
 - All shortcuts listed in Help (`?`).
 - No conflicts; `whileTyping` guards for input fields.
@@ -347,108 +348,108 @@
 
 - **2026-12-02 (drafted):** Plan created from `user-journey.spec.ts` findings.
 - **2026-12-02 (in progress):** Implemented core toolbar replacement for rail:
-  - ✅ 2.1 Top-level toolbar (replaces rail) - 5 buttons with dropdowns for Labs and Controls
-  - ✅ 2.3 Prompt input fixes - Ctrl+Enter now cancels AND clears input
-  - ✅ 2.4 Focus lens clean exit - click outside overlay exits, Escape exits, select exits previous lens
-  - ✅ 2.6 Lens command bar - fixed renderer error by lazy-focusing lens input
-  - ✅ 2.7 Theme toggle - fixed renderer error by queueing theme change until renderer ready, persists to localStorage
-  - ✅ 2.8 Tab switching - predictable cycling with [ / ] keys
-  - ✅ CSS fixes - trail pointer-events, drawer z-index, rail-section hidden pointer-events
-  - ✅ Test updates - boot.ts openPanel, user-journey.spec.ts updated for new UI
+    - ✅ 2.1 Top-level toolbar (replaces rail) - 5 buttons with dropdowns for Labs and Controls
+    - ✅ 2.3 Prompt input fixes - Ctrl+Enter now cancels AND clears input
+    - ✅ 2.4 Focus lens clean exit - click outside overlay exits, Escape exits, select exits previous lens
+    - ✅ 2.6 Lens command bar - fixed renderer error by lazy-focusing lens input
+    - ✅ 2.7 Theme toggle - fixed renderer error by queueing theme change until renderer ready, persists to localStorage
+    - ✅ 2.8 Tab switching - predictable cycling with [ / ] keys
+    - ✅ CSS fixes - trail pointer-events, drawer z-index, rail-section hidden pointer-events
+    - ✅ Test updates - boot.ts openPanel, user-journey.spec.ts updated for new UI
 - **2026-12-02 (completed):** Accessibility and responsive test updates for new toolbar UI:
-  - ✅ a11y.spec.ts - Updated 4 failing tests (icon rail → toolbar, presentation mode, skip links, narrow viewport)
-  - ✅ engagement.spec.ts - Updated E4 test (menu-button → toolbar-controls summary)
-  - ✅ All a11y tests pass (14/14), user-journey tests pass (4/4), grow/lens/reading-lens pass (11/11)
-  - ✅ TypeScript typecheck passes, Vitest unit tests pass (170/170)
-  - ⚠️ engagement E1 test fails pre-existing (attention weight not restored after focus lens exit)
+    - ✅ a11y.spec.ts - Updated 4 failing tests (icon rail → toolbar, presentation mode, skip links, narrow viewport)
+    - ✅ engagement.spec.ts - Updated E4 test (menu-button → toolbar-controls summary)
+    - ✅ All a11y tests pass (14/14), user-journey tests pass (4/4), grow/lens/reading-lens pass (11/11)
+    - ✅ TypeScript typecheck passes, Vitest unit tests pass (170/170)
+    - ⚠️ engagement E1 test fails pre-existing (attention weight not restored after focus lens exit)
 - **2026-12-02 (completed):** 2.2 Breadcrumb trail (capped) implemented:
-  - ✅ Trail state stores max 50 entries, displays last 5 with "… N more" expand button
-  - ✅ Click trail entry → navigates to that view/focus
-  - ✅ Alt+← / Alt+→ keyboard navigation via trailBack/trailForward
-  - ✅ Modal popover shows full trail on expand button click
-  - ✅ renderTrail() updated in host.ts, hooked to reveal/setView
-  - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
+    - ✅ Trail state stores max 50 entries, displays last 5 with "… N more" expand button
+    - ✅ Click trail entry → navigates to that view/focus
+    - ✅ Alt+← / Alt+→ keyboard navigation via trailBack/trailForward
+    - ✅ Modal popover shows full trail on expand button click
+    - ✅ renderTrail() updated in host.ts, hooked to reveal/setView
+    - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
 - **2026-12-02 (completed):** 2.10 Empty state & onboarding - interactive tutorial overlay:
-  - ✅ Tutorial overlay with 4 steps (Type question, Press Enter, Explore graph, Press ? for help)
-  - ✅ Dismissible with Skip button and Escape key
-  - ✅ Progress saved to localStorage.onboardingComplete
-  - ✅ Auto-opens only on first run with empty kernel (no shot/scenario params)
-  - ✅ Fixed empty-sessions button to use toolbar-controls dropdown
-  - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
+    - ✅ Tutorial overlay with 4 steps (Type question, Press Enter, Explore graph, Press ? for help)
+    - ✅ Dismissible with Skip button and Escape key
+    - ✅ Progress saved to localStorage.onboardingComplete
+    - ✅ Auto-opens only on first run with empty kernel (no shot/scenario params)
+    - ✅ Fixed empty-sessions button to use toolbar-controls dropdown
+    - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
 - **2026-12-02 (completed):** 2.21 Announcer & live regions - assertive channel for errors:
-  - ✅ Separate assertive announcer element (`#assertive-announcer`) for errors/warnings
-  - ✅ Polite announcer (`#announcer`) for routine updates
-  - ✅ Status strip (`#status-outcomes`) with `aria-live="assertive"` for visible error messages
-  - ✅ Duplicate suppression: same message within 2s not re-announced
-  - ✅ All tests pass
+    - ✅ Separate assertive announcer element (`#assertive-announcer`) for errors/warnings
+    - ✅ Polite announcer (`#announcer`) for routine updates
+    - ✅ Status strip (`#status-outcomes`) with `aria-live="assertive"` for visible error messages
+    - ✅ Duplicate suppression: same message within 2s not re-announced
+    - ✅ All tests pass
 - **2026-12-02 (completed):** 2.23 Copy / paste behavior:
-  - ✅ Card context menu (right-click on graph cards): "Copy ID", "Copy label", "Copy summary", "Copy permalink"
-  - ✅ Graph selection: `Ctrl+C` copies selected node IDs
-  - ✅ Prompt input: `Ctrl+V` pastes plain text, `Shift+Ctrl+V` pastes as code block
-  - ✅ All tests pass
+    - ✅ Card context menu (right-click on graph cards): "Copy ID", "Copy label", "Copy summary", "Copy permalink"
+    - ✅ Graph selection: `Ctrl+C` copies selected node IDs
+    - ✅ Prompt input: `Ctrl+V` pastes plain text, `Shift+Ctrl+V` pastes as code block
+    - ✅ All tests pass
 - **2026-12-02 (completed):** Breadcrumb forward navigation + prompt history:
-  - ✅ 2.2 `trailForward()` implemented with a private `#trailForwardState` stack; `trailBack()` pushes the popped entry, new `#pushTrail` navigation clears the stack; repeated `Alt+→` restores consecutive landmarks (previously a no-op returning `false`)
-  - ✅ 2.24 Prompt input history: `ArrowUp`/`ArrowDown` recall the last 50 submissions; cursor resets on submit; `Shift+Arrow` left alone for text selection
-  - ✅ New focused tests: `trail-navigation.spec.ts`, `prompt-history.spec.ts`
-  - ✅ `tsc --noEmit` clean, Vitest 170/170, targeted Playwright suites pass (trail-navigation, prompt-history, user-journey)
+    - ✅ 2.2 `trailForward()` implemented with a private `#trailForwardState` stack; `trailBack()` pushes the popped entry, new `#pushTrail` navigation clears the stack; repeated `Alt+→` restores consecutive landmarks (previously a no-op returning `false`)
+    - ✅ 2.24 Prompt input history: `ArrowUp`/`ArrowDown` recall the last 50 submissions; cursor resets on submit; `Shift+Arrow` left alone for text selection
+    - ✅ New focused tests: `trail-navigation.spec.ts`, `prompt-history.spec.ts`
+    - ✅ `tsc --noEmit` clean, Vitest 170/170, targeted Playwright suites pass (trail-navigation, prompt-history, user-journey)
 - **2026-12-02 (completed):** Tab overflow + cap, plus verification of already-done slices:
-  - ✅ 2.8 Tab strip shows max 5 tabs; the rest collapse into a `#tab-overflow` `<details>` menu with accessible menu items. Active tab is kept visible; roving arrow keys stay on the visible tablist; outside-click closes the menu.
-  - ✅ 2.17 (partial) `newConversation()` and `forkAt()` refuse to open an 11th conversation and announce the limit (max 10 total).
-  - ✅ 2.5 verified: `z` builds a `LineView` from both graph focus and console selection (new `view-selection.spec.ts`); graph `selection` is always set together with `focus`, so the stated "selection without focus" gap does not exist.
-  - ✅ 2.22 verified: reduced motion is already threaded through `#setModel` morph, atlas travel, fidelity fade, replay, atlas and context-canvas paths; CSS `@media (prefers-reduced-motion)` covers the rest.
-  - ✅ 2.11 (partial) `createStatusStrip` already renders error/warn outcomes with visible retry action buttons in `#status-outcomes`; a separate duplicative toast was deliberately not added.
-  - ✅ New focused test `tab-overflow.spec.ts`; `tsc` clean, Vitest 170/170, a11y/empty-state/user-journey suites pass.
+    - ✅ 2.8 Tab strip shows max 5 tabs; the rest collapse into a `#tab-overflow` `<details>` menu with accessible menu items. Active tab is kept visible; roving arrow keys stay on the visible tablist; outside-click closes the menu.
+    - ✅ 2.17 (partial) `newConversation()` and `forkAt()` refuse to open an 11th conversation and announce the limit (max 10 total).
+    - ✅ 2.5 verified: `z` builds a `LineView` from both graph focus and console selection (new `view-selection.spec.ts`); graph `selection` is always set together with `focus`, so the stated "selection without focus" gap does not exist.
+    - ✅ 2.22 verified: reduced motion is already threaded through `#setModel` morph, atlas travel, fidelity fade, replay, atlas and context-canvas paths; CSS `@media (prefers-reduced-motion)` covers the rest.
+    - ✅ 2.11 (partial) `createStatusStrip` already renders error/warn outcomes with visible retry action buttons in `#status-outcomes`; a separate duplicative toast was deliberately not added.
+    - ✅ New focused test `tab-overflow.spec.ts`; `tsc` clean, Vitest 170/170, a11y/empty-state/user-journey suites pass.
 - **2026-12-02 (completed):** Help categories, tab close, preferences, loading states, print, feedback:
-  - ✅ 2.9 Help overlay — `KeyBinding.category` added; `renderShortcuts()` groups rows under category headings (Weave, Lens, Panels, Navigation, Labs, Clipboard, Prompt, Conversations). `help-categories.spec.ts`.
-  - ✅ 2.17 Tab close — `TabRegistry.close()`; `DurableHost.closeTab()`; `Ctrl+W` and middle-click close; a second `Ctrl+W` confirms when the composer holds an unsent prompt; the last conversation cannot be closed. `tab-close.spec.ts`.
-  - ✅ Toolbar dropdowns now close after activation and on `Escape`, so an open menu cannot cover the prompt. `toolbar-menus.spec.ts`.
-  - ✅ 2.19 Preferences — new Preferences drawer section persists density, default landmark, tail follow, motion, and lens auto-open to `localStorage['spacegraph.preferences']`; values apply instantly and sync through the `storage` event. `preferences.spec.ts`.
-  - ✅ 2.12 Loading states — `#stage[data-loading]` skeleton while the first model renders; session `aria-busy` spinner; theme no-flash was already queued on renderer ready.
-  - ✅ 2.18 Print — `@media print` hides chrome, flattens the stage and avoids card breaks.
-  - ✅ 2.26 Feedback — `aria-invalid` prompt/lens border on errors, status-outcome slide-in, button `:active`/`:disabled`; reduced-motion respected. A separate toast remains intentionally omitted (see 2.11).
-  - ✅ Tests: new `help-categories`, `tab-close`, `toolbar-menus`, `preferences`; pi-kit grouping and `TabRegistry.close` unit tests. `tsc` clean, Vitest 170/170, targeted Playwright suites pass.
+    - ✅ 2.9 Help overlay — `KeyBinding.category` added; `renderShortcuts()` groups rows under category headings (Weave, Lens, Panels, Navigation, Labs, Clipboard, Prompt, Conversations). `help-categories.spec.ts`.
+    - ✅ 2.17 Tab close — `TabRegistry.close()`; `DurableHost.closeTab()`; `Ctrl+W` and middle-click close; a second `Ctrl+W` confirms when the composer holds an unsent prompt; the last conversation cannot be closed. `tab-close.spec.ts`.
+    - ✅ Toolbar dropdowns now close after activation and on `Escape`, so an open menu cannot cover the prompt. `toolbar-menus.spec.ts`.
+    - ✅ 2.19 Preferences — new Preferences drawer section persists density, default landmark, tail follow, motion, and lens auto-open to `localStorage['spacegraph.preferences']`; values apply instantly and sync through the `storage` event. `preferences.spec.ts`.
+    - ✅ 2.12 Loading states — `#stage[data-loading]` skeleton while the first model renders; session `aria-busy` spinner; theme no-flash was already queued on renderer ready.
+    - ✅ 2.18 Print — `@media print` hides chrome, flattens the stage and avoids card breaks.
+    - ✅ 2.26 Feedback — `aria-invalid` prompt/lens border on errors, status-outcome slide-in, button `:active`/`:disabled`; reduced-motion respected. A separate toast remains intentionally omitted (see 2.11).
+    - ✅ Tests: new `help-categories`, `tab-close`, `toolbar-menus`, `preferences`; pi-kit grouping and `TabRegistry.close` unit tests. `tsc` clean, Vitest 170/170, targeted Playwright suites pass.
 - **2026-12-02 (completed):** Touch gestures + panel-close focus return:
-  - ✅ 2.14 Touch gestures — `#bindTouchGestures()` adds 1-finger pan (on background), pinch zoom (via renderer's PinchZoomFingering), double-tap fit; `#canvas` gets `touch-action: none`. Works on narrow viewport.
-  - ✅ 2.20 Panel-close focus return — `panelTriggers` map in client.ts tracks which toolbar button/menu item opened each lab panel (team, atlas, tabs, weave, mixed); `closePriority` returns focus to the trigger when closing via Escape or clicking elsewhere.
-  - ✅ Tests: a11y, user-journey, grow/lens/reading-lens, tab-overflow, prompt-history, trail-navigation, view-selection all pass.
+    - ✅ 2.14 Touch gestures — `#bindTouchGestures()` adds 1-finger pan (on background), pinch zoom (via renderer's PinchZoomFingering), double-tap fit; `#canvas` gets `touch-action: none`. Works on narrow viewport.
+    - ✅ 2.20 Panel-close focus return — `panelTriggers` map in client.ts tracks which toolbar button/menu item opened each lab panel (team, atlas, tabs, weave, mixed); `closePriority` returns focus to the trigger when closing via Escape or clicking elsewhere.
+    - ✅ Tests: a11y, user-journey, grow/lens/reading-lens, tab-overflow, prompt-history, trail-navigation, view-selection all pass.
 - **2026-12-02 (completed):** 2.14 Responsive / mobile — bottom-bar toolbar below 600px:
-  - ✅ Bottom toolbar HTML structure added with Graph, Team, Weave, Labs ▼, Controls ▼ buttons (icon-only on mobile)
-  - ✅ CSS: `@media (max-width: 600px)` hides top `#toolbar`, shows fixed `#bottom-toolbar` at bottom; `@media (min-width: 601px)` hides bottom toolbar
-  - ✅ JavaScript bindings in `bindToolbarButtons()` for both top and bottom toolbars (DRY)
-  - ✅ `syncLabsButton()` updated to sync both toolbar lab buttons
-  - ✅ `openPanel()` in boot.ts detects mobile viewport and uses bottom toolbar dropdowns
-  - ✅ a11y.spec.ts narrow viewport tests updated for bottom toolbar selectors
-  - ✅ Portal pattern implemented: dropdown menus moved to `#bottom-toolbar-portal` (sibling of toolbar) to escape stacking context; `MutationObserver` + `toggle` event sync portal visibility
-  - ✅ Layout fix: `footer { padding-bottom: 72px }` + `#bottom-toolbar { pointer-events: none }` with buttons `pointer-events: auto` prevents toolbar intercepting prompt form clicks
-  - ✅ All tests pass: user-journey narrow viewport, a11y narrow viewport, vitest, TypeScript
+    - ✅ Bottom toolbar HTML structure added with Graph, Team, Weave, Labs ▼, Controls ▼ buttons (icon-only on mobile)
+    - ✅ CSS: `@media (max-width: 600px)` hides top `#toolbar`, shows fixed `#bottom-toolbar` at bottom; `@media (min-width: 601px)` hides bottom toolbar
+    - ✅ JavaScript bindings in `bindToolbarButtons()` for both top and bottom toolbars (DRY)
+    - ✅ `syncLabsButton()` updated to sync both toolbar lab buttons
+    - ✅ `openPanel()` in boot.ts detects mobile viewport and uses bottom toolbar dropdowns
+    - ✅ a11y.spec.ts narrow viewport tests updated for bottom toolbar selectors
+    - ✅ Portal pattern implemented: dropdown menus moved to `#bottom-toolbar-portal` (sibling of toolbar) to escape stacking context; `MutationObserver` + `toggle` event sync portal visibility
+    - ✅ Layout fix: `footer { padding-bottom: 72px }` + `#bottom-toolbar { pointer-events: none }` with buttons `pointer-events: auto` prevents toolbar intercepting prompt form clicks
+    - ✅ All tests pass: user-journey narrow viewport, a11y narrow viewport, vitest, TypeScript
 - **2026-12-02 (completed):** 2.25 Keyboard navigation completeness — conflict test for weave mode:
-  - ✅ Added `weave-keyboard-conflict.spec.ts` with 6 tests proving weave mode owns `ArrowUp`/`ArrowDown` and `[`/`]` keys when active (on body/canvas)
-  - ✅ Verified prompt history (`ArrowUp`/`ArrowDown` in prompt input) works when weave is active (guarded by `whileTyping: true`)
-  - ✅ Verified `Ctrl+W` only closes conversation when typing in prompt (guarded by `whileTyping: true`); does nothing when focused on body/canvas
-  - ✅ Verified tab switching `[`/`]` works when weave is inactive
-  - ✅ All tests pass (6/6), tsc clean, Vitest 170/170
+    - ✅ Added `weave-keyboard-conflict.spec.ts` with 6 tests proving weave mode owns `ArrowUp`/`ArrowDown` and `[`/`]` keys when active (on body/canvas)
+    - ✅ Verified prompt history (`ArrowUp`/`ArrowDown` in prompt input) works when weave is active (guarded by `whileTyping: true`)
+    - ✅ Verified `Ctrl+W` only closes conversation when typing in prompt (guarded by `whileTyping: true`); does nothing when focused on body/canvas
+    - ✅ Verified tab switching `[`/`]` works when weave is inactive
+    - ✅ All tests pass (6/6), tsc clean, Vitest 170/170
 - **2026-12-03 (completed):** 2.13 Accessibility enhancements — full AA contrast verification:
-  - ✅ Enhanced `light-theme.spec.ts` to test all 11 semantic tokens (--bg, --panel, --line, --text, --muted, --accent, --selection, --ring, --ok, --warn, --error)
-  - ✅ Text contrast (--text, --muted on --bg/--panel) meets 4.5:1 AA
-  - ✅ Status/accent colors (--selection, --ok, --accent, --warn, --error on --bg/--panel) meet 4.5:1 AA
-  - ✅ Focus ring (--ring) and borders (--line) meet 3:1 AA for UI components
-  - ✅ Fixed --line color to #6b7280 in both themes to meet 3:1 border contrast
-  - ✅ All tests pass (light-theme, a11y, user-journey), tsc clean, Vitest 170/170
+    - ✅ Enhanced `light-theme.spec.ts` to test all 11 semantic tokens (--bg, --panel, --line, --text, --muted, --accent, --selection, --ring, --ok, --warn, --error)
+    - ✅ Text contrast (--text, --muted on --bg/--panel) meets 4.5:1 AA
+    - ✅ Status/accent colors (--selection, --ok, --accent, --warn, --error on --bg/--panel) meet 4.5:1 AA
+    - ✅ Focus ring (--ring) and borders (--line) meet 3:1 AA for UI components
+    - ✅ Fixed --line color to #6b7280 in both themes to meet 3:1 border contrast
+    - ✅ All tests pass (light-theme, a11y, user-journey), tsc clean, Vitest 170/170
 - **2026-12-03 (completed):** 2.11 Error states & recovery — exponential backoff + renderer fallback:
-  - ✅ Exponential backoff for EventSource reconnects implemented in `createEventSourceWithBackoff()` (client.ts): base 1s, factor 2, max 30s, 10% jitter; announces reconnect progress and success
-  - ✅ Renderer-error fallback in `#setModel()` (host.ts): catches renderer errors, logs to console, announces with "Report issue" action opening GitHub issue with context, switches to transcript view
-  - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
+    - ✅ Exponential backoff for EventSource reconnects implemented in `createEventSourceWithBackoff()` (client.ts): base 1s, factor 2, max 30s, 10% jitter; announces reconnect progress and success
+    - ✅ Renderer-error fallback in `#setModel()` (host.ts): catches renderer errors, logs to console, announces with "Report issue" action opening GitHub issue with context, switches to transcript view
+    - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
 - **2026-12-03 (completed):** 2.20 Focus management — lens command bar modal behavior:
-  - ✅ Lens command bar (`#lens-bar`) hidden by default in HTML; shown on `Ctrl+K` via `toggleLens()` in host.ts
-  - ✅ Escape key closes lens bar via `closePriority()` in client.ts (checks lens-bar visibility)
-  - ✅ `Ctrl+K` keybinding works both when typing in prompt and when focused elsewhere (`whileTyping: true`)
-  - ✅ Lens input focused on open; announces open/close to screen readers
-  - ✅ All tests pass (lens.spec.ts, user-journey.spec.ts, a11y.spec.ts, vitest, tsc)
+    - ✅ Lens command bar (`#lens-bar`) hidden by default in HTML; shown on `Ctrl+K` via `toggleLens()` in host.ts
+    - ✅ Escape key closes lens bar via `closePriority()` in client.ts (checks lens-bar visibility)
+    - ✅ `Ctrl+K` keybinding works both when typing in prompt and when focused elsewhere (`whileTyping: true`)
+    - ✅ Lens input focused on open; announces open/close to screen readers
+    - ✅ All tests pass (lens.spec.ts, user-journey.spec.ts, a11y.spec.ts, vitest, tsc)
 - **2026-12-03 (completed):** 2.15 Visual hierarchy & density — semantic band tokens for density tiers:
-  - ✅ Added CSS custom properties for all 5 density tiers (dot, chip, card, panel, monument) in :root: --band-dot-padding, --band-dot-font-size, --band-dot-radius, --band-chip-padding, --band-chip-font-size, --band-chip-radius, --band-card-padding, --band-card-font-size, --band-panel-padding, --band-panel-font-size, --band-monument-padding, --band-monument-font-size
-  - ✅ Updated .durable-card CSS rules to use custom properties instead of hardcoded values
-  - ✅ Tokens inherited by light theme automatically (no duplication needed)
-  - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
+    - ✅ Added CSS custom properties for all 5 density tiers (dot, chip, card, panel, monument) in :root: --band-dot-padding, --band-dot-font-size, --band-dot-radius, --band-chip-padding, --band-chip-font-size, --band-chip-radius, --band-card-padding, --band-card-font-size, --band-panel-padding, --band-panel-font-size, --band-monument-padding, --band-monument-font-size
+    - ✅ Updated .durable-card CSS rules to use custom properties instead of hardcoded values
+    - ✅ Tokens inherited by light theme automatically (no duplication needed)
+    - ✅ All tests pass (a11y, user-journey, grow/lens/reading-lens, vitest, tsc)
 - **2026-12-02 (verification note):** `first-run.spec.ts:5` and `help-about.spec.ts:10` also fail on the unchanged baseline; see known-failing list.
 
 ## 6. Remaining work

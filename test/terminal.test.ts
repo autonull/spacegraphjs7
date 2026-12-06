@@ -246,7 +246,10 @@ describe('detail cards', () => {
     it('escapes detail fields and renders them for any overlay slot', () => {
         const html = terminalDetailHTML({
             title: '<tool>',
-            fields: [['kind', 'pi.tool-result'], ['status', 'complete']],
+            fields: [
+                ['kind', 'pi.tool-result'],
+                ['status', 'complete'],
+            ],
             text: 'lookup() & more',
         });
         expect(html).toContain('&lt;tool&gt;');
@@ -273,7 +276,14 @@ describe('time axis', () => {
         expect(terminalChapters(timed)).toEqual([
             { id: 'chapter-1', label: 'Turn 1', startID: 'a', endID: 'b', turn: 1, at: 10 },
             { id: 'chapter-2', label: 'Turn 2', startID: 'c', endID: 'c', turn: 2, at: 30 },
-            { id: 'chapter-3', label: 'Lines 3', startID: 'd', endID: 'd', turn: undefined, at: undefined },
+            {
+                id: 'chapter-3',
+                label: 'Lines 3',
+                startID: 'd',
+                endID: 'd',
+                turn: undefined,
+                at: undefined,
+            },
         ]);
     });
 
@@ -284,9 +294,15 @@ describe('time axis', () => {
             line('c', 'gamma'),
             { ...line('d', 'delta'), role: 'user' },
         ];
-        expect(terminalChapters(untimed).map((chapter) => chapter.startID)).toEqual(['a', 'b', 'd']);
+        expect(terminalChapters(untimed).map((chapter) => chapter.startID)).toEqual([
+            'a',
+            'b',
+            'd',
+        ]);
         expect(terminalChapters(untimed).map((chapter) => chapter.label)).toEqual([
-            'Lines 1', 'Turn 2', 'Turn 3',
+            'Lines 1',
+            'Turn 2',
+            'Turn 3',
         ]);
     });
 
@@ -352,7 +368,9 @@ describe('anchored ranges', () => {
                 order,
             ),
         ).toEqual([]);
-        expect(terminalCompare(order, { nodeID: 'b', offset: 0 }, { nodeID: 'a', offset: 99 })).toBeGreaterThan(0);
+        expect(
+            terminalCompare(order, { nodeID: 'b', offset: 0 }, { nodeID: 'a', offset: 99 }),
+        ).toBeGreaterThan(0);
     });
 
     it('round-trips a range key whose ids contain separators', () => {
@@ -437,7 +455,9 @@ describe('glyph grammar', () => {
             matches: [[6, 10]],
         });
         expect(html).toContain('<span class="tg-line-no" aria-hidden="true">2</span>');
-        expect(html).toContain('<time class="tg-source" datetime="&lt;script&gt;bad&lt;/script&gt;">');
+        expect(html).toContain(
+            '<time class="tg-source" datetime="&lt;script&gt;bad&lt;/script&gt;">',
+        );
         expect(html).toContain('<span class="tg-row">alpha </span>');
         expect(html).toContain('<span class="tg-row"><mark>beta</mark></span>');
         expect(html).not.toContain('<script>');
@@ -455,7 +475,9 @@ describe('zoom fidelity ladder', () => {
         expect(terminalLODFor(0.5)).toBe('card');
         expect(terminalLODFor(1)).toBe('detail');
         expect(terminalLODFor(1, ['far', 'near'])).toBe('near');
-        expect(terminalLODFor(0.5, undefined, { dot: 0.1, glyph: 0.2, detail: 0.4 })).toBe('detail');
+        expect(terminalLODFor(0.5, undefined, { dot: 0.1, glyph: 0.2, detail: 0.4 })).toBe(
+            'detail',
+        );
     });
 
     it('samples domain, band and fidelity from one normalized zoom', () => {
@@ -512,7 +534,10 @@ describe('elastic gaps and slots', () => {
 describe('palettes', () => {
     it('names theme tokens rather than colours', () => {
         expect(TERMINAL_PALETTES.map((palette) => palette.id)).toEqual([
-            'classic', 'amber', 'green', 'retro',
+            'classic',
+            'amber',
+            'green',
+            'retro',
         ]);
         for (const palette of TERMINAL_PALETTES) {
             for (const token of Object.values(palette.tokens)) {
@@ -565,9 +590,10 @@ describe('overlay reveal', () => {
 
     it('filters overlays by both policy and line visibility', () => {
         const lines = [line('a', 'x'), line('b', 'x'), line('c', 'x')];
-        const visible = terminalOverlays(
-            [overlay('always', undefined, 'b'), overlay('always', undefined, 'z')],
-        );
+        const visible = terminalOverlays([
+            overlay('always', undefined, 'b'),
+            overlay('always', undefined, 'z'),
+        ]);
         const { spec } = terminalSpec(lines, {
             window: { size: 1, margin: 0, hysteresis: 0 },
             focusID: 'b',
@@ -755,9 +781,9 @@ describe('a11y navigation', () => {
         const a11y = mountTerminalA11y(container, { announce });
         await Promise.resolve();
         const nodes = [...container.querySelectorAll<HTMLElement>('[data-node-id]')];
-        expect(nodes.every((node) => node.tabIndex === 0 && node.getAttribute('role') === 'listitem')).toBe(
-            true,
-        );
+        expect(
+            nodes.every((node) => node.tabIndex === 0 && node.getAttribute('role') === 'listitem'),
+        ).toBe(true);
         nodes[0]!.focus();
         nodes[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
         expect(nodes[1]).toHaveFocus();
@@ -792,7 +818,10 @@ describe('camera following', () => {
         const terminal = mountTerminal(graphDouble());
         terminal.append([line('a', 'alpha'), line('b', 'beta')]);
         const changes: boolean[] = [];
-        const camera = mountTerminalCamera(container, terminal, { badge, onFollowChange: (v) => changes.push(v) });
+        const camera = mountTerminalCamera(container, terminal, {
+            badge,
+            onFollowChange: (v) => changes.push(v),
+        });
         expect(terminal.following()).toBe(true);
         expect(badge.getAttribute('aria-pressed')).toBe('true');
 
@@ -886,10 +915,11 @@ describe('range export', () => {
     });
 
     it('emits stable ids and turns as JSON, or the whole console without a range', () => {
-        expect(JSON.parse(terminalExport(lines, range, 'json')).map((entry: { id: string }) => entry.id)).toEqual([
-            'a',
-            'b',
-        ]);
+        expect(
+            JSON.parse(terminalExport(lines, range, 'json')).map(
+                (entry: { id: string }) => entry.id,
+            ),
+        ).toEqual(['a', 'b']);
         expect(terminalExport(lines, undefined, 'json')).toContain('"id":"c"');
     });
 
@@ -1085,14 +1115,19 @@ describe('replay animation', () => {
     it('jumps to the final prefix under reduced motion and stops on cancel', async () => {
         vi.useFakeTimers();
         const rendered: string[][] = [];
-        const reduced = playTerminalReplay(steps(), (lines) =>
-            rendered.push(lines.map((entry) => entry.id)), { reducedMotion: true },
+        const reduced = playTerminalReplay(
+            steps(),
+            (lines) => rendered.push(lines.map((entry) => entry.id)),
+            { reducedMotion: true },
         );
         expect(rendered).toEqual([['a', 'b', 'c']]);
         await reduced.finished();
 
-        const cancelled = playTerminalReplay(steps(), (lines) =>
-            rendered.push(lines.map((entry) => entry.id)), { intervalMs: 10 });
+        const cancelled = playTerminalReplay(
+            steps(),
+            (lines) => rendered.push(lines.map((entry) => entry.id)),
+            { intervalMs: 10 },
+        );
         expect(rendered).toHaveLength(2);
         cancelled.cancel();
         vi.advanceTimersByTime(100);
@@ -1171,12 +1206,31 @@ describe('console command catalog', () => {
             fork: false,
         });
         expect(commands.list().map((command) => command.id)).toEqual([
-            'copy', 'export', 'search', 'filter', 'read', 'zoom',
-            'pin.live', 'pin.snapshot',
-            'pin.matches', 'fidelity', 'asOf', 'fork', 'conversation', 'why', 'monitor', 'lod', 'graph', 'grow', 'embed',
-            'autoZoom', 'regions',
+            'copy',
+            'export',
+            'search',
+            'filter',
+            'read',
+            'zoom',
+            'pin.live',
+            'pin.snapshot',
+            'pin.matches',
+            'fidelity',
+            'asOf',
+            'fork',
+            'conversation',
+            'why',
+            'monitor',
+            'lod',
+            'graph',
+            'grow',
+            'embed',
+            'autoZoom',
+            'regions',
             'read.lens',
-            'lens.focus', 'bookmark', 'help',
+            'lens.focus',
+            'bookmark',
+            'help',
         ]);
         expect(commands.get('copy')?.disabledReason).toBe('Select lines first');
         expect(commands.get('fork')?.disabledReason).toBe('Nothing to fork');
@@ -1186,8 +1240,9 @@ describe('console command catalog', () => {
 
     it('derives menu data from the same catalog and gates copy on a selection', () => {
         const commands = terminalConsoleCommands().list();
-        expect(terminalContextMenu(undefined, commands).find((item) => item.id === 'copy')?.disabled)
-            .toBe(true);
+        expect(
+            terminalContextMenu(undefined, commands).find((item) => item.id === 'copy')?.disabled,
+        ).toBe(true);
         const range = {
             anchor: { nodeID: 'a', offset: 0 },
             focus: { nodeID: 'a', offset: 1 },
@@ -1199,15 +1254,13 @@ describe('console command catalog', () => {
 });
 
 describe('terminalSearch', () => {
-    const sample = [
-        line('a', 'alpha ERROR'),
-        line('b', 'beta error'),
-        line('c', 'gamma Error'),
-    ];
+    const sample = [line('a', 'alpha ERROR'), line('b', 'beta error'), line('c', 'gamma Error')];
 
     it('is case-insensitive by default and exact when requested', () => {
         expect(terminalSearch(sample, 'error').map((match) => match.lineID)).toEqual([
-            'a', 'b', 'c',
+            'a',
+            'b',
+            'c',
         ]);
         expect(terminalSearch(sample, 'error', { caseSensitive: true })).toEqual([
             { lineID: 'b', start: 17, end: 22 },
@@ -1229,16 +1282,17 @@ describe('terminalSearch', () => {
             focus: { nodeID: 'b', offset: 0 },
         };
         expect(terminalSearch(sample, 'error', { scope }).map((match) => match.lineID)).toEqual([
-            'a', 'b',
+            'a',
+            'b',
         ]);
     });
 
     it('maps global spans to line-relative ranges and extracts a derived view', () => {
         const matches = terminalSearch(sample, 'error');
         expect(terminalMatchFlags(sample, matches).get('b')).toEqual([[5, 10]]);
-        expect(terminalDerived(sample, { search: 'error' }).lines.map((entry) => entry.id)).toEqual([
-            'a', 'b', 'c',
-        ]);
+        expect(terminalDerived(sample, { search: 'error' }).lines.map((entry) => entry.id)).toEqual(
+            ['a', 'b', 'c'],
+        );
     });
 });
 
@@ -1260,19 +1314,19 @@ describe('lens targets and bookmarks', () => {
             { kind: 'window', window: { start: 'a', end: 'b' } },
             { kind: 'selection', ids: ['a', 'c'] },
         ];
-        targets.forEach((target) => expect(terminalLensFromKey(terminalLensKey(target))).toEqual(target));
+        targets.forEach((target) =>
+            expect(terminalLensFromKey(terminalLensKey(target))).toEqual(target),
+        );
         expect(terminalLensFromKey('unknown:x')).toBeUndefined();
     });
 
     it('resolves every target kind to its addressed line ids', () => {
         const ids = sample.map((line) => line.id);
         expect(terminalLensIDs({ kind: 'line', id: 'b' }, ids)).toEqual(['b']);
-        expect(
-            terminalLensIDs(
-                { kind: 'window', window: { start: 'a', end: 'b' } },
-                ids,
-            ),
-        ).toEqual(['a', 'b']);
+        expect(terminalLensIDs({ kind: 'window', window: { start: 'a', end: 'b' } }, ids)).toEqual([
+            'a',
+            'b',
+        ]);
         expect(
             terminalLensIDs(
                 {
@@ -1285,9 +1339,7 @@ describe('lens targets and bookmarks', () => {
                 ids,
             ),
         ).toEqual(['a', 'b']);
-        expect(terminalLensIDs({ kind: 'selection', ids: ['a', 'c'] }, ids)).toEqual([
-            'a', 'c',
-        ]);
+        expect(terminalLensIDs({ kind: 'selection', ids: ['a', 'c'] }, ids)).toEqual(['a', 'c']);
     });
 
     it('maps targets to bounding rectangles in placement space', () => {
@@ -1318,7 +1370,10 @@ describe('lens targets and bookmarks', () => {
     }
 
     it('round-trips a bookmark through the view-state codec', () => {
-        const bookmark = { key: terminalBookmark.key(3), target: { kind: 'line' as const, id: 'c' } };
+        const bookmark = {
+            key: terminalBookmark.key(3),
+            target: { kind: 'line' as const, id: 'c' },
+        };
         expect(terminalBookmark.decode(terminalBookmark.encode(bookmark))).toEqual(bookmark);
         expect(terminalBookmark.key(12)).toBe('bm9');
         expect(terminalBookmark.key(Number.NaN)).toBe('bm0');
@@ -1345,14 +1400,18 @@ describe('graphs grown from a line', () => {
         expect(growth?.chips[0]?.children.map((chip) => chip.id)).toEqual(['c']);
         expect(growth?.placements).toHaveLength(1);
         expect(growth?.connectors).toHaveLength(1);
-        expect(growth?.connectors.every(({ x1, y1, x2, y2 }) =>
-            [x1, y1, x2, y2].every((value) => value >= 0 && value <= 100),
-        )).toBe(true);
+        expect(
+            growth?.connectors.every(({ x1, y1, x2, y2 }) =>
+                [x1, y1, x2, y2].every((value) => value >= 0 && value <= 100),
+            ),
+        ).toBe(true);
     });
 
     it('returns nothing when no graph grows from the seed', () => {
         expect(terminalGrow('missing', nodes, edges)).toBeUndefined();
-        expect(terminalGrow('e', [...nodes, { id: 'e', label: 'Empty', kind: 'state' }], edges)).toBeUndefined();
+        expect(
+            terminalGrow('e', [...nodes, { id: 'e', label: 'Empty', kind: 'state' }], edges),
+        ).toBeUndefined();
     });
 });
 
@@ -1369,15 +1428,22 @@ describe('reading lens and profiles', () => {
         expect(
             terminalReadingLens(sample, { search: 'beta' }, {}, 'filtered').map((node) => node.id),
         ).toEqual(['b']);
-        expect(terminalReadingLens(sample, {}, { reflow: true }, 'all')[0]?.format).toBe('markdown');
-        expect(terminalReadingLens(sample, {}, { lineNumbers: true }, 'all')[1]?.meta?.['line']).toBe(
-            '2',
+        expect(terminalReadingLens(sample, {}, { reflow: true }, 'all')[0]?.format).toBe(
+            'markdown',
         );
+        expect(
+            terminalReadingLens(sample, {}, { lineNumbers: true }, 'all')[1]?.meta?.['line'],
+        ).toBe('2');
     });
 
     it('exposes named profiles with one presentation contract', () => {
         expect(TERMINAL_PROFILES.map((profile) => profile.id)).toEqual([
-            'logs', 'presentation', 'high-contrast', 'big-text', 'fractal', 'documents',
+            'logs',
+            'presentation',
+            'high-contrast',
+            'big-text',
+            'fractal',
+            'documents',
         ]);
         expect(terminalProfile('big-text').presentation.wrap).toBe(true);
         expect(terminalProfile('missing').id).toBe('logs');
@@ -1386,7 +1452,9 @@ describe('reading lens and profiles', () => {
 
 describe('continuous fidelity', () => {
     it('derives opacity and rhythm from scale importance without changing geometry', () => {
-        expect(terminalFidelity(0, 'dot').opacity).toBeLessThan(terminalFidelity(1, 'detail').opacity);
+        expect(terminalFidelity(0, 'dot').opacity).toBeLessThan(
+            terminalFidelity(1, 'detail').opacity,
+        );
         expect(terminalFidelity(1, 'detail').opacity).toBe(1);
         expect(terminalFidelity(1, 'detail').stagger).toBe(0);
         expect(terminalFidelity(0.5, 'card').stagger).toBeGreaterThan(0);
@@ -1403,7 +1471,10 @@ describe('continuous fidelity', () => {
         playback?.finish();
         expect(values.at(-1)).toBe(1);
         const snapped: number[] = [];
-        expect(playTerminalFidelity(change, (value) => snapped.push(value), { reducedMotion: true })?.done).toBe(true);
+        expect(
+            playTerminalFidelity(change, (value) => snapped.push(value), { reducedMotion: true })
+                ?.done,
+        ).toBe(true);
         expect(snapped).toEqual([1]);
     });
 });
@@ -1459,8 +1530,22 @@ describe('structural console graph', () => {
 
 describe('facets', () => {
     const entries: readonly TerminalLine[] = [
-        { ...line('a', 'alpha'), kind: 'tool', status: 'failed', role: 'assistant', turn: 1, at: 1000 },
-        { ...line('b', 'beta'), kind: 'tool', status: 'complete', role: 'assistant', turn: 1, at: 2000 },
+        {
+            ...line('a', 'alpha'),
+            kind: 'tool',
+            status: 'failed',
+            role: 'assistant',
+            turn: 1,
+            at: 1000,
+        },
+        {
+            ...line('b', 'beta'),
+            kind: 'tool',
+            status: 'complete',
+            role: 'assistant',
+            turn: 1,
+            at: 2000,
+        },
         { ...line('c', 'gamma'), kind: 'user', status: 'complete', role: 'user', turn: 2 },
     ];
 
@@ -1483,15 +1568,19 @@ describe('facets', () => {
         expect(terminalFacetMatch(entries[0]!, exprs)).toBe(true);
         expect(terminalFacetMatch(entries[1]!, exprs)).toBe(false);
         expect(
-            terminalSelect(entries, { facet: 'kind:tool status:failed' }).lines.map((entry) => entry.id),
-        ).toEqual(['a']);
-        expect(
-            terminalSelect(entries, { facet: ['kind:tool', 'kind:user'] }).lines,
-        ).toHaveLength(3);
-        expect(
-            terminalSelect(entries, { facet: 'kind:tool', search: 'beta', mode: 'derived' }).lines.map(
+            terminalSelect(entries, { facet: 'kind:tool status:failed' }).lines.map(
                 (entry) => entry.id,
             ),
+        ).toEqual(['a']);
+        expect(terminalSelect(entries, { facet: ['kind:tool', 'kind:user'] }).lines).toHaveLength(
+            3,
+        );
+        expect(
+            terminalSelect(entries, {
+                facet: 'kind:tool',
+                search: 'beta',
+                mode: 'derived',
+            }).lines.map((entry) => entry.id),
         ).toEqual(['b']);
         expect(terminalSelect(entries, { facet: 'unknown:x' }).lines).toHaveLength(3);
     });
@@ -1539,7 +1628,10 @@ describe('structured text', () => {
 
     it('rejects unsafe hrefs and composes token and match boundaries before escaping', () => {
         const text = '[bad](javascript:alert(1)) [on](https://ok/?a=1&b=2)';
-        expect(terminalTokens(text).map((token) => token.href)).toEqual([undefined, 'https://ok/?a=1&b=2']);
+        expect(terminalTokens(text).map((token) => token.href)).toEqual([
+            undefined,
+            'https://ok/?a=1&b=2',
+        ]);
         const html = terminalLineHTML(line('a', '`x<y>` tail'), terminalGlyphs(), {
             tokens: terminalTokens('`x<y>` tail'),
             matches: [[0, 7]],
@@ -1572,7 +1664,10 @@ describe('structured text', () => {
         };
         expect(terminalDetailSize(detail, terminalGrid(), 'text', 'inline')).toEqual([520, 30]);
         expect(terminalDetailSize(detail, terminalGrid(), 'text')).toEqual([360, 84]);
-        const long = { ...detail, text: Array.from({ length: 8 }, (_, i) => `# H${i}`).join('\n\n') };
+        const long = {
+            ...detail,
+            text: Array.from({ length: 8 }, (_, i) => `# H${i}`).join('\n\n'),
+        };
         expect(terminalDetailSize(long, terminalGrid(), 'markdown')[1]).toBeGreaterThan(84);
         const html = terminalDetailHTML(detail, { format: 'markdown' });
         expect(html).toContain('&lt;b&gt;note&lt;/b&gt;');
@@ -1612,14 +1707,16 @@ describe('regions and dirty projection', () => {
             rowGap: 200,
         });
         expect(terminalRegions(same, sparse).map((region) => region.lines)).toEqual([
-            ['a'], ['b'], ['c'],
+            ['a'],
+            ['b'],
+            ['c'],
         ]);
         const roles = same.map((entry, index) =>
             index === 2 ? { ...entry, role: 'user' } : entry,
         );
-        expect(terminalRegions(roles, terminalLayout(roles)).map((region) => region.lines)).toEqual([
-            ['a', 'b'], ['c'],
-        ]);
+        expect(terminalRegions(roles, terminalLayout(roles)).map((region) => region.lines)).toEqual(
+            [['a', 'b'], ['c']],
+        );
     });
 
     it('ranks an auto-zoom window near the tail and keeps context', () => {
@@ -1632,7 +1729,12 @@ describe('regions and dirty projection', () => {
 
     it('ignores auto-zoom regions whose ids are no longer in the window', () => {
         const stale = {
-            id: 'stale', label: 'stale', kind: 'tool', startID: 'gone', endID: 'gone', lines: ['gone'],
+            id: 'stale',
+            label: 'stale',
+            kind: 'tool',
+            startID: 'gone',
+            endID: 'gone',
+            lines: ['gone'],
         };
         expect(terminalAutoZoom(regional, [stale])).toBeUndefined();
     });
@@ -1659,8 +1761,7 @@ describe('regions and dirty projection', () => {
 describe('selector invariants (fixed seed)', () => {
     it('never invents ids or drops committed lines across seeded selectors', () => {
         let seed = 42;
-        const next = (): number =>
-            ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+        const next = (): number => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
         for (let round = 0; round < 24; round++) {
             const count = 1 + Math.floor(next() * 8);
             const lines = Array.from({ length: count }, (_, index) =>

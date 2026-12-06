@@ -62,8 +62,15 @@
     </head>
     <body>
         <div id="app"></div>
-        <div class="panel top"><b id="focus">no focus</b><br /><span id="detail">hover a node — its neighbours move closer</span></div>
-        <div class="panel note">Attention is <b>geometry</b>, not only colour. Hover pulls the neighbourhood in; unrelated nodes drift out. The underlying graph never changes.</div>
+        <div class="panel top">
+            <b id="focus">no focus</b><br /><span id="detail"
+                >hover a node — its neighbours move closer</span
+            >
+        </div>
+        <div class="panel note">
+            Attention is <b>geometry</b>, not only colour. Hover pulls the neighbourhood in;
+            unrelated nodes drift out. The underlying graph never changes.
+        </div>
         <div class="panel densityhost" id="density"></div>
 
         <script type="module">
@@ -78,7 +85,16 @@
             import { SpaceGraph } from 'spacegraphjs';
             import { layout, representations } from '@spacegraphjs/composition';
 
-            const names = ['route', 'lookup', 'format', 'dispatch', 'render', 'commit', 'search', 'facets'];
+            const names = [
+                'route',
+                'lookup',
+                'format',
+                'dispatch',
+                'render',
+                'commit',
+                'search',
+                'facets',
+            ];
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7];
             const nodes = [];
             const edges = [];
@@ -104,7 +120,11 @@
                         type: 'ShapeNode',
                         label: `${names[i]}:${j}`,
                         position: [center[0] + Math.cos(a) * 120, center[1] + Math.sin(a) * 120, 0],
-                        data: { label: `${names[i]}:${j}`, size: 26, color: palette[i % palette.length] },
+                        data: {
+                            label: `${names[i]}:${j}`,
+                            size: 26,
+                            color: palette[i % palette.length],
+                        },
                     });
                     adjacency.get(hub).add(id);
                     adjacency.set(id, new Set([hub]));
@@ -122,11 +142,19 @@
                 adjacency.get(`hub-${(i + 1) % 8}`).add(`hub-${i}`);
             }
 
-            const sg = await SpaceGraph.create(el('app'), { nodes, edges }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x070b12 },
-            });
+            const sg = await SpaceGraph.create(
+                el('app'),
+                { nodes, edges },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x070b12,
+                    },
+                },
+            );
             window._sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
@@ -136,7 +164,10 @@
             );
             const toMap = (positions) =>
                 new Map(
-                    Object.entries(positions).map(([id, p]) => [id, { x: p[0], y: p[1], z: p[2] ?? 0 }]),
+                    Object.entries(positions).map(([id, p]) => [
+                        id,
+                        { x: p[0], y: p[1], z: p[2] ?? 0 },
+                    ]),
                 );
             const fromMap = (map) =>
                 Object.fromEntries([...map].map(([id, p]) => [id, [p.x, p.y, p.z]]));
@@ -178,16 +209,27 @@
                     id,
                 );
                 renderDensity(gathered);
-                const neighbours = new Set(gathered.filter((node) => node.weight === 0.65).map((node) => node.id));
+                const neighbours = new Set(
+                    gathered.filter((node) => node.weight === 0.65).map((node) => node.id),
+                );
                 const target = new Map(
                     gathered.map((node) => [node.id, { x: node.x, y: node.y, z: 0 }]),
                 );
                 const current = toMap(sg.getPositions());
                 const layoutDiff = layout.diffPositions(target, current);
-                const change = { id: `gravity:${id ?? 'reset'}`, from: hovered ?? 'none', to: id ?? 'none', duration: 0.55 };
-                playback = representations.playRepresentationChanges([change], (_, t) => {
-                    sg.setPositions(fromMap(layout.interpolatedPositions(layoutDiff, t)));
-                }, { ease: 'power2.out', reducedMotion: reducedMotion() });
+                const change = {
+                    id: `gravity:${id ?? 'reset'}`,
+                    from: hovered ?? 'none',
+                    to: id ?? 'none',
+                    duration: 0.55,
+                };
+                playback = representations.playRepresentationChanges(
+                    [change],
+                    (_, t) => {
+                        sg.setPositions(fromMap(layout.interpolatedPositions(layoutDiff, t)));
+                    },
+                    { ease: 'power2.out', reducedMotion: reducedMotion() },
+                );
 
                 const emphasis = new Map(gathered.map((node) => [node.id, node.weight]));
                 sg.update({
@@ -204,7 +246,8 @@
                     }),
                 });
                 el('focus').textContent = id ?? 'no focus';
-                el('detail').textContent = `${neighbours.size} neighbours pulled in · ${layoutDiff.moved.size} nodes moved`;
+                el('detail').textContent =
+                    `${neighbours.size} neighbours pulled in · ${layoutDiff.moved.size} nodes moved`;
             };
 
             el('app').addEventListener('pointermove', (event) => {
@@ -247,12 +290,17 @@
                     gravitate(undefined);
                 }
             });
-            renderDensity(gatherLayout(nodes.map((node) => ({
-                id: node.id,
-                label: node.label,
-                x: base.get(node.id).x,
-                y: base.get(node.id).y,
-            })), edges.map((edge) => ({ source: edge.source, target: edge.target }))));
+            renderDensity(
+                gatherLayout(
+                    nodes.map((node) => ({
+                        id: node.id,
+                        label: node.label,
+                        x: base.get(node.id).x,
+                        y: base.get(node.id).y,
+                    })),
+                    edges.map((edge) => ({ source: edge.source, target: edge.target })),
+                ),
+            );
         </script>
     </body>
 </html>

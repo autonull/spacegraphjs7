@@ -46,16 +46,18 @@ export const derivePorts = (
         const sum = ids.reduce(
             (total, other) => {
                 const pos = positionOf(other);
-                return pos
-                    ? { x: total.x + pos.x - here.x, y: total.y + pos.y - here.y }
-                    : total;
+                return pos ? { x: total.x + pos.x - here.x, y: total.y + pos.y - here.y } : total;
             },
             { x: 0, y: 0 },
         );
         if (!sum.x && !sum.y) return fallback;
         return Math.abs(sum.x) >= Math.abs(sum.y)
-            ? sum.x >= 0 ? 'end' : 'start'
-            : sum.y >= 0 ? 'top' : 'bottom';
+            ? sum.x >= 0
+                ? 'end'
+                : 'start'
+            : sum.y >= 0
+              ? 'top'
+              : 'bottom';
     };
     return {
         ...(outgoing.length ? { source: side(outgoing, 'end') } : {}),
@@ -68,11 +70,22 @@ const SHAPE_SPAN = '<i class="rung-shape" aria-hidden="true"></i>';
 
 /** A stable glyph per child scope, so a portal keeps the same identity across rungs and rebuilds. */
 export const portalGlyph = (scope: string): string =>
-    PORTAL_GLYPHS[[...scope].reduce((sum, char) => sum + char.charCodeAt(0), 0) % PORTAL_GLYPHS.length]!;
+    PORTAL_GLYPHS[
+        [...scope].reduce((sum, char) => sum + char.charCodeAt(0), 0) % PORTAL_GLYPHS.length
+    ]!;
 
 const detailOf = (node: AnatomyNode): string => {
     const data = node.data ?? {};
-    for (const key of ['text', 'summary', 'path', 'args', 'result', 'reason', 'level', 'fullLabel']) {
+    for (const key of [
+        'text',
+        'summary',
+        'path',
+        'args',
+        'result',
+        'reason',
+        'level',
+        'fullLabel',
+    ]) {
         if (typeof data[key] === 'string' && data[key]) return String(data[key]);
     }
     return node.summary ?? '';
@@ -121,29 +134,47 @@ const portParts = (node: AnatomyNode): string => {
     ].join('');
 };
 
-type Arrangement = 'scope' | 'unit' | 'message' | 'tool' | 'artifact' | 'gate' | 'failure' | 'default';
+type Arrangement =
+    'scope' | 'unit' | 'message' | 'tool' | 'artifact' | 'gate' | 'failure' | 'default';
 
 const arrangementOf = (node: AnatomyNode): Arrangement => {
     if (node.scope || node.kind === 'run') return 'scope';
     switch (node.kind) {
-        case 'unit': return 'unit';
-        case 'message': return 'message';
+        case 'unit':
+            return 'unit';
+        case 'message':
+            return 'message';
         case 'tool':
         case 'read-tool':
-        case 'action': return 'tool';
+        case 'action':
+            return 'tool';
         case 'artifact':
-        case 'file': return 'artifact';
-        case 'approval': return 'gate';
+        case 'file':
+            return 'artifact';
+        case 'approval':
+            return 'gate';
         case 'error':
-        case 'retry': return 'failure';
-        default: return 'default';
+        case 'retry':
+            return 'failure';
+        default:
+            return 'default';
     }
 };
 
 /** Every kind Pi renders gets the same anatomy; the default ladder stays the fallback. */
 export const ANATOMY_KINDS = [
-    'run', 'unit', 'message', 'action', 'tool', 'read-tool', 'artifact', 'file',
-    'approval', 'error', 'state', 'retry',
+    'run',
+    'unit',
+    'message',
+    'action',
+    'tool',
+    'read-tool',
+    'artifact',
+    'file',
+    'approval',
+    'error',
+    'state',
+    'retry',
 ] as const;
 
 const SIGNAL_HEIGHTS = [0.3, 0.55, 0.8, 0.5, 0.95] as const;
@@ -166,7 +197,8 @@ export const anatomyCard = (
         : '';
     const badge = context.count ? `<span class="anatomy-count">${context.count}</span>` : '';
     const attributes = `data-rung="${rung}" data-blend="${blend.toFixed(2)}" data-kind="${escapeHtml(node.kind)}" data-status="${status}" data-focus="${escapeHtml(node.focusRole ?? 'none')}" data-anatomy="${arrangement}"${node.scope ? ` data-portal="${escapeHtml(node.scope)}"` : ''}${descending ? ' data-descending="true"' : ''}`;
-    const box = 'position:relative;display:flex;flex-direction:column;justify-content:center;gap:var(--pi-card-gap, var(--sg-spacing-hair));padding:var(--pi-card-pad-y, 6%) var(--pi-card-pad-x, 8%);box-sizing:border-box;height:100%;color:inherit;font-family:inherit;overflow:hidden;transition:opacity var(--pi-blend,120ms)';
+    const box =
+        'position:relative;display:flex;flex-direction:column;justify-content:center;gap:var(--pi-card-gap, var(--sg-spacing-hair));padding:var(--pi-card-pad-y, 6%) var(--pi-card-pad-x, 8%);box-sizing:border-box;height:100%;color:inherit;font-family:inherit;overflow:hidden;transition:opacity var(--pi-blend,120ms)';
     const ports = portParts(node);
 
     if (rung === 'overview') {
@@ -175,20 +207,26 @@ export const anatomyCard = (
 
     if (rung === 'execution') {
         const preview = typeof node.data?.preview === 'string' ? node.data.preview : '';
-        const signal = arrangement === 'message' || arrangement === 'artifact'
-            ? ''
-            : anatomySignal(SIGNAL_HEIGHTS);
+        const signal =
+            arrangement === 'message' || arrangement === 'artifact'
+                ? ''
+                : anatomySignal(SIGNAL_HEIGHTS);
         const previewRow = preview ? anatomyRow(escapeHtml(preview), 'meta', 'card-preview') : '';
         return `<div ${attributes} class="anatomy" style="${box}">${SHAPE_SPAN}${anatomyHeader(`${glyph}${label}`, labelPx || 26, badge)}${signal}${previewRow}${anatomyRow(detail.slice(0, 80))}${ports}</div>`;
     }
 
     const labelSize = Math.min(24, Math.max(14, labelPx || 20));
     const telemetry = Object.entries(node.data ?? {})
-        .filter(([key, value]) => key !== 'ports' && (typeof value === 'string' || typeof value === 'number'))
+        .filter(
+            ([key, value]) =>
+                key !== 'ports' && (typeof value === 'string' || typeof value === 'number'),
+        )
         .slice(0, 3)
         .map(([key, value]) => `${human(key)}: ${value}`);
     const metaline = escapeHtml(`${human(node.kind)} · ${human(status)}`);
-    const scope = node.scope ? anatomyRow(`${portalGlyph(node.scope)} scope: ${escapeHtml(node.scope)}`, 'meta') : '';
+    const scope = node.scope
+        ? anatomyRow(`${portalGlyph(node.scope)} scope: ${escapeHtml(node.scope)}`, 'meta')
+        : '';
     const statusDot = anatomyStatusDot(status);
     return `<div ${attributes} class="anatomy" style="${box};justify-content:flex-start;gap:var(--pi-card-gap-detail, var(--sg-spacing-xs))">${SHAPE_SPAN}${anatomyHeader(`${glyph}${label}`, labelSize, `${statusDot}${badge}`)}${anatomyRow(detail.slice(0, 320), 'body', 'anatomy-row-wrap')}${anatomyRow(metaline, 'meta', 'anatomy-row-wrap', telemetry.join(' · '))}${scope}${ports}</div>`;
 };
@@ -239,17 +277,24 @@ export const anatomyLens = (
         actionButton('trace', node.id, 'trace', 'Trace the path here'),
         actionButton('follow', node.id, 'follow', 'Follow the live stream'),
         ...(node.kind === 'approval'
-            ? [actionButton('approve', node.id, 'approve', 'Approve'), actionButton('reject', node.id, 'reject', 'Reject')]
+            ? [
+                  actionButton('approve', node.id, 'approve', 'Approve'),
+                  actionButton('reject', node.id, 'reject', 'Reject'),
+              ]
             : []),
     ].join('');
     const subchips = (chip: InnerChip): string =>
         chip.children.length
             ? `<span class="focus-subchips">${chip.children
-                  .map((child) => actionButton('focus', child.id, child.label, `Focus ${child.label}`))
+                  .map((child) =>
+                      actionButton('focus', child.id, child.label, `Focus ${child.label}`),
+                  )
                   .join('')}</span>`
             : '';
     const placements = innerPlacements(chips, layout);
-    const connectors = `<svg class="focus-connectors" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="sg-chip-arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6 z"/></marker><marker id="sg-chip-arrow-fail" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6 z"/></marker></defs>${innerConnectors(placements)
+    const connectors = `<svg class="focus-connectors" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="sg-chip-arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6 z"/></marker><marker id="sg-chip-arrow-fail" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L6,3 L0,6 z"/></marker></defs>${innerConnectors(
+        placements,
+    )
         .map(
             ({ chipId, x1, y1, x2, y2, kind, status, role }) =>
                 `<g data-chip="${escapeHtml(chipId)}" data-kind="${escapeHtml(kind)}" data-status="${escapeHtml(status)}" data-role="${escapeHtml(role)}"><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/><circle class="focus-port" cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="1.1"/><circle class="focus-port" cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="1.1"/></g>`,

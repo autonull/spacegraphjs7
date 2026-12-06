@@ -53,9 +53,8 @@ describe('representation playback (P1.3)', () => {
 
     it('treats a zero duration as an instant swap', () => {
         const values: number[] = [];
-        const player = playRepresentationChanges(
-            [{ ...change, duration: 0 }],
-            (_tween, value) => values.push(value),
+        const player = playRepresentationChanges([{ ...change, duration: 0 }], (_tween, value) =>
+            values.push(value),
         );
         expect(values).toEqual([]);
         expect(player.done).toBe(true);

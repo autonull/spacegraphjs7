@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { boot, call, openPanel } from './boot';
 
-type Addr = { readonly view?: string; readonly rung?: string; readonly layout?: string; readonly focus?: string };
+type Addr = {
+    readonly view?: string;
+    readonly rung?: string;
+    readonly layout?: string;
+    readonly focus?: string;
+};
 type Representation = { readonly nodeIDs: readonly string[]; readonly edgeIDs: readonly string[] };
 type Weights = { readonly weights: Readonly<Record<string, number>> };
 type Emphasis = {
@@ -16,7 +21,11 @@ test('E0 — follow thread uses recorded edges and Esc restores the address', as
     const head = 'd:1:conversation';
     await call(page, 'reveal', head);
     const before = await call<Addr>(page, 'address');
-    const steps = await call<readonly { readonly id: string; readonly kind: string }[]>(page, 'followThread', head);
+    const steps = await call<readonly { readonly id: string; readonly kind: string }[]>(
+        page,
+        'followThread',
+        head,
+    );
     expect(steps.length).toBeGreaterThan(0);
     expect(steps.every((step) => ['orders', 'checkpoint'].includes(step.kind))).toBe(true);
     expect(await call<boolean>(page, 'threadActive')).toBe(true);
@@ -45,17 +54,22 @@ test('E1 — focus lens mutes without changing the fold and restores attention',
     expect(await page.locator('#canvas [data-muted="true"]').count()).toBeGreaterThan(0);
     const weightsAfter = await call<Weights>(page, 'attention');
     expect(weightsAfter.weights[id]!).toBeGreaterThanOrEqual(weightsBefore.weights[id]!);
-    const increased = Object.keys(weightsBefore.weights)
-        .filter((nodeID) => (weightsAfter.weights[nodeID] ?? 0) > weightsBefore.weights[nodeID]!);
+    const increased = Object.keys(weightsBefore.weights).filter(
+        (nodeID) => (weightsAfter.weights[nodeID] ?? 0) > weightsBefore.weights[nodeID]!,
+    );
     expect(increased.length).toBeGreaterThan(0);
 
     await page.keyboard.press('Escape');
     expect(await call<boolean>(page, 'focusLensActive')).toBe(false);
-    expect((await call<Weights>(page, 'attention')).weights[id]).toBeCloseTo(weightsBefore.weights[id]!);
+    expect((await call<Weights>(page, 'attention')).weights[id]).toBeCloseTo(
+        weightsBefore.weights[id]!,
+    );
     expect(errors).toEqual([]);
 });
 
-test('E2 — guided route exposes each committed caption in the drawer and inspector', async ({ page }) => {
+test('E2 — guided route exposes each committed caption in the drawer and inspector', async ({
+    page,
+}) => {
     const errors = await boot(page, '?shot=basic-turn');
     await openPanel(page, 'insights');
     await page.locator('#route-next').click();
@@ -74,12 +88,16 @@ test('E3 — commit ticker works under reduced motion and the ripple is cut', as
     await expect(page.locator('#commit-ticker')).toContainText('message');
     const pulse = page.locator('#canvas [data-pulse="true"]').first();
     expect(await pulse.count()).toBeGreaterThan(0);
-    const animation = await pulse.evaluate((node) => getComputedStyle(node, '::after').animationName);
+    const animation = await pulse.evaluate(
+        (node) => getComputedStyle(node, '::after').animationName,
+    );
     expect(animation).toBe('none');
     expect(errors).toEqual([]);
 });
 
-test('E4 — callouts count committed facts and keep the drawer usable at 900x700', async ({ page }) => {
+test('E4 — callouts count committed facts and keep the drawer usable at 900x700', async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 900, height: 700 });
     const errors = await boot(page, '?shot=sleeping-approval');
     await openPanel(page, 'insights');
@@ -102,16 +120,22 @@ test('C2 — muting chips dim non-matches without changing the fold', async ({ p
     const after = await call<Representation>(page, 'representation');
     expect(after.nodeIDs).toEqual(before.nodeIDs);
     expect(after.edgeIDs).toEqual(before.edgeIDs);
-    const counts = await call<{ readonly counts: { readonly total: number; readonly matching: number } }>(page, 'filters');
+    const counts = await call<{
+        readonly counts: { readonly total: number; readonly matching: number };
+    }>(page, 'filters');
     expect(counts.counts.total).toBe(before.nodeIDs.length);
     expect(counts.counts.matching).toBeLessThan(counts.counts.total);
-    await expect(page.locator('#filter-count')).toContainText(`${counts.counts.matching} / ${counts.counts.total}`);
+    await expect(page.locator('#filter-count')).toContainText(
+        `${counts.counts.matching} / ${counts.counts.total}`,
+    );
     expect(await page.locator('#canvas [data-muted="true"]').count()).toBeGreaterThan(baseline);
     await page.keyboard.press('m');
     await call(page, 'setRung', 'fact');
     expect(await page.locator('#canvas [data-muted="true"]').count()).toBe(baseline);
-    expect((await call<{ readonly counts: { readonly matching: number } }>(page, 'filters')).counts.matching)
-        .toBe(before.nodeIDs.length);
+    expect(
+        (await call<{ readonly counts: { readonly matching: number } }>(page, 'filters')).counts
+            .matching,
+    ).toBe(before.nodeIDs.length);
     expect(errors).toEqual([]);
 });
 
@@ -147,7 +171,9 @@ test('pin reference waits for a second conversation', async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
-test('C1 — the drawer pins a reference, diffs committed ids and clears the view', async ({ page }) => {
+test('C1 — the drawer pins a reference, diffs committed ids and clears the view', async ({
+    page,
+}) => {
     const errors = await boot(page, '?shot=fork-tabs');
     await openPanel(page, 'insights');
     const before = await call<string>(page, 'viewName');

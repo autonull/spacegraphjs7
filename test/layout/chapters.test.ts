@@ -5,7 +5,10 @@ const card = [360, 200] as const;
 
 describe('chapter packing', () => {
     it('caps columns to the viewport and packs rows below', () => {
-        const wide = chapterPacking(['a', 'b', 'c', 'd'], { card, viewport: { width: 1600, height: 900 } });
+        const wide = chapterPacking(['a', 'b', 'c', 'd'], {
+            card,
+            viewport: { width: 1600, height: 900 },
+        });
         expect([...wide.values()].map((point) => point.x)).toEqual([0, 416, 0, 416]);
         expect([...wide.values()].map((point) => point.y)).toEqual([0, 0, 248, 248]);
 

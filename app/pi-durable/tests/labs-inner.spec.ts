@@ -23,7 +23,7 @@ test('labs inner widgets fold, detach and reattach as committed facts', async ({
         const w = document.querySelector('#canvas [data-node-id^="lab-window:"]');
         if (!w) return null;
         return {
-            tabs: Array.from(w.querySelectorAll('[data-gw-action^="tab:"]')).map(t => ({
+            tabs: Array.from(w.querySelectorAll('[data-gw-action^="tab:"]')).map((t) => ({
                 action: t.getAttribute('data-gw-action'),
                 on: t.getAttribute('data-on'),
             })),

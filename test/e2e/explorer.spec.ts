@@ -70,7 +70,11 @@ test.describe('configuration explorer (P0.3)', () => {
         const enabled = (await api<readonly Setting[]>(page, 'settings')).find(
             (row) => row.axis === 'sensory',
         )!;
-        expect(enabled).toMatchObject({ requested: 'haptics', effective: 'haptics', status: 'supported' });
+        expect(enabled).toMatchObject({
+            requested: 'haptics',
+            effective: 'haptics',
+            status: 'supported',
+        });
         noErrors(errors);
 
         await page.goto('/explorer.html');

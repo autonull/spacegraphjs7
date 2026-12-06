@@ -113,6 +113,8 @@ describe('L1.11/L1.15 DOM nodes use a DOM outline, not a mesh BoxHelper', () => 
 
         node.focus();
         // #abcdef = rgb(171, 205, 239)
-        expect(node.domElement.style.outline).toMatch(/^2px solid (?:#abcdef|rgb\(171, 205, 239\))$/);
+        expect(node.domElement.style.outline).toMatch(
+            /^2px solid (?:#abcdef|rgb\(171, 205, 239\))$/,
+        );
     });
 });

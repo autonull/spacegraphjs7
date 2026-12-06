@@ -7,7 +7,11 @@ export interface LayoutRegistryEntry {
 
 /** Built-in layout registry for discovery. */
 export const LAYOUT_REGISTRY: LayoutRegistryEntry[] = [
-    { id: 'force-layout', name: 'Force Directed', description: 'Spring-electrical simulation for organic layouts' },
+    {
+        id: 'force-layout',
+        name: 'Force Directed',
+        description: 'Spring-electrical simulation for organic layouts',
+    },
     { id: 'grid-layout', name: 'Grid', description: 'Nodes arranged in a grid' },
     { id: 'circular-layout', name: 'Circular', description: 'Nodes placed on a circle' },
     { id: 'tree-layout', name: 'Tree', description: 'Hierarchical tree layout' },

@@ -30,7 +30,9 @@ export function collapseGroups(
         edges: model.edges.filter((edge) => !hidden.has(edge.source) && !hidden.has(edge.target)),
         turns: model.turns?.filter((turn) => !hidden.has(turn)),
         activeTurn:
-            model.activeTurn !== undefined && !hidden.has(model.activeTurn) ? model.activeTurn : undefined,
+            model.activeTurn !== undefined && !hidden.has(model.activeTurn)
+                ? model.activeTurn
+                : undefined,
     };
 }
 

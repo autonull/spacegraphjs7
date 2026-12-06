@@ -2,8 +2,17 @@ import { expect, test, type Page } from '@playwright/test';
 import { bootConsole } from './boot';
 
 const PALETTE = [
-    '--bg', '--panel', '--line', '--text', '--muted', '--accent',
-    '--selection', '--ring', '--ok', '--warn', '--error',
+    '--bg',
+    '--panel',
+    '--line',
+    '--text',
+    '--muted',
+    '--accent',
+    '--selection',
+    '--ring',
+    '--ok',
+    '--warn',
+    '--error',
 ] as const;
 type Token = (typeof PALETTE)[number];
 
@@ -56,7 +65,9 @@ const palette = (page: Page): Promise<Record<Token, string>> =>
     page.evaluate(
         (names) => {
             const style = getComputedStyle(document.documentElement);
-            return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name).trim()]));
+            return Object.fromEntries(
+                names.map((name) => [name, style.getPropertyValue(name).trim()]),
+            );
         },
         [...PALETTE],
     ) as Promise<Record<Token, string>>;
@@ -84,9 +95,11 @@ const lineAccents = (page: Page): Promise<LineAccent[]> =>
 const expectedToken = (line: LineAccent): Token =>
     line.status === 'failed'
         ? '--error'
-        : KIND_TOKEN[line.kind] ?? ROLE_TOKEN[line.role] ?? '--muted';
+        : (KIND_TOKEN[line.kind] ?? ROLE_TOKEN[line.role] ?? '--muted');
 
-const chipAccents = (page: Page): Promise<readonly { readonly kind: string; readonly accent: string }[]> =>
+const chipAccents = (
+    page: Page,
+): Promise<readonly { readonly kind: string; readonly accent: string }[]> =>
     page.locator('#canvas .sg-grow-chip').evaluateAll((chips) =>
         chips.map((chip) => ({
             kind: chip.getAttribute('data-kind') ?? '',
@@ -95,13 +108,21 @@ const chipAccents = (page: Page): Promise<readonly { readonly kind: string; read
     );
 
 const badgeBorders = (page: Page): Promise<readonly string[]> =>
-    page.locator('#status-badges .badge').evaluateAll((badges) =>
-        badges.map((badge) => getComputedStyle(badge).borderTopColor),
-    );
+    page
+        .locator('#status-badges .badge')
+        .evaluateAll((badges) => badges.map((badge) => getComputedStyle(badge).borderTopColor));
 
-const expectContrast = (foreground: string, background: string, label: string, minRatio = 4.5): void => {
+const expectContrast = (
+    foreground: string,
+    background: string,
+    label: string,
+    minRatio = 4.5,
+): void => {
     const ratio = contrast(foreground, background);
-    expect(ratio, `${label} contrast ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`).toBeGreaterThanOrEqual(minRatio);
+    expect(
+        ratio,
+        `${label} contrast ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`,
+    ).toBeGreaterThanOrEqual(minRatio);
 };
 
 const assertTokenPalette = async (page: Page): Promise<void> => {
@@ -110,8 +131,9 @@ const assertTokenPalette = async (page: Page): Promise<void> => {
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
         const token = expectedToken(line);
-        expect(rgbKey(line.accent), `${line.role || line.kind}/${line.status} → ${token}`)
-            .toBe(rgbKey(tokens[token]));
+        expect(rgbKey(line.accent), `${line.role || line.kind}/${line.status} → ${token}`).toBe(
+            rgbKey(tokens[token]),
+        );
     }
 
     // Text contrast on backgrounds (AA: 4.5:1)
@@ -136,10 +158,13 @@ const assertTokenPalette = async (page: Page): Promise<void> => {
 
     // Button contrasts
     for (const selector of ['#prompt-submit', '.action.primary']) {
-        const style = await page.locator(selector).first().evaluate((element) => {
-            const computed = getComputedStyle(element);
-            return { color: computed.color, background: computed.backgroundColor };
-        });
+        const style = await page
+            .locator(selector)
+            .first()
+            .evaluate((element) => {
+                const computed = getComputedStyle(element);
+                return { color: computed.color, background: computed.backgroundColor };
+            });
         expectContrast(style.color, style.background, selector);
     }
 
@@ -156,7 +181,9 @@ const assertTokenPalette = async (page: Page): Promise<void> => {
     for (const chip of chips) {
         const token = CHIP_TOKEN[chip.kind];
         if (!token) continue;
-        expect(rgbKey(chip.accent), `grow chip ${chip.kind} → ${token}`).toBe(rgbKey(tokens[token]));
+        expect(rgbKey(chip.accent), `grow chip ${chip.kind} → ${token}`).toBe(
+            rgbKey(tokens[token]),
+        );
     }
 };
 

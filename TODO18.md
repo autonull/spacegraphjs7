@@ -11,7 +11,7 @@
 A console that behaves like a REPL, a CLI and a ZUI at once:
 
 - The **prompt** is the command deck: plain text steers the agent, `/` runs console commands.
-- The **transcript**, search results, pinned sidecars, reading pane and diff are all *one projection*
+- The **transcript**, search results, pinned sidecars, reading pane and diff are all _one projection_
   with different selectors and lenses — not new view slots or renderers.
 - **Zoom is navigation**: bands reveal structure, lenses target lines/ranges/regions, bookmarks are
   shareable, and camera moves honour reduced motion.
@@ -26,23 +26,23 @@ Reading mode = accessibility lens · Dashboard = collection of lenses
 
 ## 1. Leverage inventory — reuse, do not rebuild
 
-| Already in SpaceGraphJS | Use it for | Do **not** build |
-| ----------------------- | ---------- | ---------------- |
-| `spacegraphjs/terminal`: `terminalPlace`, `terminalSelect`-to-be, `terminalRange*`, `terminalFlatten`, `terminalVisible*`, E1–E12 | selector, ranges, text indices, overlay gaps, replay | a second line layout or text index |
-| `spacegraphjs/commands`: `Command`, `CommandRegistry`, `filterCommands` (already used in `app/pi-durable/src/lens.ts`) | one catalog for prompt `/`, palette, context menu, keys, help, tests | another command registry or ad-hoc key handlers |
-| `spacegraphjs/composer`: `mountComposer` (history, multiline, Enter) | scene prompt; extend with completion/`/` hooks | a new textarea editor |
-| `spacegraphjs/view-state`: `viewStateCodec` with allowlisted host keys (already carries `sel/tail/pal/det`) | lens targets, bookmarks, profile in `Address` | a separate URI codec; URIs are a thin formatter over `{id, offset}` |
-| `spacegraphjs/navigation`: `Navigation.project`, `Trail.reconcile`, `kindDescent`, `edgePath` | minimap/scrollbar, history that survives model updates, zoom-into-line breadcrumbs | another minimap or back/forward stack |
-| `spacegraphjs/reading` + `documents`: `mountReading`, `readingOrder`, `readingTextHTML`, `parseDocument` | reading lens, quick reads, safe detail markdown | a second readable renderer |
-| `spacegraphjs/representations`, `levels`, `zoom`: `DEFAULT_RUNG_IDS`, `logLayout`, `chapterPacking`, `ScaleDomain`, `playRepresentationChanges` | zoom-progressive regions and log chapters; reduced-motion crossfade | another band vocabulary |
-| `spacegraphjs/overlays`: `ScopedOverlay`, `extractSubgraph`, `renderCodeDiff` | menu focus trap, `/why` provenance card, `/diff` tile | new overlay plumbing |
-| `spacegraphjs/widgets`: `WidgetRegistry`, `WIDGET_SLOTS`, `createInstrumentKit` (`logtail`, `meter`, `sparkline`, `diff`), `resolveWidgetSize`, `isSafeWidgetMarkup` | pinned log monitors and per-line REPL output widgets with safe markup | a bespoke tile host |
-| `spacegraphjs/a11y`: `createAnnouncer`, `AccessibilityLayer`, `bindA11yFocus`; `isEditableTarget` | ordered assistive mirror, roving focus, "never while typing" rule | a second focus model |
-| `spacegraphjs/input`: `InputManager`, `InputBinding`, fingerings | one wheel/key/touch stream for follow, zoom and menus | ad-hoc listeners |
-| `spacegraphjs/salience`: `createSalience` + signals, `applyModelEmphasis`, `/why` explanations | gutter attention bars and dimming non-matches during search | new emphasis system |
-| `spacegraphjs/motion`, `policy`: `playMotion({reducedMotion})` `flyTo`, `PolicySchema`, `encodePolicyVector` | lens transitions and console flags in permalinks | new animation or flag codec |
-| `spacegraphjs/quality`: `checkQuality`, `visionAssert` | DOM-budget, a11y, direction and motion assertions in tests | a second visual gate |
-| `@spacegraphjs/kernel`: `SessionKernel.checkout/fork`, `filterByTime`, `diffKernels`, `GraphHistory` | `/as of`, `/fork`, two-tail diff over one committed fold | a second store |
+| Already in SpaceGraphJS                                                                                                                                              | Use it for                                                                         | Do **not** build                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `spacegraphjs/terminal`: `terminalPlace`, `terminalSelect`-to-be, `terminalRange*`, `terminalFlatten`, `terminalVisible*`, E1–E12                                    | selector, ranges, text indices, overlay gaps, replay                               | a second line layout or text index                                  |
+| `spacegraphjs/commands`: `Command`, `CommandRegistry`, `filterCommands` (already used in `app/pi-durable/src/lens.ts`)                                               | one catalog for prompt `/`, palette, context menu, keys, help, tests               | another command registry or ad-hoc key handlers                     |
+| `spacegraphjs/composer`: `mountComposer` (history, multiline, Enter)                                                                                                 | scene prompt; extend with completion/`/` hooks                                     | a new textarea editor                                               |
+| `spacegraphjs/view-state`: `viewStateCodec` with allowlisted host keys (already carries `sel/tail/pal/det`)                                                          | lens targets, bookmarks, profile in `Address`                                      | a separate URI codec; URIs are a thin formatter over `{id, offset}` |
+| `spacegraphjs/navigation`: `Navigation.project`, `Trail.reconcile`, `kindDescent`, `edgePath`                                                                        | minimap/scrollbar, history that survives model updates, zoom-into-line breadcrumbs | another minimap or back/forward stack                               |
+| `spacegraphjs/reading` + `documents`: `mountReading`, `readingOrder`, `readingTextHTML`, `parseDocument`                                                             | reading lens, quick reads, safe detail markdown                                    | a second readable renderer                                          |
+| `spacegraphjs/representations`, `levels`, `zoom`: `DEFAULT_RUNG_IDS`, `logLayout`, `chapterPacking`, `ScaleDomain`, `playRepresentationChanges`                      | zoom-progressive regions and log chapters; reduced-motion crossfade                | another band vocabulary                                             |
+| `spacegraphjs/overlays`: `ScopedOverlay`, `extractSubgraph`, `renderCodeDiff`                                                                                        | menu focus trap, `/why` provenance card, `/diff` tile                              | new overlay plumbing                                                |
+| `spacegraphjs/widgets`: `WidgetRegistry`, `WIDGET_SLOTS`, `createInstrumentKit` (`logtail`, `meter`, `sparkline`, `diff`), `resolveWidgetSize`, `isSafeWidgetMarkup` | pinned log monitors and per-line REPL output widgets with safe markup              | a bespoke tile host                                                 |
+| `spacegraphjs/a11y`: `createAnnouncer`, `AccessibilityLayer`, `bindA11yFocus`; `isEditableTarget`                                                                    | ordered assistive mirror, roving focus, "never while typing" rule                  | a second focus model                                                |
+| `spacegraphjs/input`: `InputManager`, `InputBinding`, fingerings                                                                                                     | one wheel/key/touch stream for follow, zoom and menus                              | ad-hoc listeners                                                    |
+| `spacegraphjs/salience`: `createSalience` + signals, `applyModelEmphasis`, `/why` explanations                                                                       | gutter attention bars and dimming non-matches during search                        | new emphasis system                                                 |
+| `spacegraphjs/motion`, `policy`: `playMotion({reducedMotion})` `flyTo`, `PolicySchema`, `encodePolicyVector`                                                         | lens transitions and console flags in permalinks                                   | new animation or flag codec                                         |
+| `spacegraphjs/quality`: `checkQuality`, `visionAssert`                                                                                                               | DOM-budget, a11y, direction and motion assertions in tests                         | a second visual gate                                                |
+| `@spacegraphjs/kernel`: `SessionKernel.checkout/fork`, `filterByTime`, `diffKernels`, `GraphHistory`                                                                 | `/as of`, `/fork`, two-tail diff over one committed fold                           | a second store                                                      |
 
 **Substrate, not implementations:** bookmarks, palette UI, a keybinding registry and slash completion do
 not exist as library features; `Command.shortcut` is search text and `matchShortcut` is internal to
@@ -271,7 +271,7 @@ mirror; O6 added regions, auto-zoom and dirty-gated projection. The plan is comp
 - **Host.** `consoleSearch`, `consoleFindNext`, `consoleToggleSearchOption`, `consolePinMatches` and
   `consoleToggleMonitor` are host hooks and commands; `Ctrl/⌘ F` seeds `/search `, `F3`/`Shift+F3`
   step matches. Non-matching lines are dimmed through `applyModelEmphasis(mappingFor(['opacity',
-  'glow']))`; matches feed a bounded `logtail` sidecar through `createInstrumentKit` and
+'glow']))`; matches feed a bounded `logtail` sidecar through `createInstrumentKit` and
   `resolveWidgetSize`. Pinning matches freezes a filtered snapshot. `pin.matches` and `monitor`
   join the one catalog.
 - **Proof.** Regex/case/scope/span unit tests, a `consoleModel` dimming test, and three
@@ -345,14 +345,14 @@ changed. The §5 verification ladder is green end to end.
 
 **Final verification — re-run 2026-11-27 (clean tree, no code changes needed):**
 
-| Check | Result |
-| ----- | ------ |
-| `pnpm run check` | pass — all workspace typechecks |
-| `pnpm test` | 201 files / 1384 tests pass |
-| `pnpm run test:exports` | 6 pass |
-| `pnpm run check:generated` | pass |
-| `pnpm run check:console-shots` | 14 captures match |
-| `pnpm run lint` | pass |
+| Check                                  | Result                                                           |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| `pnpm run check`                       | pass — all workspace typechecks                                  |
+| `pnpm test`                            | 201 files / 1384 tests pass                                      |
+| `pnpm run test:exports`                | 6 pass                                                           |
+| `pnpm run check:generated`             | pass                                                             |
+| `pnpm run check:console-shots`         | 14 captures match                                                |
+| `pnpm run lint`                        | pass                                                             |
 | `pnpm --filter pi-durable verify:fast` | 21 files / 106 unit tests, 104 E2E pass, 19 capture-only skipped |
 
 `verify:fast` regenerated seven `docs/screenshots/pi-durable/stories/*.png` captures (animation

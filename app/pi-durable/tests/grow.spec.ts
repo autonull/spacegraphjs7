@@ -22,7 +22,9 @@ test('a terminal line grows a bounded graph that can become the main graph', asy
     await expect(page.locator('#canvas [data-node-id^="grow-"]')).toHaveCount(0);
     const chips = page.locator('#canvas .sg-grow-chip');
     expect(await chips.count()).toBeGreaterThan(0);
-    expect(await page.locator('#canvas .sg-grow-canvas svg line').count()).toBe(await chips.count());
+    expect(await page.locator('#canvas .sg-grow-canvas svg line').count()).toBe(
+        await chips.count(),
+    );
 
     const chipID = await chips.first().getAttribute('data-grow-id');
     expect(chipID).toBeTruthy();

@@ -11,15 +11,16 @@ const bootEmpty = async (page: Page, base: string): Promise<string[]> => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`${base}/`);
     await page.waitForFunction(
-        () =>
-            (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
+        () => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
         undefined,
         { timeout: 15_000 },
     );
     return errors;
 };
 
-test.skip('a live empty server lands on the welcome over the same scene (flaky: Vite server health check)', async ({ page }) => {
+test.skip('a live empty server lands on the welcome over the same scene (flaky: Vite server health check)', async ({
+    page,
+}) => {
     const server = await startServer(API_PORT, { PI_DURABLE_EMPTY: '1' });
     const web = await startVite(WEB_PORT, API_PORT);
     try {

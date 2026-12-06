@@ -106,7 +106,8 @@ export class LegibilityAnalyzer {
      */
     private getBackgroundColor(node: Pick<ColorNode, 'data'>): THREE.Color | null {
         const style = node.data.style as Record<string, unknown> | undefined;
-        if (typeof style?.backgroundColor === 'string') return new THREE.Color(style.backgroundColor);
+        if (typeof style?.backgroundColor === 'string')
+            return new THREE.Color(style.backgroundColor);
         // Try to get from data
         const bgColor = (node.data as { backgroundColor?: string | number }).backgroundColor;
         if (typeof bgColor === 'string' || typeof bgColor === 'number')

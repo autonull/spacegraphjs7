@@ -168,8 +168,12 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
 
     const presetNames: PresetName[] = ['fire', 'smoke', 'magic', 'sparks', 'snow', 'plasma'];
     const positions = [
-        [-200, 0, -200], [200, 0, -200], [0, 0, 0],
-        [-200, 0, 200], [200, 0, 200], [0, 100, 0],
+        [-200, 0, -200],
+        [200, 0, -200],
+        [0, 0, 0],
+        [-200, 0, 200],
+        [200, 0, 200],
+        [0, 100, 0],
     ];
 
     presetNames.forEach((presetName, i) => {
@@ -207,7 +211,9 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
                 maxParticles: Math.floor(preset.maxParticles * (0.5 + rand())),
                 startColor: Math.floor(rand() * 0xffffff),
                 endColor: Math.floor(rand() * 0xffffff),
-                blendMode: ['additive', 'alpha', 'screen', 'multiply'][Math.floor(rand() * 4)] as any,
+                blendMode: ['additive', 'alpha', 'screen', 'multiply'][
+                    Math.floor(rand() * 4)
+                ] as any,
                 metadata: {
                     isCustom: true,
                     basedOn: presetName,
@@ -222,7 +228,7 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
         { id: 'attractor-3', position: [0, 200, 300], strength: 200, color: 0x44ff44 },
     ];
 
-    attractorNodes.forEach(attractor => {
+    attractorNodes.forEach((attractor) => {
         nodes.push({
             id: attractor.id,
             type: 'ParticleSystemNode',
@@ -297,9 +303,13 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
         overflow-y: auto;
     `;
 
-    const presetList = Object.keys(PRESETS).map(name => `
+    const presetList = Object.keys(PRESETS)
+        .map(
+            (name) => `
         <option value="${name}">${name}</option>
-    `).join('');
+    `,
+        )
+        .join('');
 
     panel.innerHTML = `
         <div style="font-weight: bold; color: #4ecdc4; margin-bottom: 12px; font-size: 13px;">WebGL Particle System</div>
@@ -397,7 +407,7 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
             <button id="reset-all" style="flex: 1; padding: 6px; background: #333; border: 1px solid #555; color: #fff; border-radius: 4px; cursor: pointer;">Reset All</button>
         </div>
         <div style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #333; font-size: 10px; color: #888;">
-            <div>Systems: ${nodes.filter(n => !n.data.metadata?.isAttractor).length}</div>
+            <div>Systems: ${nodes.filter((n) => !n.data.metadata?.isAttractor).length}</div>
             <div>Attractors: ${attractorNodes.length}</div>
             <div id="total-particles">Total Particles: --</div>
         </div>
@@ -433,7 +443,7 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
             });
         });
 
-        ['lifetime-min', 'lifetime-max', 'size-start', 'size-end'].forEach(id => {
+        ['lifetime-min', 'lifetime-max', 'size-start', 'size-end'].forEach((id) => {
             const slider = document.getElementById(id) as HTMLInputElement;
             slider?.addEventListener('input', () => {
                 if (selectedSystem) {
@@ -445,13 +455,19 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
 
         document.getElementById('color-start')?.addEventListener('input', (e) => {
             if (selectedSystem) {
-                selectedSystem.data.startColor = parseInt((e.target as HTMLInputElement).value.replace('#', ''), 16);
+                selectedSystem.data.startColor = parseInt(
+                    (e.target as HTMLInputElement).value.replace('#', ''),
+                    16,
+                );
             }
         });
 
         document.getElementById('color-end')?.addEventListener('input', (e) => {
             if (selectedSystem) {
-                selectedSystem.data.endColor = parseInt((e.target as HTMLInputElement).value.replace('#', ''), 16);
+                selectedSystem.data.endColor = parseInt(
+                    (e.target as HTMLInputElement).value.replace('#', ''),
+                    16,
+                );
             }
         });
 
@@ -462,12 +478,13 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
         });
 
         document.getElementById('apply-preset')?.addEventListener('click', () => {
-            const presetName = (document.getElementById('preset-select') as HTMLSelectElement).value as PresetName;
+            const presetName = (document.getElementById('preset-select') as HTMLSelectElement)
+                .value as PresetName;
             loadPreset(presetName);
         });
 
         document.getElementById('reset-all')?.addEventListener('click', () => {
-            nodes.forEach(node => {
+            nodes.forEach((node) => {
                 if (!node.data.metadata?.isAttractor && node.data.metadata?.isPreset) {
                     const presetName = node.data.metadata.presetName as PresetName;
                     const preset = PRESETS[presetName];
@@ -478,7 +495,7 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
         });
 
         graph.on('nodeClick', (nodeId: string) => {
-            const node = nodes.find(n => n.id === nodeId);
+            const node = nodes.find((n) => n.id === nodeId);
             if (node && !node.data.metadata?.isAttractor) {
                 selectedSystem = node;
                 loadUIFromSystem(node);
@@ -524,22 +541,26 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
         animationTime += 0.016;
 
         let totalParticles = 0;
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             if (!node.data.metadata?.isAttractor) {
                 const emissionRate = node.data.emissionRate;
-                const lifetime = (node.data.particleLifetime[0] + node.data.particleLifetime[1]) / 2;
+                const lifetime =
+                    (node.data.particleLifetime[0] + node.data.particleLifetime[1]) / 2;
                 totalParticles += Math.min(node.data.maxParticles, emissionRate * lifetime);
             }
         });
 
         const totalEl = document.getElementById('total-particles');
-        if (totalEl) totalEl.textContent = `Total Particles: ~${Math.floor(totalParticles).toLocaleString()}`;
+        if (totalEl)
+            totalEl.textContent = `Total Particles: ~${Math.floor(totalParticles).toLocaleString()}`;
 
         attractorNodes.forEach((attractor, i) => {
-            const node = nodes.find(n => n.id === attractor.id);
+            const node = nodes.find((n) => n.id === attractor.id);
             if (node) {
-                node.position[0] = attractor.position[0] + Math.sin(animationTime * (0.5 + i * 0.3)) * 50;
-                node.position[2] = attractor.position[2] + Math.cos(animationTime * (0.5 + i * 0.3)) * 50;
+                node.position[0] =
+                    attractor.position[0] + Math.sin(animationTime * (0.5 + i * 0.3)) * 50;
+                node.position[2] =
+                    attractor.position[2] + Math.cos(animationTime * (0.5 + i * 0.3)) * 50;
             }
         });
 

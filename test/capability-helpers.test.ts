@@ -54,9 +54,17 @@ describe('generic capability helpers', () => {
             widgetSlots: ['body'],
         });
         for (const flag of [
-            'cardFacing', 'fitInsets', 'zoomRange', 'depth', 'emphasis',
-            'motionVerb', 'sceneFeature', 'sensorySeam', 'widgets',
-        ] as const) expect(supports(full, flag)).toBe(true);
+            'cardFacing',
+            'fitInsets',
+            'zoomRange',
+            'depth',
+            'emphasis',
+            'motionVerb',
+            'sceneFeature',
+            'sensorySeam',
+            'widgets',
+        ] as const)
+            expect(supports(full, flag)).toBe(true);
         expect(supports(capabilities(), 'zoomRange')).toBe(false);
         expect(supports(capabilities(), 'cardFacing')).toBe(false);
         expect(supports(capabilities(), 'widgets')).toBe(false);

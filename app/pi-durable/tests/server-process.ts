@@ -21,25 +21,32 @@ export const startServer = async (
 ): Promise<TestServer> => {
     const dir = env.PI_DURABLE_DIR ?? mkdtempSync(join(tmpdir(), 'pi-durable-server-'));
     const base = `http://127.0.0.1:${port}`;
-    const child: ChildProcess = spawn(process.execPath, [require.resolve('tsx/cli'), 'src/server.ts'], {
-        cwd: APP,
-        env: {
-            ...process.env,
-            PI_DURABLE_SERVER_PORT: String(port),
-            PI_DURABLE_DIR: dir,
-            PI_DURABLE_STORAGE: 'jsonl',
-            ...env,
+    const child: ChildProcess = spawn(
+        process.execPath,
+        [require.resolve('tsx/cli'), 'src/server.ts'],
+        {
+            cwd: APP,
+            env: {
+                ...process.env,
+                PI_DURABLE_SERVER_PORT: String(port),
+                PI_DURABLE_DIR: dir,
+                PI_DURABLE_STORAGE: 'jsonl',
+                ...env,
+            },
+            detached: true,
+            stdio: 'ignore',
         },
-        detached: true,
-        stdio: 'ignore',
-    });
+    );
     for (let attempt = 0; attempt < 400; attempt++) {
         try {
             if ((await fetch(`${base}/api/health`)).ok) {
                 return {
                     base,
                     dir,
-                    health: async () => (await fetch(`${base}/api/health`)).json() as Promise<Record<string, unknown>>,
+                    health: async () =>
+                        (await fetch(`${base}/api/health`)).json() as Promise<
+                            Record<string, unknown>
+                        >,
                     stop: () => stop(child),
                 };
             }
@@ -69,7 +76,16 @@ export const startVite = async (
     const vite = join(dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
     const child: ChildProcess = spawn(
         process.execPath,
-        [vite, '--config', 'vite.config.ts', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+        [
+            vite,
+            '--config',
+            'vite.config.ts',
+            '--host',
+            '127.0.0.1',
+            '--port',
+            String(port),
+            '--strictPort',
+        ],
         {
             cwd: APP,
             env: {
@@ -95,15 +111,32 @@ export const startVite = async (
 };
 
 /** A local llama.cpp server exposing the GGUF as an OpenAI-compatible endpoint. */
-export const startLlamaServer = async (port: number, modelPath: string): Promise<{
+export const startLlamaServer = async (
+    port: number,
+    modelPath: string,
+): Promise<{
     readonly base: string;
     readonly stop: () => Promise<void>;
 }> => {
     const base = `http://127.0.0.1:${port}`;
-    const child = spawn('llama-server', [
-        '-m', modelPath, '--host', '127.0.0.1', '--port', String(port),
-        '-c', '2048', '-ngl', '0', '--reasoning', 'off',
-    ], { detached: true, stdio: 'ignore' });
+    const child = spawn(
+        'llama-server',
+        [
+            '-m',
+            modelPath,
+            '--host',
+            '127.0.0.1',
+            '--port',
+            String(port),
+            '-c',
+            '2048',
+            '-ngl',
+            '0',
+            '--reasoning',
+            'off',
+        ],
+        { detached: true, stdio: 'ignore' },
+    );
     for (let attempt = 0; attempt < 400; attempt++) {
         try {
             if ((await fetch(`${base}/health`)).ok) return { base, stop: () => stop(child) };

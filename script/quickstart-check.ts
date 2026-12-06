@@ -9,15 +9,14 @@ import { createPackedConsumer, pickPackages, RUNTIME_DEPENDENCIES } from './publ
 
 const root = resolve(import.meta.dirname, '..');
 const guide = readFileSync(resolve(root, 'docs/QUICKSTART.md'), 'utf8');
-const scaffoldSource = readFileSync(
-    resolve(root, 'packages/create-spacegraph/index.js'),
-    'utf8',
-);
+const scaffoldSource = readFileSync(resolve(root, 'packages/create-spacegraph/index.js'), 'utf8');
 
 const DEFAULT_SPEC = scaffoldSource.match(/DEFAULT_SPEC = '\^(\d+\.\d+\.\d+)'/)?.[1];
 const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version;
 if (DEFAULT_SPEC !== version) {
-    throw new Error(`scaffold default ^${DEFAULT_SPEC} is out of sync with spacegraphjs ${version}`);
+    throw new Error(
+        `scaffold default ^${DEFAULT_SPEC} is out of sync with spacegraphjs ${version}`,
+    );
 }
 
 const packages = pickPackages(
@@ -85,13 +84,20 @@ try {
     console.log('\nguide: write the documented index.html, src/main.ts and vite.config.ts');
     writeFileSync(join(app, 'index.html'), blockAfter('2. Replace `index.html` with this file'));
     writeFileSync(join(app, 'src/main.ts'), blockAfter('3. Replace `src/main.ts` with this graph'));
-    writeFileSync(join(app, 'vite.config.ts'), blockAfter('4. Keep the generated `vite.config.ts`'));
+    writeFileSync(
+        join(app, 'vite.config.ts'),
+        blockAfter('4. Keep the generated `vite.config.ts`'),
+    );
 
     console.log('\ntypecheck: the documented main.ts against packed declarations');
-    execFileSync(process.execPath, [join(consumer, 'node_modules/typescript/bin/tsc'), '--noEmit'], {
-        cwd: app,
-        stdio: 'inherit',
-    });
+    execFileSync(
+        process.execPath,
+        [join(consumer, 'node_modules/typescript/bin/tsc'), '--noEmit'],
+        {
+            cwd: app,
+            stdio: 'inherit',
+        },
+    );
 
     console.log('\nbuild: the documented app against packed bytes');
     execFileSync(process.execPath, [join(consumer, 'node_modules/vite/bin/vite.js'), 'build'], {

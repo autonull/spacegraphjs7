@@ -40,15 +40,32 @@ const CHAT = [
 
 const OPERATOR = [
     ...CHAT,
-    module('taskPanel', 'drawer', ['chip', 'card', 'panel'], ['task', 'approve'], ['orchestration']),
-    module('inspector', 'drawer', ['card', 'panel', 'monument'], ['why', 'led-here', 'upstream', 'downstream']),
+    module(
+        'taskPanel',
+        'drawer',
+        ['chip', 'card', 'panel'],
+        ['task', 'approve'],
+        ['orchestration'],
+    ),
+    module(
+        'inspector',
+        'drawer',
+        ['card', 'panel', 'monument'],
+        ['why', 'led-here', 'upstream', 'downstream'],
+    ),
     module('scrubber', 'footer', ['chip', 'card', 'panel'], ['as-of', 'replay']),
     module('gateCard', 'hud', ['card', 'panel'], ['approve', 'retry'], ['orchestration']),
 ];
 
 const STUDIO = [
     ...OPERATOR,
-    module('plan', 'drawer', ['chip', 'card', 'panel'], ['plan', 'delegate', 'retry'], ['orchestration']),
+    module(
+        'plan',
+        'drawer',
+        ['chip', 'card', 'panel'],
+        ['plan', 'delegate', 'retry'],
+        ['orchestration'],
+    ),
     module('team', 'drawer', ['chip', 'card'], ['agent', 'steer'], ['orchestration']),
     module('density', 'drawer', ['dot', 'chip'], ['gather', 'scope']),
     module('tabs', 'rail', ['dot', 'chip', 'card'], ['tab']),

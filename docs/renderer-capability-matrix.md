@@ -4,13 +4,13 @@ One `RenderModel` must describe the same graph on every backend. Backends differ
 declare a capability they cannot honour; `test:conformance` runs the shared model fixture through
 all five surfaces and fails when a declaration drifts from the implementation.
 
-| Surface                                  | Projection   | DOM cards | Cluster nodes | Zoom range | Depth / emphasis                     |
-| ---------------------------------------- | ------------ | --------- | ------------- | ---------- | ------------------------------------ |
-| `@spacegraphjs/spacegraph-renderer`      | 2d and 3d    | yes (80)  | yes           | 0…1        | negotiated via `depths`, `emphasis`  |
-| `@spacegraphjs/cytoscape-renderer`       | 2d only      | yes (20)  | yes           | unbounded  | negotiated via `supportsDepth`       |
-| `@spacegraphjs/svg-renderer`             | static 2d    | no        | no            | 1 only     | flat only; no camera or selection    |
-| `react-spacegraph` (`GraphView`)         | backend case | backend   | backend       | backend    | unchanged from the supplied renderer |
-| `solid-spacegraph` (`GraphView`)         | backend case | backend   | backend       | backend    | unchanged from the supplied renderer |
+| Surface                             | Projection   | DOM cards | Cluster nodes | Zoom range | Depth / emphasis                     |
+| ----------------------------------- | ------------ | --------- | ------------- | ---------- | ------------------------------------ |
+| `@spacegraphjs/spacegraph-renderer` | 2d and 3d    | yes (80)  | yes           | 0…1        | negotiated via `depths`, `emphasis`  |
+| `@spacegraphjs/cytoscape-renderer`  | 2d only      | yes (20)  | yes           | unbounded  | negotiated via `supportsDepth`       |
+| `@spacegraphjs/svg-renderer`        | static 2d    | no        | no            | 1 only     | flat only; no camera or selection    |
+| `react-spacegraph` (`GraphView`)    | backend case | backend   | backend       | backend    | unchanged from the supplied renderer |
+| `solid-spacegraph` (`GraphView`)    | backend case | backend   | backend       | backend    | unchanged from the supplied renderer |
 
 Intentional differences, not defects:
 

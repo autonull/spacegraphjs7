@@ -1,14 +1,19 @@
 # TODO44 — Legible edge kinds and subgraph frames in Pi Durable
+
 > Status: complete — T1–T3 landed in this pass (2026-11-30), from operator feedback on the graph:
 > edges read as near-identical
 > lines and subgraphs do not distinguish the flow. This slice strengthens the existing committed-kind
 > edge table and the existing recorded group frames in Pi Durable only. No new renderer contract
 > field, renderer branch, command, store, durable fact, DSL or default visual promotion is added.
 > Q5–Q7, U3–U5, C5/C6 and F4–F11 keep their gates.
+
 ## 0. Outcome
+
 In the opt-in graph, causal edges are visibly heavier than transcript order, and group frames state
 what kind of recorded subgraph they represent (owner, delegate, fork, signal or thread).
+
 ## 1. Invariants
+
 1. **Committed kinds only.** Style and frame kind come from existing edge kinds; unknown kinds keep
    the neutral fallback and never invent a relation.
 2. **One renderer contract.** Variation travels in existing `RenderEdge.emphasis`, `style`,
@@ -20,7 +25,9 @@ what kind of recorded subgraph they represent (owner, delegate, fork, signal or 
 5. **Escape-first markup.** Frame captions keep the existing `escapeHTML` path; CSS uses
    direction-neutral border and colour changes only.
 6. **Deterministic ops.** `check:op-shapes` digests stay unchanged; projection only adds render data.
+
 ## 2. Design
+
 - `app/pi-durable/src/edge-style.ts`: `EdgeStyleSpec` gains `emphasis` in `[0, 1]`; `orders` loses its
   caption and drops to structural confidence so semantic captions and strokes stand out; causal kinds
   (`writes`, `delegates`, `retry`) gain emphasis; the unknown fallback stays neutral.
@@ -32,17 +39,23 @@ what kind of recorded subgraph they represent (owner, delegate, fork, signal or 
 - `app/pi-durable/tests/octaves.test.ts`: prove the new emphasis/caption decisions and the neutral
   fallback. `app/pi-durable/tests/detail.spec.ts`: prove frame kind attributes come from recorded
   edges.
+
 ## 3. Steps
+
 - **T1 — edge hierarchy and group kind projection.**
 - **T2 — frame markup and CSS variants.**
 - **T3 — proof:** focused unit and E2E cases, full suites and guards.
+
 ## 4. Verification
+
 - Root `check`, `test`, `check:generated`, `check:paths`, `check:plan-status`,
   `check:survey-coverage`, `check:op-shapes`, `check:labs`, `test:exports`, `verify:library`.
 - Durable `check:fast`, full `test:e2e` on isolated ports, `verify`, `check:console-shots` and
   `check:session-shots`.
 - No new edge kind, group membership change, op-shape digest change or unrelated shot group change.
+
 ## 5. Progress
+
 - **2026-11-30 (opened):** the operator asked for stronger edge-type variation and subgraph
   organisation in Pi Durable. Both seams already exist; this slice only strengthens their host-side
   presentation. No code changed in this pass.
@@ -66,7 +79,9 @@ what kind of recorded subgraph they represent (owner, delegate, fork, signal or 
   scope frames; it stays out of this slice. A shared kind registry in the renderer contract would need
   its own gate review (ADR 0005/0014). Frame hit-testing stays rejected; any promoted visual default
   still needs a recorded comparison (ADR 0006/0008). Q5–Q7, U3–U5, C5/C6 and F4–F11 keep their gates.
+
 ## 6. Closure
+
 T1–T3 are implemented with the proof above. Causal edges now read as heavier than transcript order,
 and subgraph frames state their recorded kind in the one opt-in graph; no new renderer contract,
 renderer branch, command, store, durable fact, DSL or default was added.

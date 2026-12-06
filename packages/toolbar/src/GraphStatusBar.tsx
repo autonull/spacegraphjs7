@@ -29,11 +29,7 @@ export type GraphStatusBarProps = {
     group?: { collapsed: boolean; onToggle: () => void; onCollapseOthers: () => void };
 };
 
-const StatusButton = (props: {
-    slot: string;
-    label: string;
-    onClick: () => void;
-}): JSX.Element => (
+const StatusButton = (props: { slot: string; label: string; onClick: () => void }): JSX.Element => (
     <button
         type="button"
         data-slot={props.slot}
@@ -91,7 +87,11 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
                         />
                     </Show>
                     <Show when={rest.compare} fallback={<></>} keyed={true}>
-                        {(compare: { active: boolean; onCompare: () => void; onClear: () => void }) => (
+                        {(compare: {
+                            active: boolean;
+                            onCompare: () => void;
+                            onClear: () => void;
+                        }) => (
                             <button
                                 type="button"
                                 data-slot="graph-status-compare"
@@ -110,7 +110,11 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
                         )}
                     </Show>
                     <Show when={rest.group} fallback={<></>} keyed={true}>
-                        {(group: { collapsed: boolean; onToggle: () => void; onCollapseOthers: () => void }) => (
+                        {(group: {
+                            collapsed: boolean;
+                            onToggle: () => void;
+                            onCollapseOthers: () => void;
+                        }) => (
                             <>
                                 <button
                                     type="button"

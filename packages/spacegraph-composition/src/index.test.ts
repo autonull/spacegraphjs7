@@ -22,10 +22,14 @@ import {
     a11y,
 } from './index.js';
 
-const isNodeData = (value: unknown): value is { id: string; label: string; kind: string; value?: number } =>
+const isNodeData = (
+    value: unknown,
+): value is { id: string; label: string; kind: string; value?: number } =>
     typeof value === 'object' && value !== null && 'id' in value && 'label' in value;
 
-const isEdgeData = (value: unknown): value is { id: string; source: string; target: string; kind: string } =>
+const isEdgeData = (
+    value: unknown,
+): value is { id: string; source: string; target: string; kind: string } =>
     typeof value === 'object' && value !== null && 'source' in value && 'target' in value;
 
 describe('re-exported implementations', () => {
@@ -57,7 +61,10 @@ describe('action registry', () => {
         });
 
         expect(await registry.execute('demo', {})).toEqual({ success: false });
-        expect(await registry.execute('demo', { allowed: true })).toEqual({ success: true, data: 'ok' });
+        expect(await registry.execute('demo', { allowed: true })).toEqual({
+            success: true,
+            data: 'ok',
+        });
         expect(execute).toHaveBeenCalledTimes(1);
     });
 
@@ -129,7 +136,9 @@ describe('schema registry', () => {
         const registry = createSchemaRegistry();
         registry.registerEdge(defineEdgeSchema('flow', isEdgeData));
 
-        expect(registry.validateEdge({ id: 'e1', source: 'a', target: 'b', kind: 'flow' }).success).toBe(true);
+        expect(
+            registry.validateEdge({ id: 'e1', source: 'a', target: 'b', kind: 'flow' }).success,
+        ).toBe(true);
         expect(registry.validateEdge({ id: 'e1', source: 'a', kind: 'flow' }).success).toBe(false);
     });
 });
@@ -141,13 +150,20 @@ describe('sync engine', () => {
             id: 'test',
             subscribe: (cb: (data: Array<{ id: string }>) => void) => {
                 emit = cb;
-                return { active: true, unsubscribe: () => { emit = undefined; } };
+                return {
+                    active: true,
+                    unsubscribe: () => {
+                        emit = undefined;
+                    },
+                };
             },
         };
         const added: string[] = [];
         const target = {
             hasNode: (id: string) => added.includes(id),
-            addNode: (node: { id: string }) => { added.push(node.id); },
+            addNode: (node: { id: string }) => {
+                added.push(node.id);
+            },
             hasEdge: () => true,
             addEdge: () => {},
             removeNode: () => {},
@@ -155,11 +171,15 @@ describe('sync engine', () => {
         };
 
         const engine = createSyncEngine();
-        engine.connect(source, {
-            key: (item) => item.id,
-            nodes: (item) => [{ id: item.id, label: item.id }],
-            edges: () => [],
-        }, target);
+        engine.connect(
+            source,
+            {
+                key: (item) => item.id,
+                nodes: (item) => [{ id: item.id, label: item.id }],
+                edges: () => [],
+            },
+            target,
+        );
         emit?.([{ id: 'n1' }, { id: 'n2' }]);
 
         expect(added).toEqual(['n1', 'n2']);
@@ -230,12 +250,18 @@ describe('branching history', () => {
 
 describe('interchange formats', () => {
     const graph = {
-        nodes: [{ id: 'n1', label: 'One' }, { id: 'n2', label: 'Two' }],
+        nodes: [
+            { id: 'n1', label: 'One' },
+            { id: 'n2', label: 'Two' },
+        ],
         edges: [{ id: 'e1', source: 'n1', target: 'n2' }],
     };
 
     it('round-trips Cytoscape JSON', () => {
-        const result = deserializeInterchange(serializeInterchange(graph, 'cytoscape'), 'cytoscape');
+        const result = deserializeInterchange(
+            serializeInterchange(graph, 'cytoscape'),
+            'cytoscape',
+        );
         expect(result.nodes).toHaveLength(2);
         expect(result.edges[0].source).toBe('n1');
     });

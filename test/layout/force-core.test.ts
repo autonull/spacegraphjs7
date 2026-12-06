@@ -26,12 +26,8 @@ describe('ForceCore.initializePositions', () => {
         const seed = 7;
         const first = plainNodes(8);
         const second = plainNodes(8);
-        new ForceCore({ randomize: true, seed, iterations: 0 }).initializePositions(
-            first,
-        );
-        new ForceCore({ randomize: true, seed, iterations: 0 }).initializePositions(
-            second,
-        );
+        new ForceCore({ randomize: true, seed, iterations: 0 }).initializePositions(first);
+        new ForceCore({ randomize: true, seed, iterations: 0 }).initializePositions(second);
         expect(first).toEqual(second);
 
         const previous = new Map([['node-0', { x: 11, y: 22, z: 33 }]]);

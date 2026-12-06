@@ -9,8 +9,15 @@ import {
 } from '../../src/layout';
 
 const chain = (count: number): { nodes: ErgonomicsNode[]; edges: ErgonomicsEdge[] } => ({
-    nodes: Array.from({ length: count }, (_, index) => ({ id: `n${index}`, width: 180, height: 72 })),
-    edges: Array.from({ length: count - 1 }, (_, index) => ({ source: `n${index}`, target: `n${index + 1}` })),
+    nodes: Array.from({ length: count }, (_, index) => ({
+        id: `n${index}`,
+        width: 180,
+        height: 72,
+    })),
+    edges: Array.from({ length: count - 1 }, (_, index) => ({
+        source: `n${index}`,
+        target: `n${index + 1}`,
+    })),
 });
 
 const wide = { width: 1600, height: 900 };
@@ -33,14 +40,19 @@ describe('ergonomic layout heuristics', () => {
 
     it('puts the busiest node first', () => {
         const nodes: ErgonomicsNode[] = ['a', 'b', 'c', 'hub'].map((id) => ({ id }));
-        const edges: ErgonomicsEdge[] = ['a', 'b', 'c'].map((id) => ({ source: 'hub', target: id }));
+        const edges: ErgonomicsEdge[] = ['a', 'b', 'c'].map((id) => ({
+            source: 'hub',
+            target: id,
+        }));
         expect(orderByProximity(nodes, edges)[0]).toBe('hub');
     });
 
     it('keeps swap refinement deterministic and bounded', () => {
         const graph = chain(8);
         const order = orderByProximity(graph.nodes, graph.edges);
-        expect(refineBySwaps(order, graph.edges, 4, 2)).toEqual(refineBySwaps(order, graph.edges, 4, 2));
+        expect(refineBySwaps(order, graph.edges, 4, 2)).toEqual(
+            refineBySwaps(order, graph.edges, 4, 2),
+        );
         expect(refineBySwaps(order, graph.edges, 4, 0)).toEqual(order);
     });
 
@@ -71,6 +83,8 @@ describe('ergonomic layout heuristics', () => {
         const b = solveErgonomicLayout(graph.nodes, graph.edges, wide);
         expect([...a!.positions]).toEqual([...b!.positions]);
         expect(solveErgonomicLayout([], [], wide)).toBeUndefined();
-        expect(solveErgonomicLayout(graph.nodes, graph.edges, { width: 0, height: 0 })).toBeUndefined();
+        expect(
+            solveErgonomicLayout(graph.nodes, graph.edges, { width: 0, height: 0 }),
+        ).toBeUndefined();
     });
 });

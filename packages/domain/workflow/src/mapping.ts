@@ -1,5 +1,11 @@
 import {
-    addEdge, addNode, createArtifactOps, createRunStepOps, DomainEventMapper, ownerOf, type KernelOp,
+    addEdge,
+    addNode,
+    createArtifactOps,
+    createRunStepOps,
+    DomainEventMapper,
+    ownerOf,
+    type KernelOp,
 } from '@spacegraphjs/kernel';
 
 export type WorkflowEvent =
@@ -94,14 +100,17 @@ export class WorkflowEventMapper extends DomainEventMapper {
         const { id, next } = this;
         const root = id(event.workflowId, 'workflow');
         const owner = ownerOf(id, event.workflowId, 'workflow');
-        const steps = createRunStepOps({ id, next }, {
-            rootKey: 'workflowId',
-            rootKind: 'workflow',
-            rootLabel: 'Workflow',
-            rootLane: 'workflow',
-            stepLane: 'step',
-            runLane: 'run',
-        });
+        const steps = createRunStepOps(
+            { id, next },
+            {
+                rootKey: 'workflowId',
+                rootKind: 'workflow',
+                rootLabel: 'Workflow',
+                rootLane: 'workflow',
+                stepLane: 'step',
+                runLane: 'run',
+            },
+        );
 
         switch (event.type) {
             case 'workflow-start':
@@ -140,16 +149,25 @@ export class WorkflowEventMapper extends DomainEventMapper {
                     ),
                 ];
             case 'step-start':
-                return steps.stepStart(
-                    event.workflowId, event.stepId, owner(event.subworkflowId),
-                    { subworkflowId: event.subworkflowId ?? null },
-                );
+                return steps.stepStart(event.workflowId, event.stepId, owner(event.subworkflowId), {
+                    subworkflowId: event.subworkflowId ?? null,
+                });
             case 'step-end':
                 return steps.stepEnd(event.workflowId, event.stepId, event.status);
             case 'run-start':
-                return steps.runStart(event.workflowId, event.stepId, event.runId ?? next(), event.at);
+                return steps.runStart(
+                    event.workflowId,
+                    event.stepId,
+                    event.runId ?? next(),
+                    event.at,
+                );
             case 'run-end':
-                return steps.runEnd(event.workflowId, event.stepId, event.runId ?? next(), event.status);
+                return steps.runEnd(
+                    event.workflowId,
+                    event.stepId,
+                    event.runId ?? next(),
+                    event.status,
+                );
             case 'trigger': {
                 const triggerID = id(event.workflowId, 'trigger', next());
                 return [
@@ -164,14 +182,19 @@ export class WorkflowEventMapper extends DomainEventMapper {
             }
             case 'artifact':
                 return createArtifactOps({ id, next }, event.id, event.path, {
-                    rootKey: 'workflowId', rootID: event.workflowId,
+                    rootKey: 'workflowId',
+                    rootID: event.workflowId,
                     ownerID: owner(event.stepId),
                     data: { stepId: event.stepId ?? null, runId: event.runId ?? null },
                     producerID: event.producerId && id(event.workflowId, event.producerId),
                 });
             case 'retry':
                 return steps.retry(
-                    event.workflowId, event.stepId, event.runId, event.id, event.reason,
+                    event.workflowId,
+                    event.stepId,
+                    event.runId,
+                    event.id,
+                    event.reason,
                 );
         }
     }

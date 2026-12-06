@@ -125,8 +125,7 @@ export default async function fractalComplexDemo(): Promise<SpaceGraph> {
         data: {
             parent: 'sol-system',
             radius: 8,
-            textureUrl:
-                `${import.meta.env.BASE_URL}media/earth.jpg`,
+            textureUrl: `${import.meta.env.BASE_URL}media/earth.jpg`,
             segments: 32,
         },
     });

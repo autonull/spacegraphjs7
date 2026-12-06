@@ -27,15 +27,19 @@ describe('event mapping', () => {
             {
                 op: 'add-node',
                 node: {
-                    id: 'data:p:s', kind: 'step', label: 's',
+                    id: 'data:p:s',
+                    kind: 'step',
+                    label: 's',
                     data: { pipelineId: 'p', stepId: 's', status: 'active', lane: 'step' },
                 },
             },
             {
                 op: 'add-edge',
                 edge: {
-                    id: 'contains:data:p:pipeline:data:p:s', kind: 'contains',
-                    source: 'data:p:pipeline', target: 'data:p:s',
+                    id: 'contains:data:p:pipeline:data:p:s',
+                    kind: 'contains',
+                    source: 'data:p:pipeline',
+                    target: 'data:p:s',
                 },
             },
         ]);

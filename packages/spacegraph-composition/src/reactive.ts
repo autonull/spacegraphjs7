@@ -59,7 +59,9 @@ interface SourceEntry {
 const createSubscription = (onUnsubscribe: () => void): Subscription => {
     let active = true;
     return {
-        get active() { return active; },
+        get active() {
+            return active;
+        },
         unsubscribe() {
             if (!active) return;
             active = false;
@@ -94,7 +96,9 @@ export function createSyncEngine(): SyncEngine {
                         if (!target.hasNode(node.id)) {
                             target.addNode(node);
                             applied++;
-                        } else if (resolver('node', node.id, target.getNode?.(node.id), node) !== 'local') {
+                        } else if (
+                            resolver('node', node.id, target.getNode?.(node.id), node) !== 'local'
+                        ) {
                             target.addNode(node);
                             applied++;
                         }
@@ -104,7 +108,9 @@ export function createSyncEngine(): SyncEngine {
                         if (!target.hasEdge(edge.id)) {
                             target.addEdge(edge);
                             applied++;
-                        } else if (resolver('edge', edge.id, target.getEdge?.(edge.id), edge) !== 'local') {
+                        } else if (
+                            resolver('edge', edge.id, target.getEdge?.(edge.id), edge) !== 'local'
+                        ) {
                             target.addEdge(edge);
                             applied++;
                         }
@@ -120,7 +126,9 @@ export function createSyncEngine(): SyncEngine {
                 sources.delete(source.id);
             });
         },
-        setConflictResolver(fn) { resolver = fn; },
+        setConflictResolver(fn) {
+            resolver = fn;
+        },
         getStatus(sourceId) {
             return sources.get(sourceId)?.status ?? { sourceId, active: false, pendingChanges: 0 };
         },
@@ -156,7 +164,9 @@ export function createPollingSource<T>(
         fetch: load,
         subscribe(cb) {
             const timer = setInterval(() => {
-                void load().then(cb).catch(() => {});
+                void load()
+                    .then(cb)
+                    .catch(() => {});
             }, intervalMs);
             return createSubscription(() => clearInterval(timer));
         },
@@ -164,15 +174,17 @@ export function createPollingSource<T>(
 }
 
 /** MessageChannel source — isolates work in a worker. */
-export function createMessageChannelSource<T>(
-    port: { onmessage: ((event: { data: T[] }) => void) | null },
-): DataSource<T> {
+export function createMessageChannelSource<T>(port: {
+    onmessage: ((event: { data: T[] }) => void) | null;
+}): DataSource<T> {
     return {
         id: 'channel',
         subscribe(cb) {
             const handler = (event: { data: T[] }) => cb(event.data);
             port.onmessage = handler;
-            return createSubscription(() => { port.onmessage = null; });
+            return createSubscription(() => {
+                port.onmessage = null;
+            });
         },
     };
 }
@@ -187,7 +199,12 @@ export function createWebSocketSource<T>(
         parse?: (data: string) => T[];
     } = {},
 ): DataSource<T> {
-    const { protocols, reconnect = true, reconnectInterval = 3000, parse = (data) => JSON.parse(data) as T[] } = options;
+    const {
+        protocols,
+        reconnect = true,
+        reconnectInterval = 3000,
+        parse = (data) => JSON.parse(data) as T[],
+    } = options;
 
     let ws: WebSocket | null = null;
     let closed = false;
@@ -208,7 +225,9 @@ export function createWebSocketSource<T>(
                 reconnectTimer = setTimeout(connect, reconnectInterval);
             }
         };
-        ws.onerror = () => { /* onclose handles reconnection */ };
+        ws.onerror = () => {
+            /* onclose handles reconnection */
+        };
     };
 
     connect();
@@ -239,7 +258,12 @@ export function createSSESource<T>(
         parse?: (data: string) => T[];
     } = {},
 ): DataSource<T> {
-    const { withCredentials = false, reconnect = true, reconnectInterval = 3000, parse = (data) => JSON.parse(data) as T[] } = options;
+    const {
+        withCredentials = false,
+        reconnect = true,
+        reconnectInterval = 3000,
+        parse = (data) => JSON.parse(data) as T[],
+    } = options;
 
     let es: EventSource | null = null;
     let closed = false;

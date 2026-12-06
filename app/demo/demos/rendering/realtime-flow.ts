@@ -53,9 +53,7 @@ function seededRandom(seed: number) {
     };
 }
 
-function createDataFlowTopology(
-    rand: () => number
-): { nodes: FlowNode[]; edges: FlowEdge[] } {
+function createDataFlowTopology(rand: () => number): { nodes: FlowNode[]; edges: FlowEdge[] } {
     const nodes: FlowNode[] = [];
     const edges: FlowEdge[] = [];
 
@@ -139,7 +137,7 @@ function createDataFlowTopology(
         const currentLayer = layerNodes[layerIdx];
         const nextLayer = layerNodes[layerIdx + 1];
 
-        currentLayer.forEach(sourceIdx => {
+        currentLayer.forEach((sourceIdx) => {
             const connections = 1 + Math.floor(rand() * Math.min(3, nextLayer.length));
             const shuffled = [...nextLayer].sort(() => rand() - 0.5);
 
@@ -154,7 +152,8 @@ function createDataFlowTopology(
 
                 const sourceConfig = NODE_TYPE_CONFIG[sourceNode.data.nodeType!];
                 const targetConfig = NODE_TYPE_CONFIG[targetNode.data.nodeType!];
-                const edgeColor = utilization > 0.8 ? 0xff6b6b : utilization > 0.5 ? 0xffe66d : 0x4ecdc4;
+                const edgeColor =
+                    utilization > 0.8 ? 0xff6b6b : utilization > 0.5 ? 0xffe66d : 0x4ecdc4;
 
                 edges.push({
                     id: `edge-${edges.length}`,
@@ -243,7 +242,10 @@ export default async function realtimeFlowDemo(): Promise<SpaceGraph> {
 
     const totalThroughput = nodes.reduce((sum, n) => sum + (n.data.throughput || 0), 0);
     const avgLatency = nodes.reduce((sum, n) => sum + (n.data.latency || 0), 0) / nodes.length;
-    const totalErrors = nodes.reduce((sum, n) => sum + (n.data.errorRate || 0) * (n.data.throughput || 0), 0);
+    const totalErrors = nodes.reduce(
+        (sum, n) => sum + (n.data.errorRate || 0) * (n.data.throughput || 0),
+        0,
+    );
 
     dashboardDiv.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -261,7 +263,7 @@ export default async function realtimeFlowDemo(): Promise<SpaceGraph> {
             </div>
             <div style="background: rgba(255,255,255,0.05); padding: 8px; border-radius: 4px;">
                 <div style="color: #888; font-size: 10px;">ERROR RATE</div>
-                <div id="err-rate" style="font-size: 18px; font-weight: bold; color: #ff6b6b;">${(totalErrors / totalThroughput * 100).toFixed(3)}%</div>
+                <div id="err-rate" style="font-size: 18px; font-weight: bold; color: #ff6b6b;">${((totalErrors / totalThroughput) * 100).toFixed(3)}%</div>
             </div>
             <div style="background: rgba(255,255,255,0.05); padding: 8px; border-radius: 4px;">
                 <div style="color: #888; font-size: 10px;">ACTIVE NODES</div>
@@ -270,16 +272,18 @@ export default async function realtimeFlowDemo(): Promise<SpaceGraph> {
         </div>
         <div style="border-top: 1px solid #333; padding-top: 8px;">
             <div style="color: #888; margin-bottom: 6px;">Node Types:</div>
-            ${Object.entries(NODE_TYPE_CONFIG).map(([type, config]) => {
-                const count = nodes.filter(n => n.data.nodeType === type).length;
-                return `
+            ${Object.entries(NODE_TYPE_CONFIG)
+                .map(([type, config]) => {
+                    const count = nodes.filter((n) => n.data.nodeType === type).length;
+                    return `
                     <div style="display: flex; align-items: center; gap: 8px; margin: 3px 0;">
                         <div style="width: 10px; height: 10px; border-radius: 50%; background: #${config.color.toString(16).padStart(6, '0')}"></div>
                         <span style="text-transform: capitalize; flex: 1;">${type}</span>
                         <span style="color: #888;">${count}</span>
                     </div>
                 `;
-            }).join('')}
+                })
+                .join('')}
         </div>
     `;
     document.body.appendChild(dashboardDiv);
@@ -299,7 +303,7 @@ export default async function realtimeFlowDemo(): Promise<SpaceGraph> {
 
         if (tputEl) {
             const variation = 0.95 + Math.sin(animationTime) * 0.1;
-            tputEl.textContent = `${(totalThroughput * variation / 1e6).toFixed(2)}M/s`;
+            tputEl.textContent = `${((totalThroughput * variation) / 1e6).toFixed(2)}M/s`;
         }
         if (latEl) {
             const variation = 0.9 + Math.sin(animationTime * 0.7) * 0.2;
@@ -307,22 +311,30 @@ export default async function realtimeFlowDemo(): Promise<SpaceGraph> {
         }
         if (errEl) {
             const variation = 0.8 + Math.sin(animationTime * 1.3) * 0.4;
-            errEl.textContent = `${(totalErrors * variation / totalThroughput * 100).toFixed(3)}%`;
+            errEl.textContent = `${(((totalErrors * variation) / totalThroughput) * 100).toFixed(3)}%`;
         }
 
-        edges.forEach(edge => {
+        edges.forEach((edge) => {
             if (edge.data && typeof edge.data.flowSpeed === 'number') {
-                edge.data.flowSpeed = 0.5 + (edge.data.metadata?.utilization || 0.5) * 3 * (0.8 + Math.sin(animationTime + Math.random()) * 0.2);
-                edge.data.currentFlow = (edge.data.capacity || 10000) * (edge.data.metadata?.utilization || 0.5) * (0.9 + Math.sin(animationTime * 1.5) * 0.1);
+                edge.data.flowSpeed =
+                    0.5 +
+                    (edge.data.metadata?.utilization || 0.5) *
+                        3 *
+                        (0.8 + Math.sin(animationTime + Math.random()) * 0.2);
+                edge.data.currentFlow =
+                    (edge.data.capacity || 10000) *
+                    (edge.data.metadata?.utilization || 0.5) *
+                    (0.9 + Math.sin(animationTime * 1.5) * 0.1);
                 edge.data.thickness = 2 + (edge.data.metadata?.utilization || 0.5) * 6;
                 const util = edge.data.metadata?.utilization || 0.5;
                 edge.data.color = util > 0.8 ? 0xff6b6b : util > 0.5 ? 0xffe66d : 0x4ecdc4;
             }
         });
 
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             if (node.data.metadata) {
-                node.data.metadata.utilization = 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(animationTime + Math.random()));
+                node.data.metadata.utilization =
+                    0.3 + 0.5 * (0.5 + 0.5 * Math.sin(animationTime + Math.random()));
             }
         });
 

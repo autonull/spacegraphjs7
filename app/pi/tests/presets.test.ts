@@ -14,7 +14,8 @@ import {
 const calls = () => {
     const log: string[] = [];
     const target: UIPresetTarget = {
-        setPolicyLayer: (layer, values) => log.push(`layer:${layer}:${Object.keys(values).join(',')}`),
+        setPolicyLayer: (layer, values) =>
+            log.push(`layer:${layer}:${Object.keys(values).join(',')}`),
         setGraphLayout: (mode) => log.push(`layout:${mode}`),
         setGraphLayoutAligned: (aligned) => log.push(`aligned:${aligned}`),
         setRibbonCorridor: (enabled) => log.push(`ribbon:${enabled}`),
@@ -52,7 +53,9 @@ describe('applyUIPreset', () => {
         const { log, target } = calls();
         const applied = applyUIPreset('compact', target);
         expect(applied?.chrome).toBe('compact');
-        expect(log[0]).toBe('layer:experiment:navigation.minimap,navigation.trail,navigation.breadcrumbs');
+        expect(log[0]).toBe(
+            'layer:experiment:navigation.minimap,navigation.trail,navigation.breadcrumbs',
+        );
         expect(log).toContain('transcript:false');
     });
 

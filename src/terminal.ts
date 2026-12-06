@@ -20,10 +20,7 @@ import {
 import { parseDocument, safeDocumentHTML } from './documents';
 import { escapeHtml, SAFE_HREF } from './markup';
 import { DEFAULT_RUNG_IDS, type RungChange } from './representations/ladder';
-import {
-    playRepresentationChanges,
-    type RepresentationPlayback,
-} from './representations/playback';
+import { playRepresentationChanges, type RepresentationPlayback } from './representations/playback';
 import type { ReadingNode } from './reading';
 import type { EdgeSpec, GraphSpec, NodeSpec } from './types';
 import { isEditableTarget } from './utils/DOMUtils';
@@ -119,10 +116,8 @@ export const terminalGrid = (options: Partial<TerminalGrid> = {}): TerminalGrid 
 export type TerminalCharWidth = (character: string) => number;
 const unitWidth: TerminalCharWidth = () => 1;
 
-export const terminalTextWidth = (
-    text: string,
-    widthOf: TerminalCharWidth = unitWidth,
-): number => [...text].reduce((total, character) => total + Math.max(0, widthOf(character)), 0);
+export const terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number =>
+    [...text].reduce((total, character) => total + Math.max(0, widthOf(character)), 0);
 
 /** A wrapped row keeps its character offsets so text spans stay addressable. */
 export type TerminalWrapRow = {
@@ -251,7 +246,9 @@ export const terminalPlace = (
         ];
     };
     const octaves = new Map(lines.map((line) => [line.id, octaveOf(line)] as const));
-    const sizes = new Map(lines.map((line) => [line.id, sizeOf(line, octaves.get(line.id)!)] as const));
+    const sizes = new Map(
+        lines.map((line) => [line.id, sizeOf(line, octaves.get(line.id)!)] as const),
+    );
     const lane: TranscriptLaneOptions = {
         gutter: rule.gutter ?? grid.gutter,
         ...(rule.spineStep === undefined ? {} : { spineStep: rule.spineStep }),
@@ -371,11 +368,7 @@ export const terminalWindow = (
         previousEnd >= previousStart &&
         cursor >= previousStart + hysteresis &&
         cursor <= previousEnd - hysteresis;
-    const first = clamp(
-        stable ? previousStart : cursor - Math.floor(size / 2),
-        0,
-        ids.length - 1,
-    );
+    const first = clamp(stable ? previousStart : cursor - Math.floor(size / 2), 0, ids.length - 1);
     const lo = clamp(first - margin, 0, ids.length - 1);
     const hi = clamp(first + size - 1 + margin, 0, ids.length - 1);
     return { start: ids[lo]!, end: ids[hi]! };
@@ -404,11 +397,11 @@ export const terminalDiff = (
 };
 
 /** Copy selection and followed tail from the first controller that has them to its peers. */
-export const terminalLink = (
-    controllers: readonly TerminalController[],
-): { sync(): void } => ({
+export const terminalLink = (controllers: readonly TerminalController[]): { sync(): void } => ({
     sync: () => {
-        const leader = controllers.find((controller) => controller.selection() || controller.tail());
+        const leader = controllers.find(
+            (controller) => controller.selection() || controller.tail(),
+        );
         if (!leader) return;
         const range = leader.selection();
         const tail = leader.tail();
@@ -596,8 +589,7 @@ export const terminalCompare = (
     b: TerminalPoint,
 ): number =>
     (order.get(a.nodeID) ?? Number.MAX_SAFE_INTEGER) -
-        (order.get(b.nodeID) ?? Number.MAX_SAFE_INTEGER) ||
-    a.offset - b.offset;
+        (order.get(b.nodeID) ?? Number.MAX_SAFE_INTEGER) || a.offset - b.offset;
 
 export const terminalRange = (
     a: TerminalPoint,
@@ -682,9 +674,7 @@ const facetValue = (line: TerminalLine, key: TerminalFacetKey): string | undefin
 };
 
 /** Committed-field counts such as `kind:tool` or `status:failed`, over the supplied lines. */
-export const terminalFacets = (
-    lines: readonly TerminalLine[],
-): ReadonlyMap<string, number> => {
+export const terminalFacets = (lines: readonly TerminalLine[]): ReadonlyMap<string, number> => {
     const counts = new Map<string, number>();
     lines.forEach((line) =>
         TERMINAL_FACET_KEYS.forEach((key) => {
@@ -758,7 +748,9 @@ const PRESENTATION_FLAGS = [
 
 /** Canonical compact key for addressable presentation flags, e.g. `nsw`. */
 export const terminalPresentationKey = (presentation: TerminalPresentation): string =>
-    PRESENTATION_FLAGS.filter(([flag]) => presentation[flag]).map(([, code]) => code).join('');
+    PRESENTATION_FLAGS.filter(([flag]) => presentation[flag])
+        .map(([, code]) => code)
+        .join('');
 
 export const terminalPresentationFromKey = (
     key: string | undefined,
@@ -809,9 +801,10 @@ export const terminalSelect = (
     }
     const budget = selector.maxLines;
     if (budget !== undefined && budget >= 0 && selected.length > budget)
-        selected = selector.follow === false
-            ? selected.slice(0, budget)
-            : selected.slice(selected.length - budget);
+        selected =
+            selector.follow === false
+                ? selected.slice(0, budget)
+                : selected.slice(selected.length - budget);
     const kept = new Set(selected.map((line) => line.id));
     return {
         lines: selected,
@@ -863,7 +856,13 @@ export const terminalConsoleCommands = (
     });
     return new CommandRegistry([
         entry('copy', 'copy', '/copy', ['clipboard'], gate(gates.selection, 'Select lines first')),
-        entry('export', 'export', '/export [markdown|json]', ['save'], gate(gates.lines, 'No console lines')),
+        entry(
+            'export',
+            'export',
+            '/export [markdown|json]',
+            ['save'],
+            gate(gates.lines, 'No console lines'),
+        ),
         entry('search', 'search', '/search <text>', ['find']),
         entry('filter', 'filter', '/filter <facets>', ['scope']),
         entry('read', 'read', '/read [line]', ['document'], gate(gates.lines, 'No console lines')),
@@ -879,12 +878,12 @@ export const terminalConsoleCommands = (
         ),
         entry('asOf', 'as of', '/as of <seq>', ['asof', 'history']),
         entry('fork', 'fork', '/fork [line]', ['branch'], gate(gates.fork, 'Nothing to fork')),
-        entry(
-            'conversation',
-            'conversation',
-            '/conversation <tab|fork|diff|replay> [arg]',
-            ['tabs', 'branch', 'diff', 'replay'],
-        ),
+        entry('conversation', 'conversation', '/conversation <tab|fork|diff|replay> [arg]', [
+            'tabs',
+            'branch',
+            'diff',
+            'replay',
+        ]),
         entry('why', 'why', '/why', ['provenance']),
         entry('monitor', 'monitor', '/monitor', ['sidecar', 'logtail']),
         entry('lod', 'lod', '/lod <dot|glyph|card|detail|auto>', ['fidelity', 'density']),
@@ -970,7 +969,11 @@ export const terminalSearch = (
                 if (!found[0].length) pattern.lastIndex++;
             }
         } else
-            for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + needle.length))
+            for (
+                let at = text.indexOf(needle);
+                at >= 0;
+                at = text.indexOf(needle, at + needle.length)
+            )
                 hits.push([at, needle.length]);
         hits.forEach(([start, length]) =>
             matches.push({
@@ -1329,10 +1332,7 @@ export const terminalAutoZoom = (
     if (!ranked) return undefined;
     const context = Math.max(0, options.context ?? 1);
     const start = Math.max(0, ranked.start - context);
-    const end = Math.min(
-        lines.length - 1,
-        ranked.start + ranked.region.lines.length - 1 + context,
-    );
+    const end = Math.min(lines.length - 1, ranked.start + ranked.region.lines.length - 1 + context);
     return {
         region: ranked.region,
         target: {
@@ -1423,9 +1423,7 @@ export const terminalExport = (
             })),
         );
     }
-    return excerpt
-        .map((line) => `- ${lineGlyph(line)} ${line.text} \`${line.id}\``)
-        .join('\n');
+    return excerpt.map((line) => `- ${lineGlyph(line)} ${line.text} \`${line.id}\``).join('\n');
 };
 
 export const terminalMoveLine = (
@@ -1472,7 +1470,10 @@ export type TerminalGlyphs = {
 };
 
 export const terminalGlyphs = (
-    overrides: Partial<{ status: Readonly<Record<string, string>>; kind: Readonly<Record<string, string>> }> = {},
+    overrides: Partial<{
+        status: Readonly<Record<string, string>>;
+        kind: Readonly<Record<string, string>>;
+    }> = {},
 ): TerminalGlyphs => ({
     status: { ...STATUS_GLYPHS, ...overrides.status },
     kind: { ...KIND_GLYPHS, ...overrides.kind },
@@ -1487,7 +1488,15 @@ export type TerminalPalette = {
 };
 
 const retroGlyphs = terminalGlyphs({
-    kind: { user: '>', assistant: '*', file: '#', tool: '~', approval: '!', error: 'x', artifact: 'o' },
+    kind: {
+        user: '>',
+        assistant: '*',
+        file: '#',
+        tool: '~',
+        approval: '!',
+        error: 'x',
+        artifact: 'o',
+    },
     status: { complete: 'v', pending: '.', failed: 'x' },
 });
 
@@ -1500,9 +1509,19 @@ const paletteTokens = (text: string, accent = text) => ({
 });
 
 export const TERMINAL_PALETTES: readonly TerminalPalette[] = [
-    { id: 'classic', label: 'Classic', glyphs: terminalGlyphs(), tokens: paletteTokens('--text', '--accent') },
+    {
+        id: 'classic',
+        label: 'Classic',
+        glyphs: terminalGlyphs(),
+        tokens: paletteTokens('--text', '--accent'),
+    },
     { id: 'amber', label: 'Amber', glyphs: terminalGlyphs(), tokens: paletteTokens('--accent') },
-    { id: 'green', label: 'Phosphor', glyphs: terminalGlyphs(), tokens: paletteTokens('--success') },
+    {
+        id: 'green',
+        label: 'Phosphor',
+        glyphs: terminalGlyphs(),
+        tokens: paletteTokens('--success'),
+    },
     { id: 'retro', label: 'Retro', glyphs: retroGlyphs, tokens: paletteTokens('--text') },
 ];
 
@@ -1511,8 +1530,10 @@ export const terminalPalette = (id: string): TerminalPalette =>
 
 export const lineGlyph = (line: TerminalLine, glyphs: TerminalGlyphs = terminalGlyphs()): string =>
     glyphs.kind[line.kind] ?? '·';
-export const statusGlyph = (line: TerminalLine, glyphs: TerminalGlyphs = terminalGlyphs()): string =>
-    glyphs.status[line.status] ?? '';
+export const statusGlyph = (
+    line: TerminalLine,
+    glyphs: TerminalGlyphs = terminalGlyphs(),
+): string => glyphs.status[line.status] ?? '';
 
 /** Reading chrome added to full-text lines; every field is optional and off by default. */
 export type TerminalLineChrome = {
@@ -1643,7 +1664,9 @@ export const lineHTML = (
               .join('')
         : composeText(line.text, 0, matches, tokens);
     const number =
-        lineNumber === undefined ? '' : `<span class="tg-line-no" aria-hidden="true">${lineNumber}</span>`;
+        lineNumber === undefined
+            ? ''
+            : `<span class="tg-line-no" aria-hidden="true">${lineNumber}</span>`;
     const stamp =
         source === undefined
             ? ''
@@ -1684,12 +1707,14 @@ export type TerminalFidelity = {
     readonly stagger: number;
 };
 
-export const terminalFidelity = (
-    importance: number,
-    band: string = 'card',
-): TerminalFidelity => {
+export const terminalFidelity = (importance: number, band: string = 'card'): TerminalFidelity => {
     const value = clamp(importance, 0, 1);
-    const floors: Readonly<Record<string, number>> = { dot: 0.45, glyph: 0.55, card: 0.7, detail: 1 };
+    const floors: Readonly<Record<string, number>> = {
+        dot: 0.45,
+        glyph: 0.55,
+        card: 0.7,
+        detail: 1,
+    };
     const floor = floors[band] ?? 0.7;
     return {
         opacity: clamp(floor + value * (1 - floor), 0, 1),
@@ -1822,10 +1847,14 @@ export const terminalDetailSize = (
     if (format === 'text')
         return [mode === 'inline' ? grid.maxWidth : 360, mode === 'inline' ? 30 : 84];
     const blocks = parseDocument(detail.text ?? '').length;
-    const extra = (detail.thinking === undefined && detail.redacted !== true ? 0 : 2)
-        + (detail.diff ? detail.diff.split('\n').length : 0);
+    const extra =
+        (detail.thinking === undefined && detail.redacted !== true ? 0 : 2) +
+        (detail.diff ? detail.diff.split('\n').length : 0);
     const width = clamp(grid.maxWidth * 0.55, grid.minWidth, grid.maxWidth);
-    const height = Math.max(mode === 'inline' ? 30 : 84, (blocks + extra) * grid.lineHeight + grid.gutter);
+    const height = Math.max(
+        mode === 'inline' ? 30 : 84,
+        (blocks + extra) * grid.lineHeight + grid.gutter,
+    );
     return [width, clamp(height, grid.lineHeight, grid.maxWidth)];
 };
 
@@ -1975,7 +2004,10 @@ export const mountTerminalA11y = (
                 ? 0
                 : event.key === 'End'
                   ? nodes.length - 1
-                  : Math.max(0, Math.min(nodes.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
+                  : Math.max(
+                        0,
+                        Math.min(nodes.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)),
+                    );
         const node = nodes[next];
         if (!node?.dataset['nodeId']) return;
         if (event.shiftKey && options.onSelect) {
@@ -1983,7 +2015,11 @@ export const mountTerminalA11y = (
                 nodeID: target.dataset['nodeId']!,
                 offset: 0,
             };
-            const range = terminalRange(anchor, { nodeID: node.dataset['nodeId'], offset: 0 }, order);
+            const range = terminalRange(
+                anchor,
+                { nodeID: node.dataset['nodeId'], offset: 0 },
+                order,
+            );
             options.onSelect(range);
             say(`Selected ${terminalRangeIDs(range, order).length} lines`);
         } else say(`Line ${next + 1} of ${nodes.length}`);
@@ -2092,7 +2128,8 @@ export const terminalOverlays = (
     overlays: readonly TerminalOverlay[],
     state: TerminalRevealState = {},
     ladder: readonly string[] = DEFAULT_RUNG_IDS,
-): readonly TerminalOverlay[] => overlays.filter((overlay) => terminalVisible(overlay, state, ladder));
+): readonly TerminalOverlay[] =>
+    overlays.filter((overlay) => terminalVisible(overlay, state, ladder));
 
 /** Structural spine/parent/overlay edges, deduped and restricted to visible endpoints. */
 export const terminalEdges = (
@@ -2144,13 +2181,22 @@ export const terminalGroup = (
     target: TerminalLensTarget,
     nodes: readonly TerminalGroupNode[],
 ): TerminalGroup | undefined => {
-    const ids = new Set(terminalLensIDs(target, nodes.map((node) => node.id)));
+    const ids = new Set(
+        terminalLensIDs(
+            target,
+            nodes.map((node) => node.id),
+        ),
+    );
     const members = nodes.filter((node) => ids.has(node.id));
     if (!members.length) return undefined;
-    const frame = groupFrame(members, members.map((node) => node.id), {
-        id: `group:${terminalLensKey(target)}`,
-        padding: [24, 12],
-    });
+    const frame = groupFrame(
+        members,
+        members.map((node) => node.id),
+        {
+            id: `group:${terminalLensKey(target)}`,
+            padding: [24, 12],
+        },
+    );
     return frame ? { ...frame, members: frame.members } : undefined;
 };
 
@@ -2188,7 +2234,9 @@ export const terminalSpec = (
         options.range ??
         terminalWindow(ids, options.focusID ?? ids.at(-1) ?? '', options.window, options.previous);
     const offsets = terminalGaps(ids, options.gaps ?? [], grid.lineHeight);
-    const render = options.render ?? ((line: TerminalLine) => terminalLineHTML(line, options.glyphs, { band: options.band }));
+    const render =
+        options.render ??
+        ((line: TerminalLine) => terminalLineHTML(line, options.glyphs, { band: options.band }));
     const selected = options.selection?.lines;
     const selectedIDs = selected ? new Set(selected.map((line) => line.id)) : undefined;
     const startIndex = ids.indexOf(window.start);
@@ -2564,7 +2612,10 @@ export const mountTerminal = (
 ): TerminalController => {
     let nodeIDs: readonly string[] = [];
     let edgeIDs: readonly string[] = [];
-    const churnListeners: ((stats: { readonly mounted: number; readonly unmounted: number }) => void)[] = [];
+    const churnListeners: ((stats: {
+        readonly mounted: number;
+        readonly unmounted: number;
+    }) => void)[] = [];
     const sink: TerminalSink<GraphSpec> = {
         render: (spec) => {
             const nodes = spec.nodes ?? [];

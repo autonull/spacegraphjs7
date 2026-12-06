@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { boot, call, openPanel } from './boot';
 
-type Representation = { readonly nodeIDs: readonly string[]; readonly edgeKinds: readonly string[] };
+type Representation = {
+    readonly nodeIDs: readonly string[];
+    readonly edgeKinds: readonly string[];
+};
 
 test('prompt cancel reports the local and accepted outcomes', async ({ page }) => {
     const errors = await boot(page, '?shot=basic-turn');

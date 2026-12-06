@@ -83,7 +83,9 @@ test.describe('SpaceGraph Interaction Tests', () => {
     });
 
     async function loadDemo(page: any) {
-        await page.goto(`${BASE_URL}/html/interaction/interaction.html`, { waitUntil: 'networkidle' });
+        await page.goto(`${BASE_URL}/html/interaction/interaction.html`, {
+            waitUntil: 'networkidle',
+        });
         await page.waitForFunction(() => Boolean((window as any)._sg), undefined, {
             timeout: 20_000,
         });
@@ -198,7 +200,9 @@ test.describe('SpaceGraph Interaction Tests', () => {
         await expect(focusBtn).toBeVisible();
         await focusBtn.click();
 
-        await expect.poll(() => page.evaluate(() => (window as any)._lastMetaAction)).not.toBeNull();
+        await expect
+            .poll(() => page.evaluate(() => (window as any)._lastMetaAction))
+            .not.toBeNull();
 
         const meta = await page.evaluate(() => (window as any)._lastMetaAction);
         expect(meta).not.toBeNull();

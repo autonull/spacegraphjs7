@@ -53,7 +53,7 @@ export class TimelineLayout extends BaseLayout<TimelineLayoutOptions> {
 
             const stagger = config.staggerLayout
                 ? index % 2 === 0
-                    ? config.staggerAmount ?? maxHeight + padding
+                    ? (config.staggerAmount ?? maxHeight + padding)
                     : -(config.staggerAmount ?? maxHeight + padding)
                 : 0;
 

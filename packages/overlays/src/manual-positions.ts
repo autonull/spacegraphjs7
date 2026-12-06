@@ -80,19 +80,31 @@ export function createManualPositionsManager(
     };
 
     const moveNodes = (nodes: readonly { id: string; position: [number, number, number] }[]) => {
-        const hasChanges = nodes.some((n) => !state.positions[n.id] || !positionsEqual(state.positions[n.id], n.position));
+        const hasChanges = nodes.some(
+            (n) => !state.positions[n.id] || !positionsEqual(state.positions[n.id], n.position),
+        );
         if (!hasChanges) return;
         pushHistory();
         state = {
             ...state,
-            positions: { ...state.positions, ...Object.fromEntries(nodes.map((n) => [n.id, n.position])) },
+            positions: {
+                ...state.positions,
+                ...Object.fromEntries(nodes.map((n) => [n.id, n.position])),
+            },
         };
         notify();
     };
 
-    const resizeNode = (resize: { id: string; size: [number, number]; position: [number, number, number] }) => {
-        const posChanged = !state.positions[resize.id] || !positionsEqual(state.positions[resize.id], resize.position);
-        const sizeChanged = !state.sizes[resize.id] || !sizesEqual(state.sizes[resize.id], resize.size);
+    const resizeNode = (resize: {
+        id: string;
+        size: [number, number];
+        position: [number, number, number];
+    }) => {
+        const posChanged =
+            !state.positions[resize.id] ||
+            !positionsEqual(state.positions[resize.id], resize.position);
+        const sizeChanged =
+            !state.sizes[resize.id] || !sizesEqual(state.sizes[resize.id], resize.size);
         if (!posChanged && !sizeChanged) return;
         pushHistory();
         state = {

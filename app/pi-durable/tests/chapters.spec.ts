@@ -29,7 +29,9 @@ test('the landmark trail and compact address restore one place', async ({ page }
 
     const other = await page.context().newPage();
     await other.goto(`/${compact}`);
-    await other.waitForFunction(() => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true);
+    await other.waitForFunction(
+        () => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
+    );
     expect(await call<string>(other, 'viewName')).toBe('trace');
     expect(await call<string>(other, 'rung')).toBe('passage');
     expect(await call<string>(other, 'layoutName')).toBe('radial');

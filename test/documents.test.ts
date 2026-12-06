@@ -20,7 +20,13 @@ describe('parseDocument', () => {
         ].join('\n');
         const blocks = parseDocument(source);
         expect(blocks.map((block) => block.kind)).toEqual([
-            'heading', 'paragraph', 'list', 'quote', 'code', 'table', 'image',
+            'heading',
+            'paragraph',
+            'list',
+            'quote',
+            'code',
+            'table',
+            'image',
         ]);
         expect(documentHTML(blocks)).toContain('<h1>Title</h1>');
         expect(documentHTML(blocks)).toContain('<td>b</td>');
@@ -30,11 +36,13 @@ describe('parseDocument', () => {
 
 describe('safeDocumentHTML', () => {
     it('escapes raw markup and drops unsafe links and images', () => {
-        const html = safeDocumentHTML([
-            '<script>alert(1)</script>',
-            '[bad](javascript:alert) [ok](/docs)',
-            '![bad](javascript:alert)',
-        ].join('\n'));
+        const html = safeDocumentHTML(
+            [
+                '<script>alert(1)</script>',
+                '[bad](javascript:alert) [ok](/docs)',
+                '![bad](javascript:alert)',
+            ].join('\n'),
+        );
         expect(html).toContain('&lt;script&gt;');
         expect(html).not.toContain('<script>');
         expect(html).not.toContain('javascript:');

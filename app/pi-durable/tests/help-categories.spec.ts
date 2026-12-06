@@ -8,7 +8,14 @@ test('shortcut overlay groups bindings by category', async ({ page }) => {
 
     const groups = await page.locator('#help-shortcuts .shortcut-group').allInnerTexts();
     expect(groups).toEqual([
-        'WEAVE', 'LENS', 'PANELS', 'CONSOLE', 'PROMPT', 'NAVIGATION', 'LABS', 'CLIPBOARD',
+        'WEAVE',
+        'LENS',
+        'PANELS',
+        'CONSOLE',
+        'PROMPT',
+        'NAVIGATION',
+        'LABS',
+        'CLIPBOARD',
         'CONVERSATIONS',
     ]);
     const text = await page.locator('#help-shortcuts').innerText();

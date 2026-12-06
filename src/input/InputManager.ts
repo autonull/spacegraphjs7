@@ -316,7 +316,8 @@ export class InputManager {
             position: { x: data.x, y: data.y },
             ndc,
             buttons: data.buttons ?? 0,
-            state: event.type === 'pointerdown' ? 'down' : event.type === 'pointerup' ? 'up' : 'move',
+            state:
+                event.type === 'pointerdown' ? 'down' : event.type === 'pointerup' ? 'up' : 'move',
             target,
             worldRay: this.computeWorldRay(ndc),
         };

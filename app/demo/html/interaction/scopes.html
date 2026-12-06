@@ -5,8 +5,14 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Animated scopes — SpaceGraphJS</title>
         <style>
-            * { box-sizing: border-box; }
-            html, body { height: 100%; margin: 0; }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                height: 100%;
+                margin: 0;
+            }
             body {
                 display: flex;
                 flex-direction: column;
@@ -22,7 +28,10 @@
                 background: #151b26;
                 border-bottom: 1px solid #2b3544;
             }
-            h1 { font-size: 16px; margin-right: 12px; }
+            h1 {
+                font-size: 16px;
+                margin-right: 12px;
+            }
             button {
                 background: #1f2733;
                 color: #e6ecf5;
@@ -31,8 +40,15 @@
                 padding: 6px 12px;
                 cursor: pointer;
             }
-            #container { flex: 1; width: 100%; min-height: 480px; }
-            #live { padding: 8px 16px; color: #9aa7b8; }
+            #container {
+                flex: 1;
+                width: 100%;
+                min-height: 480px;
+            }
+            #live {
+                padding: 8px 16px;
+                color: #9aa7b8;
+            }
         </style>
     </head>
     <body>
@@ -130,7 +146,9 @@
                         policy: true,
                         followFocus: true,
                         forces: { repulsion: 2000 },
-                        onFrame: () => { frames++; },
+                        onFrame: () => {
+                            frames++;
+                        },
                     },
                 });
                 sg.vision.modelsLoaded = true;
@@ -177,11 +195,15 @@
                     },
                 };
 
-                document.querySelector('#add').addEventListener('click', window.__scopesDemo.addSubgraph);
-                document.querySelector('#focus').addEventListener('click', () =>
-                    window.__scopesDemo.focus('workspace/result'),
-                );
-                document.querySelector('#settle').addEventListener('click', window.__scopesDemo.settle);
+                document
+                    .querySelector('#add')
+                    .addEventListener('click', window.__scopesDemo.addSubgraph);
+                document
+                    .querySelector('#focus')
+                    .addEventListener('click', () => window.__scopesDemo.focus('workspace/result'));
+                document
+                    .querySelector('#settle')
+                    .addEventListener('click', window.__scopesDemo.settle);
                 window.__ready = true;
                 status('ready');
             } catch (error) {

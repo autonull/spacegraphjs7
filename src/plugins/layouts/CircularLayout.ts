@@ -61,11 +61,7 @@ export class CircularLayout extends BaseLayout<CircularLayoutOptions> {
             const share = shares[index] / totalShare;
             currentAngle += share * 2 * Math.PI;
 
-            return new Vector3(
-                radiusX! * Math.cos(angle),
-                radiusY! * Math.sin(angle),
-                config.z,
-            );
+            return new Vector3(radiusX! * Math.cos(angle), radiusY! * Math.sin(angle), config.z);
         });
     }
 

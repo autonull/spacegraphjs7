@@ -14,14 +14,19 @@ test('character ranges export exactly and bookmarks as a range lens', async ({ p
     const id = ids[1]!;
     await call(page, 'applyAddress', compact(`view=transcript&sel=${id}:1~${id}:4&version=1`));
 
-    const exported = JSON.parse(
-        await call<string>(page, 'exportConsole', 'json'),
-    ) as { id: string; text: string }[];
+    const exported = JSON.parse(await call<string>(page, 'exportConsole', 'json')) as {
+        id: string;
+        text: string;
+    }[];
     expect(exported).toHaveLength(1);
     expect(exported[0]!.id).toBe(id);
     expect(exported[0]!.text).toHaveLength(3);
 
-    const bookmark = await call<{ key: string; target: { kind: string } }>(page, 'consoleBookmark', 1);
+    const bookmark = await call<{ key: string; target: { kind: string } }>(
+        page,
+        'consoleBookmark',
+        1,
+    );
     expect(bookmark.key).toBe('bm1');
     expect(bookmark.target.kind).toBe('range');
 

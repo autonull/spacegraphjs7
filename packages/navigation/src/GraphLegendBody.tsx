@@ -21,7 +21,6 @@ import {
     CONFIDENCE_STYLE,
 } from './legendUtils';
 
-
 export type GraphLegendBodyProps = {
     theme: RenderTheme;
     /** The layout on screen; the legend says what that layout encodes. */
@@ -175,16 +174,16 @@ export const GraphLegendBody = (props: GraphLegendBodyProps): JSX.Element => {
 
             {section(
                 i18n.t('ui.sessionGraph.legend.lines'),
-                (
-                    Object.keys(CONFIDENCE_STYLE) as (keyof typeof CONFIDENCE_STYLE)[]
-                ).map((confidence) => (
-                    <span class="flex min-w-0 items-center gap-2 text-12-regular text-text-base">
-                        {line(CONFIDENCE_STYLE[confidence])}
-                        <span class="truncate">
-                            {i18n.t(VOCABULARY_KEYS.confidence[confidence])}
+                (Object.keys(CONFIDENCE_STYLE) as (keyof typeof CONFIDENCE_STYLE)[]).map(
+                    (confidence) => (
+                        <span class="flex min-w-0 items-center gap-2 text-12-regular text-text-base">
+                            {line(CONFIDENCE_STYLE[confidence])}
+                            <span class="truncate">
+                                {i18n.t(VOCABULARY_KEYS.confidence[confidence])}
+                            </span>
                         </span>
-                    </span>
-                )),
+                    ),
+                ),
             )}
 
             <Show when={(props.edgeKinds?.length ?? 0) > 0} fallback={<></>}>

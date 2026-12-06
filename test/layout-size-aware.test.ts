@@ -77,7 +77,12 @@ const addUnsizedNode = (graph: Graph, id: string): void => {
 function seedFlat(graph: Graph, edges = false): void {
     FLAT_SIZES.forEach(([id, width, height]) => makeNodeWithSize(graph, id, width, height));
     addUnsizedNode(graph, 'n6');
-    if (edges) addEdges(graph, [['n1', 'n2'], ['n2', 'n3'], ['n3', 'n4']]);
+    if (edges)
+        addEdges(graph, [
+            ['n1', 'n2'],
+            ['n2', 'n3'],
+            ['n3', 'n4'],
+        ]);
 }
 
 function seedTree(graph: Graph): void {
@@ -146,7 +151,8 @@ function assertStrictNonOverlap(graph: Graph, padding: number): void {
 const testCases: LayoutTestCase[] = [
     {
         name: 'ForceLayout',
-        createLayout: (options) => new ForceLayout({ iterations: 200, nodePadding: 20, ...options }),
+        createLayout: (options) =>
+            new ForceLayout({ iterations: 200, nodePadding: 20, ...options }),
         setupGraph: (graph) => seedFlat(graph, true),
         strictNonOverlap: false,
     },
@@ -178,7 +184,8 @@ const testCases: LayoutTestCase[] = [
     },
     {
         name: 'HierarchicalLayout',
-        createLayout: (options) => new HierarchicalLayout({ rootId: 'root', nodePadding: 20, ...options }),
+        createLayout: (options) =>
+            new HierarchicalLayout({ rootId: 'root', nodePadding: 20, ...options }),
         setupGraph: seedTree,
         checkSizeAware: (graph) => {
             // Verify that sibling spacing adapts to node sizes
@@ -191,20 +198,25 @@ const testCases: LayoutTestCase[] = [
     },
     {
         name: 'RadialLayout',
-        createLayout: (options) => new RadialLayout({ rootId: 'root', nodePadding: 20, ...options }),
+        createLayout: (options) =>
+            new RadialLayout({ rootId: 'root', nodePadding: 20, ...options }),
         setupGraph: seedTree,
         checkSizeAware: (graph) => {
             // Verify that radial spacing adapts to node sizes
             const child1 = graph.queryEngine.getNode('child1')!;
             const child2 = graph.queryEngine.getNode('child2')!;
-            const dist = Math.hypot(child1.position.x - child2.position.x, child1.position.y - child2.position.y);
+            const dist = Math.hypot(
+                child1.position.x - child2.position.x,
+                child1.position.y - child2.position.y,
+            );
             expect(dist).toBeGreaterThan(50);
         },
         strictNonOverlap: false,
     },
     {
         name: 'ClusterLayout',
-        createLayout: (options) => new ClusterLayout({ clusterBy: 'category', nodePadding: 20, ...options }),
+        createLayout: (options) =>
+            new ClusterLayout({ clusterBy: 'category', nodePadding: 20, ...options }),
         setupGraph: (graph) => {
             seedFlat(graph);
             graph.queryEngine.getNode('n1')!.data.category = 'A';
@@ -227,7 +239,13 @@ const testCases: LayoutTestCase[] = [
     },
     {
         name: 'TimelineLayout',
-        createLayout: (options) => new TimelineLayout({ timeField: 'timestamp', nodePadding: 20, staggerLayout: false, ...options }),
+        createLayout: (options) =>
+            new TimelineLayout({
+                timeField: 'timestamp',
+                nodePadding: 20,
+                staggerLayout: false,
+                ...options,
+            }),
         setupGraph: (graph) => {
             seedFlat(graph);
             graph.queryEngine.getNode('n1')!.data.timestamp = 1000;

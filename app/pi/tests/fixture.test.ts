@@ -33,8 +33,13 @@ describe('canonical fixture', () => {
         for (const kind of ['artifact', 'action', 'retry', 'delegates', 'state']) {
             expect([...kinds, ...view.edges.map((edge) => edge.kind)]).toContain(kind);
         }
-        expect(fixtureOps().some((op) => op.op === 'add-edge' && op.edge.kind === 'inferred-cause')).toBe(false);
-        expect(changedFiles(view).map((file) => file.path)).toEqual(['src/auth/session.ts', 'test-report.md']);
+        expect(
+            fixtureOps().some((op) => op.op === 'add-edge' && op.edge.kind === 'inferred-cause'),
+        ).toBe(false);
+        expect(changedFiles(view).map((file) => file.path)).toEqual([
+            'src/auth/session.ts',
+            'test-report.md',
+        ]);
     });
 
     it('pins the answer to each of the five questions byte-for-byte', () => {
@@ -54,10 +59,13 @@ describe('canonical fixture', () => {
         expect(delegationContributions(view, fixtureID('local', 'delegate'))).toEqual([
             fixtureID('local', 'subagent-fix'),
         ]);
-        expect(sorted([...downstream(view, failure).answerIds].filter((id) => id.endsWith('f-session') || id.endsWith('f-report')))).toEqual([
-            fixtureID('local', 'f-report'),
-            fixtureID('local', 'f-session'),
-        ]);
+        expect(
+            sorted(
+                [...downstream(view, failure).answerIds].filter(
+                    (id) => id.endsWith('f-session') || id.endsWith('f-report'),
+                ),
+            ),
+        ).toEqual([fixtureID('local', 'f-report'), fixtureID('local', 'f-session')]);
         expect(sorted(failureDetails(view).map((item) => item.id))).toEqual([
             fixtureID('local', '1'),
             fixtureID('local', '1:retry'),
@@ -69,7 +77,11 @@ describe('canonical fixture', () => {
         const rich = richFixtureKernel();
         expect(rich.nodes.length).toBeGreaterThan(kernel.nodes.length);
         expect(rich.nodes.length).toBe(richFixtureKernel().nodes.length);
-        expect(richFixtureOps().some((op) => op.op === 'add-edge' && op.edge.kind === 'inferred-cause')).toBe(false);
+        expect(
+            richFixtureOps().some(
+                (op) => op.op === 'add-edge' && op.edge.kind === 'inferred-cause',
+            ),
+        ).toBe(false);
         expect(rich.nodes.some((node) => node.kind === 'approval')).toBe(true);
         expect(rich.nodes.some((node) => node.kind === 'error')).toBe(true);
     });
@@ -77,9 +89,13 @@ describe('canonical fixture', () => {
     it('gives the chapters shot two work chips per late turn card', () => {
         const chapters = agentDomain.build(chaptersFixtureKernel());
         for (const turn of ['x3', 'x4']) {
-            const chips = innerTree(fixtureID('local', turn), chapters.nodes, chapters.edges, 2, 8).filter(
-                (chip) => chip.kind !== 'run',
-            );
+            const chips = innerTree(
+                fixtureID('local', turn),
+                chapters.nodes,
+                chapters.edges,
+                2,
+                8,
+            ).filter((chip) => chip.kind !== 'run');
             expect(chips.length).toBeGreaterThanOrEqual(2);
         }
     });
@@ -90,7 +106,9 @@ describe('canonical fixture', () => {
         expect(ids).toContain('question-5');
         expect(ids).toContain('five-questions');
         for (const id of ids.filter((entry) => entry.startsWith('question-'))) {
-            expect(runCapability(id, context)).toEqual(expect.arrayContaining([expect.stringMatching(/:\s*\S+/)]));
+            expect(runCapability(id, context)).toEqual(
+                expect.arrayContaining([expect.stringMatching(/:\s*\S+/)]),
+            );
         }
         expect(runCapability('five-questions', context)).toHaveLength(10);
     });

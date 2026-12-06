@@ -24,7 +24,8 @@ export const FOCUS_OPACITY_STOPS: readonly number[] = [1, 0.85, 0.6, 0.35, 0.15]
  */
 export function getFocusOpacity(distance: number): number {
     if (distance <= 0) return FOCUS_OPACITY_STOPS[0];
-    if (distance >= FOCUS_OPACITY_STOPS.length) return FOCUS_OPACITY_STOPS[FOCUS_OPACITY_STOPS.length - 1];
+    if (distance >= FOCUS_OPACITY_STOPS.length)
+        return FOCUS_OPACITY_STOPS[FOCUS_OPACITY_STOPS.length - 1];
     return FOCUS_OPACITY_STOPS[distance];
 }
 

@@ -315,7 +315,9 @@
                 cursor: pointer;
                 white-space: nowrap;
                 overflow: hidden;
-                transition: opacity 140ms ease, background 140ms ease;
+                transition:
+                    opacity 140ms ease,
+                    background 140ms ease;
             }
 
             .line:hover {
@@ -437,7 +439,14 @@
             <div class="controls">
                 <label>
                     Zoom
-                    <input id="zoom" type="range" min="0" max="100" value="95" aria-label="Console zoom" />
+                    <input
+                        id="zoom"
+                        type="range"
+                        min="0"
+                        max="100"
+                        value="95"
+                        aria-label="Console zoom"
+                    />
                 </label>
                 <output class="readout" id="band">detail</output>
                 <label>
@@ -456,7 +465,10 @@
 
         <main class="stage" id="stage">
             <aside class="rail" aria-label="Causal spine">
-                <div class="rail-head"><h2>Causal spine</h2><small id="spine-count"></small></div>
+                <div class="rail-head">
+                    <h2>Causal spine</h2>
+                    <small id="spine-count"></small>
+                </div>
                 <div class="rail-scroll" id="spine-scroll">
                     <svg id="spine" aria-label="Chapter graph aligned to console lines"></svg>
                 </div>
@@ -471,17 +483,35 @@
                     <span class="spacer" style="margin-left: auto"></span>
                     <span>Click a line to grow its graph →</span>
                 </div>
-                <div class="lines" id="lines" tabindex="0" role="listbox" aria-label="Console lines"></div>
+                <div
+                    class="lines"
+                    id="lines"
+                    tabindex="0"
+                    role="listbox"
+                    aria-label="Console lines"
+                ></div>
             </section>
 
             <aside class="rail" aria-label="Local graph and facets">
                 <div class="grow-view">
-                    <div class="rail-head"><h2>Local graph</h2><small id="grow-source">—</small></div>
-                    <svg id="grow" viewBox="0 0 300 232" aria-label="Graph grown from the focused line"></svg>
+                    <div class="rail-head">
+                        <h2>Local graph</h2>
+                        <small id="grow-source">—</small>
+                    </div>
+                    <svg
+                        id="grow"
+                        viewBox="0 0 300 232"
+                        aria-label="Graph grown from the focused line"
+                    ></svg>
                 </div>
-                <div class="rail-head"><h2>Facets</h2><small id="filter-readout">all</small></div>
+                <div class="rail-head">
+                    <h2>Facets</h2>
+                    <small id="filter-readout">all</small>
+                </div>
                 <div class="facets" id="facets" aria-label="Committed-field filters"></div>
-                <div class="rail-note">A chip is a line. Click it to focus that line in the transcript.</div>
+                <div class="rail-note">
+                    A chip is a line. Click it to focus that line in the transcript.
+                </div>
             </aside>
 
             <svg class="bridges" id="bridges" aria-hidden="true"></svg>
@@ -496,11 +526,11 @@
                 <p>
                     The rails are derived from the same committed lines as the console — no second
                     graph store, renderer or command registry. <code>terminalChapters</code> and
-                    <code>terminalGrow</code> are already library primitives; only rail layout and the
-                    bridge DOM live here. The next lift is a pure
+                    <code>terminalGrow</code> are already library primitives; only rail layout and
+                    the bridge DOM live here. The next lift is a pure
                     <code>terminalRailModel(lines, focus, band)</code> plus a
-                    <code>GraphConsoleRails</code> component that shares one fidelity sample with the
-                    transcript.
+                    <code>GraphConsoleRails</code> component that shares one fidelity sample with
+                    the transcript.
                 </p>
             </details>
         </footer>

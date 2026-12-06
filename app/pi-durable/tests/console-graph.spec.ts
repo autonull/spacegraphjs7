@@ -17,7 +17,9 @@ test('opt-in graph projection frames a selection with structural edges', async (
         'applyAddress',
         compact(`view=transcript&sel=${ids[0]}:0~${ids[1]}:1&tail=${ids[1]}&version=1`),
     );
-    expect(new URL(await call<string>(page, 'permalink'), 'http://local').searchParams.get('sel')).toBeTruthy();
+    expect(
+        new URL(await call<string>(page, 'permalink'), 'http://local').searchParams.get('sel'),
+    ).toBeTruthy();
     await expect(page.locator('#canvas .spacegraph-group-node').first()).toBeVisible();
 
     const quality = await call<{ score: number }>(page, 'consoleQuality');
@@ -33,7 +35,10 @@ test('chapter frames descend into a window lens and return through the trail', a
     await call(page, 'consoleGraph', true);
     const frames = page.locator('#canvas [data-node-id^="chapter-group-"]');
     await expect(frames.first()).toBeVisible();
-    const chapters = await call<readonly { startID: string; endID: string }[]>(page, 'consoleChapters');
+    const chapters = await call<readonly { startID: string; endID: string }[]>(
+        page,
+        'consoleChapters',
+    );
     await call(page, 'consoleFocus', `window:${chapters[0]!.startID}~${chapters[0]!.endID}`);
     await expect
         .poll(() => call<{ lens?: string }>(page, 'address').then((address) => address.lens))

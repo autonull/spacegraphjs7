@@ -44,20 +44,25 @@ export const buildScopeForest = (
         }))
         .filter((group) => group.members.size > 1);
     const portalOf = new Map(
-        families.map((group) => [
-            group.id,
-            group.members.has(group.id) ? group.id : [...group.members][0]!,
-        ] as const),
+        families.map(
+            (group) =>
+                [
+                    group.id,
+                    group.members.has(group.id) ? group.id : [...group.members][0]!,
+                ] as const,
+        ),
     );
     const parentOf = new Map<string, string>();
     for (const group of families) {
         const portal = portalOf.get(group.id)!;
         const container = families
-            .filter((other) =>
-                other.id !== group.id &&
-                other.members.size > group.members.size &&
-                other.members.has(portal) &&
-                [...group.members].every((id) => other.members.has(id)))
+            .filter(
+                (other) =>
+                    other.id !== group.id &&
+                    other.members.size > group.members.size &&
+                    other.members.has(portal) &&
+                    [...group.members].every((id) => other.members.has(id)),
+            )
             .sort((a, b) => a.members.size - b.members.size)[0];
         if (container) parentOf.set(group.id, container.id);
     }
@@ -69,7 +74,9 @@ export const buildScopeForest = (
     };
     const groupPaths = new Map(families.map((group) => [group.id, pathOf(group.id)] as const));
     const forcedOwner = new Map(
-        [...portalOf].map(([groupID, portal]) => [portal, parentOf.get(groupID) ?? 'root'] as const),
+        [...portalOf].map(
+            ([groupID, portal]) => [portal, parentOf.get(groupID) ?? 'root'] as const,
+        ),
     );
     const ownerOf = (id: string): string => {
         const forced = forcedOwner.get(id);
@@ -82,8 +89,9 @@ export const buildScopeForest = (
     const ownerPaths = new Map(groupPaths);
     ownerPaths.set('root', 'root');
     const nodePaths = new Map(
-        nodes.map((node) =>
-            [node.id, `${ownerPaths.get(ownerOf(node.id))!}/${safeID(node.id)}`] as const),
+        nodes.map(
+            (node) => [node.id, `${ownerPaths.get(ownerOf(node.id))!}/${safeID(node.id)}`] as const,
+        ),
     );
     const portalScopes = new Map(
         [...portalOf].map(([groupID, portal]) => [safeID(portal), safeID(groupID)] as const),
@@ -92,27 +100,36 @@ export const buildScopeForest = (
         id: safeID(specID),
         parent: parentOf.get(specID)
             ? safeID(parentOf.get(specID)!)
-            : specID === 'root' ? undefined : 'root',
+            : specID === 'root'
+              ? undefined
+              : 'root',
         strategy,
-        nodes: nodes.filter((node) => ownerOf(node.id) === specID).map((node) => ({
-            id: safeID(node.id),
-            lane: node.lane,
-            row: node.row,
-            size: node.size,
-            ...(portalScopes.has(safeID(node.id)) ? { scope: portalScopes.get(safeID(node.id)) } : {}),
-        })),
+        nodes: nodes
+            .filter((node) => ownerOf(node.id) === specID)
+            .map((node) => ({
+                id: safeID(node.id),
+                lane: node.lane,
+                row: node.row,
+                size: node.size,
+                ...(portalScopes.has(safeID(node.id))
+                    ? { scope: portalScopes.get(safeID(node.id)) }
+                    : {}),
+            })),
     });
     const specs = [specOf('root'), ...families.map((group) => specOf(group.id))];
     const root = specs[0]!;
     const forest: ScopeForest = {
-        specs: [{
-            ...root,
-            edges: edges.map((edge) => ({
-                id: safeID(edge.id),
-                source: nodePaths.get(edge.source)!,
-                target: nodePaths.get(edge.target)!,
-            })),
-        }, ...specs.slice(1)],
+        specs: [
+            {
+                ...root,
+                edges: edges.map((edge) => ({
+                    id: safeID(edge.id),
+                    source: nodePaths.get(edge.source)!,
+                    target: nodePaths.get(edge.target)!,
+                })),
+            },
+            ...specs.slice(1),
+        ],
         nodePaths,
         nodesByPath: new Map([...nodePaths].map(([id, path]) => [path, id] as const)),
         groupPaths,

@@ -19,7 +19,7 @@ for (const layout of LAYOUTS) {
                             win.__explorer.set({ layout: l, lod: ld, projection: p });
                         }
                     },
-                    [layout, lod, proj]
+                    [layout, lod, proj],
                 );
                 await page.waitForTimeout(300);
 
@@ -38,12 +38,21 @@ for (const layout of LAYOUTS) {
 
                 // Attach metrics for reporting
                 test.info().annotations.push(
-                    { type: 'vision-score', description: report ? String(report.gate.score) : 'N/A' },
-                    { type: 'vision-overlaps', description: report ? String(report.gate.overlaps) : 'N/A' },
-                    { type: 'vision-failures', description: report ? String(report.gate.failures) : 'N/A' },
+                    {
+                        type: 'vision-score',
+                        description: report ? String(report.gate.score) : 'N/A',
+                    },
+                    {
+                        type: 'vision-overlaps',
+                        description: report ? String(report.gate.overlaps) : 'N/A',
+                    },
+                    {
+                        type: 'vision-failures',
+                        description: report ? String(report.gate.failures) : 'N/A',
+                    },
                     { type: 'layout', description: layout },
                     { type: 'lod', description: String(lod) },
-                    { type: 'projection', description: proj }
+                    { type: 'projection', description: proj },
                 );
             });
         }

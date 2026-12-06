@@ -58,7 +58,12 @@ const link = (entry: CatalogEntry, dataKey: 'preset' | 'cell' | 'question'): HTM
     return anchor;
 };
 
-const card = (title: string, question: string, children: readonly HTMLElement[], kind: string): HTMLElement => {
+const card = (
+    title: string,
+    question: string,
+    children: readonly HTMLElement[],
+    kind: string,
+): HTMLElement => {
     const details = document.createElement('details');
     details.className = 'catalog-card';
     details.dataset.card = kind;
@@ -93,19 +98,46 @@ export const mountCatalog = (container: HTMLElement, catalog: Catalog): void => 
     search.setAttribute('aria-label', 'Filter catalog');
 
     const sections = [
-        group('presets', 'Presets', catalog.presets.map((preset) =>
-            card(preset.label, preset.title, [link(preset, 'preset')], 'preset'))),
-        group('experiments', 'View experiments', catalog.experiments.map((experiment) =>
-            card(experiment.title, experiment.rule, experiment.cells.map((cell) => link(cell, 'cell')), 'experiment'))),
-        group('questions', 'Study questions', catalog.questions.map((question) =>
-            card(question.label, 'Open the evidence for this task.', [link(question, 'question')], 'question'))),
+        group(
+            'presets',
+            'Presets',
+            catalog.presets.map((preset) =>
+                card(preset.label, preset.title, [link(preset, 'preset')], 'preset'),
+            ),
+        ),
+        group(
+            'experiments',
+            'View experiments',
+            catalog.experiments.map((experiment) =>
+                card(
+                    experiment.title,
+                    experiment.rule,
+                    experiment.cells.map((cell) => link(cell, 'cell')),
+                    'experiment',
+                ),
+            ),
+        ),
+        group(
+            'questions',
+            'Study questions',
+            catalog.questions.map((question) =>
+                card(
+                    question.label,
+                    'Open the evidence for this task.',
+                    [link(question, 'question')],
+                    'question',
+                ),
+            ),
+        ),
     ];
     const status = document.createElement('p');
     status.className = 'catalog-empty';
     status.setAttribute('role', 'status');
     container.replaceChildren(search, ...sections, status);
 
-    const cards = sections.flatMap((section) => [...section.querySelectorAll<HTMLElement>('.catalog-card')]);
+    const cards = sections.flatMap((section) => [
+        ...section.querySelectorAll<HTMLElement>('.catalog-card'),
+    ]);
     search.addEventListener('input', () => {
         const term = search.value.trim().toLowerCase();
         for (const entry of cards) entry.hidden = !entry.textContent?.toLowerCase().includes(term);

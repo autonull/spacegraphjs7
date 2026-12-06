@@ -35,12 +35,14 @@ describe('conversation tabs', () => {
             prefix: 2,
         });
         expect(forked.tabs[1]?.entries).toEqual(main.entries.slice(0, 2));
-        expect(reduceTabs(forked, {
-            type: 'fork',
-            id: 'lead:fork-1',
-            from: main.id,
-            at: 2,
-        })).toBe(forked);
+        expect(
+            reduceTabs(forked, {
+                type: 'fork',
+                id: 'lead:fork-1',
+                from: main.id,
+                at: 2,
+            }),
+        ).toBe(forked);
         expect(tabForkEdges(forked)).toEqual([
             {
                 id: 'fork:lead:fork-1',
@@ -76,11 +78,13 @@ describe('conversation tabs', () => {
             prefix: 99,
         });
         expect(replayed.tabs[1]?.prefix).toBe(3);
-        expect(reduceTabs(replayed, {
-            type: 'replay',
-            id: 'lead:fork-1',
-            prefix: 3,
-        })).toBe(replayed);
+        expect(
+            reduceTabs(replayed, {
+                type: 'replay',
+                id: 'lead:fork-1',
+                prefix: 3,
+            }),
+        ).toBe(replayed);
 
         expect(reduceTabs(written, { type: 'close', id: main.id })).toBe(written);
         expect(reduceTabs(written, { type: 'close', id: 'lead:fork-1' }).active).toBe(main.id);
@@ -120,7 +124,9 @@ describe('conversation tabs', () => {
             diff: tabDiff(forked),
         });
         expect(html).toContain('role="tablist" aria-label="Conversation tabs"');
-        expect(html).toContain('aria-selected="true" tabindex="0" data-tab-action="tab:lead:fork-1"');
+        expect(html).toContain(
+            'aria-selected="true" tabindex="0" data-tab-action="tab:lead:fork-1"',
+        );
         expect(html).toContain('data-tab-action="fork"');
         expect(html).toContain('data-tab-action="diff" aria-pressed="true"');
         expect(html).toContain('data-tab-action="replay" aria-label="Replay prefix"');

@@ -256,7 +256,11 @@ describe('Graph', () => {
 
             // Creating a ParentNode spec should give ParentNode, not ChildNode
             const sg = createMockSg();
-            const parentNode = registry.createNode(sg, { id: 'parent', type: 'ParentNode', position: [0, 0, 0] });
+            const parentNode = registry.createNode(sg, {
+                id: 'parent',
+                type: 'ParentNode',
+                position: [0, 0, 0],
+            });
             expect(parentNode).toBeInstanceOf(ParentNode);
             expect(parentNode).not.toBeInstanceOf(ChildNode);
         });

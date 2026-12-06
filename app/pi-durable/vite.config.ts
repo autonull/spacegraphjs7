@@ -11,7 +11,10 @@ export default defineConfig({
         dedupe: ['three'],
         alias: [
             { find: /^spacegraphjs$/, replacement: resolve(workspace, 'src/index.ts') },
-            { find: /^spacegraphjs\/layout-registry$/, replacement: resolve(workspace, 'src/core/layout-registry.ts') },
+            {
+                find: /^spacegraphjs\/layout-registry$/,
+                replacement: resolve(workspace, 'src/core/layout-registry.ts'),
+            },
             { find: /^spacegraphjs\/(.+)$/, replacement: resolve(workspace, 'src/$1') },
             { find: /^pi-kit$/, replacement: resolve(root, '../pi-kit/src/index.ts') },
             {
@@ -36,7 +39,10 @@ export default defineConfig({
     server: {
         host: '0.0.0.0',
         port: Number(process.env.PI_DURABLE_WEB_PORT ?? 5176),
-        headers: process.env.SG_DURABLE_E2E === '1' ? { 'Cache-Control': 'public, max-age=3600' } : undefined,
+        headers:
+            process.env.SG_DURABLE_E2E === '1'
+                ? { 'Cache-Control': 'public, max-age=3600' }
+                : undefined,
         proxy: {
             '/events': { target: `http://127.0.0.1:${server}`, changeOrigin: false },
             '/api': { target: `http://127.0.0.1:${server}`, changeOrigin: false },

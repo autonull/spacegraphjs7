@@ -27,9 +27,15 @@ const markdown = git('ls-files', '*.md')
     .filter((file) => existsSync(resolve(root, file)));
 for (const file of markdown) {
     const text = readFileSync(resolve(root, file), 'utf8');
-    for (const [path] of text.matchAll(/docs\/screenshots\/[A-Za-z0-9_.\/-]+\.(?:png|jpe?g|json|html)/g)) {
+    for (const [path] of text.matchAll(
+        /docs\/screenshots\/[A-Za-z0-9_.\/-]+\.(?:png|jpe?g|json|html)/g,
+    )) {
         const relative = path.slice('docs/screenshots/'.length);
-        if (relative === 'index.html' || relative === 'pi-durable-index.html' || generated.test(relative))
+        if (
+            relative === 'index.html' ||
+            relative === 'pi-durable-index.html' ||
+            generated.test(relative)
+        )
             continue;
         if (!tracked.has(path)) failures.push(`${file}: missing ${path}`);
     }

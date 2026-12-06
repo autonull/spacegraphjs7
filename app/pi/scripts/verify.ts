@@ -70,7 +70,10 @@ for (const entry of readdirSync(docs, { recursive: true, encoding: 'utf8' }).fil
 const packageManifests = (): { name: string; dir: string; manifest: Record<string, unknown> }[] => {
     const read = (dir: string) => ({
         dir,
-        manifest: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<string, unknown>,
+        manifest: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Record<
+            string,
+            unknown
+        >,
     });
     const parent = (name: string) =>
         readdirSync(resolve(workspace, name), { withFileTypes: true })

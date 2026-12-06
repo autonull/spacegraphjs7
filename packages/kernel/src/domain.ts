@@ -35,51 +35,90 @@ export type RunStepVocabulary = {
 export const createRunStepOps = (ids: EventMapperIds, v: RunStepVocabulary) => {
     const rootData = (rootID: string): Record<string, JsonValue> => ({ [v.rootKey]: rootID });
     return {
-        start: (rootID: string, name: string | undefined, at: number | undefined): KernelOp[] =>
-            [addNode(ids.id(rootID, v.rootKind), v.rootKind, name ?? v.rootLabel, {
-                ...rootData(rootID), status: 'active', lane: v.rootLane, at: at ?? null,
-            })],
-        end: (rootID: string, status: string | undefined): KernelOp[] =>
-            [addNode(ids.id(rootID, v.rootKind), v.rootKind, v.rootLabel, {
-                ...rootData(rootID), status: status ?? 'complete', lane: v.rootLane,
-            })],
+        start: (rootID: string, name: string | undefined, at: number | undefined): KernelOp[] => [
+            addNode(ids.id(rootID, v.rootKind), v.rootKind, name ?? v.rootLabel, {
+                ...rootData(rootID),
+                status: 'active',
+                lane: v.rootLane,
+                at: at ?? null,
+            }),
+        ],
+        end: (rootID: string, status: string | undefined): KernelOp[] => [
+            addNode(ids.id(rootID, v.rootKind), v.rootKind, v.rootLabel, {
+                ...rootData(rootID),
+                status: status ?? 'complete',
+                lane: v.rootLane,
+            }),
+        ],
         stepStart: (
-            rootID: string, stepID: string, parent: string, extra: Record<string, JsonValue>,
+            rootID: string,
+            stepID: string,
+            parent: string,
+            extra: Record<string, JsonValue>,
         ): KernelOp[] => [
             addNode(ids.id(rootID, stepID), 'step', stepID, {
-                ...rootData(rootID), stepId: stepID, ...extra, status: 'active', lane: v.stepLane,
+                ...rootData(rootID),
+                stepId: stepID,
+                ...extra,
+                status: 'active',
+                lane: v.stepLane,
             }),
             addEdge('contains', parent, ids.id(rootID, stepID)),
         ],
-        stepEnd: (rootID: string, stepID: string, status: string | undefined): KernelOp[] =>
-            [addNode(ids.id(rootID, stepID), 'step', stepID, {
-                ...rootData(rootID), stepId: stepID, status: status ?? 'complete', lane: v.stepLane,
-            })],
+        stepEnd: (rootID: string, stepID: string, status: string | undefined): KernelOp[] => [
+            addNode(ids.id(rootID, stepID), 'step', stepID, {
+                ...rootData(rootID),
+                stepId: stepID,
+                status: status ?? 'complete',
+                lane: v.stepLane,
+            }),
+        ],
         runStart: (
-            rootID: string, stepID: string, runID: string, at: number | undefined,
+            rootID: string,
+            stepID: string,
+            runID: string,
+            at: number | undefined,
         ): KernelOp[] => [
             addNode(ids.id(rootID, runID), 'run', runID, {
-                ...rootData(rootID), stepId: stepID, runId: runID,
-                status: 'active', lane: v.runLane, at: at ?? null,
+                ...rootData(rootID),
+                stepId: stepID,
+                runId: runID,
+                status: 'active',
+                lane: v.runLane,
+                at: at ?? null,
             }),
             addEdge('contains', ids.id(rootID, stepID), ids.id(rootID, runID)),
         ],
         runEnd: (
-            rootID: string, stepID: string, runID: string, status: string | undefined,
-        ): KernelOp[] =>
-            [addNode(ids.id(rootID, runID), 'run', runID, {
-                ...rootData(rootID), stepId: stepID, runId: runID,
-                status: status ?? 'complete', lane: v.runLane,
-            })],
+            rootID: string,
+            stepID: string,
+            runID: string,
+            status: string | undefined,
+        ): KernelOp[] => [
+            addNode(ids.id(rootID, runID), 'run', runID, {
+                ...rootData(rootID),
+                stepId: stepID,
+                runId: runID,
+                status: status ?? 'complete',
+                lane: v.runLane,
+            }),
+        ],
         retry: (
-            rootID: string, stepID: string, runID: string, id: string | undefined,
+            rootID: string,
+            stepID: string,
+            runID: string,
+            id: string | undefined,
             reason: string | undefined,
         ): KernelOp[] => {
             const retryID = ids.id(rootID, stepID, 'retry', id ?? ids.next());
             return [
                 addNode(retryID, 'retry', 'Retry', {
-                    ...rootData(rootID), stepId: stepID, reason: reason ?? null,
-                    role: 'retry', status: 'pending', lane: v.stepLane,
+                    ...rootData(rootID),
+                    stepId: stepID,
+                    reason: reason ?? null,
+                    role: 'retry',
+                    status: 'pending',
+                    lane: v.stepLane,
                 }),
                 addEdge('contains', ids.id(rootID, stepID), retryID),
                 addEdge('retries', retryID, ids.id(rootID, runID)),
@@ -89,14 +128,22 @@ export const createRunStepOps = (ids: EventMapperIds, v: RunStepVocabulary) => {
 };
 
 /** Parent selector: the first qualified candidate, or the domain root. */
-export const ownerOf = (
-    id: EventMapperIds['id'], rootID: string, rootKind: string,
-): ((...candidates: (string | undefined)[]) => string) =>
-    (...candidates) => id(rootID, candidates.find(Boolean) ?? rootKind);
+export const ownerOf =
+    (
+        id: EventMapperIds['id'],
+        rootID: string,
+        rootKind: string,
+    ): ((...candidates: (string | undefined)[]) => string) =>
+    (...candidates) =>
+        id(rootID, candidates.find(Boolean) ?? rootKind);
 
 /** One ordinary binary relation between qualified endpoints. */
 export const relationOp = (
-    id: EventMapperIds['id'], kind: string, rootID: string, sourceID: string, targetID: string,
+    id: EventMapperIds['id'],
+    kind: string,
+    rootID: string,
+    sourceID: string,
+    targetID: string,
 ): KernelOp => addEdge(kind, id(rootID, sourceID), id(rootID, targetID));
 
 export type ArtifactVocabulary = {
@@ -110,12 +157,19 @@ export type ArtifactVocabulary = {
 
 /** One artifact node under its owner, with an optional producer edge. */
 export const createArtifactOps = (
-    ids: EventMapperIds, artifactID: string | undefined, path: string, v: ArtifactVocabulary,
+    ids: EventMapperIds,
+    artifactID: string | undefined,
+    path: string,
+    v: ArtifactVocabulary,
 ): KernelOp[] => {
     const target = ids.id(v.rootID, artifactID ?? ids.next());
     const ops: KernelOp[] = [
         addNode(target, 'artifact', path, {
-            [v.rootKey]: v.rootID, ...v.data, path, role: 'artifact', status: 'complete',
+            [v.rootKey]: v.rootID,
+            ...v.data,
+            path,
+            role: 'artifact',
+            status: 'complete',
         }),
         addEdge('contains', v.ownerID, target),
     ];

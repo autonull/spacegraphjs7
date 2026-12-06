@@ -57,7 +57,7 @@ The enforced methodology is `TODO59.md` §13. In this slice it means:
 ## 3. Current state (fresh-session handoff)
 
 - Last commit: `2d939ce feat(pi-durable): view any committed part as compact
-  lines`. The earlier `938e070` turn-fragment attempt is superseded.
+lines`. The earlier `938e070` turn-fragment attempt is superseded.
 - Landed: P0.1 vector zoom spine (`6847c72`), P0.2 empty overlay (`dcf3557`),
   P1.3 per-part line views (`2d939ce`).
 - Reverted, not shipped: rows/column/lane default experiments. No layout code
@@ -83,25 +83,25 @@ weave:<WEAVE_MODES>               the 13 lab representations
 
 - Every entry has `{ id, label, scope, experimental? }`.
 - `applyMode(id)`:
-  - `view:` → `setView(name)`.
-  - `layout:` → `setView('graph')` then `setLayout(name)`, so the layout is the
-    projection the user sees.
-  - `part:lines` → `viewSelection()`; `part:expanded` → unview the view that
-    covers the selection/focus.
-  - `profile:`/`lod:` → `setView('transcript')` then
-    `setConsoleProfile(id)`/`consoleLOD(id)`.
-  - `weave:` → `enableLabs()`, `toggleWeave(true)`, `setWeaveMode(index)`.
-  Each mode sets the layer it owns and leaves the fold, selection and composer
-  unchanged.
+    - `view:` → `setView(name)`.
+    - `layout:` → `setView('graph')` then `setLayout(name)`, so the layout is the
+      projection the user sees.
+    - `part:lines` → `viewSelection()`; `part:expanded` → unview the view that
+      covers the selection/focus.
+    - `profile:`/`lod:` → `setView('transcript')` then
+      `setConsoleProfile(id)`/`consoleLOD(id)`.
+    - `weave:` → `enableLabs()`, `toggleWeave(true)`, `setWeaveMode(index)`.
+      Each mode sets the layer it owns and leaves the fold, selection and composer
+      unchanged.
 - `modeState()` returns the applied layers: `{ view, layout, profile, lod,
-  weave, parts }`; it does not collapse them to one name.
+weave, parts }`; it does not collapse them to one name.
 - `heuristicMode()` is a pure function in `src/modes.ts`:
-  - transcript view → `view:transcript`.
-  - line selection → `part:lines`.
-  - focused task/group with a line view → `part:expanded`.
-  - many nodes and no selection → `layout:column` (experimental default).
-  - otherwise `view:graph`.
-  The heuristic returns a catalogue id; it never hides a mode.
+    - transcript view → `view:transcript`.
+    - line selection → `part:lines`.
+    - focused task/group with a line view → `part:expanded`.
+    - many nodes and no selection → `layout:column` (experimental default).
+    - otherwise `view:graph`.
+      The heuristic returns a catalogue id; it never hides a mode.
 
 ## 5. Slice
 
@@ -111,15 +111,15 @@ weave:<WEAVE_MODES>               the 13 lab representations
 2. `src/lens.ts`: restore `column` and `lanes` in `LayoutName`/`LAYOUT_NAMES`;
    add `mode <id>` parsing and completions.
 3. `src/host.ts`:
-   - `flowPositions` takes `FlowPack = 'rows' | 'column' | 'lanes'`; add the
-     column and lane packs. `#layout` passes the pack from `#layoutName`; the
-     lane value comes from `node.data.turn` when present.
-   - `LAYOUT_STRATEGIES` adds `column: 'grid'`, `lanes: 'tree'`.
-   - `viewModes`, `applyMode`, `modeState`, `heuristicMode`; `part:expanded`
-     resolves the covering view from the console selection or graph focus.
-   - The column/lane modes are experimental: do not change the heuristic
-     default beyond the documented density case; do not force a fit that makes
-     them unreadable (the user can zoom).
+    - `flowPositions` takes `FlowPack = 'rows' | 'column' | 'lanes'`; add the
+      column and lane packs. `#layout` passes the pack from `#layoutName`; the
+      lane value comes from `node.data.turn` when present.
+    - `LAYOUT_STRATEGIES` adds `column: 'grid'`, `lanes: 'tree'`.
+    - `viewModes`, `applyMode`, `modeState`, `heuristicMode`; `part:expanded`
+      resolves the covering view from the console selection or graph focus.
+    - The column/lane modes are experimental: do not change the heuristic
+      default beyond the documented density case; do not force a fit that makes
+      them unreadable (the user can zoom).
 4. `src/client.ts`: `mode <id>` in the lens; `mode` completions; announce the
    applied mode. No new picker.
 5. `tests/modes.spec.ts`: catalogue completeness, every id applyable, state

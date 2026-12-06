@@ -26,7 +26,8 @@ export interface ValidationError {
     message: string;
 }
 
-export type ValidationResult<T> = { success: true; data: T } | { success: false; errors: ValidationError[] };
+export type ValidationResult<T> =
+    { success: true; data: T } | { success: false; errors: ValidationError[] };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -43,7 +44,12 @@ export function defineNodeSchema<T extends NodeData>(
     return {
         type,
         defaults,
-        validate: (value): value is T => isRecord(value) && hasString(value, 'id') && hasString(value, 'label') && value.kind === type && validate(value),
+        validate: (value): value is T =>
+            isRecord(value) &&
+            hasString(value, 'id') &&
+            hasString(value, 'label') &&
+            value.kind === type &&
+            validate(value),
     };
 }
 
@@ -56,7 +62,13 @@ export function defineEdgeSchema<T extends EdgeData>(
     return {
         type,
         defaults,
-        validate: (value): value is T => isRecord(value) && hasString(value, 'id') && hasString(value, 'source') && hasString(value, 'target') && value.kind === type && validate(value),
+        validate: (value): value is T =>
+            isRecord(value) &&
+            hasString(value, 'id') &&
+            hasString(value, 'source') &&
+            hasString(value, 'target') &&
+            value.kind === type &&
+            validate(value),
     };
 }
 
@@ -82,17 +94,27 @@ export function createSchemaRegistry(): SchemaRegistry {
         registry: Map<string, Schema<T>>,
         kind: string,
     ): ValidationResult<T> => {
-        if (!isRecord(value)) return { success: false, errors: [{ path: '', message: 'Expected an object' }] };
+        if (!isRecord(value))
+            return { success: false, errors: [{ path: '', message: 'Expected an object' }] };
         const type = typeof value.kind === 'string' ? value.kind : '';
         const schema = registry.get(type);
-        if (!schema) return { success: false, errors: [{ path: 'kind', message: `Unknown ${kind} type: ${type}` }] };
-        if (!schema.validate(value)) return { success: false, errors: [{ path: '', message: `Invalid ${kind} data` }] };
+        if (!schema)
+            return {
+                success: false,
+                errors: [{ path: 'kind', message: `Unknown ${kind} type: ${type}` }],
+            };
+        if (!schema.validate(value))
+            return { success: false, errors: [{ path: '', message: `Invalid ${kind} data` }] };
         return { success: true, data: value as T };
     };
 
     return {
-        registerNode(schema) { nodes.set(schema.type, schema as Schema<NodeData>); },
-        registerEdge(schema) { edges.set(schema.type, schema as Schema<EdgeData>); },
+        registerNode(schema) {
+            nodes.set(schema.type, schema as Schema<NodeData>);
+        },
+        registerEdge(schema) {
+            edges.set(schema.type, schema as Schema<EdgeData>);
+        },
         getNode: (type) => nodes.get(type),
         getEdge: (type) => edges.get(type),
         nodeTypes: () => [...nodes.keys()],

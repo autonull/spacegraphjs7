@@ -22,12 +22,15 @@ try {
     const requests: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => {
-        if (message.type() === 'error' && !message.text().includes('favicon')) errors.push(message.text());
+        if (message.type() === 'error' && !message.text().includes('favicon'))
+            errors.push(message.text());
     });
     page.on('request', (request) => requests.push(request.url()));
 
     await page.goto(`${url}demo.html`, { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => (window as any).__ready === true, undefined, { timeout: 30_000 });
+    await page.waitForFunction(() => (window as any).__ready === true, undefined, {
+        timeout: 30_000,
+    });
     await page.evaluate(() => document.fonts.ready);
 
     const failures: string[] = [];
@@ -39,8 +42,14 @@ try {
     const capabilities = await page.evaluate(
         () => (window as any).__demo.capabilities() as string[],
     );
-    check('the demo host mounted from the consumer', Array.isArray(capabilities) && capabilities.length > 0);
-    check('the SpaceGraph renderer drew a canvas', await page.locator('#canvas canvas').first().isVisible());
+    check(
+        'the demo host mounted from the consumer',
+        Array.isArray(capabilities) && capabilities.length > 0,
+    );
+    check(
+        'the SpaceGraph renderer drew a canvas',
+        await page.locator('#canvas canvas').first().isVisible(),
+    );
 
     for (const id of capabilities) {
         await page.locator(`[data-capability="${id}"]`).click();
@@ -51,7 +60,8 @@ try {
     for (const renderer of ['cytoscape', 'svg', 'spacegraph']) {
         await page.locator(`#renderer-${renderer}`).click();
         await page.waitForFunction(
-            (id) => (document.querySelector('#stage') as HTMLElement | null)?.dataset.renderer === id,
+            (id) =>
+                (document.querySelector('#stage') as HTMLElement | null)?.dataset.renderer === id,
             renderer,
             { timeout: 10_000 },
         );

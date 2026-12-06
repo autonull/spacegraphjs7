@@ -8,7 +8,9 @@ test.describe('engine-mode scope play', () => {
         await page.waitForFunction(() => (window as any).__engine?.ready === true);
         await expect(page.locator('#status')).toContainText('scopes');
 
-        expect(await page.evaluate(() => (window as any).__engine.scopes().length)).toBeGreaterThan(1);
+        expect(await page.evaluate(() => (window as any).__engine.scopes().length)).toBeGreaterThan(
+            1,
+        );
         expect(await page.evaluate(() => (window as any).__engine.physics().enabled)).toBe(false);
 
         await page.locator('#play').click();

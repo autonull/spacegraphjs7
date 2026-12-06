@@ -214,8 +214,7 @@ const requireElement = <T extends Element>(id: string, constructor: new () => T)
     return found;
 };
 
-const byId = <T extends Element>(id: string): HTMLElement =>
-    requireElement(id, HTMLElement);
+const byId = <T extends Element>(id: string): HTMLElement => requireElement(id, HTMLElement);
 
 const stage = byId('stage');
 const linesEl = byId('lines');
@@ -248,7 +247,9 @@ const band = (): Band => terminalLODFor(state.zoom, LADDER) as Band;
 
 const visibleLines = (): readonly TerminalLine[] => {
     const expressions = terminalFacetExprs(state.facet);
-    return expressions.length ? FIXTURE.filter((line) => terminalFacetMatch(line, expressions)) : FIXTURE;
+    return expressions.length
+        ? FIXTURE.filter((line) => terminalFacetMatch(line, expressions))
+        : FIXTURE;
 };
 
 const focusWeights = (lines: readonly TerminalLine[]): ReadonlyMap<string, number> =>
@@ -290,7 +291,8 @@ const renderLines = (): void => {
 
     byId('line-count').textContent = `${lines.length} / ${FIXTURE.length} lines`;
     byId('band').textContent = currentBand;
-    byId('fidelity').innerHTML = `opacity <b>${fidelity.opacity.toFixed(2)}</b> · stagger <b>${fidelity.stagger}ms</b> · importance <b>${sample.importance.toFixed(2)}</b>`;
+    byId('fidelity').innerHTML =
+        `opacity <b>${fidelity.opacity.toFixed(2)}</b> · stagger <b>${fidelity.stagger}ms</b> · importance <b>${sample.importance.toFixed(2)}</b>`;
 };
 
 const renderSpine = (): void => {
@@ -337,7 +339,9 @@ const renderSpine = (): void => {
             svg('rect', { x: 44, y: y - 11, width: SPINE_W - 56, height: 22, rx: 5 }),
             svg('text', { x: 54, y: y + 4 }),
         );
-        group.querySelector('circle')!.setAttribute('fill', index === active ? 'var(--accent)' : 'var(--surface-3)');
+        group
+            .querySelector('circle')!
+            .setAttribute('fill', index === active ? 'var(--accent)' : 'var(--surface-3)');
         group.querySelector('text')!.textContent =
             band() === 'dot' ? '' : band() === 'glyph' ? chapter.label.slice(0, 1) : chapter.label;
         group.addEventListener('click', () => setFocus(chapter.startID));
@@ -386,8 +390,14 @@ const renderGrow = (): void => {
     });
 
     growth.placements.forEach(({ chip, left, top, width, height }) => {
-        const x = Math.max(10, Math.min(GROW_W - width * (GROW_W / 100) - 8, left * (GROW_W / 100)));
-        const y = Math.max(14, Math.min(GROW_H - height * (GROW_H / 100) - 8, top * (GROW_H / 100)));
+        const x = Math.max(
+            10,
+            Math.min(GROW_W - width * (GROW_W / 100) - 8, left * (GROW_W / 100)),
+        );
+        const y = Math.max(
+            14,
+            Math.min(GROW_H - height * (GROW_H / 100) - 8, top * (GROW_H / 100)),
+        );
         const group = svg('g', {
             class: 'grow-chip',
             'data-line-id': chip.id,
@@ -397,7 +407,13 @@ const renderGrow = (): void => {
             'aria-label': `Focus ${chip.label}`,
         });
         group.append(
-            svg('rect', { x, y, width: width * (GROW_W / 100), height: height * (GROW_H / 100), rx: 5 }),
+            svg('rect', {
+                x,
+                y,
+                width: width * (GROW_W / 100),
+                height: height * (GROW_H / 100),
+                rx: 5,
+            }),
             svg('text', { x: x + 6, y: y + 14 }),
         );
         const text = group.querySelector('text')!;
@@ -413,8 +429,22 @@ const renderGrow = (): void => {
     });
 
     growEl.append(
-        svg('circle', { cx, cy, r: 13, fill: 'var(--surface-3)', stroke: 'var(--accent)', 'stroke-width': 1.5, 'data-focus': 'true' }),
-        svg('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: 'var(--accent)', 'font-size': 10 }),
+        svg('circle', {
+            cx,
+            cy,
+            r: 13,
+            fill: 'var(--surface-3)',
+            stroke: 'var(--accent)',
+            'stroke-width': 1.5,
+            'data-focus': 'true',
+        }),
+        svg('text', {
+            x: cx,
+            y: cy + 4,
+            'text-anchor': 'middle',
+            fill: 'var(--accent)',
+            'font-size': 10,
+        }),
     );
     growEl.lastElementChild!.textContent = detail ? line.kind.slice(0, 3) : line.kind.slice(0, 1);
 };
@@ -431,7 +461,12 @@ const renderFacets = (): void => {
     byId('filter-readout').textContent = state.facet || 'all';
 };
 
-const bridge = (from: DOMRect | undefined, to: DOMRect | undefined, stageRect: DOMRect, tone: string): string => {
+const bridge = (
+    from: DOMRect | undefined,
+    to: DOMRect | undefined,
+    stageRect: DOMRect,
+    tone: string,
+): string => {
     if (!from || !to) return '';
     const x1 = from.right - stageRect.left;
     const y1 = from.top + from.height / 2 - stageRect.top;
@@ -457,7 +492,8 @@ const renderBridges = (): void => {
 
 const renderStatus = (): void => {
     const line = FIXTURE.find((entry) => entry.id === state.focusID)!;
-    byId('status').innerHTML = `focus <b>${escapeAttr(line.id)}</b> · <b>${escapeAttr(line.label)}</b> · ${escapeAttr(line.kind)} / ${escapeAttr(line.status)}`;
+    byId('status').innerHTML =
+        `focus <b>${escapeAttr(line.id)}</b> · <b>${escapeAttr(line.label)}</b> · ${escapeAttr(line.kind)} / ${escapeAttr(line.status)}`;
 };
 
 const render = (): void => {
@@ -512,10 +548,15 @@ linesEl.addEventListener('keydown', (event) => {
     event.preventDefault();
     const visible = visibleLines();
     const index = visible.findIndex((line) => line.id === state.focusID);
-    const next = visible[Math.max(0, Math.min(visible.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))];
+    const next =
+        visible[
+            Math.max(0, Math.min(visible.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))
+        ];
     if (!next) return;
     setFocus(next.id);
-    linesEl.querySelector<HTMLElement>(`[data-line-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' });
+    linesEl
+        .querySelector<HTMLElement>(`[data-line-id="${next.id}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
 });
 
 facetsEl.addEventListener('click', (event) => {

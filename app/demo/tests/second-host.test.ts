@@ -41,7 +41,7 @@ describe('second reference host', () => {
         expect(library).not.toContain('turn');
     });
 
-    it('uses the multi-octave helper with this host\'s own parent vocabulary', () => {
+    it("uses the multi-octave helper with this host's own parent vocabulary", () => {
         const host = new SecondHost();
         const layout = host.octaveGrid(
             ['root', 'step', 'file'],

@@ -96,7 +96,7 @@ describe('readSpatialMemory / writeSpatialMemory', () => {
             hash: 'hash1',
         };
         const record: SpatialMemoryRecord = {
-            positions: { 'n1': [10, 20, 0], 'n2': [30, 40, 0] },
+            positions: { n1: [10, 20, 0], n2: [30, 40, 0] },
             selection: 'n1',
             camera: { zoom: 1.5, center: [100, 100, 0] },
             collapsedGroups: ['group1'],
@@ -149,7 +149,7 @@ describe('readSpatialMemory / writeSpatialMemory', () => {
 describe('decodeSpatialMemory', () => {
     it('decodes valid record', () => {
         const record: SpatialMemoryRecord = {
-            positions: { 'n1': [10, 20, 0] },
+            positions: { n1: [10, 20, 0] },
             selection: 'n1',
             camera: { zoom: 1, center: [0, 0, 0] },
             collapsedGroups: ['g1'],
@@ -184,30 +184,50 @@ describe('decodeSpatialMemory', () => {
 describe('clearSpatialMemory', () => {
     it('clears entries matching prefix', () => {
         const store = createMemoryStore();
-        writeSpatialMemory(store, { sessionKey: 's1', layout: 'lanes', level: 'exec', hash: 'h1' }, { positions: {}, collapsedGroups: [] });
-        writeSpatialMemory(store, { sessionKey: 's1', layout: 'lanes', level: 'exec', hash: 'h2' }, { positions: {}, collapsedGroups: [] });
-        writeSpatialMemory(store, { sessionKey: 's2', layout: 'lanes', level: 'exec', hash: 'h3' }, { positions: {}, collapsedGroups: [] });
+        writeSpatialMemory(
+            store,
+            { sessionKey: 's1', layout: 'lanes', level: 'exec', hash: 'h1' },
+            { positions: {}, collapsedGroups: [] },
+        );
+        writeSpatialMemory(
+            store,
+            { sessionKey: 's1', layout: 'lanes', level: 'exec', hash: 'h2' },
+            { positions: {}, collapsedGroups: [] },
+        );
+        writeSpatialMemory(
+            store,
+            { sessionKey: 's2', layout: 'lanes', level: 'exec', hash: 'h3' },
+            { positions: {}, collapsedGroups: [] },
+        );
 
         clearSpatialMemory(store, 's1', 'lanes', 'exec');
 
-        expect(store.keys()).toEqual([
-            `${SPATIAL_MEMORY_PREFIX}s2:lanes:exec:h3`,
-        ]);
+        expect(store.keys()).toEqual([`${SPATIAL_MEMORY_PREFIX}s2:lanes:exec:h3`]);
     });
 });
 
 describe('clearAllSpatialMemory', () => {
     it('clears all entries for a session', () => {
         const store = createMemoryStore();
-        writeSpatialMemory(store, { sessionKey: 's1', layout: 'lanes', level: 'exec', hash: 'h1' }, { positions: {}, collapsedGroups: [] });
-        writeSpatialMemory(store, { sessionKey: 's1', layout: 'timeline', level: 'detail', hash: 'h2' }, { positions: {}, collapsedGroups: [] });
-        writeSpatialMemory(store, { sessionKey: 's2', layout: 'lanes', level: 'exec', hash: 'h3' }, { positions: {}, collapsedGroups: [] });
+        writeSpatialMemory(
+            store,
+            { sessionKey: 's1', layout: 'lanes', level: 'exec', hash: 'h1' },
+            { positions: {}, collapsedGroups: [] },
+        );
+        writeSpatialMemory(
+            store,
+            { sessionKey: 's1', layout: 'timeline', level: 'detail', hash: 'h2' },
+            { positions: {}, collapsedGroups: [] },
+        );
+        writeSpatialMemory(
+            store,
+            { sessionKey: 's2', layout: 'lanes', level: 'exec', hash: 'h3' },
+            { positions: {}, collapsedGroups: [] },
+        );
 
         clearAllSpatialMemory(store, 's1');
 
-        expect(store.keys()).toEqual([
-            `${SPATIAL_MEMORY_PREFIX}s2:lanes:exec:h3`,
-        ]);
+        expect(store.keys()).toEqual([`${SPATIAL_MEMORY_PREFIX}s2:lanes:exec:h3`]);
     });
 });
 

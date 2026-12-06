@@ -18,7 +18,9 @@ for (const shot of CONSOLE_SHOT_META) {
     const width = png.readUInt32BE(16);
     const height = png.readUInt32BE(20);
     if (width !== viewport.width || height !== viewport.height)
-        throw new Error(`${file} is ${width}x${height}; expected ${viewport.width}x${viewport.height}`);
+        throw new Error(
+            `${file} is ${width}x${height}; expected ${viewport.width}x${viewport.height}`,
+        );
     if (!studio.includes(file)) throw new Error(`${file} is missing from the studio`);
 }
 

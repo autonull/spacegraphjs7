@@ -37,7 +37,12 @@ export class ClusterLayout extends BaseLayout<ClusterLayoutOptions> {
                 if (radius > maxRadius) maxRadius = radius;
             }
             // Floor at config.nodeRadius if provided
-            clusterNodeRadius.set(key, config.nodeRadius !== undefined ? Math.max(config.nodeRadius, maxRadius) : maxRadius);
+            clusterNodeRadius.set(
+                key,
+                config.nodeRadius !== undefined
+                    ? Math.max(config.nodeRadius, maxRadius)
+                    : maxRadius,
+            );
         }
 
         // Compute auto clusterRadius (macro): scale so adjacent clusters' outer extents don't overlap

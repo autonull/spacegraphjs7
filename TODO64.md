@@ -27,23 +27,23 @@
 ## 2. Slice
 
 1. `src/terminal.ts`:
-   - `terminalPlace`: when `rule.trimGutter` is true, the gutter glyph/status becomes inline with the text (not a separate flex column). The `width` rule uses `maxWidth` directly.
-   - `terminalLineHTML`: at `card`/`detail` bands, render tokens inline via `composeText`; ensure `tg-row` spans full width.
-   - `terminalChapters`: ensure chapter labels are derived from committed turns only.
+    - `terminalPlace`: when `rule.trimGutter` is true, the gutter glyph/status becomes inline with the text (not a separate flex column). The `width` rule uses `maxWidth` directly.
+    - `terminalLineHTML`: at `card`/`detail` bands, render tokens inline via `composeText`; ensure `tg-row` spans full width.
+    - `terminalChapters`: ensure chapter labels are derived from committed turns only.
 2. `app/pi-durable/src/host.ts`:
-   - `CONSOLE_GRID`: `lineHeight: 18`, `maxWidth: 720`, `charWidth: 7.4`, `gutter: 0` (gutter becomes inline).
-   - `#frameConsole`: frame so the first line sits at the top (viewport top inset 0, padding 12).
-   - `#consoleOverlays`: chapter labels use `reveal: 'zoom'`, `band: 'card'` so they appear at `card`/`detail`.
-   - `#renderConsole`: call `#frameConsole` on first render; maintain tail follow via `#followViewport`.
-   - `#syncEmpty`: keep the welcome overlay; do not frame when empty.
+    - `CONSOLE_GRID`: `lineHeight: 18`, `maxWidth: 720`, `charWidth: 7.4`, `gutter: 0` (gutter becomes inline).
+    - `#frameConsole`: frame so the first line sits at the top (viewport top inset 0, padding 12).
+    - `#consoleOverlays`: chapter labels use `reveal: 'zoom'`, `band: 'card'` so they appear at `card`/`detail`.
+    - `#renderConsole`: call `#frameConsole` on first render; maintain tail follow via `#followViewport`.
+    - `#syncEmpty`: keep the welcome overlay; do not frame when empty.
 3. `app/pi-durable/index.html`:
-   - `.sg-terminal-line`: remove fixed gutter flex; `gap: 0`; `tg-gutter` and `tg-text` flow inline.
-   - `.tg-row`: `display: inline` (not block) so wrapped rows stay inline.
-   - `#follow-badge`: style and position unchanged.
-   - `#chapter-rail`: style unchanged.
+    - `.sg-terminal-line`: remove fixed gutter flex; `gap: 0`; `tg-gutter` and `tg-text` flow inline.
+    - `.tg-row`: `display: inline` (not block) so wrapped rows stay inline.
+    - `#follow-badge`: style and position unchanged.
+    - `#chapter-rail`: style unchanged.
 4. `app/pi-durable/src/client.ts`:
-   - Bind `#follow-badge` click to `host.consoleBandBack()` (restores follow).
-   - Ensure `Shift+F` / `f` toggles tail follow.
+    - Bind `#follow-badge` click to `host.consoleBandBack()` (restores follow).
+    - Ensure `Shift+F` / `f` toggles tail follow.
 5. Tests: `tests/reading.spec.ts`, `tests/zoom-lod.spec.ts` must pass without timeouts; add focused density E2E.
 
 ## 3. Proof
@@ -65,14 +65,14 @@
 
 - **2026-12-01 (opened):** plan created; code slice has not started.
 - **2026-12-01 (landed):**
-  - `CONSOLE_GRID.gutter` changed from 14 to 0 (host.ts)
-  - `.sg-terminal-line` changed from flex to block display (index.html)
-  - `.tg-gutter` changed from flex column to inline-flex (index.html)
-  - `.tg-text` changed from flex:1 to inline display (index.html)
-  - `.tg-row` changed from block to inline display (index.html)
-  - `.tg-line-no` and `.tg-source` changed to inline-flex (index.html)
-  - Unit tests pass (170/170)
-  - E2E: empty-state, first-run, vector-zoom, mode-gallery, modes, grow, views, a11y, lens, scopes all pass
-  - Pre-existing E2E flakes (4 in reading/zoom-lod/code-blocks/prompt) remain; no new failures introduced
-  - `check:plan-status`, `check:paths`, `tsc --noEmit` all pass
+    - `CONSOLE_GRID.gutter` changed from 14 to 0 (host.ts)
+    - `.sg-terminal-line` changed from flex to block display (index.html)
+    - `.tg-gutter` changed from flex column to inline-flex (index.html)
+    - `.tg-text` changed from flex:1 to inline display (index.html)
+    - `.tg-row` changed from block to inline display (index.html)
+    - `.tg-line-no` and `.tg-source` changed to inline-flex (index.html)
+    - Unit tests pass (170/170)
+    - E2E: empty-state, first-run, vector-zoom, mode-gallery, modes, grow, views, a11y, lens, scopes all pass
+    - Pre-existing E2E flakes (4 in reading/zoom-lod/code-blocks/prompt) remain; no new failures introduced
+    - `check:plan-status`, `check:paths`, `tsc --noEmit` all pass
 - **2026-12-01 (completed):** All console density features implemented; pre-existing reading/zoom-lod timeouts documented in TODO59.md

@@ -23,19 +23,19 @@
 ## 2. Slice
 
 1. `app/pi-durable/index.html`:
-   - `#drawer`, `#rail`: use `inset-inline-start/end`; width `min(320px, 100vw)`; `transform: translateX(100%)` / `translateX(-100%)` for RTL.
-   - All close buttons: `min-width: 44px; min-height: 44px`.
-   - `#prompt-input`: `min-height: 44px`; expands on content; `Shift+Enter` for newline.
-   - Focus styles: `outline: 2px solid var(--ring); outline-offset: 2px` on all interactive elements.
-   - `@media (prefers-reduced-motion: reduce)`: disable all transitions/animations.
+    - `#drawer`, `#rail`: use `inset-inline-start/end`; width `min(320px, 100vw)`; `transform: translateX(100%)` / `translateX(-100%)` for RTL.
+    - All close buttons: `min-width: 44px; min-height: 44px`.
+    - `#prompt-input`: `min-height: 44px`; expands on content; `Shift+Enter` for newline.
+    - Focus styles: `outline: 2px solid var(--ring); outline-offset: 2px` on all interactive elements.
+    - `@media (prefers-reduced-motion: reduce)`: disable all transitions/animations.
 2. `app/pi-durable/src/client.ts`:
-   - Drawer open: focus first focusable element; trap `Tab`/`Shift+Tab` within drawer.
-   - Drawer close: return focus to trigger button.
-   - `Esc` closes topmost open overlay (drawer → dialog → panel).
-   - RTL: ensure shortcuts work; `dir` attribute on `html` toggles layout.
+    - Drawer open: focus first focusable element; trap `Tab`/`Shift+Tab` within drawer.
+    - Drawer close: return focus to trigger button.
+    - `Esc` closes topmost open overlay (drawer → dialog → panel).
+    - RTL: ensure shortcuts work; `dir` attribute on `html` toggles layout.
 3. `app/pi-durable/src/host.ts`:
-   - Announce drawer open/close via `#announcer`.
-   - Ensure `consoleFocusSearch`, `consoleFindNext` work in narrow.
+    - Announce drawer open/close via `#announcer`.
+    - Ensure `consoleFocusSearch`, `consoleFindNext` work in narrow.
 4. Tests: `tests/a11y.spec.ts`, `tests/narrow.spec.ts` (new); verify focus, RTL, touch targets, reduced motion.
 
 ## 3. Proof
@@ -57,15 +57,15 @@
 
 - **2026-12-01 (opened):** plan created; code slice has not started.
 - **2026-12-01 (landed):**
-  - `#drawer-close`: 36×36 → 44×44px
-  - `.action`: 40px → 44px min-height
-  - `#view-switch button`: 40px → 44px min-height
-  - `.tab`: 36px → 44px min-height
-  - Drawer focus trap added (`trapDrawerFocus`)
-  - Focus ring: `outline: 2px solid var(--accent); outline-offset: 2px` on all interactive elements
-  - RTL: logical properties (`inset-inline-start/end`) already in place
-  - Reduced motion: `@media (prefers-reduced-motion: reduce)` disables transitions/animations
-  - Unit tests: 170/170 pass
-  - A11y E2E: 14/14 pass
-  - No new E2E failures beyond pre-existing 5 flakes
+    - `#drawer-close`: 36×36 → 44×44px
+    - `.action`: 40px → 44px min-height
+    - `#view-switch button`: 40px → 44px min-height
+    - `.tab`: 36px → 44px min-height
+    - Drawer focus trap added (`trapDrawerFocus`)
+    - Focus ring: `outline: 2px solid var(--accent); outline-offset: 2px` on all interactive elements
+    - RTL: logical properties (`inset-inline-start/end`) already in place
+    - Reduced motion: `@media (prefers-reduced-motion: reduce)` disables transitions/animations
+    - Unit tests: 170/170 pass
+    - A11y E2E: 14/14 pass
+    - No new E2E failures beyond pre-existing 5 flakes
 - **2026-12-01 (completed):** All narrow/a11y features implemented and verified

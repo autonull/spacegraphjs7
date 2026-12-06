@@ -1,4 +1,5 @@
 # TODO45 — Expand transcript nodes with zoom subcomponents
+
 > Status: complete — T1–T3 landed in this pass (2026-11-30), from operator feedback: "Those popups
 > are bad. They should just expand the node / show more detail in the graph - no popup." The operator
 > further asked to expand the node and leverage the zooming UI to store detail in smaller subcomponents.
@@ -6,11 +7,15 @@
 > one detail card into the transcript line node itself and reveals its fields as compact chips at the
 > near zoom band. No new renderer contract, node type, codec, store, durable fact or default is added.
 > Q5–Q7, U3–U5, C5/C6 and F4–F11 keep their gates.
+
 ## 0. Outcome
+
 Activating a transcript line grows that node in place and shows its committed facts inside it; the
 facts are stored as small chips that the zoom ladder reveals as the operator moves closer. No floating
 popup or rail card is created.
+
 ## 1. Invariants
+
 1. **One transcript surface.** `terminalDetailHTML` from `#consoleDetail()` is the only detail source;
    it is embedded in the line node, never rendered as a separate node or DOM popover.
 2. **One placement authority.** The expanded height comes from `terminalPlace({ sizeOf })`; the node
@@ -23,7 +28,9 @@ popup or rail card is created.
    conversion; the native `<details>` disclosure and copy button keep their behaviour.
 6. **No renderer contract change.** Reuse `RenderNode.html`/`size` and `HtmlNode.updateSpec`; no
    `RenderNode.children`, renderer branch or new visual default (ADR 0005/0008).
+
 ## 2. Design
+
 - `app/pi-durable/src/host.ts`: `#consoleOverlays()` emits the detail overlay as a margin-slot data
   carrier for the expanded line; all three modes resolve to in-node expansion. `#frameConsole()`
   drops the side-card inset.
@@ -36,17 +43,23 @@ popup or rail card is created.
 - Tests: `console-model.test.ts` proves in-node embedding and the absence of a detail node;
   `tool-detail.spec.ts`, `repl-fidelity.spec.ts`, `attribution.spec.ts`, `code-blocks.spec.ts` and
   `reading.spec.ts` assert inside the expanded line; `zoom-lod.spec.ts` proves the band gate.
+
 ## 3. Steps
+
 - **T1 — in-node expansion projection.**
 - **T2 — zoom subcomponents and CSS.**
 - **T3 — proof:** unit/E2E cases, full suites, guards and affected shot groups.
+
 ## 4. Verification
+
 - Root `check`, `test`, `check:generated`, `check:paths`, `check:plan-status`,
   `check:survey-coverage`, `check:op-shapes`, `check:labs`, `test:exports`, `verify:library`.
 - Durable `check:fast`, full `test:e2e` on isolated ports, `verify`, `check:console-shots` and
   `check:session-shots`.
 - No floating detail node, no new op-shape digest change, no unrelated shot group change.
+
 ## 5. Progress
+
 - **2026-11-30 (opened):** the operator rejected floating detail popups and asked for in-node
   expansion with zoom-revealed subcomponents. The seams already exist (`RenderNode.html/size`,
   `terminalPlace`, `terminalLODFor`); no standing gate is opened. No code changed in this pass.
@@ -69,7 +82,9 @@ popup or rail card is created.
   separate affordances and were not part of the detail-popup request. A shared subcomponent contract
   would need its own gate review (ADR 0005/0014); no visual default was promoted (ADR 0008). Q5–Q7,
   U3–U5, C5/C6 and F4–F11 keep their gates.
+
 ## 6. Closure
+
 T1–T3 are implemented with the proof above. Activating a line grows that node in place and shows its
 committed facts as zoom-revealed chips; no floating detail popup, renderer contract, codec change or
 default was added.

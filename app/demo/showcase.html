@@ -165,10 +165,7 @@
                     const mod = DEMOS[path];
                     return { name, group: parts.pop() ?? 'core', create: mod.default || mod };
                 })
-                .sort(
-                    (a, b) =>
-                        a.group.localeCompare(b.group) || a.name.localeCompare(b.name),
-                );
+                .sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
 
             let currentDemo = null;
 
@@ -266,7 +263,8 @@
 
             window.addEventListener('popstate', () => {
                 const name =
-                    new URLSearchParams(window.location.search).get('demo') || 'system-architecture';
+                    new URLSearchParams(window.location.search).get('demo') ||
+                    'system-architecture';
                 if (select.value !== name) select.value = name;
                 void loadDemo(name);
             });

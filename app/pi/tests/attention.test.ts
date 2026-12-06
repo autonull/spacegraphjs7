@@ -31,9 +31,31 @@ const policy = (overrides: Partial<AttentionPolicy> = {}): AttentionPolicy => ({
 
 const ribbonOf = (
     result: RenderEdge,
-): { weight: number; minRadius: number; maxRadius: number; fluid: boolean; curve: number; halo: number; collar?: number; sheath?: number; color?: string } | undefined =>
+):
+    | {
+          weight: number;
+          minRadius: number;
+          maxRadius: number;
+          fluid: boolean;
+          curve: number;
+          halo: number;
+          collar?: number;
+          sheath?: number;
+          color?: string;
+      }
+    | undefined =>
     result.data?.ribbon as
-        | { weight: number; minRadius: number; maxRadius: number; fluid: boolean; curve: number; halo: number; collar?: number; sheath?: number; color?: string }
+        | {
+              weight: number;
+              minRadius: number;
+              maxRadius: number;
+              fluid: boolean;
+              curve: number;
+              halo: number;
+              collar?: number;
+              sheath?: number;
+              color?: string;
+          }
         | undefined;
 
 describe('salience ranking', () => {
@@ -86,14 +108,22 @@ describe('ribbon grammar', () => {
         expect(ribbonOf(applyEdgeAttention(edge('writes'), 1, policy()))).toBeDefined();
         const context = ribbonOf(applyEdgeAttention(edge('contains'), 1, policy()));
         expect(context).toBeDefined();
-        expect(context!.maxRadius).toBeLessThan(ribbonOf(applyEdgeAttention(edge('writes'), 1, policy()))!.maxRadius);
+        expect(context!.maxRadius).toBeLessThan(
+            ribbonOf(applyEdgeAttention(edge('writes'), 1, policy()))!.maxRadius,
+        );
         expect(ribbonOf(applyEdgeAttention(edge('reads'), 1, policy()))).toBeDefined();
     });
 
     test('all mode includes context ribbons; none and zero width disable them', () => {
-        expect(ribbonOf(applyEdgeAttention(edge('reads'), 1, policy({ ribbonKinds: 'all' })))).toBeDefined();
-        expect(ribbonOf(applyEdgeAttention(edge('writes'), 1, policy({ ribbonKinds: 'none' })))).toBeUndefined();
-        expect(ribbonOf(applyEdgeAttention(edge('writes'), 1, policy({ ribbonWidth: 0 })))).toBeUndefined();
+        expect(
+            ribbonOf(applyEdgeAttention(edge('reads'), 1, policy({ ribbonKinds: 'all' }))),
+        ).toBeDefined();
+        expect(
+            ribbonOf(applyEdgeAttention(edge('writes'), 1, policy({ ribbonKinds: 'none' }))),
+        ).toBeUndefined();
+        expect(
+            ribbonOf(applyEdgeAttention(edge('writes'), 1, policy({ ribbonWidth: 0 }))),
+        ).toBeUndefined();
     });
 
     test('continuity makes the bend elastic and adds collar and sheath from salience', () => {
@@ -104,7 +134,9 @@ describe('ribbon grammar', () => {
         expect(loud.sheath).toBeCloseTo(0.6);
         expect(loud.curve).toBeGreaterThan(quiet.curve);
         expect(quiet.curve).toBeLessThan(plain.curve);
-        expect(ribbonOf(applyEdgeAttention(edge('reads'), 1, policy(), undefined, true))!.collar).toBeCloseTo(0.5);
+        expect(
+            ribbonOf(applyEdgeAttention(edge('reads'), 1, policy(), undefined, true))!.collar,
+        ).toBeCloseTo(0.5);
     });
 
     test('context edges stay thin and dim', () => {
@@ -129,9 +161,13 @@ describe('ribbon grammar', () => {
         const colors = ['#111111', '#222222'];
         const causal = applyEdgeAttention(edge('orders'), 1, policy(), '#8ff0d0');
         const tinted = crossScopeTint(causal, 'run/unit-1', 'run/unit-2', colors);
-        const positionOf = (id: string) => (id === 'a' ? { x: 0, y: 0, z: 0 } : { x: 100, y: 0, z: 0 });
+        const positionOf = (id: string) =>
+            id === 'a' ? { x: 0, y: 0, z: 0 } : { x: 100, y: 0, z: 0 };
         const bundled = bundleCorridor(tinted, 240, positionOf);
-        const path = (bundled.data?.ribbon as { path?: unknown }).path as { x: number; y: number }[];
+        const path = (bundled.data?.ribbon as { path?: unknown }).path as {
+            x: number;
+            y: number;
+        }[];
         expect(path).toHaveLength(3);
         expect(path.every((point) => point.y === 240)).toBe(true);
         expect(ribbonOf(bundled)?.color).toBe(ribbonOf(tinted)?.color);

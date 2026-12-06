@@ -35,7 +35,9 @@ export interface SalienceResult {
 }
 
 /** Compose host signals into a deterministic score map with an explanation for every id. */
-export function createSalience(signals: readonly SalienceSignal[]): (input: SalienceInput) => SalienceResult {
+export function createSalience(
+    signals: readonly SalienceSignal[],
+): (input: SalienceInput) => SalienceResult {
     const active = signals.filter((signal) => signal.weight > 0);
     const total = active.reduce((sum, signal) => sum + signal.weight, 0);
 
@@ -52,7 +54,8 @@ export function createSalience(signals: readonly SalienceSignal[]): (input: Sali
                     : clamp01(
                           computed.reduce(
                               (sum, entry) =>
-                                  sum + entry.signal.weight * clamp01(entry.values.get(node.id) ?? 0),
+                                  sum +
+                                  entry.signal.weight * clamp01(entry.values.get(node.id) ?? 0),
                               0,
                           ) / total,
                       ),
@@ -81,7 +84,13 @@ export function createSalience(signals: readonly SalienceSignal[]): (input: Sali
     };
 }
 
-export const SALIENCE_SIGNAL_IDS = ['kind', 'status', 'recency', 'centrality', 'selection'] as const;
+export const SALIENCE_SIGNAL_IDS = [
+    'kind',
+    'status',
+    'recency',
+    'centrality',
+    'selection',
+] as const;
 export type SalienceSignalId = (typeof SALIENCE_SIGNAL_IDS)[number];
 
 /** Static per-kind base score. A host chooses the vocabulary and the numbers. */
@@ -105,7 +114,9 @@ export function statusSignal(
         label: 'node status',
         weight,
         compute: ({ model }) =>
-            new Map(model.nodes.map((node) => [node.id, node.status ? (weights[node.status] ?? 0) : 0])),
+            new Map(
+                model.nodes.map((node) => [node.id, node.status ? (weights[node.status] ?? 0) : 0]),
+            ),
     };
 }
 
@@ -123,7 +134,10 @@ export function recencySignal(
             new Map(
                 model.nodes.map((node) => {
                     const at = timestamps[node.id];
-                    return [node.id, at === undefined ? 0 : 2 ** (-Math.max(0, now - at) / halfLifeMs)];
+                    return [
+                        node.id,
+                        at === undefined ? 0 : 2 ** (-Math.max(0, now - at) / halfLifeMs),
+                    ];
                 }),
             ),
     };

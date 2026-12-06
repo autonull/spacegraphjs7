@@ -3,7 +3,12 @@
  * host state. Encoding is URI-safe JSON so a link is readable, round-trips exactly and needs no
  * runtime dependency.
  */
-import { formatViewCenter, parseViewCenter, viewStateCodec, type ViewStateRecord } from 'spacegraphjs/view-state';
+import {
+    formatViewCenter,
+    parseViewCenter,
+    viewStateCodec,
+    type ViewStateRecord,
+} from 'spacegraphjs/view-state';
 import type { PinnedNote } from './annotations';
 import { isUIPresetID } from './ui/presets';
 

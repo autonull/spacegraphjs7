@@ -34,9 +34,8 @@ interface ForceEdge {
 }
 
 const CLUSTER_COLORS = [
-    0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181,
-    0xaa96da, 0xfcbad3, 0xa8d0e6, 0xffd3b6, 0xffaaa5,
-    0x87ceeb, 0xdda0dd, 0x98fb98, 0xf0e68c, 0xffa07a,
+    0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181, 0xaa96da, 0xfcbad3, 0xa8d0e6, 0xffd3b6,
+    0xffaaa5, 0x87ceeb, 0xdda0dd, 0x98fb98, 0xf0e68c, 0xffa07a,
 ];
 
 function seededRandom(seed: number) {
@@ -50,12 +49,13 @@ function seededRandom(seed: number) {
 function createForceGraph(
     nodeCount: number,
     clusterCount: number,
-    rand: () => number
+    rand: () => number,
 ): { nodes: ForceNode[]; edges: ForceEdge[] } {
     const nodes: ForceNode[] = [];
     const edges: ForceEdge[] = [];
 
-    const clusters: Array<{ centerX: number; centerY: number; centerZ: number; color: number }> = [];
+    const clusters: Array<{ centerX: number; centerY: number; centerZ: number; color: number }> =
+        [];
 
     for (let c = 0; c < clusterCount; c++) {
         const angle = (c / clusterCount) * Math.PI * 2;
@@ -115,7 +115,7 @@ function createForceGraph(
     for (let c = 0; c < clusterCount; c++) {
         const clusterStart = c * nodesPerCluster;
         const clusterEnd = Math.min(clusterStart + nodesPerCluster, nodeCount);
-        const hubIndices = [clusterStart, clusterStart + 1].filter(i => i < clusterEnd);
+        const hubIndices = [clusterStart, clusterStart + 1].filter((i) => i < clusterEnd);
 
         for (let i = clusterStart; i < clusterEnd; i++) {
             if (hubIndices.includes(i)) continue;
@@ -307,17 +307,27 @@ export default async function force3dDemo(): Promise<SpaceGraph> {
     `;
     document.body.appendChild(controlPanel);
 
-    const originalPositions = nodes.map(n => [...n.position] as [number, number, number]);
+    const originalPositions = nodes.map((n) => [...n.position] as [number, number, number]);
 
     function setupControls() {
-        const sliders = ['repulsion', 'attraction', 'damping', 'gravity', 'center-force', 'time-step'] as const;
-        sliders.forEach(key => {
+        const sliders = [
+            'repulsion',
+            'attraction',
+            'damping',
+            'gravity',
+            'center-force',
+            'time-step',
+        ] as const;
+        sliders.forEach((key) => {
             const slider = document.getElementById(key) as HTMLInputElement;
             const val = document.getElementById(`${key}-val`)!;
             if (slider) {
                 slider.addEventListener('input', () => {
                     params[key as keyof typeof params] = parseFloat(slider.value);
-                    val.textContent = key === 'gravity' || key === 'center-force' ? params[key].toFixed(4) : params[key].toString();
+                    val.textContent =
+                        key === 'gravity' || key === 'center-force'
+                            ? params[key].toFixed(4)
+                            : params[key].toString();
                 });
             }
         });
@@ -348,12 +358,14 @@ export default async function force3dDemo(): Promise<SpaceGraph> {
         let totalEnergy = 0;
         let maxVelocity = 0;
 
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             if (node.data.isFixed) return;
 
-            let fx = 0, fy = 0, fz = 0;
+            let fx = 0,
+                fy = 0,
+                fz = 0;
 
-            nodes.forEach(other => {
+            nodes.forEach((other) => {
                 if (node === other) return;
                 const dx = node.position[0] - other.position[0];
                 const dy = node.position[1] - other.position[1];
@@ -368,10 +380,10 @@ export default async function force3dDemo(): Promise<SpaceGraph> {
                 fz += (dz / dist) * force * params.repulsion * 0.0001;
             });
 
-            edges.forEach(edge => {
+            edges.forEach((edge) => {
                 if (edge.source === node.id || edge.target === node.id) {
                     const otherId = edge.source === node.id ? edge.target : edge.source;
-                    const other = nodes.find(n => n.id === otherId);
+                    const other = nodes.find((n) => n.id === otherId);
                     if (!other) return;
 
                     const dx = other.position[0] - node.position[0];
@@ -397,15 +409,17 @@ export default async function force3dDemo(): Promise<SpaceGraph> {
             fz -= node.position[2] * params.centerForce;
 
             const mass = node.data.mass || 1;
-            node.velocity[0] = (node.velocity[0] + fx / mass * dt) * params.damping;
-            node.velocity[1] = (node.velocity[1] + fy / mass * dt) * params.damping;
-            node.velocity[2] = (node.velocity[2] + fz / mass * dt) * params.damping;
+            node.velocity[0] = (node.velocity[0] + (fx / mass) * dt) * params.damping;
+            node.velocity[1] = (node.velocity[1] + (fy / mass) * dt) * params.damping;
+            node.velocity[2] = (node.velocity[2] + (fz / mass) * dt) * params.damping;
 
             node.position[0] += node.velocity[0] * dt;
             node.position[1] += node.velocity[1] * dt;
             node.position[2] += node.velocity[2] * dt;
 
-            const velMag = Math.sqrt(node.velocity[0]**2 + node.velocity[1]**2 + node.velocity[2]**2);
+            const velMag = Math.sqrt(
+                node.velocity[0] ** 2 + node.velocity[1] ** 2 + node.velocity[2] ** 2,
+            );
             maxVelocity = Math.max(maxVelocity, velMag);
             totalEnergy += 0.5 * mass * velMag * velMag;
         });

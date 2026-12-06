@@ -82,7 +82,10 @@ describe('negotiate', () => {
     });
 
     it('explains capability and flag gates and falls back when possible', () => {
-        const result = negotiate(space, ConfigState.from(space, { depth: 'layers', motion: 'full' }));
+        const result = negotiate(
+            space,
+            ConfigState.from(space, { depth: 'layers', motion: 'full' }),
+        );
         const byAxis = Object.fromEntries(result.axes.map((axis) => [axis.axis, axis]));
         expect(byAxis.depth?.status).toBe('unsupported');
         expect(byAxis.depth?.reason).toContain('capability "depth"');
@@ -115,7 +118,11 @@ describe('explorer helpers', () => {
     it('randomizes deterministically from a seeded generator', () => {
         const first = randomize(space, () => 0);
         const second = randomize(space, () => 0.99);
-        expect(first.toRecord()).toEqual({ projection: 'spacegraph', depth: 'none', motion: 'full' });
+        expect(first.toRecord()).toEqual({
+            projection: 'spacegraph',
+            depth: 'none',
+            motion: 'full',
+        });
         expect(second.get('depth')).toBe('layers');
     });
 
@@ -132,7 +139,11 @@ describe('presets', () => {
     it('are opt-in overlays and ignore axes the space does not declare', () => {
         const preset = EXAMPLE_PRESETS.find((entry) => entry.id === 'full-depth');
         expect(preset).toBeDefined();
-        const applied = applyPreset(space, preset!, ConfigState.from(space, { projection: 'cytoscape' }));
+        const applied = applyPreset(
+            space,
+            preset!,
+            ConfigState.from(space, { projection: 'cytoscape' }),
+        );
         expect(applied.get('projection')).toBe('cytoscape');
         expect(applied.get('depth')).toBe('orbit');
         expect(applied.get('cardFacing')).toBeUndefined();

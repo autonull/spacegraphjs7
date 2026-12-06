@@ -48,7 +48,9 @@ test('animates frames and stays stable once settled', async ({ page }) => {
     expect(before).toBeDefined();
 
     await page.waitForTimeout(250);
-    expect(await call<[number, number, number]>(page, 'positionOf', 'workspace/overview')).toEqual(before);
+    expect(await call<[number, number, number]>(page, 'positionOf', 'workspace/overview')).toEqual(
+        before,
+    );
 });
 
 test('adding a subgraph retargets and re-energizes the simulation', async ({ page }) => {
@@ -71,13 +73,19 @@ test('focus pinning holds a node while the rest of the graph moves', async ({ pa
 
     expect(await call<string[]>(page, 'pinned')).toContain('workspace/result');
     const held = await call<[number, number, number]>(page, 'positionOf', 'workspace/result');
-    const neighbour = await call<[number, number, number]>(page, 'positionOf', 'workspace/overview');
+    const neighbour = await call<[number, number, number]>(
+        page,
+        'positionOf',
+        'workspace/overview',
+    );
     expect(held).toBeDefined();
 
     await expect.poll(() => call<boolean>(page, 'settled'), { timeout: 8000 }).toBe(true);
 
-    expect(await call<[number, number, number]>(page, 'positionOf', 'workspace/result')).toEqual(held);
-    expect(await call<[number, number, number]>(page, 'positionOf', 'workspace/overview')).not.toEqual(
-        neighbour,
+    expect(await call<[number, number, number]>(page, 'positionOf', 'workspace/result')).toEqual(
+        held,
     );
+    expect(
+        await call<[number, number, number]>(page, 'positionOf', 'workspace/overview'),
+    ).not.toEqual(neighbour);
 });

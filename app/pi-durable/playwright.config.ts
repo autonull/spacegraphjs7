@@ -17,7 +17,8 @@ export default browserSuite({
             command: 'pnpm exec tsx src/server.ts',
             port: SERVER,
             env: {
-                PI_DURABLE_LOCAL_FEED: '1', PI_DURABLE_DIR: STORAGE,
+                PI_DURABLE_LOCAL_FEED: '1',
+                PI_DURABLE_DIR: STORAGE,
                 PI_DURABLE_OBSERVER_URL: `http://127.0.0.1:${OBSERVER}`,
             },
             timeout: 30_000,
@@ -27,7 +28,8 @@ export default browserSuite({
             command: 'pnpm exec tsx src/server.ts',
             port: OBSERVER,
             env: {
-                PI_DURABLE_SERVER_PORT: String(OBSERVER), PI_DURABLE_DIR: STORAGE,
+                PI_DURABLE_SERVER_PORT: String(OBSERVER),
+                PI_DURABLE_DIR: STORAGE,
                 PI_DURABLE_OBSERVER: '1',
             },
             timeout: 30_000,

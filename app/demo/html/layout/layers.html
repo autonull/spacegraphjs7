@@ -163,7 +163,10 @@
                     laneLayout.close(lane);
                 }
                 return new Map(
-                    Object.entries(laneLayout.positions).map(([id, [x, y, z]]) => [id, { x, y, z }]),
+                    Object.entries(laneLayout.positions).map(([id, [x, y, z]]) => [
+                        id,
+                        { x, y, z },
+                    ]),
                 );
             };
 

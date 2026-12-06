@@ -12,13 +12,13 @@
 
 ## Core Insight: Don't Build a Framework
 
-| Traditional Approach | Optimized Approach |
-|---------------------|-------------------|
-| Custom `CaptureSession`, `OutputManager`, `DemoRegistry` | **Use Playwright directly** + existing `browserSuite` + `demoPath()` |
-| Custom `InteractionScript` DSL | **Playwright codegen** + TypeScript test files (already typed, debuggable) |
-| Custom `GalleryGenerator` | **VitePress/Storybook** (existing, searchable, deployable) |
-| Custom `DiffEngine` | **Playwright `toMatchSnapshot`** + `pixelmatch` for perceptual diff |
-| Custom CLI | **`pnpm playwright test`** with custom projects/greps |
+| Traditional Approach                                     | Optimized Approach                                                         |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Custom `CaptureSession`, `OutputManager`, `DemoRegistry` | **Use Playwright directly** + existing `browserSuite` + `demoPath()`       |
+| Custom `InteractionScript` DSL                           | **Playwright codegen** + TypeScript test files (already typed, debuggable) |
+| Custom `GalleryGenerator`                                | **VitePress/Storybook** (existing, searchable, deployable)                 |
+| Custom `DiffEngine`                                      | **Playwright `toMatchSnapshot`** + `pixelmatch` for perceptual diff        |
+| Custom CLI                                               | **`pnpm playwright test`** with custom projects/greps                      |
 
 **Result**: 80% less custom code, same capabilities, standard tooling.
 
@@ -73,25 +73,25 @@ import { test, expect } from '@playwright/test';
 import { demoPath } from 'app/demo/src/registry';
 
 test('explorer comprehensive tour', async ({ page }) => {
-  await page.goto(demoPath('explorer'), { waitUntil: 'networkidle' });
-  await expect(page.locator('#left-graph svg')).toBeVisible();
+    await page.goto(demoPath('explorer'), { waitUntil: 'networkidle' });
+    await expect(page.locator('#left-graph svg')).toBeVisible();
 
-  // Keyframe screenshots
-  await expect(page).toHaveScreenshot('explorer-initial.png');
+    // Keyframe screenshots
+    await expect(page).toHaveScreenshot('explorer-initial.png');
 
-  // Record layout switch
-  await page.locator('[data-layout="timeline"]').click();
-  await page.waitForTimeout(500); // animation
-  await expect(page).toHaveScreenshot('explorer-timeline.png');
+    // Record layout switch
+    await page.locator('[data-layout="timeline"]').click();
+    await page.waitForTimeout(500); // animation
+    await expect(page).toHaveScreenshot('explorer-timeline.png');
 
-  await page.locator('[data-layout="force"]').click();
-  await page.waitForTimeout(800);
-  await expect(page).toHaveScreenshot('explorer-force.png');
+    await page.locator('[data-layout="force"]').click();
+    await page.waitForTimeout(800);
+    await expect(page).toHaveScreenshot('explorer-force.png');
 
-  // Vision gate (reuses existing VisionAssert)
-  const vision = await createVisionAssert(page);
-  await vision.noOverlap();
-  await vision.expectedLayoutScore(85);
+    // Vision gate (reuses existing VisionAssert)
+    const vision = await createVisionAssert(page);
+    await vision.noOverlap();
+    await vision.expectedLayoutScore(85);
 });
 ```
 
@@ -115,16 +115,22 @@ const LODS = [0, 1, 2];
 const PROJECTIONS = ['perspective', 'orthographic'];
 
 for (const layout of LAYOUTS) {
-  for (const lod of LODS) {
-    for (const proj of PROJECTIONS) {
-      test(`explorer matrix: ${layout} lod=${lod} proj=${proj}`, async ({ page }) => {
-        await page.goto(demoPath('explorer'));
-        await page.evaluate(([l, ld, p]) => (window as any).__explorer.set({ layout: l, lod: ld, projection: p }), [layout, lod, proj]);
-        await page.waitForTimeout(200);
-        await expect(page.locator('#left-graph')).toHaveScreenshot(`explorer-${layout}-lod${lod}-${proj}.png`);
-      });
+    for (const lod of LODS) {
+        for (const proj of PROJECTIONS) {
+            test(`explorer matrix: ${layout} lod=${lod} proj=${proj}`, async ({ page }) => {
+                await page.goto(demoPath('explorer'));
+                await page.evaluate(
+                    ([l, ld, p]) =>
+                        (window as any).__explorer.set({ layout: l, lod: ld, projection: p }),
+                    [layout, lod, proj],
+                );
+                await page.waitForTimeout(200);
+                await expect(page.locator('#left-graph')).toHaveScreenshot(
+                    `explorer-${layout}-lod${lod}-${proj}.png`,
+                );
+            });
+        }
     }
-  }
 }
 ```
 
@@ -145,41 +151,53 @@ import { chromium } from '@playwright/test';
 import { solveErgonomicLayout } from 'spacegraphjs/layout/ergonomics';
 
 async function tuneDemo(demo: string, iterations = 3) {
-  let bestScore = 0;
-  let bestConfig = { ...DEFAULT_CONFIG };
+    let bestScore = 0;
+    let bestConfig = { ...DEFAULT_CONFIG };
 
-  for (let i = 0; i < iterations; i++) {
-    // 1. Capture graph from demo (multi-strategy: _sg, SpaceGraph.instances, __explorer.model())
-    const { nodes, edges, viewport } = await captureDemoGraph(page);
+    for (let i = 0; i < iterations; i++) {
+        // 1. Capture graph from demo (multi-strategy: _sg, SpaceGraph.instances, __explorer.model())
+        const { nodes, edges, viewport } = await captureDemoGraph(page);
 
-    // 2. Analyze with ergonomics solver (score scaled to 0-100)
-    const layout = solveErgonomicLayout(nodes, edges, viewport, bestConfig);
-    const score = layout.metrics.score * 100;
+        // 2. Analyze with ergonomics solver (score scaled to 0-100)
+        const layout = solveErgonomicLayout(nodes, edges, viewport, bestConfig);
+        const score = layout.metrics.score * 100;
 
-    // 3. Propose adjustments (core logic ~100 lines)
-    const adjustments = proposeAdjustments(layout.metrics, bestConfig);
+        // 3. Propose adjustments (core logic ~100 lines)
+        const adjustments = proposeAdjustments(layout.metrics, bestConfig);
 
-    // 4. Apply & re-capture
-    bestConfig = { ...bestConfig, ...adjustments };
-    if (score > bestScore) bestScore = score;
-  }
+        // 4. Apply & re-capture
+        bestConfig = { ...bestConfig, ...adjustments };
+        if (score > bestScore) bestScore = score;
+    }
 
-  // 5. Output PR-ready diff
-  console.log(generatePRDescription(demo, bestConfig, bestScore));
+    // 5. Output PR-ready diff
+    console.log(generatePRDescription(demo, bestConfig, bestScore));
 }
 
-function proposeAdjustments(metrics: ErgonomicsMetrics, config: TuningConfig): Partial<TuningConfig> {
-  const adj: Partial<TuningConfig> = {};
+function proposeAdjustments(
+    metrics: ErgonomicsMetrics,
+    config: TuningConfig,
+): Partial<TuningConfig> {
+    const adj: Partial<TuningConfig> = {};
 
-  if (metrics.overlaps > 0) {
-    adj.spacing = { ...config.spacing, windowGap: Math.round(config.spacing.windowGap * 1.15) };
-    adj.heuristics = { ...config.heuristics, repulsion: Math.min(2, config.heuristics.repulsion * 1.2) };
-  }
-  if (metrics.score < 70) {
-    adj.ergonomics = { ...config.ergonomics, targetOccupancy: Math.min(0.85, config.ergonomics.targetOccupancy + 0.05) };
-    adj.heuristics = { ...config.heuristics, alignment: Math.min(1, config.heuristics.alignment + 0.1) };
-  }
-  return adj;
+    if (metrics.overlaps > 0) {
+        adj.spacing = { ...config.spacing, windowGap: Math.round(config.spacing.windowGap * 1.15) };
+        adj.heuristics = {
+            ...config.heuristics,
+            repulsion: Math.min(2, config.heuristics.repulsion * 1.2),
+        };
+    }
+    if (metrics.score < 70) {
+        adj.ergonomics = {
+            ...config.ergonomics,
+            targetOccupancy: Math.min(0.85, config.ergonomics.targetOccupancy + 0.05),
+        };
+        adj.heuristics = {
+            ...config.heuristics,
+            alignment: Math.min(1, config.heuristics.alignment + 0.1),
+        };
+    }
+    return adj;
 }
 ```
 
@@ -197,13 +215,13 @@ function proposeAdjustments(metrics: ErgonomicsMetrics, config: TuningConfig): P
 ### Phase 4: Gallery & CI (0.5 days) — **Delegate to Standard Tools** ✅ COMPLETE
 
 - [x] **Gallery**: VitePress site at `app/demo/docs/demo-gallery/` with markdown docs
-  - Index, tours, matrix, visual, tuning pages
-  - `pnpm demo:gallery` builds and previews
+    - Index, tours, matrix, visual, tuning pages
+    - `pnpm demo:gallery` builds and previews
 - [x] **CI**: GitHub Action workflow `.github/workflows/demo-capture.yml`
-  - Runs `demo:smoke` on PR (fast, <60s)
-  - Runs `demo:tour,matrix` on schedule/main
-  - Uploads videos, traces, screenshots as artifacts
-  - Posts PR comment with metrics summary
+    - Runs `demo:smoke` on PR (fast, <60s)
+    - Runs `demo:tour,matrix` on schedule/main
+    - Uploads videos, traces, screenshots as artifacts
+    - Posts PR comment with metrics summary
 - [x] **Config**: `app/demo/demo-capture.config.ts` — single source of truth
 
 **No custom dashboard, no custom reporter.**
@@ -224,6 +242,7 @@ function proposeAdjustments(metrics: ErgonomicsMetrics, config: TuningConfig): P
 ```
 
 **Playwright projects** in `app/demo/playwright.config.ts`:
+
 ```typescript
 projects: [
   { name: 'smoke', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } }, grep: /smoke/ },
@@ -243,33 +262,33 @@ projects: [
 ```typescript
 // Single source of truth, consumed by scripts/tune.ts and playwright.config.ts
 export const captureConfig = {
-  // Baselines (git-tracked subset)
-  baselines: {
-    dir: 'test-results/baselines',
-    updateEnv: 'UPDATE_BASELINES',
-    threshold: 0.1, // perceptual diff tolerance
-  },
+    // Baselines (git-tracked subset)
+    baselines: {
+        dir: 'test-results/baselines',
+        updateEnv: 'UPDATE_BASELINES',
+        threshold: 0.1, // perceptual diff tolerance
+    },
 
-  // Quality gates (ergonomics-based, not pixel)
-  gates: {
-    ergonomics: { minScore: 70, maxOverlaps: 0, minOccupancy: 0.4 },
-    performance: { minFPS: 30, maxFrameTime: 33, maxMemoryMB: 500 },
-  },
+    // Quality gates (ergonomics-based, not pixel)
+    gates: {
+        ergonomics: { minScore: 70, maxOverlaps: 0, minOccupancy: 0.4 },
+        performance: { minFPS: 30, maxFrameTime: 33, maxMemoryMB: 500 },
+    },
 
-  // Targets
-  targets: [
-    { browser: 'chromium', viewport: { width: 1920, height: 1080, dpr: 1 } },
-    { browser: 'chromium', viewport: { width: 1280, height: 720, dpr: 2 } },
-    { browser: 'webkit', viewport: { width: 1920, height: 1080, dpr: 1 } },
-  ],
+    // Targets
+    targets: [
+        { browser: 'chromium', viewport: { width: 1920, height: 1080, dpr: 1 } },
+        { browser: 'chromium', viewport: { width: 1280, height: 720, dpr: 2 } },
+        { browser: 'webkit', viewport: { width: 1920, height: 1080, dpr: 1 } },
+    ],
 
-  // Tuning (opt-in)
-  tuning: {
-    maxIterations: 3,
-    improvementThreshold: 0.05,
-    adjustableErgonomics: ['targetOccupancy', 'minCardSize', 'maxColumns', 'refinementPasses'],
-    adjustableHeuristics: ['repulsion', 'alignment', 'edgeLength'],
-  },
+    // Tuning (opt-in)
+    tuning: {
+        maxIterations: 3,
+        improvementThreshold: 0.05,
+        adjustableErgonomics: ['targetOccupancy', 'minCardSize', 'maxColumns', 'refinementPasses'],
+        adjustableHeuristics: ['repulsion', 'alignment', 'edgeLength'],
+    },
 };
 ```
 
@@ -277,9 +296,9 @@ export const captureConfig = {
 
 ## Effort Comparison
 
-| Approach | Custom Code | Phases | Time to First Value | Unique Value (Tuning) |
-|----------|-------------|--------|---------------------|----------------------|
-| Original | ~3000 lines | 5 (2+1+1+1+2) | Phase 1 (2 days) | Phase 5 (6 days) |
+| Approach      | Custom Code    | Phases                | Time to First Value    | Unique Value (Tuning)  |
+| ------------- | -------------- | --------------------- | ---------------------- | ---------------------- |
+| Original      | ~3000 lines    | 5 (2+1+1+1+2)         | Phase 1 (2 days)       | Phase 5 (6 days)       |
 | **Optimized** | **~500 lines** | **4 (0.5+1+0.5+1.5)** | **Phase 0 (0.5 days)** | **Phase 3 (2.5 days)** |
 
 **Savings**: 75% less code, 50% less time, tuning delivered 3.5 days earlier.
@@ -288,25 +307,25 @@ export const captureConfig = {
 
 ## Risk Mitigation (Simpler = More Robust)
 
-| Risk | Original | Optimized |
-|------|----------|-----------|
-| Framework bugs | Custom orchestrator, context, output manager | None — uses Playwright directly |
-| DSL maintenance | Custom parser, interpreter, type definitions | None — TypeScript is the DSL |
-| Gallery maintenance | Custom static site generator | None — VitePress/Storybook |
-| Diff engine bugs | Custom perceptual diff | None — `pixelmatch` + Playwright snapshots |
-| CI flakiness | Custom retry logic | Playwright built-in retries, trace viewer |
+| Risk                | Original                                     | Optimized                                  |
+| ------------------- | -------------------------------------------- | ------------------------------------------ |
+| Framework bugs      | Custom orchestrator, context, output manager | None — uses Playwright directly            |
+| DSL maintenance     | Custom parser, interpreter, type definitions | None — TypeScript is the DSL               |
+| Gallery maintenance | Custom static site generator                 | None — VitePress/Storybook                 |
+| Diff engine bugs    | Custom perceptual diff                       | None — `pixelmatch` + Playwright snapshots |
+| CI flakiness        | Custom retry logic                           | Playwright built-in retries, trace viewer  |
 
 ---
 
 ## Success Criteria (Same, Achieved Faster)
 
-| Metric | Target |
-|--------|--------|
-| `pnpm demo:smoke` | < 60s, 80+ demos, zero flakes |
-| `pnpm demo:tour` | < 10min, 5 flagship demos with video + metrics |
-| `pnpm demo:visual` | Catches all layout regressions, < 1% false positives |
-| `pnpm demo:tune window-manager` | > 15% vision score improvement, PR-ready diff |
-| Gallery deploy | < 30s, searchable, mobile-responsive |
+| Metric                          | Target                                               |
+| ------------------------------- | ---------------------------------------------------- |
+| `pnpm demo:smoke`               | < 60s, 80+ demos, zero flakes                        |
+| `pnpm demo:tour`                | < 10min, 5 flagship demos with video + metrics       |
+| `pnpm demo:visual`              | Catches all layout regressions, < 1% false positives |
+| `pnpm demo:tune window-manager` | > 15% vision score improvement, PR-ready diff        |
+| Gallery deploy                  | < 30s, searchable, mobile-responsive                 |
 
 ---
 
@@ -314,11 +333,11 @@ export const captureConfig = {
 
 ```json
 {
-  "devDependencies": {
-    "pixelmatch": "^5.3.0",       // perceptual diff for tuning verification
-    "vitepress": "^1.0.0",        // gallery (optional, can use Storybook)
-    "playwright": "^1.65.0"       // already present
-  }
+    "devDependencies": {
+        "pixelmatch": "^5.3.0", // perceptual diff for tuning verification
+        "vitepress": "^1.0.0", // gallery (optional, can use Storybook)
+        "playwright": "^1.65.0" // already present
+    }
 }
 ```
 
@@ -329,6 +348,7 @@ export const captureConfig = {
 ## Decision Gate
 
 **Proceed when:**
+
 - [ ] Team accepts "use Playwright directly" philosophy (no custom framework)
 - [ ] 0.5 days allocated for Phase 0 (immediate visual regression)
 - [ ] 1.5 days allocated for Phase 3 (self-tuning — the differentiator)
@@ -339,15 +359,15 @@ export const captureConfig = {
 
 ## Reference: What We're NOT Building
 
-| Component | Original Plan | Optimized Reality |
-|-----------|---------------|-------------------|
-| `CaptureSession` | Custom orchestrator | Playwright test runner |
-| `InteractionScript` DSL | Custom parser + interpreter | TypeScript test files |
-| `OutputManager` | Custom directory structure | Playwright `testInfo.outputDir` |
-| `GalleryGenerator` | Custom static site | VitePress / Storybook |
-| `DiffEngine` | Custom perceptual diff | `pixelmatch` + `toMatchSnapshot` |
-| `CLI` | Custom command parser | `package.json` scripts |
-| `RegressionDashboard` | Custom UI | Playwright HTML reporter + GitHub Actions summary |
+| Component               | Original Plan               | Optimized Reality                                 |
+| ----------------------- | --------------------------- | ------------------------------------------------- |
+| `CaptureSession`        | Custom orchestrator         | Playwright test runner                            |
+| `InteractionScript` DSL | Custom parser + interpreter | TypeScript test files                             |
+| `OutputManager`         | Custom directory structure  | Playwright `testInfo.outputDir`                   |
+| `GalleryGenerator`      | Custom static site          | VitePress / Storybook                             |
+| `DiffEngine`            | Custom perceptual diff      | `pixelmatch` + `toMatchSnapshot`                  |
+| `CLI`                   | Custom command parser       | `package.json` scripts                            |
+| `RegressionDashboard`   | Custom UI                   | Playwright HTML reporter + GitHub Actions summary |
 
 **The only custom code worth writing: `scripts/tune.ts` — the self-tuning loop.**
 
@@ -356,6 +376,7 @@ export const captureConfig = {
 ## Remaining Work / Known Issues
 
 ### Visual Regression Flakiness (5/108 demos flaky)
+
 - `quickstart` — dynamic content (animations/counters)
 - `fully-featured-app` — dynamic content
 - `morph-layout` — layout transitions
@@ -368,12 +389,14 @@ export const captureConfig = {
 - `benchmark` — FPS counter updates
 
 **Fix options**:
+
 - Add `animations: 'disabled'` to Playwright context (already done)
 - Mask dynamic regions with `mask` option in `toHaveScreenshot`
 - Exclude known-dynamic demos from visual regression
 - Increase `maxDiffPixels` threshold for specific demos
 
 ### Tune Script Enhancements
+
 - [ ] Support showcase sub-demos (currently captures only the loaded demo)
 - [ ] Support source-graph demo
 - [ ] Support window-desktop demo
@@ -381,9 +404,11 @@ export const captureConfig = {
 - [ ] Integrate with vision system for combined ergonomics+vision scoring
 
 ### Baseline Management
+
 - [ ] Consider centralizing baselines to `test-results/baselines/` for gallery generation
 - [ ] Add baseline update automation (scheduled workflow with auto-PR)
 
 ### CI Improvements
+
 - [ ] Add `demo:tune` to scheduled workflow (currently only manual/dispatch)
 - [ ] Add visual regression flakiness tracking (mark known-flaky tests)

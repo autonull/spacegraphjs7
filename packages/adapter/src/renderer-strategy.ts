@@ -1,13 +1,13 @@
 // Renderer strategy selection for SpaceGraphJS.
 // The host supplies thresholds and available renderers.
 
-export type RendererStrategy = "svg-preview" | "spacegraph" | "cytoscape";
+export type RendererStrategy = 'svg-preview' | 'spacegraph' | 'cytoscape';
 
 /** All strategy values, including the ones the canvas registry does not mount directly. */
 export const RENDERER_STRATEGIES: readonly RendererStrategy[] = [
-    "svg-preview",
-    "spacegraph",
-    "cytoscape",
+    'svg-preview',
+    'spacegraph',
+    'cytoscape',
 ];
 
 export interface RendererStrategyThresholds {
@@ -42,13 +42,13 @@ export function chooseRendererStrategy(
         ...options.thresholds,
     };
 
-    if (nodeCount < thresholds.preview) return "svg-preview";
-    if (nodeCount <= thresholds.canvas) return "spacegraph";
-    if (options.cytoscape) return "cytoscape";
-    return "spacegraph";
+    if (nodeCount < thresholds.preview) return 'svg-preview';
+    if (nodeCount <= thresholds.canvas) return 'spacegraph';
+    if (options.cytoscape) return 'cytoscape';
+    return 'spacegraph';
 }
 
 /** Map the policy onto the renderer ids the canvas registry can mount. */
-export function canvasRendererFor(_strategy: RendererStrategy): "spacegraph" {
-    return "spacegraph";
+export function canvasRendererFor(_strategy: RendererStrategy): 'spacegraph' {
+    return 'spacegraph';
 }

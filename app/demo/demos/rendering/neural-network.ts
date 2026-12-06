@@ -61,7 +61,7 @@ function createLayer(
     rand: () => number,
     baseX: number,
     layerSpacing: number,
-    layerRadius: number
+    layerRadius: number,
 ): number {
     const color = LAYER_COLORS[layerType as keyof typeof LAYER_COLORS] || 0x888888;
     const isInput = layerType === 'input';
@@ -90,7 +90,10 @@ function createLayer(
                 activation,
                 layerType: layerType as any,
                 bias: (rand() - 0.5) * 2,
-                weights: Array.from({ length: Math.min(10, prevLayerEnd) }, () => (rand() - 0.5) * 2),
+                weights: Array.from(
+                    { length: Math.min(10, prevLayerEnd) },
+                    () => (rand() - 0.5) * 2,
+                ),
                 metadata: {
                     layerType,
                     activation,
@@ -100,7 +103,9 @@ function createLayer(
         });
 
         if (layerIndex > 0 && prevLayerEnd > 0) {
-            const connectionsPerNeuron = isInput ? 0 : Math.min(8, Math.max(1, Math.floor(neuronCount * 0.1)));
+            const connectionsPerNeuron = isInput
+                ? 0
+                : Math.min(8, Math.max(1, Math.floor(neuronCount * 0.1)));
 
             for (let c = 0; c < connectionsPerNeuron; c++) {
                 const sourceIndex = prevLayerEnd - Math.floor(rand() * Math.min(prevLayerEnd, 50));
@@ -166,20 +171,21 @@ export default async function neuralNetworkDemo(): Promise<SpaceGraph> {
             rand,
             baseX,
             layerSpacing,
-            layerRadius
+            layerRadius,
         );
     }
 
     for (let i = 0; i < 5; i++) {
         const sourceLayer = Math.floor(rand() * (layerConfigs.length - 2)) + 1;
-        const targetLayer = sourceLayer + 1 + Math.floor(rand() * (layerConfigs.length - sourceLayer - 1));
+        const targetLayer =
+            sourceLayer + 1 + Math.floor(rand() * (layerConfigs.length - sourceLayer - 1));
 
-        const sourceStart = nodes.findIndex(n => n.data.layer === sourceLayer);
-        const targetStart = nodes.findIndex(n => n.data.layer === targetLayer);
+        const sourceStart = nodes.findIndex((n) => n.data.layer === sourceLayer);
+        const targetStart = nodes.findIndex((n) => n.data.layer === targetLayer);
 
         if (sourceStart >= 0 && targetStart >= 0) {
-            const sourceCount = nodes.filter(n => n.data.layer === sourceLayer).length;
-            const targetCount = nodes.filter(n => n.data.layer === targetLayer).length;
+            const sourceCount = nodes.filter((n) => n.data.layer === sourceLayer).length;
+            const targetCount = nodes.filter((n) => n.data.layer === targetLayer).length;
 
             for (let s = 0; s < Math.min(3, sourceCount); s++) {
                 for (let t = 0; t < Math.min(3, targetCount); t++) {
@@ -228,19 +234,23 @@ export default async function neuralNetworkDemo(): Promise<SpaceGraph> {
         border: 1px solid #333;
     `;
 
-    const uniqueLayers = [...new Set(nodes.map(n => n.data.layerType).filter(Boolean))];
+    const uniqueLayers = [...new Set(nodes.map((n) => n.data.layerType).filter(Boolean))];
     legendDiv.innerHTML = `
         <div style="font-weight: bold; margin-bottom: 8px; color: #4ecdc4;">Neural Network Architecture</div>
         <div>Total Neurons: ${nodes.length.toLocaleString()}</div>
         <div>Total Synapses: ${edges.length.toLocaleString()}</div>
         <div>Layers: ${layerConfigs.length}</div>
         <div style="margin-top: 8px;">Layer Types:</div>
-        ${uniqueLayers.map(type => `
+        ${uniqueLayers
+            .map(
+                (type) => `
             <div style="display: flex; align-items: center; gap: 6px; margin: 2px 0;">
                 <div style="width: 12px; height: 12px; border-radius: 50%; background: #${LAYER_COLORS[type as keyof typeof LAYER_COLORS].toString(16).padStart(6, '0')}"></div>
-                <span>${type} (${nodes.filter(n => n.data.layerType === type).length})</span>
+                <span>${type} (${nodes.filter((n) => n.data.layerType === type).length})</span>
             </div>
-        `).join('')}
+        `,
+            )
+            .join('')}
     `;
     document.body.appendChild(legendDiv);
 
@@ -252,7 +262,8 @@ export default async function neuralNetworkDemo(): Promise<SpaceGraph> {
                 const newActivation = 0.5 + 0.5 * Math.sin(animationPhase + index * 0.1);
                 node.data.activation = newActivation;
                 node.data.color = Math.floor(
-                    (LAYER_COLORS[node.data.layerType as keyof typeof LAYER_COLORS] || 0x888888) * (0.3 + newActivation * 0.7)
+                    (LAYER_COLORS[node.data.layerType as keyof typeof LAYER_COLORS] || 0x888888) *
+                        (0.3 + newActivation * 0.7),
                 );
             }
         });

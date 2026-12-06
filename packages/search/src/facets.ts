@@ -105,7 +105,11 @@ export interface ComposeScopesOptions {
  * Check if a node matches the text query.
  * Uses the default search text extraction if no custom one provided.
  */
-function matchQuery(node: GraphNode, query: string, searchText?: (node: GraphNode) => string[]): boolean {
+function matchQuery(
+    node: GraphNode,
+    query: string,
+    searchText?: (node: GraphNode) => string[],
+): boolean {
     const needle = query.trim().toLowerCase();
     if (!needle) return true;
     const texts = searchText ? searchText(node) : defaultSearchText(node);
@@ -221,14 +225,25 @@ export function facetCounts(
             return {
                 value,
                 total: members.length,
-                kept: members.filter((node) => keptIds.has(node.id) && matchesFacets(node, other, accessors)).length,
+                kept: members.filter(
+                    (node) => keptIds.has(node.id) && matchesFacets(node, other, accessors),
+                ).length,
             };
         });
     };
 
-    const withoutKind = (current: GraphFacets): GraphFacets => ({ ...current, kinds: new Set<string>() });
-    const withoutStatus = (current: GraphFacets): GraphFacets => ({ ...current, statuses: new Set<string>() });
-    const withoutDomain = (current: GraphFacets): GraphFacets => ({ ...current, domains: new Set(knownDomains) });
+    const withoutKind = (current: GraphFacets): GraphFacets => ({
+        ...current,
+        kinds: new Set<string>(),
+    });
+    const withoutStatus = (current: GraphFacets): GraphFacets => ({
+        ...current,
+        statuses: new Set<string>(),
+    });
+    const withoutDomain = (current: GraphFacets): GraphFacets => ({
+        ...current,
+        domains: new Set(knownDomains),
+    });
 
     // P2.1: Count semantic facets
     const countSemantic = (
@@ -245,8 +260,20 @@ export function facetCounts(
     };
 
     return {
-        kinds: countGroup(model.nodes, knownKinds, (node) => accessors.kind(node) as any, facets, withoutKind),
-        statuses: countGroup(model.nodes, knownStatuses, (node) => accessors.status(node) as any, facets, withoutStatus),
+        kinds: countGroup(
+            model.nodes,
+            knownKinds,
+            (node) => accessors.kind(node) as any,
+            facets,
+            withoutKind,
+        ),
+        statuses: countGroup(
+            model.nodes,
+            knownStatuses,
+            (node) => accessors.status(node) as any,
+            facets,
+            withoutStatus,
+        ),
         domains: countGroup(
             model.nodes,
             knownDomains,
@@ -257,7 +284,11 @@ export function facetCounts(
         ...Object.fromEntries(
             SEMANTIC_FACETS.map((name) => [
                 name,
-                countSemantic(model.nodes, accessors[SEMANTIC_ACCESSORS[name]], facets[name] ?? false),
+                countSemantic(
+                    model.nodes,
+                    accessors[SEMANTIC_ACCESSORS[name]],
+                    facets[name] ?? false,
+                ),
             ]),
         ),
     };
@@ -347,7 +378,10 @@ export function facetsFromQuery(
             continue;
         }
         const name = token.slice(0, separator);
-        const values = token.slice(separator + 1).split(',').filter(Boolean);
+        const values = token
+            .slice(separator + 1)
+            .split(',')
+            .filter(Boolean);
         if (name === 'kind') {
             for (const value of values) if (kindSet.has(value)) kinds.add(value);
             continue;

@@ -21,7 +21,9 @@ describe('mountReading', () => {
         expect(sections).toHaveLength(2);
 
         sections[0]!.focus();
-        sections[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        sections[0]!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+        );
         expect(document.activeElement).toBe(sections[1]);
         expect(announced).toHaveBeenCalledWith('Passage 2 of 2: Second');
 
@@ -36,10 +38,14 @@ describe('mountReading', () => {
         document.body.append(container);
         const revealed = vi.fn();
         const controller = mountReading(container, readingOrder(nodes, []), { onReveal: revealed });
-        container.querySelector('.reading-backlink')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        container
+            .querySelector('.reading-backlink')!
+            .dispatchEvent(new MouseEvent('click', { bubbles: true }));
         expect(revealed).toHaveBeenCalledWith('a');
         controller.destroy();
-        container.querySelector('.reading-backlink')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        container
+            .querySelector('.reading-backlink')!
+            .dispatchEvent(new MouseEvent('click', { bubbles: true }));
         expect(revealed).toHaveBeenCalledTimes(1);
         container.remove();
     });

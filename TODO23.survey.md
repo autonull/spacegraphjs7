@@ -1,13 +1,14 @@
 Now let me extract detailed feature lists from primary documentation for the key tools in each category.
+
 # Agent UI Functionality Survey → Master Build Checklist
 
 **Method.** I surveyed three overlapping product classes and pulled feature inventories from their primary docs:
 
-| Class | Tools surveyed | Signature UI patterns they contribute |
-|---|---|---|
-| **Agent REPLs** (terminal/chat loops) | Claude Code, OpenAI Codex CLI, Gemini CLI, opencode, Aider, Goose, Amp, Cline, Cursor, Devin, Manus | Slash/@/! command grammar, steering vs. queueing, checkpoints/rewind, permission modes, plan mode, background shells, worktree-parallel agents, workspace panes (shell/editor/browser), session replay |
-| **Multi-agent orchestration UIs** | LangGraph/LangSmith Studio, AutoGen Studio, OpenAI Agent Builder, n8n, Dify, Langflow, Flowise, GitHub Agent HQ / VS Code agent sessions | Graph canvas + typed edges, control-transition graphs, team builder, galleries/templates, mission-control task boards, HITL approval nodes, time-travel debugging |
-| **Agent dev tools & SDKs** | Claude Agent SDK, OpenAI Agents SDK/Responses, Google ADK, Pydantic AI, Mastra, Letta ADE, Vercel AI SDK, Langfuse/LangSmith, MCP / A2A / AG-UI protocols | Local playgrounds, context-window visualizers, memory-block editors, tool editors with mock runs, evals/datasets, durable execution, event-stream protocol for frontends |
+| Class                                 | Tools surveyed                                                                                                                                            | Signature UI patterns they contribute                                                                                                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Agent REPLs** (terminal/chat loops) | Claude Code, OpenAI Codex CLI, Gemini CLI, opencode, Aider, Goose, Amp, Cline, Cursor, Devin, Manus                                                       | Slash/@/! command grammar, steering vs. queueing, checkpoints/rewind, permission modes, plan mode, background shells, worktree-parallel agents, workspace panes (shell/editor/browser), session replay |
+| **Multi-agent orchestration UIs**     | LangGraph/LangSmith Studio, AutoGen Studio, OpenAI Agent Builder, n8n, Dify, Langflow, Flowise, GitHub Agent HQ / VS Code agent sessions                  | Graph canvas + typed edges, control-transition graphs, team builder, galleries/templates, mission-control task boards, HITL approval nodes, time-travel debugging                                      |
+| **Agent dev tools & SDKs**            | Claude Agent SDK, OpenAI Agents SDK/Responses, Google ADK, Pydantic AI, Mastra, Letta ADE, Vercel AI SDK, Langfuse/LangSmith, MCP / A2A / AG-UI protocols | Local playgrounds, context-window visualizers, memory-block editors, tool editors with mock runs, evals/datasets, durable execution, event-stream protocol for frontends                               |
 
 One caution before the list: products churn (OpenAI's Agent Builder canvas is being shut down Nov 30, 2026 [[52]]), so the checklist below is **capability-based**, not product-based. Items are deduplicated across tools; parenthetical names are exemplars to study, not requirements.
 

@@ -88,7 +88,10 @@ describe('inner layout', () => {
                 connector.y2 <= placement.top + placement.height;
             expect(inside).toBe(true);
             expect(Math.hypot(connector.x2 - 50, connector.y2 - 50)).toBeLessThan(
-                Math.hypot(placement.left + placement.width / 2 - 50, placement.top + placement.height / 2 - 50),
+                Math.hypot(
+                    placement.left + placement.width / 2 - 50,
+                    placement.top + placement.height / 2 - 50,
+                ),
             );
         }
     });

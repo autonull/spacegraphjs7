@@ -25,23 +25,23 @@
 ## 2. Slice
 
 1. `src/terminal.ts`:
-   - `terminalLensRect(target, lines, grid)`: returns `[x, y, width, height]` for lens frame.
-   - `terminalLensTarget(lineID, lines)`: resolves a line to its structural group (turn/chapter/task).
-   - `extractSubgraph(seed, nodes, edges, depth)`: returns subgraph nodes/edges for lens view.
-   - `terminalPeekHTML(line)`: minimal peek card markup (kind, status, text preview).
+    - `terminalLensRect(target, lines, grid)`: returns `[x, y, width, height]` for lens frame.
+    - `terminalLensTarget(lineID, lines)`: resolves a line to its structural group (turn/chapter/task).
+    - `extractSubgraph(seed, nodes, edges, depth)`: returns subgraph nodes/edges for lens view.
+    - `terminalPeekHTML(line)`: minimal peek card markup (kind, status, text preview).
 2. `app/pi-durable/src/host.ts`:
-   - `#focusLens`: boolean state for lens active.
-   - `toggleFocusLens()`: toggles lens on focused line; frames via `renderer.setViewport`.
-   - `exitFocusLens()`: restores previous viewport.
-   - `#consoleOverlays`: adds `hover` overlay for peek (reveal: 'hover', mode: 'rail').
-   - `consoleBandBack()`: also exits focus lens.
+    - `#focusLens`: boolean state for lens active.
+    - `toggleFocusLens()`: toggles lens on focused line; frames via `renderer.setViewport`.
+    - `exitFocusLens()`: restores previous viewport.
+    - `#consoleOverlays`: adds `hover` overlay for peek (reveal: 'hover', mode: 'rail').
+    - `consoleBandBack()`: also exits focus lens.
 3. `app/pi-durable/index.html`:
-   - `#focus-overlay`: styles for lens frame and trail breadcrumbs.
-   - `.tg-node-peek`: hover peek card styles.
-   - `@media (prefers-reduced-motion: reduce)`: disable lens transitions.
+    - `#focus-overlay`: styles for lens frame and trail breadcrumbs.
+    - `.tg-node-peek`: hover peek card styles.
+    - `@media (prefers-reduced-motion: reduce)`: disable lens transitions.
 4. `app/pi-durable/src/client.ts`:
-   - `e` key already bound to `host.toggleFocusLens()`.
-   - Ensure `Esc` in `closePriority` exits lens via `host.exitFocusLens()`.
+    - `e` key already bound to `host.toggleFocusLens()`.
+    - Ensure `Esc` in `closePriority` exits lens via `host.exitFocusLens()`.
 5. Tests: `tests/lens.spec.ts` (existing), `tests/reading-lens.spec.ts` (existing).
 
 ## 3. Proof
@@ -63,11 +63,11 @@
 
 - **2026-12-01 (opened):** plan created; code slice has not started.
 - **2026-12-01 (landed):**
-  - Lens/peek/portal already implemented: `toggleFocusLens`/`exitFocusLens` in host, `e` key binding, `Trail` for breadcrumbs
-  - `terminalLensRect`/`terminalLensIDs` in terminal.ts for lens framing
-  - Peek overlay: hover reveals kind/status in rail card (reveal: 'hover', mode: 'rail')
-  - Portal: click grown chip → main graph focus
-  - One selection: lens/peek/portal share `focusID`
-  - Reduced motion: `@media (prefers-reduced-motion: reduce)` disables transitions
-  - Unit tests 170/170 pass; lens E2E 2/2 pass; reading-lens E2E 6/6 pass; no new failures
+    - Lens/peek/portal already implemented: `toggleFocusLens`/`exitFocusLens` in host, `e` key binding, `Trail` for breadcrumbs
+    - `terminalLensRect`/`terminalLensIDs` in terminal.ts for lens framing
+    - Peek overlay: hover reveals kind/status in rail card (reveal: 'hover', mode: 'rail')
+    - Portal: click grown chip → main graph focus
+    - One selection: lens/peek/portal share `focusID`
+    - Reduced motion: `@media (prefers-reduced-motion: reduce)` disables transitions
+    - Unit tests 170/170 pass; lens E2E 2/2 pass; reading-lens E2E 6/6 pass; no new failures
 - **2026-12-01 (completed):** All lens/peek/portal features implemented and verified

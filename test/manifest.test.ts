@@ -86,9 +86,14 @@ describe('library capability manifest', () => {
     it('gates host versions with the manifest contract floor', () => {
         expect(supportsContract(libraryManifest(), '1.3.0')).toBe(true);
         expect(supportsContract(libraryManifest(), '1.2.0')).toBe(false);
-        const surface = buildManifest(LIBRARY_CONTRACT_VERSION, surfaceEntries({
-            profiles: ['chat'], modules: ['console'], policies: ['logs'],
-        }));
+        const surface = buildManifest(
+            LIBRARY_CONTRACT_VERSION,
+            surfaceEntries({
+                profiles: ['chat'],
+                modules: ['console'],
+                policies: ['logs'],
+            }),
+        );
         expect(contractFloor(surface)).toBe(LIBRARY_CONTRACT_VERSION);
         expect(supportsContract(surface, '1.3.0')).toBe(false);
         expect(supportsContract(surface, LIBRARY_CONTRACT_VERSION)).toBe(true);

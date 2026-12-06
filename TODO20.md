@@ -49,18 +49,18 @@ chosen for legibility at the current zoom, not for decoration. Reduced motion sn
 
 ## 2. Leverage inventory — reuse, do not rebuild
 
-| Primitive | Proved by | Promotion target |
-| --------- | --------- | ---------------- |
-| `terminalLineHTML`, `terminalTokens`, `terminalFacets`, `terminalDiff` | 1–5, 14–17 | text surface stays one projection |
-| `terminalChapters`, `terminalGrow`, `terminalGroup`, `terminalEdges` | 1, 6, 7, 17 | chapter frames, group frames, structural edges |
-| `terminalReplaySteps`, `playTerminalReplay` | 3, 17 | `ReplayScrubber` |
-| `terminalLODFor`, `terminalFidelity`, `ScaleDomain` | 1, 6, 7, 8, 14, 16 | one fidelity sample for every surface |
-| `innerTree`, `innerPlacements`, `innerConnectors` | 1, 10, 14, 15 | `FoldableNode`, `InnerWidget`, `GraphWindow` |
-| `Trail`, `edgePath`, `extractSubgraph` | 2, 5, 9, 12, 13, 17 | `EdgeTravel`, `GraphPortal`, `GraphLens` |
-| `diffPositions`, `interpolatedPositions`, `playRepresentationChanges` | 8, 10, 11, 13, 17 | layout/focus animation policy |
-| `HtmlNode` drag, native resize, `setSize` content scaling, `labelLod` | 14, 15, 16, 17 | `GraphWindow` |
-| `zoom:change`, `camera:change`, `setZoom`, `center`, `frame`, `show/hide` | 6–17 | all ZUI bindings |
-| `GroupNode` frames, `DottedEdge`, `CurvedEdge` | 10, 12, 16, 17 | `TeamScope`, chapter/scope framing |
+| Primitive                                                                 | Proved by           | Promotion target                               |
+| ------------------------------------------------------------------------- | ------------------- | ---------------------------------------------- |
+| `terminalLineHTML`, `terminalTokens`, `terminalFacets`, `terminalDiff`    | 1–5, 14–17          | text surface stays one projection              |
+| `terminalChapters`, `terminalGrow`, `terminalGroup`, `terminalEdges`      | 1, 6, 7, 17         | chapter frames, group frames, structural edges |
+| `terminalReplaySteps`, `playTerminalReplay`                               | 3, 17               | `ReplayScrubber`                               |
+| `terminalLODFor`, `terminalFidelity`, `ScaleDomain`                       | 1, 6, 7, 8, 14, 16  | one fidelity sample for every surface          |
+| `innerTree`, `innerPlacements`, `innerConnectors`                         | 1, 10, 14, 15       | `FoldableNode`, `InnerWidget`, `GraphWindow`   |
+| `Trail`, `edgePath`, `extractSubgraph`                                    | 2, 5, 9, 12, 13, 17 | `EdgeTravel`, `GraphPortal`, `GraphLens`       |
+| `diffPositions`, `interpolatedPositions`, `playRepresentationChanges`     | 8, 10, 11, 13, 17   | layout/focus animation policy                  |
+| `HtmlNode` drag, native resize, `setSize` content scaling, `labelLod`     | 14, 15, 16, 17      | `GraphWindow`                                  |
+| `zoom:change`, `camera:change`, `setZoom`, `center`, `frame`, `show/hide` | 6–17                | all ZUI bindings                               |
+| `GroupNode` frames, `DottedEdge`, `CurvedEdge`                            | 10, 12, 16, 17      | `TeamScope`, chapter/scope framing             |
 
 **Do not build:** a second text index, a second LOD table, a second command registry, a second graph
 store, a renderer-specific hit test (project world positions through `sg.camera` instead), or a
@@ -81,26 +81,26 @@ rounded-corner design system.
 
 ## 4. Application catalogue — use-case diversity
 
-| # | Demo | Use case | Lift candidate |
-| - | ---- | -------- | -------------- |
-| 1 | `console-margins` | Reading a log beside its local graph | `terminalRailModel`, `GraphConsoleRails` |
-| 2 | `graph-portal` | Open a graph node into its console | `GraphPortal` |
-| 3 | `facet-monitor` | Operate a live log with facets and replay | `LogMonitor` |
-| 4 | `diff-console` | Review two snapshots as text and graph | `DiffView` tone binding |
-| 5 | `breadcrumb-console` | Traverse a scope hierarchy | `TrailScopedConsole` |
-| 6 | `scale-narrative` | Explain a system at five scales | `ScaleRuler` |
-| 7 | `vector-console` | Read a transcript with camera-as-scroll | `VectorConsole` |
-| 8 | `morph-layout` | Change arrangement continuously with zoom | `ZoomMorphLayout` |
-| 9 | `vector-lens` | Inspect a dense neighbourhood with a second camera | `GraphLens` |
-| 10 | `fold-unfold` | Summary ↔ contents of a container node | `FoldableNode` |
-| 11 | `gravity-focus` | Direct attention among many nodes | `GatherFocus` |
-| 12 | `lasso-scope` | Brush a region into a scoped graph | `GraphLasso` |
-| 13 | `edge-travel` | Navigate causal edges as paths | `EdgeTravel` |
-| 14 | `window-desktop` | Desktop-style work inside a graph | `GraphWindow` |
-| 15 | `widget-detach` | Promote an inner widget to a graph node | `InnerWidget` |
-| 16 | `agent-team` | Coordinate, fork, diff and replay agent conversations | `AgentTeamView`, `SteerEdge`, `TeamScope`, `ConversationTabs`, `TabDiff` |
-| 17 | `dev-session` | Run, replay and inspect a full session | `SessionAtlas`, `ReplayScrubber`, `EventWindow` |
-| 18 | `terminal-weave` | Compare thirteen text/graph representations over one committed step | `LineWeave`, `NodeTerminal`, `StepGlyphs`, `StepLedger`, `SwimlaneTimeline`, `BranchTree`, `NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView`, `ConstellationRing`, `FractalClusters` |
+| #   | Demo                 | Use case                                                            | Lift candidate                                                                                                                                                                                 |
+| --- | -------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `console-margins`    | Reading a log beside its local graph                                | `terminalRailModel`, `GraphConsoleRails`                                                                                                                                                       |
+| 2   | `graph-portal`       | Open a graph node into its console                                  | `GraphPortal`                                                                                                                                                                                  |
+| 3   | `facet-monitor`      | Operate a live log with facets and replay                           | `LogMonitor`                                                                                                                                                                                   |
+| 4   | `diff-console`       | Review two snapshots as text and graph                              | `DiffView` tone binding                                                                                                                                                                        |
+| 5   | `breadcrumb-console` | Traverse a scope hierarchy                                          | `TrailScopedConsole`                                                                                                                                                                           |
+| 6   | `scale-narrative`    | Explain a system at five scales                                     | `ScaleRuler`                                                                                                                                                                                   |
+| 7   | `vector-console`     | Read a transcript with camera-as-scroll                             | `VectorConsole`                                                                                                                                                                                |
+| 8   | `morph-layout`       | Change arrangement continuously with zoom                           | `ZoomMorphLayout`                                                                                                                                                                              |
+| 9   | `vector-lens`        | Inspect a dense neighbourhood with a second camera                  | `GraphLens`                                                                                                                                                                                    |
+| 10  | `fold-unfold`        | Summary ↔ contents of a container node                              | `FoldableNode`                                                                                                                                                                                 |
+| 11  | `gravity-focus`      | Direct attention among many nodes                                   | `GatherFocus`                                                                                                                                                                                  |
+| 12  | `lasso-scope`        | Brush a region into a scoped graph                                  | `GraphLasso`                                                                                                                                                                                   |
+| 13  | `edge-travel`        | Navigate causal edges as paths                                      | `EdgeTravel`                                                                                                                                                                                   |
+| 14  | `window-desktop`     | Desktop-style work inside a graph                                   | `GraphWindow`                                                                                                                                                                                  |
+| 15  | `widget-detach`      | Promote an inner widget to a graph node                             | `InnerWidget`                                                                                                                                                                                  |
+| 16  | `agent-team`         | Coordinate, fork, diff and replay agent conversations               | `AgentTeamView`, `SteerEdge`, `TeamScope`, `ConversationTabs`, `TabDiff`                                                                                                                       |
+| 17  | `dev-session`        | Run, replay and inspect a full session                              | `SessionAtlas`, `ReplayScrubber`, `EventWindow`                                                                                                                                                |
+| 18  | `terminal-weave`     | Compare thirteen text/graph representations over one committed step | `LineWeave`, `NodeTerminal`, `StepGlyphs`, `StepLedger`, `SwimlaneTimeline`, `BranchTree`, `NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView`, `ConstellationRing`, `FractalClusters` |
 
 Diversity check for future work: every promoted component must serve at least **two** of these
 use cases — reading, navigation, comparison, control, coordination, time travel, density, creation,
@@ -315,16 +315,16 @@ the labs index). Promotion work lands in small commits; O2 is the first library/
 
 ## 10. Queue status — all outcomes open
 
-| # | Outcome | Status | First consumer |
-| - | ------- | ------ | -------------- |
-| 1 | Promotion template + labs index | done (O1) | `docs/promotion-template.md` + labs index |
-| 2 | `GraphWindow` | done (O2) | Pi Durable `?labs=1`, demo 14 |
-| 3 | `AgentTeamView`, `SteerEdge`, `TeamScope` | done (O3) | Pi Durable `?labs=1` team panel, demo 16 |
-| 4 | `SessionAtlas`, `ReplayScrubber` | done (O4) | Pi Durable `?labs=1` atlas panel (`a`), demo 17 |
-| 5 | `InnerWidget`, `FoldableNode` | done (O5) | Pi Durable `?labs=1` window inner tab (`i`), demos 10/15 |
-| 6 | Density kit (`GatherFocus`, `GraphLens`, `GraphLasso`, `ZoomMorphLayout`) | done (O6) | Pi Durable `?labs=1` team view (`d`), demos 8/9/11/12 |
-| 7 | Multi-agent tabs, fork and diff | done (O7) | Pi Durable `?labs=1` branch panel (`b`), demo 16 |
-| 8 | Ergonomics and a11y parity | done (O8) | every promoted component |
+| #   | Outcome                                                                   | Status    | First consumer                                           |
+| --- | ------------------------------------------------------------------------- | --------- | -------------------------------------------------------- |
+| 1   | Promotion template + labs index                                           | done (O1) | `docs/promotion-template.md` + labs index                |
+| 2   | `GraphWindow`                                                             | done (O2) | Pi Durable `?labs=1`, demo 14                            |
+| 3   | `AgentTeamView`, `SteerEdge`, `TeamScope`                                 | done (O3) | Pi Durable `?labs=1` team panel, demo 16                 |
+| 4   | `SessionAtlas`, `ReplayScrubber`                                          | done (O4) | Pi Durable `?labs=1` atlas panel (`a`), demo 17          |
+| 5   | `InnerWidget`, `FoldableNode`                                             | done (O5) | Pi Durable `?labs=1` window inner tab (`i`), demos 10/15 |
+| 6   | Density kit (`GatherFocus`, `GraphLens`, `GraphLasso`, `ZoomMorphLayout`) | done (O6) | Pi Durable `?labs=1` team view (`d`), demos 8/9/11/12    |
+| 7   | Multi-agent tabs, fork and diff                                           | done (O7) | Pi Durable `?labs=1` branch panel (`b`), demo 16         |
+| 8   | Ergonomics and a11y parity                                                | done (O8) | every promoted component                                 |
 
 Gate status: `JOB:` lines, Lift links and path resolution are enforced by `check:labs`. Every
 promoted component (`GraphWindow`, the team panel, the session atlas, inner widgets, the density kit,
@@ -355,7 +355,7 @@ lab E2E scripts (`test:tabs`, `test:team`, `test:session`, `test:density`) and
 apply to any new experiment. No promotion queue remains; new work starts with a `JOB:` line and a
 Lift candidate in §4.
 
-Before any promotion, decide explicitly: *which committed fact does this read model derive from?*
+Before any promotion, decide explicitly: _which committed fact does this read model derive from?_
 If the answer is "none", the component is decoration and should stay a demo. Do not add a second
 graph store, text index, command registry or renderer for a new capability.
 
@@ -364,22 +364,22 @@ graph store, text index, command registry or renderer for a new capability.
 These are not new demos. They are changes to the method in §1 that raise the odds that an experiment
 becomes a durable, reusable capability instead of a good screenshot.
 
-| Upgrade | What it adds | Concrete check |
-| ------- | ------------ | -------------- |
-| **Job statement before code** | One line: who does what, when, and what would prove it worked. Kills decorative work. | Every new demo starts with a `JOB:` line in the source header. |
-| **Combination matrix** | Deliberately pair two patterns not yet combined (lens + team, replay + gravity, fold + lasso). This is the engine of use-case diversity. | One new pairing per promotion outcome; record the result even when it fails. |
-| **Stress fixtures** | Run each experiment at 10× data (200 agents, 500 events) with fixed seeds. Reveals density problems before promotion. | Demo exposes `?n=200`; interactions still work and stay within budget. |
-| **API smell journal** | When host code gets awkward, record the missing library API. This is where new patterns are discovered. | Journal candidates now land: `screenToWorld`, `scopeFromSelection`, `groupFrame`, `terminalFidelitySample`, `escapeHtml`, `svgElement`, `prefersReducedMotion` and `drivePlayback`; `committedEdge(kind)` stays covered by kernel vocabulary. |
-| **Keyboard and reduced motion as a gate** | A gesture that only works with a pointer is not done. Move this from the last outcome into every demo's definition of done. | Each demo has a keyboard path and a reduced-motion snap before it is marked proved. |
-| **Performance budget** | ZUI demos can hide jank behind pretty captures. Budget frame time and DOM size during zoom, morph and replay. | Measure with the strobe tooling; no sustained frame over budget, no DOM-budget regression. |
-| **Negative-case walkthrough** | Empty selection, missing id, canceled replay, unsafe markup, narrow viewport, RTL. | Each demo completes these without console errors or broken state. |
-| **Fresh-eyes pass** | Reopen a demo in a clean session and use it without its own docs. If it needs explanation, rename or simplify the metaphor. | Reviewer can state the metaphor and complete the main gesture in under a minute. |
-| **Pattern cards** | A promoted component ships a one-page card: metaphor, inputs, outputs, invariants, keyboard, reduced motion, failure modes, consumers. | Card lives beside the component and is linked from the lab index. |
-| **Executable docs** | Prevent drift between the catalogue and the queue. | A small check asserts every demo has a **Lift:** line and every lift candidate appears in §5. |
-| **Labs mode in the real app** | Mount experiments in Pi Durable behind a flag (`?labs=1`) against real kernel data, not only fixtures. | At least two promoted patterns run in labs mode before their experiment is retired. |
-| **Portability sweep** | Run promoted components in demo, Pi and Pi Durable, and in light theme, so no dark-only or host-only assumption survives. | Same component mounts in two hosts and both themes. |
-| **Rejected-ideas log** | Keep a short list of ideas tried and dropped, with reasons. Prevents re-litigation and documents deliberate scope. | Appendix in `docs/console-experiments.md`. |
-| **Clean handoff commits** | Commit experiments in small self-contained increments so a fresh session starts from a known state. | No uncommitted experiment work at session end unless explicitly requested. |
+| Upgrade                                   | What it adds                                                                                                                             | Concrete check                                                                                                                                                                                                                                |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Job statement before code**             | One line: who does what, when, and what would prove it worked. Kills decorative work.                                                    | Every new demo starts with a `JOB:` line in the source header.                                                                                                                                                                                |
+| **Combination matrix**                    | Deliberately pair two patterns not yet combined (lens + team, replay + gravity, fold + lasso). This is the engine of use-case diversity. | One new pairing per promotion outcome; record the result even when it fails.                                                                                                                                                                  |
+| **Stress fixtures**                       | Run each experiment at 10× data (200 agents, 500 events) with fixed seeds. Reveals density problems before promotion.                    | Demo exposes `?n=200`; interactions still work and stay within budget.                                                                                                                                                                        |
+| **API smell journal**                     | When host code gets awkward, record the missing library API. This is where new patterns are discovered.                                  | Journal candidates now land: `screenToWorld`, `scopeFromSelection`, `groupFrame`, `terminalFidelitySample`, `escapeHtml`, `svgElement`, `prefersReducedMotion` and `drivePlayback`; `committedEdge(kind)` stays covered by kernel vocabulary. |
+| **Keyboard and reduced motion as a gate** | A gesture that only works with a pointer is not done. Move this from the last outcome into every demo's definition of done.              | Each demo has a keyboard path and a reduced-motion snap before it is marked proved.                                                                                                                                                           |
+| **Performance budget**                    | ZUI demos can hide jank behind pretty captures. Budget frame time and DOM size during zoom, morph and replay.                            | Measure with the strobe tooling; no sustained frame over budget, no DOM-budget regression.                                                                                                                                                    |
+| **Negative-case walkthrough**             | Empty selection, missing id, canceled replay, unsafe markup, narrow viewport, RTL.                                                       | Each demo completes these without console errors or broken state.                                                                                                                                                                             |
+| **Fresh-eyes pass**                       | Reopen a demo in a clean session and use it without its own docs. If it needs explanation, rename or simplify the metaphor.              | Reviewer can state the metaphor and complete the main gesture in under a minute.                                                                                                                                                              |
+| **Pattern cards**                         | A promoted component ships a one-page card: metaphor, inputs, outputs, invariants, keyboard, reduced motion, failure modes, consumers.   | Card lives beside the component and is linked from the lab index.                                                                                                                                                                             |
+| **Executable docs**                       | Prevent drift between the catalogue and the queue.                                                                                       | A small check asserts every demo has a **Lift:** line and every lift candidate appears in §5.                                                                                                                                                 |
+| **Labs mode in the real app**             | Mount experiments in Pi Durable behind a flag (`?labs=1`) against real kernel data, not only fixtures.                                   | At least two promoted patterns run in labs mode before their experiment is retired.                                                                                                                                                           |
+| **Portability sweep**                     | Run promoted components in demo, Pi and Pi Durable, and in light theme, so no dark-only or host-only assumption survives.                | Same component mounts in two hosts and both themes.                                                                                                                                                                                           |
+| **Rejected-ideas log**                    | Keep a short list of ideas tried and dropped, with reasons. Prevents re-litigation and documents deliberate scope.                       | Appendix in `docs/console-experiments.md`.                                                                                                                                                                                                    |
+| **Clean handoff commits**                 | Commit experiments in small self-contained increments so a fresh session starts from a known state.                                      | No uncommitted experiment work at session end unless explicitly requested.                                                                                                                                                                    |
 
 Landed with O1: **job statement** (`JOB:` in all seventeen demo headers), **API smell journal** and
 **rejected-ideas log** (`docs/console-experiments.md`), and **executable docs** (`pnpm run check:labs`).

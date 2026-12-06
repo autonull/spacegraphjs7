@@ -7,10 +7,7 @@ const folded = (ops: readonly KernelOp[]) =>
 
 describe('change digest', () => {
     it('reports added nodes and new links from the two kernels only', () => {
-        const before = folded([
-            addNode('a', 'message', 'A', {}),
-            addNode('b', 'message', 'B', {}),
-        ]);
+        const before = folded([addNode('a', 'message', 'A', {}), addNode('b', 'message', 'B', {})]);
         const after = folded([
             addNode('a', 'message', 'A', {}),
             addNode('b', 'message', 'B', {}),
@@ -41,10 +38,7 @@ describe('change digest', () => {
 
     it('keeps ids in the order the after and before kernels record them', () => {
         const before = folded([]);
-        const after = folded([
-            addNode('z', 'message', 'Z', {}),
-            addNode('a', 'message', 'A', {}),
-        ]);
+        const after = folded([addNode('z', 'message', 'Z', {}), addNode('a', 'message', 'A', {})]);
         expect(digestKernels(before, after, 1).added).toEqual(['z', 'a']);
     });
 });

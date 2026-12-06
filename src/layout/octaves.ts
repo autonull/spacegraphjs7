@@ -72,9 +72,15 @@ export function octaveLayout(
         const radius = options.card[0] * scale * radiusFactor;
         const phase = (options.phase ?? 0) + octave * 0.37;
         siblings.forEach((child, index) => {
-            const angle = spread(index, siblings.length) + (shape === 'spiral' ? phaseOffset : phase);
+            const angle =
+                spread(index, siblings.length) + (shape === 'spiral' ? phaseOffset : phase);
             const distance = reach(radius, index, siblings.length);
-            place(child, octave - 1, x + Math.cos(angle) * distance, y + Math.sin(angle) * distance);
+            place(
+                child,
+                octave - 1,
+                x + Math.cos(angle) * distance,
+                y + Math.sin(angle) * distance,
+            );
         });
     };
 

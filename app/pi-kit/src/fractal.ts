@@ -5,7 +5,9 @@ export type FractalBridgeConfig = Omit<FractalAppConfig, 'canvas' | 'reducedMoti
 };
 
 /** The one window bridge, reduced-motion probe and mount path both Pi hosts share. */
-export const mountFractalBridge = (config: FractalBridgeConfig): ReturnType<typeof mountFractalApp> => {
+export const mountFractalBridge = (
+    config: FractalBridgeConfig,
+): ReturnType<typeof mountFractalApp> => {
     const app = mountFractalApp({
         ...config,
         canvas: config.canvas ?? document.getElementById('canvas'),

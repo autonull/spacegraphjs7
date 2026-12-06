@@ -49,7 +49,13 @@ function createTestModel(): TraceModel {
         { id: 'tool:2', kind: 'tool', label: 'edit a.ts', turnID: 'turn:1' },
         { id: 'phase:1:verify', kind: 'phase', label: 'Verify', turnID: 'turn:1' },
         { id: 'tool:3', kind: 'tool', label: 'test', turnID: 'turn:1' },
-        { id: 'result:1', kind: 'result', label: 'tests pass', status: 'success', turnID: 'turn:1' },
+        {
+            id: 'result:1',
+            kind: 'result',
+            label: 'tests pass',
+            status: 'success',
+            turnID: 'turn:1',
+        },
         { id: 'turn:2', kind: 'turn', label: 'Turn 2', turnID: 'turn:2' },
         { id: 'phase:2:explore', kind: 'phase', label: 'Explore', turnID: 'turn:2' },
         { id: 'tool:4', kind: 'tool', label: 'read b.ts', turnID: 'turn:2' },
@@ -185,7 +191,17 @@ function createTraversal() {
         return result;
     };
 
-    return { incoming, outgoing, ancestors, forwardChain, downstreamChain, nodeIndex, parentIndex, childIndex, sequenceIndex };
+    return {
+        incoming,
+        outgoing,
+        ancestors,
+        forwardChain,
+        downstreamChain,
+        nodeIndex,
+        parentIndex,
+        childIndex,
+        sequenceIndex,
+    };
 }
 
 function createVocabulary() {

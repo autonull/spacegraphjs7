@@ -9,8 +9,7 @@ export default async function systemArchitectureDemo(): Promise<SpaceGraph> {
             position: [0, 0, 0],
             data: {
                 radius: 150,
-                textureUrl:
-                    `${import.meta.env.BASE_URL}media/earth.jpg`,
+                textureUrl: `${import.meta.env.BASE_URL}media/earth.jpg`,
                 segments: 64,
                 markers: [
                     { lat: 40.7128, lng: -74.006, size: 5, color: 0x3b82f6 }, // US East

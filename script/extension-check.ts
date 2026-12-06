@@ -76,7 +76,9 @@ export default {
         throw new Error('generated adapter no longer marks the structural node as chrome');
     }
 
-    console.log('\nextension check passed: generated domain and host pass conformance, benchmark and boundary gates');
+    console.log(
+        '\nextension check passed: generated domain and host pass conformance, benchmark and boundary gates',
+    );
 } finally {
     rmSync(workspace, { recursive: true, force: true });
 }

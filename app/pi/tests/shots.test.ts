@@ -15,7 +15,8 @@ describe('shot catalog', () => {
         const presets = new Set(POLICY_PRESETS.map((preset) => preset.id));
         const knobs = new Set(POLICY_SCHEMA.knobs.map((knob) => knob.id));
         for (const shot of SHOTS) {
-            if (shot.preset) expect(presets.has(shot.preset), `${shot.id}: ${shot.preset}`).toBe(true);
+            if (shot.preset)
+                expect(presets.has(shot.preset), `${shot.id}: ${shot.preset}`).toBe(true);
             if (shot.ui) expect(isUIPresetID(shot.ui), `${shot.id}: ${shot.ui}`).toBe(true);
             for (const id of Object.keys(shot.vector ?? {}))
                 expect(knobs.has(id), `${shot.id}: ${id}`).toBe(true);

@@ -1,4 +1,5 @@
 # TODO42 — REPL fidelity in Pi Durable
+
 > Status: complete — T1–T3 landed in `2bfc19b` (2026-11-30), from `TODO23.survey.md` §3 (transcript
 > richness, live views and status line). Three already-committed fact families are currently
 > discarded or hidden: assistant
@@ -6,11 +7,15 @@
 > This slice projects them into the existing detail cards and status strip. No new durable fact,
 > server route, command grammar, store, provider or product default is added. Q5–Q7, U3–U5, C5/C6
 > and F4–F11 keep their gates.
+
 ## 0. Outcome
+
 An operator can inspect what the agent thought, which tool ran with which arguments and result, and
 which run is active with which model and effort — from the same transcript and status strip, without
 opening source or a second console.
+
 ## 1. Invariants
+
 1. **Committed facts only.** Each new field comes from `DurableEntry.model` or `pi.agent` docs
    already in the stream; redacted thinking stays an opaque badge, never a decoded payload.
 2. **One transcript.** Disclosure, tool details and diff live in the existing `#consoleDetail` card
@@ -23,7 +28,9 @@ opening source or a second console.
    repeated outcomes keep one keyed status row.
 6. **Deterministic ops.** `check:op-shapes` digests and op ids stay unchanged; projection only adds
    data to already-stable nodes.
+
 ## 2. Design
+
 - `app/pi-durable/src/translator.ts`: pure `thinkingOf(entry)` and `toolFactsOf(entry)` guards over
   `JsonValue` content parts; `translateView()` patches stable node data with thinking/redacted and
   args/result/timing/error/diff facts.
@@ -37,17 +44,23 @@ opening source or a second console.
   client time; existing message prefixes stay intact.
 - `app/pi-durable/index.html`: CSS for the disclosure and diff; `tool-call` scenario carries mixed
   thinking/text/toolCall content and a toolResult with details.
+
 ## 3. Steps
+
 - **T1 — thinking and tool fact projection.** Pure helpers, node patching and fixture.
 - **T2 — detail cards and status line.** Disclosure, diff, fields, badges and run outcome.
 - **T3 — proof:** unit and E2E cases, full suites, guards and affected shot groups.
+
 ## 4. Verification
+
 - Root `check`, `test`, `check:generated`, `check:paths`, `check:plan-status`,
   `check:survey-coverage`, `check:op-shapes`, `check:labs`, `test:exports`, `verify:library`.
 - Durable `check:fast`, full `test:e2e` on isolated ports, `verify`, `check:console-shots`,
   `check:session-shots` and regenerated shot groups.
 - Redacted thinking never shows an opaque signature; op-shape digests stay byte-identical.
+
 ## 5. Progress
+
 - **2026-11-30 (opened):** survey audit found three high-value YES items with all facts already
   committed; no standing gate is opened. No code changed in this pass.
 - **2026-11-30 (T1 landed):** `thinkingOf` and `toolFactsOf` are pure `JsonValue` guards over
@@ -71,7 +84,9 @@ opening source or a second console.
 - **Remaining work, outside this plan:** redacted thinking deliberately shows only an opaque badge;
   decoding provider signatures is not a library concern. File checkpoints, model picker and custom
   effort settings need durable facts or host policy. Q5–Q7, U3–U5, C5/C6 and F4–F11 keep their gates.
+
 ## 6. Closure
+
 T1–T3 are implemented with the proof above. The REPL now exposes committed thinking, tool work and
 agent identity in the one transcript and status strip; no new durable fact, command grammar, store,
 provider or product default was added.

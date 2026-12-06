@@ -28,7 +28,7 @@ export class ForcePlacement implements Placement<ForceMeta> {
         previous?: ReadonlyMap<string, Position>,
     ): ReadonlyMap<string, Position> {
         // Convert to internal format for ForceCore
-        const nodes = items.map(item => ({
+        const nodes = items.map((item) => ({
             id: item.id,
             position: { x: 0, y: 0, z: 0 },
             width: item.width,
@@ -45,7 +45,9 @@ export class ForcePlacement implements Placement<ForceMeta> {
             (node) => node.meta?.links ?? [],
             (node) => this.#core.getNodeRadius(node),
             (node) => pinnedIds.has(node.id), // pin nodes that have previous positions
-            (node, z) => { node.position.z = z; },
+            (node, z) => {
+                node.position.z = z;
+            },
             previousMap,
         );
 

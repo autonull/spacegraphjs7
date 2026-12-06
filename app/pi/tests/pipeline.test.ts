@@ -12,7 +12,9 @@ describe('kernel op stream', () => {
         expect(kernel.nodes.length).toBe(localKernel().nodes.length);
         expect(kernel.edges.length).toBe(localKernel().edges.length);
         expect(kernel.diagnostics().danglingEdges).toEqual([]);
-        expect(ops.some((op) => op.op === 'add-edge' && op.edge.kind === 'inferred-cause')).toBe(false);
+        expect(ops.some((op) => op.op === 'add-edge' && op.edge.kind === 'inferred-cause')).toBe(
+            false,
+        );
     });
 });
 

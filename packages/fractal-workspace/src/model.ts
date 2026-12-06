@@ -1,5 +1,10 @@
 import type { Kernel, Node } from '@spacegraphjs/kernel';
-import { escapeHtml, type RenderEdge, type RenderModel, type RenderNode } from '@spacegraphjs/renderer';
+import {
+    escapeHtml,
+    type RenderEdge,
+    type RenderModel,
+    type RenderNode,
+} from '@spacegraphjs/renderer';
 import { scaleAtFractal } from './scale';
 
 export type FractalGroup = {
@@ -28,7 +33,8 @@ export const fractalDetail = (kernel: Kernel, id: string): FractalDetail | undef
     const node = kernel.nodes.find((candidate) => candidate.id === id);
     if (!node) return undefined;
     const data = node.data as Readonly<Record<string, unknown>> | undefined;
-    const text = (key: string): string => (typeof data?.[key] === 'string' ? String(data[key]) : '');
+    const text = (key: string): string =>
+        typeof data?.[key] === 'string' ? String(data[key]) : '';
     return {
         id: node.id,
         label: node.label,
@@ -44,10 +50,15 @@ export const fractalDetail = (kernel: Kernel, id: string): FractalDetail | undef
     };
 };
 export const fractalDetailHTML = (detail: FractalDetail | undefined): string => {
-    if (!detail) return '<p class="fractal-empty">Select a node to inspect its committed facts.</p>';
+    if (!detail)
+        return '<p class="fractal-empty">Select a node to inspect its committed facts.</p>';
     const links = detail.links.length
-        ? `<ul>${detail.links.map((link) =>
-            `<li><b>${escapeHtml(link.kind)}</b> <code>${escapeHtml(link.id)}</code></li>`).join('')}</ul>`
+        ? `<ul>${detail.links
+              .map(
+                  (link) =>
+                      `<li><b>${escapeHtml(link.kind)}</b> <code>${escapeHtml(link.id)}</code></li>`,
+              )
+              .join('')}</ul>`
         : '<p>no recorded links</p>';
     return `<header><b>${escapeHtml(detail.label)}</b> <small>${escapeHtml(detail.kind)}</small></header>
         <div>${escapeHtml(detail.status)} · <code>${escapeHtml(detail.id)}</code></div>

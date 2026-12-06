@@ -53,6 +53,18 @@ export const CONSOLE_SHOT_META: readonly ConsoleShotMeta[] = [
     { id: 'console-fragments', source: 'basic-turn', view: 'graph', viewChapters: [2, 3] },
     { id: 'console-gallery', source: 'basic-turn', view: 'graph', gallery: true },
     { id: 'console-gallery-scopes', source: 'basic-turn', view: 'graph', gallery: 'focus' },
-    { id: 'console-scope-turn', source: 'basic-turn', view: 'graph', focusLine: 1, mode: 'scope:turn' },
-    { id: 'console-focus-ring', source: 'basic-turn', view: 'graph', focusLine: 1, mode: 'focus:1' },
+    {
+        id: 'console-scope-turn',
+        source: 'basic-turn',
+        view: 'graph',
+        focusLine: 1,
+        mode: 'scope:turn',
+    },
+    {
+        id: 'console-focus-ring',
+        source: 'basic-turn',
+        view: 'graph',
+        focusLine: 1,
+        mode: 'focus:1',
+    },
 ];

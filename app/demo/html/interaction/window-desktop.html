@@ -66,9 +66,14 @@
     </head>
     <body>
         <div id="app"></div>
-        <div class="hud top"><b id="band">detail</b> · <span id="info">5 windows · 4 edges</span></div>
+        <div class="hud top">
+            <b id="band">detail</b> · <span id="info">5 windows · 4 edges</span>
+        </div>
         <div class="hud taskbar gw-taskbar" id="taskbar"></div>
-        <div class="hud hint">drag a title bar · pull the corner to resize · tabs switch inner layout · click a task to focus · keys 1–4 switch tabs</div>
+        <div class="hud hint">
+            drag a title bar · pull the corner to resize · tabs switch inner layout · click a task
+            to focus · keys 1–4 switch tabs
+        </div>
         <script type="module">
             import { el, escape } from '../../src/lab-utils.ts';
             import '../../../../packages/window-manager/src/graph-window.css';
@@ -84,17 +89,70 @@
             } from '../../../../packages/window-manager/src/graph-window';
 
             const windows = [
-                { id: 'test-failed', title: 'test failed', tone: '#f07178', status: 'FAILED', x: -420, y: -180, w: 520, h: 330, links: ['turn-5', 'incident'] },
-                { id: 'turn-5', title: 'Turn 5', tone: '#7aa2f7', status: 'COMPLETE', x: 260, y: -230, w: 360, h: 220, links: ['test-failed'] },
-                { id: 'incident', title: 'incident.md', tone: '#5fd0a0', status: 'COMPLETE', x: 120, y: 170, w: 380, h: 250, links: ['test-failed'] },
-                { id: 'edit', title: 'edit', tone: '#e0af68', status: 'ACTION', x: -300, y: 250, w: 300, h: 170, links: ['incident'] },
-                { id: 'route', title: 'router.ts', tone: '#bb9af7', status: 'FILE', x: 520, y: 80, w: 330, h: 190, links: ['turn-5'] },
+                {
+                    id: 'test-failed',
+                    title: 'test failed',
+                    tone: '#f07178',
+                    status: 'FAILED',
+                    x: -420,
+                    y: -180,
+                    w: 520,
+                    h: 330,
+                    links: ['turn-5', 'incident'],
+                },
+                {
+                    id: 'turn-5',
+                    title: 'Turn 5',
+                    tone: '#7aa2f7',
+                    status: 'COMPLETE',
+                    x: 260,
+                    y: -230,
+                    w: 360,
+                    h: 220,
+                    links: ['test-failed'],
+                },
+                {
+                    id: 'incident',
+                    title: 'incident.md',
+                    tone: '#5fd0a0',
+                    status: 'COMPLETE',
+                    x: 120,
+                    y: 170,
+                    w: 380,
+                    h: 250,
+                    links: ['test-failed'],
+                },
+                {
+                    id: 'edit',
+                    title: 'edit',
+                    tone: '#e0af68',
+                    status: 'ACTION',
+                    x: -300,
+                    y: 250,
+                    w: 300,
+                    h: 170,
+                    links: ['incident'],
+                },
+                {
+                    id: 'route',
+                    title: 'router.ts',
+                    tone: '#bb9af7',
+                    status: 'FILE',
+                    x: 520,
+                    y: 80,
+                    w: 330,
+                    h: 190,
+                    links: ['turn-5'],
+                },
             ];
             const tabs = ['detail', 'inner', 'signals', 'actions'];
             const state = new Map(
                 windows.map((win) => [
                     win.id,
-                    { value: { tab: 'detail', focused: false, hidden: false }, base: [win.w, win.h] },
+                    {
+                        value: { tab: 'detail', focused: false, hidden: false },
+                        base: [win.w, win.h],
+                    },
                 ]),
             );
             let band = 'detail';
@@ -123,9 +181,18 @@
                         return `<div class="gw-row"><b>${escape(['latency', 'tokens', 'edges', 'focus'][i])}</b><div class="gw-bar" style="flex:1;width:auto;max-width:none;width:${width}%"></div><span>${width}</span></div>`;
                     }).join('');
                 if (tab === 'actions')
-                    return `<div class="gw-actions">${['center', 'trace', 'follow', 'pin', 'max', 'close']
+                    return `<div class="gw-actions">${[
+                        'center',
+                        'trace',
+                        'follow',
+                        'pin',
+                        'max',
+                        'close',
+                    ]
                         .map((action) => graphWindowAction(action, win.id, action.toUpperCase()))
-                        .join('')}</div><div class="gw-row" style="margin-top:6px">Window actions live inside the node.</div>`;
+                        .join(
+                            '',
+                        )}</div><div class="gw-row" style="margin-top:6px">Window actions live inside the node.</div>`;
                 return `<div class="gw-row"><b>${escape(win.status)}</b><span class="gw-pill">${win.links.length} links</span></div>
                     ${win.links.map((link) => `<div class="gw-row">· ${escape(link)}</div>`).join('')}
                     <div class="gw-actions">${graphWindowAction('center', win.id, 'CENTER')}${graphWindowAction('follow', win.id, 'FOLLOW')}</div>`;
@@ -168,13 +235,26 @@
                 ['test-failed', 'incident'],
                 ['turn-5', 'route'],
                 ['incident', 'edit'],
-            ].map(([source, target], i) => ({ id: `link-${i}`, source, target, type: 'CurvedEdge' }));
+            ].map(([source, target], i) => ({
+                id: `link-${i}`,
+                source,
+                target,
+                type: 'CurvedEdge',
+            }));
 
-            const sg = await SpaceGraph.create(el('app'), { nodes, edges: links }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x0a0e15 },
-            });
+            const sg = await SpaceGraph.create(
+                el('app'),
+                { nodes, edges: links },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x0a0e15,
+                    },
+                },
+            );
             window._sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
@@ -186,12 +266,19 @@
                 el('taskbar').innerHTML = graphWindowTaskbarHTML(
                     windows.map((win) => {
                         const s = state.get(win.id).value;
-                        return { id: win.id, title: win.title, focused: s.focused, hidden: s.hidden };
+                        return {
+                            id: win.id,
+                            title: win.title,
+                            focused: s.focused,
+                            hidden: s.hidden,
+                        };
                     }),
                 );
-                el('taskbar').querySelectorAll('[data-gw-focus]').forEach((button) => {
-                    button.addEventListener('click', () => activate(button.dataset.gwFocus));
-                });
+                el('taskbar')
+                    .querySelectorAll('[data-gw-focus]')
+                    .forEach((button) => {
+                        button.addEventListener('click', () => activate(button.dataset.gwFocus));
+                    });
                 const visible = windows.filter((win) => !state.get(win.id).value.hidden).length;
                 el('info').textContent = `${visible} windows · ${links.length} edges · ${band}`;
             };
@@ -215,7 +302,10 @@
                 const node = sg.graph.nodes.get(id);
                 if (action === 'center') sg.inspect(id);
                 if (action === 'trace')
-                    sg.select([id, ...windows.filter((w) => w.links.includes(id)).map((w) => w.id)]);
+                    sg.select([
+                        id,
+                        ...windows.filter((w) => w.links.includes(id)).map((w) => w.id),
+                    ]);
                 if (action === 'follow') {
                     sg.select(id);
                     el('info').textContent = `following ${id}`;
@@ -244,7 +334,10 @@
                 const entry = state.get(id);
                 if (!entry) return;
                 if (action.startsWith('tab:')) {
-                    entry.value = reduceGraphWindow(entry.value, { type: 'tab', tab: action.slice(4) });
+                    entry.value = reduceGraphWindow(entry.value, {
+                        type: 'tab',
+                        tab: action.slice(4),
+                    });
                     active = id;
                     refresh();
                     return;
@@ -268,7 +361,8 @@
                 refresh();
             });
             sg.events.on('node:resized', ({ node, size }) => {
-                el('info').textContent = `${node.id} resized to ${Math.round(size.width)}×${Math.round(size.height)} · content scales`;
+                el('info').textContent =
+                    `${node.id} resized to ${Math.round(size.width)}×${Math.round(size.height)} · content scales`;
             });
 
             refresh();

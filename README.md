@@ -681,25 +681,25 @@ When adding hot-path code, avoid per-frame allocation, prefer sets for membershi
 
 ## 📚 Documentation Map
 
-| Need                                | Read                                              |
-| ----------------------------------- | ------------------------------------------------- |
-| Five-minute start                   | `docs/QUICKSTART.md`                              |
-| Host integration, contract-first    | `docs/host-integration.md`                        |
-| What the library does not do        | `docs/limitations.md`                             |
-| Quality gates and vision checks     | `docs/vision-plugin.md`                           |
-| Component naming and surface rules  | `AGENTS.md`                                       |
-| Recursive scopes and nested layouts | `docs/scopes.md`                                  |
-| Vocabulary (bands/rungs/fidelity/growth/scopes) | `docs/glossary.md`                    |
-| Roadmap and status                  | `docs/ROADMAP.md`                                 |
-| Active plan and progress            | `TODO3.md`                                        |
-| Settled decisions (ADRs)            | `docs/adr/README.md`                              |
-| Open questions and knob mapping     | `docs/not-decided.md`                             |
-| Changelog and stability policy      | `CHANGELOG.md`, `docs/contract-versioning.md`     |
-| Strategy and phases                 | `docs/PLAN/INDEX.md`                              |
-| Research direction                  | `docs/PLAN/ACADEMIC-RESEARCH.md`                  |
-| Product prompt, design and UI notes | `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/UI.md` |
-| Contributing                        | `docs/CONTRIBUTING.md`                            |
-| Generated API reference             | `pnpm run docs`                                   |
+| Need                                            | Read                                              |
+| ----------------------------------------------- | ------------------------------------------------- |
+| Five-minute start                               | `docs/QUICKSTART.md`                              |
+| Host integration, contract-first                | `docs/host-integration.md`                        |
+| What the library does not do                    | `docs/limitations.md`                             |
+| Quality gates and vision checks                 | `docs/vision-plugin.md`                           |
+| Component naming and surface rules              | `AGENTS.md`                                       |
+| Recursive scopes and nested layouts             | `docs/scopes.md`                                  |
+| Vocabulary (bands/rungs/fidelity/growth/scopes) | `docs/glossary.md`                                |
+| Roadmap and status                              | `docs/ROADMAP.md`                                 |
+| Active plan and progress                        | `TODO3.md`                                        |
+| Settled decisions (ADRs)                        | `docs/adr/README.md`                              |
+| Open questions and knob mapping                 | `docs/not-decided.md`                             |
+| Changelog and stability policy                  | `CHANGELOG.md`, `docs/contract-versioning.md`     |
+| Strategy and phases                             | `docs/PLAN/INDEX.md`                              |
+| Research direction                              | `docs/PLAN/ACADEMIC-RESEARCH.md`                  |
+| Product prompt, design and UI notes             | `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/UI.md` |
+| Contributing                                    | `docs/CONTRIBUTING.md`                            |
+| Generated API reference                         | `pnpm run docs`                                   |
 
 ---
 

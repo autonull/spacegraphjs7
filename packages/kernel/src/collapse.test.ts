@@ -94,7 +94,9 @@ describe('collapseGroups', () => {
 
     it('handles group with no clusterOf', () => {
         const modelNoCluster: GraphViewData = {
-            nodes: [{ id: 'group', kind: 'group', label: 'Group', status: 'active', clusterOf: [] }],
+            nodes: [
+                { id: 'group', kind: 'group', label: 'Group', status: 'active', clusterOf: [] },
+            ],
             edges: [],
         };
         const result = collapseGroups(modelNoCluster, new Set(['group']));
@@ -104,7 +106,13 @@ describe('collapseGroups', () => {
 
 describe('isGroup', () => {
     it('returns true for node with clusterOf', () => {
-        const node: GraphNode = { id: 'g', kind: 'group', label: 'G', status: 'active', clusterOf: ['a'] };
+        const node: GraphNode = {
+            id: 'g',
+            kind: 'group',
+            label: 'G',
+            status: 'active',
+            clusterOf: ['a'],
+        };
         expect(isGroup(node)).toBe(true);
     });
 
@@ -114,7 +122,13 @@ describe('isGroup', () => {
     });
 
     it('returns false for empty clusterOf', () => {
-        const node: GraphNode = { id: 'g', kind: 'group', label: 'G', status: 'active', clusterOf: [] };
+        const node: GraphNode = {
+            id: 'g',
+            kind: 'group',
+            label: 'G',
+            status: 'active',
+            clusterOf: [],
+        };
         expect(isGroup(node)).toBe(false);
     });
 });

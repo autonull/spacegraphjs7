@@ -95,7 +95,11 @@ export function playRepresentationChanges(
     const ease = REPRESENTATION_EASINGS[options.ease ?? 'power2.out'];
     const instant = options.reducedMotion === true;
     const active = new Map<string, { change: RepresentationTween; elapsed: number }>(
-        instant ? [] : changes.filter((change) => change.duration > 0).map((change) => [change.id, { change, elapsed: 0 }]),
+        instant
+            ? []
+            : changes
+                  .filter((change) => change.duration > 0)
+                  .map((change) => [change.id, { change, elapsed: 0 }]),
     );
 
     if (instant) for (const change of changes) interpolate(change, 1);

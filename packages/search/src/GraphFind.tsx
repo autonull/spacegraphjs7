@@ -10,7 +10,14 @@ import type {
 import { facetCount, mergeFacets, toggleFacet } from '@spacegraphjs/shared';
 import { rankedSearch, sessionOutline, facetCounts } from './search';
 import { navigateResults } from './keyboard';
-import { createComponent, getNextElement, insert, setAttribute, template, memo } from '@solidjs/web';
+import {
+    createComponent,
+    getNextElement,
+    insert,
+    setAttribute,
+    template,
+    memo,
+} from '@solidjs/web';
 import type { ComputeFunction, EffectFunction } from '@solidjs/signals';
 
 export type GraphFindProps = {
@@ -36,7 +43,9 @@ const DOMAINS = ['session', 'filesystem', 'code', 'terminal', 'browser'] as cons
 
 const facetChipClass = (active: boolean) =>
     `flex items-center gap-1 rounded-sm px-2 py-1 text-11-regular transition-colors ${
-        active ? 'bg-primary-weaker text-primary-base' : 'text-text-base hover:bg-surface-base-hover'
+        active
+            ? 'bg-primary-weaker text-primary-base'
+            : 'text-text-base hover:bg-surface-base-hover'
     }`;
 
 export const GraphFind = (props: GraphFindProps) => {
@@ -71,7 +80,8 @@ export const GraphFind = (props: GraphFindProps) => {
     const changeFacets = (next: Partial<GraphFacets>) =>
         props.onFacetsChange(mergeFacets(props.facets, next));
 
-    const toggleKind = (kind: string) => changeFacets({ kinds: toggleFacet(props.facets.kinds, kind) });
+    const toggleKind = (kind: string) =>
+        changeFacets({ kinds: toggleFacet(props.facets.kinds, kind) });
     const toggleStatus = (status: string) =>
         changeFacets({ statuses: toggleFacet(props.facets.statuses, status) });
     const toggleDomain = (domain: string) =>
@@ -112,18 +122,9 @@ export const GraphFind = (props: GraphFindProps) => {
             '<div class="flex border-b border-border-weaker-base"><button type="button" class="flex-1 px-3 py-2 text-12-medium text-text-weak hover:text-text-strong hover:bg-surface-base-hover" role="tab" aria-selected="false">Search</button><button type="button" class="flex-1 px-3 py-2 text-12-medium text-text-weak hover:text-text-strong hover:bg-surface-base-hover" role="tab" aria-selected="false">Filters</button><button type="button" class="flex-1 px-3 py-2 text-12-medium text-text-weak hover:text-text-strong hover:bg-surface-base-hover" role="tab" aria-selected="false">Outline</button></div>',
             1,
         );
-        searchTabTemplate = template(
-            '<div class="flex-1 flex-col overflow-hidden"></div>',
-            1,
-        );
-        filterTabTemplate = template(
-            '<div class="flex-1 flex-col overflow-hidden"></div>',
-            1,
-        );
-        outlineTabTemplate = template(
-            '<div class="flex-1 flex-col overflow-hidden"></div>',
-            1,
-        );
+        searchTabTemplate = template('<div class="flex-1 flex-col overflow-hidden"></div>', 1);
+        filterTabTemplate = template('<div class="flex-1 flex-col overflow-hidden"></div>', 1);
+        outlineTabTemplate = template('<div class="flex-1 flex-col overflow-hidden"></div>', 1);
         searchInputTemplate = template(
             '<div class="flex items-center gap-2 px-2 py-1.5 border-b border-border-weaker-base"><span class="shrink-0 text-text-weak"></span><input class="min-w-0 flex-1 bg-transparent text-14-regular text-text-strong outline-none placeholder:text-text-weaker" aria-label="" role="combobox" aria-expanded="false" aria-controls="graph-find-search-results" aria-activedescendant=""><button type="button" class="flex h-6 w-6 items-center justify-center rounded-sm text-text-weak hover:text-text-strong hover:bg-surface-base-hover" aria-label=""><span class="shrink-0"></span></button></div>',
             1,
@@ -170,7 +171,7 @@ export const GraphFind = (props: GraphFindProps) => {
         const el = getNextElement(tabTemplate!) as HTMLElement;
         const tabs = ['search', 'filters', 'outline'] as const;
         const tabButtons = Array.from(el.children) as HTMLButtonElement[];
-        
+
         tabs.forEach((tab, i) => {
             const btn = tabButtons[i];
             const label = props.t(`ui.find.tabs.${tab}`);
@@ -178,7 +179,7 @@ export const GraphFind = (props: GraphFindProps) => {
             setAttribute(btn, 'aria-selected', String(activeTab() === tab));
             btn.onclick = () => setActiveTab(tab);
         });
-        
+
         createEffect(
             () => activeTab(),
             (currentTab: 'search' | 'filters' | 'outline') => {
@@ -187,14 +188,14 @@ export const GraphFind = (props: GraphFindProps) => {
                 });
             },
         );
-        
+
         return el;
     };
 
     const createSearchTab = () => {
         ensureTemplates();
         const container = getNextElement(searchTabTemplate!) as HTMLElement;
-        
+
         const inputContainer = getNextElement(searchInputTemplate!) as HTMLElement;
         const iconSpan = inputContainer.firstChild as HTMLElement;
         const input = iconSpan.nextSibling as HTMLInputElement;
@@ -212,7 +213,9 @@ export const GraphFind = (props: GraphFindProps) => {
         setAttribute(input, 'placeholder', props.t('ui.find.search.placeholder'));
         setAttribute(input, 'aria-label', props.t('ui.find.search.placeholder'));
         setAttribute(button, 'aria-label', props.t('ui.find.search.clear'));
-        insert(buttonSpan, () => createComponent(props.Icon, { name: 'close-small', size: 'small' }));
+        insert(buttonSpan, () =>
+            createComponent(props.Icon, { name: 'close-small', size: 'small' }),
+        );
 
         input.oninput = (e: Event) => {
             const target = e.target as HTMLInputElement;
@@ -220,12 +223,8 @@ export const GraphFind = (props: GraphFindProps) => {
             setActiveIndex(0);
         };
         input.onkeydown = (event) =>
-            navigateResults(
-                event,
-                searchResults().length,
-                activeIndex(),
-                setActiveIndex,
-                (index) => handleSelectResult(searchResults()[index]!),
+            navigateResults(event, searchResults().length, activeIndex(), setActiveIndex, (index) =>
+                handleSelectResult(searchResults()[index]!),
             );
         button.onclick = () => {
             setQuery('');
@@ -236,12 +235,12 @@ export const GraphFind = (props: GraphFindProps) => {
 
         const resultsContainer = getNextElement(searchResultTemplate!) as HTMLElement;
         const ul = resultsContainer.querySelector('ul')!;
-        
+
         createEffect(
             () => searchResults(),
             (res: GraphNode[]) => {
                 ul.innerHTML = '';
-                
+
                 if (res.length === 0 && query().trim().length > 0) {
                     const noResults = getNextElement(noResultsTemplate!) as HTMLElement;
                     insert(noResults, () => props.t('ui.find.search.noResults'));
@@ -257,17 +256,18 @@ export const GraphFind = (props: GraphFindProps) => {
                         btn.setAttribute('role', 'option');
                         btn.setAttribute('aria-selected', String(index === activeIndex()));
                         btn.id = `graph-find-search-option-${index}`;
-                        btn.className = 'flex w-full flex-col gap-0.5 px-3 py-1.5 text-left hover:bg-surface-base-hover';
-                        
+                        btn.className =
+                            'flex w-full flex-col gap-0.5 px-3 py-1.5 text-left hover:bg-surface-base-hover';
+
                         const labelSpan = document.createElement('span');
                         labelSpan.className = 'truncate text-12-regular text-text-strong';
                         labelSpan.textContent = node.label;
-                        
+
                         const summarySpan = document.createElement('span');
                         summarySpan.className = 'truncate text-12-regular text-text-weak';
                         summarySpan.textContent = node.summary ?? '';
                         summarySpan.style.display = node.summary ? '' : 'none';
-                        
+
                         btn.appendChild(labelSpan);
                         btn.appendChild(summarySpan);
                         li.appendChild(btn);
@@ -355,7 +355,7 @@ export const GraphFind = (props: GraphFindProps) => {
         ensureTemplates();
         const container = getNextElement(outlineTabTemplate!) as HTMLElement;
         const outlineData = outline();
-        
+
         if (outlineData.length === 0) {
             const noOutline = getNextElement(noOutlineTemplate!) as HTMLElement;
             insert(noOutline, () => props.t('ui.find.noOutline'));
@@ -371,26 +371,27 @@ export const GraphFind = (props: GraphFindProps) => {
             turn.phases.forEach((phase) => {
                 const li = document.createElement('li');
                 li.setAttribute('role', 'treeitem');
-                
+
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'flex w-full items-center gap-2 px-2 py-1.5 text-left text-12-regular hover:bg-surface-base-hover';
+                btn.className =
+                    'flex w-full items-center gap-2 px-2 py-1.5 text-left text-12-regular hover:bg-surface-base-hover';
                 btn.setAttribute('aria-expanded', 'false');
-                
+
                 const iconSpan = document.createElement('span');
                 iconSpan.className = 'shrink-0 text-text-weak';
                 insert(iconSpan, () =>
                     createComponent(props.Icon, { name: 'outline-dots', size: 'small' }),
                 );
-                
+
                 const labelSpan = document.createElement('span');
                 labelSpan.className = 'truncate text-text-strong';
                 labelSpan.textContent = phase.label;
-                
+
                 const categorySpan = document.createElement('span');
                 categorySpan.className = 'shrink-0 text-10-regular text-text-weaker uppercase';
                 categorySpan.textContent = phase.category;
-                
+
                 btn.appendChild(iconSpan);
                 btn.appendChild(labelSpan);
                 btn.appendChild(categorySpan);

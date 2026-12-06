@@ -60,56 +60,56 @@
 
 ## 2. Delivery order
 
-| Phase | Stream | Why this order | Gate before the next phase |
-| ----- | ------ | -------------- | -------------------------- |
-| 1 — Cancel | A (abort, accepted feedback) | Cancel is the smallest unmet Core step and its server route already exists; it establishes the request-id and busy-state pattern used later. | Full ladder green; online and offline cancel both typed and announced; idempotent retry still yields one answer; read-only controls stay hidden. |
-| 2 — Fork | F (fork at selected entry) | Uses the address focus and provenance already landed in TODO14; the server parameter and pure translator seam are ready. | Full ladder green; fork uses the selected entry and only recorded edges; tab view state stays independent; inspector and permalink round-trip. |
-| 3 — New | N (new conversation, shared consistency) | A new tab completes the lifecycle and validates that all three actions obey the same read-only and a11y rules. | Full ladder green; nine-step journey runs keyboard-only in both feeds; no dead control at 375px and 900px; recapture only if chrome changed. |
+| Phase      | Stream                                   | Why this order                                                                                                                               | Gate before the next phase                                                                                                                       |
+| ---------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 — Cancel | A (abort, accepted feedback)             | Cancel is the smallest unmet Core step and its server route already exists; it establishes the request-id and busy-state pattern used later. | Full ladder green; online and offline cancel both typed and announced; idempotent retry still yields one answer; read-only controls stay hidden. |
+| 2 — Fork   | F (fork at selected entry)               | Uses the address focus and provenance already landed in TODO14; the server parameter and pure translator seam are ready.                     | Full ladder green; fork uses the selected entry and only recorded edges; tab view state stays independent; inspector and permalink round-trip.   |
+| 3 — New    | N (new conversation, shared consistency) | A new tab completes the lifecycle and validates that all three actions obey the same read-only and a11y rules.                               | Full ladder green; nine-step journey runs keyboard-only in both feeds; no dead control at 375px and 900px; recapture only if chrome changed.     |
 
 Each row below names its phase. Stream G records the evidence common to all phases.
 
 ## 3. Phase 1 — Stream A: prompt cancel and accepted feedback
 
-| ID | Work | Exit evidence |
-| -- | ---- | ------------- |
-| A0 | Add a Cancel control beside the prompt form and a `abort()` hook. Online, post to `/api/conversations/:id/abort` through the existing `postJSON` helper (`src/api.ts:37-42`); offline, clear busy state and announce that no network request was made. Keep mode and request id in the announcer. | Online and offline E2E asserts the busy flag clears, the announcer names the outcome, and no committed entry appears for an aborted request. |
-| A1 | Treat request id as the idempotency key. The accepted response (`202 { status, requestId }`) is feedback only; it never becomes a kernel fact. A retry with the same id still produces one answer. | Extend `tests/first-run.spec.ts:73-101`; no extra message or answer node appears for a retried id. |
-| A2 | Guard Cancel under `data-observer="true"` and `data-asof`; keep the control's text in `title` and the announcer when hidden. Add its click and shortcut rows to the generated `?` overlay. | `tests/observer-ui.spec.ts` and `tests/a11y.spec.ts` stay green; no hover-only control and no dead keyboard path. |
+| ID  | Work                                                                                                                                                                                                                                                                                              | Exit evidence                                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| A0  | Add a Cancel control beside the prompt form and a `abort()` hook. Online, post to `/api/conversations/:id/abort` through the existing `postJSON` helper (`src/api.ts:37-42`); offline, clear busy state and announce that no network request was made. Keep mode and request id in the announcer. | Online and offline E2E asserts the busy flag clears, the announcer names the outcome, and no committed entry appears for an aborted request. |
+| A1  | Treat request id as the idempotency key. The accepted response (`202 { status, requestId }`) is feedback only; it never becomes a kernel fact. A retry with the same id still produces one answer.                                                                                                | Extend `tests/first-run.spec.ts:73-101`; no extra message or answer node appears for a retried id.                                           |
+| A2  | Guard Cancel under `data-observer="true"` and `data-asof`; keep the control's text in `title` and the announcer when hidden. Add its click and shortcut rows to the generated `?` overlay.                                                                                                        | `tests/observer-ui.spec.ts` and `tests/a11y.spec.ts` stay green; no hover-only control and no dead keyboard path.                            |
 
 Stop rule: cancel changes request state, never the folded kernel. If an abort needs a new node, edge,
 renderer field or hidden filter, report the gap and leave that path out.
 
 ## 4. Phase 2 — Stream F: fork at the selected entry
 
-| ID | Work | Exit evidence |
-| -- | ---- | ------------- |
-| F0 | Derive `entryId` from `host.address().focus` when the selected node is a committed entry; otherwise keep the server's last-entry fallback and say so in the announcer. Online, send `{ entryId }` to the existing fork route. | E2E forks a selected message and asserts the new tab's boundary and `fork`/`forkedFrom` edges point to that entry, not just the head. |
-| F1 | Offline parity through `forkOps` and `TabRegistry.fork(from, to, version)` with the same stable ids. No Durable type crosses into the browser. | `tests/first-run.spec.ts` fork step passes with an explicit selected entry; `tests/translator.test.ts` and `verify` stay green. |
-| F2 | Wire the unused `onFork` hook so an inspector action can call the same path; caption it with `provenanceFor` so "Fork here" is grounded in a committed entry. | `tests/provenance.spec.ts` and `tests/provenance.test.ts` stay green; the inspector names the source entry after the fork. |
-| F3 | Keep per-tab view state independent after a fork; the new tab opens at `fact`/`graph` with its own address, and the source tab is unchanged. | `tests/tabs.test.ts` and a permalink round-trip assert the two addresses diverge only by tab id and recorded fork. |
+| ID  | Work                                                                                                                                                                                                                          | Exit evidence                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| F0  | Derive `entryId` from `host.address().focus` when the selected node is a committed entry; otherwise keep the server's last-entry fallback and say so in the announcer. Online, send `{ entryId }` to the existing fork route. | E2E forks a selected message and asserts the new tab's boundary and `fork`/`forkedFrom` edges point to that entry, not just the head. |
+| F1  | Offline parity through `forkOps` and `TabRegistry.fork(from, to, version)` with the same stable ids. No Durable type crosses into the browser.                                                                                | `tests/first-run.spec.ts` fork step passes with an explicit selected entry; `tests/translator.test.ts` and `verify` stay green.       |
+| F2  | Wire the unused `onFork` hook so an inspector action can call the same path; caption it with `provenanceFor` so "Fork here" is grounded in a committed entry.                                                                 | `tests/provenance.spec.ts` and `tests/provenance.test.ts` stay green; the inspector names the source entry after the fork.            |
+| F3  | Keep per-tab view state independent after a fork; the new tab opens at `fact`/`graph` with its own address, and the source tab is unchanged.                                                                                  | `tests/tabs.test.ts` and a permalink round-trip assert the two addresses diverge only by tab id and recorded fork.                    |
 
 Stop rule: a fork is a recorded relation. Do not synthesize a conversation from a deferred document,
 an observer stream, or a past-state view.
 
 ## 5. Phase 3 — Stream N: new conversation and shared consistency
 
-| ID | Work | Exit evidence |
-| -- | ---- | ------------- |
-| N0 | Add a "New conversation" control to the H0 controls drawer. Online, post to `/api/conversations` and add the returned id through the existing registry path (`client.ts:113`); offline, add an empty tab with a stable local id and announce the offline nature. | Online and offline E2E creates a tab with no fabricated entries and no new edge kind. |
-| N1 | Add `newTab`, `forkAt` and `abort` hooks with explicit typed outcomes; keep `onFork`/`onApprove` as the only callback fields the client binds. | Hook tests call each action once and assert the address, tab list, and announcer text; no hook writes global state. |
-| N2 | Complete the keyboard-only nine-step journey in both feeds: prompt, cancel, select, fork here, approve, new, switch view, permalink, return. All Durable terms keep one-line glossary tooltips. | `tests/first-run.spec.ts` and `tests/a11y.spec.ts` pass at 375px and 900px; 44px targets and tab order hold. |
-| N3 | Update `README.md` action list and the `?` overlay from the single `KEY_BINDINGS` table; no new runtime dependency and no new renderer contract. | `verify` guard passes; README lists cancel, fork-at-entry and new conversation with their shortcuts. |
+| ID  | Work                                                                                                                                                                                                                                                             | Exit evidence                                                                                                       |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| N0  | Add a "New conversation" control to the H0 controls drawer. Online, post to `/api/conversations` and add the returned id through the existing registry path (`client.ts:113`); offline, add an empty tab with a stable local id and announce the offline nature. | Online and offline E2E creates a tab with no fabricated entries and no new edge kind.                               |
+| N1  | Add `newTab`, `forkAt` and `abort` hooks with explicit typed outcomes; keep `onFork`/`onApprove` as the only callback fields the client binds.                                                                                                                   | Hook tests call each action once and assert the address, tab list, and announcer text; no hook writes global state. |
+| N2  | Complete the keyboard-only nine-step journey in both feeds: prompt, cancel, select, fork here, approve, new, switch view, permalink, return. All Durable terms keep one-line glossary tooltips.                                                                  | `tests/first-run.spec.ts` and `tests/a11y.spec.ts` pass at 375px and 900px; 44px targets and tab order hold.        |
+| N3  | Update `README.md` action list and the `?` overlay from the single `KEY_BINDINGS` table; no new runtime dependency and no new renderer contract.                                                                                                                 | `verify` guard passes; README lists cancel, fork-at-entry and new conversation with their shortcuts.                |
 
 Stop rule: no action may make the canvas scroll away from a committed fact. A step that cannot be
 completed locally is a gate failure, not a documented exception.
 
 ## 6. Stream G — evidence common to all phases
 
-| ID | Work | Exit evidence |
-| -- | ---- | ------------- |
-| G0 | At the end of each phase, run the full ladder once. Recapture only when rendered chrome changed; keep every `.prev` pair and the contact sheet. | Exact commands and results recorded in §9 progress. |
-| G1 | Keep the gallery at the eleven tracked images unless a control changes the default frame; retire no PNG without a `.prev` pair and a refreshed contact sheet. | No verdict written in `review.json`. |
-| G2 | Keep Strobe, node-area density tuning and idle-machine measurements out of this plan; TODO14 owns them. | No performance handle is recorded here. |
+| ID  | Work                                                                                                                                                          | Exit evidence                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| G0  | At the end of each phase, run the full ladder once. Recapture only when rendered chrome changed; keep every `.prev` pair and the contact sheet.               | Exact commands and results recorded in §9 progress. |
+| G1  | Keep the gallery at the eleven tracked images unless a control changes the default frame; retire no PNG without a `.prev` pair and a refreshed contact sheet. | No verdict written in `review.json`.                |
+| G2  | Keep Strobe, node-area density tuning and idle-machine measurements out of this plan; TODO14 owns them.                                                       | No performance handle is recorded here.             |
 
 ## 7. Verification ladder
 
@@ -149,12 +149,12 @@ default frame changed.
 
 ## 9. Progress
 
-| Stream | Phase | State | Evidence |
-| ------ | ----- | ----- | -------- |
-| A — cancel and accepted feedback | 1 | Landed | `src/client.ts` announces `Prompt accepted <requestId>` and posts abort through `postJSON`; `Cancel` (`Ctrl+Enter`) clears busy state online and announces the local no-op offline. `host.abort()` and the `onAbort` callback keep the hook on the same path; a retried request id still yields one answer. |
-| F — fork at selected entry | 2 | Landed | `src/actions.ts` derives an entry id from the focused node; `forkConversation` sends it to the server route offline and online, forks the local session at that entry's provenance sequence, and adds `forkOps` with only `fork`/`forkedFrom` edges. The drawer button, inspector **Fork here** action, `Shift+R` and `host.forkAt(id)` share one path. |
-| N — new conversation | 3 | Landed | `New` (`n`) posts to `/api/conversations` online and adds an empty local tab offline. `newConversation()` joins `abort()` and `forkAt()` in `hooks()`; `KEY_BINDINGS` generates all three help rows and `README.md` lists them. Read-only and past states hide the controls and the hooks announce the refusal. |
-| G — evidence | all | Complete | Full ladder green once on this change set; eleven PNGs recaptured with `.prev` pairs and a refreshed contact sheet. No verdict written. |
+| Stream                           | Phase | State    | Evidence                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------- | ----- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A — cancel and accepted feedback | 1     | Landed   | `src/client.ts` announces `Prompt accepted <requestId>` and posts abort through `postJSON`; `Cancel` (`Ctrl+Enter`) clears busy state online and announces the local no-op offline. `host.abort()` and the `onAbort` callback keep the hook on the same path; a retried request id still yields one answer.                                             |
+| F — fork at selected entry       | 2     | Landed   | `src/actions.ts` derives an entry id from the focused node; `forkConversation` sends it to the server route offline and online, forks the local session at that entry's provenance sequence, and adds `forkOps` with only `fork`/`forkedFrom` edges. The drawer button, inspector **Fork here** action, `Shift+R` and `host.forkAt(id)` share one path. |
+| N — new conversation             | 3     | Landed   | `New` (`n`) posts to `/api/conversations` online and adds an empty local tab offline. `newConversation()` joins `abort()` and `forkAt()` in `hooks()`; `KEY_BINDINGS` generates all three help rows and `README.md` lists them. Read-only and past states hide the controls and the hooks announce the refusal.                                         |
+| G — evidence                     | all   | Complete | Full ladder green once on this change set; eleven PNGs recaptured with `.prev` pairs and a refreshed contact sheet. No verdict written.                                                                                                                                                                                                                 |
 
 ### Verification evidence for this change set
 

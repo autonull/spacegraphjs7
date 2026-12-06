@@ -21,7 +21,9 @@ export const shiftedKey =
         event.key.toLowerCase() === key;
 export const isTypingTarget = (target: EventTarget | null): boolean => {
     const node = target as HTMLElement | null;
-    return Boolean(node?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(node?.tagName ?? ''));
+    return Boolean(
+        node?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(node?.tagName ?? ''),
+    );
 };
 /** Runs the first matching binding; returns whether one handled the event. */
 export const dispatchKeys = (
@@ -46,10 +48,7 @@ export const shortcutRow = (key: string, label: string, className = 'shortcut'):
     return row;
 };
 
-export const renderShortcuts = (
-    container: HTMLElement,
-    bindings: readonly KeyBinding[],
-): void => {
+export const renderShortcuts = (container: HTMLElement, bindings: readonly KeyBinding[]): void => {
     const groups = new Map<string, KeyBinding[]>();
     for (const binding of bindings) {
         const category = binding.category ?? '';
@@ -69,9 +68,9 @@ export const renderShortcuts = (
     container.replaceChildren(
         ...(grouped
             ? [...groups].flatMap(([category, group]) => [
-                heading(category || 'General'),
-                ...rows(group),
-            ])
+                  heading(category || 'General'),
+                  ...rows(group),
+              ])
             : rows(bindings)),
     );
 };

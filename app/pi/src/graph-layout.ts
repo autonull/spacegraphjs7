@@ -31,7 +31,10 @@ export const isGraphLayoutMode = (value: string | null | undefined): value is Gr
     value !== null && value !== undefined && (GRAPH_LAYOUTS as readonly string[]).includes(value);
 
 function boundsOf(positions: ReadonlyMap<string, Position>, card: readonly [number, number]) {
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let minX = Infinity,
+        minY = Infinity,
+        maxX = -Infinity,
+        maxY = -Infinity;
     for (const point of positions.values()) {
         minX = Math.min(minX, point.x);
         minY = Math.min(minY, point.y);
@@ -55,7 +58,9 @@ type Node = LayoutModel['nodes'][number];
 type Edge = LayoutModel['edges'][number];
 
 const laneOf = (node: { kind: string }): (typeof LANES)[number] =>
-    LANES.includes(node.kind as (typeof LANES)[number]) ? (node.kind as (typeof LANES)[number]) : 'action';
+    LANES.includes(node.kind as (typeof LANES)[number])
+        ? (node.kind as (typeof LANES)[number])
+        : 'action';
 
 /** Translate the agent vocabulary into the generic layout contract once, outside the hot path. */
 export function layoutConfig(
@@ -65,7 +70,9 @@ export function layoutConfig(
     const unitID = (node: { data?: Record<string, unknown> }): string | undefined =>
         typeof node.data?.unitId === 'string' ? node.data.unitId : undefined;
     const unitNode = new Map(
-        view.nodes.filter((node) => node.kind === 'unit' && unitID(node)).map((node) => [unitID(node)!, node.id]),
+        view.nodes
+            .filter((node) => node.kind === 'unit' && unitID(node))
+            .map((node) => [unitID(node)!, node.id]),
     );
     const unitOfNode = new Map(view.nodes.map((node) => [node.id, unitID(node)]));
     const parent = new Map<string, string>();
@@ -83,10 +90,16 @@ export function layoutConfig(
         laneList: LANES,
         laneOfFn: laneOf,
         depthMap: { run: 0, unit: 1, message: 2, action: 3, artifact: 4, retry: 4 },
-        turnIdFn: (node) => (node.kind === 'unit' ? node.id : unitNode.get(unitOfNode.get(node.id) ?? '')),
+        turnIdFn: (node) =>
+            node.kind === 'unit' ? node.id : unitNode.get(unitOfNode.get(node.id) ?? ''),
         parentOfFn: (_model, node) => parent.get(node.id),
         forceLinksFn: (_model, node) => links.get(node.id) ?? [],
-        geometry: { standardSize: cardSize, indentStep: cardSize[0] * 0.8, depthLevels: 5, padding: 24 },
+        geometry: {
+            standardSize: cardSize,
+            indentStep: cardSize[0] * 0.8,
+            depthLevels: 5,
+            padding: 24,
+        },
     };
 }
 
@@ -131,9 +144,16 @@ const chapterLayout = (
 };
 
 /** General library heuristic with only generic nodes and edges; no turn, scope or kind vocabulary. */
-const ergonomicGraphLayout = (view: AgentView, viewport: ErgonomicsViewport): GraphLayout | undefined => {
+const ergonomicGraphLayout = (
+    view: AgentView,
+    viewport: ErgonomicsViewport,
+): GraphLayout | undefined => {
     const solved = solveErgonomicLayout(
-        view.nodes.map((node) => ({ id: node.id, width: ERGONOMIC_CARD[0], height: ERGONOMIC_CARD[1] })),
+        view.nodes.map((node) => ({
+            id: node.id,
+            width: ERGONOMIC_CARD[0],
+            height: ERGONOMIC_CARD[1],
+        })),
         view.edges.map((edge) => ({ source: edge.source, target: edge.target })),
         viewport,
         { minCard: ERGONOMIC_CARD, maxColumns: 4, targetOccupancy: 0.62 },
@@ -148,19 +168,18 @@ const ergonomicGraphLayout = (view: AgentView, viewport: ErgonomicsViewport): Gr
 };
 
 /** Pi owns the containment vocabulary; the helper only sees a child-to-parent map. */
-const octaveGraphLayout = (
-    view: AgentView,
-    cardScale: number,
-): GraphLayout => {
+const octaveGraphLayout = (view: AgentView, cardScale: number): GraphLayout => {
     const ids = view.nodes.map((node) => node.id);
     const parentOf = new Map<string, string>();
     for (const edge of view.edges) {
-        if (edge.kind === 'contains' || edge.kind === 'delegates') parentOf.set(edge.target, edge.source);
+        if (edge.kind === 'contains' || edge.kind === 'delegates')
+            parentOf.set(edge.target, edge.source);
     }
     const roots = ids.filter((id) => !parentOf.has(id));
     for (const edge of view.edges) {
         if (parentOf.has(edge.target) || edge.target === edge.source) continue;
-        if (roots.includes(edge.source) || parentOf.has(edge.source)) parentOf.set(edge.target, edge.source);
+        if (roots.includes(edge.source) || parentOf.has(edge.source))
+            parentOf.set(edge.target, edge.source);
     }
     const card: readonly [number, number] = [
         OCTAVE_CARD[0] * cardScale,
@@ -250,7 +269,16 @@ export function graphShape(
         return position ? [position] : [];
     });
     if (placed.length === 0) {
-        return { nodes: 0, edges: 0, width: 0, height: 0, ratio: 0, meanEdgeLength: 0, crossScopeDiagonals: 0, overlaps: 0 };
+        return {
+            nodes: 0,
+            edges: 0,
+            width: 0,
+            height: 0,
+            ratio: 0,
+            meanEdgeLength: 0,
+            crossScopeDiagonals: 0,
+            overlaps: 0,
+        };
     }
     const xs = placed.map((position) => position.x);
     const ys = placed.map((position) => position.y);
@@ -259,7 +287,9 @@ export function graphShape(
     const edges = view.edges.flatMap((edge) => {
         const from = positions.get(edge.source);
         const to = positions.get(edge.target);
-        return from && to ? [{ edge, from, to, length: Math.hypot(to.x - from.x, to.y - from.y) }] : [];
+        return from && to
+            ? [{ edge, from, to, length: Math.hypot(to.x - from.x, to.y - from.y) }]
+            : [];
     });
     const overlaps = view.edges.filter((edge) => {
         if (edge.kind !== 'contains') return false;
@@ -273,9 +303,12 @@ export function graphShape(
         width,
         height,
         ratio: height / (width || 1),
-        meanEdgeLength: edges.reduce((total, entry) => total + entry.length, 0) / (edges.length || 1),
+        meanEdgeLength:
+            edges.reduce((total, entry) => total + entry.length, 0) / (edges.length || 1),
         crossScopeDiagonals: edges.filter(
-            (entry) => crossScope(entry.edge) && Math.abs(entry.to.x - entry.from.x) > width * 0.35 &&
+            (entry) =>
+                crossScope(entry.edge) &&
+                Math.abs(entry.to.x - entry.from.x) > width * 0.35 &&
                 Math.abs(entry.to.y - entry.from.y) > height * 0.35,
         ).length,
         overlaps,

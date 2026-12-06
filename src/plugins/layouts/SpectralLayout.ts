@@ -15,7 +15,7 @@ export interface SpectralLayoutOptions extends LayoutOptions {
  * Spectral layout using eigenvector decomposition of the graph Laplacian.
  * Positions nodes based on the eigenvectors corresponding to the smallest eigenvalues,
  * providing a layout that respects the graph's connectivity structure.
- * 
+ *
  * Includes an optional size-aware collision settle post-pass (30 passes)
  * to eliminate node overlaps while preserving spectral structure.
  */

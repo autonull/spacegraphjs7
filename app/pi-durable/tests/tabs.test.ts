@@ -33,7 +33,10 @@ describe('tab registry', () => {
         registry.add('1', [addNode('d:1:conversation', 'conversation', 'One', {})]);
         registry.add('2', [addNode('d:2:conversation', 'conversation', 'Two', {})]);
         const workspace = registry.workspace();
-        expect(workspace.kernel.nodes.map((node) => node.id).sort()).toEqual(['d:1:conversation', 'd:2:conversation']);
+        expect(workspace.kernel.nodes.map((node) => node.id).sort()).toEqual([
+            'd:1:conversation',
+            'd:2:conversation',
+        ]);
     });
 
     it('rejects an unknown tab and round-trips a permalink snapshot', () => {

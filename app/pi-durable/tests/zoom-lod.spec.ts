@@ -24,9 +24,9 @@ test('fractal profile steps through glyph, label and text fidelity', async ({ pa
     await settle(page);
     expect(await lod()).toBe('card');
     expect(await page.locator('#canvas .tg-text').count()).toBeGreaterThan(0);
-    expect(
-        await page.locator('#canvas [data-node-id^="chapter-label-"]').count(),
-    ).toBeGreaterThan(0);
+    expect(await page.locator('#canvas [data-node-id^="chapter-label-"]').count()).toBeGreaterThan(
+        0,
+    );
     expect(errors).toEqual([]);
 });
 

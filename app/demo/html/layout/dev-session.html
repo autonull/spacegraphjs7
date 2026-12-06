@@ -154,7 +154,10 @@
             <span id="band">detail</span>
         </div>
         <div class="hud inspector" id="atlas"></div>
-        <div class="hud hint">wheel = fly through the session · arrows scrub · Enter opens a window · Escape closes it · click an edge to travel it</div>
+        <div class="hud hint">
+            wheel = fly through the session · arrows scrub · Enter opens a window · Escape closes it
+            · click an edge to travel it
+        </div>
 
         <script type="module">
             import {
@@ -186,13 +189,30 @@
             } from 'spacegraphjs/terminal';
             import { representations } from '@spacegraphjs/composition';
 
-
             const lines = [
-                ['user', 'complete', 'user', 'Refactor `router.dispatch()` and fix the failing test.', 1],
-                ['assistant', 'complete', 'assistant', 'I will trace the call, patch it, then verify.', 1],
+                [
+                    'user',
+                    'complete',
+                    'user',
+                    'Refactor `router.dispatch()` and fix the failing test.',
+                    1,
+                ],
+                [
+                    'assistant',
+                    'complete',
+                    'assistant',
+                    'I will trace the call, patch it, then verify.',
+                    1,
+                ],
                 ['tool', 'complete', 'tool', '`grep -R dispatch src/`', 1],
                 ['file', 'complete', 'tool', '`src/router.ts:42` maps intents to handlers.', 1],
-                ['assistant', 'complete', 'assistant', 'The failure comes from a missing default.', 1],
+                [
+                    'assistant',
+                    'complete',
+                    'assistant',
+                    'The failure comes from a missing default.',
+                    1,
+                ],
                 ['user', 'complete', 'user', 'Patch it.', 2],
                 ['file', 'complete', 'tool', '`src/router.ts` — default to `noop`.', 2],
                 ['tool', 'failed', 'tool', '`bun test route.test.ts` → 1 failed', 2],
@@ -216,18 +236,24 @@
 
             let band = 'detail';
             const renderText = (line) =>
-                `<div style="display:flex;align-items:center;gap:6px;width:100%;height:64px">${terminalLineHTML(line, undefined, {
-                    band,
-                    ladder: LADDER,
-                    tokens: terminalTokens(line.text),
-                    ...(band === 'detail' ? { chrome: { lineNumber: line.at, source: `T${line.turn}` } } : {}),
-                })}</div>`;
+                `<div style="display:flex;align-items:center;gap:6px;width:100%;height:64px">${terminalLineHTML(
+                    line,
+                    undefined,
+                    {
+                        band,
+                        ladder: LADDER,
+                        tokens: terminalTokens(line.text),
+                        ...(band === 'detail'
+                            ? { chrome: { lineNumber: line.at, source: `T${line.turn}` } }
+                            : {}),
+                    },
+                )}</div>`;
 
             const nodes = lines.map((line, i) => ({
                 id: line.id,
                 type: 'HtmlNode',
                 label: line.label,
-                position: [(i % 4 - 1.5) * 430, (Math.floor(i / 4) - 1.5) * 150, 0],
+                position: [((i % 4) - 1.5) * 430, (Math.floor(i / 4) - 1.5) * 150, 0],
                 data: {
                     html: renderText(line),
                     useRawHtml: true,
@@ -249,14 +275,20 @@
                 .map((chapter) => {
                     const members = lines.filter((line) => chapter.ids.includes(line.id));
                     if (!members.length) return undefined;
-                    const positions = members.map((line) => nodes.find((node) => node.id === line.id).position);
+                    const positions = members.map(
+                        (line) => nodes.find((node) => node.id === line.id).position,
+                    );
                     const xs = positions.map((p) => p[0]);
                     const ys = positions.map((p) => p[1]);
                     return {
                         id: `frame-${chapter.turn}`,
                         type: 'GroupNode',
                         label: chapter.label,
-                        position: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, -8],
+                        position: [
+                            (Math.min(...xs) + Math.max(...xs)) / 2,
+                            (Math.min(...ys) + Math.max(...ys)) / 2,
+                            -8,
+                        ],
                         data: {
                             label: chapter.label,
                             width: Math.max(...xs) - Math.min(...xs) + 460,
@@ -275,7 +307,11 @@
                 {
                     chrome: false,
                     plugins: [],
-                    render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x0a0e15 },
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x0a0e15,
+                    },
                 },
             );
             window._sg = sg;
@@ -293,7 +329,6 @@
             let playback;
             window._atlas = () => atlas;
 
-
             const render = () => {
                 el('atlas').innerHTML = sessionAtlasHTML({
                     model,
@@ -301,7 +336,9 @@
                     stats: atlasStats(lines, model.chapters, atlas.prefix),
                 });
                 const visible = new Set(atlasVisible(lines, atlas.prefix).map((line) => line.id));
-                lines.forEach((line) => (visible.has(line.id) ? sg.show(line.id) : sg.hide(line.id)));
+                lines.forEach((line) =>
+                    visible.has(line.id) ? sg.show(line.id) : sg.hide(line.id),
+                );
             };
 
             const openWindow = (id) => {
@@ -332,11 +369,20 @@
                 const a = { x: from.position.x, y: from.position.y };
                 const b = { x: to.position.x, y: to.position.y };
                 atlas = reduceAtlas(atlas, { type: 'travel', from: fromID, to: toID });
-                const change = { id: `travel:${fromID}:${toID}`, from: fromID, to: toID, duration: 0.65 };
-                playback = representations.playRepresentationChanges([change], (_, t) => {
-                    const point = atlasTravel(a, b, t);
-                    sg.center(point.x, point.y);
-                }, { ease: 'power2.inOut', reducedMotion: reducedMotion() });
+                const change = {
+                    id: `travel:${fromID}:${toID}`,
+                    from: fromID,
+                    to: toID,
+                    duration: 0.65,
+                };
+                playback = representations.playRepresentationChanges(
+                    [change],
+                    (_, t) => {
+                        const point = atlasTravel(a, b, t);
+                        sg.center(point.x, point.y);
+                    },
+                    { ease: 'power2.inOut', reducedMotion: reducedMotion() },
+                );
                 runPlayback(
                     () => playback,
                     (next) => {
@@ -358,14 +404,20 @@
             const play = () => {
                 handle?.cancel();
                 atlas = reduceAtlas(atlas, { type: 'play' });
-                handle = playTerminalReplay(terminalReplaySteps(lines), (visible) => {
-                    atlas = reduceAtlas(atlas, { type: 'prefix', value: visible.length });
-                    render();
-                }, {
-                    intervalMs: 140,
-                    reducedMotion: reducedMotion(),
-                    onStep: (step, total) => { if (step === total) stop(); },
-                });
+                handle = playTerminalReplay(
+                    terminalReplaySteps(lines),
+                    (visible) => {
+                        atlas = reduceAtlas(atlas, { type: 'prefix', value: visible.length });
+                        render();
+                    },
+                    {
+                        intervalMs: 140,
+                        reducedMotion: reducedMotion(),
+                        onStep: (step, total) => {
+                            if (step === total) stop();
+                        },
+                    },
+                );
             };
 
             sg.events.on('node:click', ({ id }) => {
@@ -386,8 +438,15 @@
                 if (next === band) return;
                 band = next;
                 el('band').textContent = band;
-                frames.forEach((frame) => (band === 'glyph' || band === 'card' ? sg.show(frame.id) : sg.hide(frame.id)));
-                sg.update({ nodes: nodes.map((node) => ({ id: node.id, data: { html: renderText(lines.find((line) => line.id === node.id)) } })) });
+                frames.forEach((frame) =>
+                    band === 'glyph' || band === 'card' ? sg.show(frame.id) : sg.hide(frame.id),
+                );
+                sg.update({
+                    nodes: nodes.map((node) => ({
+                        id: node.id,
+                        data: { html: renderText(lines.find((line) => line.id === node.id)) },
+                    })),
+                });
             });
 
             el('app').addEventListener('click', (event) => {
@@ -399,7 +458,11 @@
             });
 
             el('atlas').addEventListener('input', (event) => {
-                if (!(event.target instanceof HTMLInputElement) || event.target.dataset.atlasScrub === undefined) return;
+                if (
+                    !(event.target instanceof HTMLInputElement) ||
+                    event.target.dataset.atlasScrub === undefined
+                )
+                    return;
                 handle?.cancel();
                 atlas = reduceAtlas(atlas, { type: 'prefix', value: Number(event.target.value) });
                 render();
@@ -408,7 +471,9 @@
                 if (!(event.target instanceof HTMLElement)) return;
                 const chapter = event.target.closest('[data-atlas-chapter]');
                 if (chapter?.dataset.atlasChapter) {
-                    const found = model.chapters.find((entry) => entry.id === chapter.dataset.atlasChapter);
+                    const found = model.chapters.find(
+                        (entry) => entry.id === chapter.dataset.atlasChapter,
+                    );
                     if (found) {
                         handle?.cancel();
                         const count = lines.findIndex((line) => line.id === found.ids.at(-1)) + 1;
@@ -432,7 +497,8 @@
                     render();
                     openWindow(args[0]);
                 } else if (kind === 'close') {
-                    if (atlas.window && sg.hasNode(`window-${atlas.window}`)) sg.removeNode(`window-${atlas.window}`);
+                    if (atlas.window && sg.hasNode(`window-${atlas.window}`))
+                        sg.removeNode(`window-${atlas.window}`);
                     atlas = reduceAtlas(atlas, { type: 'close' });
                     render();
                 } else if (kind === 'travel' && args[0] && args[1]) travel(args[0], args[1]);
@@ -452,14 +518,18 @@
                     render();
                     openWindow(atlas.selected);
                 } else if (event.key === 'Escape' && atlas.window) {
-                    if (sg.hasNode(`window-${atlas.window}`)) sg.removeNode(`window-${atlas.window}`);
+                    if (sg.hasNode(`window-${atlas.window}`))
+                        sg.removeNode(`window-${atlas.window}`);
                     atlas = reduceAtlas(atlas, { type: 'close' });
                     render();
                 }
             });
 
             const facets = terminalFacets(lines);
-            el('band').textContent = `${band} · ${[...facets].filter(([key]) => key === 'status:failed').map(([, count]) => `${count} failed`).join('')}`;
+            el('band').textContent = `${band} · ${[...facets]
+                .filter(([key]) => key === 'status:failed')
+                .map(([, count]) => `${count} failed`)
+                .join('')}`;
             render();
         </script>
     </body>

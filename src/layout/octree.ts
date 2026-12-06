@@ -1,6 +1,6 @@
 /**
  * Octree spatial index for 3D force-directed layout (Barnes-Hut algorithm).
- * 
+ *
  * Reduces repulsion force calculation from O(n²) to O(n log n) by grouping
  * distant nodes into cells and treating them as single bodies with aggregated
  * mass and center of mass.
@@ -54,32 +54,49 @@ const DEFAULT_BH_CONFIG: BarnesHutConfig = {
 /**
  * Build an octree from a set of nodes for Barnes-Hut force approximation.
  */
-export function buildOctree<P extends { id: string; position: { x: number; y: number; z: number } }>(
-    nodes: P[],
-    getMass: (node: P) => number,
-    config: Partial<BarnesHutConfig> = {},
-): OctreeNode {
+export function buildOctree<
+    P extends { id: string; position: { x: number; y: number; z: number } },
+>(nodes: P[], getMass: (node: P) => number, config: Partial<BarnesHutConfig> = {}): OctreeNode {
     const { maxDepth, minCellSize } = { ...DEFAULT_BH_CONFIG, ...config };
 
-    const raw = accumulateBoundsFrom(nodes, (node) => node.position)
-        ?? boundsFromExtents(Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity);
+    const raw =
+        accumulateBoundsFrom(nodes, (node) => node.position) ??
+        boundsFromExtents(Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity);
     const padding = Math.max(...raw.size) * 0.1 + 10;
     const padded = boundsFromExtents(
-        raw.min.x - padding, raw.min.y - padding, raw.min.z - padding,
-        raw.max.x + padding, raw.max.y + padding, raw.max.z + padding,
+        raw.min.x - padding,
+        raw.min.y - padding,
+        raw.min.z - padding,
+        raw.max.x + padding,
+        raw.max.y + padding,
+        raw.max.z + padding,
     );
     const halfSize = Math.max(...padded.size) / 2;
-    const centerX = padded.center.x, centerY = padded.center.y, centerZ = padded.center.z;
-    const minX = centerX - halfSize, minY = centerY - halfSize, minZ = centerZ - halfSize;
-    const maxX = centerX + halfSize, maxY = centerY + halfSize, maxZ = centerZ + halfSize;
+    const centerX = padded.center.x,
+        centerY = padded.center.y,
+        centerZ = padded.center.z;
+    const minX = centerX - halfSize,
+        minY = centerY - halfSize,
+        minZ = centerZ - halfSize;
+    const maxX = centerX + halfSize,
+        maxY = centerY + halfSize,
+        maxZ = centerZ + halfSize;
 
     const root: OctreeNode = {
-        minX, minY, minZ,
-        maxX, maxY, maxZ,
-        centerX, centerY, centerZ,
+        minX,
+        minY,
+        minZ,
+        maxX,
+        maxY,
+        maxZ,
+        centerX,
+        centerY,
+        centerZ,
         halfSize,
         mass: 0,
-        comX: 0, comY: 0, comZ: 0,
+        comX: 0,
+        comY: 0,
+        comZ: 0,
         children: null,
         leaf: null,
     };
@@ -127,14 +144,30 @@ function insertIntoOctree<P extends { position: { x: number; y: number; z: numbe
         subdivide(cell);
         // Re-insert existing leaf
         const existing = cell.leaf!;
-        insertIntoOctree(cell, { position: { x: existing.x, y: existing.y, z: existing.z } } as P, existing.mass, existing.id, depth + 1, maxDepth, minCellSize);
+        insertIntoOctree(
+            cell,
+            { position: { x: existing.x, y: existing.y, z: existing.z } } as P,
+            existing.mass,
+            existing.id,
+            depth + 1,
+            maxDepth,
+            minCellSize,
+        );
         cell.leaf = null;
     }
 
     // Insert into appropriate child
     if (cell.children) {
         const childIndex = getChildIndex(cell, x, y, z);
-        insertIntoOctree(cell.children[childIndex], node, mass, id, depth + 1, maxDepth, minCellSize);
+        insertIntoOctree(
+            cell.children[childIndex],
+            node,
+            mass,
+            id,
+            depth + 1,
+            maxDepth,
+            minCellSize,
+        );
     }
 }
 
@@ -146,9 +179,9 @@ function subdivide(cell: OctreeNode): void {
 
     cell.children = [];
     for (let i = 0; i < 8; i++) {
-        const dx = (i & 1) ? h : -h;
-        const dy = (i & 2) ? h : -h;
-        const dz = (i & 4) ? h : -h;
+        const dx = i & 1 ? h : -h;
+        const dy = i & 2 ? h : -h;
+        const dz = i & 4 ? h : -h;
         const child: OctreeNode = {
             minX: cx + dx - h,
             maxX: cx + dx + h,
@@ -161,7 +194,9 @@ function subdivide(cell: OctreeNode): void {
             centerZ: cz + dz,
             halfSize: h,
             mass: 0,
-            comX: 0, comY: 0, comZ: 0,
+            comX: 0,
+            comY: 0,
+            comZ: 0,
             children: null,
             leaf: null,
         };
@@ -237,8 +272,15 @@ export function computeBarnesHutForce(
             const dz = node.position.z - leaf.z;
             const distSq = dx * dx + dy * dy + dz * dz;
             addRepulsion(
-                force, dx, dy, dz, distSq,
-                Math.sqrt(distSq) || 0.001, repulsion, minDistance, maxForce,
+                force,
+                dx,
+                dy,
+                dz,
+                distSq,
+                Math.sqrt(distSq) || 0.001,
+                repulsion,
+                minDistance,
+                maxForce,
             );
             continue;
         }
@@ -254,8 +296,15 @@ export function computeBarnesHutForce(
         const cellSize = cell.halfSize * 2;
         if (cellSize / dist < theta) {
             addRepulsion(
-                force, dx, dy, dz, distSq, dist,
-                repulsion * cell.mass, minDistance, maxForce,
+                force,
+                dx,
+                dy,
+                dz,
+                distSq,
+                dist,
+                repulsion * cell.mass,
+                minDistance,
+                maxForce,
             );
         } else {
             // Recurse into children

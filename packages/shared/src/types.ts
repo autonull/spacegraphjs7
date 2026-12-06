@@ -150,7 +150,6 @@ export interface VocabularyKeys {
     phase: Record<string, string>;
 }
 
-
 /** Constants for toolbar components. */
 export const ZOOM_LEVELS: readonly ZoomLevel[] = ['overview', 'execution', 'detail'] as const;
 export const LAYOUTS: readonly Layout[] = [
@@ -237,9 +236,8 @@ const keyMap = (section: string, values: readonly string[]): Record<string, stri
     Object.fromEntries(
         values.map((value) => [
             value,
-            `ui.sessionGraph.${section}.${value.replace(
-                /-([a-z])/g,
-                (_, letter: string) => letter.toUpperCase(),
+            `ui.sessionGraph.${section}.${value.replace(/-([a-z])/g, (_, letter: string) =>
+                letter.toUpperCase(),
             )}`,
         ]),
     );
@@ -652,9 +650,7 @@ export function turnSubgraph(
     }
     return {
         nodes: model.nodes.filter((node) => selected.has(node.id)),
-        edges: model.edges.filter(
-            (edge) => selected.has(edge.source) && selected.has(edge.target),
-        ),
+        edges: model.edges.filter((edge) => selected.has(edge.source) && selected.has(edge.target)),
     };
 }
 

@@ -101,7 +101,11 @@ describe('normalizeTheme', () => {
     });
 
     test('expands 3-digit hex and leaves non-hex colors untouched', () => {
-        const normalized = normalizeTheme({ ...RENDER_THEME, accent: '#abc', edge: 'rgb(1, 2, 3)' });
+        const normalized = normalizeTheme({
+            ...RENDER_THEME,
+            accent: '#abc',
+            edge: 'rgb(1, 2, 3)',
+        });
         expect(normalized.accent).toBe('#aabbcc');
         expect(normalized.edge).toBe('rgb(1, 2, 3)');
     });

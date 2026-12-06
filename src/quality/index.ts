@@ -2,7 +2,9 @@
 // applies only measured, re-verified corrections. Preferences are reported but never flipped.
 import { gradeFor, type VisionGrade } from '../vision/grade';
 
-export type QualityPosition = readonly [number, number, number] | { readonly x: number; readonly y: number; readonly z?: number };
+export type QualityPosition =
+    | readonly [number, number, number]
+    | { readonly x: number; readonly y: number; readonly z?: number };
 
 export interface QualityNode {
     readonly id: string;
@@ -105,8 +107,12 @@ export function checkQuality(model: QualityModel, options: QualityOptions = {}):
     const ids = new Set(nodes.map((node) => node.id));
     const points = nodes.map((node) => point(node.position));
     const issues: QualityIssue[] = [];
-    const issue = (code: QualityCode, nodeIds: readonly string[], message: string, autofix = false) =>
-        issues.push({ code, nodeIds, message, autofix });
+    const issue = (
+        code: QualityCode,
+        nodeIds: readonly string[],
+        message: string,
+        autofix = false,
+    ) => issues.push({ code, nodeIds, message, autofix });
 
     for (let first = 0; first < nodes.length; first += 1) {
         for (let second = first + 1; second < nodes.length; second += 1) {
@@ -121,7 +127,8 @@ export function checkQuality(model: QualityModel, options: QualityOptions = {}):
     }
 
     for (const node of nodes) {
-        if (!node.label) issue('missing-label', [node.id], `${node.id} has no accessible label`, true);
+        if (!node.label)
+            issue('missing-label', [node.id], `${node.id} has no accessible label`, true);
     }
 
     const domNodes = nodes.filter(isDomNode).length;
@@ -138,7 +145,11 @@ export function checkQuality(model: QualityModel, options: QualityOptions = {}):
     }
 
     for (const preference of options.preferences ?? [])
-        issue('preference', [], `${preference} is a preference; log a human decision under ADR 0008`);
+        issue(
+            'preference',
+            [],
+            `${preference} is a preference; log a human decision under ADR 0008`,
+        );
 
     if (options.dom) {
         const mirror = new Map(
@@ -160,18 +171,34 @@ export function checkQuality(model: QualityModel, options: QualityOptions = {}):
                 issue('a11y-tabindex', [node.id], `${node.id} is not keyboard reachable`);
         }
         const root = options.dom as Element;
-        const direction = root.getAttribute?.('dir') ?? options.dom.querySelector('[dir]')?.getAttribute('dir');
+        const direction =
+            root.getAttribute?.('dir') ?? options.dom.querySelector('[dir]')?.getAttribute('dir');
         if (options.direction && direction && direction !== options.direction)
-            issue('direction-mismatch', [], `DOM direction is ${direction}, expected ${options.direction}`);
+            issue(
+                'direction-mismatch',
+                [],
+                `DOM direction is ${direction}, expected ${options.direction}`,
+            );
         const reduced =
             root.getAttribute?.('data-reduced-motion') ??
             options.dom.querySelector('[data-reduced-motion]')?.getAttribute('data-reduced-motion');
         if (options.reducedMotion === true && reduced !== 'true')
-            issue('motion-mismatch', [], 'reduced motion is requested but the host does not declare it');
+            issue(
+                'motion-mismatch',
+                [],
+                'reduced motion is requested but the host does not declare it',
+            );
     }
 
-    const score = Math.max(0, 100 - issues.reduce((total, issue) => total + WEIGHTS[issue.code], 0));
-    assertFloor(options.minScore, score, issues.map((issue) => issue.code));
+    const score = Math.max(
+        0,
+        100 - issues.reduce((total, issue) => total + WEIGHTS[issue.code], 0),
+    );
+    assertFloor(
+        options.minScore,
+        score,
+        issues.map((issue) => issue.code),
+    );
     return { score, issues, budgets: { domNodes, maxDomNodes } };
 }
 
@@ -226,7 +253,10 @@ export interface VisionAssertions {
 const checkOptionsOf = ({ minScore: _minScore, ...checkOptions }: QualityOptions): QualityOptions =>
     checkOptions;
 
-export function spacegraphVision(model: QualityModel, options: QualityOptions = {}): SpaceGraphVisionReport {
+export function spacegraphVision(
+    model: QualityModel,
+    options: QualityOptions = {},
+): SpaceGraphVisionReport {
     const minScore = options.minScore ?? 80;
     const report = checkQuality(model, checkOptionsOf(options));
     return { ...report, minScore, passed: report.score >= minScore, grade: gradeFor(report.score) };
@@ -235,7 +265,9 @@ export function spacegraphVision(model: QualityModel, options: QualityOptions = 
 export function visionAssert(model: QualityModel, options: QualityOptions = {}): VisionAssertions {
     const checkOptions = checkOptionsOf(options);
     const requireNo = (name: string, codes: readonly QualityCode[]) => {
-        const found = checkQuality(model, checkOptions).issues.filter((issue) => codes.includes(issue.code));
+        const found = checkQuality(model, checkOptions).issues.filter((issue) =>
+            codes.includes(issue.code),
+        );
         if (!found.length) return;
         const detail = found.map((issue) => `${issue.code}(${issue.nodeIds.join('+')})`).join(', ');
         throw new Error(`visionAssert.${name} failed: ${detail}`);
@@ -245,22 +277,30 @@ export function visionAssert(model: QualityModel, options: QualityOptions = {}):
         noMissingLabels: () => requireNo('noMissingLabels', ['missing-label']),
         noInvalidEdges: () => requireNo('noInvalidEdges', ['edge-endpoint']),
         withinDomBudget: () => requireNo('withinDomBudget', ['dom-budget']),
-        accessible: () => requireNo('accessible', [
-            'a11y-mirror',
-            'a11y-missing-item',
-            'a11y-role',
-            'a11y-tabindex',
-            'direction-mismatch',
-            'motion-mismatch',
-        ]),
+        accessible: () =>
+            requireNo('accessible', [
+                'a11y-mirror',
+                'a11y-missing-item',
+                'a11y-role',
+                'a11y-tabindex',
+                'direction-mismatch',
+                'motion-mismatch',
+            ]),
         meetsFloor: (minScore = 80) => {
             const report = checkQuality(model, checkOptions);
-            assertFloor(minScore, report.score, report.issues.map((issue) => issue.code));
+            assertFloor(
+                minScore,
+                report.score,
+                report.issues.map((issue) => issue.code),
+            );
         },
     };
 }
 
-export function correctQuality(model: QualityModel, options: QualityOptions & { maxEdits?: number } = {}): CorrectionOutcome {
+export function correctQuality(
+    model: QualityModel,
+    options: QualityOptions & { maxEdits?: number } = {},
+): CorrectionOutcome {
     const maxEdits = options.maxEdits ?? 3;
     const checkOptions = checkOptionsOf(options);
     const working = clone(model);

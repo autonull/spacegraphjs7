@@ -83,7 +83,9 @@ const match = (
     for (const value of valid) {
         const alternatives = synonyms[value] ?? [];
         const hit = tokens.find((token) =>
-            alternatives.some((word) => token === word || (token.startsWith(word) && token.length > word.length)),
+            alternatives.some(
+                (word) => token === word || (token.startsWith(word) && token.length > word.length),
+            ),
         );
         if (hit !== undefined) {
             values.push(value);
@@ -105,14 +107,26 @@ export function compileNLQ(input: string, options: NLQOptions = {}): GraphFacets
         .split(/\s+/)
         .filter(Boolean);
 
-    const kindMatch = match(tokens, merge(DEFAULT_KINDS, options.dictionaries?.kinds, kinds), kinds);
+    const kindMatch = match(
+        tokens,
+        merge(DEFAULT_KINDS, options.dictionaries?.kinds, kinds),
+        kinds,
+    );
     const statusMatch = match(
         tokens,
         merge(DEFAULT_STATUSES, options.dictionaries?.statuses, statuses),
         statuses,
     );
-    const domainMatch = match(tokens, merge(DEFAULT_DOMAINS, options.dictionaries?.domains, domains), domains);
-    const consumed = new Set([...kindMatch.consumed, ...statusMatch.consumed, ...domainMatch.consumed]);
+    const domainMatch = match(
+        tokens,
+        merge(DEFAULT_DOMAINS, options.dictionaries?.domains, domains),
+        domains,
+    );
+    const consumed = new Set([
+        ...kindMatch.consumed,
+        ...statusMatch.consumed,
+        ...domainMatch.consumed,
+    ]);
 
     return {
         query: tokens.filter((token) => !consumed.has(token)).join(' '),

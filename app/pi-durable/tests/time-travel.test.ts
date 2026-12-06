@@ -15,8 +15,9 @@ describe('stored asOf snapshots', () => {
         expect(ids(2)).not.toContain('node:d:1:entry:1-second');
         expect(ids(4)).toContain('node:d:1:entry:1-second');
         expect(ids(2)).toContain('node:d:1:entry:1-first');
-        const edges = asOfFeed('time-travel', 2).tabs[0]!.ops
-            .flatMap((op) => (op.op === 'add-edge' ? [op.edge.kind] : []));
+        const edges = asOfFeed('time-travel', 2).tabs[0]!.ops.flatMap((op) =>
+            op.op === 'add-edge' ? [op.edge.kind] : [],
+        );
         expect(new Set(edges)).toEqual(new Set(['orders']));
     });
 });

@@ -5,7 +5,9 @@ const boot = async (page: Page): Promise<void> => {
     await page.waitForFunction(() => (window as any).__pi?.ready === true);
     await expect(page.locator('#status')).not.toHaveText('connecting…');
     await expect
-        .poll(() => page.evaluate(() => (window as any).__pi.portalNodes().length), { timeout: 10_000 })
+        .poll(() => page.evaluate(() => (window as any).__pi.portalNodes().length), {
+            timeout: 10_000,
+        })
         .toBeGreaterThan(0);
 };
 
@@ -13,14 +15,18 @@ const kinds = async (page: Page): Promise<string[]> =>
     page.evaluate(() => (window as any).__pi.recording().events.map((event: any) => event.kind));
 
 test.describe('the navigation grammar', () => {
-    test('keyboard verbs are interruptible and all return home in one keystroke', async ({ page }) => {
+    test('keyboard verbs are interruptible and all return home in one keystroke', async ({
+        page,
+    }) => {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
         await boot(page);
         await page.locator('#canvas').focus();
 
         await page.keyboard.press('PageDown');
-        await expect(page.locator('[data-portal][data-descending="true"]')).toHaveCount(1, { timeout: 3000 });
+        await expect(page.locator('[data-portal][data-descending="true"]')).toHaveCount(1, {
+            timeout: 3000,
+        });
         await page.keyboard.press('t');
         await page.keyboard.press('s');
         await page.keyboard.press('PageUp');
@@ -39,13 +45,17 @@ test.describe('the navigation grammar', () => {
         expect(errors).toEqual([]);
     });
 
-    test('zoom reversals, trail backtracks and edge traverse are neutral signals', async ({ page }) => {
+    test('zoom reversals, trail backtracks and edge traverse are neutral signals', async ({
+        page,
+    }) => {
         await boot(page);
         await page.locator('#canvas').focus();
         await page.keyboard.press('+');
         await page.keyboard.press('-');
         await page.keyboard.press('ArrowLeft');
-        await page.evaluate(() => (window as any).__pi.reveal((window as any).__pi.edges()[0].target));
+        await page.evaluate(() =>
+            (window as any).__pi.reveal((window as any).__pi.edges()[0].target),
+        );
         await page.evaluate(() => (window as any).__pi.trailBack());
         const edge = await page.evaluate(() => (window as any).__pi.edges()[0]);
         const target = await page.evaluate((id) => (window as any).__pi.traverseEdge(id), edge.id);
@@ -65,7 +75,12 @@ test.describe('the navigation grammar', () => {
             const canvas = document.querySelector('#canvas')!;
             const fire = (type: string, x: number, y: number) =>
                 canvas.dispatchEvent(
-                    new PointerEvent(type, { pointerType: 'touch', clientX: x, clientY: y, bubbles: true }),
+                    new PointerEvent(type, {
+                        pointerType: 'touch',
+                        clientX: x,
+                        clientY: y,
+                        bubbles: true,
+                    }),
                 );
             fire('pointerdown', 120, 120);
             fire('pointerup', 120, 120);

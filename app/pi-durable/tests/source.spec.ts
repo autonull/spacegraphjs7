@@ -7,7 +7,9 @@ const PACKAGE = 'source:pi-durable:pi-durable';
 test('a source symbol is a committed node with a why and a window', async ({ page }) => {
     const errors = await boot(page, '?scenario=source');
     const representation = await call<{ edgeKinds: readonly string[] }>(page, 'representation');
-    expect(representation.edgeKinds).toEqual(expect.arrayContaining(['contains', 'imports', 'references', 'writes']));
+    expect(representation.edgeKinds).toEqual(
+        expect.arrayContaining(['contains', 'imports', 'references', 'writes']),
+    );
 
     expect(await call<string[]>(page, 'sourceAt', 'dot')).toContain(PACKAGE);
     expect(await call<string[]>(page, 'sourceAt', 'card')).toContain(SYMBOL);
@@ -36,16 +38,25 @@ test('a source symbol is a committed node with a why and a window', async ({ pag
     await expect(trace).toContainText('Event → op trace');
     await expect(trace).toContainText('DATA');
     await expect(trace.locator('.op-trace-row').first()).toContainText('pipeline-start');
-    const domains = await call<{ domain: string; digest: string; events: number }[]>(page, 'opTrace');
+    const domains = await call<{ domain: string; digest: string; events: number }[]>(
+        page,
+        'opTrace',
+    );
     expect(domains.map((entry) => entry.domain)).toEqual([
-        'data', 'filesystem', 'source', 'workflow',
+        'data',
+        'filesystem',
+        'source',
+        'workflow',
     ]);
     expect(domains.every((entry) => entry.events > 0 && entry.digest.length === 64)).toBe(true);
 
     const context = page.locator('#lab-hud .gw-plan[data-hud-kind="context"]');
     await expect(context).toContainText('Turn context');
     await expect(context.locator('.turn-context-row').first()).toBeVisible();
-    const summary = await call<{ turnID: string; nodes: number; edges: number }>(page, 'turnContext');
+    const summary = await call<{ turnID: string; nodes: number; edges: number }>(
+        page,
+        'turnContext',
+    );
     expect(summary.turnID.length).toBeGreaterThan(0);
     expect(summary.nodes).toBeGreaterThan(0);
     expect(summary.edges).toBeGreaterThanOrEqual(0);

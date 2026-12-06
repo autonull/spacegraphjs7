@@ -424,10 +424,7 @@ export function supports(
 }
 
 /** The single predicate a control builder needs for any advertised capability. */
-export function supportsQuery(
-    capabilities: RendererCapabilities,
-    query: CapabilityQuery,
-): boolean {
+export function supportsQuery(capabilities: RendererCapabilities, query: CapabilityQuery): boolean {
     if ('flag' in query) return supports(capabilities, query.flag);
     switch (query.axis) {
         case 'projection':

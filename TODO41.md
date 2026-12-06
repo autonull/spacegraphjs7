@@ -1,13 +1,18 @@
 # TODO41 — Copyable code blocks in Durable transcript
+
 > Status: complete — T1–T3 landed in this pass (2026-11-30), from `TODO23.survey.md` §3 (code
 > rendering and copy-block actions). Fenced code committed in message text now renders as an escaped
 > `<pre><code>` in the console detail card with one Copy button. The text comes from the committed
 > node; no server route, translator field, durable fact, write-to-file boundary or second renderer
 > is added. Q5–Q7, U3–U5, C5/C6 and F4–F11 keep their gates.
+
 ## 0. Outcome
+
 An operator reading a Durable transcript can see a committed code block as code, copy it with one
 control, and get one audible outcome — without leaving the existing detail card.
+
 ## 1. Invariants
+
 1. **Committed text is truth.** The block is parsed from `TerminalLine.text`, which is the node's
    committed `data.text`; no second store or transcript rewrite.
 2. **One document parser.** `parseDocument` owns fence parsing and `escapeHtml` owns escaping; the
@@ -20,7 +25,9 @@ control, and get one audible outcome — without leaving the existing detail car
    and keyboard activation. Reduced motion and RTL are untouched.
 6. **No product promotion.** No write-to-file action, external editor or syntax theme is added;
    Monaco stays behind its own F6 trigger.
+
 ## 2. Design
+
 - `src/documents.ts`: `DocumentHTMLOptions.codeCopy`; `documentHTML`/`safeDocumentHTML` prepend a
   `data-code-copy` button inside `<pre>` only when asked. Output is unchanged by default.
 - `src/terminal.ts`: `TerminalDetailOptions.codeCopy` forwards the flag to `safeDocumentHTML`.
@@ -33,19 +40,25 @@ control, and get one audible outcome — without leaving the existing detail car
   focus outline.
 - `app/pi-durable/src/scenarios.ts`: the `code-mode` fixture answer carries a small fenced `ts`
   block; `console-shots.ts` adds `console-code-block` for the studio.
+
 ## 3. Steps
+
 - **T1 — escaped code rendering and committed fixture.**
 - **T2 — one copy path and announcement.**
 - **T3 — proof:** new unit and E2E cases, full Durable E2E, root `check`/`test`, guards and the
   console shot group.
+
 ## 4. Verification
+
 - Root `check`, `test`, `check:generated`, `check:paths`, `check:plan-status`,
   `check:survey-coverage`, `check:op-shapes`, `check:labs`, `test:exports`, `verify:library`.
 - Durable `check:fast`, `verify`, full `test:e2e` on isolated ports, `check:console-shots` and
   `check:session-shots`.
 - The copied text equals the committed block; no op-shape digest changes; no other shot group
   changes.
+
 ## 5. Progress
+
 - **2026-11-30 (opened):** survey §3 code rendering was the one remaining transcript item with no
   durable-fact or write-boundary dependency. Design fixed above; no second renderer or highlighter
   is introduced.
@@ -72,7 +85,9 @@ control, and get one audible outcome — without leaving the existing detail car
 - **Remaining work, outside this plan:** streamed tool arguments, tool results and elapsed duration
   still need committed Durable facts; write-to-file stays behind the F6 boundary. Q5–Q7, U3–U5,
   C5/C6 and F4–F11 keep their gates.
+
 ## 6. Closure
+
 T1–T3 are implemented with the proof above. The block is the committed text, the copy path is one
 delegated handler on one announcement channel, and no new durable fact, renderer contract or
 product default was added.

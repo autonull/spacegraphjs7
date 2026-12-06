@@ -20,7 +20,10 @@ export interface TraceTraversal {
     /** Nodes following in sequence order. */
     forwardChain: (model: TraceModel, id: string) => readonly TraceNode[];
     /** Downstream chain via sequence/produces/writes edges. */
-    downstreamChain: (model: TraceModel, id: string) => readonly { node: TraceNode; edge: TraceEdge; confidence: string }[];
+    downstreamChain: (
+        model: TraceModel,
+        id: string,
+    ) => readonly { node: TraceNode; edge: TraceEdge; confidence: string }[];
     /** Build a node index by ID. */
     nodeIndex: (model: TraceModel) => ReadonlyMap<string, TraceNode>;
     /** Build a parent index by child ID. */
@@ -28,7 +31,10 @@ export interface TraceTraversal {
     /** Build a child index by parent ID. */
     childIndex: (model: TraceModel) => ReadonlyMap<string, readonly string[]>;
     /** Build a sequence index (next/previous). */
-    sequenceIndex: (model: TraceModel) => { next: ReadonlyMap<string, string>; previous: ReadonlyMap<string, string> };
+    sequenceIndex: (model: TraceModel) => {
+        next: ReadonlyMap<string, string>;
+        previous: ReadonlyMap<string, string>;
+    };
 }
 
 // Host-provided vocabulary sets.

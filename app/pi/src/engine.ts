@@ -45,7 +45,8 @@ const boot = async (): Promise<void> => {
     const enablePlay = (): boolean => session.play('zero-g');
     const reconcile = (): boolean => session.reconcile();
 
-    document.getElementById('status')!.textContent = `${view.nodes.length} nodes · ${scopes.specs.length} scopes`;
+    document.getElementById('status')!.textContent =
+        `${view.nodes.length} nodes · ${scopes.specs.length} scopes`;
     Object.assign(window, {
         __engine: {
             ready: true,

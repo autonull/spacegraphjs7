@@ -15,7 +15,9 @@ describe('capability gallery', () => {
         for (const capability of CAPABILITIES) {
             const evidence = runCapability(capability.id, context());
             expect(evidence.length, capability.id).toBeGreaterThan(0);
-            expect(evidence.every((line) => typeof line === 'string' && line.length > 0)).toBe(true);
+            expect(evidence.every((line) => typeof line === 'string' && line.length > 0)).toBe(
+                true,
+            );
         }
     });
 

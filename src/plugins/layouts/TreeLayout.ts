@@ -51,7 +51,15 @@ export class TreeLayout extends BaseLayout<TreeLayoutOptions> {
             if (!nodeChildren.length) {
                 const bounds = node.getLayoutBounds();
                 const spacing = config.nodeSpacing ?? Math.max(bounds.width + padding, 1);
-                positions.set(node.id, new Vector3(cursor, -depth * (config.levelHeight ?? (maxHeightByLevel.get(depth) ?? 0) + padding), 0));
+                positions.set(
+                    node.id,
+                    new Vector3(
+                        cursor,
+                        -depth *
+                            (config.levelHeight ?? (maxHeightByLevel.get(depth) ?? 0) + padding),
+                        0,
+                    ),
+                );
                 cursor += spacing;
                 return;
             }

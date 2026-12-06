@@ -28,7 +28,11 @@ const recordedKernel = (): Kernel =>
 describe('fractalDetail', () => {
     it('lists recorded links and escaped grain without inferring relations', () => {
         const detail = fractalDetail(recordedKernel(), 'leaf');
-        expect(detail).toMatchObject({ id: 'leaf', status: 'complete', grain: '<script>x</script>' });
+        expect(detail).toMatchObject({
+            id: 'leaf',
+            status: 'complete',
+            grain: '<script>x</script>',
+        });
         expect(detail?.links).toEqual([
             { id: 'cluster', kind: 'owns' },
             { id: 'peer', kind: 'delegates' },

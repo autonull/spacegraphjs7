@@ -43,12 +43,16 @@
                 border: 1px solid #3c5a86;
                 border-radius: 0;
                 background: #0b1119;
-                box-shadow: 0 18px 50px rgb(0 0 0 / 55%), 0 0 0 1px rgb(122 162 247 / 12%) inset;
+                box-shadow:
+                    0 18px 50px rgb(0 0 0 / 55%),
+                    0 0 0 1px rgb(122 162 247 / 12%) inset;
                 overflow: hidden;
                 pointer-events: none;
                 opacity: 0;
                 transform: scale(0.96);
-                transition: opacity 140ms ease, transform 140ms ease;
+                transition:
+                    opacity 140ms ease,
+                    transform 140ms ease;
             }
             .lens[data-open='true'] {
                 opacity: 1;
@@ -90,13 +94,17 @@
     </head>
     <body>
         <div id="app"></div>
-        <div class="top" id="status">Hover a node to open its <b>local graph</b> · click to pin</div>
+        <div class="top" id="status">
+            Hover a node to open its <b>local graph</b> · click to pin
+        </div>
         <div class="densityhost" id="density"></div>
         <div class="lens" id="lens">
             <div class="label" id="lens-label">scope</div>
             <div id="lens-app"></div>
         </div>
-        <div class="hint">wheel = zoom · drag = pan · Esc = unpin · the lens has its own camera</div>
+        <div class="hint">
+            wheel = zoom · drag = pan · Esc = unpin · the lens has its own camera
+        </div>
 
         <script type="module">
             import { el, screenPoint } from '../../src/lab-utils.ts';
@@ -151,24 +159,53 @@
                     });
                 }
             });
-            edges.push({ id: 'cross-1', source: 'inspect-2', target: 'select-1', type: 'DottedEdge' });
+            edges.push({
+                id: 'cross-1',
+                source: 'inspect-2',
+                target: 'select-1',
+                type: 'DottedEdge',
+            });
             edges.push({ id: 'cross-2', source: 'grow-3', target: 'embed-2', type: 'DottedEdge' });
 
             const model = {
-                nodes: nodes.map((node) => ({ id: node.id, label: node.label, kind: node.data.label })),
-                edges: edges.map((edge) => ({ source: edge.source, target: edge.target, kind: edge.kind ?? 'related' })),
+                nodes: nodes.map((node) => ({
+                    id: node.id,
+                    label: node.label,
+                    kind: node.data.label,
+                })),
+                edges: edges.map((edge) => ({
+                    source: edge.source,
+                    target: edge.target,
+                    kind: edge.kind ?? 'related',
+                })),
             };
 
-            const sg = await SpaceGraph.create(el('app'), { nodes, edges }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x070b12 },
-            });
-            const lens = await SpaceGraph.create(el('lens-app'), { nodes: [], edges: [] }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x0b1119 },
-            });
+            const sg = await SpaceGraph.create(
+                el('app'),
+                { nodes, edges },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x070b12,
+                    },
+                },
+            );
+            const lens = await SpaceGraph.create(
+                el('lens-app'),
+                { nodes: [], edges: [] },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x0b1119,
+                    },
+                },
+            );
             window._sg = sg;
             window._lens = lens;
             sg.render();
@@ -237,14 +274,16 @@
                 const top = Math.min(window.innerHeight - 340, Math.max(8, y - 150));
                 panel.style.left = `${left}px`;
                 panel.style.top = `${top}px`;
-                el('status').innerHTML = `lens on <b>${id}</b> · ${spec.nodes.length} nodes · ${spec.edges.length} edges`;
+                el('status').innerHTML =
+                    `lens on <b>${id}</b> · ${spec.nodes.length} nodes · ${spec.edges.length} edges`;
             };
 
             const hideLens = () => {
                 if (pinned) return;
                 el('lens').dataset.open = 'false';
                 renderDensity();
-                el('status').innerHTML = 'Hover a node to open its <b>local graph</b> · click to pin';
+                el('status').innerHTML =
+                    'Hover a node to open its <b>local graph</b> · click to pin';
             };
 
             el('app').addEventListener('pointermove', (event) => {

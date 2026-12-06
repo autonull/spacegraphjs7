@@ -53,7 +53,7 @@ done · next: Review draft`) alongside the task-state breakdown.
   opened. No code changed in this pass.
 - **2026-11-30 (T1 landed):** `renderOrchestration()` parses the `app.todos` node's `json` field,
   counts `done` items, finds the first pending item, and adds a line `plan: ${done}/${total}
-  done${next ? \` · next: ${next}\` : ''}`.
+done${next ? \` · next: ${next}\` : ''}`.
 - **2026-11-30 (T2 proof):** Durable `check:fast` (30 files / 151 tests), `verify`, root `check` +
   `test` (227 files / 1532 tests), `verify:library` all pass. Focused E2E cases
   (`a11y.spec.ts:213`, `journey.spec.ts:44`, `first-run.spec.ts`, `octaves.spec.ts`) pass.

@@ -33,7 +33,9 @@ type Scenario = 'canonical' | 'rich';
 /** The chapters view renders one card per turn, so its baseline measures packed cards, not source nodes. */
 const chapterCards = (view: AgentView): AgentView => {
     const ids = new Set(
-        view.nodes.filter((node) => node.kind === 'run' || node.kind === 'unit').map((node) => node.id),
+        view.nodes
+            .filter((node) => node.kind === 'run' || node.kind === 'unit')
+            .map((node) => node.id),
     );
     return {
         ...view,
@@ -107,7 +109,10 @@ const presenceSamples = (
     SHOTS.filter((shot) => (shot.fit && shot.octave !== undefined) || shot.id === 'cockpit').map(
         (shot) => {
             const preset = POLICY_PRESETS.find((entry) => entry.id === shot.preset);
-            const values = resolvePolicy(POLICY_SCHEMA, preset ? { preset: preset.vector } : {}).vector;
+            const values = resolvePolicy(
+                POLICY_SCHEMA,
+                preset ? { preset: preset.vector } : {},
+            ).vector;
             return measurePresence({
                 id: shot.id,
                 nodes,
@@ -138,7 +143,11 @@ const PRESENCE_METHOD =
 /** Offline presence baseline for the fit matrix and the flagship cockpit, before any scale change. */
 export function presenceBaseline(): PresenceReport {
     const positions = positionsFor('freeform');
-    return { version: 1, method: PRESENCE_METHOD, samples: presenceSamples(fixtureNodes(), () => positions) };
+    return {
+        version: 1,
+        method: PRESENCE_METHOD,
+        samples: presenceSamples(fixtureNodes(), () => positions),
+    };
 }
 
 export interface PresenceComparison extends PresenceReport {
@@ -159,12 +168,16 @@ export function presenceVariant(target = 0.12): PresenceComparison {
             return positionsFor(
                 'freeform',
                 'rich',
-                measured === undefined ? undefined : { occupancy: measured, targetOccupancy: target },
+                measured === undefined
+                    ? undefined
+                    : { occupancy: measured, targetOccupancy: target },
             );
         },
         (shot) => {
             const measured = measuredFor(shot);
-            return measured === undefined ? 1 : 1 + (1 - occupancySpacingFactor(measured, target)) * 0.5;
+            return measured === undefined
+                ? 1
+                : 1 + (1 - occupancySpacingFactor(measured, target)) * 0.5;
         },
     );
     return { version: 1, method: PRESENCE_METHOD, target, incumbent, samples };
@@ -172,7 +185,10 @@ export function presenceVariant(target = 0.12): PresenceComparison {
 
 if (process.argv[1]?.endsWith('baseline.ts')) {
     if (process.argv.includes('--graph')) {
-        const file = resolve(import.meta.dirname, '../../../docs/screenshots/reports/graph-baseline.json');
+        const file = resolve(
+            import.meta.dirname,
+            '../../../docs/screenshots/reports/graph-baseline.json',
+        );
         writeFileSync(file, `${JSON.stringify(measure(), null, 2)}\n`);
         console.log(`wrote ${file}`);
     } else if (process.argv.includes('--presence-variant')) {

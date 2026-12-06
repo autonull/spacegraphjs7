@@ -59,20 +59,39 @@ export function createBranchingHistory<T>(config: HistoryConfig<T> = {}): Branch
     };
 
     const resolve = (version: number | string): number | null =>
-        typeof version === 'number' ? version : tags.get(version)?.version ?? null;
+        typeof version === 'number' ? version : (tags.get(version)?.version ?? null);
 
     return {
-        get snapshots() { return [...snapshots]; },
-        get current() { return index >= 0 ? snapshots[index].state : null; },
-        get currentVersion() { return index >= 0 ? snapshots[index].version : -1; },
-        get canUndo() { return index > 0; },
-        get canRedo() { return index < snapshots.length - 1; },
-        get tags() { return tags; },
-        get branches() { return branches; },
+        get snapshots() {
+            return [...snapshots];
+        },
+        get current() {
+            return index >= 0 ? snapshots[index].state : null;
+        },
+        get currentVersion() {
+            return index >= 0 ? snapshots[index].version : -1;
+        },
+        get canUndo() {
+            return index > 0;
+        },
+        get canRedo() {
+            return index < snapshots.length - 1;
+        },
+        get tags() {
+            return tags;
+        },
+        get branches() {
+            return branches;
+        },
 
         capture(state, label) {
             if (index < snapshots.length - 1) snapshots.length = index + 1;
-            const snapshot: Snapshot<T> = { version: nextVersion++, timestamp: Date.now(), state, label };
+            const snapshot: Snapshot<T> = {
+                version: nextVersion++,
+                timestamp: Date.now(),
+                state,
+                label,
+            };
             snapshots.push(snapshot);
             index = snapshots.length - 1;
             if (snapshots.length > limit) {
@@ -118,7 +137,9 @@ export function createBranchingHistory<T>(config: HistoryConfig<T> = {}): Branch
             const branch: Branch<T> = {
                 name,
                 baseVersion: from,
-                entries: snapshots.filter((snapshot) => snapshot.version <= from).map((snapshot) => ({ ...snapshot })),
+                entries: snapshots
+                    .filter((snapshot) => snapshot.version <= from)
+                    .map((snapshot) => ({ ...snapshot })),
             };
             branches.set(name, branch);
             return branch;

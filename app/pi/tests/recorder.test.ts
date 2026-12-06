@@ -44,7 +44,9 @@ describe('session recorder', () => {
 
     it('replays deterministically under the same policy', () => {
         const session = recording();
-        expect(replaySession(session, baseline, scorer)).toEqual(replaySession(session, baseline, scorer));
+        expect(replaySession(session, baseline, scorer)).toEqual(
+            replaySession(session, baseline, scorer),
+        );
         expect(replaySession(session, baseline, scorer).success).toBeCloseTo(1 / 3);
     });
 

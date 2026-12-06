@@ -14,9 +14,14 @@ const tracked = new Set(git('ls-files').split('\n').filter(Boolean));
 const generated = /^docs\/screenshots\/(labs|atlas|demo-atlas|inner-layout|retro-style|capture)\//;
 
 const source = JSON.parse(readFileSync(resolve(root, experimentsPath), 'utf8'));
-const sources = [experimentsPath, 'docs/screenshots/review.json', ...git('ls-files', 'docs/screenshots/reports/*-comparison.json').split('\n').filter(Boolean)];
+const sources = [
+    experimentsPath,
+    'docs/screenshots/review.json',
+    ...git('ls-files', 'docs/screenshots/reports/*-comparison.json').split('\n').filter(Boolean),
+];
 const hash = createHash('sha256');
-for (const path of [...sources].sort()) hash.update(`${path}\0${readFileSync(resolve(root, path))}\0`);
+for (const path of [...sources].sort())
+    hash.update(`${path}\0${readFileSync(resolve(root, path))}\0`);
 const sourceHash = hash.digest('hex');
 
 const entries = source.experiments.map((experiment: Record<string, unknown>) => ({
@@ -41,8 +46,10 @@ if (process.argv.includes('--write')) {
 
 const current = JSON.parse(readFileSync(recordPath, 'utf8')) as typeof record;
 const failures: string[] = [];
-if (current.sourceHash !== sourceHash) failures.push('source files changed; run check:evidence --write');
-if (current.entries.length !== 9) failures.push(`expected 9 entries, found ${current.entries.length}`);
+if (current.sourceHash !== sourceHash)
+    failures.push('source files changed; run check:evidence --write');
+if (current.entries.length !== 9)
+    failures.push(`expected 9 entries, found ${current.entries.length}`);
 if (new Set(current.entries.map((entry) => entry.id)).size !== current.entries.length) {
     failures.push('duplicate experiment id');
 }
@@ -64,4 +71,6 @@ for (const entry of current.entries) {
     }
 }
 if (failures.length) throw new Error(`evidence integrity failed:\n  ${failures.join('\n  ')}`);
-console.log(`evidence check passed: ${current.entries.length} entries, source hash ${sourceHash.slice(0, 12)}`);
+console.log(
+    `evidence check passed: ${current.entries.length} entries, source hash ${sourceHash.slice(0, 12)}`,
+);

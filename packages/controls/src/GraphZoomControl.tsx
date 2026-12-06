@@ -1,6 +1,6 @@
 import { createIconRenderer } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
-import type { ComponentProps } from 'solid-js'
+import type { ComponentProps } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { GraphZoomControl as ToolbarZoomControl } from '@spacegraphjs/toolbar';
 import { legacyI18n } from './legacy-i18n';

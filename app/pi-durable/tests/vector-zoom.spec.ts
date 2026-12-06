@@ -10,14 +10,12 @@ const address = (page: Page): Promise<Record<string, unknown>> =>
     call<Record<string, unknown>>(page, 'address');
 
 const visibleLines = async (page: Page): Promise<readonly string[]> =>
-    page
-        .locator('#canvas .sg-terminal-line')
-        .evaluateAll((lines) =>
-            lines.flatMap((line) => {
-                const id = line.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'];
-                return id ? [id] : [];
-            }),
-        );
+    page.locator('#canvas .sg-terminal-line').evaluateAll((lines) =>
+        lines.flatMap((line) => {
+            const id = line.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'];
+            return id ? [id] : [];
+        }),
+    );
 
 test('the console zooms from the line band to the turn band and back', async ({ page }) => {
     const errors = await bootConsole(page, '?shot=basic-turn&view=transcript');

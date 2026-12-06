@@ -65,7 +65,11 @@ const KIND_ACCENTS: Record<string, AccentColors> = {
 
 /** Returns the accent colors for a node kind, respecting equalizer rules. */
 export function kindAccent(kind: string, rules?: EqualizerRuleSet): AccentColors {
-    return resolveAccent(KIND_ACCENTS, kind, rules?.kinds as Record<string, AccentRule> | undefined);
+    return resolveAccent(
+        KIND_ACCENTS,
+        kind,
+        rules?.kinds as Record<string, AccentRule> | undefined,
+    );
 }
 
 const CATEGORY_ACCENTS: Record<string, AccentColors> = {

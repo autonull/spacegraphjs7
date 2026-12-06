@@ -31,6 +31,5 @@ describe('@spacegraphjs/spacegraph-renderer', () => {
         const capabilities = new SpaceGraphRenderer().capabilities;
         expect(capabilities.zoomRange).toEqual({ min: 0, max: 1 });
     });
-
 });
 rendererContractCases(() => new SpaceGraphRenderer());

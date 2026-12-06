@@ -103,16 +103,21 @@ export class ScaleDomain {
         const value = clamp(normalized, 0, 1);
         const computedIndex = this.stops.findIndex((stop, i) => i > 0 && value < stop.at);
         const index = band
-            ? Math.max(0, this.stops.findIndex((stop) => stop.id === band))
+            ? Math.max(
+                  0,
+                  this.stops.findIndex((stop) => stop.id === band),
+              )
             : computedIndex === -1
               ? this.stops.length - 1
               : computedIndex - 1;
         const from = this.stops[index]!;
         const to = this.stops[Math.min(index + 1, this.stops.length - 1)]!;
         const span = to.at - from.at;
-        const progress = span > 0 && index < this.stops.length - 1 ? clamp((value - from.at) / span, 0, 1) : 0;
+        const progress =
+            span > 0 && index < this.stops.length - 1 ? clamp((value - from.at) / span, 0, 1) : 0;
         const fromImportance = from.importance ?? 0;
-        const toImportance = index < this.stops.length - 1 ? (to.importance ?? fromImportance) : fromImportance;
+        const toImportance =
+            index < this.stops.length - 1 ? (to.importance ?? fromImportance) : fromImportance;
         return {
             normalized: value,
             raw,

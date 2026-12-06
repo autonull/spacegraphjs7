@@ -1,12 +1,15 @@
 // SolidJS hook for managing annotations in SpaceGraphJS.
 // The host provides storage, i18n, and node lookup.
 
-import { createSignal, createStore } from "solid-js";
-import type { Annotation, Annotations, AnnotationStore, NoteNodePolicy } from "./annotations";
-import { withAnnotations } from "./annotations";
+import { createSignal, createStore } from 'solid-js';
+import type { Annotation, Annotations, AnnotationStore, NoteNodePolicy } from './annotations';
+import { withAnnotations } from './annotations';
 
 /** Utility to produce a new object with a key removed. Replaces Solid's `produce` for store updates. */
-function produceWithoutKey<T extends Record<string, unknown>>(obj: T, key: string): Omit<T, string> {
+function produceWithoutKey<T extends Record<string, unknown>>(
+    obj: T,
+    key: string,
+): Omit<T, string> {
     const { [key]: _, ...rest } = obj;
     return rest as Omit<T, string>;
 }
@@ -73,7 +76,7 @@ export function useAnnotations<NodeID extends string>(
         const node = nodeLookup(target);
         if (!node) return;
 
-        if (node.kind === "note") {
+        if (node.kind === 'note') {
             return;
         }
 
@@ -94,16 +97,20 @@ export function useAnnotations<NodeID extends string>(
         if (editing) {
             if (body.trim().length === 0) {
                 store.deleteAnnotation(editing);
-                setAnnotations((s) => { delete s[editing]; });
-                onAnnounce("Note deleted");
+                setAnnotations((s) => {
+                    delete s[editing];
+                });
+                onAnnounce('Note deleted');
             } else {
                 const annotation: Annotation = {
                     ...store.annotations[editing],
                     body,
                 };
                 store.setAnnotation(annotation);
-                setAnnotations((s) => { s[editing] = annotation; });
-                onAnnounce("Note updated");
+                setAnnotations((s) => {
+                    s[editing] = annotation;
+                });
+                onAnnounce('Note updated');
             }
             closeNoteComposer();
             return;
@@ -117,8 +124,10 @@ export function useAnnotations<NodeID extends string>(
             createdAt: Date.now(),
         };
         store.setAnnotation(annotation);
-        setAnnotations((s) => { s[id] = annotation; });
-        onAnnounce("Note added");
+        setAnnotations((s) => {
+            s[id] = annotation;
+        });
+        onAnnounce('Note added');
         closeNoteComposer();
     };
 
@@ -139,15 +148,17 @@ export function useAnnotations<NodeID extends string>(
         const annotation = annotationForNode(nodeID);
         if (!annotation) return;
         store.deleteAnnotation(annotation.id);
-        setAnnotations((s) => { delete s[annotation.id]; });
-        onAnnounce("Note deleted");
+        setAnnotations((s) => {
+            delete s[annotation.id];
+        });
+        onAnnounce('Note deleted');
     };
 
     const copyNote = (nodeID: NodeID) => {
         const annotation = annotationForNode(nodeID);
         if (!annotation) return;
         void navigator.clipboard?.writeText(annotation.body);
-        onAnnounce("Note copied");
+        onAnnounce('Note copied');
     };
 
     const targetAnnotations = () => {

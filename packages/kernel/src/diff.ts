@@ -1,4 +1,8 @@
-import { diffCollectionById, type CollectionChange, type KeyedCollectionDiff } from './collection-diff';
+import {
+    diffCollectionById,
+    type CollectionChange,
+    type KeyedCollectionDiff,
+} from './collection-diff';
 import type { Edge, Hyperedge, Node } from './kernel';
 
 export type KernelChange<T> = CollectionChange<T>;

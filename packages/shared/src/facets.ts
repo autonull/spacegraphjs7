@@ -10,7 +10,11 @@ export const mergeFacets = (current: GraphFacets, next: Partial<GraphFacets>): G
 });
 
 /** Toggles a value in a facet set, keeping `locked` values selected. */
-export const toggleFacet = (values: Iterable<string>, value: string, locked?: string): Set<string> => {
+export const toggleFacet = (
+    values: Iterable<string>,
+    value: string,
+    locked?: string,
+): Set<string> => {
     const next = new Set(values);
     if (next.has(value)) {
         if (value !== locked) next.delete(value);

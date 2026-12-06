@@ -98,7 +98,13 @@ export { batch, measure } from './performance';
 // Record utilities
 export { hasMethod, lookup } from './record';
 // Projection helpers
-export { clientToNdc, projectToNdc, screenToWorld, worldToClient, worldToScreen } from './projection';
+export {
+    clientToNdc,
+    projectToNdc,
+    screenToWorld,
+    worldToClient,
+    worldToScreen,
+} from './projection';
 // Safe markup helpers
 export { escapeHtml, inlineHTML, SAFE_HREF, SAFE_IMAGE } from '../markup';
 // Vector helpers

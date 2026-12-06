@@ -17,10 +17,14 @@ const VISIBLE_AXES = new Set(['lod']);
 
 async function applyCell(page: Page, values: Readonly<Record<string, string>>) {
     await page.evaluate((record) => {
-        for (const [axis, value] of Object.entries(record)) (window as any).__explorer.set(axis, value);
+        for (const [axis, value] of Object.entries(record))
+            (window as any).__explorer.set(axis, value);
     }, values);
     await page.evaluate(
-        () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+        () =>
+            new Promise<void>((done) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => done())),
+            ),
     );
 }
 
@@ -39,7 +43,9 @@ test.describe('cartesian capture matrix (P5.1)', () => {
         for (const [index, cell] of matrix.cells.entries()) {
             await applyCell(page, cell.values);
 
-            const config = await page.evaluate(() => (window as any).__explorer.config() as Record<string, string>);
+            const config = await page.evaluate(
+                () => (window as any).__explorer.config() as Record<string, string>,
+            );
             for (const [axis, value] of Object.entries(cell.values)) {
                 expect(config[axis], `${cell.id}: ${axis}`).toBe(value);
             }
@@ -53,7 +59,8 @@ test.describe('cartesian capture matrix (P5.1)', () => {
                 `${FRAME} svg circle, ${FRAME} svg rect, ${FRAME} svg text`,
             );
             expect(legibilityResult.shapes, cell.id).toBeGreaterThan(0);
-            if (legibilityResult.texts > 0) expect(legibilityResult.minSize, cell.id).toBeGreaterThanOrEqual(9);
+            if (legibilityResult.texts > 0)
+                expect(legibilityResult.minSize, cell.id).toBeGreaterThanOrEqual(9);
 
             const frame = await page.locator(FRAME).screenshot();
             expect(frame.length, cell.id).toBeGreaterThan(0);
@@ -69,7 +76,10 @@ test.describe('cartesian capture matrix (P5.1)', () => {
                     (axis) => earlier.values[axis] !== cell.values[axis],
                 );
                 const expectedChange = differingAxes.filter((axis) => VISIBLE_AXES.has(axis));
-                expect(expectedChange, `config signature collision for ${cell.id} and ${previous}`).toEqual([]);
+                expect(
+                    expectedChange,
+                    `config signature collision for ${cell.id} and ${previous}`,
+                ).toEqual([]);
                 duplicates.push({ cells: [previous, cell.id], differingAxes });
             }
             signatures.set(signature, cell.id);
@@ -77,7 +87,10 @@ test.describe('cartesian capture matrix (P5.1)', () => {
 
             if (CAPTURE_DIR) {
                 const tag = sha256(signature).slice(0, 10);
-                writeFileSync(resolve(CAPTURE_DIR, `${String(index).padStart(2, '0')}-${tag}.png`), frame);
+                writeFileSync(
+                    resolve(CAPTURE_DIR, `${String(index).padStart(2, '0')}-${tag}.png`),
+                    frame,
+                );
             }
         }
 

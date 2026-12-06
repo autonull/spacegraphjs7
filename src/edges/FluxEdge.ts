@@ -13,8 +13,15 @@ const SEGMENTS = 12;
 const waypoint = (value: unknown): THREE.Vector3 | undefined => {
     if (Array.isArray(value)) {
         const parts: unknown[] = value.slice(0, 3);
-        if (parts.length >= 2 && parts.every((part) => typeof part === 'number' && Number.isFinite(part))) {
-            return new THREE.Vector3(parts[0] as number, parts[1] as number, (parts[2] as number | undefined) ?? 0);
+        if (
+            parts.length >= 2 &&
+            parts.every((part) => typeof part === 'number' && Number.isFinite(part))
+        ) {
+            return new THREE.Vector3(
+                parts[0] as number,
+                parts[1] as number,
+                (parts[2] as number | undefined) ?? 0,
+            );
         }
     }
     if (value && typeof value === 'object' && 'x' in value && 'y' in value) {
@@ -38,7 +45,13 @@ const waypoint = (value: unknown): THREE.Vector3 | undefined => {
  */
 
 /** Endpoint flange keeps a blunt square where a ribbon meets its card; 0 keeps the tapered tip. */
-export const fluxRadius = (width: number, taper: number, collar: number, index: number, last: number): number => {
+export const fluxRadius = (
+    width: number,
+    taper: number,
+    collar: number,
+    index: number,
+    last: number,
+): number => {
     const tapered = width * (0.32 + 0.68 * Math.pow(taper, 0.6)) * 0.5;
     return collar > 0 && (index === 0 || index === last)
         ? Math.max(tapered, width * 0.5 * clamp(collar, 0, 1))
@@ -92,7 +105,10 @@ export class FluxEdge extends Edge {
         };
         const color = (spec.data?.color as number | undefined) ?? EdgeColors.MESH_DEFAULT;
 
-        this.mesh = new THREE.Mesh(geometry(this.#positions, this.#colors), this.material(color, 1, false));
+        this.mesh = new THREE.Mesh(
+            geometry(this.#positions, this.#colors),
+            this.material(color, 1, false),
+        );
         this.halo = new THREE.Mesh(
             geometry(this.#haloPositions, this.#haloColors),
             this.material(color, 0.18, true),
@@ -137,7 +153,9 @@ export class FluxEdge extends Edge {
     ): THREE.Curve<THREE.Vector3> {
         const ribbon = this.data.ribbon as { path?: unknown } | undefined;
         const declared = this.data.path ?? ribbon?.path;
-        const mids = Array.isArray(declared) ? declared.map(waypoint).filter((p): p is THREE.Vector3 => !!p) : [];
+        const mids = Array.isArray(declared)
+            ? declared.map(waypoint).filter((p): p is THREE.Vector3 => !!p)
+            : [];
 
         if (mids.length === 0) {
             this.#bundle = undefined;
@@ -157,7 +175,11 @@ export class FluxEdge extends Edge {
         }
 
         if (this.#bundleSource !== declared || !this.#bundle) {
-            this.#bundle = new THREE.CatmullRomCurve3([source, ...mids, target], false, 'centripetal');
+            this.#bundle = new THREE.CatmullRomCurve3(
+                [source, ...mids, target],
+                false,
+                'centripetal',
+            );
             this.#bundleSource = declared;
         } else {
             this.#bundle.points[0].copy(source);

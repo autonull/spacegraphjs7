@@ -23,10 +23,12 @@ describe('deep-link', () => {
         });
 
         it('handles different layouts and levels', () => {
-            expect(encodeDeepLink({ layout: 'tree', level: 'overview' }, options)).toBe('#spacegraph:tree:overview');
-            expect(encodeDeepLink({ layout: 'timeline', level: 'detail', node: 'abc' }, options)).toBe(
-                '#spacegraph:timeline:detail:abc',
+            expect(encodeDeepLink({ layout: 'tree', level: 'overview' }, options)).toBe(
+                '#spacegraph:tree:overview',
             );
+            expect(
+                encodeDeepLink({ layout: 'timeline', level: 'detail', node: 'abc' }, options),
+            ).toBe('#spacegraph:timeline:detail:abc');
         });
     });
 
@@ -69,7 +71,9 @@ describe('deep-link', () => {
     describe('createDeepLinkCodec', () => {
         it('creates a codec with fixed prefix', () => {
             const codec = createDeepLinkCodec('#spacegraph:');
-            expect(codec.encode({ layout: 'lanes', level: 'execution' })).toBe('#spacegraph:lanes:execution');
+            expect(codec.encode({ layout: 'lanes', level: 'execution' })).toBe(
+                '#spacegraph:lanes:execution',
+            );
             expect(codec.decode('#spacegraph:lanes:execution:node')).toEqual({
                 layout: 'lanes',
                 level: 'execution',

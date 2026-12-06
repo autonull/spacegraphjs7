@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    ScopeSimulation,
-    buildScopeTree,
-    scopePolicy,
-    type ScopeSpec,
-} from '../../src/layout';
+import { ScopeSimulation, buildScopeTree, scopePolicy, type ScopeSpec } from '../../src/layout';
 
 const specs: ScopeSpec[] = [
     { id: 'root', nodes: [{ id: 'focus' }, { id: 'portal', scope: 'child' }] },

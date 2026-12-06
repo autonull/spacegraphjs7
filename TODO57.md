@@ -43,10 +43,10 @@ mapping gives the dark accents.
 ## 2. Design
 
 - `app/pi-durable/index.html`:
-  - terminal role/kind accents and grow-chip kinds use the six semantic tokens;
-  - `#prompt-submit` and `.action.primary` use `color: var(--bg)`;
-  - the three dark badge borders collapse into one
-    `color-mix(in srgb, currentColor 40%, var(--line))` rule.
+    - terminal role/kind accents and grow-chip kinds use the six semantic tokens;
+    - `#prompt-submit` and `.action.primary` use `color: var(--bg)`;
+    - the three dark badge borders collapse into one
+      `color-mix(in srgb, currentColor 40%, var(--line))` rule.
 - `app/pi-durable/tests/light-theme.spec.ts`: computed-style and contrast proof
   for the light and dark themes.
 - No production TypeScript, generated API, codec, durable fact or shot-group change.
@@ -113,13 +113,13 @@ added.
 
 ## 7. Remaining work (queued, not authorised by this plan)
 
-| Item | Blocker |
-| ---- | ------- |
-| U4 / O6 study evidence card | F10 published study and ADR 0008 |
-| §1 remote handoff/sharing | gated sign-off |
-| §4 editable memory | needs an explicit memory event and host policy |
-| §8 MCP/shell consumer | needs a real consumer |
-| Localised copy | needs a real translation source; the locale slice formats numbers only |
-| Pi Agent role palette | separate stylesheet; no trigger |
-| Distinct gate token | would add a token role; user and approval share `--selection` |
-| Dark console captures | opt-in fixtures; recapture when the shot pipeline next runs |
+| Item                        | Blocker                                                                |
+| --------------------------- | ---------------------------------------------------------------------- |
+| U4 / O6 study evidence card | F10 published study and ADR 0008                                       |
+| §1 remote handoff/sharing   | gated sign-off                                                         |
+| §4 editable memory          | needs an explicit memory event and host policy                         |
+| §8 MCP/shell consumer       | needs a real consumer                                                  |
+| Localised copy              | needs a real translation source; the locale slice formats numbers only |
+| Pi Agent role palette       | separate stylesheet; no trigger                                        |
+| Distinct gate token         | would add a token role; user and approval share `--selection`          |
+| Dark console captures       | opt-in fixtures; recapture when the shot pipeline next runs            |

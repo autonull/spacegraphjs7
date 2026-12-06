@@ -178,10 +178,7 @@ if (process.env.PI_DURABLE_CODEMODE === '1') {
         );
         capabilities.codemode = true;
     } catch (error) {
-        console.warn(
-            '[pi-durable] code mode unavailable:',
-            errorMessage(error),
-        );
+        console.warn('[pi-durable] code mode unavailable:', errorMessage(error));
     }
 }
 if (process.env.PI_DURABLE_IMAGES === '1') {
@@ -193,10 +190,7 @@ if (process.env.PI_DURABLE_IMAGES === '1') {
         registry.install(createFitImagesExtension(await createNodePhotonImages({ worker: false })));
         capabilities.images = true;
     } catch (error) {
-        console.warn(
-            '[pi-durable] image workshop unavailable:',
-            errorMessage(error),
-        );
+        console.warn('[pi-durable] image workshop unavailable:', errorMessage(error));
     }
 }
 
@@ -247,7 +241,12 @@ const stateOf = (task: TaskGraphNode, wake: WakeReason | undefined): DurableTask
         ...(wake ? { wake: wake.reason } : {}),
     };
     if (state.status === 'waiting')
-        return { ...base, on: state.on, policy: state.policy, failFast: state.policy === 'failFast' };
+        return {
+            ...base,
+            on: state.on,
+            policy: state.policy,
+            failFast: state.policy === 'failFast',
+        };
     if (state.status === 'sleeping') return { ...base, until: state.until, signals: state.signals };
     if (state.status === 'completing') return { ...base, outcome: state.outcome };
     return base;
@@ -278,7 +277,9 @@ const taskFacts = async (): Promise<readonly DurableTask[]> => {
             delegates: nodes
                 .filter((child) => child.owner !== undefined && String(child.owner) === id)
                 .map((child) => child.id),
-            ...(input ? { retryOf: idValue(input.retryOf), reportBack: idValue(input.reportBack) } : {}),
+            ...(input
+                ? { retryOf: idValue(input.retryOf), reportBack: idValue(input.reportBack) }
+                : {}),
             ...(writes ? { writes } : {}),
             state: stateOf(node, entry ? wakeOf(entry) : undefined),
         };
@@ -472,9 +473,7 @@ const runStorageConformance = async (): Promise<readonly ConformanceReport[]> =>
                 await entry.run();
                 passed += 1;
             } catch (error) {
-                failures.push(
-                    `${entry.name}: ${errorMessage(error)}`,
-                );
+                failures.push(`${entry.name}: ${errorMessage(error)}`);
             }
         }
         reports.push({ backend, passed, failures });
@@ -496,7 +495,9 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const NAME_KIND = 'pi.conversation-name';
 const NameEntry = defineEntry<{ readonly name: string }>(NAME_KIND);
 const scan = async <T>(
-    page: (cursor: Cursor | undefined) => Promise<{ readonly items: readonly T[]; readonly next?: Cursor }>,
+    page: (
+        cursor: Cursor | undefined,
+    ) => Promise<{ readonly items: readonly T[]; readonly next?: Cursor }>,
 ): Promise<readonly T[]> => {
     const items: T[] = [];
     let cursor: Cursor | undefined;
@@ -508,7 +509,8 @@ const scan = async <T>(
     }
 };
 const entryText = (entry: EntryRecord): string => {
-    const content = (entry.model as readonly { readonly content?: unknown }[] | undefined)?.[0]?.content;
+    const content = (entry.model as readonly { readonly content?: unknown }[] | undefined)?.[0]
+        ?.content;
     if (typeof content === 'string') return content;
     if (!Array.isArray(content)) return '';
     return content
@@ -523,8 +525,11 @@ const stampOf = (entry: EntryRecord): number => {
     const modelTime = (entry.model as readonly { readonly timestamp?: unknown }[] | undefined)?.[0]
         ?.timestamp;
     if (typeof modelTime === 'number') return modelTime;
-    return entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)
-        && 'at' in entry.data && typeof entry.data.at === 'number'
+    return entry.data &&
+        typeof entry.data === 'object' &&
+        !Array.isArray(entry.data) &&
+        'at' in entry.data &&
+        typeof entry.data.at === 'number'
         ? entry.data.at
         : 0;
 };
@@ -546,9 +551,14 @@ const sessionInfos = async (): Promise<readonly SessionInfo[]> => {
             const messages = entries.filter(
                 (entry) => entry.kind === 'pi.user' || entry.kind === 'pi.assistant',
             );
-            const preview = entryText(messages[0] ?? {
-                id: '', conversationId: record.id, kind: '', fork: 'current',
-            });
+            const preview = entryText(
+                messages[0] ?? {
+                    id: '',
+                    conversationId: record.id,
+                    kind: '',
+                    fork: 'current',
+                },
+            );
             const named = entries.filter((entry) => NameEntry.is(entry)).at(-1);
             const name = named && named.data.name.trim() ? named.data.name.trim() : undefined;
             const asked = messages.find((entry) => entry.kind === 'pi.user');
@@ -614,8 +624,7 @@ const routes: Record<
         await refresh();
         json(response, 200, { ...inspection, wake: harness.wake(), tasks });
     },
-    '/api/conversations': async (_request, response) =>
-        json(response, 200, await sessionInfos()),
+    '/api/conversations': async (_request, response) => json(response, 200, await sessionInfos()),
     '/api/scenarios': async (_request, response) => json(response, 200, SCENARIOS),
     '/api/export': async (request, response) => {
         const url = new URL(request.url ?? '/', `http://127.0.0.1:${PORT}`);
@@ -725,7 +734,9 @@ const server = createServer(async (request, response) => {
                     error: 'unknown-conversation',
                     recovery: 'open the session first',
                 });
-            const name = text((await readBody(request))['name']).trim().slice(0, 80);
+            const name = text((await readBody(request))['name'])
+                .trim()
+                .slice(0, 80);
             if (!name)
                 return json(response, 400, { error: 'empty-name', recovery: 'enter a name' });
             await conversation.commit(
@@ -799,7 +810,10 @@ const server = createServer(async (request, response) => {
             const wantWatch = request.method === 'POST';
             if (wantWatch) {
                 if (!conversation) {
-                    const conv = await harness.conversation(Number(id) as never, BACKGROUND_CONTEXT);
+                    const conv = await harness.conversation(
+                        Number(id) as never,
+                        BACKGROUND_CONTEXT,
+                    );
                     if (!conv) {
                         return json(response, 404, {
                             error: 'unknown-conversation',
@@ -926,7 +940,10 @@ const server = createServer(async (request, response) => {
             const body = await readBody(request);
             const question = text(body.question).trim();
             if (!question)
-                return json(response, 400, { error: 'empty-question', recovery: 'type a question' });
+                return json(response, 400, {
+                    error: 'empty-question',
+                    recovery: 'type a question',
+                });
             const owner = text(body.ownerTaskId);
             const ownerTask = owner ? taskGraph.tasks[owner] : undefined;
             const id = ownerTask
@@ -944,9 +961,13 @@ const server = createServer(async (request, response) => {
                   )
                 : await root.commit(
                       (tx) =>
-                          tx.createTask(OrchestratorTask, { question }, {
-                              ownership: { kind: 'conversation' },
-                          }),
+                          tx.createTask(
+                              OrchestratorTask,
+                              { question },
+                              {
+                                  ownership: { kind: 'conversation' },
+                              },
+                          ),
                       BACKGROUND_CONTEXT,
                   );
             await refresh();

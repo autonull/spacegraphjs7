@@ -25,15 +25,15 @@ default and fabricates no study result.
 
 ## 1. Evidence
 
-| Observation                                    | Evidence                                                                                           | Why it matters                                                                                             |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Observation                                    | Evidence                                                                                              | Why it matters                                                                                             |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Presets look nearly identical                  | `pi/pi-agent-ui-full.png`, `ui-compact.png`, `ui-reading.png`, `ui-presets/*/{incumbent,variant}.png` | They bundle existing knobs; no new visual idea has been tried, so the gallery cannot reject or accept one. |
-| The mid-octave canvas is mostly empty          | `pi/pi-agent-fit-wide-mid.png`, `pi/pi-agent-in-action.png`                                              | Nodes occupy a narrow horizontal band; the eye reads grid and glow before cards and labels.                |
+| The mid-octave canvas is mostly empty          | `pi/pi-agent-fit-wide-mid.png`, `pi/pi-agent-in-action.png`                                           | Nodes occupy a narrow horizontal band; the eye reads grid and glow before cards and labels.                |
 | Detail rung works in isolation, not in context | `pi/pi-agent-node-detail.png`                                                                         | Zoom makes one card legible, but edges still cut across unrelated groups and focus stays a hard rectangle. |
 | Five indexes compete                           | audit PIUX-02; `pi/pi-agent-ui-compact.png` rail                                                      | SCOPES, TURN MAP, TRAIL, PORTAL PATH and MINIMAP sit at equal weight in one narrow column.                 |
-| Reading floor is too low                       | audit PIUX-03, PIUX-08                                                                             | 10–11px chrome and small node labels make text secondary to glow.                                          |
-| Meaning needs a legend and plain labels        | audit PIUX-04, PIUX-05                                                                             | Kind is encoded by unlabelled color dots; chrome speaks engine jargon.                                     |
-| First use is unmeasured                        | audit PIUX-01, PIUX-09                                                                             | Timing starts before a participant learns reveal, trace or focus.                                          |
+| Reading floor is too low                       | audit PIUX-03, PIUX-08                                                                                | 10–11px chrome and small node labels make text secondary to glow.                                          |
+| Meaning needs a legend and plain labels        | audit PIUX-04, PIUX-05                                                                                | Kind is encoded by unlabelled color dots; chrome speaks engine jargon.                                     |
+| First use is unmeasured                        | audit PIUX-01, PIUX-09                                                                                | Timing starts before a participant learns reveal, trace or focus.                                          |
 
 These are observations, not verdicts. TODO9 Phase 0 quantifies the spatial ones before changing them.
 
@@ -218,13 +218,13 @@ gate run after any promotion. No default has been flipped, no shipped gallery in
 and no verdict or pilot result fabricated. The solved-target scope field now ships as its own opt-in
 experiment with a labelled pair (handoff note 6).**
 
-| Phase                            | Status                              | Evidence                                                          |
-| -------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| 0 — baseline and metrics         | complete                            | `presence-baseline.json`; 4 shape-only tests green                 |
-| 1 — navigation coherence         | complete                            | practice gate + one-index e2e; 41 targeted e2e green               |
-| 2 — occupancy and octave scaling | complete                            | `presence-scale-aware.json`; scale-aware pair; 34 e2e              |
+| Phase                            | Status                                    | Evidence                                                                               |
+| -------------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| 0 — baseline and metrics         | complete                                  | `presence-baseline.json`; 4 shape-only tests green                                     |
+| 1 — navigation coherence         | complete                                  | practice gate + one-index e2e; 41 targeted e2e green                                   |
+| 2 — occupancy and octave scaling | complete                                  | `presence-scale-aware.json`; scale-aware pair; 34 e2e                                  |
 | 3 — continuous visual language   | implementation complete; verdicts pending | `ui-continuity` and `ui-field-targets` shots + pairs; 20 library, 173 host tests green |
-| 4 — flagship integration         | implementation complete; human gates open | PIUX-03/05/06/07/09/10 landed; 47 targeted e2e green; pilot and ADR undecided |
+| 4 — flagship integration         | implementation complete; human gates open | PIUX-03/05/06/07/09/10 landed; 47 targeted e2e green; pilot and ADR undecided          |
 
 ### Delivered in Phase 0
 
@@ -349,10 +349,10 @@ default. The chapters view remains a separate subgraph-presentation experiment.
   `pnpm run compare:ui` — 9 pending decision stubs. Pre-existing pairs were reverted after capture so
   TODO8's pending incumbents were not overwritten; only the new `scale-aware/` pair is added.
 - Root: `pnpm exec vitest run test/flux-edge.test.ts` — 4 library tests green; `pnpm --filter
-  @spacegraphjs/spacegraph-renderer test` — 25 tests green (one new collar/sheath mapping assertion).
+@spacegraphjs/spacegraph-renderer test` — 25 tests green (one new collar/sheath mapping assertion).
 - `app/pi`: targeted Playwright (`ui-presets`, `study`) — 10 passed at `retries: 0`, `--workers=1`;
   `tests/ui-compare.spec.ts --grep 'compare: continuity'` — 1 pair captured; `pnpm run shot
-  ui-continuity` — gallery shot captured. No pre-existing PNG was overwritten.
+ui-continuity` — gallery shot captured. No pre-existing PNG was overwritten.
 - `app/pi`: targeted Playwright for the last change sets (`readable`, `catalog`, `browser`, `shell`,
   `navigation`, `ui-presets`) — 47 passed at `retries: 0`, `--workers=1`, including computed-style and
   no-overlap checks at 1440×900 and 900×1000. `tests/catalog.spec.ts` and `tests/readable.spec.ts` are
@@ -360,7 +360,7 @@ default. The chapters view remains a separate subgraph-presentation experiment.
 - `app/pi`: `pnpm run compare:ui` regenerated 11 pending decision stubs; targeted captures added the
   `readable` incumbent/variant pair and the `ui-readable` gallery shot. No pre-existing PNG changed.
 - Solved-target fields: `pnpm exec vitest run test/layout/field-projection.test.ts
-  test/layout/scope-simulation.test.ts` — 20 library tests green; `pnpm run build:lib` and
+test/layout/scope-simulation.test.ts` — 20 library tests green; `pnpm run build:lib` and
   `pnpm run build:packages` rebuilt the workspace declarations after the source edits. `app/pi`
   targeted Playwright (`ui-presets`, `shell`) — 21 passed at `retries: 0`; targeted pair and gallery
   captures added `field-targets/`. `pnpm run compare:ui` regenerated 12 pending stubs.

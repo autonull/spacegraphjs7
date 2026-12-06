@@ -8,7 +8,9 @@ const activate = async (page: import('@playwright/test').Page, selector: string)
     await page.keyboard.press('Enter');
 };
 
-test('promoted labs components operate from the keyboard and announce outcomes', async ({ page }) => {
+test('promoted labs components operate from the keyboard and announce outcomes', async ({
+    page,
+}) => {
     const errors = await boot(page, '?shot=basic-turn&labs=1');
     const announcer = page.locator('#announcer');
 

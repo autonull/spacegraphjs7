@@ -14,11 +14,9 @@ for (const demo of DEMOS) {
     test(testName, async ({ page }) => {
         await page.goto(demoPath(demo.id), { waitUntil: 'networkidle' });
 
-        await page.waitForFunction(
-            () => document.readyState === 'complete',
-            undefined,
-            { timeout: 15_000 }
-        );
+        await page.waitForFunction(() => document.readyState === 'complete', undefined, {
+            timeout: 15_000,
+        });
 
         await expect(page).toHaveScreenshot(screenshotName, {
             maxDiffPixels: 100,

@@ -50,17 +50,17 @@ import {
 
 ### Core Namespaces (re-exported from `spacegraphjs`)
 
-| Namespace | Source | Key Exports |
-|-----------|--------|-------------|
-| `a11y` | `spacegraphjs/a11y` | `AccessibilityLayer`, `buildA11ySupport` |
-| `control` | `spacegraphjs/control` | `GraphController`, `SelectionManager` |
-| `layout` | `spacegraphjs/layout` | `Strategies`, `GraphLayout`, `buildScopeTree`, `ScopeSimulation` |
-| `levels` | `spacegraphjs/levels` | `Levels`, `LevelConfig` |
-| `motion` | `spacegraphjs/motion` | `CAMERA_MOTION_VERBS`, `supportsMotionVerb` |
-| `navigation` | `spacegraphjs/navigation` | `Navigation`, `Trail`, `project`, `search` |
-| `representations` | `spacegraphjs/representations` | `Representations`, `drivePlayback`, `RepresentationPlayback` |
-| `zoom` | `spacegraphjs/zoom` | `ZoomBands` |
-| `depth` | `spacegraphjs/depth` | `depthTreatment`, `DepthMode` |
+| Namespace         | Source                         | Key Exports                                                      |
+| ----------------- | ------------------------------ | ---------------------------------------------------------------- |
+| `a11y`            | `spacegraphjs/a11y`            | `AccessibilityLayer`, `buildA11ySupport`                         |
+| `control`         | `spacegraphjs/control`         | `GraphController`, `SelectionManager`                            |
+| `layout`          | `spacegraphjs/layout`          | `Strategies`, `GraphLayout`, `buildScopeTree`, `ScopeSimulation` |
+| `levels`          | `spacegraphjs/levels`          | `Levels`, `LevelConfig`                                          |
+| `motion`          | `spacegraphjs/motion`          | `CAMERA_MOTION_VERBS`, `supportsMotionVerb`                      |
+| `navigation`      | `spacegraphjs/navigation`      | `Navigation`, `Trail`, `project`, `search`                       |
+| `representations` | `spacegraphjs/representations` | `Representations`, `drivePlayback`, `RepresentationPlayback`     |
+| `zoom`            | `spacegraphjs/zoom`            | `ZoomBands`                                                      |
+| `depth`           | `spacegraphjs/depth`           | `depthTreatment`, `DepthMode`                                    |
 
 ### Kernel & Shared (as namespaces)
 
@@ -79,34 +79,34 @@ Shared.matchShortcut;
 
 ### Kernel Conveniences (direct exports)
 
-| Export | Source |
-|--------|--------|
-| `Kernel` | `@spacegraphjs/kernel` |
-| `GraphHistory` | `@spacegraphjs/kernel` |
-| `createGraphHistory` | `@spacegraphjs/kernel` |
-| `KernelCodec` | `@spacegraphjs/kernel` |
-| `buildA11ySupport` | `@spacegraphjs/kernel` |
-| `deriveZoom` | `@spacegraphjs/kernel` |
-| `GraphSnapshot` | `@spacegraphjs/kernel` |
-| `diffKernels` | `@spacegraphjs/kernel` |
-| `SessionKernel` | `@spacegraphjs/kernel` |
-| `query`, `filterByTime`, `filterByKind`, `filterByEdgeKind` | `@spacegraphjs/kernel` |
-| `collapseGroups`, `isGroup`, `getGroupIds` | `@spacegraphjs/kernel` |
+| Export                                                                                                                            | Source                 |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `Kernel`                                                                                                                          | `@spacegraphjs/kernel` |
+| `GraphHistory`                                                                                                                    | `@spacegraphjs/kernel` |
+| `createGraphHistory`                                                                                                              | `@spacegraphjs/kernel` |
+| `KernelCodec`                                                                                                                     | `@spacegraphjs/kernel` |
+| `buildA11ySupport`                                                                                                                | `@spacegraphjs/kernel` |
+| `deriveZoom`                                                                                                                      | `@spacegraphjs/kernel` |
+| `GraphSnapshot`                                                                                                                   | `@spacegraphjs/kernel` |
+| `diffKernels`                                                                                                                     | `@spacegraphjs/kernel` |
+| `SessionKernel`                                                                                                                   | `@spacegraphjs/kernel` |
+| `query`, `filterByTime`, `filterByKind`, `filterByEdgeKind`                                                                       | `@spacegraphjs/kernel` |
+| `collapseGroups`, `isGroup`, `getGroupIds`                                                                                        | `@spacegraphjs/kernel` |
 | `graphContentHash`, `spatialMemoryKey`, `writeSpatialMemory`, `readSpatialMemory`, `decodeSpatialMemory`, `clearAllSpatialMemory` | `@spacegraphjs/kernel` |
-| `foldKernelOps` | `@spacegraphjs/kernel` |
+| `foldKernelOps`                                                                                                                   | `@spacegraphjs/kernel` |
 
 ### Shared Conveniences (direct exports)
 
-| Export | Source |
-|--------|--------|
-| `defaultTokens` | `@spacegraphjs/shared` |
-| `darkTokens` | `@spacegraphjs/shared` |
-| `generateTokenCSS` | `@spacegraphjs/shared` |
-| `noopI18n` | `@spacegraphjs/shared` |
-| `passthroughI18n` | `@spacegraphjs/shared` |
-| `springPresets` | `@spacegraphjs/shared` |
-| `useSpring` | `@spacegraphjs/shared` |
-| `matchShortcut` | `@spacegraphjs/shared` |
+| Export                 | Source                 |
+| ---------------------- | ---------------------- |
+| `defaultTokens`        | `@spacegraphjs/shared` |
+| `darkTokens`           | `@spacegraphjs/shared` |
+| `generateTokenCSS`     | `@spacegraphjs/shared` |
+| `noopI18n`             | `@spacegraphjs/shared` |
+| `passthroughI18n`      | `@spacegraphjs/shared` |
+| `springPresets`        | `@spacegraphjs/shared` |
+| `useSpring`            | `@spacegraphjs/shared` |
+| `matchShortcut`        | `@spacegraphjs/shared` |
 | `useKeyboardShortcuts` | `@spacegraphjs/shared` |
 
 ### Renderer Contract Types
@@ -123,33 +123,33 @@ import type {
 
 ### Genuine Gap Modules (implemented in composition)
 
-| Module | Description |
-|--------|-------------|
-| `actions` | Action registry, keybindings, 18 built-in actions |
-| `schema` | Typed node/edge schema registry, validation, factory |
-| `reactive` | Live data sources, sync engine, polling/channel adapters |
-| `history` | Branching, tags, merge over generic state |
-| `serialization` | GraphML, GEXF, Cytoscape interchange |
-| `performance` | Frame metrics, thresholds, GPU timer, DevTools timelines |
+| Module          | Description                                              |
+| --------------- | -------------------------------------------------------- |
+| `actions`       | Action registry, keybindings, 18 built-in actions        |
+| `schema`        | Typed node/edge schema registry, validation, factory     |
+| `reactive`      | Live data sources, sync engine, polling/channel adapters |
+| `history`       | Branching, tags, merge over generic state                |
+| `serialization` | GraphML, GEXF, Cytoscape interchange                     |
+| `performance`   | Frame metrics, thresholds, GPU timer, DevTools timelines |
 
 ## Migration Guide
 
 ### From Individual Packages
 
-| Old Import | New Import |
-|------------|------------|
-| `import { a11y } from 'spacegraphjs/a11y'` | `import { a11y } from '@spacegraphjs/composition'` |
-| `import { GraphController } from 'spacegraphjs/control'` | `import { control } from '@spacegraphjs/composition'` |
-| `import { Strategies, GraphLayout } from 'spacegraphjs/layout'` | `import { layout } from '@spacegraphjs/composition'` |
-| `import { Levels, LevelConfig } from 'spacegraphjs/levels'` | `import { levels, Levels } from '@spacegraphjs/composition'` |
-| `import { CAMERA_MOTION_VERBS } from 'spacegraphjs/motion'` | `import { motion } from '@spacegraphjs/composition'` |
-| `import { Navigation, Trail } from 'spacegraphjs/navigation'` | `import { navigation } from '@spacegraphjs/composition'` |
-| `import { Representations } from 'spacegraphjs/representations'` | `import { representations } from '@spacegraphjs/composition'` |
-| `import { ZoomBands } from 'spacegraphjs/zoom'` | `import { zoom } from '@spacegraphjs/composition'` |
-| `import { depthTreatment } from 'spacegraphjs/depth'` | `import { depth } from '@spacegraphjs/composition'` |
-| `import { GraphHistory } from '@spacegraphjs/kernel'` | `import { GraphHistory } from '@spacegraphjs/composition'` |
-| `import { defaultTokens } from '@spacegraphjs/shared'` | `import { defaultTokens } from '@spacegraphjs/composition'` |
-| `import type { RenderModel } from '@spacegraphjs/renderer'` | `import type { RenderModel } from '@spacegraphjs/composition'` |
+| Old Import                                                       | New Import                                                     |
+| ---------------------------------------------------------------- | -------------------------------------------------------------- |
+| `import { a11y } from 'spacegraphjs/a11y'`                       | `import { a11y } from '@spacegraphjs/composition'`             |
+| `import { GraphController } from 'spacegraphjs/control'`         | `import { control } from '@spacegraphjs/composition'`          |
+| `import { Strategies, GraphLayout } from 'spacegraphjs/layout'`  | `import { layout } from '@spacegraphjs/composition'`           |
+| `import { Levels, LevelConfig } from 'spacegraphjs/levels'`      | `import { levels, Levels } from '@spacegraphjs/composition'`   |
+| `import { CAMERA_MOTION_VERBS } from 'spacegraphjs/motion'`      | `import { motion } from '@spacegraphjs/composition'`           |
+| `import { Navigation, Trail } from 'spacegraphjs/navigation'`    | `import { navigation } from '@spacegraphjs/composition'`       |
+| `import { Representations } from 'spacegraphjs/representations'` | `import { representations } from '@spacegraphjs/composition'`  |
+| `import { ZoomBands } from 'spacegraphjs/zoom'`                  | `import { zoom } from '@spacegraphjs/composition'`             |
+| `import { depthTreatment } from 'spacegraphjs/depth'`            | `import { depth } from '@spacegraphjs/composition'`            |
+| `import { GraphHistory } from '@spacegraphjs/kernel'`            | `import { GraphHistory } from '@spacegraphjs/composition'`     |
+| `import { defaultTokens } from '@spacegraphjs/shared'`           | `import { defaultTokens } from '@spacegraphjs/composition'`    |
+| `import type { RenderModel } from '@spacegraphjs/renderer'`      | `import type { RenderModel } from '@spacegraphjs/composition'` |
 
 ### Namespace Usage
 

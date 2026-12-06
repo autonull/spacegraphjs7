@@ -8,7 +8,13 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const tsx = resolve(root, 'node_modules/.bin/tsx');
 const prettier = resolve(root, 'node_modules/.bin/prettier');
-const manifests = ['renderer', 'adapter', 'spacegraph-renderer', 'cytoscape-renderer', 'svg-renderer'];
+const manifests = [
+    'renderer',
+    'adapter',
+    'spacegraph-renderer',
+    'cytoscape-renderer',
+    'svg-renderer',
+];
 
 function compare(generated: string, committed: string) {
     const actual = readFileSync(generated, 'utf8');
@@ -21,10 +27,14 @@ function compare(generated: string, committed: string) {
 
 const workspace = mkdtempSync(join(tmpdir(), 'spacegraph-generated-'));
 try {
-    execFileSync(tsx, ['script/generate-demo-registry.ts', '--out', join(workspace, 'registry.ts')], {
-        cwd: root,
-        stdio: 'inherit',
-    });
+    execFileSync(
+        tsx,
+        ['script/generate-demo-registry.ts', '--out', join(workspace, 'registry.ts')],
+        {
+            cwd: root,
+            stdio: 'inherit',
+        },
+    );
     execFileSync(
         prettier,
         ['--config', resolve(root, '.prettierrc'), '--write', join(workspace, 'registry.ts')],
@@ -49,8 +59,8 @@ try {
         );
     }
     console.log(
-    'generated check passed: registry, source snapshot and manifests match their generators',
-);
+        'generated check passed: registry, source snapshot and manifests match their generators',
+    );
 } finally {
     rmSync(workspace, { recursive: true, force: true });
 }

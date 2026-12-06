@@ -41,14 +41,14 @@ treats them as such rather than as four independent tickets.
 
 ### Landed and green
 
-| Change | Evidence |
-| ------ | -------- |
-| Detail cards read `Kind · Status`; raw fields on hover | `app/pi/src/anatomy.ts:98,104,189`; `tests/anatomy.test.ts:91` |
-| `verify:fast` one-command loop | `app/pi/package.json:15`; `app/pi/README.md:27` |
-| HUD diagnostics demoted to hover + settings toggle + `?debug` | `app/pi/src/host.ts:326,2314,2762`; `index.html:1721`; `tests/shell.spec.ts:62` |
-| Type hierarchy: 10/11px floor, status badge and headings promoted, redundant inspector title removed | `app/pi/src/shell/tokens.ts:31`; `index.html:197,1257,140,1110` |
-| Catalog cards disclose question and links only on expand | `app/pi/src/catalog.ts:60,64`; `index.html:1633`; `tests/browser.spec.ts:52` |
-| Gallery recaptured; full browser suite green | 136 unit tests, 88 e2e, 18 vision gates passed |
+| Change                                                                                               | Evidence                                                                        |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Detail cards read `Kind · Status`; raw fields on hover                                               | `app/pi/src/anatomy.ts:98,104,189`; `tests/anatomy.test.ts:91`                  |
+| `verify:fast` one-command loop                                                                       | `app/pi/package.json:15`; `app/pi/README.md:27`                                 |
+| HUD diagnostics demoted to hover + settings toggle + `?debug`                                        | `app/pi/src/host.ts:326,2314,2762`; `index.html:1721`; `tests/shell.spec.ts:62` |
+| Type hierarchy: 10/11px floor, status badge and headings promoted, redundant inspector title removed | `app/pi/src/shell/tokens.ts:31`; `index.html:197,1257,140,1110`                 |
+| Catalog cards disclose question and links only on expand                                             | `app/pi/src/catalog.ts:60,64`; `index.html:1633`; `tests/browser.spec.ts:52`    |
+| Gallery recaptured; full browser suite green                                                         | 136 unit tests, 88 e2e, 18 vision gates passed                                  |
 
 ### In flight — motion track, partially implemented
 
@@ -115,14 +115,14 @@ Inherited from `TODO4.md:3` and the repo rules; apply to every phase.
 
 ### Progress (2026-11-22)
 
-| Phase | Status | Evidence | Remaining |
-| ----- | ------ | -------- | --------- |
-| 1 — Motion gate | complete | `living-graph` preset/shot with provenance; `tests/motion.spec.ts` evidence harness; L2 deferred in `docs/motion.md`; `TODO4.md` gate row opened; ADR 0008 still blocks a default | A human comparison decision before any default change |
-| 2 — Adaptive fit | complete | `app/pi/src/policy/adaptive-fit.ts`; aspect insets + bounded refit in `host.ts`; ADR 0015; six `fit-*` shots; shell refit test; vision gate over 3 octaves × 2 aspects | Optional: revisit the quarter-octave threshold with real resize telemetry |
-| 3 — Density | complete | Opt-in `dense-type` preset/shot; CSS-variable card padding and label scale; height-only footprint reduction; unit test; vision gate over the fit matrix | Promote to default only after a recorded comparison (ADR 0008) |
-| 4 — Recursion | complete | Directed spokes/ports/status in every lens layout; autoscaling lens; `recursion` shot; settled + intermediate-frame vision gate; `focus-lens.spec.ts` passes | Second consumer stays gated at `TODO4.md:265` (out of scope) |
-| 5 — Verification | complete (2026-11-22) | `pnpm run check` green; e2e 104/104; `verify:visual` 21/21; `scale` budgets met; `shots:all` 23/23; gallery reviewed | Leave the two external decisions (§7) untouched |
-| Style revision | complete (2026-11-22) | ADR 0016: registered `FluxEdge`, field halos, ring artifacts, grid-packed unit scopes, aurora defaults. Mockup refinement (dark navy gradient, arrowheads, square cards/status, no blur/blend, glow 0.2). `check` green; e2e 104/104; visual 21/21; scale met; `shots:all` 23/23 | Long cross-unit `orders` diagonals remain by topology, not as sticks |
+| Phase            | Status                | Evidence                                                                                                                                                                                                                                                                         | Remaining                                                                 |
+| ---------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 1 — Motion gate  | complete              | `living-graph` preset/shot with provenance; `tests/motion.spec.ts` evidence harness; L2 deferred in `docs/motion.md`; `TODO4.md` gate row opened; ADR 0008 still blocks a default                                                                                                | A human comparison decision before any default change                     |
+| 2 — Adaptive fit | complete              | `app/pi/src/policy/adaptive-fit.ts`; aspect insets + bounded refit in `host.ts`; ADR 0015; six `fit-*` shots; shell refit test; vision gate over 3 octaves × 2 aspects                                                                                                           | Optional: revisit the quarter-octave threshold with real resize telemetry |
+| 3 — Density      | complete              | Opt-in `dense-type` preset/shot; CSS-variable card padding and label scale; height-only footprint reduction; unit test; vision gate over the fit matrix                                                                                                                          | Promote to default only after a recorded comparison (ADR 0008)            |
+| 4 — Recursion    | complete              | Directed spokes/ports/status in every lens layout; autoscaling lens; `recursion` shot; settled + intermediate-frame vision gate; `focus-lens.spec.ts` passes                                                                                                                     | Second consumer stays gated at `TODO4.md:265` (out of scope)              |
+| 5 — Verification | complete (2026-11-22) | `pnpm run check` green; e2e 104/104; `verify:visual` 21/21; `scale` budgets met; `shots:all` 23/23; gallery reviewed                                                                                                                                                             | Leave the two external decisions (§7) untouched                           |
+| Style revision   | complete (2026-11-22) | ADR 0016: registered `FluxEdge`, field halos, ring artifacts, grid-packed unit scopes, aurora defaults. Mockup refinement (dark navy gradient, arrowheads, square cards/status, no blur/blend, glow 0.2). `check` green; e2e 104/104; visual 21/21; scale met; `shots:all` 23/23 | Long cross-unit `orders` diagonals remain by topology, not as sticks      |
 
 Decisions resolved in §7; gate results and review verdicts belong in `docs/screenshots/review.json`.
 
@@ -249,17 +249,17 @@ verdict in `docs/screenshots/review.json`; the commits are `dd39f30`, `643185c` 
 
 ## 4. File map
 
-| Concern | Files |
-| ------- | ----- |
-| Host policy, paint, fit, motion, follow | `app/pi/src/host.ts` (paint 828–966, renderPositions 968–994, fitView 2459, registerMotion 2153, activity 327/804–810) |
-| Card markup and inner lens | `app/pi/src/anatomy.ts`, `app/pi/src/inner.ts`, `app/pi/src/adapter.ts` (`CARD_SIZES:28`, `cardMarkup:105`, `focusCardMarkup:119`) |
-| Chrome CSS and keyframes | `app/pi/index.html` (style block 7–1647, body 1649+) |
-| Type/spacing tokens | `app/pi/src/shell/tokens.ts`, `packages/shared/src/tokens.ts` (defaults) |
-| Policy schema, presets, resolve | `app/pi/src/policy/{schema,presets,resolve}.ts` |
-| Shots and capture | `app/pi/src/shots.ts`, `app/pi/tests/screenshots.spec.ts`, `app/pi/scripts/shot.ts` |
-| Motion library | `src/motion/{director,easing,camera-handlers}.ts` |
-| Gates | `app/pi/tests/{shell,motion,vision,grammar,browser}.spec.ts`, `app/pi/scripts/scale.ts` |
-| Plans / records | `TODO4.md`, `TODO5.md` (this file), `docs/screenshots/review.json`, `CHANGELOG.md` |
+| Concern                                 | Files                                                                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Host policy, paint, fit, motion, follow | `app/pi/src/host.ts` (paint 828–966, renderPositions 968–994, fitView 2459, registerMotion 2153, activity 327/804–810)             |
+| Card markup and inner lens              | `app/pi/src/anatomy.ts`, `app/pi/src/inner.ts`, `app/pi/src/adapter.ts` (`CARD_SIZES:28`, `cardMarkup:105`, `focusCardMarkup:119`) |
+| Chrome CSS and keyframes                | `app/pi/index.html` (style block 7–1647, body 1649+)                                                                               |
+| Type/spacing tokens                     | `app/pi/src/shell/tokens.ts`, `packages/shared/src/tokens.ts` (defaults)                                                           |
+| Policy schema, presets, resolve         | `app/pi/src/policy/{schema,presets,resolve}.ts`                                                                                    |
+| Shots and capture                       | `app/pi/src/shots.ts`, `app/pi/tests/screenshots.spec.ts`, `app/pi/scripts/shot.ts`                                                |
+| Motion library                          | `src/motion/{director,easing,camera-handlers}.ts`                                                                                  |
+| Gates                                   | `app/pi/tests/{shell,motion,vision,grammar,browser}.spec.ts`, `app/pi/scripts/scale.ts`                                            |
+| Plans / records                         | `TODO4.md`, `TODO5.md` (this file), `docs/screenshots/review.json`, `CHANGELOG.md`                                                 |
 
 ---
 
@@ -291,11 +291,11 @@ Recommended resume order:
 1. Read this file, `TODO4.md:259-280` (gates), `AGENTS.md`, `app/pi/README.md`, and the screenshot
    gallery (`docs/screenshots/pi/pi-agent-*.png`). Run `ctx_resume` if the session tool is available.
 2. Stabilize Phase 1 first. Verify with:
-   ```
-   pnpm --filter pi check:fast
-   pnpm --filter pi test:e2e
-   pnpm --filter pi verify:visual
-   ```
+    ```
+    pnpm --filter pi check:fast
+    pnpm --filter pi test:e2e
+    pnpm --filter pi verify:visual
+    ```
 3. Then execute Phases 2 → 3 → 4 in order; each phase ends with a gallery recapture and visual review.
 4. Use `pnpm --filter pi shot <ids>` for single shots, `shots:focus` for four, `shots:all` only at a
    phase boundary. Keep `pnpm --filter pi dev` running so Playwright reuses the servers.

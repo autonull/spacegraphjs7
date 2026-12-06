@@ -5,7 +5,7 @@
 > user lands in a fake `basic-turn` transcript with a stale `1 task` badge
 > (E8). This slice stops the fixture leak and puts a welcome **over the same
 > vector scene**: “Start with a question”, three examples, `Open a recovered
-> session`, the keyboard hint, and the one composer focused. The first prompt
+session`, the keyboard hint, and the one composer focused. The first prompt
 > creates the conversation, then commits the prompt. No DOM transcript, second
 > store, renderer or mode is added.
 
@@ -77,7 +77,7 @@
   empty. `submitPrompt` creates the conversation first when there is no tab.
   The task badge now counts the active kernel's tasks, so an empty conversation
   shows `0 tasks`. Examples fill and submit the one composer; `Open a recovered
-  session` refreshes the existing Sessions drawer. `PI_DURABLE_EMPTY=1` skips
+session` refreshes the existing Sessions drawer. `PI_DURABLE_EMPTY=1` skips
   the demo seed and approval task so the isolated E2E can start genuinely
   empty. `tests/empty-state.spec.ts` starts its own server and Vite, asserts
   the welcome, `0 tasks`, no fixture, the example submit and the recovered

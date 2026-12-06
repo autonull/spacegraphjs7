@@ -37,6 +37,8 @@ describe('widget security contract (P3.5)', () => {
     });
 
     it('never evaluates, fetches or writes raw HTML in library code', () => {
-        expect(source).not.toMatch(/\beval\s*\(|\bnew\s+Function\s*\(|\bfetch\s*\(|\.innerHTML\s*=/);
+        expect(source).not.toMatch(
+            /\beval\s*\(|\bnew\s+Function\s*\(|\bfetch\s*\(|\.innerHTML\s*=/,
+        );
     });
 });

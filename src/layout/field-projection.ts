@@ -9,9 +9,11 @@ export interface FieldRect {
 }
 
 /** A host supplies the projection; the mapping itself stays pure and renderer-independent. */
-export type FieldProjector = (point: { readonly x: number; readonly y: number; readonly z: number }) =>
-    | { readonly x: number; readonly y: number }
-    | undefined;
+export type FieldProjector = (point: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+}) => { readonly x: number; readonly y: number } | undefined;
 
 /**
  * Map solved scope frames to screen rectangles. Fields follow the layout target, not the animated
@@ -27,8 +29,16 @@ export const scopeFieldRects = (
     if (!layout) return rects;
     for (const [id, frame] of layout.frames) {
         const { bounds } = frame;
-        const topLeft = project({ x: bounds.min.x - padding, y: bounds.max.y + padding, z: bounds.min.z });
-        const bottomRight = project({ x: bounds.max.x + padding, y: bounds.min.y - padding, z: bounds.min.z });
+        const topLeft = project({
+            x: bounds.min.x - padding,
+            y: bounds.max.y + padding,
+            z: bounds.min.z,
+        });
+        const bottomRight = project({
+            x: bounds.max.x + padding,
+            y: bounds.min.y - padding,
+            z: bounds.min.z,
+        });
         if (!topLeft || !bottomRight) continue;
         rects.set(id, {
             x: Math.min(topLeft.x, bottomRight.x),

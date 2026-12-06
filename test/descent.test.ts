@@ -43,7 +43,8 @@ describe('descent registry', () => {
             {
                 id: 'time',
                 kinds: ['time'],
-                children: (node) => node.children?.filter((id) => context.nodes.get(id)?.kind === 'checkpoint'),
+                children: (node) =>
+                    node.children?.filter((id) => context.nodes.get(id)?.kind === 'checkpoint'),
             },
             { id: 'checkpoint', kinds: ['checkpoint'], children: (node) => node.children },
             chain,
@@ -71,7 +72,9 @@ describe('descent registry', () => {
             },
             chain,
         ]);
-        expect(registry.childrenOf(context.nodes.get('session')!, context)).toEqual(['session-child']);
+        expect(registry.childrenOf(context.nodes.get('session')!, context)).toEqual([
+            'session-child',
+        ]);
     });
 
     it('allows a host to register a policy after construction', () => {

@@ -56,7 +56,10 @@ export class AnimatedEdge extends Edge {
             if (data.reverse !== undefined) this.isReversed = data.reverse;
 
             if (data.particleColor)
-                this.applyDataColor(data.particleColor, this.particle.material as MeshBasicMaterial);
+                this.applyDataColor(
+                    data.particleColor,
+                    this.particle.material as MeshBasicMaterial,
+                );
             if (data.particleSize) {
                 const s = data.particleSize / 3;
                 this.particle.scale.set(s, s, s);

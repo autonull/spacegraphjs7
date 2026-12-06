@@ -87,7 +87,10 @@ export const createWorldHost = (
         gap: options.gap ?? 180,
         depthStep,
     };
-    const simulation = new layout.ScopeSimulation({ instant: options.instant ?? true, layout: layoutOptions });
+    const simulation = new layout.ScopeSimulation({
+        instant: options.instant ?? true,
+        layout: layoutOptions,
+    });
     simulation.setSpecs(world.specs);
 
     const nodesByDomain = Object.fromEntries(
@@ -191,7 +194,10 @@ export const createWorldHost = (
     };
 };
 
-const viewPosition = (simulation: layout.ScopeSimulation, id: string): layout.Position | undefined => {
+const viewPosition = (
+    simulation: layout.ScopeSimulation,
+    id: string,
+): layout.Position | undefined => {
     const view = simulation.view();
     return view.positions.get(id) ?? view.frames.get(id)?.origin;
 };

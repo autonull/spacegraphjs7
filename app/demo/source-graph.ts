@@ -359,7 +359,10 @@ async function boot(): Promise<void> {
                 byId<HTMLSelectElement>('package').value = next.packageId;
             if (next.query !== undefined) byId<HTMLInputElement>('query').value = next.query;
             if (next.detail) {
-                const viewport = renderer.getViewport?.() ?? { zoom: 1, center: [0, 0, 0] as [number, number, number] };
+                const viewport = renderer.getViewport?.() ?? {
+                    zoom: 1,
+                    center: [0, 0, 0] as [number, number, number],
+                };
                 renderer.setViewport({ ...viewport, zoom: next.detail === 'symbols' ? 2 : 0.4 });
             }
             repaint(true);
@@ -367,7 +370,10 @@ async function boot(): Promise<void> {
         detail: () => detail(),
         viewport: () => renderer.getViewport?.(),
         zoom: (value: number) => {
-            const viewport = renderer.getViewport?.() ?? { zoom: 1, center: [0, 0, 0] as [number, number, number] };
+            const viewport = renderer.getViewport?.() ?? {
+                zoom: 1,
+                center: [0, 0, 0] as [number, number, number],
+            };
             renderer.setViewport({ ...viewport, zoom: value });
             repaint(false);
         },

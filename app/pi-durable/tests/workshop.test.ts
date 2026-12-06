@@ -3,13 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { scenarioByID, scenarioOps } from '../src/scenarios';
 
 const ids = (registry: TabRegistry): readonly string[] =>
-    registry.active()!.session.state().nodes.map((node) => node.id);
+    registry
+        .active()!
+        .session.state()
+        .nodes.map((node) => node.id);
 
 describe('code and image workshops', () => {
     it.each(['code-mode', 'images'])('%s folds deterministically from committed data', (id) => {
         const scenario = scenarioByID(id)!;
         expect(scenarioOps(scenario)).toEqual(scenarioOps(scenario));
-        const kinds = scenarioOps(scenario).flatMap((op) => (op.op === 'add-node' ? [op.node.kind] : []));
+        const kinds = scenarioOps(scenario).flatMap((op) =>
+            op.op === 'add-node' ? [op.node.kind] : [],
+        );
         expect(kinds).toContain(id === 'code-mode' ? 'action' : 'artifact');
     });
 

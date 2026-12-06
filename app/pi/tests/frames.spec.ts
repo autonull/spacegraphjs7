@@ -19,7 +19,10 @@ test('empty, pending and failed frames are legible and dismissible', async ({ pa
         ['pending', 'Waiting for events'],
         ['failed', 'Event source unavailable'],
     ] as const) {
-        await page.evaluate((value) => (window as any).__pi.setFrame(value, 'stream offline'), state);
+        await page.evaluate(
+            (value) => (window as any).__pi.setFrame(value, 'stream offline'),
+            state,
+        );
         await expect(frame(page)).toBeVisible();
         await expect(frame(page)).toHaveAttribute('data-state', state);
         await expect(frame(page)).toContainText(text);

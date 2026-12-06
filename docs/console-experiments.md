@@ -243,21 +243,21 @@ any representation earns a default.
 
 ## Patterns worth lifting into Pi Durable
 
-| Pattern | Experiment | Why it matters for the app |
-| ------- | ---------- | -------------------------- |
-| `GraphWindow` | 14 | Agent/session windows with tabs, drag, resize, taskbar and ZUI bands |
-| `InnerWidget` | 15 | Widgets enfolded in a node can be promoted to graph nodes on demand |
-| `AgentTeamView` | 16 | Per-agent tabs plus a team-level graph; status and handoffs stay visible |
-| `TeamScope` | 12, 16 | Brush a subset of agents, frame it, read aggregate stats |
-| `SteerEdge` | 16 | Steering and approval become durable, visible edges from the operator |
-| `SessionAtlas` | 17 | One session spans chapters, tools, files, failures and commits |
-| `ReplayScrubber` | 17 | Time travel over committed prefixes, not re-created facts |
-| `EventWindow` | 17 | Promote a transcript line into a window for side-by-side work |
-| `GatherFocus` | 11 | Attention as geometry, useful with many simultaneous agents |
-| `GraphLens` | 9 | Second-camera magnifier for dense team or session graphs |
-| `EdgeTravel` | 13, 17 | Causal edges are navigable paths, not decoration |
-| `ConversationTabs` | 16 | Per-conversation branches with replay prefixes and committed fork boundaries |
-| `TabDiff` | 4, 16 | Parent/child comparison over the one terminal projection |
+| Pattern            | Experiment | Why it matters for the app                                                   |
+| ------------------ | ---------- | ---------------------------------------------------------------------------- |
+| `GraphWindow`      | 14         | Agent/session windows with tabs, drag, resize, taskbar and ZUI bands         |
+| `InnerWidget`      | 15         | Widgets enfolded in a node can be promoted to graph nodes on demand          |
+| `AgentTeamView`    | 16         | Per-agent tabs plus a team-level graph; status and handoffs stay visible     |
+| `TeamScope`        | 12, 16     | Brush a subset of agents, frame it, read aggregate stats                     |
+| `SteerEdge`        | 16         | Steering and approval become durable, visible edges from the operator        |
+| `SessionAtlas`     | 17         | One session spans chapters, tools, files, failures and commits               |
+| `ReplayScrubber`   | 17         | Time travel over committed prefixes, not re-created facts                    |
+| `EventWindow`      | 17         | Promote a transcript line into a window for side-by-side work                |
+| `GatherFocus`      | 11         | Attention as geometry, useful with many simultaneous agents                  |
+| `GraphLens`        | 9          | Second-camera magnifier for dense team or session graphs                     |
+| `EdgeTravel`       | 13, 17     | Causal edges are navigable paths, not decoration                             |
+| `ConversationTabs` | 16         | Per-conversation branches with replay prefixes and committed fork boundaries |
+| `TabDiff`          | 4, 16      | Parent/child comparison over the one terminal projection                     |
 
 `AgentTeamView`, `SteerEdge` and `TeamScope` are promoted as one read model with a
 [pattern card](../packages/domain/agent/TEAM.md). Steer and approvals reuse existing kernel facts.
@@ -295,28 +295,28 @@ kernel facts; none introduces a second store.
 
 ## What these experiments share
 
-| Primitive | Used by | Already in library |
-| --------- | ------- | ------------------ |
-| `terminalLineHTML`, `terminalTokens` | 1, 2, 3, 5 | yes (`src/terminal.ts`) |
-| `terminalChapters`, `terminalGrow` | 1 | yes |
-| `terminalFacets`, `terminalFacetMatch` | 1, 3 | yes |
-| `terminalDiff` | 4 | yes |
-| `terminalReplaySteps`, `playTerminalReplay` | 3 | yes |
-| `Trail` | 2, 5 | yes (`src/navigation`) |
-| `extractSubgraph` | 2 | yes (`src/overlays`) |
-| `ScaleDomain`, `terminalLODFor`, `terminalFidelity` | 1, 6, 7 | yes |
-| `diffPositions`, `interpolatedPositions` | 8 | yes (`src/layout`) |
-| `playRepresentationChanges`, `drivePlayback` | 8, 10, 11, 17 | yes (`src/representations`) |
-| `escapeHtml`, `svgElement`, `prefersReducedMotion` | 1, 6–17 | yes (`spacegraphjs/utils`) |
-| `worldToScreen`, `screenToWorld` | 9, 12 | yes (`spacegraphjs/utils`) |
-| `groupFrame`, `scopeFromSelection` | 5, 10, 12, 16 | yes (`spacegraphjs/layout`) |
-| `terminalFidelitySample` | 1, 6, 7 | yes (`src/terminal.ts`) |
-| `GroupNode` + `lodThreshold` | 6, 7 | yes (`src/nodes`) |
-| `zoom:change` telemetry, `setPositions`, `setZoom` | 6, 7, 8, 16, 17 | yes (`src/SpaceGraph`) |
-| `innerTree`, `innerPlacements` | 1, 10, 14, 15 | yes (`src/inspect`) |
-| `edgePath`, `Trail` | 2, 5, 13 | yes (`src/navigation`) |
-| `terminalReplaySteps`, `playTerminalReplay` | 3, 17 | yes (`src/terminal`) |
-| `addNode` / `removeNode` / `addEdge` / `removeEdge` | 10, 12, 13 | yes (`src/SpaceGraph`) |
+| Primitive                                           | Used by         | Already in library          |
+| --------------------------------------------------- | --------------- | --------------------------- |
+| `terminalLineHTML`, `terminalTokens`                | 1, 2, 3, 5      | yes (`src/terminal.ts`)     |
+| `terminalChapters`, `terminalGrow`                  | 1               | yes                         |
+| `terminalFacets`, `terminalFacetMatch`              | 1, 3            | yes                         |
+| `terminalDiff`                                      | 4               | yes                         |
+| `terminalReplaySteps`, `playTerminalReplay`         | 3               | yes                         |
+| `Trail`                                             | 2, 5            | yes (`src/navigation`)      |
+| `extractSubgraph`                                   | 2               | yes (`src/overlays`)        |
+| `ScaleDomain`, `terminalLODFor`, `terminalFidelity` | 1, 6, 7         | yes                         |
+| `diffPositions`, `interpolatedPositions`            | 8               | yes (`src/layout`)          |
+| `playRepresentationChanges`, `drivePlayback`        | 8, 10, 11, 17   | yes (`src/representations`) |
+| `escapeHtml`, `svgElement`, `prefersReducedMotion`  | 1, 6–17         | yes (`spacegraphjs/utils`)  |
+| `worldToScreen`, `screenToWorld`                    | 9, 12           | yes (`spacegraphjs/utils`)  |
+| `groupFrame`, `scopeFromSelection`                  | 5, 10, 12, 16   | yes (`spacegraphjs/layout`) |
+| `terminalFidelitySample`                            | 1, 6, 7         | yes (`src/terminal.ts`)     |
+| `GroupNode` + `lodThreshold`                        | 6, 7            | yes (`src/nodes`)           |
+| `zoom:change` telemetry, `setPositions`, `setZoom`  | 6, 7, 8, 16, 17 | yes (`src/SpaceGraph`)      |
+| `innerTree`, `innerPlacements`                      | 1, 10, 14, 15   | yes (`src/inspect`)         |
+| `edgePath`, `Trail`                                 | 2, 5, 13        | yes (`src/navigation`)      |
+| `terminalReplaySteps`, `playTerminalReplay`         | 3, 17           | yes (`src/terminal`)        |
+| `addNode` / `removeNode` / `addEdge` / `removeEdge` | 10, 12, 13      | yes (`src/SpaceGraph`)      |
 
 The only genuinely new code is host layout: rail alignment, bridge paths and the scope→console
 binding. Promote those as one pure model plus one component per experiment, not as new primitives.
@@ -326,16 +326,16 @@ binding. Promote those as one pure model plus one component per experiment, not 
 Where host code reached around the library, write down the missing API instead of the workaround.
 Promote the API with the component; do not leave the workaround in a second consumer.
 
-| Candidate | Felt in | Workaround it replaces | Status |
-| --------- | ------- | ---------------------- | ------ |
-| `worldToScreen` / `screenToWorld` | 9, 12 | Projecting world positions through `sg.camera` by hand to find a node under the pointer. | landed (`spacegraphjs/utils`) |
-| `scopeFromSelection(ids)` | 12, 16 | Rebuilding a scoped read model from raw ids in the host. | landed (`spacegraphjs/layout`) |
-| `frameGroup(ids)` | 5, 10, 12 | Fitting a `GroupNode` frame after each selection change. | landed as `groupFrame` (`spacegraphjs/layout`); camera stays `sg.frame` |
-| `committedEdge(kind)` | 16, 17 | Separating durable steer/handoff/causal edges from visual-only edges. | mostly covered by `addEdge` + kernel vocabulary |
-| `fidelitySample()` | 1, 6, 7 | Calling `terminalLODFor` and `ScaleDomain.sample()` separately for one zoom band. | landed as `terminalFidelitySample` (`spacegraphjs/terminal`) |
-| `escapeHtml` / `svgElement` | 1, 14–17 | Six local escapers with divergent ordering and four SVG builders. | landed (`spacegraphjs/utils`) |
-| `prefersReducedMotion()` | 6–17 | Repeating the `matchMedia` check in hosts and demos. | landed (`spacegraphjs/utils`) |
-| Playback clock | 8, 10, 11, 17 | Rewriting the same `requestAnimationFrame` loop in five hosts. | landed as `drivePlayback` (`spacegraphjs/representations`) |
+| Candidate                         | Felt in       | Workaround it replaces                                                                   | Status                                                                  |
+| --------------------------------- | ------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `worldToScreen` / `screenToWorld` | 9, 12         | Projecting world positions through `sg.camera` by hand to find a node under the pointer. | landed (`spacegraphjs/utils`)                                           |
+| `scopeFromSelection(ids)`         | 12, 16        | Rebuilding a scoped read model from raw ids in the host.                                 | landed (`spacegraphjs/layout`)                                          |
+| `frameGroup(ids)`                 | 5, 10, 12     | Fitting a `GroupNode` frame after each selection change.                                 | landed as `groupFrame` (`spacegraphjs/layout`); camera stays `sg.frame` |
+| `committedEdge(kind)`             | 16, 17        | Separating durable steer/handoff/causal edges from visual-only edges.                    | mostly covered by `addEdge` + kernel vocabulary                         |
+| `fidelitySample()`                | 1, 6, 7       | Calling `terminalLODFor` and `ScaleDomain.sample()` separately for one zoom band.        | landed as `terminalFidelitySample` (`spacegraphjs/terminal`)            |
+| `escapeHtml` / `svgElement`       | 1, 14–17      | Six local escapers with divergent ordering and four SVG builders.                        | landed (`spacegraphjs/utils`)                                           |
+| `prefersReducedMotion()`          | 6–17          | Repeating the `matchMedia` check in hosts and demos.                                     | landed (`spacegraphjs/utils`)                                           |
+| Playback clock                    | 8, 10, 11, 17 | Rewriting the same `requestAnimationFrame` loop in five hosts.                           | landed as `drivePlayback` (`spacegraphjs/representations`)              |
 
 The demo pages share `app/demo/src/lab-utils.ts`: a thin wrapper over those library APIs, not a
 second store or a hidden renderer. Host layout, fixtures and state reducers stay in the pages.
@@ -356,27 +356,27 @@ Kept here so a later session does not re-litigate deliberate scope.
 The thirteen modes answer different questions. None is a universal winner, and the choice is a lens on
 one selection rather than a page or a product mode.
 
-| Common task | Fastest mode | Why |
-| ----------- | ------------ | --- |
-| Answer "why did this line happen?" | Line rails | The full sentence stays at reading size; the local graph sits beside it. |
-| Follow ownership or delegation across agents | Node portals | Cards expose owners and their few recorded lines without leaving the graph. |
-| Steer or approve a gate while reading its transcript | Weave | Both surfaces stay mounted and bound to one selection id. |
-| Find failures or retries across a whole run | Step lanes or step ledger | Icons make exceptions scannable; the ledger sorts by status, time or token cost. |
-| See who is blocked and until when | Swimlane timeline | Owners are lanes and wake deadlines are positions, so waits read as gaps. |
-| Understand a fork or retry without rewriting history | Branch tree | Parent ids and as-of prefixes are recorded; a retry is a new branch. |
-| Read one step's input, output and neighbours | Notebook cells | The cell keeps full text while its links stay addressable. |
-| Explain control flow through gates | Circuit | Switches, wires and loops are the recorded edge kinds only. |
-| Coordinate a small agent crew | Crew cockpit | Role cards expose owner, status and one steer action per agent. |
-| Narrow the workspace to a subset | Query as view | One saved selector filters text and graph chips together. |
-| See one step's neighbours as a local shape | Constellation | Radial spokes are labelled by recorded edge kind; a neighbour click selects it. |
-| Read a run grouped by recorded owner | Fractal | Nested clusters keep each step's neighbour summary without inferring relations. |
-| Compare two branches | The existing diff view | A second mode would duplicate `terminalDiff` and the recorded edges. |
-| Return to a previous fact | Any mode | `Trail`, arrows and `Backspace` move one selection, never a separate history. |
+| Common task                                          | Fastest mode              | Why                                                                              |
+| ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------- |
+| Answer "why did this line happen?"                   | Line rails                | The full sentence stays at reading size; the local graph sits beside it.         |
+| Follow ownership or delegation across agents         | Node portals              | Cards expose owners and their few recorded lines without leaving the graph.      |
+| Steer or approve a gate while reading its transcript | Weave                     | Both surfaces stay mounted and bound to one selection id.                        |
+| Find failures or retries across a whole run          | Step lanes or step ledger | Icons make exceptions scannable; the ledger sorts by status, time or token cost. |
+| See who is blocked and until when                    | Swimlane timeline         | Owners are lanes and wake deadlines are positions, so waits read as gaps.        |
+| Understand a fork or retry without rewriting history | Branch tree               | Parent ids and as-of prefixes are recorded; a retry is a new branch.             |
+| Read one step's input, output and neighbours         | Notebook cells            | The cell keeps full text while its links stay addressable.                       |
+| Explain control flow through gates                   | Circuit                   | Switches, wires and loops are the recorded edge kinds only.                      |
+| Coordinate a small agent crew                        | Crew cockpit              | Role cards expose owner, status and one steer action per agent.                  |
+| Narrow the workspace to a subset                     | Query as view             | One saved selector filters text and graph chips together.                        |
+| See one step's neighbours as a local shape           | Constellation             | Radial spokes are labelled by recorded edge kind; a neighbour click selects it.  |
+| Read a run grouped by recorded owner                 | Fractal                   | Nested clusters keep each step's neighbour summary without inferring relations.  |
+| Compare two branches                                 | The existing diff view    | A second mode would duplicate `terminalDiff` and the recorded edges.             |
+| Return to a previous fact                            | Any mode                  | `Trail`, arrows and `Backspace` move one selection, never a separate history.    |
 
-**Decision.** Keep all thirteen modes opt-in. The stable object is the *committed step*: a terminal line
+**Decision.** Keep all thirteen modes opt-in. The stable object is the _committed step_: a terminal line
 and a graph node are two projections of the same id, and a relation exists only when the fixture
 records an edge. Icons and colour encode recorded kind and status through `toneOf`, never inferred
 cause or decoration. Do not promote one representation to the default until the five-task study in
 `pi-study.md` measures success and time against the transcript; a negative result stays a negative
-result. The useful pattern to carry forward is the *selection-anchored fold*: one id, both views
+result. The useful pattern to carry forward is the _selection-anchored fold_: one id, both views
 mounted, kind/status glyphs shared across text and graph, and mode as a change of lens.

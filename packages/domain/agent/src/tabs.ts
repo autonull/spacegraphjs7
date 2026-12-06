@@ -1,8 +1,4 @@
-import {
-    terminalDiff,
-    type TerminalLine,
-    type TerminalLineDiff,
-} from 'spacegraphjs/terminal';
+import { terminalDiff, type TerminalLine, type TerminalLineDiff } from 'spacegraphjs/terminal';
 
 /** A committed entry; the same id survives a fork so a diff can compare branches. */
 export interface TabEntry {
@@ -106,10 +102,7 @@ export const reduceTabs = (state: TabModel, action: TabAction): TabModel => {
             const parent = tab.parentID ? find(tab.parentID) : undefined;
             return {
                 tabs,
-                active:
-                    state.active === tab.id
-                        ? (parent?.id ?? tabs[0]?.id ?? '')
-                        : state.active,
+                active: state.active === tab.id ? (parent?.id ?? tabs[0]?.id ?? '') : state.active,
             };
         }
     }
@@ -127,13 +120,15 @@ export interface TabForkEdge {
 export const tabForkEdges = (state: TabModel): readonly TabForkEdge[] =>
     state.tabs.flatMap((tab) =>
         tab.parentID
-            ? [{
-                  id: `fork:${tab.id}`,
-                  source: tab.parentID,
-                  target: tab.id,
-                  kind: 'fork' as const,
-                  at: tab.forkAt ?? tab.entries.length,
-              }]
+            ? [
+                  {
+                      id: `fork:${tab.id}`,
+                      source: tab.parentID,
+                      target: tab.id,
+                      kind: 'fork' as const,
+                      at: tab.forkAt ?? tab.entries.length,
+                  },
+              ]
             : [],
     );
 
@@ -166,7 +161,11 @@ export interface TabPanelProps {
 }
 
 const esc = (value: string): string =>
-    value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    value
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;');
 
 /** Native controls only; one `data-tab-action` id carries tab, fork, diff and replay. */
 export const tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): string => {
@@ -174,7 +173,10 @@ export const tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): 
     const total = active?.entries.length ?? 0;
     const prefix = active?.prefix ?? 0;
     const changed = diff?.changed ?? [];
-    const diffHTML = !showDiff || !diff ? '' : `<div class="tab-diff" data-tab-diff>
+    const diffHTML =
+        !showDiff || !diff
+            ? ''
+            : `<div class="tab-diff" data-tab-diff>
         <div>added · ${diff.added.map(esc).join(', ') || 'none'}</div>
         <div>removed · ${diff.removed.map(esc).join(', ') || 'none'}</div>
         <div>changed · ${changed.map(esc).join(', ') || 'none'}</div>

@@ -38,7 +38,7 @@ export type GraphPopoverProps = Omit<GraphDetailProps, 'node'> & {
  * The detail of a node, floating over the canvas next to the node it belongs to. It takes no layout
  * width and never reframes the camera, so opening it does not move the map under the reader — which
  * is the whole difference between a popover and a side panel.
- * 
+ *
  * This component uses imperative DOM creation with deferred element creation to avoid SolidJS
  * template hoisting which causes "Client-only API called on the server side" errors during SSR builds.
  */
@@ -61,7 +61,8 @@ export const GraphPopover = (props: GraphPopoverProps) => {
         popoverEl.setAttribute('data-component', 'spacegraph-popover');
         popoverEl.setAttribute('data-slot', 'graph-popover');
         popoverEl.setAttribute('role', 'dialog');
-        popoverEl.className = 'relative flex flex-col overflow-hidden rounded-md border border-border-weaker-base bg-surface-base shadow-lg';
+        popoverEl.className =
+            'relative flex flex-col overflow-hidden rounded-md border border-border-weaker-base bg-surface-base shadow-lg';
         popoverEl.style.width = `${POPOVER_WIDTH}px`;
         popoverEl.style.maxHeight = `${POPOVER_MAX_HEIGHT}px`;
 
@@ -100,7 +101,8 @@ export const GraphPopover = (props: GraphPopoverProps) => {
             closeButtonContainer.innerHTML = '';
             const closeBtn = document.createElement('button');
             closeBtn.type = 'button';
-            closeBtn.className = 'flex h-6 w-6 items-center justify-center rounded-sm text-text-base hover:bg-surface-base-hover';
+            closeBtn.className =
+                'flex h-6 w-6 items-center justify-center rounded-sm text-text-base hover:bg-surface-base-hover';
             closeBtn.setAttribute('aria-label', i18n.t('ui.sessionGraph.popover.close'));
             closeBtn.onclick = () => props.onClose?.();
             const iconEl = document.createElement('span');

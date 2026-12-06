@@ -13,7 +13,7 @@ import type { ControlState } from '../plugins/interaction/ControlStateBorder';
 const PARENT_ROTATION = new Quaternion();
 
 const contentScaleOf = (data: object | undefined): number =>
-    ((data as { contentScale?: number } | undefined)?.contentScale ?? 1);
+    (data as { contentScale?: number } | undefined)?.contentScale ?? 1;
 
 const contentOf = (data: SpaceGraphNodeData, label: string | undefined) =>
     (data.content as string) ?? label ?? 'HTML Node';
@@ -136,7 +136,10 @@ export class HtmlNode extends BaseContentNode {
         if (data.style !== undefined) Object.assign(this.domElement.style, data.style);
     }
 
-    private applyContentUpdates(updates: Partial<NodeSpec>, data: SpaceGraphNodeData | undefined): void {
+    private applyContentUpdates(
+        updates: Partial<NodeSpec>,
+        data: SpaceGraphNodeData | undefined,
+    ): void {
         const wrapper = this.contentWrapper;
         if (!wrapper) return;
 
@@ -454,10 +457,16 @@ export class HtmlNode extends BaseContentNode {
             }, 300);
         });
         contentWrapper.addEventListener('pointerdown', (e) => e.stopPropagation());
-        contentWrapper.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
-        contentWrapper.addEventListener('wheel', (e) => this.handleContentWheel(e, contentWrapper), {
-            passive: false,
+        contentWrapper.addEventListener('touchstart', (e) => e.stopPropagation(), {
+            passive: true,
         });
+        contentWrapper.addEventListener(
+            'wheel',
+            (e) => this.handleContentWheel(e, contentWrapper),
+            {
+                passive: false,
+            },
+        );
     }
 
     private handleContentWheel(event: WheelEvent, contentWrapper: HTMLElement): void {
@@ -467,11 +476,13 @@ export class HtmlNode extends BaseContentNode {
         const canScrollY =
             (event.deltaY < 0 && contentWrapper.scrollTop > 0) ||
             (event.deltaY > 0 &&
-                contentWrapper.scrollTop < contentWrapper.scrollHeight - contentWrapper.clientHeight);
+                contentWrapper.scrollTop <
+                    contentWrapper.scrollHeight - contentWrapper.clientHeight);
         const canScrollX =
             (event.deltaX < 0 && contentWrapper.scrollLeft > 0) ||
             (event.deltaX > 0 &&
-                contentWrapper.scrollLeft < contentWrapper.scrollWidth - contentWrapper.clientWidth);
+                contentWrapper.scrollLeft <
+                    contentWrapper.scrollWidth - contentWrapper.clientWidth);
         if (isScrollable && (canScrollY || canScrollX)) event.stopPropagation();
     }
 

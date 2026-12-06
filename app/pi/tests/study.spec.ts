@@ -3,8 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const frameLayout = (page: Page) =>
     page.evaluate(() => {
         const win = (document.getElementById('app') as HTMLIFrameElement).contentWindow as
-            | (Window & { __pi?: { graphLayout(): string } })
-            | null;
+            (Window & { __pi?: { graphLayout(): string } }) | null;
         return win?.__pi?.graphLayout();
     });
 
@@ -14,9 +13,8 @@ const bootStudy = async (page: Page, query = ''): Promise<void> => {
         .poll(
             () =>
                 page.evaluate(() => {
-                    const win = (document.getElementById('app') as HTMLIFrameElement).contentWindow as
-                        | (Window & { __pi?: { ready?: boolean } })
-                        | null;
+                    const win = (document.getElementById('app') as HTMLIFrameElement)
+                        .contentWindow as (Window & { __pi?: { ready?: boolean } }) | null;
                     return win?.__pi?.ready === true;
                 }),
             { timeout: 20_000 },

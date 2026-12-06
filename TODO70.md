@@ -1,6 +1,7 @@
 # TODO 70: Plan Solid-js 2.x Upgrade
 
 ## Status: COMPLETED — 9.0.0 Released
+
 **Full migration complete**: All packages build successfully, all 1558 tests pass, strict typecheck passes, CHANGELOG updated, version bumped to 9.0.0. No backwards compatibility — Solid 2.x only.
 
 ---
@@ -8,25 +9,27 @@
 ## Impact Analysis
 
 ### Packages Requiring Changes (15)
-| Package | Type | Est. Effort |
-|---------|------|-------------|
-| `@spacegraphjs/shared` | Core utilities, JSX components | High |
-| `@spacegraphjs/overlays` | Popover, Peek, Detail components | High |
-| `@spacegraphjs/search` | Find, Search components | High |
-| `@spacegraphjs/export` | Export controls | Medium |
-| `@spacegraphjs/navigation` | Navigation components | Medium |
-| `@spacegraphjs/controls` | Control components | Medium |
-| `@spacegraphjs/toolbar` | Toolbar components | Medium |
-| `@spacegraphjs/window-manager` | Window components | Medium |
-| `@spacegraphjs/inspector` | Inspector components | Medium |
-| `@spacegraphjs/diff` | Diff components | Low |
-| `@spacegraphjs/compare` | Compare components | Low |
-| `@spacegraphjs/a11y` | Accessibility components | Low |
-| `@spacegraphjs/turn-map` | Turn map components | Low |
-| `@spacegraphjs/solid-spacegraph` | Solid bindings | High |
-| `app/pi*` | Application code | Medium |
+
+| Package                          | Type                             | Est. Effort |
+| -------------------------------- | -------------------------------- | ----------- |
+| `@spacegraphjs/shared`           | Core utilities, JSX components   | High        |
+| `@spacegraphjs/overlays`         | Popover, Peek, Detail components | High        |
+| `@spacegraphjs/search`           | Find, Search components          | High        |
+| `@spacegraphjs/export`           | Export controls                  | Medium      |
+| `@spacegraphjs/navigation`       | Navigation components            | Medium      |
+| `@spacegraphjs/controls`         | Control components               | Medium      |
+| `@spacegraphjs/toolbar`          | Toolbar components               | Medium      |
+| `@spacegraphjs/window-manager`   | Window components                | Medium      |
+| `@spacegraphjs/inspector`        | Inspector components             | Medium      |
+| `@spacegraphjs/diff`             | Diff components                  | Low         |
+| `@spacegraphjs/compare`          | Compare components               | Low         |
+| `@spacegraphjs/a11y`             | Accessibility components         | Low         |
+| `@spacegraphjs/turn-map`         | Turn map components              | Low         |
+| `@spacegraphjs/solid-spacegraph` | Solid bindings                   | High        |
+| `app/pi*`                        | Application code                 | Medium      |
 
 ### Breaking Changes in Solid 2.x
+
 1. **JSX namespace** — No longer exported from `solid-js`; must import from `solid-js/jsx-runtime`
 2. **Module paths** — `solid-js/web`, `solid-js/store` require explicit imports
 3. **Component signatures** — `Show`, `For`, `Switch`, `Match` prop types changed
@@ -39,6 +42,7 @@
 ## Migration Checklist
 
 ### Phase 1: Preparation (0.5 days)
+
 - [x] Create feature branch `solid-2-upgrade`
 - [x] Update all `package.json`: `"solid-js": "^2.0.4"` (peer & dev)
 - [x] Update `@solidjs/vite-plugin` to 3.0.1 (replaces `vite-plugin-solid`)
@@ -46,6 +50,7 @@
 - [x] Run `pnpm install` and document all peer dep conflicts
 
 ### Phase 2: Type Fixes (1.5 days)
+
 - [x] Fix JSX imports: `import { JSX } from '@solidjs/web'` (Solid 2.x exports JSX from @solidjs/web)
 - [x] Fix module imports: `@solidjs/web` for web APIs, `@solidjs/signals` for reactivity
 - [x] Update component prop types for `Show`, `For`, `Switch`, `Match` (require `fallback` prop)
@@ -56,6 +61,7 @@
 - [x] Run `pnpm run check` iteratively until clean — **complete**: all typecheck passes
 
 ### Phase 3: Runtime Verification (0.5 days)
+
 - [x] Run `pnpm test` — all 1558 tests pass
 - [x] Run `pnpm run build` — all packages build successfully
 - [x] Typecheck: `pnpm run check` — all packages pass strict typecheck
@@ -64,6 +70,7 @@
 - [x] Publish check: `pnpm run test:publish` — passes
 
 ### Phase 4: Peer Dependency Policy (0.5 days) — COMPLETED
+
 - [x] Decided: pin `^2.0.0` (no 1.x compatibility — full-speed ahead)
 - [x] All package.json peerDependencies already at `solid-js: "^2.0.4"`
 - [x] Documented migration guide for consumers in `CHANGELOG.md`
@@ -73,29 +80,30 @@
 
 ## Risk Mitigation
 
-| Risk | Mitigation |
-|------|------------|
-| Testing infra breaks | Pin `@testing-library/jest-dom@7` until `vite-plugin-solid` supports v8 |
-| Consumer breakage | Publish migration guide; consider `solid-js@2` as optional peer with feature flag |
-| Performance regression | Benchmark before/after with `pnpm run test:vision` |
-| Hidden bugs | Run full E2E suite (`pnpm run test:all-demos`) |
+| Risk                   | Mitigation                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| Testing infra breaks   | Pin `@testing-library/jest-dom@7` until `vite-plugin-solid` supports v8           |
+| Consumer breakage      | Publish migration guide; consider `solid-js@2` as optional peer with feature flag |
+| Performance regression | Benchmark before/after with `pnpm run test:vision`                                |
+| Hidden bugs            | Run full E2E suite (`pnpm run test:all-demos`)                                    |
 
 ---
 
 ## Features to Evaluate Post-Upgrade
 
-| Feature | Potential Value |
-|---------|-----------------|
-| `indexArray` / `indexObject` | Replace manual keyed loops in `shared`, `navigation` |
-| Improved `onMount`/`onCleanup` timing | Cleaner lifecycle in `window-manager`, `overlays` |
-| `@solidjs/router` v1 | If adding client-side routing to apps |
-| Signals API standardization | Interop with other signal-based libraries |
+| Feature                               | Potential Value                                      |
+| ------------------------------------- | ---------------------------------------------------- |
+| `indexArray` / `indexObject`          | Replace manual keyed loops in `shared`, `navigation` |
+| Improved `onMount`/`onCleanup` timing | Cleaner lifecycle in `window-manager`, `overlays`    |
+| `@solidjs/router` v1                  | If adding client-side routing to apps                |
+| Signals API standardization           | Interop with other signal-based libraries            |
 
 ---
 
 ## Decision Gate
 
 **Proceed when ANY of:**
+
 - [ ] A specific Solid 2.x feature is needed for a roadmap item
 - [ ] Solid 1.x receives a security advisory with no patch
 - [ ] Ecosystem tooling (typedoc, vitest, playwright) fully supports 2.x
@@ -106,6 +114,7 @@
 ---
 
 ## References
+
 - [Solid 2.0 Release Notes](https://github.com/solidjs/solid/releases/tag/v2.0.0)
 - [Migration Guide](https://www.solidjs.com/guides/migrating-to-solid-2)
 - [vite-plugin-solid Changelog](https://github.com/solidjs/vite-plugin-solid/blob/main/CHANGELOG.md)
@@ -115,6 +124,7 @@
 ## Efficiency Improvements for the Migration
 
 ### 1. Automated Codemods (Saves ~1 day)
+
 Create or adapt codemods for repetitive patterns:
 
 ```bash
@@ -130,21 +140,23 @@ Create or adapt codemods for repetitive patterns:
 **Tooling**: Use `jscodeshift` with custom transforms. Test on `shared` package first (highest reuse).
 
 ### 2. Parallel Upgrades to Bundle
+
 Since you're touching all 15 packages anyway, upgrade these simultaneously:
 
-| Dependency | Current | Target | Reason |
-|------------|---------|--------|--------|
-| `typescript` | 7.0.2 | 7.x latest | Already on 7.x, just patch |
-| `vite` | 8.4.1 | 8.x latest | Already on 8.x, just patch |
-| `vitest` | 5.1.2 | 5.x latest | Already on 5.x, just patch |
-| `@testing-library/jest-dom` | 7.0.1 | **8.x** | Required for Solid 2 + vite-plugin-solid |
-| `vite-plugin-solid` | 2.11.17 | 2.12+ | Solid 2 compatible |
-| `typedoc` | 0.28.20 | 0.28.x latest | TS 7 compatibility |
-| `eslint` | 10.10.0 | 10.x latest | TS 7 compatibility |
+| Dependency                  | Current | Target        | Reason                                   |
+| --------------------------- | ------- | ------------- | ---------------------------------------- |
+| `typescript`                | 7.0.2   | 7.x latest    | Already on 7.x, just patch               |
+| `vite`                      | 8.4.1   | 8.x latest    | Already on 8.x, just patch               |
+| `vitest`                    | 5.1.2   | 5.x latest    | Already on 5.x, just patch               |
+| `@testing-library/jest-dom` | 7.0.1   | **8.x**       | Required for Solid 2 + vite-plugin-solid |
+| `vite-plugin-solid`         | 2.11.17 | 2.12+         | Solid 2 compatible                       |
+| `typedoc`                   | 0.28.20 | 0.28.x latest | TS 7 compatibility                       |
+| `eslint`                    | 10.10.0 | 10.x latest   | TS 7 compatibility                       |
 
 **Do NOT upgrade**: `three` (0.186→0.187), `katex` (0.18→0.19) — test separately.
 
 ### 3. Shared Migration Utilities
+
 Create a temporary `packages/solid-migration` with:
 
 ```
@@ -164,15 +176,16 @@ packages/solid-migration/
 **Benefit**: Reusable for future major upgrades (Solid 3, React 19, etc.)
 
 ### 4. Incremental Adoption Strategy
+
 Instead of big-bang, use feature flags:
 
 ```typescript
 // packages/shared/src/compat.ts
 export const SOLID_V2 = true; // flip when ready
 
-export const JSX = SOLID_V2 
-  ? await import('solid-js/jsx-runtime').then(m => m.JSX)
-  : await import('solid-js').then(m => m.JSX);
+export const JSX = SOLID_V2
+    ? await import('solid-js/jsx-runtime').then((m) => m.JSX)
+    : await import('solid-js').then((m) => m.JSX);
 
 export const Show = SOLID_V2 ? (await import('solid-js')).Show : (await import('solid-js')).Show;
 // ... etc
@@ -181,22 +194,24 @@ export const Show = SOLID_V2 ? (await import('solid-js')).Show : (await import('
 **Benefit**: Ship incrementally, test per-package, rollback instantly.
 
 ### 5. Type-Safe Migration with `ts-morph`
+
 Use `ts-morph` for complex transforms that need AST understanding:
 
 ```typescript
 // Example: Add fallback to all <Show> and <For>
 const sourceFile = project.getSourceFile('path/to/file.tsx');
-sourceFile.getDescendantsOfKind(SyntaxKind.JsxElement).forEach(el => {
-  const tag = el.getTagNameNode().getText();
-  if (tag === 'Show' || tag === 'For') {
-    if (!el.getAttribute('fallback')) {
-      el.addAttribute({ name: 'fallback', initializer: '() => null' });
+sourceFile.getDescendantsOfKind(SyntaxKind.JsxElement).forEach((el) => {
+    const tag = el.getTagNameNode().getText();
+    if (tag === 'Show' || tag === 'For') {
+        if (!el.getAttribute('fallback')) {
+            el.addAttribute({ name: 'fallback', initializer: '() => null' });
+        }
     }
-  }
 });
 ```
 
 ### 6. CI Pipeline for Migration
+
 Add a temporary GitHub Actions workflow:
 
 ```yaml
@@ -204,19 +219,20 @@ Add a temporary GitHub Actions workflow:
 name: Solid 2 Migration Check
 on: [push, pull_request]
 jobs:
-  typecheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run check
-      - run: pnpm test
+    typecheck:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm run check
+            - run: pnpm test
 ```
 
 **Benefit**: Prevents regressions during multi-day migration.
 
 ### 7. Post-Migration Cleanup (Technical Debt)
+
 While touching all components, also:
 
 - [ ] Remove dead code identified by `ts-prune` or `knip`
@@ -226,6 +242,7 @@ While touching all components, also:
 - [ ] Enable stricter TS flags: `noUncheckedIndexedAccess` (already on), `exactOptionalPropertyTypes`
 
 ### 8. Benchmarking Harness
+
 Add a micro-benchmark to measure actual impact:
 
 ```typescript
@@ -258,7 +275,9 @@ Run before/after: `pnpm vitest bench`
 ---
 
 ## Alternative: Skip to Solid 3.x?
+
 If Solid 3.x is announced with migration tooling, consider waiting. Check:
+
 - [ ] Solid RFCs for v3
 - [ ] Community migration tooling maturity
 - [ ] Your timeline vs their release cycle
@@ -268,6 +287,7 @@ If Solid 3.x is announced with migration tooling, consider waiting. Check:
 ## Migration Summary (2026-12-03)
 
 ### Completed
+
 - **All 15 packages updated** to `solid-js@^2.0.4` and `@solidjs/vite-plugin@^3.0.1`
 - **JSX imports fixed**: `import { JSX } from '@solidjs/web'` across all component files
 - **tsconfig.json updated**: `jsxImportSource: "@solidjs/web"` and `jsx: "react-jsx"` in base config
@@ -281,7 +301,9 @@ If Solid 3.x is announced with migration tooling, consider waiting. Check:
 - **Tests**: `pnpm test` ✅ 1558 tests pass
 
 ### Remaining TypeScript Typecheck Issues (non-blocking) - RESOLVED
+
 All strict typecheck issues resolved:
+
 - `For`/`Show` overload resolution with `keyed` prop - fixed with explicit types and `keyed={true}`
 - `Show` function-as-child pattern type inference - fixed with explicit generic types
 - `aria-pressed` boolean → string literal conversion - fixed
@@ -289,6 +311,7 @@ All strict typecheck issues resolved:
 - `onMount` → `createEffect` migration - completed across all packages
 
 ### Files Modified (key changes)
+
 - `tsconfig.solid-package.json` — base JSX config
 - `packages/*/tsconfig.json` — individual package configs (extended from base)
 - `packages/shared/src/{menu.tsx,icons.tsx}` — JSX imports, event handlers
@@ -298,6 +321,7 @@ All strict typecheck issues resolved:
 - All other component files: JSX imports added, createEffect updated
 
 ### Next Steps (Phase 4)
+
 1. Decide peer dependency policy: `>=1.8.0` (compat) vs `^2.0.0` (strict)
 2. Update peerDependencies in all package.json consistently
 3. Add migration notes to CHANGELOG.md
@@ -312,14 +336,15 @@ All strict typecheck issues resolved:
 ✅ **Tests**: `pnpm test` — 1558 tests pass  
 ✅ **Typecheck**: `pnpm run check` — all packages pass strict typecheck
 ✅ **Key fixes applied across all component files**:
-  - JSX imports: `import { JSX } from '@solidjs/web'`
-  - `onMount` → `createEffect(compute, effect)` pattern
-  - `createEffect` two-function signature
-  - `For`/`Show` with `keyed={true}` and explicit types
-  - `fallback={<></>}` instead of `fallback={() => null}`
-  - `aria-pressed` boolean → string literals
-  - `classList` → computed class strings
-  - All event handlers kept as camelCase per @solidjs/web types
+
+- JSX imports: `import { JSX } from '@solidjs/web'`
+- `onMount` → `createEffect(compute, effect)` pattern
+- `createEffect` two-function signature
+- `For`/`Show` with `keyed={true}` and explicit types
+- `fallback={<></>}` instead of `fallback={() => null}`
+- `aria-pressed` boolean → string literals
+- `classList` → computed class strings
+- All event handlers kept as camelCase per @solidjs/web types
 
 **Remaining work (Phase 4)**: None — all complete. Ready for `test:publish` → build → npm.
 
@@ -330,6 +355,7 @@ All strict typecheck issues resolved:
 Fixed `script/build-packages.ts` package build order to resolve missing workspace dependencies during test/typecheck:
 
 **Added missing packages to build list:**
+
 - `fractal-workspace` — depended on by `app/pi-kit`
 - `weave` — depended on by `app/pi-durable`
 - `export` — depended on by `toolbar`
@@ -337,6 +363,7 @@ Fixed `script/build-packages.ts` package build order to resolve missing workspac
 - `turn-map` — depended on by `app/pi-durable`
 
 **Corrected dependency order:**
+
 - `renderer`, `kernel` first (no internal deps)
 - `shared` after `renderer` (depends on renderer)
 - `trace` after `kernel`

@@ -2,10 +2,7 @@ import { VOCABULARY_KEYS } from '@spacegraphjs/shared';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 
 /** Maps the toolbar's i18n keys back to the legacy session-graph namespace. */
-export const legacyI18n = (
-    i18n: I18n,
-    vocabularyKeys?: Partial<typeof VOCABULARY_KEYS>,
-): I18n => {
+export const legacyI18n = (i18n: I18n, vocabularyKeys?: Partial<typeof VOCABULARY_KEYS>): I18n => {
     const overrides: Record<string, string> = {};
     const add = (prefix: string, values?: Record<string, string>) => {
         if (!values) return;
@@ -22,6 +19,7 @@ export const legacyI18n = (
 
     return {
         t: (input, values) => i18n.t(overrides[input] ?? key(input), values),
-        plural: (input, count, values) => i18n.plural(overrides[input] ?? key(input), count, values),
+        plural: (input, count, values) =>
+            i18n.plural(overrides[input] ?? key(input), count, values),
     };
 };

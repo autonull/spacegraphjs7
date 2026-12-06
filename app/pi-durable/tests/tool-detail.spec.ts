@@ -1,7 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { boot, bootConsole, call } from './boot';
 
-type Line = { readonly id: string; readonly kind: string; readonly label: string; readonly text: string };
+type Line = {
+    readonly id: string;
+    readonly kind: string;
+    readonly label: string;
+    readonly text: string;
+};
 
 const lines = async (page: Parameters<typeof call>[0]): Promise<readonly Line[]> =>
     (await call<{ lines: readonly Line[] }>(page, 'consoleView')).lines;

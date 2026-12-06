@@ -1,10 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
-import {
-    AssistantEntry,
-    defineSignal,
-    defineTask,
-    type TaskId,
-} from '@earendil-works/pi-durable';
+import { AssistantEntry, defineSignal, defineTask, type TaskId } from '@earendil-works/pi-durable';
 import { bool, obj, str } from '@earendil-works/pi-schema';
 
 export const APPROVAL_KEY = 'approve';
@@ -34,7 +29,11 @@ const abort = (reason: string) =>
  * into structure; ownership, signals and `retryOf` inputs are the only links.
  */
 export const createOrchestrationTasks = (answer: (question: string) => string) => {
-    const GateTask = defineTask<TaskInput, { phase: 'ask' } | { phase: 'answered' }, TerminalResult>({
+    const GateTask = defineTask<
+        TaskInput,
+        { phase: 'ask' } | { phase: 'answered' },
+        TerminalResult
+    >({
         name: 'durable.gate',
         version: 1,
         initial: () => ({ phase: 'ask' }),
@@ -57,11 +56,14 @@ export const createOrchestrationTasks = (answer: (question: string) => string) =
                 );
             },
         },
-        abort: (_task, runtime, context) =>
-            runtime.commit(() => abort('aborted'), context),
+        abort: (_task, runtime, context) => runtime.commit(() => abort('aborted'), context),
     });
 
-    const WorkerTask = defineTask<TaskInput, { phase: 'work' } | { phase: 'answer' }, TerminalResult>({
+    const WorkerTask = defineTask<
+        TaskInput,
+        { phase: 'work' } | { phase: 'answer' },
+        TerminalResult
+    >({
         name: 'durable.worker',
         version: 1,
         initial: () => ({ phase: 'work' }),
@@ -87,8 +89,7 @@ export const createOrchestrationTasks = (answer: (question: string) => string) =
                 }, context);
             },
         },
-        abort: (_task, runtime, context) =>
-            runtime.commit(() => abort('aborted'), context),
+        abort: (_task, runtime, context) => runtime.commit(() => abort('aborted'), context),
     });
 
     type OrchestratorState = { phase: 'plan' } | { phase: 'synthesize' } | { phase: 'done' };
@@ -100,8 +101,16 @@ export const createOrchestrationTasks = (answer: (question: string) => string) =
             plan: async (task, runtime, context) => {
                 await runtime.commit(async (tx) => {
                     const ownership = { kind: 'task', taskId: runtime.taskId } as const;
-                    const gate = await tx.createTask(GateTask, { question: task.input.question }, { ownership });
-                    const worker = await tx.createTask(WorkerTask, { question: task.input.question }, { ownership });
+                    const gate = await tx.createTask(
+                        GateTask,
+                        { question: task.input.question },
+                        { ownership },
+                    );
+                    const worker = await tx.createTask(
+                        WorkerTask,
+                        { question: task.input.question },
+                        { ownership },
+                    );
                     await tx.createConversation({ ownership: { kind: 'task', taskId: worker } });
                     return {
                         status: 'waiting',
@@ -115,9 +124,7 @@ export const createOrchestrationTasks = (answer: (question: string) => string) =
                 const state = task.state;
                 const ended =
                     'wake' in state && state.wake?.reason === 'tasks' ? state.wake.ended : [];
-                const records = await Promise.all(
-                    ended.map((id) => runtime.getTask(id, context)),
-                );
+                const records = await Promise.all(ended.map((id) => runtime.getTask(id, context)));
                 const failed = records.find(
                     (record) =>
                         record?.state.status === 'terminal' &&
@@ -133,9 +140,10 @@ export const createOrchestrationTasks = (answer: (question: string) => string) =
                 await runtime.commit(async (tx) => {
                     const input = { question: task.input.question, retryOf: String(failed.id) };
                     const ownership = { kind: 'task', taskId: runtime.taskId } as const;
-                    const successor = failed.kind === GateTask.definition.name
-                        ? await tx.createTask(GateTask, input, { ownership })
-                        : await tx.createTask(WorkerTask, input, { ownership });
+                    const successor =
+                        failed.kind === GateTask.definition.name
+                            ? await tx.createTask(GateTask, input, { ownership })
+                            : await tx.createTask(WorkerTask, input, { ownership });
                     return {
                         status: 'waiting',
                         on: [successor],
@@ -148,8 +156,7 @@ export const createOrchestrationTasks = (answer: (question: string) => string) =
                 await runtime.commit(() => complete(`Synthesized ${task.input.question}`), context);
             },
         },
-        abort: (_task, runtime, context) =>
-            runtime.commit(() => abort('aborted'), context),
+        abort: (_task, runtime, context) => runtime.commit(() => abort('aborted'), context),
     });
 
     return { GateTask, WorkerTask, OrchestratorTask };

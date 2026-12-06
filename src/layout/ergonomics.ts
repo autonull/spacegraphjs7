@@ -70,7 +70,10 @@ export const orderByProximity = (
     }
     for (const edge of edges) {
         const weight = edge.weight ?? 1;
-        for (const [from, to] of [[edge.source, edge.target], [edge.target, edge.source]] as const) {
+        for (const [from, to] of [
+            [edge.source, edge.target],
+            [edge.target, edge.source],
+        ] as const) {
             if (from === to || !neighbours.has(from) || !neighbours.has(to)) continue;
             neighbours.get(from)!.set(to, (neighbours.get(from)!.get(to) ?? 0) + weight);
             degree.set(from, degree.get(from)! + weight);
@@ -83,7 +86,8 @@ export const orderByProximity = (
         let bestScore = -Infinity;
         for (const id of remaining) {
             let ties = 0;
-            for (const [other, weight] of neighbours.get(id)!) if (!remaining.has(other)) ties += weight;
+            for (const [other, weight] of neighbours.get(id)!)
+                if (!remaining.has(other)) ties += weight;
             const score = ties * 100 + degree.get(id)!;
             if (score > bestScore || (score === bestScore && best !== undefined && id < best)) {
                 best = id;
@@ -146,7 +150,11 @@ export const refineBySwaps = (
 };
 
 /** Column count whose grid aspect is closest to the surface aspect. */
-export const chooseColumns = (count: number, viewport: ErgonomicsViewport, maxColumns = 4): number => {
+export const chooseColumns = (
+    count: number,
+    viewport: ErgonomicsViewport,
+    maxColumns = 4,
+): number => {
     if (count < 1) return 1;
     const aspect = viewport.width / Math.max(viewport.height, 1);
     const ideal = Math.sqrt(count * aspect);
@@ -228,7 +236,7 @@ export const solveErgonomicLayout = (
             edgeCount++;
         }
         const occupancy = (columns * rows * card[0] * card[1]) / (viewport.width * viewport.height);
-        const ratio = Math.log((gridWidth / gridHeight) / (viewport.width / viewport.height));
+        const ratio = Math.log(gridWidth / gridHeight / (viewport.width / viewport.height));
         const partial = {
             occupancy: Math.min(occupancy, target) / target,
             meanEdgeLength: edgeCount ? edgeLength / edgeCount : 0,

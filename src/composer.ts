@@ -43,7 +43,8 @@ export const mountComposer = (
     };
     const complete = (): void => {
         const value = element.value.trim();
-        const prefix = catalog && value.startsWith('/') ? value.slice(1).split(/\s+/)[0] ?? '' : '';
+        const prefix =
+            catalog && value.startsWith('/') ? (value.slice(1).split(/\s+/)[0] ?? '') : '';
         options.onComplete?.(prefix, prefix ? filterCommands(catalog!.list(), prefix) : []);
     };
     const submit = (): void => {
@@ -81,7 +82,7 @@ export const mountComposer = (
         } else if (event.key === 'ArrowDown' && element.selectionStart === element.value.length) {
             event.preventDefault();
             cursor = Math.min(history.length, cursor + 1);
-            element.value = cursor === history.length ? draft : history[cursor] ?? '';
+            element.value = cursor === history.length ? draft : (history[cursor] ?? '');
             element.setSelectionRange(element.value.length, element.value.length);
             resize();
         }

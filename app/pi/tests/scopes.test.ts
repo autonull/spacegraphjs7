@@ -15,9 +15,19 @@ describe('agentScopes', () => {
 
         expect(tree.byPath.size).toBe(scopes.specs.length);
         expect([...scopes.nodeById.keys()]).toHaveLength(view().nodes.length);
-        expect([...scopes.specs.flatMap((spec) => spec.nodes)].some((node) => node.scope)).toBe(true);
-        expect(scopes.specs.flatMap((spec) => spec.edges ?? []).some((edge) => edge.target.includes('/'))).toBe(true);
-        expect(scopes.specs.flatMap((spec) => spec.edges ?? []).some((edge) => edge.kind === 'inferred-cause')).toBe(false);
+        expect([...scopes.specs.flatMap((spec) => spec.nodes)].some((node) => node.scope)).toBe(
+            true,
+        );
+        expect(
+            scopes.specs
+                .flatMap((spec) => spec.edges ?? [])
+                .some((edge) => edge.target.includes('/')),
+        ).toBe(true);
+        expect(
+            scopes.specs
+                .flatMap((spec) => spec.edges ?? [])
+                .some((edge) => edge.kind === 'inferred-cause'),
+        ).toBe(false);
         for (const [qualified, id] of scopes.nodeById) {
             expect(scopes.qualifiedById.get(id)).toBe(qualified);
         }
@@ -54,15 +64,21 @@ describe('agentScopes', () => {
         const after = agentScopes(moved);
         expect(after.nodeById.get(after.qualifiedById.get(node.id)!)).toBe(node.id);
         expect(before.qualifiedById.get(node.id)).not.toBe(after.qualifiedById.get(node.id));
-        expect(buildScopeTree(after.specs).nodePaths.has(after.qualifiedById.get(node.id)!)).toBe(true);
+        expect(buildScopeTree(after.specs).nodePaths.has(after.qualifiedById.get(node.id)!)).toBe(
+            true,
+        );
     });
 
     it('converges to the same rest state for the same seed and event stream', () => {
         const specs = agentScopes(view()).specs;
         const advance = () => {
-            const simulation = new ScopeSimulation({ layout: options, forces: { repulsion: 1800 } });
+            const simulation = new ScopeSimulation({
+                layout: options,
+                forces: { repulsion: 1800 },
+            });
             simulation.setSpecs(specs);
-            for (let step = 0; step < 600 && !simulation.settled; step++) simulation.advance(1 / 60);
+            for (let step = 0; step < 600 && !simulation.settled; step++)
+                simulation.advance(1 / 60);
             expect(simulation.settled).toBe(true);
             return simulation.view().positions;
         };

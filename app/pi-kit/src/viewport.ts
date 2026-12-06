@@ -3,11 +3,8 @@ export interface ZoomRange {
     readonly min: number;
     readonly max: number;
 }
-export const clampZoom = (
-    zoom: number,
-    factor: number,
-    { min, max }: ZoomRange,
-): number => Math.max(min, Math.min(max, zoom * factor));
+export const clampZoom = (zoom: number, factor: number, { min, max }: ZoomRange): number =>
+    Math.max(min, Math.min(max, zoom * factor));
 /** Fit settings hosts use when no view-specific insets or padding are required. */
 export const DEFAULT_FIT_OPTIONS = { minScale: 0.5, padding: 48 } as const;
 export interface ViewportHost<View extends { readonly zoom: number }, Options = unknown> {
@@ -16,10 +13,7 @@ export interface ViewportHost<View extends { readonly zoom: number }, Options = 
     readonly fit: (ids: readonly string[] | undefined, options?: Options) => void;
 }
 /** The viewport verbs both hosts expose; hosts add their own telemetry and band policy around them. */
-export const createViewportController = <
-    View extends { readonly zoom: number },
-    Options = unknown,
->(
+export const createViewportController = <View extends { readonly zoom: number }, Options = unknown>(
     renderer: ViewportHost<View, Options>,
     range: ZoomRange,
 ) => ({

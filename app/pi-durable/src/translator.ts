@@ -116,16 +116,20 @@ export const toolFactsOf = (entry: DurableEntry): ToolFacts => {
     const details = recordOf(result?.['details']) ?? {};
     const content = result?.['content'];
     const resultText = Array.isArray(content)
-        ? content.flatMap((part) => {
-              const record = recordOf(part);
-              return record && typeof record['text'] === 'string' ? [record['text']] : [];
-          }).join('\n')
+        ? content
+              .flatMap((part) => {
+                  const record = recordOf(part);
+                  return record && typeof record['text'] === 'string' ? [record['text']] : [];
+              })
+              .join('\n')
         : undefined;
     const duration = result?.['durationMs'] ?? data['durationMs'];
     const isError = result?.['isError'] ?? data['isError'];
     const diff = details['diff'] ?? data['diff'];
     return {
-        ...(call?.['arguments'] !== undefined ? { toolArgs: JSON.stringify(call['arguments']) } : {}),
+        ...(call?.['arguments'] !== undefined
+            ? { toolArgs: JSON.stringify(call['arguments']) }
+            : {}),
         ...(resultText ? { toolResult: resultText } : {}),
         ...(typeof duration === 'number' ? { durationMs: duration } : {}),
         ...(typeof isError === 'boolean' ? { isError } : {}),
@@ -170,9 +174,10 @@ export const toAgentEvents = (view: DurableView): readonly AgentEvent[] => {
     for (const entry of view.entries) {
         const id = `entry:${entry.id}`;
         const text = entryText(entry);
-        const at = typeof entry.data === 'object' && entry.data && 'at' in entry.data
-            ? Number((entry.data as { at: JsonValue }).at)
-            : undefined;
+        const at =
+            typeof entry.data === 'object' && entry.data && 'at' in entry.data
+                ? Number((entry.data as { at: JsonValue }).at)
+                : undefined;
         if (entry.kind === 'pi.user' || entry.kind === 'pi.assistant') {
             events.push({
                 type: 'message',
@@ -184,9 +189,10 @@ export const toAgentEvents = (view: DurableView): readonly AgentEvent[] => {
                 ...(at === undefined ? {} : { at }),
             });
         } else if (entryNodeKind(entry) === 'action') {
-            const declared = entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)
-                ? (entry.data as { toolName?: JsonValue }).toolName
-                : undefined;
+            const declared =
+                entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)
+                    ? (entry.data as { toolName?: JsonValue }).toolName
+                    : undefined;
             events.push({
                 type: 'action',
                 runId,
@@ -202,7 +208,14 @@ export const toAgentEvents = (view: DurableView): readonly AgentEvent[] => {
         ? undefined
         : liveAnswer(view);
     if (partial)
-        events.push({ type: 'message', runId, id: 'live:answer', role: 'assistant', text: partial, final: false });
+        events.push({
+            type: 'message',
+            runId,
+            id: 'live:answer',
+            role: 'assistant',
+            text: partial,
+            final: false,
+        });
     events.push({ type: 'run-settled', runId });
     return events;
 };
@@ -214,10 +227,22 @@ const eventOps = (conversationID: string | number, events: readonly AgentEvent[]
     for (const event of events) {
         switch (event.type) {
             case 'run-start':
-                ops.push(addNode(runID, 'run', 'Conversation run', { runId: String(conversationID), status: 'active', lane: 'run' }));
+                ops.push(
+                    addNode(runID, 'run', 'Conversation run', {
+                        runId: String(conversationID),
+                        status: 'active',
+                        lane: 'run',
+                    }),
+                );
                 break;
             case 'run-settled':
-                ops.push(addNode(runID, 'run', 'Conversation run', { runId: String(conversationID), status: 'settled', lane: 'run' }));
+                ops.push(
+                    addNode(runID, 'run', 'Conversation run', {
+                        runId: String(conversationID),
+                        status: 'settled',
+                        lane: 'run',
+                    }),
+                );
                 break;
             case 'message': {
                 const streaming = event.final === false;
@@ -270,7 +295,10 @@ const eventOps = (conversationID: string | number, events: readonly AgentEvent[]
     return ops;
 };
 
-const docOps = (conversationID: string | number, docs: Readonly<Record<string, JsonValue>>): KernelOp[] => {
+const docOps = (
+    conversationID: string | number,
+    docs: Readonly<Record<string, JsonValue>>,
+): KernelOp[] => {
     const prefix = `d:${conversationID}`;
     const kinds: Readonly<Record<string, string>> = {
         'pi.usage': 'artifact',
@@ -286,10 +314,14 @@ const docOps = (conversationID: string | number, docs: Readonly<Record<string, J
     };
     return Object.entries(docs).flatMap(([kind, doc]) => {
         if (kind === 'pi.inbox') {
-            const items = doc && typeof doc === 'object' && !Array.isArray(doc) && 'items' in doc ? doc.items : [];
+            const items =
+                doc && typeof doc === 'object' && !Array.isArray(doc) && 'items' in doc
+                    ? doc.items
+                    : [];
             if (!Array.isArray(items)) return [];
             return items.map((item) => {
-                const id = item && typeof item === 'object' && 'id' in item ? String(item.id) : 'pending';
+                const id =
+                    item && typeof item === 'object' && 'id' in item ? String(item.id) : 'pending';
                 return addNode(`${prefix}:inbox:${id}`, 'pending', `Pending ${id}`, {
                     runId: String(conversationID),
                     status: 'pending',
@@ -341,7 +373,8 @@ const taskOps = (conversationID: string | number, tasks: readonly DurableTask[])
             kind: task.kind ?? 'task',
         };
         if (task.state.until !== undefined) data.until = task.state.until;
-        if (task.state.signals) data.signals = task.state.signals.map((signal) => signal.key).join(',');
+        if (task.state.signals)
+            data.signals = task.state.signals.map((signal) => signal.key).join(',');
         if (task.state.on) data.on = task.state.on.map(String).join(',');
         if (task.state.policy !== undefined) data.policy = task.state.policy;
         if (task.state.wake !== undefined) data.wake = task.state.wake;
@@ -359,19 +392,20 @@ const taskOps = (conversationID: string | number, tasks: readonly DurableTask[])
         if (task.writes)
             for (const write of task.writes)
                 ops.push(addEdge('writes', id, `${prefix}:${String(write)}`));
-        if (task.owner !== undefined)
-            ops.push(addEdge('owns', `${prefix}:task:${task.owner}`, id));
+        if (task.owner !== undefined) ops.push(addEdge('owns', `${prefix}:task:${task.owner}`, id));
         if (task.state.on)
             for (const on of task.state.on)
                 ops.push(addEdge('waiting.on', id, `${prefix}:task:${on}`));
         if (task.state.signals)
             for (const signal of task.state.signals) {
-                ops.push(addNode(`${prefix}:signal:${signal.key}`, 'pending', `Signal ${signal.key}`, {
-                    runId: String(conversationID),
-                    status: 'pending',
-                    signal: signal.signal,
-                    key: signal.key,
-                }));
+                ops.push(
+                    addNode(`${prefix}:signal:${signal.key}`, 'pending', `Signal ${signal.key}`, {
+                        runId: String(conversationID),
+                        status: 'pending',
+                        signal: signal.signal,
+                        key: signal.key,
+                    }),
+                );
                 ops.push(addEdge('sleeps-on', id, `${prefix}:signal:${signal.key}`));
             }
         if (task.delegates)
@@ -404,7 +438,10 @@ export const translateView = (
         const facts: Record<string, JsonValue> = {};
         const thoughts = thinkingOf(entry);
         if (thoughts.length) {
-            facts['thinking'] = thoughts.map((fact) => fact.text).filter(Boolean).join('\n');
+            facts['thinking'] = thoughts
+                .map((fact) => fact.text)
+                .filter(Boolean)
+                .join('\n');
             facts['redacted'] = thoughts.some((fact) => fact.redacted);
         }
         const tool = toolFactsOf(entry);
@@ -433,9 +470,10 @@ export const translateView = (
     )
         ops.push({ op: 'remove-node', id: liveID });
     for (const entry of view.entries) {
-        const data = entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)
-            ? (entry.data as Record<string, JsonValue>)
-            : undefined;
+        const data =
+            entry.data && typeof entry.data === 'object' && !Array.isArray(entry.data)
+                ? (entry.data as Record<string, JsonValue>)
+                : undefined;
         const path = data?.['path'];
         if (typeof path !== 'string') continue;
         const id = entryNodeID(prefix, entry);
@@ -450,12 +488,14 @@ export const translateView = (
         const boundaryID = entryNodeID(prefix, entry);
         const index = ops.findIndex((op) => op.op === 'add-node' && op.node.id === boundaryID);
         if (index >= 0) ops.splice(index, 1);
-        ops.push(addNode(boundaryID, 'boundary', entry.kind, {
-            runId: String(conversationID),
-            status: 'complete',
-            reason: entry.kind,
-            ...(entry.head === undefined ? {} : { head: entry.head }),
-        }));
+        ops.push(
+            addNode(boundaryID, 'boundary', entry.kind, {
+                runId: String(conversationID),
+                status: 'complete',
+                reason: entry.kind,
+                ...(entry.head === undefined ? {} : { head: entry.head }),
+            }),
+        );
         if (entry.head !== undefined)
             ops.push(addEdge('checkpoint', boundaryID, `${prefix}:entry:${String(entry.head)}`));
     }

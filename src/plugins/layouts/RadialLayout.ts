@@ -98,7 +98,12 @@ export class RadialLayout extends BaseLayout<RadialLayoutOptions> {
 
         const orphans = [...nodes.keys()].filter((id) => !visited.has(id));
         if (orphans.length)
-            placeRing(orphans, config.baseRadius + nodes.size * radiusStep, config.startAngle, 2 * Math.PI);
+            placeRing(
+                orphans,
+                config.baseRadius + nodes.size * radiusStep,
+                config.startAngle,
+                2 * Math.PI,
+            );
     }
 
     protected defaultConfig(): RadialLayoutOptions {

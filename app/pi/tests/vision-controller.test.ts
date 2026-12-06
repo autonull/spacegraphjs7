@@ -25,7 +25,14 @@ const fixture = () => {
         },
         paint: () => {},
     };
-    return { host, policies, syncs: () => syncs, setPositions: (value: Map<string, Position>) => { positions = value; } };
+    return {
+        host,
+        policies,
+        syncs: () => syncs,
+        setPositions: (value: Map<string, Position>) => {
+            positions = value;
+        },
+    };
 };
 
 describe('VisionController', () => {

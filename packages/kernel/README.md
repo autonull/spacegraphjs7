@@ -34,7 +34,7 @@ history.captureAt(1);
 history.captureAt(2);
 
 const checkedOut = history.checkout(1); // SessionKernel at version 1
-const forked = history.fork(1);         // independent SessionKernel from version 1
+const forked = history.fork(1); // independent SessionKernel from version 1
 ```
 
 Rules: no clock, no randomness, no network; imports only its own relative modules. Hosts supply domain

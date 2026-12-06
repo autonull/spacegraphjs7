@@ -1,83 +1,107 @@
 {
-  "recorded": "2026-11-22",
-  "rule": "ADR 0008 — a default visual change needs incumbent/variant evidence and a logged human decision",
-  "decisions": [
-    {
-      "id": "graph-layout-default",
-      "status": "experiment; default not flipped",
-      "incumbent": "freeform (ScopeSimulation root force + grid-packed child scopes)",
-      "variant": "timeline (?graphLayout=timeline, reachable by hook and permalink)",
-      "data": "docs/screenshots/reports/graph-baseline.json",
-      "metrics": {
-        "incumbent": { "width": 2521.8, "height": 1171.95, "ratio": 0.465, "meanEdgeLength": 469.13, "overlaps": 0 },
-        "variant": { "width": 992, "height": 416, "ratio": 0.419, "meanEdgeLength": 259.11, "overlaps": 0 }
-      },
-      "effect": "A reserved child lane clears the recorded freeform parent/child overlap. The variant still cuts mean edge length by 45%; occupied width falls by 61% and the aspect moves toward a column. No claim about frame time.",
-      "images": "pending — recapture incumbent and variant shots before a human decision",
-      "decision": "pending human review; Phase 1 flexibility gate items 5-6 also outstanding"
-    },
-    {
-      "id": "chapters-subgraphs",
-      "status": "experiment; default not flipped",
-      "incumbent": "freeform (18 scattered cards, turn card plus turn lane, long cross-turn diagonals)",
-      "variant": "chapters (?graphLayout=chapters or g): one card per turn, children as internal chips, compact 2-column grid",
-      "data": "docs/screenshots/reports/graph-baseline.json — chapters measured from the packed card layout (CHAPTER_CARD 360x200, 1600x900 viewport); all other modes remain solver-position metrics",
-      "metrics": {
-        "incumbent": { "width": 2521.8, "height": 1171.95, "ratio": 0.465, "meanEdgeLength": 469.13, "overlaps": 0 },
-        "variant": { "width": 416, "height": 496, "ratio": 1.192, "meanEdgeLength": 411.08, "overlaps": 0 }
-      },
-      "images": "incumbent: docs/screenshots/pi/pi-agent-in-action.png, docs/screenshots/pi/pi-agent-timeline-rows.png; variant: docs/screenshots/pi/pi-agent-chapters.png",
-      "effect": "Turn-lane and turn-card duplication removed; five packed cards carry the work of the 18 source nodes as internal chips, the grid is compact and overlap-free, and the failure reads inside its turn. No claim about task success or time.",
-      "decision": "pending human review; ADR 0008 default gate not closed"
-    },
-    {
-      "id": "multi-octave-range",
-      "status": "experiment; default not flipped",
-      "incumbent": "dynamic-range (?ui preset; one scale at a time, zoom reveals a different LOD)",
-      "variant": "octaves (?graphLayout=octaves) — one hierarchy drawn at 1x, 1/2x and 1/4x world scale",
-      "data": "src/layout/octaves.ts + app/pi/src/graph-layout.ts — one position authority, per-node size from opaque octave descriptors",
-      "effect": "Three self-similar rings are visible in one frame; zooming promotes each smaller ring to a readable card. No renderer branch or default change. No claim about task success or time.",
-      "images": "regenerable pair: docs/screenshots/pi/pi-agent-dynamic-range.png (incumbent), docs/screenshots/pi/pi-agent-octaves.png (variant) via pnpm --filter pi shot octaves,dynamic-range; zoom evidence: docs/screenshots/pi/pi-agent-octaves-near.png",
-      "decision": "pending human review; ADR 0008 default gate not closed"
-    },
-    {
-      "id": "octave-palette",
-      "status": "experiment; opt-in via ?shot=octaves-palette (octavePalette=1)",
-      "incumbent": "octaves (?graphLayout=octaves) — one card colour for every octave",
-      "variant": "octaves-palette — same layout with step colouring per octave through the existing data.style seam",
-      "data": "app/pi/src/host.ts — OCTAVE_PALETTE applied only when graphLayout=octaves and octavePalette=1",
-      "effect": "Root, branches and work cards take three distinct step colours. Positions, sizes, edges and renderer are unchanged. Ported from the scale-lab winner; no claim about task success or time.",
-      "images": "regenerable pair: docs/screenshots/pi/pi-agent-octaves.png (incumbent), docs/screenshots/pi/pi-agent-octaves-palette.png (variant) via pnpm --filter pi shot octaves,octaves-palette",
-      "decision": "pending human review; ADR 0008 default gate not closed"
-    },
-    {
-      "id": "chapters-wide",
-      "status": "experiment; default not flipped",
-      "incumbent": "chapters (?graphLayout=chapters) — two packed columns, 1600x900 viewport",
-      "variant": "chapters-wide (?graphLayout=chapters&graphColumns=4, 2400x1000 viewport)",
-      "data": "src/layout/chapters.ts — columns are capped by the opt-in value and the viewport",
-      "effect": "A wider canvas fills additional chapter columns without moving the library's default two-column cap. No claim about task success or time.",
-      "images": "regenerable pair: docs/screenshots/pi/pi-agent-chapters.png (incumbent), docs/screenshots/pi/pi-agent-chapters-wide.png (variant) via pnpm --filter pi shots:all",
-      "decision": "pending human review; ADR 0008 default gate not closed"
-    },
-    {
-      "id": "cross-scope-corridor",
-      "status": "experiment; opt-in via ?ribbonCorridor=1",
-      "incumbent": "direct cross-scope causal ribbon through the card field",
-      "variant": "FluxEdge corridor waypoints carried in opaque data.ribbon.path",
-      "data": "docs/screenshots/reports/graph-baseline.json (crossScopeDiagonals: freeform 0, tree 3, force 2)",
-      "effect": "Cross-scope causal ribbons leave the node field; source tint and arrowhead are preserved. No new contract field or renderer branch.",
-      "images": "pending — recapture cockpit and node-detail with the flag on and off",
-      "decision": "pending human review"
-    },
-    {
-      "id": "ambient-glow-and-label-size",
-      "status": "not implemented",
-      "incumbent": "current theme.glow default and ladder.minLabelPx 14",
-      "variant": "lower ambient glow, selective halos, ladder.minLabelPx toward 16",
-      "effect": "unknown until implemented and measured",
-      "images": "pending",
-      "decision": "pending human review"
-    }
-  ]
+    "recorded": "2026-11-22",
+    "rule": "ADR 0008 — a default visual change needs incumbent/variant evidence and a logged human decision",
+    "decisions": [
+        {
+            "id": "graph-layout-default",
+            "status": "experiment; default not flipped",
+            "incumbent": "freeform (ScopeSimulation root force + grid-packed child scopes)",
+            "variant": "timeline (?graphLayout=timeline, reachable by hook and permalink)",
+            "data": "docs/screenshots/reports/graph-baseline.json",
+            "metrics": {
+                "incumbent": {
+                    "width": 2521.8,
+                    "height": 1171.95,
+                    "ratio": 0.465,
+                    "meanEdgeLength": 469.13,
+                    "overlaps": 0
+                },
+                "variant": {
+                    "width": 992,
+                    "height": 416,
+                    "ratio": 0.419,
+                    "meanEdgeLength": 259.11,
+                    "overlaps": 0
+                }
+            },
+            "effect": "A reserved child lane clears the recorded freeform parent/child overlap. The variant still cuts mean edge length by 45%; occupied width falls by 61% and the aspect moves toward a column. No claim about frame time.",
+            "images": "pending — recapture incumbent and variant shots before a human decision",
+            "decision": "pending human review; Phase 1 flexibility gate items 5-6 also outstanding"
+        },
+        {
+            "id": "chapters-subgraphs",
+            "status": "experiment; default not flipped",
+            "incumbent": "freeform (18 scattered cards, turn card plus turn lane, long cross-turn diagonals)",
+            "variant": "chapters (?graphLayout=chapters or g): one card per turn, children as internal chips, compact 2-column grid",
+            "data": "docs/screenshots/reports/graph-baseline.json — chapters measured from the packed card layout (CHAPTER_CARD 360x200, 1600x900 viewport); all other modes remain solver-position metrics",
+            "metrics": {
+                "incumbent": {
+                    "width": 2521.8,
+                    "height": 1171.95,
+                    "ratio": 0.465,
+                    "meanEdgeLength": 469.13,
+                    "overlaps": 0
+                },
+                "variant": {
+                    "width": 416,
+                    "height": 496,
+                    "ratio": 1.192,
+                    "meanEdgeLength": 411.08,
+                    "overlaps": 0
+                }
+            },
+            "images": "incumbent: docs/screenshots/pi/pi-agent-in-action.png, docs/screenshots/pi/pi-agent-timeline-rows.png; variant: docs/screenshots/pi/pi-agent-chapters.png",
+            "effect": "Turn-lane and turn-card duplication removed; five packed cards carry the work of the 18 source nodes as internal chips, the grid is compact and overlap-free, and the failure reads inside its turn. No claim about task success or time.",
+            "decision": "pending human review; ADR 0008 default gate not closed"
+        },
+        {
+            "id": "multi-octave-range",
+            "status": "experiment; default not flipped",
+            "incumbent": "dynamic-range (?ui preset; one scale at a time, zoom reveals a different LOD)",
+            "variant": "octaves (?graphLayout=octaves) — one hierarchy drawn at 1x, 1/2x and 1/4x world scale",
+            "data": "src/layout/octaves.ts + app/pi/src/graph-layout.ts — one position authority, per-node size from opaque octave descriptors",
+            "effect": "Three self-similar rings are visible in one frame; zooming promotes each smaller ring to a readable card. No renderer branch or default change. No claim about task success or time.",
+            "images": "regenerable pair: docs/screenshots/pi/pi-agent-dynamic-range.png (incumbent), docs/screenshots/pi/pi-agent-octaves.png (variant) via pnpm --filter pi shot octaves,dynamic-range; zoom evidence: docs/screenshots/pi/pi-agent-octaves-near.png",
+            "decision": "pending human review; ADR 0008 default gate not closed"
+        },
+        {
+            "id": "octave-palette",
+            "status": "experiment; opt-in via ?shot=octaves-palette (octavePalette=1)",
+            "incumbent": "octaves (?graphLayout=octaves) — one card colour for every octave",
+            "variant": "octaves-palette — same layout with step colouring per octave through the existing data.style seam",
+            "data": "app/pi/src/host.ts — OCTAVE_PALETTE applied only when graphLayout=octaves and octavePalette=1",
+            "effect": "Root, branches and work cards take three distinct step colours. Positions, sizes, edges and renderer are unchanged. Ported from the scale-lab winner; no claim about task success or time.",
+            "images": "regenerable pair: docs/screenshots/pi/pi-agent-octaves.png (incumbent), docs/screenshots/pi/pi-agent-octaves-palette.png (variant) via pnpm --filter pi shot octaves,octaves-palette",
+            "decision": "pending human review; ADR 0008 default gate not closed"
+        },
+        {
+            "id": "chapters-wide",
+            "status": "experiment; default not flipped",
+            "incumbent": "chapters (?graphLayout=chapters) — two packed columns, 1600x900 viewport",
+            "variant": "chapters-wide (?graphLayout=chapters&graphColumns=4, 2400x1000 viewport)",
+            "data": "src/layout/chapters.ts — columns are capped by the opt-in value and the viewport",
+            "effect": "A wider canvas fills additional chapter columns without moving the library's default two-column cap. No claim about task success or time.",
+            "images": "regenerable pair: docs/screenshots/pi/pi-agent-chapters.png (incumbent), docs/screenshots/pi/pi-agent-chapters-wide.png (variant) via pnpm --filter pi shots:all",
+            "decision": "pending human review; ADR 0008 default gate not closed"
+        },
+        {
+            "id": "cross-scope-corridor",
+            "status": "experiment; opt-in via ?ribbonCorridor=1",
+            "incumbent": "direct cross-scope causal ribbon through the card field",
+            "variant": "FluxEdge corridor waypoints carried in opaque data.ribbon.path",
+            "data": "docs/screenshots/reports/graph-baseline.json (crossScopeDiagonals: freeform 0, tree 3, force 2)",
+            "effect": "Cross-scope causal ribbons leave the node field; source tint and arrowhead are preserved. No new contract field or renderer branch.",
+            "images": "pending — recapture cockpit and node-detail with the flag on and off",
+            "decision": "pending human review"
+        },
+        {
+            "id": "ambient-glow-and-label-size",
+            "status": "not implemented",
+            "incumbent": "current theme.glow default and ladder.minLabelPx 14",
+            "variant": "lower ambient glow, selective halos, ladder.minLabelPx toward 16",
+            "effect": "unknown until implemented and measured",
+            "images": "pending",
+            "decision": "pending human review"
+        }
+    ]
 }

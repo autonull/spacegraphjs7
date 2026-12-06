@@ -1,16 +1,11 @@
 // Trace classification: compute answer, context, and visible edges for a trace kind.
 
-import type {
-    TraceConfig,
-    TraceKind,
-    TraceModel,
-    TraceNode,
-    TraceOverlay,
-} from './types';
+import type { TraceConfig, TraceKind, TraceModel, TraceNode, TraceOverlay } from './types';
 
 function traceAnswerIds(config: TraceConfig, kind: TraceKind, from: string): Set<string> {
     const { model, traversal, vocabulary } = config;
-    const { incoming, outgoing, ancestors, forwardChain, downstreamChain, sequenceIndex } = traversal;
+    const { incoming, outgoing, ancestors, forwardChain, downstreamChain, sequenceIndex } =
+        traversal;
     const { provenanceEdgeKinds } = vocabulary;
 
     switch (kind) {
@@ -73,11 +68,13 @@ function traceAnswerEdgeIds(
     return edgeIdsMatching(config.model.edges, (edge) => {
         const sourceInAnswer = answerIds.has(edge.source);
         const targetInAnswer = answerIds.has(edge.target);
-        return (sourceInAnswer && targetInAnswer)
-            || (contextIds.has(edge.source) && targetInAnswer)
-            || (sourceInAnswer && contextIds.has(edge.target))
-            || (sourceInAnswer && edge.target === from)
-            || (edge.source === from && targetInAnswer);
+        return (
+            (sourceInAnswer && targetInAnswer) ||
+            (contextIds.has(edge.source) && targetInAnswer) ||
+            (sourceInAnswer && contextIds.has(edge.target)) ||
+            (sourceInAnswer && edge.target === from) ||
+            (edge.source === from && targetInAnswer)
+        );
     });
 }
 
@@ -95,9 +92,11 @@ function traceVisibleEdgeIds(
             const targetInAnswer = answerIds.has(edge.target);
             const sourceInContext = contextIds.has(edge.source);
             const targetInContext = contextIds.has(edge.target);
-            return (sourceInContext && targetInContext && !(sourceInAnswer || targetInAnswer))
-                || (sourceInContext && edge.target === from)
-                || (edge.source === from && targetInContext);
+            return (
+                (sourceInContext && targetInContext && !(sourceInAnswer || targetInAnswer)) ||
+                (sourceInContext && edge.target === from) ||
+                (edge.source === from && targetInContext)
+            );
         }),
     ]);
 }

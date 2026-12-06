@@ -1,109 +1,543 @@
 /* Shared by the demo lab and the Pi Durable opt-in panel. Scoped to .weave. */
-.weave .topbar { flex-wrap: wrap; }
-            .weave .topbar button, .weave .line, .weave .strip-line, .weave .chip, .weave .tree-node, .weave .lane-step, .weave .query-hit { min-height: 44px; }
-            .weave #mode-buttons, .weave #lab-weave-modes { display: flex; flex-wrap: wrap; gap: 4px; }
-            .weave #mode-buttons button, .weave #lab-weave-modes button { min-height: 44px; }
-            .weave .surface { display: grid; flex: 1; min-height: 0; }
-            .weave .surface[data-mode='line-rails'] { grid-template-columns: minmax(380px, 1fr) 360px; }
-            .weave .surface[data-mode='node-portals'] { grid-template-columns: 1fr; }
-            .weave .surface[data-mode='weave'] { grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr) 280px; }
-            .weave .surface[data-mode='branch-tree'], .weave .surface[data-mode='query'] { grid-template-columns: 1fr 300px; }
-            .weave .weave-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-inline-end: 1px solid var(--border, var(--line)); }
-            .weave .pane-head { padding: 8px 14px; border-bottom: 1px solid var(--border, var(--line)); color: var(--muted); font-size: 11px; }
-            .weave .pane-head b { color: var(--text); }
-            .weave .pane-body { overflow: auto; flex: 1; min-height: 0; padding: 8px 0; }
-            .weave .line { display: block; width: 100%; text-align: start; border: 0; border-inline-start: 3px solid transparent; background: none; padding: 6px 14px; cursor: pointer; font: inherit; }
-            .weave .line:hover { background: var(--surface, var(--panel)); }
-            .weave .line[aria-selected='true'] { background: var(--surface-2, var(--panel-2)); border-inline-start-color: var(--accent); }
-            .weave .line .tg-gutter { color: var(--muted); margin-inline-end: 8px; }
-            .weave #graph .pane-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; padding: 12px; }
-            .weave .node { border: 1px solid var(--border, var(--line)); background: var(--surface, var(--panel)); padding: 10px; cursor: pointer; min-height: 90px; }
-            .weave .node[aria-selected='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-            .weave .node-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-            .weave .strip { border-top: 1px dashed var(--border, var(--line)); padding-top: 6px; }
-            .weave .strip-line { display: block; width: 100%; text-align: start; border: 0; background: none; color: var(--muted); font: inherit; padding: 2px 0; cursor: pointer; }
-            .weave .strip-line[data-selected='true'] { color: var(--accent); }
-            .weave .rail { padding: 12px; position: relative; }
-            .weave .rail svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-            .weave .rail svg line { stroke: var(--border, var(--line)); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-            .weave .rail svg line[data-kind='retry'] { stroke: var(--error); stroke-dasharray: 4 3; }
-            .weave .rail svg line[data-kind='sleeps-on'] { stroke: var(--warning, var(--warn)); stroke-dasharray: 2 3; }
-            .weave .rail-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
-            .weave .chip { position: relative; display: block; width: 100%; margin-bottom: 10px; padding: 8px; border: 1px solid var(--border, var(--line)); background: var(--surface-2, var(--panel-2)); text-align: start; cursor: pointer; }
-            .weave .chip[data-selected='true'] { border-color: var(--accent); }
-            .weave .chip .edge-glyph { color: var(--muted); margin-inline-end: 6px; }
-            .weave .step-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--border, var(--line)); cursor: pointer; }
-            .weave .step-row[aria-selected='true'] { background: var(--surface-2, var(--panel-2)); }
-            .weave .step-icon { width: 28px; height: 28px; flex: none; display: inline-grid; place-items: center; border: 1px solid currentColor; }
-            .weave .step-icon[data-tone='accent'] { color: var(--accent); }
-            .weave .step-icon[data-tone='ok'] { color: var(--success, var(--ok)); }
-            .weave .step-icon[data-tone='warn'] { color: var(--warning, var(--warn)); }
-            .weave .step-icon[data-tone='error'] { color: var(--error); }
-            .weave .step-icon[data-tone='muted'] { color: var(--muted); }
-            .weave .step-text { flex: 1; min-width: 0; }
-            .weave .step-links { color: var(--muted); font-size: 11px; }
-            .weave .ledger { width: 100%; border-collapse: collapse; }
-            .weave .ledger th, .weave .ledger td { padding: 6px 10px; border-bottom: 1px solid var(--border, var(--line)); text-align: start; }
-            .weave .ledger th button { min-height: 44px; }
-            .weave .ledger tr[aria-selected='true'] { background: var(--surface-2, var(--panel-2)); }
-            .weave .ledger td[data-col='tokens'] { color: var(--accent); }
-            .weave .lane { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
-            .weave .lane-label { width: 90px; flex: none; color: var(--muted); }
-            .weave .lane-track { position: relative; flex: 1; height: 52px; border-bottom: 1px solid var(--border, var(--line)); background: linear-gradient(90deg, var(--surface, var(--panel)) 1px, transparent 1px) 0 0 / 10% 100%; }
-            .weave .lane-step { position: absolute; top: 8px; white-space: nowrap; }
-            .weave .lane-step[aria-selected='true'] { border-color: var(--accent); color: var(--accent); }
-            .weave .lane-step small { color: var(--warning, var(--warn)); }
-            .weave .tree-branch { border-bottom: 1px solid var(--border, var(--line)); padding: 8px 14px; }
-            .weave .tree-branch > b { color: var(--muted); }
-            .weave .tree-node { display: block; width: 100%; text-align: start; margin-top: 4px; }
-            .weave .tree-node[aria-selected='true'], .weave .tree-node[aria-selected='true'] .step-icon { border-color: var(--accent); color: var(--accent); }
-            .weave .tree-node small { color: var(--muted); }
-            .weave .tree-prefix { padding: 14px; }
-            .weave .tree-prefix b { color: var(--accent); font-size: 20px; }
-            .weave .cell { border-bottom: 1px solid var(--border, var(--line)); padding: 10px 14px; }
-            .weave .cell[aria-selected='true'] { background: var(--surface-2, var(--panel-2)); }
-            .weave .cell-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-            .weave .cell-head small { color: var(--muted); }
-            .weave .cell-io { padding-inline-start: 36px; }
-            .weave .cell-links { display: flex; flex-wrap: wrap; gap: 6px; padding-inline-start: 36px; margin-top: 6px; }
-            .weave .cell-link { min-height: 44px; }
-            .weave .circuit { position: relative; height: 440px; }
-            .weave .circuit svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-            .weave .circuit svg line { stroke: var(--border, var(--line)); stroke-width: 1; vector-effect: non-scaling-stroke; }
-            .weave .circuit svg line[data-wire='retry'] { stroke: var(--error); stroke-dasharray: 5 4; }
-            .weave .circuit svg line[data-wire='sleeps-on'] { stroke: var(--warning, var(--warn)); stroke-dasharray: 2 3; }
-            .weave .circuit-node { position: absolute; bottom: 8px; min-height: 44px; transform: translateX(-50%); }
-            .weave .circuit-node[aria-selected='true'] { border-color: var(--accent); color: var(--accent); }
-            .weave .switch-label { color: var(--warning, var(--warn)); margin-inline-end: 6px; }
-            .weave .crew-card { border: 1px solid var(--border, var(--line)); background: var(--surface, var(--panel)); margin: 10px; padding: 12px; }
-            .weave .crew-head { display: flex; align-items: center; gap: 8px; }
-            .weave .crew-head small { color: var(--muted); margin-inline-start: auto; }
-            .weave .crew-status { padding: 8px 0; color: var(--muted); }
-            .weave .crew-steer { min-height: 44px; }
-            .weave .query-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px; }
-            .weave .query-bar input { flex: 1; min-width: 200px; min-height: 44px; background: var(--surface-2, var(--panel-2)); border: 1px solid var(--border, var(--line)); padding: 6px 10px; }
-            .weave .query-bar button { min-height: 44px; }
-            .weave #query-count { padding: 4px 14px; color: var(--muted); }
-            .weave .query-hit { display: block; width: 100%; text-align: start; border: 0; border-bottom: 1px solid var(--border, var(--line)); background: none; padding: 6px 14px; cursor: pointer; font: inherit; }
-            .weave .query-hit[aria-selected='true'] { background: var(--surface-2, var(--panel-2)); }
-            .weave .surface[data-mode='constellation'], .weave .surface[data-mode='fractal'] { grid-template-columns: 1fr; }
-            .weave .constellation { position: relative; min-height: 440px; }
-            .weave .constellation svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-            .weave .constellation svg line { stroke: var(--border, var(--line)); stroke-width: 1; vector-effect: non-scaling-stroke; }
-            .weave .constellation svg line[data-kind='retry'] { stroke: var(--error); stroke-dasharray: 4 3; }
-            .weave .constellation svg line[data-kind='sleeps-on'] { stroke: var(--warning, var(--warn)); stroke-dasharray: 2 3; }
-            .weave .constellation svg text { fill: var(--muted); font-size: 5px; text-anchor: middle; }
-            .weave .constellation-centre { position: absolute; inset-inline-start: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 4px; min-width: 140px; max-width: 220px; padding: 10px; border: 1px solid var(--accent); background: var(--surface, var(--panel)); text-align: start; }
-            .weave .constellation-centre small { color: var(--muted); }
-            .weave .constellation-node { position: absolute; min-height: 44px; min-width: 44px; transform: translateX(-50%); border: 1px solid var(--border, var(--line)); background: var(--surface-2, var(--panel-2)); padding: 6px 8px; cursor: pointer; font: inherit; white-space: nowrap; }
-            .weave .constellation-node[data-selected='true'] { border-color: var(--accent); color: var(--accent); }
-            .weave .fractal-cluster { border: 1px solid var(--border, var(--line)); background: var(--surface, var(--panel)); margin: 10px; padding: 10px; }
-            .weave .fractal-head { color: var(--muted); margin-bottom: 6px; }
-            .weave .fractal-head small { margin-inline-start: 8px; }
-            .weave .fractal-step { display: block; width: 100%; min-height: 44px; text-align: start; border: 0; border-inline-start: 3px solid transparent; background: none; padding: 6px 10px; cursor: pointer; font: inherit; }
-            .weave .fractal-step[aria-selected='true'] { background: var(--surface-2, var(--panel-2)); border-inline-start-color: var(--accent); }
-            .weave .fractal-links { display: flex; flex-wrap: wrap; gap: 6px; color: var(--muted); }
-            .weave .fractal-neighbour { border-inline-end: 1px solid var(--border, var(--line)); padding-inline-end: 6px; }
-            .weave .legend { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 14px; border-top: 1px solid var(--border, var(--line)); color: var(--muted); font-size: 11px; }
-            .weave .legend span { border-inline-end: 1px solid var(--border, var(--line)); padding-inline-end: 8px; }
-            .weave .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.weave .topbar {
+    flex-wrap: wrap;
+}
+.weave .topbar button,
+.weave .line,
+.weave .strip-line,
+.weave .chip,
+.weave .tree-node,
+.weave .lane-step,
+.weave .query-hit {
+    min-height: 44px;
+}
+.weave #mode-buttons,
+.weave #lab-weave-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.weave #mode-buttons button,
+.weave #lab-weave-modes button {
+    min-height: 44px;
+}
+.weave .surface {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+}
+.weave .surface[data-mode='line-rails'] {
+    grid-template-columns: minmax(380px, 1fr) 360px;
+}
+.weave .surface[data-mode='node-portals'] {
+    grid-template-columns: 1fr;
+}
+.weave .surface[data-mode='weave'] {
+    grid-template-columns: minmax(300px, 1fr) minmax(300px, 1fr) 280px;
+}
+.weave .surface[data-mode='branch-tree'],
+.weave .surface[data-mode='query'] {
+    grid-template-columns: 1fr 300px;
+}
+.weave .weave-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border-inline-end: 1px solid var(--border, var(--line));
+}
+.weave .pane-head {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border, var(--line));
+    color: var(--muted);
+    font-size: 11px;
+}
+.weave .pane-head b {
+    color: var(--text);
+}
+.weave .pane-body {
+    overflow: auto;
+    flex: 1;
+    min-height: 0;
+    padding: 8px 0;
+}
+.weave .line {
+    display: block;
+    width: 100%;
+    text-align: start;
+    border: 0;
+    border-inline-start: 3px solid transparent;
+    background: none;
+    padding: 6px 14px;
+    cursor: pointer;
+    font: inherit;
+}
+.weave .line:hover {
+    background: var(--surface, var(--panel));
+}
+.weave .line[aria-selected='true'] {
+    background: var(--surface-2, var(--panel-2));
+    border-inline-start-color: var(--accent);
+}
+.weave .line .tg-gutter {
+    color: var(--muted);
+    margin-inline-end: 8px;
+}
+.weave #graph .pane-body {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    padding: 12px;
+}
+.weave .node {
+    border: 1px solid var(--border, var(--line));
+    background: var(--surface, var(--panel));
+    padding: 10px;
+    cursor: pointer;
+    min-height: 90px;
+}
+.weave .node[aria-selected='true'] {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+.weave .node-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.weave .strip {
+    border-top: 1px dashed var(--border, var(--line));
+    padding-top: 6px;
+}
+.weave .strip-line {
+    display: block;
+    width: 100%;
+    text-align: start;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    padding: 2px 0;
+    cursor: pointer;
+}
+.weave .strip-line[data-selected='true'] {
+    color: var(--accent);
+}
+.weave .rail {
+    padding: 12px;
+    position: relative;
+}
+.weave .rail svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.weave .rail svg line {
+    stroke: var(--border, var(--line));
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+}
+.weave .rail svg line[data-kind='retry'] {
+    stroke: var(--error);
+    stroke-dasharray: 4 3;
+}
+.weave .rail svg line[data-kind='sleeps-on'] {
+    stroke: var(--warning, var(--warn));
+    stroke-dasharray: 2 3;
+}
+.weave .rail-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.weave .chip {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 8px;
+    border: 1px solid var(--border, var(--line));
+    background: var(--surface-2, var(--panel-2));
+    text-align: start;
+    cursor: pointer;
+}
+.weave .chip[data-selected='true'] {
+    border-color: var(--accent);
+}
+.weave .chip .edge-glyph {
+    color: var(--muted);
+    margin-inline-end: 6px;
+}
+.weave .step-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border, var(--line));
+    cursor: pointer;
+}
+.weave .step-row[aria-selected='true'] {
+    background: var(--surface-2, var(--panel-2));
+}
+.weave .step-icon {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid currentColor;
+}
+.weave .step-icon[data-tone='accent'] {
+    color: var(--accent);
+}
+.weave .step-icon[data-tone='ok'] {
+    color: var(--success, var(--ok));
+}
+.weave .step-icon[data-tone='warn'] {
+    color: var(--warning, var(--warn));
+}
+.weave .step-icon[data-tone='error'] {
+    color: var(--error);
+}
+.weave .step-icon[data-tone='muted'] {
+    color: var(--muted);
+}
+.weave .step-text {
+    flex: 1;
+    min-width: 0;
+}
+.weave .step-links {
+    color: var(--muted);
+    font-size: 11px;
+}
+.weave .ledger {
+    width: 100%;
+    border-collapse: collapse;
+}
+.weave .ledger th,
+.weave .ledger td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border, var(--line));
+    text-align: start;
+}
+.weave .ledger th button {
+    min-height: 44px;
+}
+.weave .ledger tr[aria-selected='true'] {
+    background: var(--surface-2, var(--panel-2));
+}
+.weave .ledger td[data-col='tokens'] {
+    color: var(--accent);
+}
+.weave .lane {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+}
+.weave .lane-label {
+    width: 90px;
+    flex: none;
+    color: var(--muted);
+}
+.weave .lane-track {
+    position: relative;
+    flex: 1;
+    height: 52px;
+    border-bottom: 1px solid var(--border, var(--line));
+    background: linear-gradient(90deg, var(--surface, var(--panel)) 1px, transparent 1px) 0 0 / 10%
+        100%;
+}
+.weave .lane-step {
+    position: absolute;
+    top: 8px;
+    white-space: nowrap;
+}
+.weave .lane-step[aria-selected='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.weave .lane-step small {
+    color: var(--warning, var(--warn));
+}
+.weave .tree-branch {
+    border-bottom: 1px solid var(--border, var(--line));
+    padding: 8px 14px;
+}
+.weave .tree-branch > b {
+    color: var(--muted);
+}
+.weave .tree-node {
+    display: block;
+    width: 100%;
+    text-align: start;
+    margin-top: 4px;
+}
+.weave .tree-node[aria-selected='true'],
+.weave .tree-node[aria-selected='true'] .step-icon {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.weave .tree-node small {
+    color: var(--muted);
+}
+.weave .tree-prefix {
+    padding: 14px;
+}
+.weave .tree-prefix b {
+    color: var(--accent);
+    font-size: 20px;
+}
+.weave .cell {
+    border-bottom: 1px solid var(--border, var(--line));
+    padding: 10px 14px;
+}
+.weave .cell[aria-selected='true'] {
+    background: var(--surface-2, var(--panel-2));
+}
+.weave .cell-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+.weave .cell-head small {
+    color: var(--muted);
+}
+.weave .cell-io {
+    padding-inline-start: 36px;
+}
+.weave .cell-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-inline-start: 36px;
+    margin-top: 6px;
+}
+.weave .cell-link {
+    min-height: 44px;
+}
+.weave .circuit {
+    position: relative;
+    height: 440px;
+}
+.weave .circuit svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.weave .circuit svg line {
+    stroke: var(--border, var(--line));
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+.weave .circuit svg line[data-wire='retry'] {
+    stroke: var(--error);
+    stroke-dasharray: 5 4;
+}
+.weave .circuit svg line[data-wire='sleeps-on'] {
+    stroke: var(--warning, var(--warn));
+    stroke-dasharray: 2 3;
+}
+.weave .circuit-node {
+    position: absolute;
+    bottom: 8px;
+    min-height: 44px;
+    transform: translateX(-50%);
+}
+.weave .circuit-node[aria-selected='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.weave .switch-label {
+    color: var(--warning, var(--warn));
+    margin-inline-end: 6px;
+}
+.weave .crew-card {
+    border: 1px solid var(--border, var(--line));
+    background: var(--surface, var(--panel));
+    margin: 10px;
+    padding: 12px;
+}
+.weave .crew-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.weave .crew-head small {
+    color: var(--muted);
+    margin-inline-start: auto;
+}
+.weave .crew-status {
+    padding: 8px 0;
+    color: var(--muted);
+}
+.weave .crew-steer {
+    min-height: 44px;
+}
+.weave .query-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 14px;
+}
+.weave .query-bar input {
+    flex: 1;
+    min-width: 200px;
+    min-height: 44px;
+    background: var(--surface-2, var(--panel-2));
+    border: 1px solid var(--border, var(--line));
+    padding: 6px 10px;
+}
+.weave .query-bar button {
+    min-height: 44px;
+}
+.weave #query-count {
+    padding: 4px 14px;
+    color: var(--muted);
+}
+.weave .query-hit {
+    display: block;
+    width: 100%;
+    text-align: start;
+    border: 0;
+    border-bottom: 1px solid var(--border, var(--line));
+    background: none;
+    padding: 6px 14px;
+    cursor: pointer;
+    font: inherit;
+}
+.weave .query-hit[aria-selected='true'] {
+    background: var(--surface-2, var(--panel-2));
+}
+.weave .surface[data-mode='constellation'],
+.weave .surface[data-mode='fractal'] {
+    grid-template-columns: 1fr;
+}
+.weave .constellation {
+    position: relative;
+    min-height: 440px;
+}
+.weave .constellation svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.weave .constellation svg line {
+    stroke: var(--border, var(--line));
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+.weave .constellation svg line[data-kind='retry'] {
+    stroke: var(--error);
+    stroke-dasharray: 4 3;
+}
+.weave .constellation svg line[data-kind='sleeps-on'] {
+    stroke: var(--warning, var(--warn));
+    stroke-dasharray: 2 3;
+}
+.weave .constellation svg text {
+    fill: var(--muted);
+    font-size: 5px;
+    text-anchor: middle;
+}
+.weave .constellation-centre {
+    position: absolute;
+    inset-inline-start: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    gap: 4px;
+    min-width: 140px;
+    max-width: 220px;
+    padding: 10px;
+    border: 1px solid var(--accent);
+    background: var(--surface, var(--panel));
+    text-align: start;
+}
+.weave .constellation-centre small {
+    color: var(--muted);
+}
+.weave .constellation-node {
+    position: absolute;
+    min-height: 44px;
+    min-width: 44px;
+    transform: translateX(-50%);
+    border: 1px solid var(--border, var(--line));
+    background: var(--surface-2, var(--panel-2));
+    padding: 6px 8px;
+    cursor: pointer;
+    font: inherit;
+    white-space: nowrap;
+}
+.weave .constellation-node[data-selected='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.weave .fractal-cluster {
+    border: 1px solid var(--border, var(--line));
+    background: var(--surface, var(--panel));
+    margin: 10px;
+    padding: 10px;
+}
+.weave .fractal-head {
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+.weave .fractal-head small {
+    margin-inline-start: 8px;
+}
+.weave .fractal-step {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    text-align: start;
+    border: 0;
+    border-inline-start: 3px solid transparent;
+    background: none;
+    padding: 6px 10px;
+    cursor: pointer;
+    font: inherit;
+}
+.weave .fractal-step[aria-selected='true'] {
+    background: var(--surface-2, var(--panel-2));
+    border-inline-start-color: var(--accent);
+}
+.weave .fractal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--muted);
+}
+.weave .fractal-neighbour {
+    border-inline-end: 1px solid var(--border, var(--line));
+    padding-inline-end: 6px;
+}
+.weave .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--border, var(--line));
+    color: var(--muted);
+    font-size: 11px;
+}
+.weave .legend span {
+    border-inline-end: 1px solid var(--border, var(--line));
+    padding-inline-end: 8px;
+}
+.weave .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}

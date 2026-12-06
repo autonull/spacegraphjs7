@@ -12,14 +12,17 @@ const layout = (): ScopeLayout => ({
     positions: new Map(),
     locals: new Map(),
     frames: new Map([
-        ['run/unit-1', {
-            id: 'run/unit-1',
-            depth: 1,
-            origin: { x: 0, y: 0, z: 0 },
-            scale: 1,
-            bounds: bounds(-100, 50, 100, -50),
-            active: true,
-        }],
+        [
+            'run/unit-1',
+            {
+                id: 'run/unit-1',
+                depth: 1,
+                origin: { x: 0, y: 0, z: 0 },
+                scale: 1,
+                bounds: bounds(-100, 50, 100, -50),
+                active: true,
+            },
+        ],
     ]),
     edges: [],
     bounds: bounds(-100, 50, 100, -50),

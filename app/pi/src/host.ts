@@ -233,7 +233,6 @@ const stateGlyph = (status: string): string => STATUS_GLYPH[status] ?? '·';
 
 export { el } from './dom';
 
-
 /**
  * Host-owned policy. The library never learns about Pi, prompts, lanes, levels or depth choices;
  * this class translates a stream of kernel ops into a settled, recursive 3D graph and drives the
@@ -243,7 +242,8 @@ export class PiHost {
     readonly renderer = new SpaceGraphRenderer();
     readonly viewOps = createViewportController(this.renderer, { min: 0.1, max: 6 });
     /** Set by the client so a full-state permalink carries the open fractal camera. */
-    onFractalCamera?: () => { readonly zoom: number; readonly center: readonly [number, number, number] } | undefined;
+    onFractalCamera?: () =>
+        { readonly zoom: number; readonly center: readonly [number, number, number] } | undefined;
     readonly simulation: ScopeSimulation;
     readonly director = new MotionDirector();
     readonly playSession: PhysicsPlaySession;
@@ -636,11 +636,12 @@ export class PiHost {
 
     /** The scale-aware card factor is host policy data fed to the same size seam as salience. */
     private cardSize(kind: string, html: boolean, dense: boolean): readonly [number, number] {
-        const fixed = this.#graphLayout === 'chapters'
-            ? CHAPTER_CARD
-            : this.#graphLayout === 'ergonomic'
-                ? ERGONOMIC_CARD
-                : nodeSize(kind, html, dense);
+        const fixed =
+            this.#graphLayout === 'chapters'
+                ? CHAPTER_CARD
+                : this.#graphLayout === 'ergonomic'
+                  ? ERGONOMIC_CARD
+                  : nodeSize(kind, html, dense);
         return [fixed[0] * this.#cardScale, fixed[1] * this.#cardScale];
     }
 
@@ -686,7 +687,8 @@ export class PiHost {
             const style = document.documentElement.style;
             for (const key of CLEAR_DENSITY_STYLE) style.removeProperty(key);
             if (dense)
-                for (const [key, value] of Object.entries(DENSITY_STYLE)) style.setProperty(key, value);
+                for (const [key, value] of Object.entries(DENSITY_STYLE))
+                    style.setProperty(key, value);
             this.applyViewTheme();
             this.renderer.setTheme(this.#theme);
             el('minimap').hidden = values['navigation.minimap'] !== true;
@@ -878,10 +880,17 @@ export class PiHost {
             ),
         );
         const canvas = el('canvas');
-        const layout = computeGraphLayout(this.#view, this.#graphLayout, this.#graphLayoutPositions, {
-            width: canvas.clientWidth || 1600,
-            height: canvas.clientHeight || 900,
-        }, this.#cardScale, this.#graphColumns);
+        const layout = computeGraphLayout(
+            this.#view,
+            this.#graphLayout,
+            this.#graphLayoutPositions,
+            {
+                width: canvas.clientWidth || 1600,
+                height: canvas.clientHeight || 900,
+            },
+            this.#cardScale,
+            this.#graphColumns,
+        );
         this.#graphLayoutPositions = layout?.positions;
         this.#octaveScales = layout?.octaves;
         this.simulation.setLayoutTargets(layoutTargets(layout, this.#qualifiedByNode));
@@ -965,10 +974,14 @@ export class PiHost {
         const chapterChips = new Map<string, ReturnType<typeof innerTree>>();
         if (chapters) {
             const kept = new Set(
-                model.nodes.filter((node) => node.kind === 'run' || node.kind === 'unit').map((node) => node.id),
+                model.nodes
+                    .filter((node) => node.kind === 'run' || node.kind === 'unit')
+                    .map((node) => node.id),
             );
             model.nodes = model.nodes.filter((node) => kept.has(node.id));
-            model.edges = model.edges.filter((edge) => kept.has(edge.source) && kept.has(edge.target));
+            model.edges = model.edges.filter(
+                (edge) => kept.has(edge.source) && kept.has(edge.target),
+            );
             for (const node of model.nodes) {
                 const chips = innerTree(node.id, windowed.view.nodes, windowed.view.edges, 2, 8);
                 chapterChips.set(
@@ -987,16 +1000,19 @@ export class PiHost {
             context: Number(values['emphasis.contextScale']),
         };
         const visuals = new Map(
-            model.nodes.map((node) => [
-                node.id,
-                {
-                    role: roles.get(node.id) ?? 'none',
-                    salience: salienceScore(
-                        this.#activity.get(node.id) ?? 0,
-                        (node as { emphasis?: number }).emphasis,
-                    ),
-                },
-            ] as const),
+            model.nodes.map(
+                (node) =>
+                    [
+                        node.id,
+                        {
+                            role: roles.get(node.id) ?? 'none',
+                            salience: salienceScore(
+                                this.#activity.get(node.id) ?? 0,
+                                (node as { emphasis?: number }).emphasis,
+                            ),
+                        },
+                    ] as const,
+            ),
         );
         const scalingOn = scales.focus !== 1 || scales.neighbor !== 1 || scales.context !== 1;
         if (typeof document !== 'undefined') {
@@ -1009,7 +1025,8 @@ export class PiHost {
             ribbonKinds: String(values['emphasis.ribbonKinds']) as RibbonKinds,
             glow: Number(values['theme.glow']),
         };
-        const cardBg = HUD_TOKENS[values['theme.variant'] === 'light' ? 'light' : 'dark']!.colors.card;
+        const cardBg =
+            HUD_TOKENS[values['theme.variant'] === 'light' ? 'light' : 'dark']!.colors.card;
         const scaleOf = (node: { id: string; emphasis?: number }): number => {
             const visual = visuals.get(node.id);
             const salience =
@@ -1027,7 +1044,13 @@ export class PiHost {
                 ...node,
                 ...(scope ? { scope } : {}),
                 ...(ports || preview
-                    ? { data: { ...node.data, ...(preview ? { preview } : {}), ...(ports ? { ports } : {}) } }
+                    ? {
+                          data: {
+                              ...node.data,
+                              ...(preview ? { preview } : {}),
+                              ...(ports ? { ports } : {}),
+                          },
+                      }
                     : {}),
                 focusRole: visuals.get(node.id)?.role ?? 'none',
             };
@@ -1044,7 +1067,10 @@ export class PiHost {
         };
         const detailNodes = new Set<string>();
         const corridorY =
-            [...this.#positions.values()].reduce((highest, position) => Math.max(highest, position.y), 0) + 240;
+            [...this.#positions.values()].reduce(
+                (highest, position) => Math.max(highest, position.y),
+                0,
+            ) + 240;
         this.#model = this.#adapter.build(model, {
             level: this.#level,
             positions: this.#positions,
@@ -1058,7 +1084,8 @@ export class PiHost {
                             label: node.label,
                             status: String(node.status ?? ''),
                             kind: node.kind,
-                            scope: typeof node.data?.scope === 'string' ? node.data.scope : undefined,
+                            scope:
+                                typeof node.data?.scope === 'string' ? node.data.scope : undefined,
                             data: node.data,
                         },
                         chapterChips.get(node.id) ?? [],
@@ -1110,15 +1137,25 @@ export class PiHost {
                 const size = [baseSize[0] * octaveScale, baseSize[1] * octaveScale] as const;
                 const focusScale = scaleForRole(visuals.get(node.id)?.role ?? 'none', scales);
                 const activity = this.#activity.get(node.id) ?? 0;
-                const salience = visuals.get(node.id)?.salience ?? salienceScore(activity, node.emphasis);
+                const salience =
+                    visuals.get(node.id)?.salience ?? salienceScore(activity, node.emphasis);
                 const withWidgets = detailNodes.has(node.id)
                     ? { ...node, widgets: [...(node.widgets ?? []), ...INSTRUMENT_IDS] }
                     : node;
-                const styled = applyNodeAttention(withWidgets, size, salience, attention, focusScale);
-                const style = { ...((styled.data?.style as Record<string, string> | undefined) ?? {}) };
-                const pulse = !this.#reducedMotion && activity > 0
-                    ? `${this.#clock.ticks % 2 ? 'pi-pulse-a' : 'pi-pulse-b'} ${blendMs}ms ease-out 1`
-                    : 'none';
+                const styled = applyNodeAttention(
+                    withWidgets,
+                    size,
+                    salience,
+                    attention,
+                    focusScale,
+                );
+                const style = {
+                    ...((styled.data?.style as Record<string, string> | undefined) ?? {}),
+                };
+                const pulse =
+                    !this.#reducedMotion && activity > 0
+                        ? `${this.#clock.ticks % 2 ? 'pi-pulse-a' : 'pi-pulse-b'} ${blendMs}ms ease-out 1`
+                        : 'none';
                 const background =
                     this.#octavePalette && this.#graphLayout === 'octaves'
                         ? OCTAVE_PALETTE[
@@ -1133,7 +1170,10 @@ export class PiHost {
                         : cardBg;
                 return {
                     ...styled,
-                    data: { ...styled.data, style: { ...style, backgroundColor: background, animation: pulse } },
+                    data: {
+                        ...styled.data,
+                        style: { ...style, backgroundColor: background, animation: pulse },
+                    },
                 };
             }),
             edges: this.#model.edges
@@ -1146,7 +1186,13 @@ export class PiHost {
                             edge.emphasis ?? 0,
                         ),
                     );
-                    const styled = applyEdgeAttention(edge, salience, attention, this.#causal, this.#continuity);
+                    const styled = applyEdgeAttention(
+                        edge,
+                        salience,
+                        attention,
+                        this.#causal,
+                        this.#continuity,
+                    );
                     const tinted = crossScopeTint(
                         styled,
                         this.#qualifiedByNode.get(edge.source),
@@ -1190,7 +1236,13 @@ export class PiHost {
             halo.dataset.kind = node.kind;
             halo.style.setProperty('--field-kind', `var(--kind-${node.kind}, var(--view-causal))`);
             const size = Math.round(
-                Math.max(120, Math.min(320, (node.size?.[0] ?? 200) * (this.renderer.getViewport().zoom ?? 1) * 1.8)),
+                Math.max(
+                    120,
+                    Math.min(
+                        320,
+                        (node.size?.[0] ?? 200) * (this.renderer.getViewport().zoom ?? 1) * 1.8,
+                    ),
+                ),
             );
             halo.style.setProperty('--field-size', `${size}px`);
             halo.style.transform = `translate(${Math.round(point.x)}px, ${Math.round(point.y)}px)`;
@@ -1228,16 +1280,24 @@ export class PiHost {
             const points = rect
                 ? []
                 : spec.nodes.flatMap((node) => {
-                      const sourceID = this.#nodeByQualified.get(`${this.scopePath(spec)}/${node.id}`);
-                      const point = sourceID ? this.renderer.getNodeScreenPosition?.(sourceID) : undefined;
+                      const sourceID = this.#nodeByQualified.get(
+                          `${this.scopePath(spec)}/${node.id}`,
+                      );
+                      const point = sourceID
+                          ? this.renderer.getNodeScreenPosition?.(sourceID)
+                          : undefined;
                       return point ? [point] : [];
                   });
             if (!rect && (solved || points.length === 0)) continue;
             live.add(spec.id);
             const minX = rect ? rect.x : Math.min(...points.map((point) => point.x)) - 30;
             const minY = rect ? rect.y : Math.min(...points.map((point) => point.y)) - 34;
-            const maxX = rect ? rect.x + rect.width : Math.max(...points.map((point) => point.x)) + 30;
-            const maxY = rect ? rect.y + rect.height : Math.max(...points.map((point) => point.y)) + 30;
+            const maxX = rect
+                ? rect.x + rect.width
+                : Math.max(...points.map((point) => point.x)) + 30;
+            const maxY = rect
+                ? rect.y + rect.height
+                : Math.max(...points.map((point) => point.y)) + 30;
             const hull = ensureChild(this.#hulls, spec.id, layer, () => {
                 const element = document.createElement('div');
                 element.className = 'field-hull';
@@ -1487,7 +1547,8 @@ export class PiHost {
         this.setOctave(shot.octave ?? 0);
         if (shot.surface) this.setSurface(shot.surface);
         if (shot.arrangement) this.setArrangement(shot.arrangement);
-        if (shot.graphLayout && isGraphLayoutMode(shot.graphLayout)) this.setGraphLayout(shot.graphLayout);
+        if (shot.graphLayout && isGraphLayoutMode(shot.graphLayout))
+            this.setGraphLayout(shot.graphLayout);
         if (shot.octavePalette !== undefined) this.#octavePalette = shot.octavePalette;
         if (shot.graphColumns !== undefined && shot.graphColumns >= 1)
             this.#graphColumns = Math.floor(shot.graphColumns);
@@ -1511,7 +1572,11 @@ export class PiHost {
             const aside = document.querySelector('aside');
             const catalog = document.getElementById('catalog');
             if (aside && catalog) aside.scrollTop = catalog.offsetTop;
-            document.querySelector<HTMLElement>("#catalog .catalog-card[data-card='experiment'] > summary")?.click();
+            document
+                .querySelector<HTMLElement>(
+                    "#catalog .catalog-card[data-card='experiment'] > summary",
+                )
+                ?.click();
             this.fitView(shot.padding);
         }
         if (shot.panel && document.getElementById('policy-section') instanceof HTMLDetailsElement)
@@ -1674,7 +1739,9 @@ export class PiHost {
     /** Cycle the six graph views from a single key, keeping the current one in the list. */
     cycleGraphLayout(delta = 1): GraphLayoutMode {
         const index = GRAPH_LAYOUTS.indexOf(this.#graphLayout);
-        return this.setGraphLayout(GRAPH_LAYOUTS[(index + delta + GRAPH_LAYOUTS.length) % GRAPH_LAYOUTS.length]!);
+        return this.setGraphLayout(
+            GRAPH_LAYOUTS[(index + delta + GRAPH_LAYOUTS.length) % GRAPH_LAYOUTS.length]!,
+        );
     }
 
     setGraphLayoutAligned(aligned: boolean): boolean {
@@ -1822,7 +1889,8 @@ export class PiHost {
         );
     }
 
-    private fractalPermalink(): Pick<PermalinkState, 'fractal' | 'fzoom' | 'fcenter'> | Record<string, never> {
+    private fractalPermalink():
+        Pick<PermalinkState, 'fractal' | 'fzoom' | 'fcenter'> | Record<string, never> {
         const camera = this.onFractalCamera?.();
         return camera
             ? { fractal: 'on', fzoom: camera.zoom, fcenter: formatViewCenter(camera.center) }
@@ -2084,10 +2152,22 @@ export class PiHost {
             hint?: string,
         ): Command => command(id, label, group, () => set(!current()), hint);
         const nav: readonly Command[] = [
-            command('nav.reveal', 'Reveal selection', 'navigate', () => this.focusPrimary(), 'Enter'),
+            command(
+                'nav.reveal',
+                'Reveal selection',
+                'navigate',
+                () => this.focusPrimary(),
+                'Enter',
+            ),
             command('nav.descend', 'Descend into scope', 'navigate', () => this.descend(), 'PgDn'),
             command('nav.ascend', 'Ascend from scope', 'navigate', () => this.ascend(), 'PgUp'),
-            command('nav.trace', 'Trace a path', 'navigate', () => this.#revealed && this.trace(this.#revealed), 't'),
+            command(
+                'nav.trace',
+                'Trace a path',
+                'navigate',
+                () => this.#revealed && this.trace(this.#revealed),
+                't',
+            ),
             command('nav.survey', 'Survey the graph', 'navigate', () => this.survey(), 's'),
             command('nav.home', 'Return home', 'navigate', () => this.returnHome(), 'Home'),
             ...(
@@ -2121,11 +2201,15 @@ export class PiHost {
         const chrome: readonly Command[] = [
             command('ui.catalog', 'Toggle catalog', 'interface', () => this.toggleCatalog()),
             command('ui.rail', 'Toggle rail', 'interface', () => this.toggleRail()),
-            command('ui.transcript', 'Toggle transcript', 'interface', () => this.toggleTranscript()),
+            command('ui.transcript', 'Toggle transcript', 'interface', () =>
+                this.toggleTranscript(),
+            ),
             command('ui.read', 'Read the committed transcript', 'interface', () =>
                 this.toggleReading(),
             ),
-            command('ui.pin', 'Toggle inspector pin', 'interface', () => this.#inspector?.setPinned(!this.#inspector.pinned)),
+            command('ui.pin', 'Toggle inspector pin', 'interface', () =>
+                this.#inspector?.setPinned(!this.#inspector.pinned),
+            ),
             ...INSPECTOR_TABS.map((tab) => ({
                 id: `ui.tab.${tab}`,
                 label: `Inspector · ${tab}`,
@@ -2180,28 +2264,34 @@ export class PiHost {
         });
         const focus = this.#revealed || this.#controller.selection[0] || '';
         const depth = Number(this.#resolved.values['emphasis.innerDepth']);
-        const focused: readonly Command[] = !focus || depth <= 0 ? [] : [
-            ...(['center', 'trace', 'follow'] as const).map((action) => ({
-                id: `focus.${action}`,
-                label: `${action} focused node`,
-                group: 'focus',
-                run: () => this.handleNodeAction(action === 'center' ? 'focus' : action, focus),
-            })),
-            ...(this.#view.nodes.find((node) => node.id === focus)?.kind === 'approval'
-                ? (['approve', 'reject'] as const).map((action) => ({
-                      id: `focus.${action}`,
-                      label: `${action} patch`,
-                      group: 'focus',
-                      run: () => this.handleNodeAction(action, focus),
-                  }))
-                : []),
-            ...innerTree(focus, this.#view.nodes, this.#view.edges, depth).map((chip) => ({
-                id: `focus.chip.${chip.id}`,
-                label: `Focus inner · ${chip.label}`,
-                group: 'focus',
-                run: () => this.handleNodeAction('focus', chip.id),
-            })),
-        ];
+        const focused: readonly Command[] =
+            !focus || depth <= 0
+                ? []
+                : [
+                      ...(['center', 'trace', 'follow'] as const).map((action) => ({
+                          id: `focus.${action}`,
+                          label: `${action} focused node`,
+                          group: 'focus',
+                          run: () =>
+                              this.handleNodeAction(action === 'center' ? 'focus' : action, focus),
+                      })),
+                      ...(this.#view.nodes.find((node) => node.id === focus)?.kind === 'approval'
+                          ? (['approve', 'reject'] as const).map((action) => ({
+                                id: `focus.${action}`,
+                                label: `${action} patch`,
+                                group: 'focus',
+                                run: () => this.handleNodeAction(action, focus),
+                            }))
+                          : []),
+                      ...innerTree(focus, this.#view.nodes, this.#view.edges, depth).map(
+                          (chip) => ({
+                              id: `focus.chip.${chip.id}`,
+                              label: `Focus inner · ${chip.label}`,
+                              group: 'focus',
+                              run: () => this.handleNodeAction('focus', chip.id),
+                          }),
+                      ),
+                  ];
         const graph: readonly Command[] = [
             ...GRAPH_LAYOUTS.map((mode) => ({
                 id: `view.graphLayout.${mode}`,
@@ -2210,11 +2300,44 @@ export class PiHost {
                 hint: mode === this.#graphLayout ? 'current' : undefined,
                 run: () => this.setGraphLayout(mode),
             })),
-            toggle('view.graphAligned', 'Toggle aligned transcript', 'graph view', () => this.#graphLayoutAligned, (v) => this.setGraphLayoutAligned(v), 'a'),
-            toggle('view.ribbonCorridor', 'Toggle ribbon corridor', 'graph view', () => this.#ribbonCorridor, (v) => this.setRibbonCorridor(v), 'r'),
-            toggle('view.graphMorph', 'Toggle animated graph transition', 'graph view', () => this.#graphMorph, (v) => this.setGraphMorph(v), 'm'),
-            toggle('view.continuity', 'Toggle continuous connection grammar', 'graph view', () => this.#continuity, (v) => this.setContinuity(v)),
-            toggle('view.fieldTargets', 'Toggle solved-target scope fields', 'graph view', () => this.#fieldTargets, (v) => this.setFieldTargets(v)),
+            toggle(
+                'view.graphAligned',
+                'Toggle aligned transcript',
+                'graph view',
+                () => this.#graphLayoutAligned,
+                (v) => this.setGraphLayoutAligned(v),
+                'a',
+            ),
+            toggle(
+                'view.ribbonCorridor',
+                'Toggle ribbon corridor',
+                'graph view',
+                () => this.#ribbonCorridor,
+                (v) => this.setRibbonCorridor(v),
+                'r',
+            ),
+            toggle(
+                'view.graphMorph',
+                'Toggle animated graph transition',
+                'graph view',
+                () => this.#graphMorph,
+                (v) => this.setGraphMorph(v),
+                'm',
+            ),
+            toggle(
+                'view.continuity',
+                'Toggle continuous connection grammar',
+                'graph view',
+                () => this.#continuity,
+                (v) => this.setContinuity(v),
+            ),
+            toggle(
+                'view.fieldTargets',
+                'Toggle solved-target scope fields',
+                'graph view',
+                () => this.#fieldTargets,
+                (v) => this.setFieldTargets(v),
+            ),
             ...(this.#view.turns ?? []).map((turnID, index) => ({
                 id: `view.turn.${turnID}`,
                 label: `Focus turn ${index + 1}`,
@@ -2371,12 +2494,17 @@ export class PiHost {
             closeCommands: () => this.#commandSurface?.close(),
             commandMode: () => this.#commandSurface?.mode,
             commandCount: () => this.commands().length,
-            commandList: () => this.commands().map(({ id, label, hint, run, disabledReason }) => ({
-                id,
-                label,
-                ...(hint ? { hint } : {}),
-                ...(disabledReason ? { disabledReason } : !run ? { disabledReason: 'Reference only' } : {}),
-            })),
+            commandList: () =>
+                this.commands().map(({ id, label, hint, run, disabledReason }) => ({
+                    id,
+                    label,
+                    ...(hint ? { hint } : {}),
+                    ...(disabledReason
+                        ? { disabledReason }
+                        : !run
+                          ? { disabledReason: 'Reference only' }
+                          : {}),
+                })),
             runCommand: (id: string) => {
                 const command = this.commands().find((entry) => entry.id === id);
                 if (!command?.run || command.disabledReason) return false;
@@ -2429,7 +2557,12 @@ export class PiHost {
                 };
                 const edge: KernelOp = {
                     op: 'add-edge',
-                    edge: { id: `${id}:contains`, kind: 'contains', source: fixtureID('local', 'run'), target: id },
+                    edge: {
+                        id: `${id}:contains`,
+                        kind: 'contains',
+                        source: fixtureID('local', 'run'),
+                        target: id,
+                    },
                 };
                 this.consume(node);
                 this.consume(edge);
@@ -2802,7 +2935,9 @@ export class PiHost {
         document.body.dataset.rail ??= 'open';
         el('catalog-toggle').addEventListener('click', () => this.toggleCatalog());
         el('catalog').addEventListener('click', (event) => {
-            const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-preset], a[data-cell], a[data-question]');
+            const link = (event.target as HTMLElement).closest<HTMLAnchorElement>(
+                'a[data-preset], a[data-cell], a[data-question]',
+            );
             if (!link) return;
             if (link.dataset.preset) {
                 event.preventDefault();
@@ -2824,7 +2959,9 @@ export class PiHost {
             if (link.dataset.question) this.run(link.dataset.question);
         });
         el('proof-line').addEventListener('click', () => this.toggleCatalog(true));
-        for (const button of document.querySelectorAll<HTMLButtonElement>('#proof-menu button[data-proof-group]')) {
+        for (const button of document.querySelectorAll<HTMLButtonElement>(
+            '#proof-menu button[data-proof-group]',
+        )) {
             button.addEventListener('click', () => {
                 const section = document.querySelector<HTMLElement>(
                     `#catalog [data-group="${button.dataset.proofGroup}"]`,
@@ -2838,7 +2975,9 @@ export class PiHost {
         }
         el('rail-toggle').addEventListener('click', () => this.toggleRail());
         el('rail-strip').addEventListener('click', (event) => {
-            const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-rail-panel]');
+            const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+                '[data-rail-panel]',
+            );
             if (button?.dataset.railPanel) this.openRailPanel(button.dataset.railPanel);
         });
         el('command-open').addEventListener('click', () => this.#commandSurface?.open('palette'));
@@ -2863,7 +3002,9 @@ export class PiHost {
             const target = event.target as HTMLElement | null;
             const editing = target?.closest('input, textarea, select, [contenteditable="true"]');
             if (editing && editing.id !== 'command-input') return;
-            const onControl = target?.closest('summary, [role="option"], #minimap, #transcript-overview');
+            const onControl = target?.closest(
+                'summary, [role="option"], #minimap, #transcript-overview',
+            );
             if (onControl && event.key.length === 1) return;
             const mode =
                 event.key === '/'
@@ -2891,7 +3032,8 @@ export class PiHost {
                 graphAction();
                 return;
             }
-            if (GLOBAL_GRAPH_KEYS.has(event.key) && target?.id !== 'canvas') this.onKey(event, true);
+            if (GLOBAL_GRAPH_KEYS.has(event.key) && target?.id !== 'canvas')
+                this.onKey(event, true);
         });
         const follow = el<HTMLSelectElement>('follow-mode');
         follow.value = this.#followMode;
@@ -3142,27 +3284,32 @@ export class PiHost {
             const startY = event.clientY;
             const startWidth = transcript.getBoundingClientRect().width;
             const startHeight = transcript.getBoundingClientRect().height;
-            this.captureDrag(handle, event, (next) => {
-                const stacked = this.#arrangement === 'stacked';
-                const size = stacked
-                    ? Math.min(
-                          Math.max(startHeight - (next.clientY - startY), 120),
-                          Math.max(surface.clientHeight - 120, 120),
-                      )
-                    : Math.min(
-                          Math.max(startWidth - (next.clientX - startX), 200),
-                          Math.max(surface.clientWidth - 240, 200),
-                      );
-                this.setTranscriptSize(size);
-            }, () => {
-                this.recordEvent('transcript:resize', {
-                    arrangement: this.#arrangement,
-                    size:
-                        this.#arrangement === 'stacked'
-                            ? this.#transcriptHeight
-                            : this.#transcriptWidth,
-                });
-            });
+            this.captureDrag(
+                handle,
+                event,
+                (next) => {
+                    const stacked = this.#arrangement === 'stacked';
+                    const size = stacked
+                        ? Math.min(
+                              Math.max(startHeight - (next.clientY - startY), 120),
+                              Math.max(surface.clientHeight - 120, 120),
+                          )
+                        : Math.min(
+                              Math.max(startWidth - (next.clientX - startX), 200),
+                              Math.max(surface.clientWidth - 240, 200),
+                          );
+                    this.setTranscriptSize(size);
+                },
+                () => {
+                    this.recordEvent('transcript:resize', {
+                        arrangement: this.#arrangement,
+                        size:
+                            this.#arrangement === 'stacked'
+                                ? this.#transcriptHeight
+                                : this.#transcriptWidth,
+                    });
+                },
+            );
         });
 
         const pane = el('transcript');
@@ -3338,7 +3485,10 @@ export class PiHost {
             ...visible.map((capability) =>
                 button(
                     capability.title,
-                    () => capability.id === 'five-questions' ? this.openQuestions() : this.run(capability.id),
+                    () =>
+                        capability.id === 'five-questions'
+                            ? this.openQuestions()
+                            : this.run(capability.id),
                     { title: capability.summary, dataset: { capability: capability.id } },
                 ),
             ),
@@ -3421,7 +3571,8 @@ export class PiHost {
         el('status-event').textContent = this.#evidence[0] ?? 'no events';
         el('status-counters').textContent =
             `${this.#view.nodes.length} nodes · ${this.#view.edges.length} edges`;
-        el('status-view').textContent = `${this.#surface}/${this.#arrangement} · ${this.#graphLayout}`;
+        el('status-view').textContent =
+            `${this.#surface}/${this.#arrangement} · ${this.#graphLayout}`;
     }
 
     private syncDepthSelect(): void {
@@ -3453,7 +3604,9 @@ export class PiHost {
         back.setAttribute('aria-label', back.title);
         const forward = el<HTMLButtonElement>('trail-forward');
         forward.disabled = !this.#trail.canGoForward;
-        forward.title = forward.disabled ? 'No later trail point' : 'Forward to the next trail point';
+        forward.title = forward.disabled
+            ? 'No later trail point'
+            : 'Forward to the next trail point';
         forward.setAttribute('aria-label', forward.title);
         el('trail-list').replaceChildren(
             ...this.#trail.entries.map((entry, index) =>
@@ -3514,5 +3667,4 @@ export class PiHost {
     private renderMinimap(): void {
         drawMinimap(this.#model, this.#revealed, this.renderer.getViewport());
     }
-
 }

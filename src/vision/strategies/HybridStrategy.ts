@@ -25,13 +25,19 @@ export class HybridStrategy implements VisionStrategy {
                 wcagAA: hReport.legibility.wcagAA && oReport.legibility.wcagAA,
                 averageContrast:
                     (hReport.legibility.averageContrast + oReport.legibility.averageContrast) / 2,
-                failures: this.mergeUnique(hReport.legibility.failures, oReport.legibility.failures, (f) => f.nodeId),
+                failures: this.mergeUnique(
+                    hReport.legibility.failures,
+                    oReport.legibility.failures,
+                    (f) => f.nodeId,
+                ),
             },
             overlap: {
                 hasOverlaps: hReport.overlap.hasOverlaps || oReport.overlap.hasOverlaps,
                 overlapCount: Math.max(hReport.overlap.overlapCount, oReport.overlap.overlapCount),
-                overlaps: this.mergeUnique(hReport.overlap.overlaps, oReport.overlap.overlaps, (ov) =>
-                    [ov.nodeA, ov.nodeB].sort().join(':'),
+                overlaps: this.mergeUnique(
+                    hReport.overlap.overlaps,
+                    oReport.overlap.overlaps,
+                    (ov) => [ov.nodeA, ov.nodeB].sort().join(':'),
                 ),
             },
             hierarchy: {

@@ -68,7 +68,9 @@ test('scenario URLs boot a named fixture without a server', async ({ page }) => 
     expect(await call<string>(page, 'viewName')).toBe('graph');
     expect(await call<number>(page, 'ops')).toBeGreaterThan(4);
     await page.goto('/?scenario=compaction');
-    await page.waitForFunction(() => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true);
+    await page.waitForFunction(
+        () => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
+    );
     expect(await call<string>(page, 'viewName')).toBe('timeline');
     expect(errors).toEqual([]);
 });
@@ -77,7 +79,9 @@ test('a seeded prompt and a retried request id produce one answer', async ({ pag
     const errors = await boot(page);
     const health = await (await request.get('/api/health')).json();
     expect(health).toMatchObject({ ok: true, storage: 'jsonl', provider: 'faux' });
-    const created = await (await request.post('/api/conversations', { data: { agent: 'faux-1' } })).json();
+    const created = await (
+        await request.post('/api/conversations', { data: { agent: 'faux-1' } })
+    ).json();
     const id = created.id as string;
     const requestId = `resume-check-${crypto.randomUUID()}`;
     const first = await (

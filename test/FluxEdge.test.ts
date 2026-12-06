@@ -4,7 +4,11 @@ import { FluxEdge } from '../src/edges/FluxEdge';
 import type { Node } from '../src/nodes/Node';
 
 const node = (x: number, y: number, z = 0): Node =>
-    ({ id: `n-${x}`, position: new THREE.Vector3(x, y, z), getWorldPosition: (v: THREE.Vector3) => v.set(x, y, z) }) as unknown as Node;
+    ({
+        id: `n-${x}`,
+        position: new THREE.Vector3(x, y, z),
+        getWorldPosition: (v: THREE.Vector3) => v.set(x, y, z),
+    }) as unknown as Node;
 
 const corridor = (y: number) => [
     { x: 0, y, z: 0 },
@@ -27,7 +31,14 @@ const makeEdge = (data: Record<string, unknown>): FluxEdge =>
 
 describe('FluxEdge', () => {
     it('builds a curved tapered filament with endpoints inset', () => {
-        const edge = makeEdge({ weight: 0.8, minRadius: 4, maxRadius: 30, color: 0x00ffcc, inset: 0.12, halo: 0.6 });
+        const edge = makeEdge({
+            weight: 0.8,
+            minRadius: 4,
+            maxRadius: 30,
+            color: 0x00ffcc,
+            inset: 0.12,
+            halo: 0.6,
+        });
         edge.update();
         const positions = (edge.mesh.geometry.attributes.position as THREE.BufferAttribute).array;
         const colors = (edge.mesh.geometry.attributes.color as THREE.BufferAttribute).array;
@@ -88,7 +99,9 @@ describe('FluxEdge', () => {
         edge.updateSpec({ data: { ribbon: { path: corridor(320) } } });
         edge.update();
         expect(midY(edge)).toBeGreaterThan(routed + 40);
-        edge.updateSpec({ data: { ribbon: { path: ['bad', [1], [Infinity, 2], { x: NaN, y: 5 }] } } });
+        edge.updateSpec({
+            data: { ribbon: { path: ['bad', [1], [Infinity, 2], { x: NaN, y: 5 }] } },
+        });
         edge.update();
         expect(midY(edge)).toBeCloseTo(0, 1);
         edge.dispose();

@@ -47,16 +47,24 @@ describe('visionAssert', () => {
 
     it('throws for each measured defect with its code and node ids', () => {
         const assertions = visionAssert(defective);
-        expect(() => assertions.noOverlap()).toThrow(/visionAssert\.noOverlap failed: overlap\(a\+b\)/);
-        expect(() => assertions.noMissingLabels()).toThrow(/visionAssert\.noMissingLabels failed: missing-label\(a\), missing-label\(b\)/);
-        expect(() => assertions.noInvalidEdges()).toThrow(/visionAssert\.noInvalidEdges failed: edge-endpoint\(a\+missing\)/);
+        expect(() => assertions.noOverlap()).toThrow(
+            /visionAssert\.noOverlap failed: overlap\(a\+b\)/,
+        );
+        expect(() => assertions.noMissingLabels()).toThrow(
+            /visionAssert\.noMissingLabels failed: missing-label\(a\), missing-label\(b\)/,
+        );
+        expect(() => assertions.noInvalidEdges()).toThrow(
+            /visionAssert\.noInvalidEdges failed: edge-endpoint\(a\+missing\)/,
+        );
         expect(() => assertions.meetsFloor(80)).toThrow(/quality floor 80 not met \(score 45\)/);
         expect(() => assertions.withinDomBudget()).not.toThrow();
     });
 
     it('enforces the DOM budget independently of the floor', () => {
         const assertions = visionAssert(heavy, { maxDomNodes: 2 });
-        expect(() => assertions.withinDomBudget()).toThrow(/visionAssert\.withinDomBudget failed: dom-budget/);
+        expect(() => assertions.withinDomBudget()).toThrow(
+            /visionAssert\.withinDomBudget failed: dom-budget/,
+        );
         expect(() => assertions.noOverlap()).not.toThrow();
         expect(() => assertions.meetsFloor(50)).not.toThrow();
         expect(() => assertions.meetsFloor(90)).toThrow(/quality floor 90 not met/);

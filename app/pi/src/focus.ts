@@ -12,7 +12,10 @@ interface Link {
 }
 
 /** One focus center, its 1-hop neighborhood, and the rest. No focus means no role and no scaling. */
-export const focusRoles = (focus: string, edges: readonly Link[]): ReadonlyMap<string, FocusRole> => {
+export const focusRoles = (
+    focus: string,
+    edges: readonly Link[],
+): ReadonlyMap<string, FocusRole> => {
     if (!focus) return new Map();
     const roles = new Map<string, FocusRole>([[focus, 'focus']]);
     for (const edge of edges) {

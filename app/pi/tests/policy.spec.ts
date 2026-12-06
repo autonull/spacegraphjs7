@@ -11,14 +11,20 @@ test.describe('the live policy spine', () => {
 
         await page.evaluate(() => {
             (window as any).__changes = [];
-            (window as any).__pi.onPolicyChange((event: unknown) => (window as any).__changes.push(event));
+            (window as any).__pi.onPolicyChange((event: unknown) =>
+                (window as any).__changes.push(event),
+            );
             (window as any).__pi.setKnob('guardrails.window', 7);
             (window as any).__pi.setKnob('navigation.minimap', false);
             (window as any).__pi.setKnob('surface.mode', 'map');
         });
 
         expect(await page.evaluate(() => (window as any).__pi.windowSize())).toBe(7);
-        expect(await page.evaluate(() => (window as any).__pi.policy().provenance['guardrails.window'])).toBe('panel');
+        expect(
+            await page.evaluate(
+                () => (window as any).__pi.policy().provenance['guardrails.window'],
+            ),
+        ).toBe('panel');
         await expect(page.locator('#minimap')).toBeHidden();
         await expect(page.locator('#surface')).toHaveAttribute('data-surface', 'map');
         const changes = await page.evaluate(() => (window as any).__changes);
@@ -41,12 +47,18 @@ test.describe('the live policy spine', () => {
         expect(parsed.policy.startsWith('p2.')).toBe(true);
 
         await page.evaluate((value) => (window as any).__pi.applyPermalink(value), hash);
-        expect(await page.evaluate(() => (window as any).__pi.policy().values['camera.verbMs'])).toBe(250);
-        expect(await page.evaluate(() => (window as any).__pi.policy().provenance['theme.variant'])).toBe('url');
+        expect(
+            await page.evaluate(() => (window as any).__pi.policy().values['camera.verbMs']),
+        ).toBe(250);
+        expect(
+            await page.evaluate(() => (window as any).__pi.policy().provenance['theme.variant']),
+        ).toBe('url');
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     });
 
-    test('samples an experiment and assigns a cell through the experiment layer', async ({ page }) => {
+    test('samples an experiment and assigns a cell through the experiment layer', async ({
+        page,
+    }) => {
         await boot(page);
         const sampled = await page.evaluate(() => {
             const pi = (window as any).__pi;

@@ -96,28 +96,28 @@ implemented; this is the input for the next plans.
 
 ### 7.2 Collected remaining work (deduplicated)
 
-| Item | Origin | Trigger / why open | Status |
-| ---- | ------ | ------------------ | ------ |
-| Churn telemetry in `/why` | `TODO19.md` §8 | Host reading channel undecided; `consoleQuality()`/`consoleChurn()` exist | Open (hook only) |
-| Fidelity/growth vocabulary in README + glossary | `TODO19.md` §8 | Docs ownership; no docs E2E | Open |
-| Pixel-level portal click test | `TODO19.md` §8 | Frames not independently hit-testable | Open |
-| `logLayout`, `chapterPacking`, `LaneLayout`, `diffPositions` unused | `TODO19.md` §8 | Stale — all four are live; see §14.4 S3 | Corrected |
-| `?n=200` density stress | `TODO20.md` §12; `TODO21.md` §5/§9 | No measured density problem | Open |
-| Strobe / frame-time budgets | `TODO20.md` §12; `TODO21.md` §9 | No measured rendering problem | Open |
-| In-app experiment harness | `TODO20.md` §12; `TODO21.md` §4A | Lab catalogue already covers policy experiments | Open |
-| Five-task study to choose a weave default | `TODO20.md` §4/§11; `not-decided.md` | No winner, recruitment or publication | Open; blocks opt-in defaults |
-| Fractal GPU recursion, shaders, recursion budget | `TODO21.md` §9; `fractal-workspace.md` Ph3 | Needs measured layout/render problem | Open |
-| Federation between writable owners | `TODO21.md` §5/§9 | Needs two writable owners; SSE id scheme first | Open |
-| Browse all recovered conversations in writable mode | `TODO21.md` §9 | UI shows only root conversation | Open |
-| Monaco / editable source grain | `TODO21.md` §5/§9 | Operator demand for syntax-aware HUD editing | Open; capped excerpt landed |
-| Full file-text scanner field | `TODO21.md` §5 | Capped build-time excerpt supersedes it | Superseded (`653c175`) |
-| HUD `follow` + geometry undo/redo | `TODO21.md` §5 | Consumer appeared and landed | Landed (`cf4b85c`) |
-| Continuous `fractal` morph arrangement | `TODO21.md` §4A #4 | Opt-in WebGL view landed instead | Partly superseded |
-| `docked` HUD mode | `TODO21.md` §4B | Only `pinned` and `follow` were built | Open (UI/UX never built) |
-| `window pin` subverb | `TODO21.md` §4B | Catalog has only open/focus/close | Open |
-| URL `profile`/`modules`/`policy` | `TODO21.md` §4A | Compact address has none of them | Open |
-| npm release, hosted flagship, naming/beta→1.0 | `ROADMAP.md` | Waits on published study evidence | Deferred |
-| XR/sound/haptics, second position authority, inferred-cause edges, new store/DSL/engine | `ROADMAP.md`, `not-decided.md`, `TODO21.md` §8 | Settled invariants or no demand | Rejected — redesign instead |
+| Item                                                                                    | Origin                                         | Trigger / why open                                                        | Status                       |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------- |
+| Churn telemetry in `/why`                                                               | `TODO19.md` §8                                 | Host reading channel undecided; `consoleQuality()`/`consoleChurn()` exist | Open (hook only)             |
+| Fidelity/growth vocabulary in README + glossary                                         | `TODO19.md` §8                                 | Docs ownership; no docs E2E                                               | Open                         |
+| Pixel-level portal click test                                                           | `TODO19.md` §8                                 | Frames not independently hit-testable                                     | Open                         |
+| `logLayout`, `chapterPacking`, `LaneLayout`, `diffPositions` unused                     | `TODO19.md` §8                                 | Stale — all four are live; see §14.4 S3                                   | Corrected                    |
+| `?n=200` density stress                                                                 | `TODO20.md` §12; `TODO21.md` §5/§9             | No measured density problem                                               | Open                         |
+| Strobe / frame-time budgets                                                             | `TODO20.md` §12; `TODO21.md` §9                | No measured rendering problem                                             | Open                         |
+| In-app experiment harness                                                               | `TODO20.md` §12; `TODO21.md` §4A               | Lab catalogue already covers policy experiments                           | Open                         |
+| Five-task study to choose a weave default                                               | `TODO20.md` §4/§11; `not-decided.md`           | No winner, recruitment or publication                                     | Open; blocks opt-in defaults |
+| Fractal GPU recursion, shaders, recursion budget                                        | `TODO21.md` §9; `fractal-workspace.md` Ph3     | Needs measured layout/render problem                                      | Open                         |
+| Federation between writable owners                                                      | `TODO21.md` §5/§9                              | Needs two writable owners; SSE id scheme first                            | Open                         |
+| Browse all recovered conversations in writable mode                                     | `TODO21.md` §9                                 | UI shows only root conversation                                           | Open                         |
+| Monaco / editable source grain                                                          | `TODO21.md` §5/§9                              | Operator demand for syntax-aware HUD editing                              | Open; capped excerpt landed  |
+| Full file-text scanner field                                                            | `TODO21.md` §5                                 | Capped build-time excerpt supersedes it                                   | Superseded (`653c175`)       |
+| HUD `follow` + geometry undo/redo                                                       | `TODO21.md` §5                                 | Consumer appeared and landed                                              | Landed (`cf4b85c`)           |
+| Continuous `fractal` morph arrangement                                                  | `TODO21.md` §4A #4                             | Opt-in WebGL view landed instead                                          | Partly superseded            |
+| `docked` HUD mode                                                                       | `TODO21.md` §4B                                | Only `pinned` and `follow` were built                                     | Open (UI/UX never built)     |
+| `window pin` subverb                                                                    | `TODO21.md` §4B                                | Catalog has only open/focus/close                                         | Open                         |
+| URL `profile`/`modules`/`policy`                                                        | `TODO21.md` §4A                                | Compact address has none of them                                          | Open                         |
+| npm release, hosted flagship, naming/beta→1.0                                           | `ROADMAP.md`                                   | Waits on published study evidence                                         | Deferred                     |
+| XR/sound/haptics, second position authority, inferred-cause edges, new store/DSL/engine | `ROADMAP.md`, `not-decided.md`, `TODO21.md` §8 | Settled invariants or no demand                                           | Rejected — redesign instead  |
 
 `TODO21.md` §5 still lists file-text grain and HUD follow/undo as deferred although §9 records both
 landed. `docs/fractal-workspace.md` still calls GPU recursion "Phase 3" and phases 1–2 "next slice"
@@ -127,63 +127,63 @@ landed progress lines and the closed guard note stay untouched.
 
 ### 7.3 Cross-cutting findings (shared surface)
 
-| # | Finding | Source | Proposed fix |
-| - | ------- | ------ | ------------ |
-| X1 | Neither fractal entry passes `reducedMotion` or sets `data-reduced-motion`; the shared option and CSS are inert | `packages/fractal-workspace/src/surface.ts:10,34`, `fractal.css:115-117`, both `fractal.ts` `activate()` | Pass the host's `matchMedia` value and set the dataset flag |
-| X2 | `.fractal-hint`, `.fractal-enter`, `.fractal-exit` have no producers | `fractal.css:92-118` | Delete the dead rules |
-| X3 | Fractal toggle state is not authoritative: bound in two places, stale after keyboard/boot/failed mount | `app/pi/index.html:2364,2536`, `app/pi/src/fractal.ts:69,111`; `app/pi-durable/index.html:676`, `app/pi-durable/src/client.ts:507,543-547` | One async activation result sets `aria-pressed` on every control and path |
-| X4 | Verb rail is a one-time snapshot with ~215 entries, duplicates, and non-runnable commands; Pi Agent does not filter by runnability | `app/pi/src/fractal.ts:97-105`, `app/pi/src/host.ts:2307`, `packages/fractal-workspace/src/repl.ts:31-34`, `app/pi-durable/src/lens.ts:98` | Filter runnable + dedupe by id, add a filter field, re-project on selection/kernel change |
-| X5 | Detail card is inert: aria-label only, no role/live region/dismiss and no announcement | `app/pi/src/fractal.ts:35-43`, `packages/fractal-workspace/src/model.ts:49` | Labelled region, polite announcement, dismiss button |
-| X6 | Camera URL params are rewritten per viewport frame and are undocumented; Pi Durable permalink erases them | both `fractal.ts` `queueWrite`, `app/pi-durable/src/host.ts:2160-2197`, `app/pi-durable/src/client.ts:594-601`, `app/pi/README.md` | Fold camera into `Address` + permalink, debounce writes, document the link |
-| X7 | Shared README/docs are stale (no `onViewport`, no `cameraOf`/REPL, `spacegraphjs` dependency, old phase numbering) | `packages/fractal-workspace/README.md`, `docs/fractal-workspace.md` | Refresh in the docs item below |
+| #   | Finding                                                                                                                            | Source                                                                                                                                     | Proposed fix                                                                              |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| X1  | Neither fractal entry passes `reducedMotion` or sets `data-reduced-motion`; the shared option and CSS are inert                    | `packages/fractal-workspace/src/surface.ts:10,34`, `fractal.css:115-117`, both `fractal.ts` `activate()`                                   | Pass the host's `matchMedia` value and set the dataset flag                               |
+| X2  | `.fractal-hint`, `.fractal-enter`, `.fractal-exit` have no producers                                                               | `fractal.css:92-118`                                                                                                                       | Delete the dead rules                                                                     |
+| X3  | Fractal toggle state is not authoritative: bound in two places, stale after keyboard/boot/failed mount                             | `app/pi/index.html:2364,2536`, `app/pi/src/fractal.ts:69,111`; `app/pi-durable/index.html:676`, `app/pi-durable/src/client.ts:507,543-547` | One async activation result sets `aria-pressed` on every control and path                 |
+| X4  | Verb rail is a one-time snapshot with ~215 entries, duplicates, and non-runnable commands; Pi Agent does not filter by runnability | `app/pi/src/fractal.ts:97-105`, `app/pi/src/host.ts:2307`, `packages/fractal-workspace/src/repl.ts:31-34`, `app/pi-durable/src/lens.ts:98` | Filter runnable + dedupe by id, add a filter field, re-project on selection/kernel change |
+| X5  | Detail card is inert: aria-label only, no role/live region/dismiss and no announcement                                             | `app/pi/src/fractal.ts:35-43`, `packages/fractal-workspace/src/model.ts:49`                                                                | Labelled region, polite announcement, dismiss button                                      |
+| X6  | Camera URL params are rewritten per viewport frame and are undocumented; Pi Durable permalink erases them                          | both `fractal.ts` `queueWrite`, `app/pi-durable/src/host.ts:2160-2197`, `app/pi-durable/src/client.ts:594-601`, `app/pi/README.md`         | Fold camera into `Address` + permalink, debounce writes, document the link                |
+| X7  | Shared README/docs are stale (no `onViewport`, no `cameraOf`/REPL, `spacegraphjs` dependency, old phase numbering)                 | `packages/fractal-workspace/README.md`, `docs/fractal-workspace.md`                                                                        | Refresh in the docs item below                                                            |
 
 ### 7.4 Pi Agent findings
 
-| # | Severity | Finding | Source | Proposed fix |
-| - | -------- | ------- | ------ | ------------ |
-| A1 | High | Canvas is focusable but unlabelled; verbs live only in a closed drawer | `app/pi/src/host.ts:2874`, `app/pi/index.html:2473`, `app/pi/src/help.ts:11` | `aria-label` + `aria-describedby` to the keyboard map |
-| A2 | High | Reading view moves focus to its close button but never restores it | `app/pi/src/host.ts:3201-3207` | Return focus to `#read-toggle` |
-| A3 | High | Multiple live regions chatter (announcer, status, frames, hint, palette empty state) | `index.html:2340-2341,2485,2489`, `shell/frames.ts:19`, `command-surface.ts:96`, `host.ts:3265`, `client.ts:46` | One announcer; passive counts `aria-live="off"`; dedupe stream errors |
-| A4 | Medium | 44px targets missing on expanders, toggles, resizer, minimap dots | `index.html:1989,1832,559,2211,2014,1841`, `src/minimap.ts:59` | Extend the 44px rule; enlarge SVG hit circles |
-| A5 | Medium | No narrow-width layout: fixed rail, transcript and log columns | `index.html:16,1273,1903,2315` | One ≤700px breakpoint that closes the rail and stacks the transcript |
-| A6 | Medium | RTL asymmetry in minimap, canvas pan, fractal arrow-pan, hull labels | `src/minimap.ts:92`, `host.ts:2884`, `fractal.ts:151`, `index.html:1385` | Derive direction from computed `direction` and use logical properties |
-| A7 | Medium | Failed frame and pending prompt have no Retry/Cancel; errors are muted and not `alert` | `shell/frames.ts:13`, `index.html:1224,2648,2650`, `client.ts:53-79` | Add Retry/Cancel and a `role="alert"` error line |
-| A8 | Medium | Stream re-render replaces transcript children and drops row focus | `src/transcript.ts:76-92`, `host.ts:3342` | Restore focus to the focused row id |
-| A9 | Low | Graph layout keys change silently; help has no visible entry point; duplicate fractal controls; one-letter keys fire from toolbar focus; dead `#hud` and hidden-node banner | `host.ts:2809-2820,1686,2229,2790-2822,3322,3303`, `index.html:504,2485` | Announce layout changes, add a `?` button, consolidate controls, gate keys, remove/deaden chrome |
+| #   | Severity | Finding                                                                                                                                                                     | Source                                                                                                          | Proposed fix                                                                                     |
+| --- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A1  | High     | Canvas is focusable but unlabelled; verbs live only in a closed drawer                                                                                                      | `app/pi/src/host.ts:2874`, `app/pi/index.html:2473`, `app/pi/src/help.ts:11`                                    | `aria-label` + `aria-describedby` to the keyboard map                                            |
+| A2  | High     | Reading view moves focus to its close button but never restores it                                                                                                          | `app/pi/src/host.ts:3201-3207`                                                                                  | Return focus to `#read-toggle`                                                                   |
+| A3  | High     | Multiple live regions chatter (announcer, status, frames, hint, palette empty state)                                                                                        | `index.html:2340-2341,2485,2489`, `shell/frames.ts:19`, `command-surface.ts:96`, `host.ts:3265`, `client.ts:46` | One announcer; passive counts `aria-live="off"`; dedupe stream errors                            |
+| A4  | Medium   | 44px targets missing on expanders, toggles, resizer, minimap dots                                                                                                           | `index.html:1989,1832,559,2211,2014,1841`, `src/minimap.ts:59`                                                  | Extend the 44px rule; enlarge SVG hit circles                                                    |
+| A5  | Medium   | No narrow-width layout: fixed rail, transcript and log columns                                                                                                              | `index.html:16,1273,1903,2315`                                                                                  | One ≤700px breakpoint that closes the rail and stacks the transcript                             |
+| A6  | Medium   | RTL asymmetry in minimap, canvas pan, fractal arrow-pan, hull labels                                                                                                        | `src/minimap.ts:92`, `host.ts:2884`, `fractal.ts:151`, `index.html:1385`                                        | Derive direction from computed `direction` and use logical properties                            |
+| A7  | Medium   | Failed frame and pending prompt have no Retry/Cancel; errors are muted and not `alert`                                                                                      | `shell/frames.ts:13`, `index.html:1224,2648,2650`, `client.ts:53-79`                                            | Add Retry/Cancel and a `role="alert"` error line                                                 |
+| A8  | Medium   | Stream re-render replaces transcript children and drops row focus                                                                                                           | `src/transcript.ts:76-92`, `host.ts:3342`                                                                       | Restore focus to the focused row id                                                              |
+| A9  | Low      | Graph layout keys change silently; help has no visible entry point; duplicate fractal controls; one-letter keys fire from toolbar focus; dead `#hud` and hidden-node banner | `host.ts:2809-2820,1686,2229,2790-2822,3322,3303`, `index.html:504,2485`                                        | Announce layout changes, add a `?` button, consolidate controls, gate keys, remove/deaden chrome |
 
 ### 7.5 Pi Durable findings
 
-| # | Severity | Finding | Source | Proposed fix |
-| - | -------- | ------- | ------ | ------------ |
-| D1 | High | Fractal mode decouples other surfaces: `setView`, Lens `find/why/profile`, console search and sidecar still target hidden nodes | `index.html:193`, `host.ts:1428-1443,3992-4007` | Deactivate fractal or show an explicit notice on non-fractal verbs |
-| D2 | High | Giant tab order: every card `tabindex="0"` before rail/footer, no skip link; fractal keys absent from help | `host.ts:698`, `index.html:664-677,783-796`, `fractal.ts:153-168`, `client.ts:469-522` | Roving tabindex, skip link, register fractal keys in `KEY_BINDINGS` |
-| D3 | High | 44px targets fail outside ≤600px (Lens input/Go, drawer close, view switches, chapter pills, scrubber) | `index.html:329-333,369,384-390,480-483,199-204,526,533-534,598-602` | Apply the narrow-width overrides at all widths |
-| D4 | Medium | Orchestration is dictionary-driven: profile declares plan/gate/team modules but the drawer has none; `retry` only reveals | `profile.ts:41-57`, `index.html:683-780`, `host.ts:2005-2031,3122-3140` | Visible gate card with committed delegate/steer/retry actions |
-| D5 | Medium | Verbs buried: completions cap at 8, REPL behind `<details>`, console menu right-click-only | `lens.ts:93-96`, `host.ts:3902,3934-3966,4046`, `repl.ts:31-34` | One keyboard-openable searchable palette for the full catalog |
-| D6 | Medium | Two `profile` meanings (surface chrome vs console fidelity), neither visibly active | `lens.ts:83-86,98`, `host.ts:3818-3820,4219-4230`, `profile.ts:60-79` | Rename console verb to `/fidelity`; show the active profile |
-| D7 | Medium | Errors use `role="status"` and are overwritten; unsafe images styled only | `index.html:335,795,810,222`, `src/a11y/announcer.ts:19-25` | `role="alert"`, queue announcements, add text for unsafe images |
-| D8 | Medium | Dead/empty controls are silent; RTL/narrow leaks in tables, completions, lab panels, survey pan | `host.ts:1673-1675,1662-1663,1822,1756,5255-5258,5814-5815`, `index.html:220,562,565,39-89` | Disable with a reason; logical properties; mirror under `[dir=rtl]` |
-| D9 | Medium | Light theme leaks dark chrome; offline feed assumes all capabilities while live without `PI_DURABLE_ORCH` falls back silently | `index.html:550,571,386,509,178-184`, `host.ts:1098-1101`, `client.ts:641-661` | Tokenize colours; explicit capabilities and a visible badge |
-| D10 | Low | Completions use `listbox` without `option` semantics; a11y spec omits many bindings; console diff has no narrow reflow | `index.html:797`, `host.ts:3901-3914`, `tests/a11y.spec.ts:85-95`, `host.ts:5709-5721` | Add option semantics, assert every binding, stack diff columns |
+| #   | Severity | Finding                                                                                                                         | Source                                                                                      | Proposed fix                                                        |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| D1  | High     | Fractal mode decouples other surfaces: `setView`, Lens `find/why/profile`, console search and sidecar still target hidden nodes | `index.html:193`, `host.ts:1428-1443,3992-4007`                                             | Deactivate fractal or show an explicit notice on non-fractal verbs  |
+| D2  | High     | Giant tab order: every card `tabindex="0"` before rail/footer, no skip link; fractal keys absent from help                      | `host.ts:698`, `index.html:664-677,783-796`, `fractal.ts:153-168`, `client.ts:469-522`      | Roving tabindex, skip link, register fractal keys in `KEY_BINDINGS` |
+| D3  | High     | 44px targets fail outside ≤600px (Lens input/Go, drawer close, view switches, chapter pills, scrubber)                          | `index.html:329-333,369,384-390,480-483,199-204,526,533-534,598-602`                        | Apply the narrow-width overrides at all widths                      |
+| D4  | Medium   | Orchestration is dictionary-driven: profile declares plan/gate/team modules but the drawer has none; `retry` only reveals       | `profile.ts:41-57`, `index.html:683-780`, `host.ts:2005-2031,3122-3140`                     | Visible gate card with committed delegate/steer/retry actions       |
+| D5  | Medium   | Verbs buried: completions cap at 8, REPL behind `<details>`, console menu right-click-only                                      | `lens.ts:93-96`, `host.ts:3902,3934-3966,4046`, `repl.ts:31-34`                             | One keyboard-openable searchable palette for the full catalog       |
+| D6  | Medium   | Two `profile` meanings (surface chrome vs console fidelity), neither visibly active                                             | `lens.ts:83-86,98`, `host.ts:3818-3820,4219-4230`, `profile.ts:60-79`                       | Rename console verb to `/fidelity`; show the active profile         |
+| D7  | Medium   | Errors use `role="status"` and are overwritten; unsafe images styled only                                                       | `index.html:335,795,810,222`, `src/a11y/announcer.ts:19-25`                                 | `role="alert"`, queue announcements, add text for unsafe images     |
+| D8  | Medium   | Dead/empty controls are silent; RTL/narrow leaks in tables, completions, lab panels, survey pan                                 | `host.ts:1673-1675,1662-1663,1822,1756,5255-5258,5814-5815`, `index.html:220,562,565,39-89` | Disable with a reason; logical properties; mirror under `[dir=rtl]` |
+| D9  | Medium   | Light theme leaks dark chrome; offline feed assumes all capabilities while live without `PI_DURABLE_ORCH` falls back silently   | `index.html:550,571,386,509,178-184`, `host.ts:1098-1101`, `client.ts:641-661`              | Tokenize colours; explicit capabilities and a visible badge         |
+| D10 | Low      | Completions use `listbox` without `option` semantics; a11y spec omits many bindings; console diff has no narrow reflow          | `index.html:797`, `host.ts:3901-3914`, `tests/a11y.spec.ts:85-95`, `host.ts:5709-5721`      | Add option semantics, assert every binding, stack diff columns      |
 
 ## 8. Proposed implementation queue
 
 These are **new plans**, not reopened slices. Each keeps the one-kernel/one-catalog/one-composer
 invariants and lands through the existing specs.
 
-| ID | Work | Priority | Trigger | Constraint | Proof |
-| -- | ---- | -------- | ------- | ---------- | ----- |
-| N1 | Fractal toggle truth + reduced motion (X1, X3, A2, D1; D2 partly) | Landed `8532c2a` | Shipped REPL/camera had stale toggle state | One async activation path; no new store | Both `fractal.spec.ts`, full E2E suites |
-| N2 | Verb rail and detail card quality (X2, X4, X5, A1, D5) | Landed `8532c2a` | 215 inert/duplicate verbs were unusable | Catalog-derived; no second registry or composer | `repl.test.ts`, `detail.test.ts`, both `fractal.spec.ts` |
-| N3 | Link fidelity: camera in `Address` + permalink; document fractal link (X6) | Landed `8532c2a` | Copy link silently lost the zoomed view | Extend `view-state`/`Address`; no new URL vocabulary | `address.test.ts`, `permalink.test.ts`, both `fractal.spec.ts` |
-| N4 | Docs reconciliation (X7, backlog drift) | Landed `8532c2a` | Plans contradicted each other and the code | Landed progress lines untouched | `check:paths`, `check:generated`, `source:snapshot` |
-| N5 | Keyboard, targets, RTL and error semantics (A3–A8, D2, D7, D8, D10) | Landed `9810608` | Accessibility gate was partial | Tokens and logical properties only | App a11y/shell specs, RTL/narrow captures |
-| N6 | One composer and one reading surface (D4 item 14, X4) | Landed `9810608` | REPL moved the form but left `#prompt-error` behind | Move the error with the form; never clone | `repl.test.ts`, both `fractal.spec.ts` |
-| N7 | Visible orchestration card and profile selector (D4, D6, backlog churn/`why`) | Landed `9810608` | Gates existed as facts but not as UI | Derive only from committed task facts | `a11y.spec.ts`, `surface.spec.ts` |
-| N8 | Fractal GPU recursion + `?n=200` stress + budgets | Deferred | A measured layout/render problem | `GraphRenderer`; three.js stays behind the renderer package | Strobe budget + lab catalogue |
-| N9 | Federation, writable browsing, Monaco grain, docked HUD, `window pin`, URL profile/modules/policy | Deferred | Concrete consumer | Observer read-only; capped escaped snapshot | New plan per item |
-| N10 | Weave default study, experiment harness, release/hosting | Deferred | Winner, measurement or publication | Existing lab catalogue stays the source of truth | Study protocol / CI gate |
-| N11 | Remaining a11y closure: prompt Cancel, lab-panel RTL, binding coverage | Landed `4a95f47` | Three explicit leftovers from N5 | Abort the one POST, no new store; logical properties only | `shell.spec.ts`, `a11y.spec.ts` |
+| ID  | Work                                                                                              | Priority         | Trigger                                             | Constraint                                                  | Proof                                                          |
+| --- | ------------------------------------------------------------------------------------------------- | ---------------- | --------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
+| N1  | Fractal toggle truth + reduced motion (X1, X3, A2, D1; D2 partly)                                 | Landed `8532c2a` | Shipped REPL/camera had stale toggle state          | One async activation path; no new store                     | Both `fractal.spec.ts`, full E2E suites                        |
+| N2  | Verb rail and detail card quality (X2, X4, X5, A1, D5)                                            | Landed `8532c2a` | 215 inert/duplicate verbs were unusable             | Catalog-derived; no second registry or composer             | `repl.test.ts`, `detail.test.ts`, both `fractal.spec.ts`       |
+| N3  | Link fidelity: camera in `Address` + permalink; document fractal link (X6)                        | Landed `8532c2a` | Copy link silently lost the zoomed view             | Extend `view-state`/`Address`; no new URL vocabulary        | `address.test.ts`, `permalink.test.ts`, both `fractal.spec.ts` |
+| N4  | Docs reconciliation (X7, backlog drift)                                                           | Landed `8532c2a` | Plans contradicted each other and the code          | Landed progress lines untouched                             | `check:paths`, `check:generated`, `source:snapshot`            |
+| N5  | Keyboard, targets, RTL and error semantics (A3–A8, D2, D7, D8, D10)                               | Landed `9810608` | Accessibility gate was partial                      | Tokens and logical properties only                          | App a11y/shell specs, RTL/narrow captures                      |
+| N6  | One composer and one reading surface (D4 item 14, X4)                                             | Landed `9810608` | REPL moved the form but left `#prompt-error` behind | Move the error with the form; never clone                   | `repl.test.ts`, both `fractal.spec.ts`                         |
+| N7  | Visible orchestration card and profile selector (D4, D6, backlog churn/`why`)                     | Landed `9810608` | Gates existed as facts but not as UI                | Derive only from committed task facts                       | `a11y.spec.ts`, `surface.spec.ts`                              |
+| N8  | Fractal GPU recursion + `?n=200` stress + budgets                                                 | Deferred         | A measured layout/render problem                    | `GraphRenderer`; three.js stays behind the renderer package | Strobe budget + lab catalogue                                  |
+| N9  | Federation, writable browsing, Monaco grain, docked HUD, `window pin`, URL profile/modules/policy | Deferred         | Concrete consumer                                   | Observer read-only; capped escaped snapshot                 | New plan per item                                              |
+| N10 | Weave default study, experiment harness, release/hosting                                          | Deferred         | Winner, measurement or publication                  | Existing lab catalogue stays the source of truth            | Study protocol / CI gate                                       |
+| N11 | Remaining a11y closure: prompt Cancel, lab-panel RTL, binding coverage                            | Landed `4a95f47` | Three explicit leftovers from N5                    | Abort the one POST, no new store; logical properties only   | `shell.spec.ts`, `a11y.spec.ts`                                |
 
 **Next slice now:** none. N11 closed the last explicit leftovers; N8–N10 stay deferred until their
 triggers (measured render problem, a concrete consumer, or a published study) are met. Any new slice
@@ -281,19 +281,19 @@ entry like N1–N11 before code lands. Sources are cited so a future plan can ve
 
 ### 14.1 Deferred features with named triggers
 
-| ID | Work | Source | Trigger / guard |
-| -- | ---- | ------ | --------------- |
-| F1 | GPU recursion: `packages/fractal-renderer`, bounded budget, instanced detail | `TODO21.md:619`; `docs/fractal-workspace.md:54-57` | Measured layout/render problem; `GraphRenderer` contract; three.js behind the renderer package |
-| F2 | `?n=200` density stress and strobe/frame-time budgets | `TODO21.md:508,620`; `TODO20.md:371,374` | Measured density problem; lab catalogue stays the source of truth |
-| F3 | In-app experiment harness for policy comparison | `TODO21.md:509` | Measurement; existing lab catalogue already covers policy experiments |
-| F4 | Federation across two writable owner processes | `TODO21.md:503,622` | Two writable owners; SSE id scheme first; observer stays read-only |
-| F5 | Browse every recovered conversation in writable mode | `TODO21.md:623` | Operator demand; no inferred edges |
-| F6 | Monaco `CodeEditorNode` for editable source `grain` | `TODO21.md:505,621` | Operator demand; capped escaped excerpt landed in `653c175`; no browser compiler |
-| F7 | `docked` HUD mode | `TODO21.md:381,506`; `docs/fractal-workspace.md:58-60` | Concrete consumer |
-| F8 | `window pin` subverb | `TODO21.md:386,506` | Concrete consumer; catalog currently has open/focus/close |
-| F9 | URL `profile`/`modules`/`policy` fields | `TODO21.md:287-288` | Closed by Q3 — the one `Address` codec carries all three; Pi Durable applies them |
-| F10 | Five-task study to choose a weave/immersive default | `docs/not-decided.md:8,12,29`; `docs/ROADMAP.md:25`; ADR 0008 | Winner, recruitment and publication; blocks any opt-in default |
-| F11 | npm release, hosted flagship, naming/beta→1.0 | `docs/ROADMAP.md:22,91,96`; `TODO3.md:74-76,88-92` | Published study evidence; G3/G4 precede G5 |
+| ID  | Work                                                                         | Source                                                        | Trigger / guard                                                                                |
+| --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| F1  | GPU recursion: `packages/fractal-renderer`, bounded budget, instanced detail | `TODO21.md:619`; `docs/fractal-workspace.md:54-57`            | Measured layout/render problem; `GraphRenderer` contract; three.js behind the renderer package |
+| F2  | `?n=200` density stress and strobe/frame-time budgets                        | `TODO21.md:508,620`; `TODO20.md:371,374`                      | Measured density problem; lab catalogue stays the source of truth                              |
+| F3  | In-app experiment harness for policy comparison                              | `TODO21.md:509`                                               | Measurement; existing lab catalogue already covers policy experiments                          |
+| F4  | Federation across two writable owner processes                               | `TODO21.md:503,622`                                           | Two writable owners; SSE id scheme first; observer stays read-only                             |
+| F5  | Browse every recovered conversation in writable mode                         | `TODO21.md:623`                                               | Operator demand; no inferred edges                                                             |
+| F6  | Monaco `CodeEditorNode` for editable source `grain`                          | `TODO21.md:505,621`                                           | Operator demand; capped escaped excerpt landed in `653c175`; no browser compiler               |
+| F7  | `docked` HUD mode                                                            | `TODO21.md:381,506`; `docs/fractal-workspace.md:58-60`        | Concrete consumer                                                                              |
+| F8  | `window pin` subverb                                                         | `TODO21.md:386,506`                                           | Concrete consumer; catalog currently has open/focus/close                                      |
+| F9  | URL `profile`/`modules`/`policy` fields                                      | `TODO21.md:287-288`                                           | Closed by Q3 — the one `Address` codec carries all three; Pi Durable applies them              |
+| F10 | Five-task study to choose a weave/immersive default                          | `docs/not-decided.md:8,12,29`; `docs/ROADMAP.md:25`; ADR 0008 | Winner, recruitment and publication; blocks any opt-in default                                 |
+| F11 | npm release, hosted flagship, naming/beta→1.0                                | `docs/ROADMAP.md:22,91,96`; `TODO3.md:74-76,88-92`            | Published study evidence; G3/G4 precede G5                                                     |
 
 ### 14.2 Inert or partially wired options
 
@@ -301,20 +301,20 @@ No `packages/schema/src/config/flag.ts` exists in this repo — that path belong
 monorepo described in `AGENTS.md`. The nearest surfaces are `packages/config`, `src/policy`,
 `src/experiments` and the host URL/options types.
 
-| ID | Finding | Source | Complete or delete |
-| -- | ------- | ------ | ------------------ |
-| P1 | `initialLayout` is declared and stamped from `ZuiManifest.initial_layout` but never read | `src/types/options.ts:67`; `src/types/spec.ts:34`; `src/spacegraph/StaticMethods.ts:152` | Consume in `LifecycleController.createCoreObjects()` or remove both fields |
-| P2 | `enableHistory` defaults to `true` but never gates `HistoryPlugin`, which is registered unconditionally | `src/core/SpaceGraphApp.ts:21,78`; `src/core/defaults.ts:181` | Gate registration on the option or delete it |
-| P3 | Config `flag`/`capability`/`valueFlags` negotiation only runs with empty sets in the demo | `packages/config/src/types.ts:11-13`; `packages/config/src/negotiate.ts:17-21`; `app/demo/explorer.ts:233-234,368,757,824` | Closed by Q3 — `?cap=` / `?flags=` feed both sets; `valueFlags` gates `studio` |
-| P4 | Config axis `source` and `reducedMotion` are tooltip-only; hosts read motion from `SpaceGraph.reducedMotion` | `packages/config/src/types.ts:10,14`; `packages/config/src/library.ts:40-136`; `app/demo/explorer.ts:629` | Closed by Q3 — source and motion notes render in every axis meta; docs state motion is host-read |
-| P5 | `manifestIds`/`minContractVersion`/`contractFloor` have no production reader | `packages/config/src/manifest.ts:18,23,28` | Closed by Q3 — `supportsContract()` reads `contractFloor()` in the demo gate |
-| P6 | `PolicyExperiment.metrics` is set on all experiments but never rendered | `src/policy/experiment.ts:19`; `app/pi/src/policy/experiments.ts:22,37,54` | Render in catalog/report or drop |
-| P7 | `UIPreset.hypothesis` is set on every preset but never shown | `app/pi/src/ui/presets.ts:21`; `app/pi/src/ui/evidence.ts:31-41` | Print in the ADR-0008 evidence card or remove |
-| P8 | `reaction` and `ab-config` experiment templates are production-unreachable | `src/experiments/templates.ts:12,35`; `app/pi/src/study.ts:221` | Wire into study/catalog or delete; the module header admits they are inert |
-| P9 | `STUDY_COUNTER_KINDS`/`StudyCounterKind` have zero consumers; recorder uses arbitrary strings | `src/experiments/metrics.ts:17-24`; `app/pi/src/study.ts:159` | Validate recorder marks or delete |
-| P10 | Deep-link codec is test-only; both hosts own their permalink codecs | `packages/navigation/src/deep-link.ts:16-55` | Adopt in one host or remove from the public API |
-| P11 | Duplicate dead `ScopedOverlayOptions`; live type is in `src/overlays/ScopedOverlay.ts` | `packages/shared/src/types.ts:414-418` | Delete the shared copy |
-| P12 | `SpaceGraphOptions` `[key: string]: unknown` silently accepts typos and masks P1/P2 | `src/types/options.ts:92` | Narrow to a documented plugin-options bag |
+| ID  | Finding                                                                                                      | Source                                                                                                                     | Complete or delete                                                                               |
+| --- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| P1  | `initialLayout` is declared and stamped from `ZuiManifest.initial_layout` but never read                     | `src/types/options.ts:67`; `src/types/spec.ts:34`; `src/spacegraph/StaticMethods.ts:152`                                   | Consume in `LifecycleController.createCoreObjects()` or remove both fields                       |
+| P2  | `enableHistory` defaults to `true` but never gates `HistoryPlugin`, which is registered unconditionally      | `src/core/SpaceGraphApp.ts:21,78`; `src/core/defaults.ts:181`                                                              | Gate registration on the option or delete it                                                     |
+| P3  | Config `flag`/`capability`/`valueFlags` negotiation only runs with empty sets in the demo                    | `packages/config/src/types.ts:11-13`; `packages/config/src/negotiate.ts:17-21`; `app/demo/explorer.ts:233-234,368,757,824` | Closed by Q3 — `?cap=` / `?flags=` feed both sets; `valueFlags` gates `studio`                   |
+| P4  | Config axis `source` and `reducedMotion` are tooltip-only; hosts read motion from `SpaceGraph.reducedMotion` | `packages/config/src/types.ts:10,14`; `packages/config/src/library.ts:40-136`; `app/demo/explorer.ts:629`                  | Closed by Q3 — source and motion notes render in every axis meta; docs state motion is host-read |
+| P5  | `manifestIds`/`minContractVersion`/`contractFloor` have no production reader                                 | `packages/config/src/manifest.ts:18,23,28`                                                                                 | Closed by Q3 — `supportsContract()` reads `contractFloor()` in the demo gate                     |
+| P6  | `PolicyExperiment.metrics` is set on all experiments but never rendered                                      | `src/policy/experiment.ts:19`; `app/pi/src/policy/experiments.ts:22,37,54`                                                 | Render in catalog/report or drop                                                                 |
+| P7  | `UIPreset.hypothesis` is set on every preset but never shown                                                 | `app/pi/src/ui/presets.ts:21`; `app/pi/src/ui/evidence.ts:31-41`                                                           | Print in the ADR-0008 evidence card or remove                                                    |
+| P8  | `reaction` and `ab-config` experiment templates are production-unreachable                                   | `src/experiments/templates.ts:12,35`; `app/pi/src/study.ts:221`                                                            | Wire into study/catalog or delete; the module header admits they are inert                       |
+| P9  | `STUDY_COUNTER_KINDS`/`StudyCounterKind` have zero consumers; recorder uses arbitrary strings                | `src/experiments/metrics.ts:17-24`; `app/pi/src/study.ts:159`                                                              | Validate recorder marks or delete                                                                |
+| P10 | Deep-link codec is test-only; both hosts own their permalink codecs                                          | `packages/navigation/src/deep-link.ts:16-55`                                                                               | Adopt in one host or remove from the public API                                                  |
+| P11 | Duplicate dead `ScopedOverlayOptions`; live type is in `src/overlays/ScopedOverlay.ts`                       | `packages/shared/src/types.ts:414-418`                                                                                     | Delete the shared copy                                                                           |
+| P12 | `SpaceGraphOptions` `[key: string]: unknown` silently accepts typos and masks P1/P2                          | `src/types/options.ts:92`                                                                                                  | Narrow to a documented plugin-options bag                                                        |
 
 Checked and fully wired, no action: every `POLICY_SCHEMA` knob, every Pi URL flag
 (`graphLayout`, `graphColumns`, `graphAligned`, `octavePalette`, `ribbonCorridor`, `graphMorph`,
@@ -323,17 +323,17 @@ and every Pi Durable `Address` field in `applyAddress()`.
 
 ### 14.3 Code-level opportunities
 
-| ID | Opportunity | Source | Risk / payoff |
-| -- | ----------- | ------ | ------------- |
-| C1 | Shared `createArtifactOp` for the three near-identical artifact branches; unifies `produces` vs `writes` | `packages/domain/filesystem/src/mapping.ts:132-147`; `packages/domain/workflow/src/mapping.ts:174-191`; `packages/domain/agent/src/mapping.ts:195-210` | Low / medium (~40 lines) |
-| C2 | Shared `relationOp` and parameterized `ownerOf` for binary-relation events | `packages/domain/data/src/mapping.ts:178-186`; `packages/domain/filesystem/src/mapping.ts:148-163` | Low / low-medium |
-| C3 | `script/shot-studio.ts` has a divergent escape helper that omits apostrophe escaping | `script/shot-studio.ts:4-5` | Minimal / low-medium |
-| C4 | Announcer overwrites identical messages, so repeated announcements are silent; D7's queue was never built | `src/a11y/announcer.ts:22-25`; `test/a11y.test.ts:272-294` | Low-medium / medium-high — needs async-safe test update |
-| C5 | HUD follow placement and resize remain physical under RTL; committed geometry is physical by design | `app/pi-durable/src/host.ts:2791,2812-2817,2856,2935-2945` | Medium-high / low-medium — needs buy-in and migration plan |
-| C6 | One-letter keys still fire from command-bar button focus | `app/pi/src/host.ts:2825,2837-2843` | Medium / low-medium — deliberately deferred; breaks "click then shortcut" |
-| C7 | Remaining physical CSS offsets in Pi Durable (margins, borders, text-align, `#catalog`, `#follow-badge`, `#console-sidecar`) | `app/pi-durable/index.html:188,201,211,293,295,330,342,352,354,358,394,407,420,456,465,486,508,561,581,593` | Low / medium — verify with RTL screenshot gate |
-| C8 | Disabled controls give no reason: HUD UNDO/REDO, scrubber, Pi trail back/forward | `app/pi-durable/src/host.ts:2773,1861`; `app/pi/src/host.ts:3395-3396` | Low / low-medium |
-| C9 | No `TODO`/`FIXME`/`HACK` markers remain in source; backlog lives in `TODO*.md` | — | No action |
+| ID  | Opportunity                                                                                                                  | Source                                                                                                                                                 | Risk / payoff                                                             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| C1  | Shared `createArtifactOp` for the three near-identical artifact branches; unifies `produces` vs `writes`                     | `packages/domain/filesystem/src/mapping.ts:132-147`; `packages/domain/workflow/src/mapping.ts:174-191`; `packages/domain/agent/src/mapping.ts:195-210` | Low / medium (~40 lines)                                                  |
+| C2  | Shared `relationOp` and parameterized `ownerOf` for binary-relation events                                                   | `packages/domain/data/src/mapping.ts:178-186`; `packages/domain/filesystem/src/mapping.ts:148-163`                                                     | Low / low-medium                                                          |
+| C3  | `script/shot-studio.ts` has a divergent escape helper that omits apostrophe escaping                                         | `script/shot-studio.ts:4-5`                                                                                                                            | Minimal / low-medium                                                      |
+| C4  | Announcer overwrites identical messages, so repeated announcements are silent; D7's queue was never built                    | `src/a11y/announcer.ts:22-25`; `test/a11y.test.ts:272-294`                                                                                             | Low-medium / medium-high — needs async-safe test update                   |
+| C5  | HUD follow placement and resize remain physical under RTL; committed geometry is physical by design                          | `app/pi-durable/src/host.ts:2791,2812-2817,2856,2935-2945`                                                                                             | Medium-high / low-medium — needs buy-in and migration plan                |
+| C6  | One-letter keys still fire from command-bar button focus                                                                     | `app/pi/src/host.ts:2825,2837-2843`                                                                                                                    | Medium / low-medium — deliberately deferred; breaks "click then shortcut" |
+| C7  | Remaining physical CSS offsets in Pi Durable (margins, borders, text-align, `#catalog`, `#follow-badge`, `#console-sidecar`) | `app/pi-durable/index.html:188,201,211,293,295,330,342,352,354,358,394,407,420,456,465,486,508,561,581,593`                                            | Low / medium — verify with RTL screenshot gate                            |
+| C8  | Disabled controls give no reason: HUD UNDO/REDO, scrubber, Pi trail back/forward                                             | `app/pi-durable/src/host.ts:2773,1861`; `app/pi/src/host.ts:3395-3396`                                                                                 | Low / low-medium                                                          |
+| C9  | No `TODO`/`FIXME`/`HACK` markers remain in source; backlog lives in `TODO*.md`                                               | —                                                                                                                                                      | No action                                                                 |
 
 Intentionally physical and excluded from C7: Pi Agent canvas/lens geometry
 (`app/pi/index.html:691-699,933,944,1398-1444,1534-1566`) and the Pi Durable terminal gutter
@@ -341,17 +341,17 @@ Intentionally physical and excluded from C7: Pi Agent canvas/lens geometry
 
 ### 14.4 Small open debt without a trigger
 
-| ID | Item | Source |
-| -- | ---- | ------ |
-| S1 | Fidelity/growth vocabulary in README + glossary | `TODO19.md:342-344` |
-| S2 | Pixel-level portal click test (needs independently hit-testable frames) | `TODO19.md:347-349` |
-| S3 | `logLayout`/`chapterPacking`/`LaneLayout`/`diffPositions` "unused" note is stale — all are live (`src/layout/grid.ts:1,31,36`; `src/layout/index.ts:9`; `src/representations/index.ts:194,255`) | `TODO23.md:97` |
-| S4 | Light-theme chrome leaks and silent `PI_DURABLE_ORCH` capability fallback | `TODO23.md:159` (D9) |
-| S5 | Cosmetic Pi Agent leftovers: duplicate fractal controls, dead `#hud`/hidden-node banner (the `?` entry is closed in §23) | `TODO23.md:145` (A9) |
-| S6 | Continuous `fractal` morph arrangement, partly superseded by the opt-in WebGL view | `TODO21.md:508` |
-| S7 | Physical display-backed GPU frame-time measurement; workerization/realtime transport stay deferred | `docs/performance.md:97-101,127-131` |
-| S8 | ONNX/hybrid vision strategies remain experimental pending model weights | `docs/vision-plugin.md:39` |
-| S9 | Missing `SPACEGRAPH.TODO.41.md` gated-scenarios one-liner | `docs/not-decided.md:17` |
+| ID  | Item                                                                                                                                                                                            | Source                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| S1  | Fidelity/growth vocabulary in README + glossary                                                                                                                                                 | `TODO19.md:342-344`                  |
+| S2  | Pixel-level portal click test (needs independently hit-testable frames)                                                                                                                         | `TODO19.md:347-349`                  |
+| S3  | `logLayout`/`chapterPacking`/`LaneLayout`/`diffPositions` "unused" note is stale — all are live (`src/layout/grid.ts:1,31,36`; `src/layout/index.ts:9`; `src/representations/index.ts:194,255`) | `TODO23.md:97`                       |
+| S4  | Light-theme chrome leaks and silent `PI_DURABLE_ORCH` capability fallback                                                                                                                       | `TODO23.md:159` (D9)                 |
+| S5  | Cosmetic Pi Agent leftovers: duplicate fractal controls, dead `#hud`/hidden-node banner (the `?` entry is closed in §23)                                                                        | `TODO23.md:145` (A9)                 |
+| S6  | Continuous `fractal` morph arrangement, partly superseded by the opt-in WebGL view                                                                                                              | `TODO21.md:508`                      |
+| S7  | Physical display-backed GPU frame-time measurement; workerization/realtime transport stay deferred                                                                                              | `docs/performance.md:97-101,127-131` |
+| S8  | ONNX/hybrid vision strategies remain experimental pending model weights                                                                                                                         | `docs/vision-plugin.md:39`           |
+| S9  | Missing `SPACEGRAPH.TODO.41.md` gated-scenarios one-liner                                                                                                                                       | `docs/not-decided.md:17`             |
 
 ### 14.5 Deliberate non-goals — do not implement
 
@@ -376,16 +376,16 @@ only when a trigger is met.
 Priorities: **P0** can land now (no external trigger, low risk); **P1** next (named trigger or spec
 update); **P2** needs sign-off, hardware or publication.
 
-| Slice | Priority | Bundled items | Why this order | Proof |
-| ----- | -------- | ------------- | -------------- | ----- |
-| Q1 Type surface first | Landed `8f8057e` | P12 → P1, P2, P11, C3; **O1** | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. O1 keeps that property permanent. Delete dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts` |
-| Q2 Shared op vocabulary | Landed `8f8057e` | C1 + C2; **O2, O3** | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. O2/O3 turn the one-off hash check and repeated conformance tests into committed tooling. | per-domain tests + `check:op-shapes` |
-| Q3 Config/address alignment | Landed `afd65d0` | P3 + P4 + P5 + **F9**; enables U1, U5 | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete. | `address.test.ts`, `check:generated`, `test/manifest.test.ts` |
-| Q4 One announcement channel | Landed `fd7e99e` | C4 + S5 + the D7 queue note; **O4**; enables U2 | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. O4 gives both apps one conformance spec. | root `test`, both a11y E2E specs |
-| Q5 RTL geometry decision, then CSS | P2 | C5 → C7b → C7a; **O5**; enables U3 | Decide whether committed HUD geometry stays physical before converting positioned panels; O5 is the third option that avoids a storage migration. Reversing this order would convert the same rules twice. | RTL/narrow screenshot gate, `surface.spec.ts` |
-| Q6 Evidence and study | P1 | P6 + P7 + P8 + P9 + F10; **O6**; enables U4 | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. O6 renders them; promote no default until F10 publishes. | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
-| Q7 Measure, then render | P2 | F2 + S7 → F1; **O7**; enables U5 | The render budget cannot be set without F2/S7 measurement. O7 makes that measurement repeatable; F1 stays speculative otherwise. | strobe budget + lab catalogue |
-| Q8 Docs and small debt | Landed `4293e3d` | S1 + S4 + S9 (S3 already fixed); **O8** | Opportunistic; no code coupling, so it can ride alongside any slice. O8 catches the next stale status note. | `check:paths`, doc links |
+| Slice                              | Priority         | Bundled items                                   | Why this order                                                                                                                                                                                                                                               | Proof                                                          |
+| ---------------------------------- | ---------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Q1 Type surface first              | Landed `8f8057e` | P12 → P1, P2, P11, C3; **O1**                   | Narrow `SpaceGraphOptions` before auditing dead options: typos and stale fields become type errors, so the rest of the pass is compiler-guided rather than grep-guided. O1 keeps that property permanent. Delete dead fields unless a real consumer appears. | root `check`, `test:exports`, `test/manifest.test.ts`          |
+| Q2 Shared op vocabulary            | Landed `8f8057e` | C1 + C2; **O2, O3**                             | Continue `createRunStepOps`: new artifact/relation builders land before any new domain mapper can duplicate them. O2/O3 turn the one-off hash check and repeated conformance tests into committed tooling.                                                   | per-domain tests + `check:op-shapes`                           |
+| Q3 Config/address alignment        | Landed `afd65d0` | P3 + P4 + P5 + **F9**; enables U1, U5           | Only open when F9 has a consumer. Decide config meaning once, then extend the one `Address` codec; doing F9 first would duplicate a vocabulary that P3–P5 may delete.                                                                                        | `address.test.ts`, `check:generated`, `test/manifest.test.ts`  |
+| Q4 One announcement channel        | Landed `fd7e99e` | C4 + S5 + the D7 queue note; **O4**; enables U2 | The shared announcer affects both apps; finishing it before more error/chrome semantics avoids a second migration. O4 gives both apps one conformance spec.                                                                                                  | root `test`, both a11y E2E specs                               |
+| Q5 RTL geometry decision, then CSS | P2               | C5 → C7b → C7a; **O5**; enables U3              | Decide whether committed HUD geometry stays physical before converting positioned panels; O5 is the third option that avoids a storage migration. Reversing this order would convert the same rules twice.                                                   | RTL/narrow screenshot gate, `surface.spec.ts`                  |
+| Q6 Evidence and study              | P1               | P6 + P7 + P8 + P9 + F10; **O6**; enables U4     | The unused `metrics`, `hypothesis`, templates and counter kinds are exactly the inputs a study report needs. O6 renders them; promote no default until F10 publishes.                                                                                        | `test/experiments.test.ts`, `study.spec.ts`, `journey.spec.ts` |
+| Q7 Measure, then render            | P2               | F2 + S7 → F1; **O7**; enables U5                | The render budget cannot be set without F2/S7 measurement. O7 makes that measurement repeatable; F1 stays speculative otherwise.                                                                                                                             | strobe budget + lab catalogue                                  |
+| Q8 Docs and small debt             | Landed `4293e3d` | S1 + S4 + S9 (S3 already fixed); **O8**         | Opportunistic; no code coupling, so it can ride alongside any slice. O8 catches the next stale status note.                                                                                                                                                  | `check:paths`, doc links                                       |
 
 **Deliberately not early:** C6 (one-letter keys from button focus) and the C5 geometry migration change
 established operator flow and committed coordinates; they need explicit sign-off, not a foundational
@@ -403,16 +403,16 @@ their own slices are recorded.
 These did not appear in the flat inventory: each is a reusable guard or a cheaper design that falls
 out of doing the foundations first. They are proposals, not authorised work.
 
-| ID | Opportunity | Fits | Why it became visible |
-| -- | ----------- | ---- | --------------------- |
-| O1 | Option-reader guard: a type test or lint rule that every declared `SpaceGraphOptions` field has a reader, so P1/P2 cannot recur | Q1; `src/types/options.ts:92` | Narrowing the index signature makes the audit compiler-guided; a guard makes it permanent |
-| O2 | Committed op-shape golden check: promote the ad-hoc SHA-256 fixture comparison used in §15 into a reusable `check:op-shapes` helper | Q2 and every future mapper change | §15 proved byte-identical refactors are cheap to verify, but the script lived in `/tmp` |
-| O3 | Domain-mapper conformance suite: one spec asserting every mapper is deterministic and yields no dangling edges | Q2, new domains | The per-domain `conformance.test.ts` files repeat the same properties; one shared suite removes that repetition |
-| O4 | Shared announcer conformance spec covering repeated and rapid messages, used by both apps | Q4; `src/a11y/announcer.ts:22-25` | Treating the announcer as one cross-app channel makes one spec sufficient instead of two app-local ones |
-| O5 | Logical geometry projection: translate committed physical HUD coordinates to logical insets at the render boundary, avoiding a storage migration | Q5/C5 | Deciding the geometry model first exposes a third option between "leave RTL broken" and "migrate stored coords" |
-| O6 | Generated ADR-0008 evidence card from `metrics`, `hypothesis` and the experiment templates | Q6; P6–P9 | The inert metadata is already the study report's input; rendering it turns dead fields into proof |
-| O7 | Strobe frame-time budget as a repeatable CI gate instead of a one-off measurement | Q7; F2, S7 | Sequencing measurement before F1 implies the measurement must be repeatable to guard later render work |
-| O8 | Plan-drift guard: flag backlog rows whose status is contradicted by progress tables | Q8; S3, `TODO21.md:11` | S3 showed stale "unused" notes survive across plans; a small check can catch the next one |
+| ID  | Opportunity                                                                                                                                      | Fits                              | Why it became visible                                                                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| O1  | Option-reader guard: a type test or lint rule that every declared `SpaceGraphOptions` field has a reader, so P1/P2 cannot recur                  | Q1; `src/types/options.ts:92`     | Narrowing the index signature makes the audit compiler-guided; a guard makes it permanent                       |
+| O2  | Committed op-shape golden check: promote the ad-hoc SHA-256 fixture comparison used in §15 into a reusable `check:op-shapes` helper              | Q2 and every future mapper change | §15 proved byte-identical refactors are cheap to verify, but the script lived in `/tmp`                         |
+| O3  | Domain-mapper conformance suite: one spec asserting every mapper is deterministic and yields no dangling edges                                   | Q2, new domains                   | The per-domain `conformance.test.ts` files repeat the same properties; one shared suite removes that repetition |
+| O4  | Shared announcer conformance spec covering repeated and rapid messages, used by both apps                                                        | Q4; `src/a11y/announcer.ts:22-25` | Treating the announcer as one cross-app channel makes one spec sufficient instead of two app-local ones         |
+| O5  | Logical geometry projection: translate committed physical HUD coordinates to logical insets at the render boundary, avoiding a storage migration | Q5/C5                             | Deciding the geometry model first exposes a third option between "leave RTL broken" and "migrate stored coords" |
+| O6  | Generated ADR-0008 evidence card from `metrics`, `hypothesis` and the experiment templates                                                       | Q6; P6–P9                         | The inert metadata is already the study report's input; rendering it turns dead fields into proof               |
+| O7  | Strobe frame-time budget as a repeatable CI gate instead of a one-off measurement                                                                | Q7; F2, S7                        | Sequencing measurement before F1 implies the measurement must be repeatable to guard later render work          |
+| O8  | Plan-drift guard: flag backlog rows whose status is contradicted by progress tables                                                              | Q8; S3, `TODO21.md:11`            | S3 showed stale "unused" notes survive across plans; a small check can catch the next one                       |
 
 Priorities follow §14.6: **O1, O2, O3, O8 are P0** and fold into Q1/Q2/Q8; **O4, O6 are P1** with
 their Q slices; **O5, O7 are P2** (sign-off and target hardware). None changes the stop rule in §14.5.
@@ -423,14 +423,14 @@ These are operator-visible outcomes, not hidden tooling. Each becomes cheap only
 none is authorised here. They are the reason to prefer consume-or-delete over speculative features:
 a deleted dead option is one less toggle a settings surface must explain.
 
-| ID | Surface | Enabled by | Operator value | Priority / trigger |
-| -- | ------- | ---------- | -------------- | ------------------ |
-| U1 | Typed Settings panel in the demo explorer listing only options with real readers and live values | Q1, P3/P4 | No dead toggles; an operator can tell an option actually changed something | Landed `0fa09a9` — reuses the explorer chrome and state, no second store |
-| U2 | One status/announcement strip with deduplicated outcomes, retry and cancel visible in place | Q4, O4, C4 | Repeated errors are heard; success/failure feedback stops overwriting itself | Landed `0fa09a9` — proof is both a11y E2E specs |
-| U3 | RTL-complete layout plus an optional `docked` HUD mode at narrow widths | Q5, O5, F7 | Panels mirror correctly and the HUD can dock instead of floating over content | P2 — needs the geometry decision and F7 consumer |
-| U4 | Visible study/evidence card in help or the catalog showing hypothesis, metrics and template status | Q6, O6 | ADR 0008 evidence becomes inspectable without reading source; inert template fields become proof | P1 — opens with F10; no default promoted before publication |
-| U5 | Shareable configuration link with a small frame-time readout in the demo | Q3, Q7, O7, F9 | A copied link restores the same profile/modules/policy; budget regressions are visible to the operator | P2 — needs F9 consumer and target hardware |
-| U6 | Event-to-op trace inspector beside the source panel, using the shared golden op shapes | Q2, O2, O3 | An operator can see which committed op a host event produced, with deterministic output | Landed `5658188` — reuses `source.spec.ts` and the op-shape guard |
+| ID  | Surface                                                                                            | Enabled by     | Operator value                                                                                         | Priority / trigger                                                       |
+| --- | -------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| U1  | Typed Settings panel in the demo explorer listing only options with real readers and live values   | Q1, P3/P4      | No dead toggles; an operator can tell an option actually changed something                             | Landed `0fa09a9` — reuses the explorer chrome and state, no second store |
+| U2  | One status/announcement strip with deduplicated outcomes, retry and cancel visible in place        | Q4, O4, C4     | Repeated errors are heard; success/failure feedback stops overwriting itself                           | Landed `0fa09a9` — proof is both a11y E2E specs                          |
+| U3  | RTL-complete layout plus an optional `docked` HUD mode at narrow widths                            | Q5, O5, F7     | Panels mirror correctly and the HUD can dock instead of floating over content                          | P2 — needs the geometry decision and F7 consumer                         |
+| U4  | Visible study/evidence card in help or the catalog showing hypothesis, metrics and template status | Q6, O6         | ADR 0008 evidence becomes inspectable without reading source; inert template fields become proof       | P1 — opens with F10; no default promoted before publication              |
+| U5  | Shareable configuration link with a small frame-time readout in the demo                           | Q3, Q7, O7, F9 | A copied link restores the same profile/modules/policy; budget regressions are visible to the operator | P2 — needs F9 consumer and target hardware                               |
+| U6  | Event-to-op trace inspector beside the source panel, using the shared golden op shapes             | Q2, O2, O3     | An operator can see which committed op a host event produced, with deterministic output                | Landed `5658188` — reuses `source.spec.ts` and the op-shape guard        |
 
 ## 15. Progress — refactor passes (not N-slices)
 
@@ -630,25 +630,26 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   session browser with committed names landed in `d0e7fcd`. The §1 disposition above now notes the
   browser; remote handoff and sharing keep their own gates.
 
-| Survey area | Disposition | Basis |
-| ----------- | ----------- | ----- |
-| §1 Session lifecycle | Partly present; rest stays host-owned | Pi Durable has conversation tabs, fork, recovery and export (`app/pi-durable/src/host.ts:5256-5292`, `client.ts:218-274,718-729`); Pi Agent is a graph reference app, not a REPL (`app/pi/README.md:3-7`). A browser, naming and cross-project search need a new server name field and have no consumer. |
-| §2 Composer and commands | Present; new grammar rejected | One slash/Lens catalog (`src/commands/index.ts:42-61`, `app/pi-durable/src/lens.ts:65-98`), one graph palette (`app/pi/src/shell/command-surface.ts:6,165`) and steer/queue (`app/pi/index.html:2737-2741`). Multiline, `@`, `!` and voice would add a second grammar — barred by §1.3. |
-| §3 Transcript | Partly present → `TODO24.md` V2 | Tool, artifact and thinking facts render as cards (`app/pi/src/pi-events.ts:120-195`); focus/compact view and a thinking disclosure are absent. |
-| §4 Context and memory | Absent → `TODO24.md` V3 | `turn-map` and `trace` are ready (`packages/turn-map/src/turnMap.ts`, `packages/trace/src/types.ts`, `packages/domain/agent/src/selectors.ts:11-20`); editable memory blocks stay host policy. |
-| §5 Execution control | Present | Cancel/steer (`app/pi/src/host.ts:1920-1926`), gate/team/retry (`app/pi-durable/src/orchestration.ts:36-156`) and approval (`client.ts:281-307`). Real permission modes need host auth, a §14.5 non-goal. |
-| §6 History and time travel | Partly present → `TODO24.md` V4 | HUD undo/redo (`app/pi-kit/src/session.ts:17-22`), kernel checkpoints and fork (`packages/kernel/src/session.ts:95-128`), read-only snapshots (`app/pi-durable/src/time-travel.ts:5-25`) and golden op streams (`op-trace.ts:50-54`) exist; no step/branch read model is exposed. |
-| §7 Permissions and safety | Capability gating present; auth absent | `PI_DURABLE_ORCH` (`app/pi-durable/src/server.ts:58,490-511`) and the profile badge (`host.ts:1428-1435`); user-facing auth is deliberately out of scope. |
-| §8 Tools and environment | Facts present; no new boundary | Window verbs (`host.ts:2082-2088`) and a filesystem fixture domain (`op-trace.ts:2,52`); MCP and shell execution are new capability boundaries that need a consumer. |
-| §9 Model and agent config | Config facts present; no picker | Per-conversation config (`app/pi-durable/src/translator.ts:180-190`); keys stay env-only. A model picker is host work, not library work. |
-| §10 Multi-agent orchestration | Present | Gate/worker/teams (`orchestration.ts:36-156`, `host.ts:3036-3079`) and the delegate graph (`app/pi/src/scopes.ts:44-104`). A kanban board has no consumer. |
-| §11 Visual workflow builder | Non-goal | Canvas authoring would add a second editor and DSL; see §14.5. |
-| §12 Debugging and evaluation | Partly present → `TODO24.md` V3/V4 | Event-to-op trace (`op-trace.ts`), the lab catalogue and the study protocol are the source of truth; datasets and evals stay there. |
-| §13 Observability and cost | Data present, display absent → `TODO24.md` V1 | Usage is captured (`app/pi/src/pi-events.ts:8-12,106-111`, `app/pi-durable/src/translator.ts:216-221`) but never shown. |
-| §14 Automation and cloud | Deferred | No scheduler or cloud handoff; an external consumer or publication is required. |
-| §15 SDK and protocols | Mechanisms present; wire protocol stays gated | `KernelOp`, `SessionKernel`, `KernelCodec` and checkpoint/fork already exist; an AG-UI-style wire protocol needs a consumer and is not a library answer. |
-| §16 Collaboration and administration | Non-goal or F10-gated | Shared threads and org admin follow the published study, per ADR 0008 and §14.5. |
-| §17 UX polish | Themes and help present; rest deferred | The `?` entry (§23), light/dark tokens (Q8) and key maps (`app/pi/src/help.ts:11-30`) exist; doctor, mobile and localisation have no trigger. |
+| Survey area                          | Disposition                                   | Basis                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| §1 Session lifecycle                 | Partly present; rest stays host-owned         | Pi Durable has conversation tabs, fork, recovery and export (`app/pi-durable/src/host.ts:5256-5292`, `client.ts:218-274,718-729`); Pi Agent is a graph reference app, not a REPL (`app/pi/README.md:3-7`). A browser, naming and cross-project search need a new server name field and have no consumer. |
+| §2 Composer and commands             | Present; new grammar rejected                 | One slash/Lens catalog (`src/commands/index.ts:42-61`, `app/pi-durable/src/lens.ts:65-98`), one graph palette (`app/pi/src/shell/command-surface.ts:6,165`) and steer/queue (`app/pi/index.html:2737-2741`). Multiline, `@`, `!` and voice would add a second grammar — barred by §1.3.                  |
+| §3 Transcript                        | Partly present → `TODO24.md` V2               | Tool, artifact and thinking facts render as cards (`app/pi/src/pi-events.ts:120-195`); focus/compact view and a thinking disclosure are absent.                                                                                                                                                          |
+| §4 Context and memory                | Absent → `TODO24.md` V3                       | `turn-map` and `trace` are ready (`packages/turn-map/src/turnMap.ts`, `packages/trace/src/types.ts`, `packages/domain/agent/src/selectors.ts:11-20`); editable memory blocks stay host policy.                                                                                                           |
+| §5 Execution control                 | Present                                       | Cancel/steer (`app/pi/src/host.ts:1920-1926`), gate/team/retry (`app/pi-durable/src/orchestration.ts:36-156`) and approval (`client.ts:281-307`). Real permission modes need host auth, a §14.5 non-goal.                                                                                                |
+| §6 History and time travel           | Partly present → `TODO24.md` V4               | HUD undo/redo (`app/pi-kit/src/session.ts:17-22`), kernel checkpoints and fork (`packages/kernel/src/session.ts:95-128`), read-only snapshots (`app/pi-durable/src/time-travel.ts:5-25`) and golden op streams (`op-trace.ts:50-54`) exist; no step/branch read model is exposed.                        |
+| §7 Permissions and safety            | Capability gating present; auth absent        | `PI_DURABLE_ORCH` (`app/pi-durable/src/server.ts:58,490-511`) and the profile badge (`host.ts:1428-1435`); user-facing auth is deliberately out of scope.                                                                                                                                                |
+| §8 Tools and environment             | Facts present; no new boundary                | Window verbs (`host.ts:2082-2088`) and a filesystem fixture domain (`op-trace.ts:2,52`); MCP and shell execution are new capability boundaries that need a consumer.                                                                                                                                     |
+| §9 Model and agent config            | Config facts present; no picker               | Per-conversation config (`app/pi-durable/src/translator.ts:180-190`); keys stay env-only. A model picker is host work, not library work.                                                                                                                                                                 |
+| §10 Multi-agent orchestration        | Present                                       | Gate/worker/teams (`orchestration.ts:36-156`, `host.ts:3036-3079`) and the delegate graph (`app/pi/src/scopes.ts:44-104`). A kanban board has no consumer.                                                                                                                                               |
+| §11 Visual workflow builder          | Non-goal                                      | Canvas authoring would add a second editor and DSL; see §14.5.                                                                                                                                                                                                                                           |
+| §12 Debugging and evaluation         | Partly present → `TODO24.md` V3/V4            | Event-to-op trace (`op-trace.ts`), the lab catalogue and the study protocol are the source of truth; datasets and evals stay there.                                                                                                                                                                      |
+| §13 Observability and cost           | Data present, display absent → `TODO24.md` V1 | Usage is captured (`app/pi/src/pi-events.ts:8-12,106-111`, `app/pi-durable/src/translator.ts:216-221`) but never shown.                                                                                                                                                                                  |
+| §14 Automation and cloud             | Deferred                                      | No scheduler or cloud handoff; an external consumer or publication is required.                                                                                                                                                                                                                          |
+| §15 SDK and protocols                | Mechanisms present; wire protocol stays gated | `KernelOp`, `SessionKernel`, `KernelCodec` and checkpoint/fork already exist; an AG-UI-style wire protocol needs a consumer and is not a library answer.                                                                                                                                                 |
+| §16 Collaboration and administration | Non-goal or F10-gated                         | Shared threads and org admin follow the published study, per ADR 0008 and §14.5.                                                                                                                                                                                                                         |
+| §17 UX polish                        | Themes and help present; rest deferred        | The `?` entry (§23), light/dark tokens (Q8) and key maps (`app/pi/src/help.ts:11-30`) exist; doctor, mobile and localisation have no trigger.                                                                                                                                                            |
+
 - **Revised remaining work:** the survey adds no new deferred feature to §14. F1–F11, P1–P12, C1–C9,
   S1–S9, N8–N10, Q5–Q7 and U3–U5 keep their triggers and dispositions; §14.5 stays intact. The survey
   adds one new family of operator instruments — V1–V5 in `TODO24.md` — whose inputs are all already
@@ -721,7 +722,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   all Tier 3 guards, both app `verify` guards and a regenerated source snapshot. Op-shape digests
   and screenshots are unchanged.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+
 ## 29. Progress — Agent help About and docs shortcuts
+
 - **2026-11-30 (opened):** survey §17 in-app help, docs links and version info was closed for Pi
   Durable in `TODO38.md`; Pi Agent still had only the command-surface help with no version entry
   and no shortcuts to its in-app Reference and Catalog surfaces. This slice records the work before
@@ -732,7 +735,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   new `help-about.spec.ts` (1), Agent full E2E (152), root `check` and `test` (1527), Agent
   `verify`, all Tier 3 guards and `verify:library`. No shot group changed.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+
 ## 30. Progress — copyable code blocks in Durable transcript
+
 - **2026-11-30 (opened):** survey §3 code rendering and copy-block actions was the one transcript
   item with no durable-fact or write-boundary dependency. This slice records the work before proof;
   `TODO41.md` carries the design. Committed text, one document parser, one announcement channel and
@@ -744,7 +749,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   (3), full Durable E2E (167), root `check` and `test` (1527), both app `verify` guards, all Tier 3
   guards, `verify:library` and 18 console captures. Op-shape digests are unchanged.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+
 ## 31. Progress — REPL fidelity (thinking, tools, live status)
+
 - **2026-11-30 (opened):** a survey audit rated the remaining §3 items against committed data.
   Three families were YES with no new boundary: assistant thinking parts, tool-call args/result/
   timing/diff details, and the agent identity document. This slice records the work before code
@@ -756,7 +763,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `test` (1530), app `verify`, all Tier 3 guards, `verify:library` and all recaptured shot groups.
   Op-shape digests are unchanged.
 - **Next:** return to the standing inventory in §14; no gate was opened by this slice.
+
 ## 32. Progress — child attribution in the Durable transcript
+
 - **2026-11-30 (opened):** a survey audit found one remaining §3 transcript item whose fact is
   already committed but unread: `DurableEntry.byTaskId` names the child task that produced an entry.
   The owning task is already folded into the kernel through `owner` and `delegates`. This slice
@@ -768,7 +777,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   full Durable E2E (170), root `check` and `test` (1531), both app `verify` guards, all Tier 3 guards
   and `verify:library`. No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 33. Progress — legible edge kinds and subgraph frames
+
 - **2026-11-30 (opened):** operator feedback said the graph's edges read as near-identical lines and
   its subgraphs do not organise the flow. Pi Durable already has a committed-kind edge table and
   recorded group frames; this slice records work before code lands in `TODO44.md`. Variation stays in
@@ -780,7 +791,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   (1531), both app `verify` guards, all Tier 3 guards and `verify:library`. No op-shape digest or shot
   group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 34. Progress — expand transcript nodes, no detail popup
+
 - **2026-11-30 (opened):** the operator rejected the floating detail popup and asked for the line node
   to expand in place, with the zooming UI revealing detail as smaller subcomponents. This slice
   records the work before code lands in `TODO45.md`. The one detail source stays, the codec keeps its
@@ -791,7 +804,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `console-model`/`zoom-lod` cases, both app `verify` guards, all Tier 3 guards, `verify:library` and
   four recaptured detail shots. No op-shape digest changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 35. Progress — in-node peek and growth chips
+
 - **2026-11-30 (opened):** the operator asked to keep enhancing UI/UX. `TODO45.md:68` left hover peek
   and `consoleGrow` as floating margin cards; this slice folds both into the line node as small
   subcomponents and records the work before code lands in `TODO46.md`. Chapter plates stay as zoom
@@ -801,7 +816,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   root `check` and `test` (1532), in-node projection cases, both app `verify` guards, all Tier 3
   guards and `verify:library`. No shot group or op-shape digest changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 36. Progress — committed task state on the Tasks rail
+
 - **2026-11-30 (opened):** the Tasks rail reads only `status` and `signals` from committed task
   nodes, while `translateTasks()` already records phase, waits, policy, wake, outcome, attempt,
   retry, background and abort facts. This slice surfaces them in the existing rail and orchestration
@@ -811,7 +828,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   count. Proof: Durable `check:fast` (151), full E2E (172 passed), root `check` + `test` (1532),
   `verify:library` all pass. No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 37. Progress — pending inbox count on the status bar
+
 - **2026-11-30 (opened):** the translator commits `pending` nodes for `pi.inbox` items; the status
   bar reads tasks but not pending. This slice adds a conditional badge; `TODO48.md` carries the
   design and proof. No standing gate is opened.
@@ -819,7 +838,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   after the task badge. Proof: Durable `check:fast` (151), `verify`, root `check` + `test` (1532),
   `verify:library` all pass. Focused E2E cases pass. No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 38. Progress — live plan/todo progress in the orchestration card
+
 - **2026-11-30 (opened):** the `app.todos` doc is committed with todo items in `json`; `plan.ts`
   derives per-step status. This slice adds a plan summary line to the orchestration card;
   `TODO49.md` carries the design and proof. No standing gate is opened.
@@ -827,7 +848,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   shows next pending. Proof: Durable `check:fast` (151), `verify`, root `check` + `test` (1532),
   `verify:library` all pass. No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 39. Progress — focus/compact transcript view
+
 - **2026-11-30 (opened):** the transcript has a `TerminalSelector.filter` mechanism; the operator
   asked for a one-key focus toggle. This slice adds it via `f` key and a filter; `TODO50.md`
   carries the design and proof. No standing gate is opened.
@@ -836,7 +859,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `verify`, root `check` + `test` (1532), `verify:library` pass. 4 pre-existing flaky tests
   timeout (unrelated). No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 40. Progress — usage, cost and context badges on the status bar
+
 - **2026-11-30 (opened):** `usageFromNodes()` and `formatUsage()` exist; server health returns
   `contextWindow`; status strip shows usage only as passive outcome. This slice promotes both to
   badges; `TODO51.md` carries the design and proof. No standing gate is opened.
@@ -845,7 +870,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `verify`, root `check` + `test` (1532), `verify:library` pass. 4 pre-existing flaky tests
   timeout (unrelated). No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 41. Progress — context-window visualizer on the status bar
+
 - **2026-11-30 (opened):** `usageFromNodes()` and `formatUsage()` exist; server health returns
   `contextWindow`; status bar shows `ctx: P%` badge. This slice adds a 10-segment visualizer;
   `TODO52.md` carries the design and proof. No standing gate is opened.
@@ -855,7 +882,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   `check:fast` (151), `verify`, root `check` + `test` (1532), `verify:library` pass.
   4 pre-existing flaky tests timeout (unrelated). No op-shape digest or shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 42. Progress — unify artifact producerKind across domains
+
 - **2026-11-30 (opened):** three domain mappers call shared `createArtifactOps()`; filesystem
   passes explicit `producerKind: 'produces'`, others use default `'writes'`. Kernel default
   should be `'produces'`; `TODO53.md` carries the design and proof. No standing gate is opened.
@@ -863,7 +892,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   removed; agent selectors and app/pi test updated. Proof: Root `check`, `test` (1532),
   `verify:library` pass. `check:op-shapes` updated workflow digest. No shot group changed.
 - **Next:** return to the gated inventory in §14; no gate was opened by this slice.
+
 ## 43. Progress — UI/UX increments 54–57
+
 - **2026-11-30 (TODO54 landed):** `context-canvas.ts` adds a zoomable committed-context
   viewer with a selection inspector and reversible mute filters; the host exposes `ctx` and
   `hooks()` entries. Proof: Durable `check:fast` (156), focused and 19 a11y/run suites,
@@ -888,7 +919,9 @@ F/P/C/S/NG/O/Q/U may land until a progress entry records it.
   and all guards. No new helper, token role, op-shape, URL field or shot group changed.
 - **Next:** the gated inventory in §14 and `TODO58.md` §7; no gate was opened by
   these slices.
+
 ## 44. Program plan — one vector console
+
 - **2026-12-01 (opened):** `TODO59.md` records the screenshot findings, the
   empty-session journeys and the queued slices. It authorises no code; each
   slice needs its own plan and progress entry. No second store, renderer,

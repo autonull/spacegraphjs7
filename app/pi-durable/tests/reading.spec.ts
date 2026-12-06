@@ -115,9 +115,9 @@ test('wheel pan releases tail follow and the badge restores it', async ({ page }
 
 test('palette selection changes console glyphs', async ({ page }) => {
     const errors = await bootConsole(page);
-    expect((await call<{ id: string }[]>(page, 'consolePalettes')).map((entry) => entry.id)).toContain(
-        'retro',
-    );
+    expect(
+        (await call<{ id: string }[]>(page, 'consolePalettes')).map((entry) => entry.id),
+    ).toContain('retro');
     await call(page, 'setConsolePalette', 'retro');
     await expect(page.locator('#canvas .tg-gutter').first()).toContainText('v');
     expect(errors).toEqual([]);
@@ -131,9 +131,9 @@ test('gutter slots mark boundaries without changing committed lines', async ({ p
 
 test('console selection and tail survive a compact permalink', async ({ page }) => {
     const errors = await bootConsole(page);
-    const ids = await page.locator('#canvas [data-node-id]').evaluateAll((nodes) =>
-        nodes.map((node) => node.getAttribute('data-node-id') ?? ''),
-    );
+    const ids = await page
+        .locator('#canvas [data-node-id]')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-node-id') ?? ''));
     const sel = `${ids[0]}:0~${ids[1]}:3`;
     const value = btoa(`view=transcript&sel=${sel}&tail=${ids[1]}&version=1`)
         .replace(/\+/g, '-')
@@ -173,7 +173,9 @@ test('palette and detail state survive a compact permalink', async ({ page }) =>
     await call(page, 'setConsolePalette', 'retro');
     await call(page, 'setConsoleDetailMode', 'popup');
     await call(page, 'toggleConsoleDetail', id);
-    await expect(page.locator('.sg-terminal-line[data-expanded] .tg-node-detail').first()).toBeVisible();
+    await expect(
+        page.locator('.sg-terminal-line[data-expanded] .tg-node-detail').first(),
+    ).toBeVisible();
     const before = await call<{ pal?: string; det?: string }>(page, 'address');
     expect(before.pal).toBe('retro');
     expect(before.det).toBe(`popup~${id}`);
@@ -241,9 +243,9 @@ test('reduced motion skips replay animation steps', async ({ page }) => {
 
 test('exports a selected console range as Markdown and JSON', async ({ page }) => {
     const errors = await bootConsole(page);
-    const ids = await page.locator('#canvas [data-node-id]').evaluateAll((nodes) =>
-        nodes.map((node) => node.getAttribute('data-node-id') ?? ''),
-    );
+    const ids = await page
+        .locator('#canvas [data-node-id]')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-node-id') ?? ''));
     const sel = `${ids[0]}:0~${ids[1]}:0`;
     const value = btoa(`view=transcript&sel=${sel}&version=1`)
         .replace(/\+/g, '-')

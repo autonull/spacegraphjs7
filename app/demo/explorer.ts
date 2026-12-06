@@ -204,6 +204,7 @@ interface ExplorerApi {
     motion: () => { frames: number; active: readonly string[]; done: boolean };
     playMotion: () => void;
     matrix: () => CaptureMatrix;
+    model: () => typeof currentModel;
     exportConfig: () => string;
 }
 
@@ -221,8 +222,21 @@ const contractVersion = query.get('contract') ?? LIBRARY_CONTRACT_VERSION;
 const surface = surfaceEntries({
     profiles: ['chat', 'operator', 'studio'],
     modules: [
-        'console', 'composer', 'breadcrumb', 'lens', 'taskPanel', 'inspector', 'scrubber',
-        'gateCard', 'plan', 'team', 'density', 'tabs', 'survey', 'source', 'hud',
+        'console',
+        'composer',
+        'breadcrumb',
+        'lens',
+        'taskPanel',
+        'inspector',
+        'scrubber',
+        'gateCard',
+        'plan',
+        'team',
+        'density',
+        'tabs',
+        'survey',
+        'source',
+        'hud',
     ],
     policies: ['logs', 'presentation', 'high-contrast', 'big-text', 'fractal', 'documents'],
 }).map((entry) =>
@@ -259,8 +273,22 @@ const space = manifestSpace({
 
 /** Axis ids with a live consumer in this host; the settings panel lists no dead toggles. */
 const SETTINGS_READERS = [
-    'cameraVerb', 'depth', 'depthAxis', 'edgeLod', 'emphasis', 'level', 'lod', 'motion',
-    'motionVerb', 'salience', 'sceneFeature', 'sensory', 'shape', 'source', 'view', 'widgets',
+    'cameraVerb',
+    'depth',
+    'depthAxis',
+    'edgeLod',
+    'emphasis',
+    'level',
+    'lod',
+    'motion',
+    'motionVerb',
+    'salience',
+    'sceneFeature',
+    'sensory',
+    'shape',
+    'source',
+    'view',
+    'widgets',
 ] as const;
 
 const captureMatrix = cartesianMatrix(

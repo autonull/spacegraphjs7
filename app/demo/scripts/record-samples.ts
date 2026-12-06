@@ -49,11 +49,17 @@ interface Scene {
     readonly prepare?: (get: Getter) => Promise<Record<string, readonly Call[]>>;
 }
 
-const pulse = (amplitude: number) => (progress: number) => 1 + amplitude * Math.cos(progress * Math.PI * 2);
-const swell = (amplitude: number) => (progress: number) => 1 + amplitude * Math.sin(progress * Math.PI);
+const pulse = (amplitude: number) => (progress: number) =>
+    1 + amplitude * Math.cos(progress * Math.PI * 2);
+const swell = (amplitude: number) => (progress: number) =>
+    1 + amplitude * Math.sin(progress * Math.PI);
 const grow = (rate: number) => () => 1 + rate;
-const drift = (x: number, y = 0): Motion['pan'] => (progress) => [progress < 0.5 ? x : -x, y];
-const hold = (x: number, y: number): Motion['pan'] => () => [x, y];
+const drift =
+    (x: number, y = 0): Motion['pan'] =>
+    (progress) => [progress < 0.5 ? x : -x, y];
+const hold =
+    (x: number, y: number): Motion['pan'] =>
+    () => [x, y];
 
 const scenes: readonly Scene[] = [
     {
@@ -62,12 +68,7 @@ const scenes: readonly Scene[] = [
         url: `${piURL}/?shot=cockpit`,
         summary: 'layout morphs, then a causal trace',
         commentary: [{ at: 0.9, text: 'Every node here is a committed fact.' }],
-        setup: [
-            ['pause', true],
-            ['setDepth', 'flat'],
-            ['setArrangement', 'stacked'],
-            ['settle'],
-        ],
+        setup: [['pause', true], ['setDepth', 'flat'], ['setArrangement', 'stacked'], ['settle']],
         motion: { advance: 0.04, zoom: pulse(0.002), pan: drift(0.5) },
         events: [
             { at: 0.27, calls: [['cycleGraphLayout', 1]] },
@@ -130,7 +131,8 @@ const scenes: readonly Scene[] = [
         ],
         prepare: async (get) => {
             const tabs = (await get('sessions')) as string[] | undefined;
-            const representation = (await get('representation')) as { nodeIDs: string[] } | undefined;
+            const representation = (await get('representation')) as
+                { nodeIDs: string[] } | undefined;
             const id = representation?.nodeIDs[0];
             return {
                 ...(tabs?.[1] ? { tab: [['setTab', tabs[1]]] as Call[] } : {}),
@@ -148,14 +150,13 @@ const scenes: readonly Scene[] = [
             { at: 0.72, text: 'The present stays intact.' },
             { at: 0.96, text: 'Back to the present.' },
         ],
-        setup: [
-            ['setView', 'graph'],
-            ['setLayout', 'timeline'],
-            ['resetView'],
-        ],
+        setup: [['setView', 'graph'], ['setLayout', 'timeline'], ['resetView']],
         motion: { zoom: grow(0.003) },
         events: [
-            ...[0, 1, 2, 3, 4, 5, 6, 7].map((seq) => ({ at: seq * 0.135, calls: [['scrubTo', seq]] as Call[] })),
+            ...[0, 1, 2, 3, 4, 5, 6, 7].map((seq) => ({
+                at: seq * 0.135,
+                calls: [['scrubTo', seq]] as Call[],
+            })),
             { at: 0.99, calls: [['scrubTo']] },
         ],
     },
@@ -166,11 +167,7 @@ const scenes: readonly Scene[] = [
         seconds: 5,
         summary: 'a sleeping approval wakes',
         commentary: [{ at: 0.97, text: 'One approval wakes a parked task.' }],
-        setup: [
-            ['setView', 'graph'],
-            ['setLayout', 'lanes'],
-            ['resetView'],
-        ],
+        setup: [['setView', 'graph'], ['setLayout', 'lanes'], ['resetView']],
         motion: { zoom: grow(0.004) },
         events: [
             { at: 0.34, calls: [['nextThreadStep']] },
@@ -184,7 +181,9 @@ const selected = scenes.filter((scene) => only.size === 0 || only.has(scene.name
 if (selected.length === 0) throw new Error(`no scenes matched SAMPLES_ONLY=${[...only].join(',')}`);
 
 const browserEval = (
-    input: { readonly host: Host; readonly method: string; readonly args: readonly Arg[] } | { readonly host: Host; readonly calls: readonly Call[] },
+    input:
+        | { readonly host: Host; readonly method: string; readonly args: readonly Arg[] }
+        | { readonly host: Host; readonly calls: readonly Call[] },
 ) => {
     const w = window as unknown as {
         __pi?: Record<string, (...args: unknown[]) => unknown>;
@@ -220,7 +219,12 @@ const waitReady = (host: Host) =>
         { timeout: 30_000 },
     );
 
-const frameCalls = (scene: Scene, index: number, frames: number, prepared: Record<string, readonly Call[]>) => {
+const frameCalls = (
+    scene: Scene,
+    index: number,
+    frames: number,
+    prepared: Record<string, readonly Call[]>,
+) => {
     const progress = index / (frames - 1);
     const calls: Call[] = [];
     if (scene.motion.advance !== undefined) calls.push(['advance', scene.motion.advance]);
@@ -229,7 +233,7 @@ const frameCalls = (scene: Scene, index: number, frames: number, prepared: Recor
     if (pan) calls.push(['pan', ...pan]);
     for (const event of scene.events) {
         if (Math.round(event.at * (frames - 1)) !== index) continue;
-        calls.push(...(event.calls ?? (event.use ? prepared[event.use] ?? [] : [])));
+        calls.push(...(event.calls ?? (event.use ? (prepared[event.use] ?? []) : [])));
     }
     return calls;
 };
@@ -274,7 +278,8 @@ const buildCaptions = (scene: Scene, frames: number): Caption[] => {
     const entries = [
         { at: 0.015, text: `${title} · ${scene.summary}` },
         ...scene.events.flatMap((event) => {
-            const text = event.label ?? event.calls?.map(describeCall).filter(Boolean).join(' · ') ?? '';
+            const text =
+                event.label ?? event.calls?.map(describeCall).filter(Boolean).join(' · ') ?? '';
             return text ? [{ at: event.at, text }] : [];
         }),
         ...(scene.commentary ?? []),
@@ -320,7 +325,8 @@ const assHeader = [
 mkdirSync(outputDir, { recursive: true });
 for (const stale of ['reel.mp4', 'reel.json']) rmSync(join(outputDir, stale), { force: true });
 for (const scene of selected)
-    for (const ext of ['mp4', 'vtt', 'json']) rmSync(join(outputDir, `${scene.name}.${ext}`), { force: true });
+    for (const ext of ['mp4', 'vtt', 'json'])
+        rmSync(join(outputDir, `${scene.name}.${ext}`), { force: true });
 
 const produced: { readonly name: string; readonly duration: number }[] = [];
 
@@ -332,7 +338,9 @@ for (const scene of selected) {
     await waitReady(scene.host);
     await run(scene.host, scene.setup);
     await page.waitForTimeout(400);
-    const prepared = scene.prepare ? await scene.prepare((method, ...args) => get(scene.host, method, ...args)) : {};
+    const prepared = scene.prepare
+        ? await scene.prepare((method, ...args) => get(scene.host, method, ...args))
+        : {};
 
     for (let index = 0; index < frames; index++) {
         await run(scene.host, frameCalls(scene, index, frames, prepared));
@@ -344,7 +352,11 @@ for (const scene of selected) {
     const vtt = [
         'WEBVTT',
         '',
-        ...captions.flatMap((caption) => [`${vttTime(caption.start)} --> ${vttTime(caption.end)}`, caption.text, '']),
+        ...captions.flatMap((caption) => [
+            `${vttTime(caption.start)} --> ${vttTime(caption.end)}`,
+            caption.text,
+            '',
+        ]),
     ].join('\n');
     writeFileSync(join(outputDir, `${scene.name}.vtt`), vtt);
     const ass = [
@@ -397,7 +409,10 @@ for (const scene of selected) {
                 duration: frames / fps,
                 video: `${scene.name}.mp4`,
                 captions: `${scene.name}.vtt`,
-                commentary: captions.map(({ start, text }) => ({ time: Number(start.toFixed(2)), text })),
+                commentary: captions.map(({ start, text }) => ({
+                    time: Number(start.toFixed(2)),
+                    text,
+                })),
             },
             null,
             2,
@@ -417,7 +432,9 @@ if (only.size === 0 && process.env.SAMPLES_REEL !== '0' && produced.length > 1) 
     const chain: string[] = [];
     for (let index = 1; index < produced.length; index++) {
         const next = `x${index}`;
-        chain.push(`[${label}][${index}:v]xfade=transition=fade:duration=${transition}:offset=${(elapsed - transition).toFixed(2)}[${next}]`);
+        chain.push(
+            `[${label}][${index}:v]xfade=transition=fade:duration=${transition}:offset=${(elapsed - transition).toFixed(2)}[${next}]`,
+        );
         label = next;
         elapsed += produced[index]!.duration - transition;
     }
@@ -447,7 +464,15 @@ if (only.size === 0 && process.env.SAMPLES_REEL !== '0' && produced.length > 1) 
         throw new Error(String(joined.stderr ?? joined.error ?? 'ffmpeg reel failed'));
     writeFileSync(
         join(outputDir, 'reel.json'),
-        JSON.stringify({ transition, duration: Number(elapsed.toFixed(2)), order: produced.map(({ name }) => name) }, null, 2),
+        JSON.stringify(
+            {
+                transition,
+                duration: Number(elapsed.toFixed(2)),
+                order: produced.map(({ name }) => name),
+            },
+            null,
+            2,
+        ),
     );
     console.log(`recorded ${reel}`);
 }

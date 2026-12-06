@@ -13,7 +13,10 @@ test('preferences persist, apply instantly and sync from other tabs', async ({ p
     await expect.poll(() => call<string>(page, 'rung')).toBe('passage');
 
     await page.evaluate(() => {
-        const values = { ...JSON.parse(localStorage.getItem('spacegraph.preferences') ?? '{}'), density: 'dense' };
+        const values = {
+            ...JSON.parse(localStorage.getItem('spacegraph.preferences') ?? '{}'),
+            density: 'dense',
+        };
         localStorage.setItem('spacegraph.preferences', JSON.stringify(values));
         window.dispatchEvent(new StorageEvent('storage', { key: 'spacegraph.preferences' }));
     });

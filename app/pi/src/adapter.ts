@@ -48,11 +48,7 @@ const DOT_SIZES: Readonly<Record<string, readonly [number, number]>> = {
 };
 
 /** Cards and dots share a kind vocabulary but not a footprint scale; dense cards pack tighter. */
-export const nodeSize = (
-    kind: string,
-    card: boolean,
-    dense = false,
-): readonly [number, number] => {
+export const nodeSize = (kind: string, card: boolean, dense = false): readonly [number, number] => {
     const size = (card ? CARD_SIZES[kind] : DOT_SIZES[kind]) ?? [12, 12];
     return card && dense ? [size[0], Math.round(size[1] * 0.92)] : size;
 };
@@ -100,7 +96,10 @@ export const toAdapterModel = (view: AgentView): AgentAdapterModel => ({
 /** A bounded miniature of a child scope, derived from ScopeSpec rather than the portal's label. */
 export const portalPreview = (
     scope: string,
-    specs: readonly { readonly id: string; readonly nodes: readonly { readonly kind?: string; readonly scope?: string }[] }[],
+    specs: readonly {
+        readonly id: string;
+        readonly nodes: readonly { readonly kind?: string; readonly scope?: string }[];
+    }[],
 ): string =>
     (specs.find((spec) => spec.id === scope)?.nodes ?? [])
         .slice(0, 4)
@@ -142,7 +141,8 @@ export const composedCardMarkup = (
 ): string => {
     const primary = layers.at(-1);
     const secondary = layers.at(-2);
-    if (!secondary) return cardMarkup(node, primary?.rung ?? 'overview', context, 0, descending, labelPx);
+    if (!secondary)
+        return cardMarkup(node, primary?.rung ?? 'overview', context, 0, descending, labelPx);
     const layer = ({ rung, opacity }: RepresentationLayer, lower: boolean): string =>
         `<div data-layer="${rung}" style="position:absolute;inset:0;opacity:${opacity.toFixed(3)};transition:opacity var(--pi-blend,120ms)${lower ? ';pointer-events:none' : ''}">${cardMarkup(node, rung, context, 0, descending, labelPx)}</div>`;
     return `<div data-rungs="${secondary.rung}+${primary!.rung}" style="position:relative;min-height:56px">${layer(secondary, true)}${layer(primary!, false)}</div>`;

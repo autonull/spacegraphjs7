@@ -84,7 +84,9 @@
     </head>
     <body>
         <header class="topbar">
-            <h1>Facet monitor <span>one selector drives the log, the meter and the sparkline</span></h1>
+            <h1>
+                Facet monitor <span>one selector drives the log, the meter and the sparkline</span>
+            </h1>
             <span class="spacer"></span>
             <div class="controls">
                 <button id="play" type="button">▶ Replay</button>
@@ -100,7 +102,9 @@
                 <div class="scroll" id="lines"></div>
             </section>
             <section class="pane">
-                <div class="pane-head"><span>Event rate by facet</span><b id="spark-label">all</b></div>
+                <div class="pane-head">
+                    <span>Event rate by facet</span><b id="spark-label">all</b>
+                </div>
                 <div class="spark"><svg id="spark" viewBox="0 0 276 110"></svg></div>
                 <div class="meter" id="meter"></div>
                 <div class="pane-head"><span>Why this lifts</span></div>
@@ -116,7 +120,10 @@
         <footer class="statusbar">
             <span id="status" role="status" aria-live="polite">Ready</span>
             <span class="spacer"></span>
-            <span>Click a facet pill to filter. Replay reveals committed prefixes, not new facts.</span>
+            <span
+                >Click a facet pill to filter. Replay reveals committed prefixes, not new
+                facts.</span
+            >
         </footer>
 
         <script type="module">
@@ -130,7 +137,6 @@
                 terminalReplaySteps,
                 playTerminalReplay,
             } from 'spacegraphjs/terminal';
-
 
             const events = [
                 ['user', 'complete', 'Deploy the route fix.'],
@@ -176,12 +182,14 @@
                                 `<button type="button" class="facet" data-facet="${key}" data-active="${active === key}" aria-pressed="${active === key}">${key} <b>${value}</b></button>`,
                         )
                         .join('');
-                el('facets').querySelectorAll('[data-facet]').forEach((button) => {
-                    button.addEventListener('click', () => {
-                        active = button.dataset.facet;
-                        update();
+                el('facets')
+                    .querySelectorAll('[data-facet]')
+                    .forEach((button) => {
+                        button.addEventListener('click', () => {
+                            active = button.dataset.facet;
+                            update();
+                        });
                     });
-                });
             };
 
             const renderLines = () => {
@@ -198,12 +206,16 @@
                 const buckets = 6;
                 const counts = Array.from({ length: buckets }, () => 0);
                 shown.forEach((line) => {
-                    counts[Math.min(buckets - 1, Math.floor(((line.at - 1) / events.length) * buckets))] += 1;
+                    counts[
+                        Math.min(buckets - 1, Math.floor(((line.at - 1) / events.length) * buckets))
+                    ] += 1;
                 });
                 const max = Math.max(1, ...counts);
                 const root = el('spark');
                 root.replaceChildren();
-                root.append(svg('path', { d: 'M 8 92 H 268', stroke: 'var(--border)', fill: 'none' }));
+                root.append(
+                    svg('path', { d: 'M 8 92 H 268', stroke: 'var(--border)', fill: 'none' }),
+                );
                 counts.forEach((value, i) => {
                     const height = (value / max) * 74;
                     root.append(
@@ -238,11 +250,14 @@
 
             const update = () => {
                 const exprs = terminalFacetExprs(active);
-                shown = exprs.length ? events.filter((line) => terminalFacetMatch(line, exprs)) : events;
+                shown = exprs.length
+                    ? events.filter((line) => terminalFacetMatch(line, exprs))
+                    : events;
                 renderFacets();
                 renderLines();
                 renderSpark();
-                el('status').innerHTML = `filter <b>${active || 'all'}</b> · showing <b>${shown.length}</b> events`;
+                el('status').innerHTML =
+                    `filter <b>${active || 'all'}</b> · showing <b>${shown.length}</b> events`;
             };
 
             const replay = () => {
@@ -252,7 +267,9 @@
                     steps,
                     (prefix) => {
                         const exprs = terminalFacetExprs(active);
-                        shown = exprs.length ? prefix.filter((line) => terminalFacetMatch(line, exprs)) : prefix;
+                        shown = exprs.length
+                            ? prefix.filter((line) => terminalFacetMatch(line, exprs))
+                            : prefix;
                         renderLines();
                         renderSpark();
                     },
@@ -260,7 +277,8 @@
                         intervalMs: 110,
                         reducedMotion: el('reduced').checked,
                         onStep: (step, total) => {
-                            el('status').innerHTML = `replay <b>${step}/${total}</b> · filter <b>${active || 'all'}</b>`;
+                            el('status').innerHTML =
+                                `replay <b>${step}/${total}</b> · filter <b>${active || 'all'}</b>`;
                         },
                     },
                 );

@@ -83,5 +83,9 @@ export abstract class LadderBase<
         );
     }
 
-    protected abstract createSelection(entry: Entry, sample: ScaleSample, rung: Candidate): Selection;
+    protected abstract createSelection(
+        entry: Entry,
+        sample: ScaleSample,
+        rung: Candidate,
+    ): Selection;
 }

@@ -1,15 +1,15 @@
 {
-  "name": "@spacegraphjs/performance-benchmark",
-  "version": "1.0.0",
-  "type": "module",
-  "scripts": {
-    "bench": "node --experimental-vm-modules src/benchmark.ts",
-    "bench:ci": "node --experimental-vm-modules src/benchmark.ts --ci",
-    "typecheck": "tsc --noEmit"
-  },
-  "devDependencies": {
-    "typescript": "^5.0.0",
-    "playwright": "^1.40.0",
-    "tsx": "^4.0.0"
-  }
+    "name": "@spacegraphjs/performance-benchmark",
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "bench": "node --experimental-vm-modules src/benchmark.ts",
+        "bench:ci": "node --experimental-vm-modules src/benchmark.ts --ci",
+        "typecheck": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "typescript": "^5.0.0",
+        "playwright": "^1.40.0",
+        "tsx": "^4.0.0"
+    }
 }

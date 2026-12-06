@@ -39,17 +39,24 @@ describe('recorded subgraph scopes', () => {
     it('folds nested frames at a low band and unfolds them at a higher band', () => {
         const simulation = new ScopeSimulation({ instant: true });
         simulation.setSpecs(forest.specs);
-        simulation.setLayoutTargets(new Map([...forest.nodePaths].map(([, path], index) =>
-            [path, { x: index * 100, y: 0, z: 0 }] as const)));
+        simulation.setLayoutTargets(
+            new Map(
+                [...forest.nodePaths].map(
+                    ([, path], index) => [path, { x: index * 100, y: 0, z: 0 }] as const,
+                ),
+            ),
+        );
         simulation.setPolicy({ band: 0 });
         expect(simulation.view().frames.get('root/owner')?.active).toBe(true);
         expect(simulation.view().frames.get('root/owner/child')?.active).toBe(false);
         simulation.setPolicy({ band: 1 });
         expect(simulation.view().frames.get('root/owner/child')?.active).toBe(true);
-        const resolved = new Map([...simulation.view().positions].flatMap(([path, position]) => {
-            const id = forest.nodesByPath.get(path);
-            return id ? [[id, position] as const] : [];
-        }));
+        const resolved = new Map(
+            [...simulation.view().positions].flatMap(([path, position]) => {
+                const id = forest.nodesByPath.get(path);
+                return id ? [[id, position] as const] : [];
+            }),
+        );
         expect([...resolved.keys()].sort()).toEqual(nodes.map((node) => node.id).sort());
     });
 });

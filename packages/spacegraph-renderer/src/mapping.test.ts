@@ -29,7 +29,10 @@ describe('statusColor', () => {
 
 describe('nodeSpec', () => {
     test('renders html cards as HtmlNode with the host markup and no evaluation', () => {
-        const spec = nodeSpec(node({ html: '<b>hi</b>', shape: 'card', size: [200, 80] }), RENDER_THEME);
+        const spec = nodeSpec(
+            node({ html: '<b>hi</b>', shape: 'card', size: [200, 80] }),
+            RENDER_THEME,
+        );
         expect(spec.type).toBe('HtmlNode');
         expect(spec.position).toEqual([10, 20, 30]);
         expect(spec.data).toMatchObject({
@@ -50,7 +53,10 @@ describe('nodeSpec', () => {
     });
 
     test('renders other shapes as ShapeNode with a status color', () => {
-        const spec = nodeSpec(node({ status: 'error', shape: 'dot', size: [2, 2, 2] }), RENDER_THEME);
+        const spec = nodeSpec(
+            node({ status: 'error', shape: 'dot', size: [2, 2, 2] }),
+            RENDER_THEME,
+        );
         expect(spec.type).toBe('ShapeNode');
         expect(spec.data).toMatchObject({ shape: 'circle', size: 2, color: 0xef4444 });
     });
@@ -143,11 +149,20 @@ describe('edgeSpec', () => {
     });
 
     test('adds arrowhead only on evidence/delegates edges', () => {
-        const evidenceSpec = edgeSpec(edge({ kind: 'evidence', confidence: 'explicit' }), RENDER_THEME);
+        const evidenceSpec = edgeSpec(
+            edge({ kind: 'evidence', confidence: 'explicit' }),
+            RENDER_THEME,
+        );
         expect(evidenceSpec.data.arrowhead).toBe('target');
-        const delegateSpec = edgeSpec(edge({ kind: 'delegates', confidence: 'explicit' }), RENDER_THEME);
+        const delegateSpec = edgeSpec(
+            edge({ kind: 'delegates', confidence: 'explicit' }),
+            RENDER_THEME,
+        );
         expect(delegateSpec.data.arrowhead).toBe('target');
-        const explicitSpec = edgeSpec(edge({ kind: 'sequence', confidence: 'explicit' }), RENDER_THEME);
+        const explicitSpec = edgeSpec(
+            edge({ kind: 'sequence', confidence: 'explicit' }),
+            RENDER_THEME,
+        );
         expect(explicitSpec.data.arrowhead).toBe(false);
     });
 });

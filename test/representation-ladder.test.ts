@@ -57,7 +57,9 @@ describe('representation ladder', () => {
             { at: 0.5, id: 'card', kinds: ['session'], minImportance: 0.8, build: build('card') },
         ]);
         expect(registry.select(node, sample(1))?.rung.id).toBe('dot');
-        expect(registry.select({ id: 's1', kind: 'session' }, sample(0.6))?.rung.id).toBeUndefined();
+        expect(
+            registry.select({ id: 's1', kind: 'session' }, sample(0.6))?.rung.id,
+        ).toBeUndefined();
         expect(
             registry.select({ id: 's1', kind: 'session', importance: 0.9 }, sample(0.6))?.rung.id,
         ).toBe('card');
@@ -78,9 +80,13 @@ describe('representation ladder', () => {
         const second = registry.resolve(nodes, sample(0.8), new Map([['n1', 'dot']]));
         expect([...first.keys()]).toEqual(['n1', 'n2']);
         expect(second.get('n1')?.rung.id).toBe('widget');
-        expect(representationChanges(new Map([['n1', 'dot']]), new Map([['n1', 'widget']]), sample(0.8))).toEqual([
-            { id: 'n1', from: 'dot', to: 'widget', duration: 0.2 },
-        ]);
+        expect(
+            representationChanges(
+                new Map([['n1', 'dot']]),
+                new Map([['n1', 'widget']]),
+                sample(0.8),
+            ),
+        ).toEqual([{ id: 'n1', from: 'dot', to: 'widget', duration: 0.2 }]);
     });
 
     it('derives rungs from scale stops and skips rungs without a builder', () => {

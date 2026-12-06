@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    commandsAt,
-    modulesAt,
-    profileByID,
-    PROFILES,
-    scaleAt,
-    supports,
-} from '../src/profile';
+import { commandsAt, modulesAt, profileByID, PROFILES, scaleAt, supports } from '../src/profile';
 
 describe('surface profiles', () => {
     it('declares one continuum of presets with no second renderer', () => {
@@ -23,9 +16,7 @@ describe('surface profiles', () => {
         const live = { orchestration: true };
         expect(commandsAt(operator, live)).toContain('approve');
         expect(commandsAt(operator, {})).not.toContain('approve');
-        expect(commandsAt(operator, live).length).toBe(
-            new Set(commandsAt(operator, live)).size,
-        );
+        expect(commandsAt(operator, live).length).toBe(new Set(commandsAt(operator, live)).size);
     });
 
     it('maps zoom to a rung and band without changing state', () => {

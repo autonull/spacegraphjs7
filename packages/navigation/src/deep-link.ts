@@ -33,7 +33,10 @@ export function encodeDeepLink(parts: DeepLinkParts, options: DeepLinkOptions): 
  * Decode a URL fragment into deep link parts.
  * Returns undefined if the fragment doesn't match the expected prefix.
  */
-export function decodeDeepLink(fragment: string, options: DeepLinkOptions): DeepLinkParts | undefined {
+export function decodeDeepLink(
+    fragment: string,
+    options: DeepLinkOptions,
+): DeepLinkParts | undefined {
     const { prefix } = options;
     if (!fragment.startsWith(prefix)) return undefined;
 

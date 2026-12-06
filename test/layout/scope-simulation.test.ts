@@ -8,7 +8,14 @@ import {
 } from '../../src/layout';
 
 const simple: ScopeSpec[] = [
-    { id: 'root', strategy: 'grid', nodes: [{ id: 'a', size: [100, 40] }, { id: 'b', size: [100, 40] }] },
+    {
+        id: 'root',
+        strategy: 'grid',
+        nodes: [
+            { id: 'a', size: [100, 40] },
+            { id: 'b', size: [100, 40] },
+        ],
+    },
 ];
 
 const targetOf = (specs: readonly ScopeSpec[]) => layoutScopes(buildScopeTree(specs));
@@ -34,7 +41,9 @@ describe('scope simulation', () => {
         expect(sim.targets).toBeUndefined();
         sim.setSpecs(simple);
         expect(sim.targets?.frames.size).toBe(targetOf(simple).frames.size);
-        expect(sim.targets?.positions.get('root/a')).toEqual(targetOf(simple).positions.get('root/a'));
+        expect(sim.targets?.positions.get('root/a')).toEqual(
+            targetOf(simple).positions.get('root/a'),
+        );
     });
 
     it('is deterministic for the same specs and steps', () => {
@@ -157,7 +166,14 @@ describe('scope simulation', () => {
 
     it('applies transient inter-body forces when enabled', () => {
         const specs: ScopeSpec[] = [
-            { id: 'root', strategy: 'grid', nodes: [{ id: 'a', size: [100, 40] }, { id: 'b', size: [100, 40] }] },
+            {
+                id: 'root',
+                strategy: 'grid',
+                nodes: [
+                    { id: 'a', size: [100, 40] },
+                    { id: 'b', size: [100, 40] },
+                ],
+            },
         ];
         const springOnly = new ScopeSimulation({ layout: { gap: 60 }, spawn: 'target' });
         const physical = new ScopeSimulation({
@@ -218,9 +234,7 @@ describe('scope simulation', () => {
 
     it('derives locals from animated frames', () => {
         const sim = new ScopeSimulation({ instant: true });
-        sim.setSpecs([
-            { id: 'root', scale: 2, nodes: [{ id: 'a', size: [80, 40] }] },
-        ]);
+        sim.setSpecs([{ id: 'root', scale: 2, nodes: [{ id: 'a', size: [80, 40] }] }]);
         const view = sim.view();
         const origin = view.frames.get('root')!.origin;
 

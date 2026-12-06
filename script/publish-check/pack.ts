@@ -50,7 +50,10 @@ const catalog = (root: string) => ({
     trace: { name: '@spacegraphjs/trace', dir: join(root, 'packages/trace') },
     config: { name: '@spacegraphjs/config', dir: join(root, 'packages/config') },
     create: { name: 'create-spacegraph', dir: join(root, 'packages/create-spacegraph') },
-    composition: { name: '@spacegraphjs/composition', dir: join(root, 'packages/spacegraph-composition') },
+    composition: {
+        name: '@spacegraphjs/composition',
+        dir: join(root, 'packages/spacegraph-composition'),
+    },
 });
 export type PackageKey = keyof ReturnType<typeof catalog>;
 export const pickPackages = (

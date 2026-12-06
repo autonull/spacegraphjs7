@@ -22,14 +22,16 @@ describe('cross-domain trace', () => {
     });
 
     it('walks backward from a metric to its producing artifact', () => {
-        expect(crossTracePath(CROSS_TRACE_LINKS, nodesByDomain, 'data:p1:auc', 'backward')).toEqual([
-            { domain: 'data', node: 'data:p1:auc' },
-            { domain: 'filesystem', node: 'filesystem:c1:edit', via: 'cross:change:metric' },
-            { domain: 'filesystem', node: 'filesystem:c1:session', via: 'scope:c1' },
-            { domain: 'workflow', node: 'workflow:wf:out', via: 'cross:artifact:file' },
-            { domain: 'workflow', node: 'workflow:wf:compile', via: 'scope:wf' },
-            { domain: 'agent', node: 'agent:r:session', via: 'cross:session:compile' },
-        ]);
+        expect(crossTracePath(CROSS_TRACE_LINKS, nodesByDomain, 'data:p1:auc', 'backward')).toEqual(
+            [
+                { domain: 'data', node: 'data:p1:auc' },
+                { domain: 'filesystem', node: 'filesystem:c1:edit', via: 'cross:change:metric' },
+                { domain: 'filesystem', node: 'filesystem:c1:session', via: 'scope:c1' },
+                { domain: 'workflow', node: 'workflow:wf:out', via: 'cross:artifact:file' },
+                { domain: 'workflow', node: 'workflow:wf:compile', via: 'scope:wf' },
+                { domain: 'agent', node: 'agent:r:session', via: 'cross:session:compile' },
+            ],
+        );
     });
 
     it('stops at a node with no link and never revisits a node', () => {

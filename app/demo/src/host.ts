@@ -111,10 +111,16 @@ export class DemoHost {
     /** The layout of any view, over the same model. */
     layoutOf(view: HostView): layout.GraphLayout {
         if (view === 'ribbon') {
-            return representations.Representations.ribbonLayout(this.summaryModel(), summaryConfig());
+            return representations.Representations.ribbonLayout(
+                this.summaryModel(),
+                summaryConfig(),
+            );
         }
         if (view === 'matrix') {
-            return representations.Representations.matrixLayout(this.summaryModel(), summaryConfig());
+            return representations.Representations.matrixLayout(
+                this.summaryModel(),
+                summaryConfig(),
+            );
         }
 
         return layout.Strategies.layoutGraph(

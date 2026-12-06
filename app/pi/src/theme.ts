@@ -199,7 +199,9 @@ export const paletteScopeColors = (base: RenderTheme, id: string): readonly stri
     const distinct = Object.values(palette.kinds).filter(
         (color) => color !== palette.causal && color !== palette.scope,
     );
-    return [palette.scope, ...distinct.slice(0, 4)].map((color) => legible(color, base, base.accent));
+    return [palette.scope, ...distinct.slice(0, 4)].map((color) =>
+        legible(color, base, base.accent),
+    );
 };
 
 /** The renderer theme varies the view palette, not the HUD tokens; low-contrast roles fall back. */

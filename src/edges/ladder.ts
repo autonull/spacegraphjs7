@@ -12,12 +12,13 @@ export type EdgeRungStyle = Partial<
 >;
 
 /** A host may adopt these as a starting point; none is a recommended default. */
-export const DEFAULT_EDGE_STYLES: Readonly<Record<(typeof EDGE_RUNG_IDS)[number], EdgeRungStyle>> = {
-    bundle: { thickness: 1, dashed: true },
-    hair: { thickness: 1 },
-    arrow: { thickness: 2, arrowhead: 'target' },
-    ribbon: { thickness: 4, arrowhead: 'target', labelLod: [{ distance: 0 }] },
-};
+export const DEFAULT_EDGE_STYLES: Readonly<Record<(typeof EDGE_RUNG_IDS)[number], EdgeRungStyle>> =
+    {
+        bundle: { thickness: 1, dashed: true },
+        hair: { thickness: 1 },
+        arrow: { thickness: 2, arrowhead: 'target' },
+        ribbon: { thickness: 4, arrowhead: 'target', labelLod: [{ distance: 0 }] },
+    };
 
 /** A host entry whose optional importance overrides the scale's interpolated value. */
 export type LadderEdge = LadderEntry;

@@ -23,7 +23,9 @@ test('console margins moves focus by keyboard and snaps under reduced motion', a
     await expect(page.locator('#status')).toHaveAttribute('aria-live', 'polite');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const duration = await lines.first().evaluate((element) => getComputedStyle(element).transitionDuration);
+    const duration = await lines
+        .first()
+        .evaluate((element) => getComputedStyle(element).transitionDuration);
     expect(duration).toBe('0s');
     expect(errors).toEqual([]);
 });

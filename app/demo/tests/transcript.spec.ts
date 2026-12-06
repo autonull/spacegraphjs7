@@ -54,8 +54,9 @@ test('scene detail toggles in inline, popup and rail modes', async ({ page }) =>
 
     for (const mode of ['popup', 'rail']) {
         await page.evaluate((value) => {
-            const api = (window as unknown as { __transcript: { setDetailMode(mode: string): void } })
-                .__transcript;
+            const api = (
+                window as unknown as { __transcript: { setDetailMode(mode: string): void } }
+            ).__transcript;
             api.setDetailMode(value);
         }, mode);
         await expect(detail).toBeVisible();

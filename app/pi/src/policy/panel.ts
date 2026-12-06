@@ -1,10 +1,5 @@
 import type { PolicySource, ResolvedPolicy } from './resolve';
-import {
-    POLICY_FAMILIES,
-    type KnobValue,
-    type PolicyKnob,
-    type PolicySchema,
-} from './schema';
+import { POLICY_FAMILIES, type KnobValue, type PolicyKnob, type PolicySchema } from './schema';
 
 export interface PanelControl {
     readonly knob: PolicyKnob;
@@ -18,12 +13,19 @@ export interface PanelFamily {
 }
 
 /** A pure view of the schema: every knob, its current value, and who chose it. */
-export const panelControls = (schema: PolicySchema, resolved: ResolvedPolicy): readonly PanelFamily[] =>
+export const panelControls = (
+    schema: PolicySchema,
+    resolved: ResolvedPolicy,
+): readonly PanelFamily[] =>
     POLICY_FAMILIES.map((family) => ({
         family,
         controls: schema.knobs
             .filter((knob) => knob.family === family)
-            .map((knob) => ({ knob, value: resolved.values[knob.id], source: resolved.provenance[knob.id] })),
+            .map((knob) => ({
+                knob,
+                value: resolved.values[knob.id],
+                source: resolved.provenance[knob.id],
+            })),
     })).filter((group) => group.controls.length > 0);
 
 export interface PolicyPanelActions {
@@ -88,7 +90,10 @@ export const mountPolicyPanel = (
                 field.step = String(knob.step);
             }
             field.addEventListener(knob.type === 'boolean' ? 'change' : 'input', () =>
-                actions.onChange(knob.id, knob.type === 'boolean' ? field.checked : field.valueAsNumber),
+                actions.onChange(
+                    knob.id,
+                    knob.type === 'boolean' ? field.checked : field.valueAsNumber,
+                ),
             );
             input = field;
         }
@@ -109,7 +114,9 @@ export const mountPolicyPanel = (
         const reset = document.createElement('button');
         reset.type = 'button';
         reset.textContent = 'reset';
-        reset.addEventListener('click', () => actions.onReset(group.controls.map((item) => item.knob.id)));
+        reset.addEventListener('click', () =>
+            actions.onReset(group.controls.map((item) => item.knob.id)),
+        );
         const copy = document.createElement('button');
         copy.type = 'button';
         copy.textContent = 'copy URL';
@@ -148,7 +155,9 @@ export const mountPolicyPanel = (
 
     const syncProvenance = (current: ResolvedPolicy): void => {
         const selected = provenance.value;
-        const sources = [...new Set<string>(schema.knobs.map((knob) => current.provenance[knob.id]))].sort();
+        const sources = [
+            ...new Set<string>(schema.knobs.map((knob) => current.provenance[knob.id])),
+        ].sort();
         provenance.replaceChildren(
             ...['all', ...sources].map((value) => {
                 const option = document.createElement('option');
@@ -171,7 +180,10 @@ export const mountPolicyPanel = (
             const matchesChanged = !changedOnly || entry.label.dataset.changed === 'true';
             const visible = matchesQuery && matchesSource && matchesChanged;
             entry.label.hidden = !visible;
-            visibleByFamily.set(entry.knob.family, (visibleByFamily.get(entry.knob.family) ?? false) || visible);
+            visibleByFamily.set(
+                entry.knob.family,
+                (visibleByFamily.get(entry.knob.family) ?? false) || visible,
+            );
         }
         const families = [...element.querySelectorAll<HTMLDetailsElement>('.policy-family')];
         for (const family of families) {
@@ -183,7 +195,10 @@ export const mountPolicyPanel = (
     search.addEventListener('input', apply);
     provenance.addEventListener('change', apply);
     changed.addEventListener('click', () => {
-        changed.setAttribute('aria-pressed', String(changed.getAttribute('aria-pressed') !== 'true'));
+        changed.setAttribute(
+            'aria-pressed',
+            String(changed.getAttribute('aria-pressed') !== 'true'),
+        );
         apply();
     });
 

@@ -1,14 +1,19 @@
 # TODO46 — In-node peek and growth chips
+
 > Status: complete — T1–T3 landed in this pass (2026-11-30), as the next UI/UX increment after
 > `TODO45.md`. That slice removed
 > the detail popup but left hover peek and `consoleGrow` as floating margin cards. This slice folds
 > both into the transcript line node as small subcomponents, completing the one-surface transcript.
 > Chapter plates stay as zoom information labels; no new node type, renderer contract, codec,
 > command, store, durable fact or visual default is added. Q5–Q7, U3–U5, C5/C6 and F4–F11 keep gates.
+
 ## 0. Outcome
+
 Hovering a line reveals a compact hint inside that node, and growing a line attaches its bounded
 neighbour chips inside the same node. No floating peek or growth card appears over the graph.
+
 ## 1. Invariants
+
 1. **One transcript surface.** All three carriers (`detail-`, `hover-`, `grow-`) are embedded in the
    line node; the overlay loop emits no floating node for those prefixes.
 2. **One placement authority.** Combined expansion height is summed into the existing
@@ -21,7 +26,9 @@ neighbour chips inside the same node. No floating peek or growth card appears ov
    raw provider string enters the DOM.
 6. **No renderer contract change.** Reuse `RenderNode.html`/`size` and `HtmlNode.updateSpec`; no new
    node type, codec field or default (ADR 0005/0008).
+
 ## 2. Design
+
 - `app/pi-durable/src/console-model.ts`: generalize the `details` map into a per-line carrier list
   keyed by overlay prefix; embed `.tg-node-peek` and `.tg-node-grown` strips beside the existing
   `.tg-node-detail`; sum carrier heights into `extraFor`/`gapUnits`; exclude the three prefixes from
@@ -34,17 +41,23 @@ neighbour chips inside the same node. No floating peek or growth card appears ov
 - Tests: `console-model.test.ts` proves in-node peek/growth and no floating nodes; `zoom-lod.spec.ts`
   asserts the in-node hover hint; `grow.spec.ts` asserts in-node chips, keyboard toggle, Escape and
   chip-to-graph navigation.
+
 ## 3. Steps
+
 - **T1 — carrier generalization and in-node markup.**
 - **T2 — keyboard parity and CSS.**
 - **T3 — proof:** focused unit/E2E cases, full suites and guards.
+
 ## 4. Verification
+
 - Root `check`, `test`, `check:generated`, `check:paths`, `check:plan-status`,
   `check:survey-coverage`, `check:op-shapes`, `check:labs`, `test:exports`, `verify:library`.
 - Durable `check:fast`, full `test:e2e` on isolated ports, `verify`, `check:console-shots` and
   `check:session-shots`.
 - No floating peek/grow node, no new op-shape digest change, no shot group change.
+
 ## 5. Progress
+
 - **2026-11-30 (opened):** hover peek and `consoleGrow` are the last floating transcript cards after
   `TODO45.md`. Both markup sources and the carrier seam already exist; no standing gate is opened.
   No code changed in this pass.
@@ -66,6 +79,8 @@ neighbour chips inside the same node. No floating peek or growth card appears ov
   are intentionally not popovers; a shared subcomponent contract would need its own gate review
   (ADR 0005/0014). No visual default was promoted (ADR 0008). Q5–Q7, U3–U5, C5/C6 and F4–F11 keep
   their gates.
+
 ## 6. Closure
+
 T1–T3 are implemented with the proof above. Hover hints and growth chips now live inside the line
 node alongside its detail; no floating transcript card, renderer contract, codec or default was added.

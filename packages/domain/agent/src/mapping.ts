@@ -1,5 +1,10 @@
 import {
-    addEdge, addNode, createArtifactOps, DomainEventMapper, type JsonValue, type KernelOp,
+    addEdge,
+    addNode,
+    createArtifactOps,
+    DomainEventMapper,
+    type JsonValue,
+    type KernelOp,
 } from '@spacegraphjs/kernel';
 
 export type UsageReading = {
@@ -11,9 +16,24 @@ export type UsageReading = {
 
 export type AgentEvent =
     | { readonly type: 'run-start'; readonly runId: string; readonly at?: number }
-    | { readonly type: 'run-end'; readonly runId: string; readonly willRetry?: boolean; readonly at?: number }
-    | { readonly type: 'run-settled'; readonly runId: string; readonly aborted?: boolean; readonly at?: number }
-    | { readonly type: 'unit-start'; readonly runId: string; readonly unitId?: string; readonly at?: number }
+    | {
+          readonly type: 'run-end';
+          readonly runId: string;
+          readonly willRetry?: boolean;
+          readonly at?: number;
+      }
+    | {
+          readonly type: 'run-settled';
+          readonly runId: string;
+          readonly aborted?: boolean;
+          readonly at?: number;
+      }
+    | {
+          readonly type: 'unit-start';
+          readonly runId: string;
+          readonly unitId?: string;
+          readonly at?: number;
+      }
     | {
           readonly type: 'unit-end';
           readonly runId: string;
@@ -83,39 +103,39 @@ export class AgentEventMapper extends DomainEventMapper {
         switch (event.type) {
             case 'run-start':
                 return [
-                    addNode(
-                        id(event.runId, 'run'),
-                        'run',
-                        'Run',
-                        { runId: event.runId, status: 'active', lane: 'run', at: event.at ?? null },
-                    ),
+                    addNode(id(event.runId, 'run'), 'run', 'Run', {
+                        runId: event.runId,
+                        status: 'active',
+                        lane: 'run',
+                        at: event.at ?? null,
+                    }),
                 ];
             case 'run-end':
             case 'run-settled': {
-                const status = event.type === 'run-settled' ? (event.aborted ? 'aborted' : 'settled') : 'ended';
+                const status =
+                    event.type === 'run-settled'
+                        ? event.aborted
+                            ? 'aborted'
+                            : 'settled'
+                        : 'ended';
                 return [
-                    addNode(
-                        id(event.runId, 'run'),
-                        'run',
-                        'Run',
-                        {
-                            runId: event.runId,
-                            status,
-                            lane: 'run',
-                            willRetry: 'willRetry' in event ? (event.willRetry ?? false) : false,
-                        },
-                    ),
+                    addNode(id(event.runId, 'run'), 'run', 'Run', {
+                        runId: event.runId,
+                        status,
+                        lane: 'run',
+                        willRetry: 'willRetry' in event ? (event.willRetry ?? false) : false,
+                    }),
                 ];
             }
             case 'unit-start': {
                 this.#unit = event.unitId ?? next();
                 return [
-                    addNode(
-                        id(event.runId, this.#unit),
-                        'unit',
-                        'Unit',
-                        { runId: event.runId, unitId: this.#unit, status: 'active', lane: 'unit' },
-                    ),
+                    addNode(id(event.runId, this.#unit), 'unit', 'Unit', {
+                        runId: event.runId,
+                        unitId: this.#unit,
+                        status: 'active',
+                        lane: 'unit',
+                    }),
                     addEdge('contains', id(event.runId, 'run'), id(event.runId, this.#unit)),
                 ];
             }
@@ -123,18 +143,13 @@ export class AgentEventMapper extends DomainEventMapper {
                 const current = unitID || next();
                 const failed = event.stopReason === 'error' || event.stopReason === 'aborted';
                 const ops: KernelOp[] = [
-                    addNode(
-                        id(event.runId, current),
-                        'unit',
-                        'Unit',
-                        {
-                            runId: event.runId,
-                            unitId: current,
-                            status: failed ? 'failed' : 'complete',
-                            stopReason: event.stopReason ?? 'stop',
-                            lane: 'unit',
-                        },
-                    ),
+                    addNode(id(event.runId, current), 'unit', 'Unit', {
+                        runId: event.runId,
+                        unitId: current,
+                        status: failed ? 'failed' : 'complete',
+                        stopReason: event.stopReason ?? 'stop',
+                        lane: 'unit',
+                    }),
                 ];
                 if (failed)
                     ops.push(
@@ -183,7 +198,8 @@ export class AgentEventMapper extends DomainEventMapper {
                 };
                 if (event.args !== undefined) data.args = JSON.stringify(event.args);
                 if (event.result !== undefined) data.result = JSON.stringify(event.result);
-                if (event.partialResult !== undefined) data.partialResult = JSON.stringify(event.partialResult);
+                if (event.partialResult !== undefined)
+                    data.partialResult = JSON.stringify(event.partialResult);
                 if (event.durationMs !== undefined) data.durationMs = event.durationMs;
                 if (event.isError !== undefined) data.isError = event.isError;
                 const ops: KernelOp[] = [
@@ -191,12 +207,20 @@ export class AgentEventMapper extends DomainEventMapper {
                     addEdge('contains', id(event.runId, unitID), id(event.runId, actionID)),
                 ];
                 if (event.parentId)
-                    ops.push(addEdge('delegates', id(event.runId, event.parentId), id(event.runId, actionID)));
+                    ops.push(
+                        addEdge(
+                            'delegates',
+                            id(event.runId, event.parentId),
+                            id(event.runId, actionID),
+                        ),
+                    );
                 return ops;
             }
             case 'artifact':
                 return createArtifactOps({ id, next }, event.id, event.path, {
-                    rootKey: 'runId', rootID: event.runId, ownerID: id(event.runId, unitID),
+                    rootKey: 'runId',
+                    rootID: event.runId,
+                    ownerID: id(event.runId, unitID),
                     data: { unitId: unitID },
                     producerID: event.producerId && id(event.runId, event.producerId),
                 });

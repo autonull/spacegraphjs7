@@ -133,54 +133,54 @@ test.describe('Full user journey: empty to populated transcript', () => {
 
     test('empty state keyboard navigation', async ({ page }) => {
         const errors = await boot(page, '?shot=basic-turn');
-        
+
         // Focus prompt input
         await page.keyboard.press('/');
         await expect(page.locator('#prompt-input')).toBeFocused();
-        
+
         // Escape doesn't close prompt - test lens focus
         await page.keyboard.press('Control+K');
         await expect(page.locator('#lens-input')).toBeFocused();
         await page.keyboard.press('Escape');
-        
+
         expect(errors).toEqual([]);
     });
 
     test('prompt composition and editing', async ({ page }) => {
         const errors = await boot(page);
-        
+
         // Multi-line input with Shift+Enter
         await page.fill('#prompt-input', 'First line');
         await page.keyboard.press('Shift+Enter');
         await page.fill('#prompt-input', 'First line\nSecond line');
-        
+
         // Verify input accepts multi-line
         const value = await page.locator('#prompt-input').inputValue();
         expect(value).toContain('First line');
         expect(value).toContain('Second line');
-        
+
         // Submit
         await page.click('#prompt-submit');
         await expect(page.locator('#announcer')).toContainText('accepted');
-        
+
         expect(errors).toEqual([]);
     });
 
     test('narrow viewport responsive behavior', async ({ page }) => {
         const errors = await boot(page, '?shot=basic-turn');
-        
+
         // Resize to narrow
         await page.setViewportSize({ width: 480, height: 800 });
-        
+
         // Drawer should be accessible
         await openPanel(page, 'views');
         await page.keyboard.press('Escape');
-        
+
         // Prompt should be usable
         await page.fill('#prompt-input', 'Test narrow');
         await page.click('#prompt-submit');
         await expect(page.locator('#announcer')).toContainText('accepted');
-        
+
         expect(errors).toEqual([]);
     });
 });

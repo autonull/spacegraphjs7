@@ -9,8 +9,12 @@ const OUT =
     resolve(dirname(fileURLToPath(import.meta.url)), '../../../docs/screenshots');
 mkdirSync(OUT, { recursive: true });
 
-const requested = process.env.SG_PI_SHOT?.split(',').map((id) => id.trim()).filter(Boolean);
-const shots: readonly Shot[] = requested?.length ? SHOTS.filter((shot) => requested.includes(shot.id)) : SHOTS;
+const requested = process.env.SG_PI_SHOT?.split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+const shots: readonly Shot[] = requested?.length
+    ? SHOTS.filter((shot) => requested.includes(shot.id))
+    : SHOTS;
 
 const settleCamera = async (page: Page): Promise<void> => {
     await expect
@@ -77,10 +81,9 @@ test('shot: motion preset provenance comes from the preset', async ({ page }) =>
     const provenance = await page.evaluate(() => {
         const resolved = (window as any).__pi.policy();
         return Object.fromEntries(
-            ['salience.decayRate', 'ladder.blendMs', 'camera.verbMs', 'camera.traceMs'].map((id) => [
-                id,
-                resolved.provenance[id],
-            ]),
+            ['salience.decayRate', 'ladder.blendMs', 'camera.verbMs', 'camera.traceMs'].map(
+                (id) => [id, resolved.provenance[id]],
+            ),
         );
     });
     expect(provenance).toEqual({

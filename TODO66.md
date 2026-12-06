@@ -24,21 +24,21 @@
 ## 2. Slice
 
 1. `src/terminal.ts`:
-   - `terminalGrowHTML(growth)`: returns HTML for the grown graph (mini canvas or SVG).
-   - `terminalGrowSize(growth, grid)`: returns `[width, height]` for the grown card.
+    - `terminalGrowHTML(growth)`: returns HTML for the grown graph (mini canvas or SVG).
+    - `terminalGrowSize(growth, grid)`: returns `[width, height]` for the grown card.
 2. `app/pi-durable/src/host.ts`:
-   - `#growth`: stores the active growth state (seed line ID, graph data).
-   - `consoleGrow()`: computes the subgraph from the focused line and triggers `#renderConsole`.
-   - `#consoleOverlays`: adds a `grow` overlay for the active growth (reveal: 'always', mode: 'popup').
-   - `consoleBandBack()`: also collapses growth if active.
+    - `#growth`: stores the active growth state (seed line ID, graph data).
+    - `consoleGrow()`: computes the subgraph from the focused line and triggers `#renderConsole`.
+    - `#consoleOverlays`: adds a `grow` overlay for the active growth (reveal: 'always', mode: 'popup').
+    - `consoleBandBack()`: also collapses growth if active.
 3. `app/pi-durable/index.html`:
-   - `.sg-grow`: styles for the grown graph card (inline, below line).
-   - `.sg-grow-head`: header with line label and close button.
-   - `.sg-grow-canvas`: container for the mini graph.
-   - `@media (prefers-reduced-motion: reduce)`: disable `.sg-grow-in` animation.
+    - `.sg-grow`: styles for the grown graph card (inline, below line).
+    - `.sg-grow-head`: header with line label and close button.
+    - `.sg-grow-canvas`: container for the mini graph.
+    - `@media (prefers-reduced-motion: reduce)`: disable `.sg-grow-in` animation.
 4. `app/pi-durable/src/client.ts`:
-   - `x` key binding already exists for `host.consoleGrow()`.
-   - Ensure `Esc` in `closePriority` collapses growth via `host.consoleGrow()` (toggle).
+    - `x` key binding already exists for `host.consoleGrow()`.
+    - Ensure `Esc` in `closePriority` collapses growth via `host.consoleGrow()` (toggle).
 5. Tests: `tests/grow.spec.ts` (existing), verify in-place growth, Esc collapse, multiple growths.
 
 ## 3. Proof
@@ -60,9 +60,9 @@
 
 - **2026-12-01 (opened):** plan created; code slice has not started.
 - **2026-12-01 (landed):**
-  - Reduced motion: `.sg-grow { animation: none; }` in `@media (prefers-reduced-motion: reduce)`
-  - Growth already works in-place via `terminalGrow` + `#growHTML` overlay (reveal: 'always', mode: 'popup')
-  - `x` key grows; `Esc` collapses via `closePriority` → `consoleGrow()` toggle
-  - Multiple growths coexist; chips keyboard-navigable; click chip → main graph
-  - Unit tests 170/170 pass; grow E2E 3/3 pass; no new E2E failures
+    - Reduced motion: `.sg-grow { animation: none; }` in `@media (prefers-reduced-motion: reduce)`
+    - Growth already works in-place via `terminalGrow` + `#growHTML` overlay (reveal: 'always', mode: 'popup')
+    - `x` key grows; `Esc` collapses via `closePriority` → `consoleGrow()` toggle
+    - Multiple growths coexist; chips keyboard-navigable; click chip → main graph
+    - Unit tests 170/170 pass; grow E2E 3/3 pass; no new E2E failures
 - **2026-12-01 (completed):** All local growth features implemented and verified

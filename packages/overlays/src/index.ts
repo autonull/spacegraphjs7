@@ -37,7 +37,11 @@ export {
     type GraphViewDataLike,
     type WithAnnotationsResult,
 } from './annotations';
-export { useAnnotations, type UseAnnotationsOptions, type UseAnnotationsReturn } from './useAnnotations';
+export {
+    useAnnotations,
+    type UseAnnotationsOptions,
+    type UseAnnotationsReturn,
+} from './useAnnotations';
 export {
     createManualPositionsManager,
     type ManualPositions,
@@ -46,4 +50,8 @@ export {
     type ManualPositionsConfig,
     type ManualPositionsManager,
 } from './manual-positions';
-export { useManualPositions, type UseManualPositionsOptions, type UseManualPositionsReturn } from './useManualPositions';
+export {
+    useManualPositions,
+    type UseManualPositionsOptions,
+    type UseManualPositionsReturn,
+} from './useManualPositions';

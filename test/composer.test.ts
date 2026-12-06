@@ -20,7 +20,9 @@ describe('mountComposer', () => {
 
         composer.clear();
         element.value = 'line one';
-        element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
+        element.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }),
+        );
         expect(element.value).toBe('line one');
         element.value = 'second question';
         element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -59,9 +61,9 @@ describe('mountComposer', () => {
         element.value = '/se';
         element.dispatchEvent(new Event('input'));
         expect(onComplete.mock.lastCall?.[0]).toBe('se');
-        expect(onComplete.mock.lastCall?.[1].map((command: { id: string }) => command.id)).toContain(
-            'search',
-        );
+        expect(
+            onComplete.mock.lastCall?.[1].map((command: { id: string }) => command.id),
+        ).toContain('search');
         element.value = '/search ERROR';
         element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         expect(onCommand).toHaveBeenCalledWith('search', 'ERROR');

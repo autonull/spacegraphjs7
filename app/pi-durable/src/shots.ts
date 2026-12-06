@@ -31,7 +31,8 @@ export const SHOTS: readonly Shot[] = SCENARIOS.map((entry) => ({
     ...(entry.rail === 'graph' ? {} : { rail: entry.rail }),
 }));
 
-export const shotById = (id: string | null | undefined): Shot | undefined => findShotByID(SHOTS, id);
+export const shotById = (id: string | null | undefined): Shot | undefined =>
+    findShotByID(SHOTS, id);
 
 /** A console shot boots a normal scenario, then drives the console into a showcase state. */
 export type ConsoleShot = Shot & {
@@ -91,6 +92,11 @@ export const CONSOLE_SHOTS: readonly ConsoleShot[] = CONSOLE_SHOT_META.map(
 );
 
 const HERO_IDS = new Set([
-    'basic-turn', 'sleeping-approval', 'fork-tabs', 'resumed', 'orchestration', 'source',
+    'basic-turn',
+    'sleeping-approval',
+    'fork-tabs',
+    'resumed',
+    'orchestration',
+    'source',
 ]);
 export const HERO_SHOTS = SHOTS.filter((shot) => HERO_IDS.has(shot.id));

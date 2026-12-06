@@ -20,7 +20,9 @@ Located at `app/demo/tests/demo-screenshots.spec.ts`:
 for (const demo of DEMOS) {
     test(`screenshot: ${demo.id}`, async ({ page }) => {
         await page.goto(demoPath(demo.id), { waitUntil: 'networkidle' });
-        await page.waitForFunction(() => document.readyState === 'complete', undefined, { timeout: 15_000 });
+        await page.waitForFunction(() => document.readyState === 'complete', undefined, {
+            timeout: 15_000,
+        });
 
         await expect(page).toHaveScreenshot(`${demo.id}.png`, {
             maxDiffPixels: 100,
@@ -50,21 +52,21 @@ snapshotPathTemplate: '{snapshotDir}/{arg}{ext}',
 
 108 baseline images committed to git in `app/demo/test-results/baselines/`:
 
-| Demo | Size | Category |
-|------|------|----------|
-| explorer.png | ~87KB | core |
-| showcase.png | ~120KB | core |
-| layouts.png | ~95KB | layout |
-| vision-ai.png | ~65KB | plugins |
-| ... | ... | ... |
+| Demo          | Size   | Category |
+| ------------- | ------ | -------- |
+| explorer.png  | ~87KB  | core     |
+| showcase.png  | ~120KB | core     |
+| layouts.png   | ~95KB  | layout   |
+| vision-ai.png | ~65KB  | plugins  |
+| ...           | ...    | ...      |
 
 ## Thresholds
 
-| Parameter | Value | Rationale |
-|-----------|-------|-----------|
-| `maxDiffPixels` | 100 | Ignore minor rendering differences |
-| `threshold` | 0.1 | Perceptual diff tolerance (10%) |
-| `retries` | 1 | Handle flaky animations |
+| Parameter       | Value | Rationale                          |
+| --------------- | ----- | ---------------------------------- |
+| `maxDiffPixels` | 100   | Ignore minor rendering differences |
+| `threshold`     | 0.1   | Perceptual diff tolerance (10%)    |
+| `retries`       | 1     | Handle flaky animations            |
 
 ## Updating Baselines
 

@@ -20,9 +20,13 @@ describe('deferred recorder and replay', () => {
         const nodes = ops.flatMap((op) => (op.op === 'add-node' ? [op.node] : []));
         const edges = ops.flatMap((op) => (op.op === 'add-edge' ? [op.edge.kind] : []));
         expect(nodes.map((node) => node.id)).toContain('d:1:entry:replay-1-assistant');
-        expect(nodes.find((node) => node.id === 'd:1:task:2')?.data).toMatchObject({ status: 'complete' });
+        expect(nodes.find((node) => node.id === 'd:1:task:2')?.data).toMatchObject({
+            status: 'complete',
+        });
         expect(edges).toEqual(['orders', 'orders']);
-        expect(replayOps(scenario, [{ at: 4, action: { kind: 'view', view: 'docs' } }])).toEqual([]);
+        expect(replayOps(scenario, [{ at: 4, action: { kind: 'view', view: 'docs' } }])).toEqual(
+            [],
+        );
     });
 
     it('appends replayed facts to the local feed and keeps the document deferred', () => {
@@ -30,7 +34,9 @@ describe('deferred recorder and replay', () => {
         const active = feed.tabs.find((tab) => tab.id === feed.active)!;
         expect(active.ops.length).toBeGreaterThan(scenarioOps(scenario).length);
         expect(active.ops.map(opID)).toEqual([...new Set(active.ops.map(opID))]);
-        const doc = scenarioOps(scenario).find((op) => op.op === 'add-node' && op.node.id === 'd:1:app.replay');
+        const doc = scenarioOps(scenario).find(
+            (op) => op.op === 'add-node' && op.node.id === 'd:1:app.replay',
+        );
         expect(doc?.op === 'add-node' && doc.node.data).toMatchObject({ deferred: true });
     });
 });

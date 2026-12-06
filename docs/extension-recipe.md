@@ -15,12 +15,12 @@ fill the six vocabulary slots and the fixture; do not add a branch to the render
 
 Where the four existing domains prove the recipe:
 
-| Domain      | Declaration                                      | Conformance gate                                      |
-| ----------- | ------------------------------------------------ | ----------------------------------------------------- |
-| workflow    | `packages/domain/workflow/src/vocabulary.ts:78`   | `packages/domain/workflow/src/conformance.test.ts`    |
-| filesystem  | `packages/domain/filesystem/src/vocabulary.ts:94` | `packages/domain/filesystem/src/conformance.test.ts`  |
-| data        | `packages/domain/data/src/vocabulary.ts:74`       | `packages/domain/data/src/conformance.test.ts`        |
-| agent       | `packages/domain/agent/src/vocabulary.ts:91`      | `packages/domain/agent/src/agent.test.ts`             |
+| Domain     | Declaration                                       | Conformance gate                                     |
+| ---------- | ------------------------------------------------- | ---------------------------------------------------- |
+| workflow   | `packages/domain/workflow/src/vocabulary.ts:78`   | `packages/domain/workflow/src/conformance.test.ts`   |
+| filesystem | `packages/domain/filesystem/src/vocabulary.ts:94` | `packages/domain/filesystem/src/conformance.test.ts` |
+| data       | `packages/domain/data/src/vocabulary.ts:74`       | `packages/domain/data/src/conformance.test.ts`       |
+| agent      | `packages/domain/agent/src/vocabulary.ts:91`      | `packages/domain/agent/src/agent.test.ts`            |
 
 Gates before a new domain is considered shipped:
 

@@ -127,6 +127,22 @@ export const LayoutDefaults = Object.freeze({
     MAX_SPEED: 50,
 } as const);
 
+export const CameraDefaults = Object.freeze({
+    FIT_PADDING: 100 as number,
+    FIT_DURATION: 1.5 as number,
+    FOCUS_PADDING: 100 as number,
+    FOCUS_DURATION: 1.0 as number,
+    FRAME_PADDING: 100 as number,
+    FRAME_DURATION: 0.6 as number,
+    INSPECT_DURATION: 0.35 as number,
+});
+
+export const SimpleGraphDefaults = Object.freeze({
+    FORCE_SPACING: 120 as number,
+    FORCE_ITERATIONS: 200 as number,
+    FORCE_SEED: 42 as number,
+});
+
 export const { RAD2DEG, PI, TAU, EPSILON } = MathConst;
 export const { Easing } = Animation;
 export const { Priority: FingeringPriority, Thresholds: InteractionThresholds } = Interaction;

@@ -6,12 +6,7 @@
 
 import { appendTo } from '../utils/collection';
 import { clamp } from '../utils/math';
-import {
-    boundsFromExtents,
-    transformBounds,
-    unionBounds,
-    type CenterBounds,
-} from './bounds';
+import { boundsFromExtents, transformBounds, unionBounds, type CenterBounds } from './bounds';
 import { computeIncremental, type IncrementalLayout } from './incremental';
 import type { PlacementItem, Position } from './placement';
 import {
@@ -125,8 +120,12 @@ const itemsBounds = (
     items: readonly SolverItem[],
     positions: ReadonlyMap<string, Position>,
 ): CenterBounds => {
-    let minX = Infinity, minY = Infinity, minZ = Infinity;
-    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    let minX = Infinity,
+        minY = Infinity,
+        minZ = Infinity;
+    let maxX = -Infinity,
+        maxY = -Infinity,
+        maxZ = -Infinity;
 
     for (const item of items) {
         const position = positions.get(item.id);
@@ -141,7 +140,9 @@ const itemsBounds = (
         minZ = Math.min(minZ, z);
         maxZ = Math.max(maxZ, z);
     }
-    return minX === Infinity ? emptyBounds() : boundsFromExtents(minX, minY, minZ, maxX, maxY, maxZ);
+    return minX === Infinity
+        ? emptyBounds()
+        : boundsFromExtents(minX, minY, minZ, maxX, maxY, maxZ);
 };
 
 interface ScopeLayoutState {
@@ -216,7 +217,9 @@ function solveScopes(state: ScopeLayoutState, entry: ScopeEntry): void {
         const child = node.scope ? childByID.get(node.scope) : undefined;
         const bounds = child ? state.boundsByPath.get(child.path)! : undefined;
         const [declaredWidth, declaredHeight] = node.size ?? [DEFAULT_WIDTH, DEFAULT_HEIGHT];
-        const [width, height] = bounds ? portalSize(bounds, state.padding) : [declaredWidth, declaredHeight];
+        const [width, height] = bounds
+            ? portalSize(bounds, state.padding)
+            : [declaredWidth, declaredHeight];
         items.push(
             makeItem(node.id, width, height, links.get(node.id) ?? [], node.depth ?? 0, {
                 lane: node.lane,
@@ -294,7 +297,8 @@ function collectScopeEdges(state: ScopeLayoutState, entry: ScopeEntry): void {
         const target = resolveScopeRef(state.tree, entry.path, edge.target);
         const from = state.world.get(source) ?? state.frames.get(source)?.origin;
         const to = state.world.get(target) ?? state.frames.get(target)?.origin;
-        if (!from || !to) throw new ScopeError('unknown-endpoint', `cannot project edge ${edge.id}`);
+        if (!from || !to)
+            throw new ScopeError('unknown-endpoint', `cannot project edge ${edge.id}`);
         state.edges.push({
             id: edge.id,
             source,
@@ -321,7 +325,8 @@ function makeSolver(
 ): Solver {
     const gap = options.gap ?? 160;
     const nodePadding =
-        (options.nodePadding ?? 20) * occupancySpacingFactor(options.occupancy, options.targetOccupancy);
+        (options.nodePadding ?? 20) *
+        occupancySpacingFactor(options.occupancy, options.targetOccupancy);
     if (strategy === 'grid') {
         const tallest = Math.max(80, ...items.map((item) => item.height ?? 0));
         const widest = Math.max(80, ...items.map((item) => item.width ?? 0));

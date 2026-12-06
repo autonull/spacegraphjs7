@@ -1,5 +1,11 @@
 import {
-    addEdge, addNode, createArtifactOps, DomainEventMapper, ownerOf, relationOp, type KernelOp,
+    addEdge,
+    addNode,
+    createArtifactOps,
+    DomainEventMapper,
+    ownerOf,
+    relationOp,
+    type KernelOp,
 } from '@spacegraphjs/kernel';
 
 export type FilesystemEvent =
@@ -132,14 +138,14 @@ export class FilesystemEventMapper extends DomainEventMapper {
             }
             case 'artifact':
                 return createArtifactOps({ id, next }, event.id, event.path, {
-                    rootKey: 'commitId', rootID: event.commitId, ownerID: root,
+                    rootKey: 'commitId',
+                    rootID: event.commitId,
+                    ownerID: root,
                     producerID: event.producerId && id(event.commitId, event.producerId),
                 });
             case 'depends':
             case 'orders':
-                return [
-                    relationOp(id, event.type, event.commitId, event.sourceId, event.targetId),
-                ];
+                return [relationOp(id, event.type, event.commitId, event.sourceId, event.targetId)];
         }
     }
 }

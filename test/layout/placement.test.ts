@@ -72,9 +72,16 @@ describe('the tree placement', () => {
 
     it('leaves a placed box where it was when a child is appended', () => {
         const engine = new TreePlacement({ columnPitch: 100, rowPitch: 40 });
-        const before = engine.place([item('root', undefined, 50), item('a', { parent: 'root' }, 50)]);
+        const before = engine.place([
+            item('root', undefined, 50),
+            item('a', { parent: 'root' }, 50),
+        ]);
         const after = engine.place(
-            [item('root', undefined, 50), item('a', { parent: 'root' }, 50), item('b', { parent: 'root' }, 50)],
+            [
+                item('root', undefined, 50),
+                item('a', { parent: 'root' }, 50),
+                item('b', { parent: 'root' }, 50),
+            ],
             before,
         );
 
@@ -84,9 +91,16 @@ describe('the tree placement', () => {
 
     it('places an appended box next to its parent when there is room', () => {
         const engine = new TreePlacement({ columnPitch: 100, rowPitch: 40 });
-        const before = engine.place([item('root', undefined, 50), item('a', { parent: 'root' }, 50)]);
+        const before = engine.place([
+            item('root', undefined, 50),
+            item('a', { parent: 'root' }, 50),
+        ]);
         const after = engine.place(
-            [item('root', undefined, 50), item('a', { parent: 'root' }, 50), item('b', { parent: 'root' }, 50)],
+            [
+                item('root', undefined, 50),
+                item('a', { parent: 'root' }, 50),
+                item('b', { parent: 'root' }, 50),
+            ],
             before,
         );
 

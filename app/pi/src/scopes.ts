@@ -49,7 +49,10 @@ export function agentScopes(
     options: { laneScope?: string; packed?: boolean } = {},
 ): AgentScopes {
     const nodes = new Map(view.nodes.map((node) => [node.id, node]));
-    const root = view.root && nodes.has(view.root) ? view.root : (view.nodes.find((n) => n.kind === 'run')?.id ?? '');
+    const root =
+        view.root && nodes.has(view.root)
+            ? view.root
+            : (view.nodes.find((n) => n.kind === 'run')?.id ?? '');
 
     const delegateParent = new Map<string, string>();
     const ownerUnit = new Map<string, string>();
@@ -57,9 +60,16 @@ export function agentScopes(
         if (edge.kind === 'delegates' && nodes.has(edge.source) && nodes.has(edge.target)) {
             delegateParent.set(edge.target, edge.source);
         }
-        if (edge.kind === 'contains' && nodes.get(edge.source)?.kind === 'unit' && nodes.has(edge.target)) {
+        if (
+            edge.kind === 'contains' &&
+            nodes.get(edge.source)?.kind === 'unit' &&
+            nodes.has(edge.target)
+        ) {
             const parent = nodes.get(edge.source)!;
-            ownerUnit.set(edge.target, typeof parent.data?.unitId === 'string' ? safe(parent.data.unitId) : 'run');
+            ownerUnit.set(
+                edge.target,
+                typeof parent.data?.unitId === 'string' ? safe(parent.data.unitId) : 'run',
+            );
         }
     }
     const delegateRoot = (id: string): string => {
@@ -148,7 +158,8 @@ export function agentScopes(
         if (id.startsWith('unit-')) {
             const unit = id.slice('unit-'.length);
             const node = firstUnitByID.get(unit);
-            if (node && scopeOfNode.get(node.id) === parentOfScope.get(id)) portalOf.set(node.id, id);
+            if (node && scopeOfNode.get(node.id) === parentOfScope.get(id))
+                portalOf.set(node.id, id);
             continue;
         }
         if (!id.startsWith('delegate-')) continue;
@@ -183,10 +194,7 @@ export function agentScopes(
         addEdge(sourceScope, {
             id: edge.id,
             source: source.id,
-            target:
-                sourceScope === targetScope
-                    ? target.id
-                    : `${path(targetScope)}/${target.id}`,
+            target: sourceScope === targetScope ? target.id : `${path(targetScope)}/${target.id}`,
             kind: edge.kind,
         });
     }
@@ -199,7 +207,8 @@ export function agentScopes(
         if (packed) {
             const kindByNode = new Map(view.nodes.map((node) => [node.id, node.kind]));
             list.forEach((node, index) => {
-                node.lane = id === options.laneScope ? (kindByNode.get(node.id) ?? 'action') : 'packed';
+                node.lane =
+                    id === options.laneScope ? (kindByNode.get(node.id) ?? 'action') : 'packed';
                 node.row = index;
             });
         }

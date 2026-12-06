@@ -10,7 +10,9 @@
     border: 1px solid var(--tab-border);
     border-radius: 0;
     color: var(--tab-text);
-    font: 12px/1.5 ui-monospace, monospace;
+    font:
+        12px/1.5 ui-monospace,
+        monospace;
     padding: 8px;
 }
 
@@ -39,7 +41,9 @@
     border-radius: 0;
     color: var(--tab-text);
     cursor: pointer;
-    font: clamp(9px, 4cqw, 12px)/1.4 ui-monospace, monospace;
+    font:
+        clamp(9px, 4cqw, 12px)/1.4 ui-monospace,
+        monospace;
     padding: 4px 8px;
 }
 

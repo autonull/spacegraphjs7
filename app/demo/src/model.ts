@@ -416,7 +416,13 @@ export function buildModel(): BuildModel {
 }
 
 /** The host's level table: which kinds and edge kinds exist at which level, and what each may spend. */
-export const LEVELS: levels.LevelConfig<BuildLevel, BuildKind, BuildEdgeKind, BuildNode, BuildEdge> = {
+export const LEVELS: levels.LevelConfig<
+    BuildLevel,
+    BuildKind,
+    BuildEdgeKind,
+    BuildNode,
+    BuildEdge
+> = {
     levelRank: { overview: 0, execution: 1, detail: 2 },
     kindMinLevel: {
         stage: 'overview',
@@ -527,7 +533,9 @@ export class BuildAdapter extends ModelAdapter<BuildNode, BuildEdge, BuildLevel,
 export function adapterConfig(placed: () => ReadonlySet<string>) {
     return {
         nodeFilter: (model: BuildModel, level: BuildLevel) =>
-            levels.Levels.nodesAtLevel(model, level, LEVELS).filter((node) => placed().has(node.id)),
+            levels.Levels.nodesAtLevel(model, level, LEVELS).filter((node) =>
+                placed().has(node.id),
+            ),
         edgeFilter: (model: BuildModel, level: BuildLevel, focus: string | undefined) =>
             levels.Levels.edgesAtLevel(model, level, focus, LEVELS).filter(
                 (edge: BuildEdge) => placed().has(edge.source) && placed().has(edge.target),

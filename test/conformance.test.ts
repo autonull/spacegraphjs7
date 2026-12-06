@@ -2,11 +2,7 @@
 // D3: one model-level suite for all three renderers. The two bindings consume the same MODEL and
 // THEME fixtures in their own specs; `test:conformance` runs those files together with this one.
 import { describe, expect, it } from 'vitest';
-import {
-    supports,
-    type GraphRenderer,
-    type RenderModel,
-} from '@spacegraphjs/renderer';
+import { supports, type GraphRenderer, type RenderModel } from '@spacegraphjs/renderer';
 import { CytoscapeRenderer } from '@spacegraphjs/cytoscape-renderer';
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import { SvgRenderer, renderToSVG } from '@spacegraphjs/svg-renderer';
@@ -21,8 +17,20 @@ type Backend = {
 };
 
 const backends: readonly Backend[] = [
-    { name: 'SpaceGraph', make: () => new SpaceGraphRenderer(), domNodes: true, perspective: true, maxZoom: 1 },
-    { name: 'Cytoscape', make: () => new CytoscapeRenderer(), domNodes: true, perspective: false, maxZoom: 10 },
+    {
+        name: 'SpaceGraph',
+        make: () => new SpaceGraphRenderer(),
+        domNodes: true,
+        perspective: true,
+        maxZoom: 1,
+    },
+    {
+        name: 'Cytoscape',
+        make: () => new CytoscapeRenderer(),
+        domNodes: true,
+        perspective: false,
+        maxZoom: 10,
+    },
     { name: 'SVG', make: () => new SvgRenderer(), domNodes: false, perspective: false, maxZoom: 1 },
 ];
 

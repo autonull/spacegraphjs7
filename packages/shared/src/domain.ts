@@ -1,6 +1,7 @@
 /** Vocabulary-free helpers shared by the domain packages. */
 
-const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+const text = (value: unknown): string | undefined =>
+    typeof value === 'string' ? value : undefined;
 
 export const dataString = (
     node: { readonly data?: Readonly<Record<string, unknown>> },
@@ -10,10 +11,7 @@ export const dataString = (
 /** Binds a domain's default kind→role table. Host tag first, then table, then open-ended kind. */
 export const createRoleReader =
     (tags: Readonly<Record<string, string | undefined>>) =>
-    (node: {
-        readonly kind: string;
-        readonly data?: Readonly<Record<string, unknown>>;
-    }): string =>
+    (node: { readonly kind: string; readonly data?: Readonly<Record<string, unknown>> }): string =>
         dataString(node, 'role') ?? tags[node.kind] ?? node.kind;
 
 /** Builds the identity kind→role table from a domain's role list. */
@@ -105,9 +103,9 @@ export const groupEdgesByTarget = (
 };
 
 /** Facet role tag reads `data.role`, then `data.kind` (not `node.kind`). */
-export const facetRoleOf = (
-    node: { readonly data?: Readonly<Record<string, unknown>> },
-): string | undefined => dataString(node, 'role') ?? dataString(node, 'kind');
+export const facetRoleOf = (node: {
+    readonly data?: Readonly<Record<string, unknown>>;
+}): string | undefined => dataString(node, 'role') ?? dataString(node, 'kind');
 
 /** The vocabulary-specific parts of a domain's facet and trace contract. */
 export type DomainFacetSpec = {
@@ -135,12 +133,15 @@ export const createDomainFacets = (spec: DomainFacetSpec) => ({
     accessors: {
         kind: (node: FacetNode): string => node.kind,
         status: (node: FacetNode): string => node.status ?? '',
-        rootId: (model: { readonly nodes: readonly { readonly id: string; readonly kind: string }[] }): string =>
+        rootId: (model: {
+            readonly nodes: readonly { readonly id: string; readonly kind: string }[];
+        }): string =>
             model.nodes.find((node) => node.kind === spec.rootKind)?.id ?? model.nodes[0]?.id ?? '',
         isFailedTool: (node: FacetNode): boolean =>
             node.kind === spec.failedToolKind && node.status === 'failed',
         isFileWrite: (node: FacetNode): boolean =>
-            node.kind === spec.fileWriteKind && typeof node.data?.[spec.fileWriteDataKey] === 'string',
+            node.kind === spec.fileWriteKind &&
+            typeof node.data?.[spec.fileWriteDataKey] === 'string',
         isSubagentCall: (node: FacetNode): boolean =>
             (spec.subagentKind === undefined || node.kind === spec.subagentKind) &&
             facetRoleOf(node) === spec.subagentRole,
@@ -193,9 +194,7 @@ export const mapViewNodes = (nodes: readonly ViewNodeSource[]): ViewNode[] =>
         kind: node.kind,
         label: node.label,
         summary: dataString(node, 'summary'),
-        status:
-            dataString(node, 'status') ??
-            (node.data?.isError === true ? 'failed' : 'complete'),
+        status: dataString(node, 'status') ?? (node.data?.isError === true ? 'failed' : 'complete'),
         data: { ...node.data },
     }));
 
@@ -206,7 +205,9 @@ export const mapViewEdges = (edges: readonly ViewEdgeSource[]): ViewEdge[] =>
         target: edge.target,
         kind: edge.kind,
         confidence:
-            edge.data?.confidence === 'structural' ? ('structural' as const) : ('explicit' as const),
+            edge.data?.confidence === 'structural'
+                ? ('structural' as const)
+                : ('explicit' as const),
         data: { ...edge.data },
     }));
 

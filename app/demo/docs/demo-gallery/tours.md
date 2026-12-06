@@ -4,12 +4,12 @@ Scripted tours with video recording and ergonomics validation.
 
 ## Available Tours
 
-| Demo | Description | Vision Gates |
-|------|-------------|--------------|
-| Explorer | Layout switching (freeform → timeline → force) | Overlaps=0, Score≥85 |
-| Showcase | Capability gallery walkthrough | Overlaps=0, Score≥80 |
-| Source Graph | Code structure navigation | Overlaps=0, Score≥80 |
-| Window Desktop | Multi-window management | Overlaps=0, Score≥75 |
+| Demo           | Description                                    | Vision Gates         |
+| -------------- | ---------------------------------------------- | -------------------- |
+| Explorer       | Layout switching (freeform → timeline → force) | Overlaps=0, Score≥85 |
+| Showcase       | Capability gallery walkthrough                 | Overlaps=0, Score≥80 |
+| Source Graph   | Code structure navigation                      | Overlaps=0, Score≥80 |
+| Window Desktop | Multi-window management                        | Overlaps=0, Score≥75 |
 
 ## Running Tours
 

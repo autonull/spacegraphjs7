@@ -65,7 +65,9 @@ test('weave mode and selection survive a permalink reload', async ({ page }) => 
     const errors = await boot(page, '?shot=orchestration&labs=1');
     await page.keyboard.press('w');
     await page.locator('#lab-weave [data-mode-button="swimlane"]').click();
-    const target = await page.locator('#lab-weave-surface [data-lane-step]').first()
+    const target = await page
+        .locator('#lab-weave-surface [data-lane-step]')
+        .first()
         .getAttribute('data-lane-step');
     expect(target).toBeTruthy();
     await page.locator('#lab-weave-surface [data-lane-step]').first().click();
@@ -77,8 +79,9 @@ test('weave mode and selection survive a permalink reload', async ({ page }) => 
     expect(params.get('weave')).toBe('swimlane');
     expect(params.get('wsel')).toBe(target);
     await page.goto(link);
-    await page.waitForFunction(() =>
-        (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true);
+    await page.waitForFunction(
+        () => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
+    );
     const restored = await call<WeaveState>(page, 'weaveState');
     expect(restored.mode).toBe('swimlane');
     expect(restored.selection).toBe(target);

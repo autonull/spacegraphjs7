@@ -20,12 +20,24 @@ describe('checkQuality', () => {
 
     it('fails the requested floor rather than reporting a pass', () => {
         expect(() => checkQuality(model, { minScore: 80 })).toThrow(/quality floor 80 not met/);
-        expect(() => checkQuality({ nodes: [{ id: 'a', label: 'A', position: [0, 0, 0] }] }, { minScore: 80 })).not.toThrow();
+        expect(() =>
+            checkQuality(
+                { nodes: [{ id: 'a', label: 'A', position: [0, 0, 0] }] },
+                { minScore: 80 },
+            ),
+        ).not.toThrow();
     });
 
     it('reports DOM budget and preferences as non-auto-fixable', () => {
         const report = checkQuality(
-            { nodes: Array.from({ length: 3 }, (_, index) => ({ id: `h${index}`, label: 'H', position: [index * 100, 0, 0] as const, data: { html: '<b>x</b>' } })) },
+            {
+                nodes: Array.from({ length: 3 }, (_, index) => ({
+                    id: `h${index}`,
+                    label: 'H',
+                    position: [index * 100, 0, 0] as const,
+                    data: { html: '<b>x</b>' },
+                })),
+            },
             { maxDomNodes: 2, preferences: ['aurora palette'] },
         );
         expect(report.budgets).toEqual({ domNodes: 3, maxDomNodes: 2 });
@@ -48,7 +60,10 @@ describe('correctQuality', () => {
 
     it('is bounded by maxEdits', () => {
         const crowded: QualityModel = {
-            nodes: Array.from({ length: 3 }, (_, index) => ({ id: `n${index}`, position: [0, 0, 0] as const })),
+            nodes: Array.from({ length: 3 }, (_, index) => ({
+                id: `n${index}`,
+                position: [0, 0, 0] as const,
+            })),
         };
         const outcome = correctQuality(crowded, { maxEdits: 1 });
         expect(outcome.applied.length).toBeLessThanOrEqual(1);

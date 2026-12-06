@@ -14,7 +14,13 @@ import { SOURCE_SYMBOL_KINDS, type SourceSymbolKind } from './snapshot';
 export const SOURCE_KINDS = ['package', 'file', ...SOURCE_SYMBOL_KINDS] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
-export const SOURCE_EDGE_KINDS = ['contains', 'imports', 'exports', 'references', 'extends'] as const;
+export const SOURCE_EDGE_KINDS = [
+    'contains',
+    'imports',
+    'exports',
+    'references',
+    'extends',
+] as const;
 export type SourceEdgeKind = (typeof SOURCE_EDGE_KINDS)[number];
 
 export const SOURCE_ROLES = [...SOURCE_KINDS, 'symbol'] as const;
@@ -39,7 +45,17 @@ export interface SourceView extends GraphViewData {
 }
 
 export const sourceVocabulary: DomainVocabulary = {
-    lanes: ['package', 'file', 'class', 'function', 'interface', 'type', 'const', 'enum', 'namespace'],
+    lanes: [
+        'package',
+        'file',
+        'class',
+        'function',
+        'interface',
+        'type',
+        'const',
+        'enum',
+        'namespace',
+    ],
     ...commonVocabulary(roleOf),
     laneOf: (node) => dataString(node, 'lane') ?? roleOf(node),
     scopeIdOf: (node) => dataString(node, 'fileId') ?? dataString(node, 'packageId'),

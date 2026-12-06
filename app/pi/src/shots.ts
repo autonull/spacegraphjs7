@@ -91,15 +91,47 @@ const uiShot = (id: string, title: string, question: string): ShotSpec => ({
 const SHOT_SPECS: readonly ShotSpec[] = [
     ...FIT_OCTAVES.flatMap((octave) => [octaveShot('wide', octave), octaveShot('narrow', octave)]),
     uiShot('full', 'UI · Full chrome', 'Does the shipped arrangement still win the five tasks?'),
-    uiShot('readable', 'UI · Readable chrome', 'Do comfortable type, plain words and an on-demand rail make the five tasks easier?'),
-    uiShot('compact', 'UI · Compact chrome', 'How little chrome is usable before the five tasks break?'),
+    uiShot(
+        'readable',
+        'UI · Readable chrome',
+        'Do comfortable type, plain words and an on-demand rail make the five tasks easier?',
+    ),
+    uiShot(
+        'compact',
+        'UI · Compact chrome',
+        'How little chrome is usable before the five tasks break?',
+    ),
     uiShot('reading', 'UI · Reading type', 'Is a larger label floor worth the density cost?'),
-    uiShot('presentation', 'UI · Presentation', 'Does a quiet frame and collapsed transcript improve demo clarity?'),
-    uiShot('scale-aware', 'UI · Scale-aware packing', 'Does packing toward measured coverage fill the mid canvas without losing legibility?'),
-    uiShot('continuity', 'UI · Continuous grammar', 'Do collar, core, sheath and one accent make a run read as one strand?'),
-    uiShot('field-targets', 'UI · Solved scope fields', 'Do scope frames anchored to solved targets read as one run while cards settle?'),
-    uiShot('menus', 'UI · Menus chrome', 'Do grouped controls in a menu beat a permanent command bar?'),
-    uiShot('statusline', 'UI · Status line', 'Do four labelled status sections beat one attention line?'),
+    uiShot(
+        'presentation',
+        'UI · Presentation',
+        'Does a quiet frame and collapsed transcript improve demo clarity?',
+    ),
+    uiShot(
+        'scale-aware',
+        'UI · Scale-aware packing',
+        'Does packing toward measured coverage fill the mid canvas without losing legibility?',
+    ),
+    uiShot(
+        'continuity',
+        'UI · Continuous grammar',
+        'Do collar, core, sheath and one accent make a run read as one strand?',
+    ),
+    uiShot(
+        'field-targets',
+        'UI · Solved scope fields',
+        'Do scope frames anchored to solved targets read as one run while cards settle?',
+    ),
+    uiShot(
+        'menus',
+        'UI · Menus chrome',
+        'Do grouped controls in a menu beat a permanent command bar?',
+    ),
+    uiShot(
+        'statusline',
+        'UI · Status line',
+        'Do four labelled status sections beat one attention line?',
+    ),
     uiShot('light-shell', 'UI · Light view', 'Does the light view need the shell themed too?'),
     {
         id: 'cockpit',
@@ -118,7 +150,8 @@ const SHOT_SPECS: readonly ShotSpec[] = [
         id: 'node-detail',
         file: 'pi/pi-agent-node-detail.png',
         title: 'Node detail',
-        question: 'What does LOD reveal when the camera closes into one failing node and its inner layout?',
+        question:
+            'What does LOD reveal when the camera closes into one failing node and its inner layout?',
         preset: 'neon',
         rail: false,
         surface: 'hybrid',
@@ -175,7 +208,8 @@ const SHOT_SPECS: readonly ShotSpec[] = [
         id: 'living-graph',
         file: 'pi/pi-agent-living-graph.png',
         title: 'Living graph',
-        question: 'Does a longer activity tail and slower rung/camera blending make state changes easier to follow?',
+        question:
+            'Does a longer activity tail and slower rung/camera blending make state changes easier to follow?',
         preset: 'living-graph',
         rail: false,
         surface: 'hybrid',
@@ -185,7 +219,8 @@ const SHOT_SPECS: readonly ShotSpec[] = [
         id: 'recursion',
         file: 'pi/pi-agent-recursion.png',
         title: 'Bounded recursion',
-        question: 'Does a three-level inner graph stay legible and bounded inside one focused node?',
+        question:
+            'Does a three-level inner graph stay legible and bounded inside one focused node?',
         preset: 'fractal',
         vector: { 'emphasis.innerDepth': 3, 'emphasis.innerLayout': 'radial' },
         rail: false,
@@ -202,7 +237,8 @@ const SHOT_SPECS: readonly ShotSpec[] = [
         id: 'dynamic-range',
         file: 'pi/pi-agent-dynamic-range.png',
         title: 'Dynamic range',
-        question: 'How far out can the scene zoom before the overview stops communicating structure?',
+        question:
+            'How far out can the scene zoom before the overview stops communicating structure?',
         preset: 'aurora',
         surface: 'map',
         vector: { 'bands.overviewMax': 0.3, 'bands.overviewEnter': 0.45 },
@@ -214,7 +250,8 @@ const SHOT_SPECS: readonly ShotSpec[] = [
         id: 'octaves',
         file: 'pi/pi-agent-octaves.png',
         title: 'Multi-octave range',
-        question: 'Does one hierarchy drawn at 1x, 1/2x and 1/4x make zoom legible as a fractal range?',
+        question:
+            'Does one hierarchy drawn at 1x, 1/2x and 1/4x make zoom legible as a fractal range?',
         fixture: 'octaves',
         preset: 'aurora',
         rail: false,
@@ -228,7 +265,8 @@ const SHOT_SPECS: readonly ShotSpec[] = [
         id: 'octaves-palette',
         file: 'pi/pi-agent-octaves-palette.png',
         title: 'Multi-octave range · palette',
-        question: 'Does step colouring per octave make the scale hierarchy legible without changing positions?',
+        question:
+            'Does step colouring per octave make the scale hierarchy legible without changing positions?',
         fixture: 'octaves',
         preset: 'aurora',
         rail: false,
@@ -337,7 +375,8 @@ const SHOT_SPECS: readonly ShotSpec[] = [
         id: 'ergonomic',
         file: 'pi/pi-agent-ergonomic.png',
         title: 'Ergonomic packing',
-        question: 'Does a measured, surface-fitted grid read better than a hand-picked arrangement?',
+        question:
+            'Does a measured, surface-fitted grid read better than a hand-picked arrangement?',
         preset: 'aurora',
         rail: false,
         surface: 'map',
@@ -373,4 +412,7 @@ const SHOT_SPECS: readonly ShotSpec[] = [
     },
 ];
 
-export const SHOTS: readonly Shot[] = SHOT_SPECS.map((spec) => ({ scenario: 'rich' as const, ...spec }));
+export const SHOTS: readonly Shot[] = SHOT_SPECS.map((spec) => ({
+    scenario: 'rich' as const,
+    ...spec,
+}));

@@ -473,7 +473,12 @@ function renderBand(): void {
 }
 
 function renderTrail(): void {
-    paintTrail(el('trail'), controller.trail, () => controller.back(), (id) => select([id]));
+    paintTrail(
+        el('trail'),
+        controller.trail,
+        () => controller.back(),
+        (id) => select([id]),
+    );
 }
 
 function renderDetail(): void {

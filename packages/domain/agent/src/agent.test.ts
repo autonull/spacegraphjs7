@@ -2,7 +2,16 @@ import { describe, expect, test } from 'vitest';
 import { Kernel } from '@spacegraphjs/kernel';
 import type { KernelOp } from '@spacegraphjs/kernel';
 import { AgentEventMapper } from './mapping';
-import { AGENT_KINDS, AGENT_RELATIONS, AGENT_ROLES, agentDomain, buildAgentView, labelFor, relationOf, roleOf } from './vocabulary';
+import {
+    AGENT_KINDS,
+    AGENT_RELATIONS,
+    AGENT_ROLES,
+    agentDomain,
+    buildAgentView,
+    labelFor,
+    relationOf,
+    roleOf,
+} from './vocabulary';
 import {
     changedArtifacts,
     changedFiles,
@@ -103,14 +112,39 @@ describe('agent domain', () => {
     });
 
     test('labelFor shortens titles and buildAgentView keeps the original', () => {
-        const message = { id: 'm', kind: 'message', label: 'assistant message', status: 'complete', data: { role: 'assistant', text: 'The full reply.' } };
+        const message = {
+            id: 'm',
+            kind: 'message',
+            label: 'assistant message',
+            status: 'complete',
+            data: { role: 'assistant', text: 'The full reply.' },
+        };
         expect(labelFor(message)).toBe('assistant');
-        expect(labelFor({ ...message, label: 'user message', data: { role: 'message' } })).toBe('user');
-        expect(labelFor({ id: 'a', kind: 'artifact', label: 'src/auth/session.ts', status: 'complete', data: { path: 'src/auth/session.ts' } })).toBe('session.ts');
-        expect(labelFor({ id: 'p', kind: 'approval', label: 'Approve patch', status: 'pending' })).toBe('approve');
+        expect(labelFor({ ...message, label: 'user message', data: { role: 'message' } })).toBe(
+            'user',
+        );
+        expect(
+            labelFor({
+                id: 'a',
+                kind: 'artifact',
+                label: 'src/auth/session.ts',
+                status: 'complete',
+                data: { path: 'src/auth/session.ts' },
+            }),
+        ).toBe('session.ts');
+        expect(
+            labelFor({ id: 'p', kind: 'approval', label: 'Approve patch', status: 'pending' }),
+        ).toBe('approve');
 
         const view = buildAgentView(
-            fold(new AgentEventMapper('agent').map({ type: 'message', runId: 'r', role: 'assistant', text: 'The full reply.' })),
+            fold(
+                new AgentEventMapper('agent').map({
+                    type: 'message',
+                    runId: 'r',
+                    role: 'assistant',
+                    text: 'The full reply.',
+                }),
+            ),
         );
         expect(view.nodes[0]!.label).toBe('assistant');
         expect(view.nodes[0]!.data?.fullLabel).toBe('assistant message');
@@ -122,11 +156,15 @@ describe('agent domain', () => {
         expect(agentDomain.id).toBe('agent');
         expect(agentDomain.manifest().every((entry) => entry.values.length > 0)).toBe(true);
         expect(agentDomain.vocabulary.lanes).toBeDefined();
-        expect(agentDomain.vocabulary.scopeIdOf?.({ kind: 'action', data: { unitId: 'u1' } })).toBe('u1');
+        expect(agentDomain.vocabulary.scopeIdOf?.({ kind: 'action', data: { unitId: 'u1' } })).toBe(
+            'u1',
+        );
     });
 
     test('facet and trace vocabulary expose only generic roles', () => {
-        expect(agentFacetAccessors.isRetry!({ id: 'r', kind: 'retry', label: 'r', status: 'pending' })).toBe(true);
+        expect(
+            agentFacetAccessors.isRetry!({ id: 'r', kind: 'retry', label: 'r', status: 'pending' }),
+        ).toBe(true);
         expect(agentTraceVocabulary.downstreamEdgeKinds.has('writes')).toBe(true);
     });
 });
@@ -172,7 +210,9 @@ describe('agent roles and relations', () => {
         expect(AGENT_RELATIONS.write).toContain('produces');
         expect(roleOf({ kind: 'error', data: { role: 'failure' } })).toBe('failure');
         expect(roleOf({ kind: 'retry' })).toBe('retry');
-        expect(relationOf({ kind: 'part-of', data: { relation: AGENT_RELATIONS.parent } })).toBe('contains');
+        expect(relationOf({ kind: 'part-of', data: { relation: AGENT_RELATIONS.parent } })).toBe(
+            'contains',
+        );
         expect(relationOf({ kind: 'reads' })).toBe('reads');
     });
 });
@@ -181,7 +221,10 @@ describe('rich agent selectors', () => {
     const view = buildAgentView(
         fold([
             { op: 'add-node', node: { id: 'run', kind: 'run', label: 'Run', data: {} } },
-            { op: 'add-node', node: { id: 'u1', kind: 'unit', label: 'Turn one', data: { unitId: 'u1' } } },
+            {
+                op: 'add-node',
+                node: { id: 'u1', kind: 'unit', label: 'Turn one', data: { unitId: 'u1' } },
+            },
             { op: 'add-edge', edge: { id: 'c1', kind: 'contains', source: 'run', target: 'u1' } },
             {
                 op: 'add-node',
@@ -195,15 +238,28 @@ describe('rich agent selectors', () => {
             { op: 'add-edge', edge: { id: 'c2', kind: 'contains', source: 'u1', target: 'err' } },
             {
                 op: 'add-node',
-                node: { id: 'tool', kind: 'tool', label: 'Write', data: { role: 'action', status: 'failed' } },
+                node: {
+                    id: 'tool',
+                    kind: 'tool',
+                    label: 'Write',
+                    data: { role: 'action', status: 'failed' },
+                },
             },
             { op: 'add-edge', edge: { id: 'c3', kind: 'contains', source: 'u1', target: 'tool' } },
             {
                 op: 'add-node',
-                node: { id: 'f', kind: 'file', label: 'a.ts', data: { role: 'artifact', path: 'src/a.ts' } },
+                node: {
+                    id: 'f',
+                    kind: 'file',
+                    label: 'a.ts',
+                    data: { role: 'artifact', path: 'src/a.ts' },
+                },
             },
             { op: 'add-edge', edge: { id: 'w', kind: 'produces', source: 'tool', target: 'f' } },
-            { op: 'add-node', node: { id: 'reader', kind: 'read-tool', label: 'Read', data: { role: 'action' } } },
+            {
+                op: 'add-node',
+                node: { id: 'reader', kind: 'read-tool', label: 'Read', data: { role: 'action' } },
+            },
             { op: 'add-edge', edge: { id: 'rd', kind: 'reads', source: 'reader', target: 'f' } },
         ]),
     );

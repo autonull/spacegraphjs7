@@ -19,12 +19,7 @@ export {
     type OctaveLayoutOptions,
     type OctaveScale,
 } from './octaves';
-export {
-    groupFrame,
-    type FrameItem,
-    type GroupFrame,
-    type GroupFrameOptions,
-} from './group-frame';
+export { groupFrame, type FrameItem, type GroupFrame, type GroupFrameOptions } from './group-frame';
 export { contentBounds, declaredEmpty } from './fit';
 export { TreePlacement, type TreeConfig, type TreeMeta } from './tree';
 export * from './field-projection';

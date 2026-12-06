@@ -17,8 +17,21 @@ export interface Knob {
 }
 
 export const KNOBS: readonly Knob[] = [
-    { id: 'surface', type: 'enum', default: 'hybrid', options: ['log', 'map', 'hybrid'], description: 'Default surface.' },
-    { id: 'window', type: 'number', default: 60, min: 1, max: 500, description: 'Newest turns drawn.' },
+    {
+        id: 'surface',
+        type: 'enum',
+        default: 'hybrid',
+        options: ['log', 'map', 'hybrid'],
+        description: 'Default surface.',
+    },
+    {
+        id: 'window',
+        type: 'number',
+        default: 60,
+        min: 1,
+        max: 500,
+        description: 'Newest turns drawn.',
+    },
     { id: 'emphasis', type: 'number', default: 1, min: 0.2, max: 1, description: 'Emphasis cap.' },
     { id: 'minimap', type: 'boolean', default: true, description: 'Show orientation aids.' },
 ];
@@ -31,20 +44,37 @@ export interface Resolved {
 }
 
 const coerce = (knob: Knob, value: unknown): KnobValue | undefined => {
-    if (knob.type === 'boolean') return typeof value === 'boolean' ? value : value === 'true' ? true : value === 'false' ? false : undefined;
+    if (knob.type === 'boolean')
+        return typeof value === 'boolean'
+            ? value
+            : value === 'true'
+              ? true
+              : value === 'false'
+                ? false
+                : undefined;
     if (knob.type === 'number') {
-        const number = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
-        return Number.isFinite(number) ? Math.min(knob.max ?? number, Math.max(knob.min ?? number, number)) : undefined;
+        const number =
+            typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+        return Number.isFinite(number)
+            ? Math.min(knob.max ?? number, Math.max(knob.min ?? number, number))
+            : undefined;
     }
     return typeof value === 'string' && knob.options?.includes(value) ? value : undefined;
 };
 
-export const defaults = (): Vector => Object.fromEntries(KNOBS.map((knob) => [knob.id, knob.default]));
+export const defaults = (): Vector =>
+    Object.fromEntries(KNOBS.map((knob) => [knob.id, knob.default]));
 
 export const resolve = (preset: Vector = {}, url: Vector = {}, panel: Vector = {}): Resolved => {
     const values: Record<string, KnobValue> = defaults();
-    const provenance: Record<string, Source> = Object.fromEntries(KNOBS.map((knob) => [knob.id, 'defaults' as Source]));
-    for (const [source, layer] of [['preset', preset], ['url', url], ['panel', panel]] as const) {
+    const provenance: Record<string, Source> = Object.fromEntries(
+        KNOBS.map((knob) => [knob.id, 'defaults' as Source]),
+    );
+    for (const [source, layer] of [
+        ['preset', preset],
+        ['url', url],
+        ['panel', panel],
+    ] as const) {
         for (const knob of KNOBS) {
             const value = coerce(knob, layer[knob.id]);
             if (value === undefined) continue;
@@ -63,11 +93,20 @@ export interface Preset {
 
 export const PRESETS: readonly Preset[] = [
     { id: 'baseline', question: 'What do the current choices do?', vector: {} },
-    { id: 'quiet', question: 'Do fewer orientation aids still support the tasks?', vector: { minimap: false, emphasis: 0.6 } },
-    { id: 'dense', question: 'How many turns are usable before legibility drops?', vector: { window: 160 } },
+    {
+        id: 'quiet',
+        question: 'Do fewer orientation aids still support the tasks?',
+        vector: { minimap: false, emphasis: 0.6 },
+    },
+    {
+        id: 'dense',
+        question: 'How many turns are usable before legibility drops?',
+        vector: { window: 160 },
+    },
 ];
 
-export const preset = (id: string): Vector | undefined => PRESETS.find((entry) => entry.id === id)?.vector;
+export const preset = (id: string): Vector | undefined =>
+    PRESETS.find((entry) => entry.id === id)?.vector;
 
 export interface Scene {
     readonly id: string;
@@ -188,7 +227,9 @@ export const mountPanel = (
             }
             if (knob.type === 'boolean') field.checked = Boolean(current.values[knob.id]);
             else field.value = String(current.values[knob.id]);
-            field.addEventListener('change', () => onChange(knob.id, knob.type === 'boolean' ? field.checked : field.valueAsNumber));
+            field.addEventListener('change', () =>
+                onChange(knob.id, knob.type === 'boolean' ? field.checked : field.valueAsNumber),
+            );
             input = field;
         }
         label.append(title, input);

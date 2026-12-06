@@ -4,11 +4,16 @@ import { dirname, resolve } from 'node:path';
 import { HERO_SHOTS, type Shot } from '../src/shots';
 import { call, settle } from './boot';
 
-const OUT = process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
+const OUT =
+    process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
 mkdirSync(OUT, { recursive: true });
 
-const requested = process.env.SG_DURABLE_SHOT?.split(',').map((id) => id.trim()).filter(Boolean);
-const shots: readonly Shot[] = requested?.length ? HERO_SHOTS.filter((shot) => requested.includes(shot.id)) : HERO_SHOTS;
+const requested = process.env.SG_DURABLE_SHOT?.split(',')
+    .map((id) => id.trim())
+    .filter(Boolean);
+const shots: readonly Shot[] = requested?.length
+    ? HERO_SHOTS.filter((shot) => requested.includes(shot.id))
+    : HERO_SHOTS;
 
 for (const shot of shots) {
     test(`shot: ${shot.id} — ${shot.title}`, async ({ page }) => {
@@ -17,7 +22,10 @@ for (const shot of shots) {
         page.on('pageerror', (error) => errors.push(error.message));
         await page.setViewportSize(shot.viewport ?? { width: 1600, height: 1000 });
         await page.goto(`/?shot=${shot.id}`);
-        await page.waitForFunction(() => (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true);
+        await page.waitForFunction(
+            () =>
+                (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
+        );
         await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
         await settle(page);
         const file = resolve(OUT, shot.file);

@@ -22,10 +22,18 @@ const context = { count: 0, dimmed: false };
 
 describe('representation ladder', () => {
     test('activity promotes overview and poor legibility demotes detail', () => {
-        expect(representationRung({ level: 'overview', activity: 0.9, legibility: 0.9 })).toBe('execution');
-        expect(representationRung({ level: 'overview', activity: 0.2, legibility: 0.9 })).toBe('overview');
-        expect(representationRung({ level: 'detail', activity: 0, legibility: 0.4 })).toBe('execution');
-        expect(representationRung({ level: 'detail', activity: 0, legibility: 0.8 })).toBe('detail');
+        expect(representationRung({ level: 'overview', activity: 0.9, legibility: 0.9 })).toBe(
+            'execution',
+        );
+        expect(representationRung({ level: 'overview', activity: 0.2, legibility: 0.9 })).toBe(
+            'overview',
+        );
+        expect(representationRung({ level: 'detail', activity: 0, legibility: 0.4 })).toBe(
+            'execution',
+        );
+        expect(representationRung({ level: 'detail', activity: 0, legibility: 0.8 })).toBe(
+            'detail',
+        );
     });
 
     test('each rung emits its own legible markup', () => {
@@ -78,7 +86,11 @@ describe('representation ladder', () => {
     });
 
     test('escapes host text at every rung', () => {
-        const hostile = { ...node, label: '<img src=x onerror=alert(1)>', summary: '</div><b>x</b>' };
+        const hostile = {
+            ...node,
+            label: '<img src=x onerror=alert(1)>',
+            summary: '</div><b>x</b>',
+        };
         for (const rung of ['overview', 'execution', 'detail'] as const) {
             const html = cardMarkup(hostile, rung, context);
             expect(html).not.toContain('<img');
@@ -101,7 +113,16 @@ describe('representation ladder', () => {
 
     test('a portal preview is derived from child scopes and bounded to four glyphs', () => {
         const specs = [
-            { id: 'child', nodes: [{ kind: 'action' }, { scope: 'deep' }, { kind: 'file' }, { kind: 'tool' }, { kind: 'unit' }] },
+            {
+                id: 'child',
+                nodes: [
+                    { kind: 'action' },
+                    { scope: 'deep' },
+                    { kind: 'file' },
+                    { kind: 'tool' },
+                    { kind: 'unit' },
+                ],
+            },
         ];
         const preview = portalPreview('child', specs);
         expect(preview).toHaveLength(4);
@@ -112,12 +133,22 @@ describe('representation ladder', () => {
     test('a host can register a card template by kind', () => {
         const kind = 'template-test-kind';
         registerCardTemplate(kind, (card) => `<div data-custom="${card.kind}"></div>`);
-        expect(cardMarkup({ ...node, kind }, 'overview', context)).toContain('data-custom="template-test-kind"');
+        expect(cardMarkup({ ...node, kind }, 'overview', context)).toContain(
+            'data-custom="template-test-kind"',
+        );
         expect(cardMarkup(node, 'overview', context)).toContain('data-rung="overview"');
     });
 
     test('every layout renders the inner topology as directed edges with ports', () => {
-        const chips = innerTree('a', [{ id: 'a', label: 'A', kind: 'run' }, { id: 'b', label: 'B', kind: 'unit' }], [{ source: 'a', target: 'b' }], 1);
+        const chips = innerTree(
+            'a',
+            [
+                { id: 'a', label: 'A', kind: 'run' },
+                { id: 'b', label: 'B', kind: 'unit' },
+            ],
+            [{ source: 'a', target: 'b' }],
+            1,
+        );
         for (const layout of ['radial', 'lane', 'grid', 'row', 'column'] as const) {
             const lens = focusCardMarkup(node, chips, layout);
             expect(lens).toContain('class="focus-connectors"');

@@ -5,8 +5,8 @@
 > `feat(pi-durable): land durable orchestration facts`, P2 as
 > `feat(pi-durable): add one plan read model`, P3 as
 > `feat(pi-durable): integrate one surface` and P4 as
-> `feat(pi-durable): fold source facts into one kernel`. It started a new queue: turn the durable workspace from a *navigable
-> session viewer with a single sleeping approval* into a **usable orchestration tool** where plans,
+> `feat(pi-durable): fold source facts into one kernel`. It started a new queue: turn the durable workspace from a _navigable
+> session viewer with a single sleeping approval_ into a **usable orchestration tool** where plans,
 > delegated agents, steering, approvals, retries and time travel are all committed facts in the one
 > kernel, and where the console and the graph are two views of the same fold.
 
@@ -46,17 +46,17 @@ into working journeys, not into thirteen rounds of host surgery and E2E churn.
 
 ### 1.1 The durable substrate (strong)
 
-| Capability | Evidence |
-| ---------- | -------- |
-| One server owns one `Harness`; storage is JSONL/memory/sqlite, recovered at boot | `app/pi-durable/src/server.ts:185-194`, `src/server.ts:194` |
-| One `ConversationView` watch per conversation, one SSE stream demultiplexed on `lastEventId` | `src/server.ts:240-251`, `src/server.ts:511-527`, `src/client.ts:35-51` |
-| One task graph watch, broadcast to every tab on change | `src/server.ts:220-224`, `src/server.ts:299-306` |
-| Prompts are durable submissions with request ids; retries are idempotent; `steer`/`followUp` map to `whenBusy` | `src/server.ts:548-591` |
-| Fork at a committed entry; each tab keeps selection, camera, view and transcript position | `src/server.ts:592-621`, `app/pi-durable/README.md:44-46` |
-| Abort withdraws queued work; sleeping task wakes on a committed signal | `src/server.ts:622-647`, `src/server.ts:63-102` |
-| Read-only observer process opens the same JSONL and advertises its owner | `src/server.ts:46-47`, `src/server.ts:291-298`, `src/server.ts:506-510` |
-| Optional workshops (code mode, images) are installed behind env flags and advertised by health | `src/server.ts:148-183`, `src/api.ts:4-14` |
-| Storage conformance runs against four backends at boot behind a flag | `src/server.ts:314-412` |
+| Capability                                                                                                     | Evidence                                                                |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| One server owns one `Harness`; storage is JSONL/memory/sqlite, recovered at boot                               | `app/pi-durable/src/server.ts:185-194`, `src/server.ts:194`             |
+| One `ConversationView` watch per conversation, one SSE stream demultiplexed on `lastEventId`                   | `src/server.ts:240-251`, `src/server.ts:511-527`, `src/client.ts:35-51` |
+| One task graph watch, broadcast to every tab on change                                                         | `src/server.ts:220-224`, `src/server.ts:299-306`                        |
+| Prompts are durable submissions with request ids; retries are idempotent; `steer`/`followUp` map to `whenBusy` | `src/server.ts:548-591`                                                 |
+| Fork at a committed entry; each tab keeps selection, camera, view and transcript position                      | `src/server.ts:592-621`, `app/pi-durable/README.md:44-46`               |
+| Abort withdraws queued work; sleeping task wakes on a committed signal                                         | `src/server.ts:622-647`, `src/server.ts:63-102`                         |
+| Read-only observer process opens the same JSONL and advertises its owner                                       | `src/server.ts:46-47`, `src/server.ts:291-298`, `src/server.ts:506-510` |
+| Optional workshops (code mode, images) are installed behind env flags and advertised by health                 | `src/server.ts:148-183`, `src/api.ts:4-14`                              |
+| Storage conformance runs against four backends at boot behind a flag                                           | `src/server.ts:314-412`                                                 |
 
 Upstream goes considerably further than the app uses: `Harness.inspect()` reports scheduling state,
 task inspection and queued submissions; `Harness.wake()` reports `active` and the next `at`
@@ -88,20 +88,20 @@ of those nodes (`src/host.ts:4584-4606`).
 
 ### 1.3 What is missing (the actual gaps)
 
-| Gap | Concrete symptom | Where it must be fixed |
-| --- | --- | --- |
-| No task control plane | Only `/api/conversations/:id/signal` exists and it always signals one hard-coded approval task (`src/server.ts:622-636`). No create/inspect/abort/retry/signal-by-task route. | `src/server.ts` routes + `src/api.ts` |
-| No agent execution | There is one `ApprovalTask` (`src/server.ts:63-102`). No planner, worker, reviewer, delegation, join policy or task-owned conversation. The labs `#teamModel` *infers* agents from tab nodes (`src/host.ts:2502-2540`), which breaks the no-inferred-structure rule. | task definitions in `src/server.ts`; derive agents from committed ownership |
-| Labs steer/approve are not durable | Both actions call `host.consume` with browser-local ops (`src/host.ts:2670-2709`), so they vanish on restart — unlike the real prompt/fork recovery in `tests/resume.spec.ts:13-45`. | commit through server routes |
-| No plan model | Task graph is drawn as a flat list (`src/host.ts:4592-4605`); no step/run/trigger/retry/artifact vocabulary, no dependency DAG, no artifacts. `contains` is a layout-only grouping in the host (`src/host.ts:4191-4198`), not a committed relation. | pure model + adapter policy |
-| No orchestration verbs | `/conversation` handles tab/fork/diff/replay only (`src/host.ts:3306-3333`); Lens handles view/rung/time/tab/layout/find/focus/why (`src/lens.ts:82`). | one command catalog |
-| Console/graph are modes, not a blend | `#viewName` switches between `transcript` and `graph` (`src/host.ts:1289-1300`); only the opt-in console-embed path keeps both (`src/host.ts:2151-2164`). `readingOrder` is called with no edges (`src/host.ts:3710,4742`), so recorded order is lost. | host projection + one selection id |
-| No live execution stream | Prompts await `submission.wait` and then commit the final answer (`src/server.ts:578-589`); SSE emits whole-fold ops only (`src/server.ts:226-238`). `status: 'streaming'` is a style mapping, not a live fact. | phase/usage facts, not token streaming |
-| Shallow tool visibility | Tools become terminal `phase: 'end'` action nodes (`src/translator.ts:95-105,140-150`); doc JSON is truncated to 400 chars (`src/translator.ts:205`). No spans, latency or inputs. | opt-in trace read model |
-| No per-task observability | `pi.usage`, `pi.trace`, telemetry and wake deadlines are translated as opaque/deferred docs (`src/translator.ts:171-214`) or not at all. | translator + selectors |
-| No multi-process team | Observer mode is read-only for one advertised owner (`src/server.ts:291-298`); several owners cannot cohabit one team view. | SSE id scheme + team read model |
-| Offline divergence | `localPrompt`, `localFeed`, replay and as-of feeds synthesize ops in the browser (`src/client.ts:101-119,598-609`, `src/local-feed.ts:40-63`). | validate orchestration against the server |
-| Orchestration is not tested | E2E covers prompt, approval, fork, resume, observer, console and labs, but no test delegates, steers a live task, retires a gate, retries a failure or follows a plan. | new E2E scenarios |
+| Gap                                  | Concrete symptom                                                                                                                                                                                                                                                     | Where it must be fixed                                                      |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| No task control plane                | Only `/api/conversations/:id/signal` exists and it always signals one hard-coded approval task (`src/server.ts:622-636`). No create/inspect/abort/retry/signal-by-task route.                                                                                        | `src/server.ts` routes + `src/api.ts`                                       |
+| No agent execution                   | There is one `ApprovalTask` (`src/server.ts:63-102`). No planner, worker, reviewer, delegation, join policy or task-owned conversation. The labs `#teamModel` _infers_ agents from tab nodes (`src/host.ts:2502-2540`), which breaks the no-inferred-structure rule. | task definitions in `src/server.ts`; derive agents from committed ownership |
+| Labs steer/approve are not durable   | Both actions call `host.consume` with browser-local ops (`src/host.ts:2670-2709`), so they vanish on restart — unlike the real prompt/fork recovery in `tests/resume.spec.ts:13-45`.                                                                                 | commit through server routes                                                |
+| No plan model                        | Task graph is drawn as a flat list (`src/host.ts:4592-4605`); no step/run/trigger/retry/artifact vocabulary, no dependency DAG, no artifacts. `contains` is a layout-only grouping in the host (`src/host.ts:4191-4198`), not a committed relation.                  | pure model + adapter policy                                                 |
+| No orchestration verbs               | `/conversation` handles tab/fork/diff/replay only (`src/host.ts:3306-3333`); Lens handles view/rung/time/tab/layout/find/focus/why (`src/lens.ts:82`).                                                                                                               | one command catalog                                                         |
+| Console/graph are modes, not a blend | `#viewName` switches between `transcript` and `graph` (`src/host.ts:1289-1300`); only the opt-in console-embed path keeps both (`src/host.ts:2151-2164`). `readingOrder` is called with no edges (`src/host.ts:3710,4742`), so recorded order is lost.               | host projection + one selection id                                          |
+| No live execution stream             | Prompts await `submission.wait` and then commit the final answer (`src/server.ts:578-589`); SSE emits whole-fold ops only (`src/server.ts:226-238`). `status: 'streaming'` is a style mapping, not a live fact.                                                      | phase/usage facts, not token streaming                                      |
+| Shallow tool visibility              | Tools become terminal `phase: 'end'` action nodes (`src/translator.ts:95-105,140-150`); doc JSON is truncated to 400 chars (`src/translator.ts:205`). No spans, latency or inputs.                                                                                   | opt-in trace read model                                                     |
+| No per-task observability            | `pi.usage`, `pi.trace`, telemetry and wake deadlines are translated as opaque/deferred docs (`src/translator.ts:171-214`) or not at all.                                                                                                                             | translator + selectors                                                      |
+| No multi-process team                | Observer mode is read-only for one advertised owner (`src/server.ts:291-298`); several owners cannot cohabit one team view.                                                                                                                                          | SSE id scheme + team read model                                             |
+| Offline divergence                   | `localPrompt`, `localFeed`, replay and as-of feeds synthesize ops in the browser (`src/client.ts:101-119,598-609`, `src/local-feed.ts:40-63`).                                                                                                                       | validate orchestration against the server                                   |
+| Orchestration is not tested          | E2E covers prompt, approval, fork, resume, observer, console and labs, but no test delegates, steers a live task, retires a gate, retries a failure or follows a plan.                                                                                               | new E2E scenarios                                                           |
 
 ## 2. Patterns from other agent REPLs and orchestration tools
 
@@ -109,28 +109,28 @@ The comparative study behind this section is recorded with source URLs in
 `docs/orchestration-patterns.md` (written with this plan). The shortlist below is the design input;
 the **decision** column is a decision, not a wish list. Note that Pi itself deliberately omits
 subagents and plan mode but ships session trees (`/tree`, `/fork`, `/clone`) — so this plan adds
-orchestration *around* Pi's native fork model rather than replacing it.
+orchestration _around_ Pi's native fork model rather than replacing it.
 
-| Pattern | Seen in | Decision for Pi Durable |
-| ------- | ------- | ----------------------- |
-| Plan mode / todo list before execution | Claude Code, Codex CLI, OpenCode, Deep Agents (`write_todos` persisted in state), Agent Framework | **Adapt**: a plan is a DAG of durable tasks, not a markdown checklist. A step exists only as a committed task with stable id. |
-| Interrupt, steer, resume at a safe boundary | Claude Code, OpenCode, Codex CLI, Amp | **Adopt**: already a submission mode (`whenBusy: steer`); add steering a *task*, not just a conversation, and show the committed steer edge. |
-| Checkpoint / rewind / fork a thread | Claude Code `/rewind`, Gemini CLI `/restore`, Amp orbs, LangGraph time travel | **Adopt**: `fork` + `scrubTo` + `asOf` already exist; add "rerun from step" and "re-propose this tool call" as *new* tasks with committed `retries` edges, never by mutating history. LangGraph's checkpointer/store split maps to our kernel/`TabRegistry` split. |
-| Subagents with handoffs and join/synthesis | Claude Code subagents, AutoGen, CrewAI, OpenAI Agents SDK handoffs | **Adapt**: use task-owned conversations and `wait: { on, policy }`. Handoffs are committed signals or entries with `byTaskId`; never inferred from prose. |
-| Human-in-the-loop interrupt/resume | LangGraph `interrupt`/`Command(resume)`, Flowise checkpoints, Goose permission requests, Codex CLI approvals | **Adopt**: generalise the approval task to a gate per task; reject and retry are commits, not DOM toggles. A checkpoint pause must not block the owner thread. |
-| Durable execution with checkpoints and replay | LangGraph, Temporal, Microsoft Agent Framework graph workflows, Google ADK 2.0, Pi Durable itself | **Already present**: do not reimplement. Expose `Harness.inspect()`, `wake()`, task graph and parks in the UI. |
-| Chat beside a node graph with per-node execution detail | LangGraph Studio, n8n, Langflow, Dify, Flowise | **Adapt**: keep one kernel and one selection id; the graph is the index, the console is the read head. No second graph canvas for chat. |
-| Progressive disclosure by zoom / scalable UI | SpaceGraphJS rungs, octaves, inner layouts; IDE zoom-to-fit conventions | **Adopt as the product model**: scale is the only switch from dialogue to studio; no separate "simple" and "advanced" modes (§4A). |
-| Streaming events / live status / cost and token meters | Claude Code `/usage`, Aider `/tokens`, Codex context meter, LangGraph typed streams (`values|updates|messages|tasks|debug`), n8n execution lists | **Adopt**: translate `pi.usage` and telemetry into nodes with numeric data; render meters from selectors. Token-level streaming is **not** a durable fact — stream phase transitions, not deltas. |
-| Hooks, extensions and tool registries | Claude Code hooks (`allow`/`deny`/`ask`), OpenCode ordered rules, MCP, Pi extensions, Gemini extensions | **Defer**: expose the server's registered tasks/tools as read models now. An ordered allow/ask/deny *policy panel* is useful only when a refusal must be explicable; keep policy in server config, never in the kernel. Do not add a plugin VM. |
-| Recipes / reusable workflow templates | Goose recipes, n8n templates, CrewAI flows, Deep Agents middleware | **Adapt**: a scenario is already a deterministic fixture (`src/scenarios.ts`); add named plan templates that create real tasks. |
-| Debug and re-run a past execution | n8n "copy data from previous execution", LangGraph fork-from-checkpoint | **Adapt**: a retry opens a new branch seeded from committed facts, never a rewrite of the prior run. |
-| Multi-session management | Claude agent view, Amp orbs, OpenCode child sessions, Pi session trees | **Adopt**: one tab registry plus a team atlas; every session is a committed conversation, not a browser tab object. |
-| Mode-specific permission profiles | Claude Code, Codex CLI, OpenCode | **Reject for now**: permissions are a server policy, not a UI mode. One typed approval gate per task is enough. |
-| A second workflow DSL or YAML | Langflow, Flowise, Dify | **Reject**: plan structure is committed task facts; a DSL would be a second source of truth. |
+| Pattern                                                 | Seen in                                                                                                      | Decision for Pi Durable                                                                                                                                                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Plan mode / todo list before execution                  | Claude Code, Codex CLI, OpenCode, Deep Agents (`write_todos` persisted in state), Agent Framework            | **Adapt**: a plan is a DAG of durable tasks, not a markdown checklist. A step exists only as a committed task with stable id.                                                                                                                                      |
+| Interrupt, steer, resume at a safe boundary             | Claude Code, OpenCode, Codex CLI, Amp                                                                        | **Adopt**: already a submission mode (`whenBusy: steer`); add steering a _task_, not just a conversation, and show the committed steer edge.                                                                                                                       |
+| Checkpoint / rewind / fork a thread                     | Claude Code `/rewind`, Gemini CLI `/restore`, Amp orbs, LangGraph time travel                                | **Adopt**: `fork` + `scrubTo` + `asOf` already exist; add "rerun from step" and "re-propose this tool call" as _new_ tasks with committed `retries` edges, never by mutating history. LangGraph's checkpointer/store split maps to our kernel/`TabRegistry` split. |
+| Subagents with handoffs and join/synthesis              | Claude Code subagents, AutoGen, CrewAI, OpenAI Agents SDK handoffs                                           | **Adapt**: use task-owned conversations and `wait: { on, policy }`. Handoffs are committed signals or entries with `byTaskId`; never inferred from prose.                                                                                                          |
+| Human-in-the-loop interrupt/resume                      | LangGraph `interrupt`/`Command(resume)`, Flowise checkpoints, Goose permission requests, Codex CLI approvals | **Adopt**: generalise the approval task to a gate per task; reject and retry are commits, not DOM toggles. A checkpoint pause must not block the owner thread.                                                                                                     |
+| Durable execution with checkpoints and replay           | LangGraph, Temporal, Microsoft Agent Framework graph workflows, Google ADK 2.0, Pi Durable itself            | **Already present**: do not reimplement. Expose `Harness.inspect()`, `wake()`, task graph and parks in the UI.                                                                                                                                                     |
+| Chat beside a node graph with per-node execution detail | LangGraph Studio, n8n, Langflow, Dify, Flowise                                                               | **Adapt**: keep one kernel and one selection id; the graph is the index, the console is the read head. No second graph canvas for chat.                                                                                                                            |
+| Progressive disclosure by zoom / scalable UI            | SpaceGraphJS rungs, octaves, inner layouts; IDE zoom-to-fit conventions                                      | **Adopt as the product model**: scale is the only switch from dialogue to studio; no separate "simple" and "advanced" modes (§4A).                                                                                                                                 |
+| Streaming events / live status / cost and token meters  | Claude Code `/usage`, Aider `/tokens`, Codex context meter, LangGraph typed streams (`values                 | updates                                                                                                                                                                                                                                                            | messages | tasks | debug`), n8n execution lists | **Adopt**: translate `pi.usage` and telemetry into nodes with numeric data; render meters from selectors. Token-level streaming is **not** a durable fact — stream phase transitions, not deltas. |
+| Hooks, extensions and tool registries                   | Claude Code hooks (`allow`/`deny`/`ask`), OpenCode ordered rules, MCP, Pi extensions, Gemini extensions      | **Defer**: expose the server's registered tasks/tools as read models now. An ordered allow/ask/deny _policy panel_ is useful only when a refusal must be explicable; keep policy in server config, never in the kernel. Do not add a plugin VM.                    |
+| Recipes / reusable workflow templates                   | Goose recipes, n8n templates, CrewAI flows, Deep Agents middleware                                           | **Adapt**: a scenario is already a deterministic fixture (`src/scenarios.ts`); add named plan templates that create real tasks.                                                                                                                                    |
+| Debug and re-run a past execution                       | n8n "copy data from previous execution", LangGraph fork-from-checkpoint                                      | **Adapt**: a retry opens a new branch seeded from committed facts, never a rewrite of the prior run.                                                                                                                                                               |
+| Multi-session management                                | Claude agent view, Amp orbs, OpenCode child sessions, Pi session trees                                       | **Adopt**: one tab registry plus a team atlas; every session is a committed conversation, not a browser tab object.                                                                                                                                                |
+| Mode-specific permission profiles                       | Claude Code, Codex CLI, OpenCode                                                                             | **Reject for now**: permissions are a server policy, not a UI mode. One typed approval gate per task is enough.                                                                                                                                                    |
+| A second workflow DSL or YAML                           | Langflow, Flowise, Dify                                                                                      | **Reject**: plan structure is committed task facts; a DSL would be a second source of truth.                                                                                                                                                                       |
 
-**The synthesis.** REPL tools win on *steering and interruption*; workflow engines win on *durable
-state and humans in the loop*; visual tools win on *reading a run while it happens*. Pi Durable already
+**The synthesis.** REPL tools win on _steering and interruption_; workflow engines win on _durable
+state and humans in the loop_; visual tools win on _reading a run while it happens_. Pi Durable already
 owns the middle layer. The plan should spend its effort on the seam: making durable task facts
 addressable from the console and visible in the graph, not on importing a workflow engine or a chat
 framework.
@@ -185,25 +185,25 @@ branches). Network authentication is deliberately out of scope: the server curre
 
 ## 4. Leverage inventory — reuse, do not rebuild
 
-| Need | Existing asset | Use it as |
-| ---- | -------------- | --------- |
-| Durable plan/task graph | Pi `Harness.watchTaskGraph`, `Harness.inspect`, `Harness.wake`, `defineTask`, `tx.createTask`, signals, `wait`/park (`server.ts:220-224`, upstream d.ts cited above) | control plane; do not write a scheduler |
-| Task → kernel facts | `src/translator.ts:217-265` (`taskOps`) | extend, do not fork |
-| Workflow vocabulary, DAG selectors, trace facets | `packages/domain/workflow/src/vocabulary.ts`, `.../selectors.ts:20-120`, `.../facets.ts` and the six-slot recipe (`docs/semantic-wrappers.md:48-175`, `:207-223`) | `buildWorkflowView` + `why`/`ledHere`/`upstream`/`downstream`, `stepDependencies`, `retryChains`, `artifactProducers` |
-| Agent vocabulary and investigative selectors | `packages/domain/agent/src/vocabulary.ts`, `.../selectors.ts:9-150` | already in the app's dependency set; bind failure/provenance answers to task nodes |
-| Team, atlas, tabs, density, inner widgets | `packages/domain/agent/src/{team,atlas,tabs,density,inner-widget}.ts` with pattern cards | promote labs panels into the real orchestration surface with real durable inputs |
-| Window shell | `packages/window-manager/src/graph-window.ts`, `GRAPH-WINDOW.md` | host an agent/plan window; keep drag/resize in `HtmlNode` |
-| Console projection | `src/console-model.ts`, `spacegraphjs/terminal` | the one text surface for REPL, logs and task transitions |
-| Command grammar | `src/lens.ts`, `src/host.ts:3204-3355`, `spacegraphjs/commands` | one catalog for Lens, console and orchestration verbs |
-| Layout, scope, focus, reading | `spacegraphjs/layout`, `/salience`, `src/scopes.ts`, `src/host.ts:4349-4390` | one `ScopeSimulation`; lanes are opt-in policy |
-| Observability | `pi.usage`/`pi.trace` docs, upstream `Harness.usage`, telemetry spans (`src/translator.ts:171-214`) | numeric node data and selectors, not a new metrics service |
-| Multi-process | observer SSE and `PI_DURABLE_OBSERVE_IDS` (`src/server.ts:291-298`) | federation by conversation id; owner commits, observer reads |
-| Verification | `src/scenarios.ts`, `src/local-feed.ts`, `tests/server-process.ts`, `pnpm run check`, `pnpm test` | deterministic fixtures and isolated servers; no mocks |
-| Command palette / NLQ | `paletteEntries`, `compileNLQ`, `savedQueries` (`packages/search/src/*`) | feed orchestration verbs into the one catalog; the host executes, the model only proposes |
-| Causal trace | `classifyTrace`, `agentTraceVocabulary`, `copyTraceAsOutline` (`packages/trace/src/*`) | replace the host's heuristic parent walk (`src/host.ts:2882-2907`) with recorded edge traversal |
-| Event mapper | `AgentEventMapper` (`packages/domain/agent/src/mapping.ts:69-226`) | reuse for *new* event kinds (retry, artifact, delegation); do not swap the existing translator wholesale — tracked captures depend on its ids |
-| Reading order | `readingOrder(nodes, edges)` (`src/reading.ts:7-124`) | pass the recorded `orders`/`contains` edges at `src/host.ts:3710,4742`; this is a one-line fidelity fix for the blend |
-| Kernel history | `GraphHistory`, `filterByTime`, `checkout`/`fork` versions, `KernelCodec` | optional for O7, only if time travel stays one timeline; never a second history store |
+| Need                                             | Existing asset                                                                                                                                                       | Use it as                                                                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durable plan/task graph                          | Pi `Harness.watchTaskGraph`, `Harness.inspect`, `Harness.wake`, `defineTask`, `tx.createTask`, signals, `wait`/park (`server.ts:220-224`, upstream d.ts cited above) | control plane; do not write a scheduler                                                                                                       |
+| Task → kernel facts                              | `src/translator.ts:217-265` (`taskOps`)                                                                                                                              | extend, do not fork                                                                                                                           |
+| Workflow vocabulary, DAG selectors, trace facets | `packages/domain/workflow/src/vocabulary.ts`, `.../selectors.ts:20-120`, `.../facets.ts` and the six-slot recipe (`docs/semantic-wrappers.md:48-175`, `:207-223`)    | `buildWorkflowView` + `why`/`ledHere`/`upstream`/`downstream`, `stepDependencies`, `retryChains`, `artifactProducers`                         |
+| Agent vocabulary and investigative selectors     | `packages/domain/agent/src/vocabulary.ts`, `.../selectors.ts:9-150`                                                                                                  | already in the app's dependency set; bind failure/provenance answers to task nodes                                                            |
+| Team, atlas, tabs, density, inner widgets        | `packages/domain/agent/src/{team,atlas,tabs,density,inner-widget}.ts` with pattern cards                                                                             | promote labs panels into the real orchestration surface with real durable inputs                                                              |
+| Window shell                                     | `packages/window-manager/src/graph-window.ts`, `GRAPH-WINDOW.md`                                                                                                     | host an agent/plan window; keep drag/resize in `HtmlNode`                                                                                     |
+| Console projection                               | `src/console-model.ts`, `spacegraphjs/terminal`                                                                                                                      | the one text surface for REPL, logs and task transitions                                                                                      |
+| Command grammar                                  | `src/lens.ts`, `src/host.ts:3204-3355`, `spacegraphjs/commands`                                                                                                      | one catalog for Lens, console and orchestration verbs                                                                                         |
+| Layout, scope, focus, reading                    | `spacegraphjs/layout`, `/salience`, `src/scopes.ts`, `src/host.ts:4349-4390`                                                                                         | one `ScopeSimulation`; lanes are opt-in policy                                                                                                |
+| Observability                                    | `pi.usage`/`pi.trace` docs, upstream `Harness.usage`, telemetry spans (`src/translator.ts:171-214`)                                                                  | numeric node data and selectors, not a new metrics service                                                                                    |
+| Multi-process                                    | observer SSE and `PI_DURABLE_OBSERVE_IDS` (`src/server.ts:291-298`)                                                                                                  | federation by conversation id; owner commits, observer reads                                                                                  |
+| Verification                                     | `src/scenarios.ts`, `src/local-feed.ts`, `tests/server-process.ts`, `pnpm run check`, `pnpm test`                                                                    | deterministic fixtures and isolated servers; no mocks                                                                                         |
+| Command palette / NLQ                            | `paletteEntries`, `compileNLQ`, `savedQueries` (`packages/search/src/*`)                                                                                             | feed orchestration verbs into the one catalog; the host executes, the model only proposes                                                     |
+| Causal trace                                     | `classifyTrace`, `agentTraceVocabulary`, `copyTraceAsOutline` (`packages/trace/src/*`)                                                                               | replace the host's heuristic parent walk (`src/host.ts:2882-2907`) with recorded edge traversal                                               |
+| Event mapper                                     | `AgentEventMapper` (`packages/domain/agent/src/mapping.ts:69-226`)                                                                                                   | reuse for _new_ event kinds (retry, artifact, delegation); do not swap the existing translator wholesale — tracked captures depend on its ids |
+| Reading order                                    | `readingOrder(nodes, edges)` (`src/reading.ts:7-124`)                                                                                                                | pass the recorded `orders`/`contains` edges at `src/host.ts:3710,4742`; this is a one-line fidelity fix for the blend                         |
+| Kernel history                                   | `GraphHistory`, `filterByTime`, `checkout`/`fork` versions, `KernelCodec`                                                                                            | optional for O7, only if time travel stays one timeline; never a second history store                                                         |
 
 **Do not build:** a second workflow engine, a second command registry, a second console store, a
 second graph renderer, a YAML plan language, a PTY/ANSI terminal parser, inferred-cause edges, a
@@ -212,7 +212,7 @@ generic permission system, or a separate metrics backend.
 ## 4A. UI/UX model — one continuum, many scales
 
 **Metaphor in one line:** the workspace is a zoomable field of committed facts; a conversation, a
-turn, a task, a plan, a team and a field are the *same scene at six camera distances*. Zoom is a scale dial,
+turn, a task, a plan, a team and a field are the _same scene at six camera distances_. Zoom is a scale dial,
 not a mode switch. Every advanced affordance is a composition of the same primitives, so a simple
 terminal dialogue and a multi-agent workflow studio share one kernel, one renderer and one grammar.
 
@@ -223,14 +223,14 @@ filters a fact. The octave bands (`dot … monument`, `app/pi-durable/README.md:
 much type and chrome a node can carry. Camera distance picks the rung and band; the operator can
 always override either. No state is rewritten when the scale changes.
 
-| Scale | Rung / band | What is legible | Primary actions | Mounted modules |
-| ----- | ----------- | --------------- | --------------- | --------------- |
-| **Dialogue** | `grain`/`fact`, `panel`–`monument` | Full transcript lines at reading size, prompt, caret, one thread rail | prompt, steer, cancel, search, fork at entry | console, composer, breadcrumb |
-| **Turn** | `passage`, `card` | Current turn, tool calls, artifacts, nearby task chips | approve/reject gate, inspect tool, focus artifact | console rail, edge captions, inspector |
-| **Task** | `passage`/`territory`, `card`–`panel` | Task card with status, owner, deadline, wait edges | steer task, signal, retry, edge travel, open window | task panel, GraphWindow, lens |
-| **Plan** | `territory`, `chip`–`card` | DAG of steps, dependency ribbons, gates, artifacts | focus step, compare prefixes, replay, add step | plan view, scrubber, diff pin |
-| **Team** | `territory`/`cosmos`, `chip` | Conversations as clusters, ownership frames, aggregate stats | delegate, lasso scope, gather focus, tab switch | team view, density kit, tab strip |
-| **Field** | `cosmos`, `dot`–`chip` | Nested workflows, time as depth, whole workspace survey | search, minimap travel, open any scale | survey plate, scope frames, callouts |
+| Scale        | Rung / band                           | What is legible                                                       | Primary actions                                     | Mounted modules                        |
+| ------------ | ------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
+| **Dialogue** | `grain`/`fact`, `panel`–`monument`    | Full transcript lines at reading size, prompt, caret, one thread rail | prompt, steer, cancel, search, fork at entry        | console, composer, breadcrumb          |
+| **Turn**     | `passage`, `card`                     | Current turn, tool calls, artifacts, nearby task chips                | approve/reject gate, inspect tool, focus artifact   | console rail, edge captions, inspector |
+| **Task**     | `passage`/`territory`, `card`–`panel` | Task card with status, owner, deadline, wait edges                    | steer task, signal, retry, edge travel, open window | task panel, GraphWindow, lens          |
+| **Plan**     | `territory`, `chip`–`card`            | DAG of steps, dependency ribbons, gates, artifacts                    | focus step, compare prefixes, replay, add step      | plan view, scrubber, diff pin          |
+| **Team**     | `territory`/`cosmos`, `chip`          | Conversations as clusters, ownership frames, aggregate stats          | delegate, lasso scope, gather focus, tab switch     | team view, density kit, tab strip      |
+| **Field**    | `cosmos`, `dot`–`chip`                | Nested workflows, time as depth, whole workspace survey               | search, minimap travel, open any scale              | survey plate, scope frames, callouts   |
 
 A concrete journey: the operator starts in **Dialogue** and types a question — no graph chrome is
 visible except the thread rail. The answer arrives; a tool call appears as a chip at the right edge
@@ -271,11 +271,11 @@ A **profile** is one declarative value: which modules are mounted, where each is
 rung/band shows it, which capabilities are enabled, which layout strategy is active and which
 orchestration tasks the server installs. Three built-in presets are only starting values:
 
-| Preset | Intent | Modules |
-| ------ | ------ | ------- |
-| `chat` | simple dialogue; no graph chrome | console, composer, breadcrumb, minimal rail |
-| `operator` | one agent with tasks and gates | chat + task panel, inspector, scrubber, gate card |
-| `studio` | multi-agent workflow | operator + plan, team, density kit, tabs, lens, survey |
+| Preset     | Intent                           | Modules                                                |
+| ---------- | -------------------------------- | ------------------------------------------------------ |
+| `chat`     | simple dialogue; no graph chrome | console, composer, breadcrumb, minimal rail            |
+| `operator` | one agent with tasks and gates   | chat + task panel, inspector, scrubber, gate card      |
+| `studio`   | multi-agent workflow             | operator + plan, team, density kit, tabs, lens, survey |
 
 Rules for making this real without a plugin VM:
 
@@ -331,20 +331,20 @@ and a trace vocabulary from the same six-slot recipe.
 
 Progressive disclosure maps the source ladder onto the scale ladder of `§4A`:
 
-| Scale | Source representation | Question answered |
-| ----- | --------------------- | ----------------- |
-| `cosmos` | packages and cross-package imports | "what depends on this package?" |
-| `territory` | files, import/export edges, file facts | "which files does this task touch?" |
-| `passage` | symbols and `references` | "who references this symbol?" |
-| `fact` | signature, doc comment, exported/private role | "what is this API?" |
-| `grain` | source lines in a HUD code window, linked back to the symbol node | "what does the code say?" |
+| Scale       | Source representation                                             | Question answered                   |
+| ----------- | ----------------------------------------------------------------- | ----------------------------------- |
+| `cosmos`    | packages and cross-package imports                                | "what depends on this package?"     |
+| `territory` | files, import/export edges, file facts                            | "which files does this task touch?" |
+| `passage`   | symbols and `references`                                          | "who references this symbol?"       |
+| `fact`      | signature, doc comment, exported/private role                     | "what is this API?"                 |
+| `grain`     | source lines in a HUD code window, linked back to the symbol node | "what does the code say?"           |
 
 **Caveats to state in the UI, not paper over.** The scanner records only path, line, signature and
 doc comment — no file contents (`packages/domain/source/src/snapshot.ts:21-47`), so `grain` requires
 an opt-in code-text field on `SourceFileRecord` (line ranges, capped size) and the lazily loaded
 `CodeEditorNode`/Monaco (`src/nodes/CodeEditorNode.ts:10-11,106-133`) as the HUD body. `references`
 is a cross-file identifier-name heuristic capped at six per symbol
-(`script/source-snapshot.ts:233-256`): it is *not* a call graph, there is no `calls` edge, and
+(`script/source-snapshot.ts:233-256`): it is _not_ a call graph, there is no `calls` edge, and
 `extends` is declared but never emitted. `why`/`upstream` mix containment with dependency
 (`packages/domain/source/src/selectors.ts:18-27`), so the host must caption `contains` separately
 from `imports`/`references`.
@@ -359,7 +359,7 @@ snapshots through `diffKernels`/`codeDiff.parsePatch`. Domains do not share a mo
 Unknown external modules stay plain nodes and are never given invented edges. This keeps
 `ADR 0012` intact.
 
-The snapshot is *input data*, not a second graph store: it is scanned at build time, mapped to ops
+The snapshot is _input data_, not a second graph store: it is scanned at build time, mapped to ops
 and folded into the one kernel. Differential scans can append revised `SourceFileRecord`s under the
 same stable ids; `dedupe` semantics make a re-scan idempotent.
 
@@ -374,11 +374,11 @@ in-scene windows (`src/nodes/HtmlNode.ts:164-227,536-606`), the host's window st
 (`packages/window-manager/src/types.ts:3-36`). The Solid `Windows.tsx`, `WindowItem.tsx` and focus
 trap stay unwired: the vanilla host lifts their pure model and owns the DOM.
 
-| Mode | Behaviour | Use |
-| ---- | --------- | --- |
-| `follow` | anchored to a node through `anchorOf` + camera projection; moves with the graph | inspect a live agent while navigating |
-| `pinned` | fixed screen position, bounded by `bounds()`, independent of camera | keep code or a gate beside the console |
-| `docked` | mounted in the rail/drawer at narrow widths | mobile and RTL layouts |
+| Mode     | Behaviour                                                                       | Use                                    |
+| -------- | ------------------------------------------------------------------------------- | -------------------------------------- |
+| `follow` | anchored to a node through `anchorOf` + camera projection; moves with the graph | inspect a live agent while navigating  |
+| `pinned` | fixed screen position, bounded by `bounds()`, independent of camera             | keep code or a gate beside the console |
+| `docked` | mounted in the rail/drawer at narrow widths                                     | mobile and RTL layouts                 |
 
 Each window declares a `kind` (`source`, `task`, `gate`, `transcript`, `plan`, `trace`) and draws its
 body from the same module registry as P3, so a window is just another placement of a mounted
@@ -403,7 +403,7 @@ buttons need 44px host overrides (`graph-window.css:91-99,158-161`).
 
 ## 5. Execution plan — four vertical slices
 
-The thirteen outcomes in the earlier draft were a *catalogue of capabilities*, not an execution
+The thirteen outcomes in the earlier draft were a _catalogue of capabilities_, not an execution
 order. Landing them as thirteen horizontal layers would cost thirteen passes over the 5k-line
 `host.ts`, thirteen E2E rewrites and repeated re-verification of untouched captures. This section
 replaces that queue with four vertical slices. Each slice ends in a working journey; later slices
@@ -425,7 +425,7 @@ Absorbs old O1, O2, the gate half of O6 and the translator half of O7.
   `POST /api/tasks/:id/signal`, `POST /api/agents`. Retry and abort can start as a successor task plus
   the existing conversation abort; add dedicated routes only if the journey proves them necessary.
 - Register two tasks behind `PI_DURABLE_ORCH=1`: an orchestrator with `plan → delegate → wait →
-  synthesize` and a worker owning a conversation. Generalise the single approval task
+synthesize` and a worker owning a conversation. Generalise the single approval task
   (`src/server.ts:63-102`) into a gate that sleeps on a signal; reject aborts, retry links a
   successor. Use `tx.createTask` and task-owned `createConversation`, not a new scheduler.
 - Add one deterministic faux `orchestration` scenario. Recovery comes from `harness.resume()` plus
@@ -575,12 +575,12 @@ desktop integration. Additionally excluded here:
 
 ## 9. Queue status — all slices landed, follow-up backlog tracked below
 
-| # | Slice | Status | First consumer | Proof in repo |
-| - | ----- | ------ | -------------- | ------------- |
-| P1 | Durable orchestration facts | **done** | `src/server.ts` + `src/translator.ts` | `src/orchestration.ts`; `journey.spec.ts`; `resume.spec.ts`; `translator.test.ts` |
-| P2 | One read model, one journey | **done** | `src/plan.ts` + workflow selectors | `src/plan.ts`; `plan.test.ts`; `journey.spec.ts` |
-| P3 | One surface integration | **done** | `src/profile.ts` + one host pass + pinned HUD | `src/profile.ts`; `profile.test.ts`; `surface.spec.ts` |
-| P4 | Source code, first pass | **done** | `@spacegraphjs/source` + scanner snapshot | `src/source-plan.ts`; `source-plan.test.ts`; `source.spec.ts` |
+| #   | Slice                       | Status   | First consumer                                | Proof in repo                                                                     |
+| --- | --------------------------- | -------- | --------------------------------------------- | --------------------------------------------------------------------------------- |
+| P1  | Durable orchestration facts | **done** | `src/server.ts` + `src/translator.ts`         | `src/orchestration.ts`; `journey.spec.ts`; `resume.spec.ts`; `translator.test.ts` |
+| P2  | One read model, one journey | **done** | `src/plan.ts` + workflow selectors            | `src/plan.ts`; `plan.test.ts`; `journey.spec.ts`                                  |
+| P3  | One surface integration     | **done** | `src/profile.ts` + one host pass + pinned HUD | `src/profile.ts`; `profile.test.ts`; `surface.spec.ts`                            |
+| P4  | Source code, first pass     | **done** | `@spacegraphjs/source` + scanner snapshot     | `src/source-plan.ts`; `source-plan.test.ts`; `source.spec.ts`                     |
 
 Rows move to `done` only with the §7 proof in the repo, not with a code comment. Deferred work in §5
 does not occupy a row until a concrete consumer appears.
@@ -600,34 +600,34 @@ does not occupy a row until a concrete consumer appears.
 
 ### Landed after §12 — not new slices
 
-| Work | Commit | Proof in repo |
-| ---- | ------ | ------------- |
-| Weave lab made usable: rail affordance, keyboard, one selection, permalink; shared package | `654accf`, `cf4b85c` | `packages/weave/`; `address.ts`; `labs-weave.spec.ts` |
-| Real-session workflow and directory validator | `654accf` | `README.md` §Use an existing session; `scripts/session.ts`; `session-dir.test.ts` |
-| HUD follow mode, geometry undo/redo in view state | `cf4b85c` | `session.ts` `HudGeometry`; `surface.spec.ts` |
-| Source `grain`: capped scanner excerpts in the HUD | `653c175` | `snapshot.ts`; `mapping.ts`; `source-plan.test.ts`; `source.spec.ts` |
-| Shared WebGL fractal workspace in Pi Durable and Pi Agent | `45b77c1`, `cd6ac4c` | `packages/fractal-workspace/`; `fractal.spec.ts` in both apps |
-| Fractal fact detail card, arrow-key panning and host-safe panel display | `8b4e8d1`, `128ce57` | `fractalDetail`/`fractalDetailHTML` in `model.ts`; `fractal.css`; `fractal.spec.ts` in both apps |
-| Pi Agent one-way dependency guard green | `b95e5f4` | `app/pi/scripts/verify.ts`; `pnpm --filter pi verify` |
-| Fractal camera state in one shared address (`TODO22.md`) | `ed61e52` | `src/view-state.ts`; `packages/fractal-workspace/src/camera.ts`; `fractal.spec.ts` in both apps |
-| Fractal composer and verb rail in the zoom surface (`TODO23.md`) | `072f5d9` | `packages/fractal-workspace/src/repl.ts`; `app/pi/src/host.ts`; `fractal.spec.ts` in both apps |
+| Work                                                                                       | Commit               | Proof in repo                                                                                    |
+| ------------------------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------ |
+| Weave lab made usable: rail affordance, keyboard, one selection, permalink; shared package | `654accf`, `cf4b85c` | `packages/weave/`; `address.ts`; `labs-weave.spec.ts`                                            |
+| Real-session workflow and directory validator                                              | `654accf`            | `README.md` §Use an existing session; `scripts/session.ts`; `session-dir.test.ts`                |
+| HUD follow mode, geometry undo/redo in view state                                          | `cf4b85c`            | `session.ts` `HudGeometry`; `surface.spec.ts`                                                    |
+| Source `grain`: capped scanner excerpts in the HUD                                         | `653c175`            | `snapshot.ts`; `mapping.ts`; `source-plan.test.ts`; `source.spec.ts`                             |
+| Shared WebGL fractal workspace in Pi Durable and Pi Agent                                  | `45b77c1`, `cd6ac4c` | `packages/fractal-workspace/`; `fractal.spec.ts` in both apps                                    |
+| Fractal fact detail card, arrow-key panning and host-safe panel display                    | `8b4e8d1`, `128ce57` | `fractalDetail`/`fractalDetailHTML` in `model.ts`; `fractal.css`; `fractal.spec.ts` in both apps |
+| Pi Agent one-way dependency guard green                                                    | `b95e5f4`            | `app/pi/scripts/verify.ts`; `pnpm --filter pi verify`                                            |
+| Fractal camera state in one shared address (`TODO22.md`)                                   | `ed61e52`            | `src/view-state.ts`; `packages/fractal-workspace/src/camera.ts`; `fractal.spec.ts` in both apps  |
+| Fractal composer and verb rail in the zoom surface (`TODO23.md`)                           | `072f5d9`            | `packages/fractal-workspace/src/repl.ts`; `app/pi/src/host.ts`; `fractal.spec.ts` in both apps   |
 
 ### Open work — needs a new plan, do not reopen a slice
 
-| Item | Trigger that would open work | Constraint preserved |
-| ---- | ---------------------------- | -------------------- |
+| Item                                                                           | Trigger that would open work                              | Constraint preserved                                                                        |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Fractal phase 2: GPU recursion, shader/instanced detail and a recursion budget | A measured layout or rendering problem in the opt-in view | Keep `GraphRenderer`; three.js stays behind `@spacegraphjs/spacegraph-renderer`; one kernel |
-| `?n=200` density stress, strobe budgets and an in-app experiment harness | A measured density or policy problem | `docs/fractal-workspace.md` and the lab catalogue stay the source of truth |
-| Monaco `CodeEditorNode` and editable source `grain` | An operator needs syntax-aware editing in the HUD | Capped build-time snapshot stays escaped; no compiler API in the browser |
-| Federation across writable owner processes | Two writable owners must share one team view | Observer stays read-only; SSE id scheme first |
-| Browse every recovered conversation, not only the root, in writable mode | An operator needs all sessions without observer mode | Observer stays read-only; do not add inference to the team read model |
-| A new store, renderer, command registry, DSL or engine | Never; redesign against §1 and §6 instead | One kernel, one fold, one grammar |
+| `?n=200` density stress, strobe budgets and an in-app experiment harness       | A measured density or policy problem                      | `docs/fractal-workspace.md` and the lab catalogue stay the source of truth                  |
+| Monaco `CodeEditorNode` and editable source `grain`                            | An operator needs syntax-aware editing in the HUD         | Capped build-time snapshot stays escaped; no compiler API in the browser                    |
+| Federation across writable owner processes                                     | Two writable owners must share one team view              | Observer stays read-only; SSE id scheme first                                               |
+| Browse every recovered conversation, not only the root, in writable mode       | An operator needs all sessions without observer mode      | Observer stays read-only; do not add inference to the team read model                       |
+| A new store, renderer, command registry, DSL or engine                         | Never; redesign against §1 and §6 instead                 | One kernel, one fold, one grammar                                                           |
 
 ## 10. Fresh-session handoff
 
 Read in this order:
 
-1. `TODO20.md` §1–§3 and §12 for method, invariants and gates; §10 for the *completed* queue.
+1. `TODO20.md` §1–§3 and §12 for method, invariants and gates; §10 for the _completed_ queue.
 2. This plan **§5 for the four-slice execution order** and §9 for the live queue. §4A and §4B are
    design reference — the UI/UX continuum, module/profile model, source-code disclosure and HUD
    windows — not separate work items. §1 is the capability audit, §3 the invariants.
@@ -644,7 +644,7 @@ Read in this order:
    8799 and 8898, and 5176 may be held by a demo vite. Use isolated values, for example
    `SG_DURABLE_PORT=5196 PI_DURABLE_SERVER_PORT=8971`, so a restart test cannot adopt a dying server.
 
-Before any promotion, answer: *which committed task fact does this read model derive from?* If the
+Before any promotion, answer: _which committed task fact does this read model derive from?_ If the
 answer is none, the component is decoration and stays a demo.
 
 ## 11. Progress
@@ -711,10 +711,10 @@ answer is none, the component is decoration and stays a demo.
   and `source.spec.ts`; root `check`, root `test`, `@spacegraphjs/source` conformance, `check:generated`,
   `check:labs`, the full Playwright suite and the demo source-graph spec pass.
 - **2026-11-28 (closure re-verification):** clean tree at `0081bf1`; re-ran root `pnpm run check`
-   (34 projects), root `pnpm test` (213 files / 1471 tests), `pnpm --filter pi-durable test`
-   (24 files / 128 tests), `check:generated`, `check:labs`, `test:exports` and the four proof E2E
-   specs (`journey`, `surface`, `source`, `resume`: 8 passed) on isolated ports — all pass. No slice
-   work remains; every row in §9 needs a concrete consumer and a new plan.
+  (34 projects), root `pnpm test` (213 files / 1471 tests), `pnpm --filter pi-durable test`
+  (24 files / 128 tests), `check:generated`, `check:labs`, `test:exports` and the four proof E2E
+  specs (`journey`, `surface`, `source`, `resume`: 8 passed) on isolated ports — all pass. No slice
+  work remains; every row in §9 needs a concrete consumer and a new plan.
 - **2026-11-28 (integration and screenshots):** full Pi Durable Playwright suite green (136 passed,
   22 capture-only skips). Added `orchestration` and `source` hero shots to `src/shots.ts` and the
   README/screenshot catalog, then recaptured all 30 plates. Repaired `scripts/verify.ts`: the Pi

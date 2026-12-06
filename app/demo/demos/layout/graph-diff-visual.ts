@@ -78,7 +78,9 @@ function createGraphDiff(rand: () => number): { nodes: DiffNode[]; edges: DiffEd
     for (let i = 0; i < baseNodeCount - changes.removed; i++) {
         const basePos = basePositions.get(`base-${i}`)!;
         const isModified = i < changes.modified;
-        const isMoved = i >= baseNodeCount - changes.removed - changes.moved && i < baseNodeCount - changes.removed;
+        const isMoved =
+            i >= baseNodeCount - changes.removed - changes.moved &&
+            i < baseNodeCount - changes.removed;
 
         let diffType: 'unchanged' | 'modified' | 'moved' = 'unchanged';
         if (isModified) diffType = 'modified';
@@ -106,15 +108,21 @@ function createGraphDiff(rand: () => number): { nodes: DiffNode[]; edges: DiffEd
                     <span style="font-weight: bold; color: #${color.toString(16).padStart(6, '0')}">NODE ${i}</span>
                     <span style="font-size: 9px; color: #888; text-transform: capitalize;">${diffType}</span>
                 </div>
-                ${diffType === 'modified' ? `
+                ${
+                    diffType === 'modified'
+                        ? `
                     <div style="color: #ff6b6b; font-size: 9px;">− oldProp: "value"</div>
                     <div style="color: #4ecdc4; font-size: 9px;">+ newProp: "updated"</div>
-                ` : diffType === 'moved' ? `
+                `
+                        : diffType === 'moved'
+                          ? `
                     <div style="color: #ffe66d; font-size: 9px;">~ position changed</div>
                     <div style="color: #888; font-size: 8px;">Δx: ${(newX - x).toFixed(0)} Δy: ${(newY - y).toFixed(0)} Δz: ${(newZ - z).toFixed(0)}</div>
-                ` : `
+                `
+                          : `
                     <div style="color: #888; font-size: 9px;">unchanged</div>
-                `}
+                `
+                }
             </div>
         `;
 
@@ -234,7 +242,7 @@ function createGraphDiff(rand: () => number): { nodes: DiffNode[]; edges: DiffEd
         removedNodes.push(removedNode);
     }
 
-    const allNodes = [...nodes.filter(n => n.data.diffType !== 'removed'), ...removedNodes];
+    const allNodes = [...nodes.filter((n) => n.data.diffType !== 'removed'), ...removedNodes];
 
     for (let i = 0; i < allNodes.length; i++) {
         for (let j = i + 1; j < allNodes.length; j++) {
@@ -256,11 +264,17 @@ function createGraphDiff(rand: () => number): { nodes: DiffNode[]; edges: DiffEd
                     id: `edge-${edges.length}`,
                     source: nodeA.id,
                     target: nodeB.id,
-                    type: diffType === 'added' || diffType === 'removed' ? 'FlowEdge' : 'CurvedEdge',
+                    type:
+                        diffType === 'added' || diffType === 'removed' ? 'FlowEdge' : 'CurvedEdge',
                     data: {
                         color,
                         thickness: diffType === 'unchanged' ? 0.5 : 1.5,
-                        style: diffType === 'removed' ? 'dashed' : diffType === 'added' ? 'dotted' : 'solid',
+                        style:
+                            diffType === 'removed'
+                                ? 'dashed'
+                                : diffType === 'added'
+                                  ? 'dotted'
+                                  : 'solid',
                         diffType,
                         metadata: { isDiffEdge: true },
                     },
@@ -271,15 +285,16 @@ function createGraphDiff(rand: () => number): { nodes: DiffNode[]; edges: DiffEd
 
     for (let r = 0; r < changes.removed; r++) {
         const removedNode = removedNodes[r];
-        const connectedNodes = nodes.filter(n => {
-            const edges_ = edges.filter(e =>
-                (e.source === n.id && e.target === removedNode.id) ||
-                (e.target === n.id && e.source === removedNode.id)
+        const connectedNodes = nodes.filter((n) => {
+            const edges_ = edges.filter(
+                (e) =>
+                    (e.source === n.id && e.target === removedNode.id) ||
+                    (e.target === n.id && e.source === removedNode.id),
             );
             return edges_.length > 0;
         });
 
-        connectedNodes.slice(0, 2).forEach(connected => {
+        connectedNodes.slice(0, 2).forEach((connected) => {
             edges.push({
                 id: `ghost-${r}-${connected.id}`,
                 source: connected.id,
@@ -305,11 +320,11 @@ export default async function graphDiffVisualDemo(): Promise<SpaceGraph> {
     const { nodes, edges } = createGraphDiff(rand);
 
     const stats = {
-        added: nodes.filter(n => n.data.diffType === 'added').length,
-        removed: nodes.filter(n => n.data.diffType === 'removed').length,
-        modified: nodes.filter(n => n.data.diffType === 'modified').length,
-        moved: nodes.filter(n => n.data.diffType === 'moved').length,
-        unchanged: nodes.filter(n => n.data.diffType === 'unchanged').length,
+        added: nodes.filter((n) => n.data.diffType === 'added').length,
+        removed: nodes.filter((n) => n.data.diffType === 'removed').length,
+        modified: nodes.filter((n) => n.data.diffType === 'modified').length,
+        moved: nodes.filter((n) => n.data.diffType === 'moved').length,
+        unchanged: nodes.filter((n) => n.data.diffType === 'unchanged').length,
     };
 
     console.log(`Created graph diff: ${nodes.length} nodes, ${edges.length} edges`, stats);
@@ -432,7 +447,7 @@ export default async function graphDiffVisualDemo(): Promise<SpaceGraph> {
     setupControls();
 
     function updateVisibility() {
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             const meta = node.data.metadata || {};
             if (meta.isRemoved) {
                 node.data.size = showRemoved ? 18 : 0.1;
@@ -443,7 +458,7 @@ export default async function graphDiffVisualDemo(): Promise<SpaceGraph> {
             }
         });
 
-        edges.forEach(edge => {
+        edges.forEach((edge) => {
             const meta = edge.data?.metadata || {};
             if (meta.isGhostEdge) {
                 edge.data.thickness = showGhost ? 1 : 0.1;
@@ -459,7 +474,7 @@ export default async function graphDiffVisualDemo(): Promise<SpaceGraph> {
 
     function updateViewMode() {
         if (viewMode === 'side-by-side') {
-            nodes.forEach(node => {
+            nodes.forEach((node) => {
                 const meta = node.data.metadata || {};
                 if (meta.isRemoved || node.data.diffType === 'added') {
                     const x = node.position[0];
@@ -467,7 +482,7 @@ export default async function graphDiffVisualDemo(): Promise<SpaceGraph> {
                 }
             });
         } else {
-            nodes.forEach(node => {
+            nodes.forEach((node) => {
                 const meta = node.data.metadata || {};
                 if (meta.isRemoved || node.data.diffType === 'added') {
                     const x = node.position[0];
@@ -487,7 +502,7 @@ export default async function graphDiffVisualDemo(): Promise<SpaceGraph> {
     function animateDiff() {
         animationTime += 0.02;
 
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             const diffType = node.data.diffType;
             if (diffType === 'added') {
                 node.data.size = 20 + Math.sin(animationTime * 3) * 3;
@@ -516,7 +531,7 @@ export default async function graphDiffVisualDemo(): Promise<SpaceGraph> {
             }
         });
 
-        edges.forEach(edge => {
+        edges.forEach((edge) => {
             if (edge.data?.diffType === 'added') {
                 edge.data.flowSpeed = 1 + Math.sin(animationTime * 2) * 0.5;
             }

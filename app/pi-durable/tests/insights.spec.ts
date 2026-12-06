@@ -46,9 +46,17 @@ test('instrument panel is gated behind ?instruments=1 and matches the model', as
         edgeKinds: Readonly<Record<string, number>>;
         omitted: number;
     }>(page, 'instruments');
-    const representation = await call<{ nodes: number; omitted: number; edgeKinds: readonly string[] }>(page, 'representation');
-    expect(Object.values(panel.octaves).reduce((sum, count) => sum + count, 0)).toBe(representation.nodes);
-    expect(Object.values(panel.edgeKinds).reduce((sum, count) => sum + count, 0)).toBe(representation.edgeKinds.length);
+    const representation = await call<{
+        nodes: number;
+        omitted: number;
+        edgeKinds: readonly string[];
+    }>(page, 'representation');
+    expect(Object.values(panel.octaves).reduce((sum, count) => sum + count, 0)).toBe(
+        representation.nodes,
+    );
+    expect(Object.values(panel.edgeKinds).reduce((sum, count) => sum + count, 0)).toBe(
+        representation.edgeKinds.length,
+    );
     expect(panel.omitted).toBe(representation.omitted);
     expect(errors).toEqual([]);
 });

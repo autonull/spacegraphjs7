@@ -207,7 +207,10 @@ export class SecondHost {
     /** Chapter grid for any domain's ordered ids; Pi's turn vocabulary is not required. */
     chapterGrid(
         ids: readonly string[],
-        viewport: { readonly width: number; readonly height: number } = { width: 1600, height: 900 },
+        viewport: { readonly width: number; readonly height: number } = {
+            width: 1600,
+            height: 900,
+        },
         previous?: ReadonlyMap<string, Position>,
     ): ReadonlyMap<string, Position> {
         return chapterPacking(ids, { card: [360, 200], viewport, previous });

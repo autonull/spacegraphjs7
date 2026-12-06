@@ -1,7 +1,13 @@
 #!/usr/bin/env tsx
 import { chromium, type Page, type Browser } from '@playwright/test';
 import { demoPath, DEMOS } from '../src/registry';
-import { solveErgonomicLayout, type ErgonomicsNode, type ErgonomicsEdge, type ErgonomicsViewport, type ErgonomicLayout } from 'spacegraphjs/layout/ergonomics';
+import {
+    solveErgonomicLayout,
+    type ErgonomicsNode,
+    type ErgonomicsEdge,
+    type ErgonomicsViewport,
+    type ErgonomicLayout,
+} from 'spacegraphjs/layout/ergonomics';
 import { captureConfig, TARGET_DEMOS_FOR_TUNING } from '../demo-capture.config';
 
 interface ErgonomicsMetrics {
@@ -21,7 +27,12 @@ interface TuningConfig {
     fontSize: { base: number };
     colors: { contrast: number };
     heuristics: { repulsion: number; alignment: number; edgeLength: number };
-    ergonomics: { targetOccupancy: number; minCardSize: number; maxColumns: number; refinementPasses: number };
+    ergonomics: {
+        targetOccupancy: number;
+        minCardSize: number;
+        maxColumns: number;
+        refinementPasses: number;
+    };
 }
 
 const DEFAULT_CONFIG: TuningConfig = {
@@ -32,7 +43,13 @@ const DEFAULT_CONFIG: TuningConfig = {
     ergonomics: { targetOccupancy: 0.62, minCardSize: 180, maxColumns: 4, refinementPasses: 2 },
 };
 
-async function captureDemoGraph(page: Page): Promise<{ nodes: ErgonomicsNode[]; edges: ErgonomicsEdge[]; viewport: ErgonomicsViewport } | null> {
+async function captureDemoGraph(
+    page: Page,
+): Promise<{
+    nodes: ErgonomicsNode[];
+    edges: ErgonomicsEdge[];
+    viewport: ErgonomicsViewport;
+} | null> {
     try {
         const result = await page.evaluate(() => {
             // Strategy 1: SpaceGraph instance via _sg
@@ -89,7 +106,10 @@ async function captureDemoGraph(page: Page): Promise<{ nodes: ErgonomicsNode[]; 
                     }));
                     // Get viewport from left-graph container
                     const container = document.getElementById('left-graph');
-                    const rect = container?.getBoundingClientRect?.() ?? { width: 1280, height: 720 };
+                    const rect = container?.getBoundingClientRect?.() ?? {
+                        width: 1280,
+                        height: 720,
+                    };
                     return { nodes, edges, viewport: { width: rect.width, height: rect.height } };
                 }
             }
@@ -102,14 +122,23 @@ async function captureDemoGraph(page: Page): Promise<{ nodes: ErgonomicsNode[]; 
             return null;
         }
 
-        return result as { nodes: ErgonomicsNode[]; edges: ErgonomicsEdge[]; viewport: ErgonomicsViewport };
+        return result as {
+            nodes: ErgonomicsNode[];
+            edges: ErgonomicsEdge[];
+            viewport: ErgonomicsViewport;
+        };
     } catch (e) {
         console.log(`  Graph capture failed: ${e instanceof Error ? e.message : String(e)}`);
         return null;
     }
 }
 
-function runErgonomics(nodes: ErgonomicsNode[], edges: ErgonomicsEdge[], viewport: ErgonomicsViewport, config: TuningConfig): ErgonomicLayout | null {
+function runErgonomics(
+    nodes: ErgonomicsNode[],
+    edges: ErgonomicsEdge[],
+    viewport: ErgonomicsViewport,
+    config: TuningConfig,
+): ErgonomicLayout | null {
     const options: any = {
         targetOccupancy: config.ergonomics.targetOccupancy,
         minCard: [config.ergonomics.minCardSize, 72],
@@ -132,12 +161,18 @@ function runErgonomics(nodes: ErgonomicsNode[], edges: ErgonomicsEdge[], viewpor
     };
 }
 
-function proposeAdjustments(metrics: ErgonomicsMetrics, config: TuningConfig): Partial<TuningConfig> {
+function proposeAdjustments(
+    metrics: ErgonomicsMetrics,
+    config: TuningConfig,
+): Partial<TuningConfig> {
     const adj: Partial<TuningConfig> = {};
 
     if (metrics.overlaps > 0) {
         adj.spacing = { ...config.spacing, windowGap: Math.round(config.spacing.windowGap * 1.15) };
-        adj.heuristics = { ...config.heuristics, repulsion: Math.min(2, config.heuristics.repulsion * 1.2) };
+        adj.heuristics = {
+            ...config.heuristics,
+            repulsion: Math.min(2, config.heuristics.repulsion * 1.2),
+        };
     }
     if (metrics.score < 70) {
         adj.ergonomics = {
@@ -165,8 +200,16 @@ function configToString(config: TuningConfig): string {
     return JSON.stringify(config, null, 2);
 }
 
-function generatePRDescription(demo: string, config: TuningConfig, metrics: ErgonomicsMetrics, baselineMetrics: ErgonomicsMetrics): string {
-    const scoreImprovement = baselineMetrics.score > 0 ? ((metrics.score - baselineMetrics.score) / baselineMetrics.score * 100).toFixed(1) : 'N/A';
+function generatePRDescription(
+    demo: string,
+    config: TuningConfig,
+    metrics: ErgonomicsMetrics,
+    baselineMetrics: ErgonomicsMetrics,
+): string {
+    const scoreImprovement =
+        baselineMetrics.score > 0
+            ? (((metrics.score - baselineMetrics.score) / baselineMetrics.score) * 100).toFixed(1)
+            : 'N/A';
     const overlapChange = metrics.overlaps - baselineMetrics.overlaps;
 
     return `## Demo Tuning: ${demo}
@@ -188,7 +231,7 @@ Human review required before applying.`;
 let viewport: ErgonomicsViewport = { width: 1280, height: 720 };
 
 async function tuneDemo(demoId: string, iterations = 3): Promise<void> {
-    const demo = DEMOS.find(d => d.id === demoId);
+    const demo = DEMOS.find((d) => d.id === demoId);
     if (!demo) {
         console.error(`Demo not found: ${demoId}`);
         process.exit(1);
@@ -234,8 +277,12 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<void> {
 
         const metrics = layout.metrics;
         console.log(`Ergonomics Score: ${metrics.score.toFixed(1)}`);
-        console.log(`Overlaps: ${metrics.overlaps}, Occupancy: ${(metrics.occupancy * 100).toFixed(1)}%`);
-        console.log(`Mean Edge Length: ${metrics.meanEdgeLength.toFixed(1)}, Aspect Fit: ${(metrics.aspectFit * 100).toFixed(1)}%`);
+        console.log(
+            `Overlaps: ${metrics.overlaps}, Occupancy: ${(metrics.occupancy * 100).toFixed(1)}%`,
+        );
+        console.log(
+            `Mean Edge Length: ${metrics.meanEdgeLength.toFixed(1)}, Aspect Fit: ${(metrics.aspectFit * 100).toFixed(1)}%`,
+        );
         console.log(`Columns: ${metrics.columns}, Rows: ${metrics.rows}`);
 
         if (i === 0) baselineMetrics = metrics;
@@ -274,8 +321,8 @@ async function tuneAll(iterations = 3): Promise<void> {
 }
 
 const args = process.argv.slice(2);
-const demoArg = args.find(a => !a.startsWith('--'));
-const iterationsArg = args.find(a => a.startsWith('--iterations='));
+const demoArg = args.find((a) => !a.startsWith('--'));
+const iterationsArg = args.find((a) => a.startsWith('--iterations='));
 const iterations = iterationsArg ? parseInt(iterationsArg.split('=')[1], 10) : 3;
 
 if (demoArg === 'all') {
@@ -287,7 +334,7 @@ if (demoArg === 'all') {
 Usage: pnpm demo:tune <demo-id> [--iterations=N]
        pnpm demo:tune all [--iterations=N]
 
-Available demos: ${DEMOS.map(d => d.id).join(', ')}
+Available demos: ${DEMOS.map((d) => d.id).join(', ')}
 `);
     process.exit(1);
 }

@@ -27,9 +27,8 @@ interface MassiveEdge {
 }
 
 const CLUSTER_COLORS = [
-    0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181,
-    0xaa96da, 0xfcbad3, 0xa8d0e6, 0xffd3b6, 0xffaaa5,
-    0x87ceeb, 0xdda0dd, 0x98fb98, 0xf0e68c, 0xffa07a,
+    0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181, 0xaa96da, 0xfcbad3, 0xa8d0e6, 0xffd3b6,
+    0xffaaa5, 0x87ceeb, 0xdda0dd, 0x98fb98, 0xf0e68c, 0xffa07a,
 ];
 
 function seededRandom(seed: number) {
@@ -43,7 +42,7 @@ function seededRandom(seed: number) {
 function createClusteredGraph(
     nodeCount: number,
     clusterCount: number,
-    rand: () => number
+    rand: () => number,
 ): { nodes: MassiveNode[]; edges: MassiveEdge[] } {
     const nodes: MassiveNode[] = [];
     const edges: MassiveEdge[] = [];
@@ -108,7 +107,8 @@ function createClusteredGraph(
         const clusterEnd = Math.min(clusterStart + nodesPerCluster, nodeCount);
 
         for (let i = clusterStart; i < clusterEnd; i++) {
-            const hubIndex = clusterStart + Math.floor(rand() * Math.min(3, clusterEnd - clusterStart));
+            const hubIndex =
+                clusterStart + Math.floor(rand() * Math.min(3, clusterEnd - clusterStart));
             if (i !== hubIndex) {
                 edges.push({
                     id: `edge-${edges.length}`,
@@ -167,7 +167,9 @@ function createClusteredGraph(
                     target: `node-${target}`,
                     type: isCrossCluster ? 'BundledEdge' : 'CurvedEdge',
                     data: {
-                        color: isCrossCluster ? 0x8888ff : CLUSTER_COLORS[sourceCluster % CLUSTER_COLORS.length],
+                        color: isCrossCluster
+                            ? 0x8888ff
+                            : CLUSTER_COLORS[sourceCluster % CLUSTER_COLORS.length],
                         thickness: isCrossCluster ? 1.5 : 0.5 + rand(),
                     },
                 });

@@ -302,9 +302,15 @@
                 padding-inline-end: 6px;
                 border-inline-end: 1px solid var(--sg-colors-border);
             }
-            body[data-ui-statusline='true'] #status-strip [data-role='status-event']::before { content: 'event'; }
-            body[data-ui-statusline='true'] #status-strip [data-role='status-counters']::before { content: 'graph'; }
-            body[data-ui-statusline='true'] #status-strip [data-role='status-view']::before { content: 'view'; }
+            body[data-ui-statusline='true'] #status-strip [data-role='status-event']::before {
+                content: 'event';
+            }
+            body[data-ui-statusline='true'] #status-strip [data-role='status-counters']::before {
+                content: 'graph';
+            }
+            body[data-ui-statusline='true'] #status-strip [data-role='status-view']::before {
+                content: 'view';
+            }
             #status-strip #evidence {
                 display: flex;
                 gap: var(--sg-spacing-sm);
@@ -329,10 +335,18 @@
                 white-space: nowrap;
                 overflow: hidden;
             }
-            #status-strip .status-outcome[data-tone='error'] { border-inline-start-color: var(--sg-colors-destructive); }
-            #status-strip .status-outcome[data-tone='warn'] { border-inline-start-color: var(--sg-colors-warning); }
-            #status-strip .status-outcome[data-tone='ok'] { border-inline-start-color: var(--sg-colors-success); }
-            #status-strip .status-count { color: var(--sg-colors-muted-foreground); }
+            #status-strip .status-outcome[data-tone='error'] {
+                border-inline-start-color: var(--sg-colors-destructive);
+            }
+            #status-strip .status-outcome[data-tone='warn'] {
+                border-inline-start-color: var(--sg-colors-warning);
+            }
+            #status-strip .status-outcome[data-tone='ok'] {
+                border-inline-start-color: var(--sg-colors-success);
+            }
+            #status-strip .status-count {
+                color: var(--sg-colors-muted-foreground);
+            }
             #status-strip .status-actions button {
                 min-height: 24px;
                 padding: 0 6px;
@@ -697,11 +711,16 @@
                 inset: 0;
                 box-sizing: border-box;
                 pointer-events: none;
-                border: 1px solid color-mix(in srgb, var(--kind-accent, var(--sg-colors-border)) 28%, transparent);
+                border: 1px solid
+                    color-mix(in srgb, var(--kind-accent, var(--sg-colors-border)) 28%, transparent);
             }
             /* Structure, not radius: bracketed scopes, a gate notch, a file tab, one severity bar. */
             [data-portal] > .rung-shape {
-                border-color: color-mix(in srgb, var(--view-scope, var(--kind-accent)) 55%, transparent);
+                border-color: color-mix(
+                    in srgb,
+                    var(--view-scope, var(--kind-accent)) 55%,
+                    transparent
+                );
             }
             [data-portal] > .rung-shape::before,
             [data-portal] > .rung-shape::after {
@@ -730,7 +749,12 @@
             [data-kind='file'] > .rung-shape {
                 background: linear-gradient(
                     135deg,
-                    color-mix(in srgb, var(--kind-artifact, var(--sg-colors-accent)) 45%, transparent) 0 12px,
+                    color-mix(
+                            in srgb,
+                            var(--kind-artifact, var(--sg-colors-accent)) 45%,
+                            transparent
+                        )
+                        0 12px,
                     transparent 12px
                 );
                 background-position: right top;
@@ -740,7 +764,8 @@
             [data-status='failed'] > .rung-shape,
             [data-status='aborted'] > .rung-shape,
             [data-kind='error'] > .rung-shape {
-                border-inline-start: 3px solid var(--view-severity, var(--kind-error, var(--sg-colors-destructive)));
+                border-inline-start: 3px solid
+                    var(--view-severity, var(--kind-error, var(--sg-colors-destructive)));
             }
             [data-rung][data-kind='run'] {
                 --kind-accent: var(--kind-run, #d2d2d2);
@@ -790,14 +815,23 @@
                 flex: 0 0 auto;
                 padding: 1px 6px;
                 font-size: var(--sg-font-sizes-nano);
-                background: color-mix(in srgb, var(--kind-accent, var(--sg-colors-accent)) 18%, transparent);
-                border: 1px solid color-mix(in srgb, var(--kind-accent, var(--sg-colors-accent)) 45%, transparent);
+                background: color-mix(
+                    in srgb,
+                    var(--kind-accent, var(--sg-colors-accent)) 18%,
+                    transparent
+                );
+                border: 1px solid
+                    color-mix(in srgb, var(--kind-accent, var(--sg-colors-accent)) 45%, transparent);
             }
             .anatomy-status::before {
                 content: '✓ ';
             }
             .anatomy[data-anatomy='failure'] .anatomy-status {
-                background: color-mix(in srgb, var(--view-severity, var(--sg-colors-destructive)) 22%, transparent);
+                background: color-mix(
+                    in srgb,
+                    var(--view-severity, var(--sg-colors-destructive)) 22%,
+                    transparent
+                );
                 border-color: var(--view-severity, var(--sg-colors-destructive));
             }
             .anatomy[data-anatomy='failure'] .anatomy-status::before {
@@ -827,12 +861,22 @@
             }
             /* Two identical names let a new activity event restart the capped pulse. */
             @keyframes pi-pulse-a {
-                0%, 100% { filter: brightness(1); }
-                45% { filter: brightness(1.16); }
+                0%,
+                100% {
+                    filter: brightness(1);
+                }
+                45% {
+                    filter: brightness(1.16);
+                }
             }
             @keyframes pi-pulse-b {
-                0%, 100% { filter: brightness(1); }
-                45% { filter: brightness(1.16); }
+                0%,
+                100% {
+                    filter: brightness(1);
+                }
+                45% {
+                    filter: brightness(1.16);
+                }
             }
             .anatomy-row {
                 display: block;
@@ -886,7 +930,11 @@
                 gap: 2px;
                 padding: 4px 6px;
                 border: 1px solid var(--kind-accent, var(--sg-colors-border));
-                background: color-mix(in srgb, var(--kind-accent, var(--sg-colors-border)) 8%, transparent);
+                background: color-mix(
+                    in srgb,
+                    var(--kind-accent, var(--sg-colors-border)) 8%,
+                    transparent
+                );
                 overflow: hidden;
             }
             .chapter-chip-label {
@@ -907,7 +955,11 @@
             .chapter-chip[data-status='failed'],
             .chapter-chip[data-status='aborted'] {
                 border-color: var(--view-severity, var(--kind-error, var(--sg-colors-destructive)));
-                background: color-mix(in srgb, var(--view-severity, var(--kind-error)) 14%, transparent);
+                background: color-mix(
+                    in srgb,
+                    var(--view-severity, var(--kind-error)) 14%,
+                    transparent
+                );
             }
             .anatomy-port {
                 position: absolute;
@@ -1154,7 +1206,11 @@
                 outline-offset: 3px;
             }
             [data-rung][data-focus='neighbor'] > .rung-shape {
-                border-color: color-mix(in srgb, var(--view-causal, var(--kind-accent)) 45%, transparent);
+                border-color: color-mix(
+                    in srgb,
+                    var(--view-causal, var(--kind-accent)) 45%,
+                    transparent
+                );
             }
             #instrument-kit {
                 display: flex;
@@ -1397,8 +1453,15 @@
                 min-height: 0;
                 isolation: isolate;
             }
-            #canvas[data-fractal='on'] > :not(#fractal-stage) { display: none; }
-            #fractal-stage { position: absolute; inset: 0; z-index: 1; background: var(--sg-colors-background); }
+            #canvas[data-fractal='on'] > :not(#fractal-stage) {
+                display: none;
+            }
+            #fractal-stage {
+                position: absolute;
+                inset: 0;
+                z-index: 1;
+                background: var(--sg-colors-background);
+            }
             #field {
                 position: absolute;
                 inset: 0;
@@ -1440,8 +1503,16 @@
             }
             #canvas {
                 background:
-                    radial-gradient(80% 60% at 18% 12%, color-mix(in srgb, var(--view-causal, #4dd) 9%, transparent), transparent 70%),
-                    radial-gradient(70% 60% at 82% 88%, color-mix(in srgb, var(--view-scope, #85f) 8%, transparent), transparent 70%),
+                    radial-gradient(
+                        80% 60% at 18% 12%,
+                        color-mix(in srgb, var(--view-causal, #4dd) 9%, transparent),
+                        transparent 70%
+                    ),
+                    radial-gradient(
+                        70% 60% at 82% 88%,
+                        color-mix(in srgb, var(--view-scope, #85f) 8%, transparent),
+                        transparent 70%
+                    ),
                     #050a12;
             }
             .field-node {
@@ -1527,7 +1598,8 @@
                 );
             }
             :root[data-scope-focus]:not([data-scope-focus='']) [data-portal] > .rung-shape {
-                outline: 1px solid color-mix(in srgb, var(--view-scope, var(--sg-colors-border)) 45%, transparent);
+                outline: 1px solid
+                    color-mix(in srgb, var(--view-scope, var(--sg-colors-border)) 45%, transparent);
                 outline-offset: 3px;
             }
             #focus-connector {
@@ -2070,16 +2142,28 @@
                 background:
                     linear-gradient(
                         150deg,
-                        color-mix(in srgb, var(--kind-accent, var(--sg-colors-accent)) 20%, transparent),
+                        color-mix(
+                            in srgb,
+                            var(--kind-accent, var(--sg-colors-accent)) 20%,
+                            transparent
+                        ),
                         transparent 62%
                     ),
-                    linear-gradient(0deg, color-mix(in srgb, #000 34%, transparent), transparent 60%);
+                    linear-gradient(
+                        0deg,
+                        color-mix(in srgb, #000 34%, transparent),
+                        transparent 60%
+                    );
             }
             :root[data-theme='light'] [data-rung] {
                 background:
                     linear-gradient(
                         150deg,
-                        color-mix(in srgb, var(--kind-accent, var(--sg-colors-accent)) 20%, transparent),
+                        color-mix(
+                            in srgb,
+                            var(--kind-accent, var(--sg-colors-accent)) 20%,
+                            transparent
+                        ),
                         transparent 62%
                     ),
                     linear-gradient(
@@ -2396,7 +2480,9 @@
                 }
             }
             @media (prefers-reduced-motion: reduce) {
-                *, *::before, *::after {
+                *,
+                *::before,
+                *::after {
                     animation-duration: 0.01ms !important;
                     animation-iteration-count: 1 !important;
                     transition-duration: 0.01ms !important;
@@ -2436,7 +2522,12 @@
             >
                 <span class="jargon-label">focus</span><span class="plain-label">Focus</span>
             </button>
-            <button type="button" id="menus-toggle" aria-expanded="false" aria-label="Toggle controls menu">
+            <button
+                type="button"
+                id="menus-toggle"
+                aria-expanded="false"
+                aria-label="Toggle controls menu"
+            >
                 <span class="jargon-label">menus</span><span class="plain-label">Menus</span>
             </button>
             <div id="surface-buttons">
@@ -2450,8 +2541,14 @@
                     <span class="jargon-label">hybrid</span
                     ><span class="plain-label">Transcript + graph</span>
                 </button>
-                <button type="button" id="surface-fractal" title="fractal — WebGL zoom workspace" aria-pressed="false">
-                    <span class="jargon-label">fractal</span><span class="plain-label">Fractal</span>
+                <button
+                    type="button"
+                    id="surface-fractal"
+                    title="fractal — WebGL zoom workspace"
+                    aria-pressed="false"
+                >
+                    <span class="jargon-label">fractal</span
+                    ><span class="plain-label">Fractal</span>
                 </button>
             </div>
             <label for="depth-mode">Depth</label>
@@ -2481,7 +2578,8 @@
             </details>
             <details id="settings-menu">
                 <summary aria-label="Settings and navigation controls">
-                    <span class="jargon-label">settings</span><span class="plain-label">Settings</span>
+                    <span class="jargon-label">settings</span
+                    ><span class="plain-label">Settings</span>
                 </summary>
                 <div>
                     <label for="follow-mode">Follow</label>
@@ -2493,7 +2591,8 @@
                     </select>
                     <span id="follow-state" data-role="follow-state">node+focus</span>
                     <label for="depth-axis">
-                        <span class="jargon-label">Axis</span><span class="plain-label">Depth axis</span>
+                        <span class="jargon-label">Axis</span
+                        ><span class="plain-label">Depth axis</span>
                     </label>
                     <select id="depth-axis" aria-label="Depth axis">
                         <option value="none">none</option>
@@ -2501,7 +2600,8 @@
                         <option value="hierarchy">hierarchy</option>
                     </select>
                     <label for="level-mode">
-                        <span class="jargon-label">Level</span><span class="plain-label">Detail level</span>
+                        <span class="jargon-label">Level</span
+                        ><span class="plain-label">Detail level</span>
                     </label>
                     <select id="level-mode" aria-label="Semantic level">
                         <option value="auto">auto</option>
@@ -2618,11 +2718,42 @@
             </section>
         </main>
         <nav id="rail-strip" aria-label="Panels">
-            <button type="button" data-rail-panel="rail-navigate" title="Navigate" aria-label="Navigate">N</button>
-            <button type="button" data-rail-panel="rail-inspect" title="Inspect" aria-label="Inspect">I</button>
-            <button type="button" data-rail-panel="rail-share" title="Review" aria-label="Review">R</button>
-            <button type="button" data-rail-panel="rail-learn" title="Reference" aria-label="Reference">?</button>
-            <button type="button" data-action="fractal" title="Fractal workspace" aria-label="Fractal workspace" aria-pressed="false">F</button>
+            <button
+                type="button"
+                data-rail-panel="rail-navigate"
+                title="Navigate"
+                aria-label="Navigate"
+            >
+                N
+            </button>
+            <button
+                type="button"
+                data-rail-panel="rail-inspect"
+                title="Inspect"
+                aria-label="Inspect"
+            >
+                I
+            </button>
+            <button type="button" data-rail-panel="rail-share" title="Review" aria-label="Review">
+                R
+            </button>
+            <button
+                type="button"
+                data-rail-panel="rail-learn"
+                title="Reference"
+                aria-label="Reference"
+            >
+                ?
+            </button>
+            <button
+                type="button"
+                data-action="fractal"
+                title="Fractal workspace"
+                aria-label="Fractal workspace"
+                aria-pressed="false"
+            >
+                F
+            </button>
         </nav>
         <section id="rail" aria-label="Overview">
             <details id="policy-section">
@@ -2642,18 +2773,15 @@
                     <strong>Trail</strong>
                     <div id="trail-nav">
                         <button type="button" id="trail-back" aria-label="Back">← Back</button>
-                        <button type="button" id="trail-forward" aria-label="Forward">Forward →</button>
+                        <button type="button" id="trail-forward" aria-label="Forward">
+                            Forward →
+                        </button>
                     </div>
                     <div id="trail-list"></div>
                     <strong>Portal path</strong>
                     <div id="portal-crumb"></div>
                     <strong>Minimap</strong>
-                    <div
-                        id="minimap"
-                        tabindex="0"
-                        role="listbox"
-                        aria-label="Graph overview"
-                    ></div>
+                    <div id="minimap" tabindex="0" role="listbox" aria-label="Graph overview"></div>
                 </div>
             </details>
             <details id="rail-inspect" class="rail-group" open>
@@ -2665,9 +2793,14 @@
                         <span class="jargon-label">Vision loop</span
                         ><span class="plain-label">Layout check</span>
                     </strong>
-                    <button type="button" id="vision-loop-toggle" aria-pressed="false">Toggle runtime vision loop</button>
+                    <button type="button" id="vision-loop-toggle" aria-pressed="false">
+                        Toggle runtime vision loop
+                    </button>
                     <div id="vision-loop-state">off · strategy heuristics</div>
-                    <div>Opt-in: analyze → retarget layout → measure again. No mutation until enabled.</div>
+                    <div>
+                        Opt-in: analyze → retarget layout → measure again. No mutation until
+                        enabled.
+                    </div>
                 </div>
             </details>
             <details id="rail-share" class="rail-group">
@@ -2731,8 +2864,14 @@
         <footer>
             <div id="status-strip">
                 <span id="attention" data-role="attention">no failures</span>
-                <span id="status-event" data-role="status-event" aria-label="Latest event">no events</span>
-                <span id="status-counters" data-role="status-counters" aria-label="Graph counters"></span>
+                <span id="status-event" data-role="status-event" aria-label="Latest event"
+                    >no events</span
+                >
+                <span
+                    id="status-counters"
+                    data-role="status-counters"
+                    aria-label="Graph counters"
+                ></span>
                 <span id="status-view" data-role="status-view" aria-label="Current view"></span>
                 <ul id="evidence"></ul>
             </div>

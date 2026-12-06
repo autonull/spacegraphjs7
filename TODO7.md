@@ -27,20 +27,20 @@ This plan covers the graph itself; participant-flow findings are no longer track
 
 ## 1. Current state (verified 2026-11-22)
 
-| Area | State | Evidence |
-| ---- | ----- | -------- |
-| Prior plan | complete | `TODO6.md:232-247`; commits `28a2c8a`, `aaf9543`, `e197a7c`, `9c83535`, `8df5221` |
-| Audit | closed | 13 findings, 21 shot verdicts, all triaged and closed |
-| Gallery | reviewed | all 21 verdicts in `docs/screenshots/review.json` |
-| Position authority | one | `ScopeSimulation` springs chase solved targets; no in-memory tool loop |
-| Root scope | freeform force | `app/pi/src/scopes.ts:183-203`; `ScopeSimulation` seeded zero-gravity, `seed 7` |
-| Unit/delegate scopes | grid-packed | `app/pi/src/scopes.ts:183-203`; `scope-layout.ts:174-190` |
-| Arrangement | transcript only | `surface.arrangement` is `side`/`stacked`/`floating`; graph positions unchanged (`host.ts:1411-1414`, `:2516-2519`, `:2738-2751`) |
-| Available layouts | five unused strategies | `lanes`, `timeline`, `hierarchy`, `tree`, `force` in `src/layout/strategies.ts:18-26, 266-675`; PI imports none |
-| Scope strategies | three | `force\|grid\|tree` in `src/layout/scope.ts:9-64` |
-| Edges | registered `FluxEdge` | tapered ribbon + additive halo + arrowhead, configured through opaque `data` (`src/edges/FluxEdge.ts:9-107`) |
-| Field | DOM radial halos | one `.field-node` per visible node, 120–320px, transform-only updates (`host.ts:1010-1040`) |
-| Gates | green at last run | root `check`; `check:fast` 141/141; e2e 107; `verify:visual` 21/21; `shots:all` 23/23; `scale` budgets met |
+| Area                 | State                  | Evidence                                                                                                                          |
+| -------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Prior plan           | complete               | `TODO6.md:232-247`; commits `28a2c8a`, `aaf9543`, `e197a7c`, `9c83535`, `8df5221`                                                 |
+| Audit                | closed                 | 13 findings, 21 shot verdicts, all triaged and closed                                                                             |
+| Gallery              | reviewed               | all 21 verdicts in `docs/screenshots/review.json`                                                                                 |
+| Position authority   | one                    | `ScopeSimulation` springs chase solved targets; no in-memory tool loop                                                            |
+| Root scope           | freeform force         | `app/pi/src/scopes.ts:183-203`; `ScopeSimulation` seeded zero-gravity, `seed 7`                                                   |
+| Unit/delegate scopes | grid-packed            | `app/pi/src/scopes.ts:183-203`; `scope-layout.ts:174-190`                                                                         |
+| Arrangement          | transcript only        | `surface.arrangement` is `side`/`stacked`/`floating`; graph positions unchanged (`host.ts:1411-1414`, `:2516-2519`, `:2738-2751`) |
+| Available layouts    | five unused strategies | `lanes`, `timeline`, `hierarchy`, `tree`, `force` in `src/layout/strategies.ts:18-26, 266-675`; PI imports none                   |
+| Scope strategies     | three                  | `force\|grid\|tree` in `src/layout/scope.ts:9-64`                                                                                 |
+| Edges                | registered `FluxEdge`  | tapered ribbon + additive halo + arrowhead, configured through opaque `data` (`src/edges/FluxEdge.ts:9-107`)                      |
+| Field                | DOM radial halos       | one `.field-node` per visible node, 120–320px, transform-only updates (`host.ts:1010-1040`)                                       |
+| Gates                | green at last run      | root `check`; `check:fast` 141/141; e2e 107; `verify:visual` 21/21; `shots:all` 23/23; `scale` budgets met                        |
 
 ### Known, accepted constraints
 
@@ -93,10 +93,10 @@ This plan covers the graph itself; participant-flow findings are no longer track
    edge length, count of cross-scope diagonals, count of parent/child card overlaps at the mid octave.
    Use `__pi` hooks and DOM/geometry measurement, not visual memory.
 2. Define the success measures:
-   - occupied-height / occupied-width ratio moves away from the current thin band;
-   - zero truncated primary labels and zero parent/child overlap in the fit matrix;
-   - cross-scope causal ribbons either shorten or are contained in a dedicated corridor;
-   - no regression against the recorded frame-time numbers in `docs/performance.md`.
+    - occupied-height / occupied-width ratio moves away from the current thin band;
+    - zero truncated primary labels and zero parent/child overlap in the fit matrix;
+    - cross-scope causal ribbons either shorten or are contained in a dedicated corridor;
+    - no regression against the recorded frame-time numbers in `docs/performance.md`.
 3. Read this file, `TODO6.md:190-209` (pitfalls), ADR 0015/0016, `AGENTS.md`, `app/pi/README.md`.
 
 **Done when:** baseline numbers are recorded in tracked data and the four success measures are accepted.
@@ -116,8 +116,8 @@ instantly switchable alternative. No view is removed.
 3. PI host feeds the chosen `GraphLayout.positions` into `ScopeSimulation` as targets; the simulation
    stays the only position authority. Preserve node identity, selection and focus across a switch.
    `surface.arrangement` retains its transcript-only meaning; do not rename it.
-4. Add the **aligned** variant: when the transcript is visible, align row *i* with the projection of
-   node *i*, so a transcript row and its graph node form one reading unit. It works with every graph
+4. Add the **aligned** variant: when the transcript is visible, align row _i_ with the projection of
+   node _i_, so a transcript row and its graph node form one reading unit. It works with every graph
    view, including timeline.
 5. When the flexibility gate below passes, flip the default to `timeline` as one versioned policy
    change (schema default, vector expectation, tests). Keep `force`/freeform reachable in one command
@@ -213,16 +213,16 @@ are reported as met or explicitly deferred with a reason.
 
 ## 4. File map
 
-| Concern | Files |
-| ------- | ----- |
-| Plans / audits | `TODO4.md`, `TODO5.md`, `TODO6.md`, `TODO7.md` (this file), `AGENTS.md` |
-| Visual decisions | `docs/adr/0015-bounded-aspect-refit.md`, `docs/adr/0016-flux-edges-and-field.md`, `docs/motion.md` |
-| Scope layout | `src/layout/scope.ts`, `scope-layout.ts`, `scope-simulation.ts`, `scope-policy.ts`, `grid.ts`, `LaneLayout.ts`, `strategies.ts` |
-| PI host | `app/pi/src/host.ts`, `scopes.ts`, `attention.ts`, `shots.ts` |
-| Policy | `app/pi/src/policy/{schema,resolve,density,host}.ts` |
-| Edge / field | `src/edges/FluxEdge.ts`, `app/pi/src/host.ts` (field layer), `packages/spacegraph-renderer/src/mapping.ts` |
-| Shots / gallery | `app/pi/src/shots.ts`, `app/pi/tests/screenshots.spec.ts`, `docs/screenshots/{review,audit}.json` |
-| Gates | `src/vision/assert.ts`, `app/pi/tests/{vision,shell,browser,grammar,motion}.spec.ts`, `test/layout/*.test.ts`, `app/pi/scripts/scale.ts` |
+| Concern          | Files                                                                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Plans / audits   | `TODO4.md`, `TODO5.md`, `TODO6.md`, `TODO7.md` (this file), `AGENTS.md`                                                                  |
+| Visual decisions | `docs/adr/0015-bounded-aspect-refit.md`, `docs/adr/0016-flux-edges-and-field.md`, `docs/motion.md`                                       |
+| Scope layout     | `src/layout/scope.ts`, `scope-layout.ts`, `scope-simulation.ts`, `scope-policy.ts`, `grid.ts`, `LaneLayout.ts`, `strategies.ts`          |
+| PI host          | `app/pi/src/host.ts`, `scopes.ts`, `attention.ts`, `shots.ts`                                                                            |
+| Policy           | `app/pi/src/policy/{schema,resolve,density,host}.ts`                                                                                     |
+| Edge / field     | `src/edges/FluxEdge.ts`, `app/pi/src/host.ts` (field layer), `packages/spacegraph-renderer/src/mapping.ts`                               |
+| Shots / gallery  | `app/pi/src/shots.ts`, `app/pi/tests/screenshots.spec.ts`, `docs/screenshots/{review,audit}.json`                                        |
+| Gates            | `src/vision/assert.ts`, `app/pi/tests/{vision,shell,browser,grammar,motion}.spec.ts`, `test/layout/*.test.ts`, `app/pi/scripts/scale.ts` |
 
 ---
 
@@ -272,14 +272,14 @@ Plan status: **in progress — code and gates landed; human decisions remain ope
 continue the plan and commit this increment, which overrides invariant 13 for this commit only. No
 default has been flipped; every new view stays opt-in.
 
-| Phase | Status | Evidence |
-| ----- | ------ | -------- |
-| 0 — baseline and vocabulary | complete | `docs/screenshots/reports/graph-baseline.json`; `app/pi/scripts/baseline.ts`; `app/pi/tests/graph-layout.test.ts` |
-| 1 — graph arrangements | complete except the study gate | six views by URL/hook/permalink, including the transposed `timeline-rows`; automated flexibility gate green below; default flip still needs the study result and an ADR 0008 decision |
-| 2 — visible structure | complete for this increment | square hulls and number + state-glyph tabs; reserved child lane clears the last parent/child overlap; baseline regenerated |
-| 3 — cross-scope ribbons | complete for this increment | `FluxEdge` corridor via opaque `data`; `bundleCorridor()`; unit tests in `test/FluxEdge.test.ts`; gallery recaptured, human decision pending |
-| 4 — default polish | blocked on human decision | `docs/screenshots/reports/graph-layout-comparison.json`; no default changed, so no ADR 0008 decision is claimed |
-| 5 — verification and handoff | gates green, verdicts pending | root `check`, `app/pi` `check:fast`, `test:e2e`, `verify:visual`, `shots:all` and `scale` all green; gallery recaptured but verdicts in `review.json` need a human |
+| Phase                        | Status                         | Evidence                                                                                                                                                                              |
+| ---------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — baseline and vocabulary  | complete                       | `docs/screenshots/reports/graph-baseline.json`; `app/pi/scripts/baseline.ts`; `app/pi/tests/graph-layout.test.ts`                                                                     |
+| 1 — graph arrangements       | complete except the study gate | six views by URL/hook/permalink, including the transposed `timeline-rows`; automated flexibility gate green below; default flip still needs the study result and an ADR 0008 decision |
+| 2 — visible structure        | complete for this increment    | square hulls and number + state-glyph tabs; reserved child lane clears the last parent/child overlap; baseline regenerated                                                            |
+| 3 — cross-scope ribbons      | complete for this increment    | `FluxEdge` corridor via opaque `data`; `bundleCorridor()`; unit tests in `test/FluxEdge.test.ts`; gallery recaptured, human decision pending                                          |
+| 4 — default polish           | blocked on human decision      | `docs/screenshots/reports/graph-layout-comparison.json`; no default changed, so no ADR 0008 decision is claimed                                                                       |
+| 5 — verification and handoff | gates green, verdicts pending  | root `check`, `app/pi` `check:fast`, `test:e2e`, `verify:visual`, `shots:all` and `scale` all green; gallery recaptured but verdicts in `review.json` need a human                    |
 
 ### Gates run in this increment
 

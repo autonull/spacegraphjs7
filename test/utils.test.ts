@@ -25,9 +25,7 @@ describe('seededRandom31', () => {
     it('keeps the graph generators historical sequence', () => {
         const random = seededRandom31(41);
         expect([random(), random(), random()]).toEqual([
-            0.06844326018748957,
-            0.9992315028790532,
-            0.1978328228918057,
+            0.06844326018748957, 0.9992315028790532, 0.1978328228918057,
         ]);
     });
 });

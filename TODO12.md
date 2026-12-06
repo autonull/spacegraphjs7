@@ -32,8 +32,8 @@ runnable app and its shots; §9 gates it. Everything beyond the working Core is 
   versions; pnpm keeps both, and no version is shared with the flagship.
 - **Basic turn, from upstream example 13:** `fauxProvider()` + `fauxAssistantMessage("Paris.")` via
   `createModels().setProvider(faux.provider)`; `Harness.open(new MemoryStorage(), { models, registry },
-  BACKGROUND_CONTEXT)`; `harness.root(context, { agent: { model: { provider: "faux", modelId:
-  "faux-1" } } })`; `submit({ type: "input", content, requestId }, context)`; `wait(context)`;
+BACKGROUND_CONTEXT)`; `harness.root(context, { agent: { model: { provider: "faux", modelId:
+"faux-1" } } })`; `submit({ type: "input", content, requestId }, context)`; `wait(context)`;
   `commit(tx => tx.entry(AssistantEntry, answer), context)`. No key, no network.
 - **The seams already exist.** `watch(context)` yields a structural value plus the Chord ops of each
   commit; `watchTaskGraph(context)` yields every live task. Entries are `pi.user`/`pi.assistant`/
@@ -48,7 +48,7 @@ runnable app and its shots; §9 gates it. Everything beyond the working Core is 
   `@spacegraphjs/agent` maps generic `AgentEvent`s to `KernelOp`s with no Pi type
   (`packages/domain/agent/README.md:13-14`).
 - **Session codecs are already in the kernel, unused by the flagship.** `packages/kernel/src/session.ts:
-  12-16,67-100+` (`append/checkpoint/tag/fork/state`), `packages/kernel/src/codec.ts:93-114`
+12-16,67-100+` (`append/checkpoint/tag/fork/state`), `packages/kernel/src/codec.ts:93-114`
   (`encodeSession/decodeSession`), `packages/kernel/src/workspace.ts:4-70` (`WorkspaceKernel.merge`,
   `encodeWorkspace`). No new serialization format is needed.
 - **The flagship is large and single-session.** `app/pi/src/host.ts` is ~3.2k lines, `window.__pi`
@@ -117,37 +117,37 @@ Rows follow the Durable README table of contents. **Core** = shipped and usable 
 app; **Next** = demonstrated by a named scenario with no dedicated UI (graph/timeline is the view);
 **Later** = deferred with a reason in §11. No basic capability is silently dropped.
 
-| Durable capability | Surface used | Demonstration | Tier |
-| ------------------ | ------------ | ------------- | ---- |
-| Installation | `pi-durable@1.6.0`, `chord@1.6.0`, `pi-ai@1.6.0`, Node ≥22.19 | `package.json`, app README quickstart | Core |
-| Quick Start | faux provider, `Harness.open`, `root`, `submit`, `wait`, `commit`, `AssistantEntry` | prompt form + `basic-turn` (example 13 parity) | Core |
-| Concepts | conversation, entry, commit, doc, task | graph nodes/edges (§4), glossary tooltip | Core |
-| Persist and Resume | JSONL, `resume()`, `requestId`, `harness.submission(id)` | `resume-after-crash`, restart test | Core |
-| Storage | Memory, JSONL, SQLite, IndexedDB, `readOnly` | JSONL default, Memory in tests; SQLite opt-in | Core / Later |
-| Watching a Conversation | `watch` value + ops, entries window, `pi.live`/`pi.inbox` | SSE bridge, timeline, run view | Core |
-| Busy Conversations | `steer`/`followUp`, writes, `submission.abort()` | prompt mode + cancel; full inbox in a scenario | Core / Next |
-| Hooks | `beforeTool`, `block`, `sleep`, `harness.signal()` | first-paint approval task + Approve button | Core |
-| Errors | `runFailure` reasons, `turn_limit`, `invalid_park`, `ReadOnlySession` | typed error surface with recovery action | Core |
-| More Conversations and Forks | `createConversation`, `root.fork(entryId)` | new tab, fork-at-entry, `fork` edge | Core |
-| Task Graph | `watchTaskGraph`, statuses, owner/waiting/sleeping | Tasks tab, read-only at Core, wake control in Next | Core / Next |
-| Design Documents | upstream `docs/spec.md` | linked from app README | Core |
-| Extensions | `createRegistry`, `defineExtension`, `section`, `hooks`, `wraps`, `tasks` | `terse` section active; `wraps`/`tasks` in scenario | Next |
-| Tools | `createCodingTools`, `NodeExecutionEnv` | one in-memory tool in scenario; FS tools opt-in | Next |
-| System Prompt | `section`, instructions, positional entries | agent/settings view | Next |
-| Per-Conversation Agent | agent in `root`/`fork`/`configure` | per-tab model and `maxTurns` | Next |
-| Settings | `configure`, compaction, modes, `afterFailedRun` | settings menu + permalink round-trip | Next |
-| Environment | `env`, `NodeExecutionEnv`, `cwd` | env doc in inspector; no real FS in tests | Next |
-| Reload | `registry.install` replacement | `reload-extension` scenario | Next |
-| Reset and Handoff | `reset()`, `control.handoff`, `terminate` | `compaction-reset` scenario | Next |
-| Compaction | summary with `head`, `keepRecentTokens` | timeline boundary; manual compact | Next |
-| Agent Events (experimental) | `pi.durable.*` span events | trace panel, labeled when span is NOOP | Next |
-| Abort and Subagents | foreground/background child, report-back | `subagent-report` scenario | Next |
-| Child Tasks | owner task, `failFast`, abort, restart | `checkout-children` scenario | Next |
-| Your Own State | `defineDoc`, `tx.doc`, deferred persistence | `app.todos` panel | Next |
-| Usage and Cost | `harness.usage()`, `pi.usage` | usage node + panel | Next |
-| Code Mode | `./codemode`, `code()` | no basic chat story | Later |
-| Images / remote env / custom storage | `./images`, `pi-env`, conformance suite | no basic chat story | Later |
-| Browser-owned Harness / `readOnly` observer / `snapshotAsOf` time travel | IndexedDB Web Lock, `readOnly`, historical docs | competing owners, not in-app tabs | Later |
+| Durable capability                                                       | Surface used                                                                        | Demonstration                                       | Tier         |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------- | ------------ |
+| Installation                                                             | `pi-durable@1.6.0`, `chord@1.6.0`, `pi-ai@1.6.0`, Node ≥22.19                       | `package.json`, app README quickstart               | Core         |
+| Quick Start                                                              | faux provider, `Harness.open`, `root`, `submit`, `wait`, `commit`, `AssistantEntry` | prompt form + `basic-turn` (example 13 parity)      | Core         |
+| Concepts                                                                 | conversation, entry, commit, doc, task                                              | graph nodes/edges (§4), glossary tooltip            | Core         |
+| Persist and Resume                                                       | JSONL, `resume()`, `requestId`, `harness.submission(id)`                            | `resume-after-crash`, restart test                  | Core         |
+| Storage                                                                  | Memory, JSONL, SQLite, IndexedDB, `readOnly`                                        | JSONL default, Memory in tests; SQLite opt-in       | Core / Later |
+| Watching a Conversation                                                  | `watch` value + ops, entries window, `pi.live`/`pi.inbox`                           | SSE bridge, timeline, run view                      | Core         |
+| Busy Conversations                                                       | `steer`/`followUp`, writes, `submission.abort()`                                    | prompt mode + cancel; full inbox in a scenario      | Core / Next  |
+| Hooks                                                                    | `beforeTool`, `block`, `sleep`, `harness.signal()`                                  | first-paint approval task + Approve button          | Core         |
+| Errors                                                                   | `runFailure` reasons, `turn_limit`, `invalid_park`, `ReadOnlySession`               | typed error surface with recovery action            | Core         |
+| More Conversations and Forks                                             | `createConversation`, `root.fork(entryId)`                                          | new tab, fork-at-entry, `fork` edge                 | Core         |
+| Task Graph                                                               | `watchTaskGraph`, statuses, owner/waiting/sleeping                                  | Tasks tab, read-only at Core, wake control in Next  | Core / Next  |
+| Design Documents                                                         | upstream `docs/spec.md`                                                             | linked from app README                              | Core         |
+| Extensions                                                               | `createRegistry`, `defineExtension`, `section`, `hooks`, `wraps`, `tasks`           | `terse` section active; `wraps`/`tasks` in scenario | Next         |
+| Tools                                                                    | `createCodingTools`, `NodeExecutionEnv`                                             | one in-memory tool in scenario; FS tools opt-in     | Next         |
+| System Prompt                                                            | `section`, instructions, positional entries                                         | agent/settings view                                 | Next         |
+| Per-Conversation Agent                                                   | agent in `root`/`fork`/`configure`                                                  | per-tab model and `maxTurns`                        | Next         |
+| Settings                                                                 | `configure`, compaction, modes, `afterFailedRun`                                    | settings menu + permalink round-trip                | Next         |
+| Environment                                                              | `env`, `NodeExecutionEnv`, `cwd`                                                    | env doc in inspector; no real FS in tests           | Next         |
+| Reload                                                                   | `registry.install` replacement                                                      | `reload-extension` scenario                         | Next         |
+| Reset and Handoff                                                        | `reset()`, `control.handoff`, `terminate`                                           | `compaction-reset` scenario                         | Next         |
+| Compaction                                                               | summary with `head`, `keepRecentTokens`                                             | timeline boundary; manual compact                   | Next         |
+| Agent Events (experimental)                                              | `pi.durable.*` span events                                                          | trace panel, labeled when span is NOOP              | Next         |
+| Abort and Subagents                                                      | foreground/background child, report-back                                            | `subagent-report` scenario                          | Next         |
+| Child Tasks                                                              | owner task, `failFast`, abort, restart                                              | `checkout-children` scenario                        | Next         |
+| Your Own State                                                           | `defineDoc`, `tx.doc`, deferred persistence                                         | `app.todos` panel                                   | Next         |
+| Usage and Cost                                                           | `harness.usage()`, `pi.usage`                                                       | usage node + panel                                  | Next         |
+| Code Mode                                                                | `./codemode`, `code()`                                                              | no basic chat story                                 | Later        |
+| Images / remote env / custom storage                                     | `./images`, `pi-env`, conformance suite                                             | no basic chat story                                 | Later        |
+| Browser-owned Harness / `readOnly` observer / `snapshotAsOf` time travel | IndexedDB Web Lock, `readOnly`, historical docs                                     | competing owners, not in-app tabs                   | Later        |
 
 Core is the whole first-release slice. Next items are one scenario each, added only after the nine-step
 journey in §5.4 passes; they never block the working app.
@@ -176,20 +176,20 @@ journey in §5.4 passes; they never block the working app.
 
 Stable ids are the whole boundary; never derive one from array position.
 
-| Durable fact | View node / edge | Stable id or edge kind |
-| ------------ | ---------------- | ---------------------- |
-| Conversation | `conversation` node | `d:<id>:conversation` |
-| Entry (`pi.user`, `pi.assistant`, `pi.tool-result`, `pi.system`, `pi.reset`) | `message`/`action`/`boundary` node | `d:<id>:entry:<entryId>` |
-| Entry order | edge to previous entry | `orders` |
-| `pi.live.run`/`.generation`, streamed partial | `run`/`generation` nodes | `d:<id>:run:<runId>`, `d:<id>:gen:<n>` |
-| Tool call, output, details, status | `action` node with `data.status` | `d:<id>:tool:<callId>` |
-| `pi.usage`, `pi.agent`, `pi.provider`, `pi.inbox` | `artifact`/`config`/`pending` nodes | `d:<id>:usage`, `:agent`, `:provider`, `:inbox:<submissionId>` |
-| Compaction `head`, `pi.reset`, handoff | `boundary` node + `tag()`/`checkpoint()` | `d:<id>:entry:<id>` |
-| `root.fork(entryId)` | `fork` edge + child conversation | `fork`, `forkedFrom` |
-| Task (`watchTaskGraph`) | `task` node with committed status | `d:<id>:task:<taskId>` |
-| Owner / waiting / sleeping | `owns`, `waiting.on`, `sleeps-on`, with `until`/`signals` in `data` | real Durable links only |
-| Subagent answer, failed attempt | `delegates`, `retry` edges | `delegates`, `retry` |
-| `pi.durable.*` span event | trace facet, never a causal edge | `data.trace` |
+| Durable fact                                                                 | View node / edge                                                    | Stable id or edge kind                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Conversation                                                                 | `conversation` node                                                 | `d:<id>:conversation`                                          |
+| Entry (`pi.user`, `pi.assistant`, `pi.tool-result`, `pi.system`, `pi.reset`) | `message`/`action`/`boundary` node                                  | `d:<id>:entry:<entryId>`                                       |
+| Entry order                                                                  | edge to previous entry                                              | `orders`                                                       |
+| `pi.live.run`/`.generation`, streamed partial                                | `run`/`generation` nodes                                            | `d:<id>:run:<runId>`, `d:<id>:gen:<n>`                         |
+| Tool call, output, details, status                                           | `action` node with `data.status`                                    | `d:<id>:tool:<callId>`                                         |
+| `pi.usage`, `pi.agent`, `pi.provider`, `pi.inbox`                            | `artifact`/`config`/`pending` nodes                                 | `d:<id>:usage`, `:agent`, `:provider`, `:inbox:<submissionId>` |
+| Compaction `head`, `pi.reset`, handoff                                       | `boundary` node + `tag()`/`checkpoint()`                            | `d:<id>:entry:<id>`                                            |
+| `root.fork(entryId)`                                                         | `fork` edge + child conversation                                    | `fork`, `forkedFrom`                                           |
+| Task (`watchTaskGraph`)                                                      | `task` node with committed status                                   | `d:<id>:task:<taskId>`                                         |
+| Owner / waiting / sleeping                                                   | `owns`, `waiting.on`, `sleeps-on`, with `until`/`signals` in `data` | real Durable links only                                        |
+| Subagent answer, failed attempt                                              | `delegates`, `retry` edges                                          | `delegates`, `retry`                                           |
+| `pi.durable.*` span event                                                    | trace facet, never a causal edge                                    | `data.trace`                                                   |
 
 One `add-node` per id per commit (replace, never duplicate); `remove-*` only on watch-window trim or
 tab close. `SessionKernel.append()` stores an `at` from the commit; `tag()`/`checkpoint()` mark
@@ -244,18 +244,18 @@ Env: `PI_DURABLE_LOCAL_FEED=1` (default in dev/tests), `PI_DURABLE_STORAGE=jsonl
 
 ### 5.2 Server API (Core)
 
-| Route | Purpose |
-| ----- | ------- |
-| `GET /events` | SSE, `id:` = conversation id, `data:` = one `KernelOp` |
-| `GET /api/health` | Harness state, storage kind, resumed task count, provider mode |
-| `GET /api/conversations` | registry: ids, agent, status, unread |
-| `POST /api/conversations` | create (`agent`, `init`) |
-| `POST /api/conversations/:id/prompt` | `{ text, mode: steer\|followUp, requestId }` |
-| `POST /api/conversations/:id/fork` | `{ entryId }` → new id |
-| `POST /api/conversations/:id/signal` | `{ key, value }` wakes a sleeping task |
-| `POST /api/conversations/:id/abort` | withdraw a queued submission |
-| `GET /api/scenarios` / `POST /api/scenarios/:id/load` | list / seed named sessions |
-| `GET /api/export?format=json\|session\|svg\|md` | model, session document, SVG, Markdown transcript |
+| Route                                                 | Purpose                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| `GET /events`                                         | SSE, `id:` = conversation id, `data:` = one `KernelOp`         |
+| `GET /api/health`                                     | Harness state, storage kind, resumed task count, provider mode |
+| `GET /api/conversations`                              | registry: ids, agent, status, unread                           |
+| `POST /api/conversations`                             | create (`agent`, `init`)                                       |
+| `POST /api/conversations/:id/prompt`                  | `{ text, mode: steer\|followUp, requestId }`                   |
+| `POST /api/conversations/:id/fork`                    | `{ entryId }` → new id                                         |
+| `POST /api/conversations/:id/signal`                  | `{ key, value }` wakes a sleeping task                         |
+| `POST /api/conversations/:id/abort`                   | withdraw a queued submission                                   |
+| `GET /api/scenarios` / `POST /api/scenarios/:id/load` | list / seed named sessions                                     |
+| `GET /api/export?format=json\|session\|svg\|md`       | model, session document, SVG, Markdown transcript              |
 
 Next items add reset, configure, compact, usage and inspect routes alongside their scenarios; none is
 required for Core. Errors are typed (`no-provider`, `unknown-conversation`, `run_failed`,
@@ -319,17 +319,17 @@ names and shot ids change.
 Chosen because they reuse existing seams and make the Core easier to understand. Nothing here adds a
 new authority, contract field or renderer branch.
 
-| Addition | Why it helps | Effort | Tier |
-| -------- | ------------ | ------ | ---- |
-| Four Core shots + contact sheet (§5.5) | Screenshots exist the moment Core runs; review pairs guide later work | S | Core |
-| Stable `__durable` hooks (§5.3) | One surface for Playwright, shots and manual poking | S | Core |
-| Provider / storage / resumed-task badges | The first paint explains what mode the app is in | S | Core |
-| One "why" answer per node via `@spacegraphjs/agent` selectors | Turns the graph into an explanation without a new model | S | Core |
-| Deadline countdown on a sleeping task | Makes `until`/`signals` legible instead of a status word | S | Core |
-| Markdown transcript export | Share and debug a session without a provider or a custom format | S | Core |
-| Scenario picker in the catalog | Makes all named sessions discoverable from one drawer | S | Core |
-| Compare two tabs with `diffKernels` | Direct value for fork/branch exploration; reuses an existing helper | S/M | Next |
-| `app/demo/pi-durable.html` landing page | Discoverability; embeds the already-captured gallery | S | Phase 3 |
+| Addition                                                      | Why it helps                                                          | Effort | Tier    |
+| ------------------------------------------------------------- | --------------------------------------------------------------------- | ------ | ------- |
+| Four Core shots + contact sheet (§5.5)                        | Screenshots exist the moment Core runs; review pairs guide later work | S      | Core    |
+| Stable `__durable` hooks (§5.3)                               | One surface for Playwright, shots and manual poking                   | S      | Core    |
+| Provider / storage / resumed-task badges                      | The first paint explains what mode the app is in                      | S      | Core    |
+| One "why" answer per node via `@spacegraphjs/agent` selectors | Turns the graph into an explanation without a new model               | S      | Core    |
+| Deadline countdown on a sleeping task                         | Makes `until`/`signals` legible instead of a status word              | S      | Core    |
+| Markdown transcript export                                    | Share and debug a session without a provider or a custom format       | S      | Core    |
+| Scenario picker in the catalog                                | Makes all named sessions discoverable from one drawer                 | S      | Core    |
+| Compare two tabs with `diffKernels`                           | Direct value for fork/branch exploration; reuses an existing helper   | S/M    | Next    |
+| `app/demo/pi-durable.html` landing page                       | Discoverability; embeds the already-captured gallery                  | S      | Phase 3 |
 
 Deliberately not added now: interaction recorder/replay, a custom storage conformance suite, code mode,
 image tooling and a browser-owned Harness — medium effort, no basic-chat value.
@@ -338,19 +338,19 @@ image tooling and a browser-owned Harness — medium effort, no basic-chat value
 
 ## 7. Backlog (consolidated)
 
-| ID  | Item | Value | Exit evidence | Phase |
-| --- | ---- | ----- | ------------- | ----- |
-| K1  | Thin `app/pi-kit`: ops/demux, session/workspace state, scope builder, theme, fixture helpers; migrate only `app/pi/src/ops.ts` | High | Kit has zero Pi imports; Pi `verify:fast` unchanged | 1 |
-| A1  | App scaffold: configs, `index.html`, dev script, Vite proxy, Playwright two-server setup, local-feed shell | High | One command opens a non-empty shell; build succeeds | 1 |
-| R1  | Server adapter: Harness + faux + JSONL/Memory + Core routes in §5.2 | High | `basic-turn` runs offline; health reports storage/provider | 1 |
-| R2  | Pure translator + fold/idempotency tests for every §4 row | High | Captured stream folds deterministically; no inferred cause | 1 |
-| T1  | Registry, tab strip, per-tab `SessionKernel`, fork, permalink, active-tab deep link | High | Steps 4–7 of §5.4 pass; no second Harness | 1 |
-| S1  | Shot catalog, capture spec, contact-sheet script, first four PNGs (§5.5) | High | `shots:focus` produces four tracked, vision-gated pairs | 1 |
-| X1  | Tasks tab and timeline as two views of one folded kernel | Med | Shots pass; wake control works; no renderer branch | 2 |
-| C1  | `Next` scenario pack: busy inbox, hooks/wraps/tasks, settings, compaction, reset, subagents, child tasks, host docs, usage, errors, tab diff | Med | Each Next row in §2 has one scenario and one test | 2 |
-| U1  | Usability bar: help, glossary, a11y, RTL, narrow viewport, error recovery | High | a11y spec passes; no dead control locally | 3 |
-| G1  | Gates: journey e2e, resume, vision shots, scale budget, dependency/docs guard, CI coverage assertions | High | §9 commands green; core rows without a test fail CI | 1–3 |
-| D1  | Docs: new app README with embedded shots, three named docs, screenshot README, landing page, plan index, two ADR stubs | Med | Commands in docs exist; guard allowlist is narrow | 3 |
+| ID  | Item                                                                                                                                         | Value | Exit evidence                                              | Phase |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------------------------- | ----- |
+| K1  | Thin `app/pi-kit`: ops/demux, session/workspace state, scope builder, theme, fixture helpers; migrate only `app/pi/src/ops.ts`               | High  | Kit has zero Pi imports; Pi `verify:fast` unchanged        | 1     |
+| A1  | App scaffold: configs, `index.html`, dev script, Vite proxy, Playwright two-server setup, local-feed shell                                   | High  | One command opens a non-empty shell; build succeeds        | 1     |
+| R1  | Server adapter: Harness + faux + JSONL/Memory + Core routes in §5.2                                                                          | High  | `basic-turn` runs offline; health reports storage/provider | 1     |
+| R2  | Pure translator + fold/idempotency tests for every §4 row                                                                                    | High  | Captured stream folds deterministically; no inferred cause | 1     |
+| T1  | Registry, tab strip, per-tab `SessionKernel`, fork, permalink, active-tab deep link                                                          | High  | Steps 4–7 of §5.4 pass; no second Harness                  | 1     |
+| S1  | Shot catalog, capture spec, contact-sheet script, first four PNGs (§5.5)                                                                     | High  | `shots:focus` produces four tracked, vision-gated pairs    | 1     |
+| X1  | Tasks tab and timeline as two views of one folded kernel                                                                                     | Med   | Shots pass; wake control works; no renderer branch         | 2     |
+| C1  | `Next` scenario pack: busy inbox, hooks/wraps/tasks, settings, compaction, reset, subagents, child tasks, host docs, usage, errors, tab diff | Med   | Each Next row in §2 has one scenario and one test          | 2     |
+| U1  | Usability bar: help, glossary, a11y, RTL, narrow viewport, error recovery                                                                    | High  | a11y spec passes; no dead control locally                  | 3     |
+| G1  | Gates: journey e2e, resume, vision shots, scale budget, dependency/docs guard, CI coverage assertions                                        | High  | §9 commands green; core rows without a test fail CI        | 1–3   |
+| D1  | Docs: new app README with embedded shots, three named docs, screenshot README, landing page, plan index, two ADR stubs                       | Med   | Commands in docs exist; guard allowlist is narrow          | 3     |
 
 Deferred: see §11. No dedicated work item for code mode, images, browser-owned Harnesses or a custom
 storage conformance suite.
@@ -418,7 +418,7 @@ fixed sleeps; visual evidence is tracked pairs only.
   Pi importer and the guard covers both. Keep all existing launcher/hook/arrangement docs valid.
 - **`docs/PLAN/SPACEGRAPH_OS.md`**: "Durable sessions are OS state" — conversation as document node,
   task graph as process tree, checkpoint as spatial memory, fork as branch, sleep/signal as pending
-  edge, tabs as workspace; tie to *Autonomous Layout Stability* and *Semantic Edge Navigation*.
+  edge, tabs as workspace; tie to _Autonomous Layout Stability_ and _Semantic Edge Navigation_.
 - **`docs/screenshots/README.md`**: `pi-durable/` table with the four Core shots and their questions.
 - **Guard resolution**: `app/pi/scripts/verify.ts:43-49` rejects `app/pi`/`@earendil-works` in `docs/**`.
   Narrow it to an allowlist naming `docs/PLAN/SPACEGRAPH_OS.md`, `docs/PLAN/INDEX.md` and
@@ -452,31 +452,32 @@ the baseline before editing: `pnpm run check` and `pnpm --filter pi verify:fast`
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
-import {
-  AssistantEntry, createRegistry, Harness, MemoryStorage,
-} from '@earendil-works/pi-durable';
+import { AssistantEntry, createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 
 const faux = fauxProvider();
 faux.setResponses([fauxAssistantMessage('Paris.')]);
 const models = createModels();
 models.setProvider(faux.provider);
 const harness = await Harness.open(
-  new MemoryStorage(), { models, registry: createRegistry() }, BACKGROUND_CONTEXT,
+    new MemoryStorage(),
+    { models, registry: createRegistry() },
+    BACKGROUND_CONTEXT,
 );
 const root = await harness.root(BACKGROUND_CONTEXT, {
-  agent: { model: { provider: 'faux', modelId: 'faux-1' } },
+    agent: { model: { provider: 'faux', modelId: 'faux-1' } },
 });
 const submission = await root.submit(
-  { type: 'input', content: 'Capital of France?', requestId: 'q1' }, BACKGROUND_CONTEXT,
+    { type: 'input', content: 'Capital of France?', requestId: 'q1' },
+    BACKGROUND_CONTEXT,
 );
 const settled = await submission.wait(BACKGROUND_CONTEXT);
 if (settled.status === 'done' && settled.type === 'input') {
-  await root.commit((tx) => tx.entry(AssistantEntry, settled.answer), BACKGROUND_CONTEXT);
+    await root.commit((tx) => tx.entry(AssistantEntry, settled.answer), BACKGROUND_CONTEXT);
 }
 const watch = await root.watch(BACKGROUND_CONTEXT);
 watch.start(async (call) => {
-  if (call.kind !== 'value') return;
-  const { value, ops } = call; // value.entries window, value.docs, Chord ops
+    if (call.kind !== 'value') return;
+    const { value, ops } = call; // value.entries window, value.docs, Chord ops
 });
 const tasks = await harness.watchTaskGraph(BACKGROUND_CONTEXT);
 await harness.close(BACKGROUND_CONTEXT);
@@ -491,6 +492,7 @@ uses a NOOP span — a real span is needed for `pi.durable.*` telemetry (a Next 
 `EventSource` and `event.lastEventId` as the tab key. `decodeOp` is in kit `ops.ts`.
 
 **First three tasks**
+
 1. **A1** — copy `app/pi`'s `package.json`/config pattern into `app/pi-durable` (ports 5176/8788,
    proxy `/events` + `/api`, two Playwright webServers, pinned 1.6.0 Pi deps), add `index.html` with
    `#tab-strip`, `#canvas`, `#prompt-form`, `#status-strip`, `#catalog`, `#rail`, and seed a local
@@ -512,19 +514,19 @@ uses a NOOP span — a real span is needed for `pi.durable.*` telemetry (a Next 
 
 ### Landed
 
-| Item | State | Evidence |
-| ---- | ----- | -------- |
-| K1 — `app/pi-kit` | Done | `ops.ts`, `session.ts` (`TabRegistry`, `SessionKernel`, `WorkspaceKernel`), `scopes.ts`, `theme.ts`, `fixtures.ts`; zero Pi imports. `app/pi/src/ops.ts` re-exports the kit. |
-| A1 — app scaffold | Done | `app/pi-durable` configs, `index.html`, two-server dev script, Vite proxy 5176→8788, Playwright webServers, static build from the local feed. |
-| R1 — server adapter | Done | One Harness, JSONL/Memory, faux models, registered sleeping approval task, all §5.2 Core routes, one SSE stream, typed errors, storage-backed request-id dedupe across restart. |
-| R2 — translator | Done | Pure view/ops → `AgentEvent[]` → idempotent `KernelOp[]`; stable `d:<id>:…` ids, dedupe, recorded links only. Adds boundaries with `head`/`checkpoint`, delegate/retry edges, trace-as-data, typed errors and deferred docs. |
-| T1 — tabs | Done | `TabRegistry` per-tab kernel/view state, fork, permalink, active-tab restore, RTL tablist, one renderer. |
-| S1 — shots | Done | 22 tracked PNGs + `.prev` pairs and a gitignored contact sheet; `shots:focus`, `shots:phase2`, `shots:all`, `shots:watch`; `?shot=<id>` is pure data. |
-| X1 — scoped placements | Done | One `ScopeSimulation` is the position authority; kit `buildScopes` supplies targets for graph, tasks and timeline views of the same folded kernel. `task-graph` and `timeline` shots are tracked. |
-| C1 — scenario pack | Done | `src/scenarios.ts` holds one deterministic fixture per §2 row: Core plus 15 Next cases, each with expected stable ids, a URL state, a vitest case and a shot. No bespoke panel per capability. |
-| U1 / G1 — gates | Done | `tests/a11y.spec.ts` (roving tabindex, RTL arrows, live announcements, no dead control, narrow viewport), `tests/resume.spec.ts` (real stop/restart on an isolated JSONL dir), `CORE_COVERAGE` assertion, vision gate, dependency/docs guard, build, root `check`. |
-| D1 — docs | Done | App README (scenarios, URL state, scoped placements, live provider env), root README, `app/pi` README, `SPACEGRAPH_OS.md` §4, 22-row screenshot table, `PLAN/INDEX.md`, ADRs 0017/0018, narrow docs allowlist in both guards, `app/demo/pi-durable.html` landing page. |
-| Live provider opt-in | Done | `PI_DURABLE_PROVIDER=openai` + `OPENAI_API_KEY` loads `openaiProvider()` behind a dynamic import, uses `PI_DURABLE_MODEL`, skips faux fixture seeding, reports provider mode in health, and returns typed `no-provider`/`scenario-unavailable` errors. `tests/provider.spec.ts` covers the keyless path offline. |
+| Item                   | State | Evidence                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| K1 — `app/pi-kit`      | Done  | `ops.ts`, `session.ts` (`TabRegistry`, `SessionKernel`, `WorkspaceKernel`), `scopes.ts`, `theme.ts`, `fixtures.ts`; zero Pi imports. `app/pi/src/ops.ts` re-exports the kit.                                                                                                                                     |
+| A1 — app scaffold      | Done  | `app/pi-durable` configs, `index.html`, two-server dev script, Vite proxy 5176→8788, Playwright webServers, static build from the local feed.                                                                                                                                                                    |
+| R1 — server adapter    | Done  | One Harness, JSONL/Memory, faux models, registered sleeping approval task, all §5.2 Core routes, one SSE stream, typed errors, storage-backed request-id dedupe across restart.                                                                                                                                  |
+| R2 — translator        | Done  | Pure view/ops → `AgentEvent[]` → idempotent `KernelOp[]`; stable `d:<id>:…` ids, dedupe, recorded links only. Adds boundaries with `head`/`checkpoint`, delegate/retry edges, trace-as-data, typed errors and deferred docs.                                                                                     |
+| T1 — tabs              | Done  | `TabRegistry` per-tab kernel/view state, fork, permalink, active-tab restore, RTL tablist, one renderer.                                                                                                                                                                                                         |
+| S1 — shots             | Done  | 22 tracked PNGs + `.prev` pairs and a gitignored contact sheet; `shots:focus`, `shots:phase2`, `shots:all`, `shots:watch`; `?shot=<id>` is pure data.                                                                                                                                                            |
+| X1 — scoped placements | Done  | One `ScopeSimulation` is the position authority; kit `buildScopes` supplies targets for graph, tasks and timeline views of the same folded kernel. `task-graph` and `timeline` shots are tracked.                                                                                                                |
+| C1 — scenario pack     | Done  | `src/scenarios.ts` holds one deterministic fixture per §2 row: Core plus 15 Next cases, each with expected stable ids, a URL state, a vitest case and a shot. No bespoke panel per capability.                                                                                                                   |
+| U1 / G1 — gates        | Done  | `tests/a11y.spec.ts` (roving tabindex, RTL arrows, live announcements, no dead control, narrow viewport), `tests/resume.spec.ts` (real stop/restart on an isolated JSONL dir), `CORE_COVERAGE` assertion, vision gate, dependency/docs guard, build, root `check`.                                               |
+| D1 — docs              | Done  | App README (scenarios, URL state, scoped placements, live provider env), root README, `app/pi` README, `SPACEGRAPH_OS.md` §4, 22-row screenshot table, `PLAN/INDEX.md`, ADRs 0017/0018, narrow docs allowlist in both guards, `app/demo/pi-durable.html` landing page.                                           |
+| Live provider opt-in   | Done  | `PI_DURABLE_PROVIDER=openai` + `OPENAI_API_KEY` loads `openaiProvider()` behind a dynamic import, uses `PI_DURABLE_MODEL`, skips faux fixture seeding, reports provider mode in health, and returns typed `no-provider`/`scenario-unavailable` errors. `tests/provider.spec.ts` covers the keyless path offline. |
 
 ### Verification results
 

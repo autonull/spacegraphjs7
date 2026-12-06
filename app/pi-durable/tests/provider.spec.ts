@@ -21,7 +21,11 @@ test('live provider opt-in fails with a typed error when no key is configured', 
         const response = await fetch(`${server.base}/api/conversations/1/prompt`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ text: 'Capital of France?', requestId: 'no-key-check', mode: 'steer' }),
+            body: JSON.stringify({
+                text: 'Capital of France?',
+                requestId: 'no-key-check',
+                mode: 'steer',
+            }),
         });
         expect(response.status).toBe(503);
         expect(await response.json()).toMatchObject({

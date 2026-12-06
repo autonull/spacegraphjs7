@@ -68,7 +68,7 @@ export const GraphA11y = (props: GraphA11yProps): JSX.Element => {
                     connections.length
                         ? i18n.t('ui.sessionGraph.a11y.connections', {
                               edges: connections.map((edge) => edge.label).join(', '),
-                            })
+                          })
                         : '',
             });
             // The first view state is not a change, so it is not announced.

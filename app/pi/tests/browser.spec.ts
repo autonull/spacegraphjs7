@@ -74,7 +74,9 @@ test.describe('the Pi reference app', () => {
         noErrors(errors);
     });
 
-    test('offers a one-line proof affordance and a dismissible first-run hint', async ({ page }) => {
+    test('offers a one-line proof affordance and a dismissible first-run hint', async ({
+        page,
+    }) => {
         const errors = await bootApp(page);
         await expect(page.locator('#proof-line')).toContainText('proof');
         expect(await page.locator('#catalog .catalog-card').count()).toBeGreaterThan(0);
@@ -125,9 +127,7 @@ test.describe('the Pi reference app', () => {
         expect(detail).not.toContain('Summarise the repo');
 
         const dots = page.locator('#transcript-overview circle[data-transcript-node]');
-        await expect
-            .poll(() => dots.count(), { timeout: 10_000 })
-            .toBe(await rows.count());
+        await expect.poll(() => dots.count(), { timeout: 10_000 }).toBe(await rows.count());
         await expect(page.locator('#transcript-overview [data-transcript-view]')).toBeVisible();
 
         const pane = page.locator('#transcript');
@@ -166,7 +166,9 @@ test.describe('the Pi reference app', () => {
             })
             .toBeGreaterThanOrEqual(-tolerance);
         await page.evaluate(() => (window as any).__pi.setKnob('ladder.minLabelPx', 28));
-        await expect.poll(async () => (await measure()).screenPx).toBeGreaterThanOrEqual(28 - tolerance);
+        await expect
+            .poll(async () => (await measure()).screenPx)
+            .toBeGreaterThanOrEqual(28 - tolerance);
         expect((await measure()).minPx).toBe(28);
         noErrors(errors);
     });
@@ -375,8 +377,14 @@ test.describe('the Pi reference app', () => {
         );
         await expect(page.locator('#trail-back')).toBeEnabled();
         await expect(page.locator('#trail-forward')).toBeDisabled();
-        await expect(page.locator('#trail-forward')).toHaveAttribute('aria-label', 'No later trail point');
-        await expect(page.locator('#trail-forward')).toHaveAttribute('title', 'No later trail point');
+        await expect(page.locator('#trail-forward')).toHaveAttribute(
+            'aria-label',
+            'No later trail point',
+        );
+        await expect(page.locator('#trail-forward')).toHaveAttribute(
+            'title',
+            'No later trail point',
+        );
         await expect(page.locator('#trail-back')).toHaveAttribute(
             'aria-label',
             'Back to the previous trail point',
@@ -436,9 +444,7 @@ test.describe('the Pi reference app', () => {
         await page.goto('/?shot=does-not-exist');
         await page.waitForFunction(() => (window as any).__pi?.ready === true);
         await expect(page.locator('#evidence')).toContainText('Unknown view');
-        await expect
-            .poll(() => page.evaluate(() => (window as any).__pi.ops()))
-            .toBeGreaterThan(0);
+        await expect.poll(() => page.evaluate(() => (window as any).__pi.ops())).toBeGreaterThan(0);
         noErrors(errors);
     });
 

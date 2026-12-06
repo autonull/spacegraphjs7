@@ -72,7 +72,8 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
     const syncControls = (active: boolean): void => {
         for (const control of document.querySelectorAll<HTMLElement>(
             '[data-action="fractal"], #surface-fractal',
-        )) control.setAttribute('aria-pressed', String(active));
+        ))
+            control.setAttribute('aria-pressed', String(active));
     };
     const writeAddress = (): void => {
         const url = new URL(location.href);
@@ -86,9 +87,11 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
             writeAddress();
         }, 120);
     };
-    const projectVerbs = (): readonly FractalVerb[] => config.catalog()
-        .filter((verb) => !verb.disabledReason)
-        .map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) }));
+    const projectVerbs = (): readonly FractalVerb[] =>
+        config
+            .catalog()
+            .filter((verb) => !verb.disabledReason)
+            .map(({ id, label, hint }) => ({ id, label, ...(hint ? { hint } : {}) }));
 
     const sync = (): void => {
         if (!surface) return;
@@ -138,20 +141,23 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
         else surface.fit();
         const composer = document.getElementById('prompt-form');
         const promptError = document.getElementById('prompt-error');
-        if (composer) repl = mountFractalRepl(host, {
-            composer,
-            verbs: projectVerbs(),
-            runVerb: config.runVerb,
-            ...(promptError ? { companions: [promptError] } : {}),
-        });
+        if (composer)
+            repl = mountFractalRepl(host, {
+                composer,
+                verbs: projectVerbs(),
+                runVerb: config.runVerb,
+                ...(promptError ? { companions: [promptError] } : {}),
+            });
         if (config.scrollback) {
             const panel = mountFractalScrollback(repl?.element ?? host, {
                 lines: config.scrollback(),
                 onActivate: (id) => {
                     config.onLineActivate?.(id);
-                    const position = surface?.model()?.nodes.find(
-                        (node) => node.id === id || node.id === `${config.seed}:${id}`,
-                    )?.position;
+                    const position = surface
+                        ?.model()
+                        ?.nodes.find(
+                            (node) => node.id === id || node.id === `${config.seed}:${id}`,
+                        )?.position;
                     const viewport = surface?.getViewport();
                     if (position && viewport)
                         surface?.setViewport({
@@ -199,7 +205,11 @@ export const mountFractalApp = (config: FractalAppConfig): FractalApp => {
         dx *= flip;
         surface?.setViewport({
             ...viewport,
-            center: [viewport.center[0] + dx * scale, viewport.center[1] - dy * scale, viewport.center[2]],
+            center: [
+                viewport.center[0] + dx * scale,
+                viewport.center[1] - dy * scale,
+                viewport.center[2],
+            ],
         });
     };
 

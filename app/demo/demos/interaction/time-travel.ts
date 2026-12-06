@@ -71,11 +71,13 @@ function createTimeTravelGraph(rand: () => number): { nodes: TimeNode[]; edges: 
     let nodeIndex = 0;
 
     function createNode(
-        x: number, y: number, z: number,
-        state: typeof baseStates[0],
+        x: number,
+        y: number,
+        z: number,
+        state: (typeof baseStates)[0],
         timeIndex: number,
         timelineState: 'past' | 'present' | 'future' | 'branch',
-        branchId?: string
+        branchId?: string,
     ) {
         const color = timelineState === 'branch' ? TIME_COLORS.branch : TIME_COLORS[timelineState];
         const isCurrent = timelineState === 'present';
@@ -119,7 +121,7 @@ function createTimeTravelGraph(rand: () => number): { nodes: TimeNode[]; edges: 
                     commitType: state.type,
                     branchId,
                     isCurrent,
-                    diff: `+${rand() * 50 | 0} -${rand() * 30 | 0} lines`,
+                    diff: `+${(rand() * 50) | 0} -${(rand() * 30) | 0} lines`,
                     author: ['alice', 'bob', 'carol', 'dave'][Math.floor(rand() * 4)],
                 },
             },
@@ -175,7 +177,7 @@ function createTimeTravelGraph(rand: () => number): { nodes: TimeNode[]; edges: 
                         branchState,
                         t + bt,
                         'branch',
-                        branchId
+                        branchId,
                     );
 
                     edges.push({
@@ -218,7 +220,7 @@ function createTimeTravelGraph(rand: () => number): { nodes: TimeNode[]; edges: 
             Math.sin((timelineLength + i) * 0.5) * 50,
             futureState,
             timelineLength + i,
-            'future'
+            'future',
         );
 
         edges.push({
@@ -237,7 +239,7 @@ function createTimeTravelGraph(rand: () => number): { nodes: TimeNode[]; edges: 
         prevNode = futureNode;
     }
 
-    const headNode = nodes.find(n => n.data.metadata?.isCurrent);
+    const headNode = nodes.find((n) => n.data.metadata?.isCurrent);
     if (headNode) {
         for (let i = 0; i < 5; i++) {
             const tagX = headNode.position[0] + (rand() - 0.5) * 200;
@@ -314,7 +316,9 @@ export default async function timeTravelDemo(): Promise<SpaceGraph> {
     `;
 
     const currentTimeIndex = 19;
-    const totalCommits = nodes.filter(n => !n.data.metadata?.isBranch && !n.data.metadata?.isFuture && !n.data.metadata?.isTag).length;
+    const totalCommits = nodes.filter(
+        (n) => !n.data.metadata?.isBranch && !n.data.metadata?.isFuture && !n.data.metadata?.isTag,
+    ).length;
 
     panel.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -381,9 +385,13 @@ export default async function timeTravelDemo(): Promise<SpaceGraph> {
         if (commitInfo) commitInfo.textContent = `${currentIndex}/${totalCommits - 1}`;
 
         const sliderTime = document.getElementById('slider-time');
-        if (sliderTime) sliderTime.textContent = currentIndex === totalCommits - 1 ? `t=${currentIndex} (HEAD)` : `t=${currentIndex}`;
+        if (sliderTime)
+            sliderTime.textContent =
+                currentIndex === totalCommits - 1
+                    ? `t=${currentIndex} (HEAD)`
+                    : `t=${currentIndex}`;
 
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             const meta = node.data.metadata || {};
             const timeIndex = node.data.timeIndex;
 
@@ -440,11 +448,11 @@ export default async function timeTravelDemo(): Promise<SpaceGraph> {
             }
         });
 
-        edges.forEach(edge => {
+        edges.forEach((edge) => {
             const meta = edge.data?.metadata || {};
             if (meta.isMainTimeline) {
-                const sourceNode = nodes.find(n => n.id === edge.source);
-                const targetNode = nodes.find(n => n.id === edge.target);
+                const sourceNode = nodes.find((n) => n.id === edge.source);
+                const targetNode = nodes.find((n) => n.id === edge.target);
                 const sourceTime = sourceNode?.data.timeIndex ?? 0;
                 const targetTime = targetNode?.data.timeIndex ?? 0;
 
@@ -476,9 +484,15 @@ export default async function timeTravelDemo(): Promise<SpaceGraph> {
         });
 
         document.getElementById('btn-first')?.addEventListener('click', () => updateTimeTravel(0));
-        document.getElementById('btn-prev')?.addEventListener('click', () => updateTimeTravel(currentIndex - 1));
-        document.getElementById('btn-next')?.addEventListener('click', () => updateTimeTravel(currentIndex + 1));
-        document.getElementById('btn-last')?.addEventListener('click', () => updateTimeTravel(totalCommits - 1));
+        document
+            .getElementById('btn-prev')
+            ?.addEventListener('click', () => updateTimeTravel(currentIndex - 1));
+        document
+            .getElementById('btn-next')
+            ?.addEventListener('click', () => updateTimeTravel(currentIndex + 1));
+        document
+            .getElementById('btn-last')
+            ?.addEventListener('click', () => updateTimeTravel(totalCommits - 1));
 
         const playBtn = document.getElementById('btn-play');
         playBtn?.addEventListener('click', () => {
@@ -511,7 +525,7 @@ export default async function timeTravelDemo(): Promise<SpaceGraph> {
             updateTimeTravel(currentIndex);
         }
 
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             const meta = node.data.metadata || {};
             if (meta.isCurrent) {
                 node.data.size = 30 + Math.sin(animationTime * 3) * 2;
@@ -527,10 +541,10 @@ export default async function timeTravelDemo(): Promise<SpaceGraph> {
             }
         });
 
-        edges.forEach(edge => {
+        edges.forEach((edge) => {
             if (edge.data?.metadata?.isMainTimeline) {
-                const sourceNode = nodes.find(n => n.id === edge.source);
-                const targetNode = nodes.find(n => n.id === edge.target);
+                const sourceNode = nodes.find((n) => n.id === edge.source);
+                const targetNode = nodes.find((n) => n.id === edge.target);
                 if (sourceNode && targetNode) {
                     const sourceTime = sourceNode.data.timeIndex ?? 0;
                     const targetTime = targetNode.data.timeIndex ?? 0;

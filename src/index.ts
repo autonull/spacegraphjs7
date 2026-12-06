@@ -159,5 +159,6 @@ export { createLogger, logger, setLogLevel, type LogLevel, type Logger } from '.
 declare global {
     interface Window {
         SpaceGraph?: typeof import('./SpaceGraph').SpaceGraph;
+        __DEMO_READY?: boolean;
     }
 }

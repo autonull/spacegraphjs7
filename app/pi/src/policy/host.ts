@@ -81,7 +81,11 @@ export const DEFAULT_BANDS: BandConfig = {
     detailExit: 1.5,
 };
 
-export const levelForZoom = (zoom: number, current: AgentLevel, bands: BandConfig = DEFAULT_BANDS): AgentLevel => {
+export const levelForZoom = (
+    zoom: number,
+    current: AgentLevel,
+    bands: BandConfig = DEFAULT_BANDS,
+): AgentLevel => {
     if (current === 'overview') return zoom > bands.overviewEnter ? 'execution' : current;
     if (current === 'detail') return zoom < bands.detailExit ? 'execution' : current;
     if (zoom < bands.overviewMax) return 'overview';
@@ -90,7 +94,10 @@ export const levelForZoom = (zoom: number, current: AgentLevel, bands: BandConfi
 };
 
 /** Keeps the full kernel for layout; only the newest turns are drawn. */
-export const windowedView = (view: AgentView, turns: number): { view: AgentView; hidden: number } => {
+export const windowedView = (
+    view: AgentView,
+    turns: number,
+): { view: AgentView; hidden: number } => {
     const recent = (view.turns ?? []).slice(-turns);
     if (!recent.length) return { view, hidden: 0 };
     const nodeByID = new Map(view.nodes.map((node) => [node.id, node]));
@@ -110,7 +117,13 @@ export const windowedView = (view: AgentView, turns: number): { view: AgentView;
     );
     const visible = new Set(nodes.map((node) => node.id));
     return {
-        view: { ...view, nodes, edges: view.edges.filter((edge) => visible.has(edge.source) && visible.has(edge.target)) },
+        view: {
+            ...view,
+            nodes,
+            edges: view.edges.filter(
+                (edge) => visible.has(edge.source) && visible.has(edge.target),
+            ),
+        },
         hidden: view.nodes.length - nodes.length,
     };
 };

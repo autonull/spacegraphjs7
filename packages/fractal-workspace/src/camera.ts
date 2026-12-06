@@ -17,7 +17,10 @@ export const readFractalCamera = (params: URLSearchParams): FractalCamera | unde
 
 export const cameraOf = (viewport: RendererViewport | undefined): FractalCamera | undefined =>
     viewport
-        ? { zoom: viewport.zoom, center: [viewport.center[0], viewport.center[1], viewport.center[2]] }
+        ? {
+              zoom: viewport.zoom,
+              center: [viewport.center[0], viewport.center[1], viewport.center[2]],
+          }
         : undefined;
 
 /** Reads the camera folded into a host address, falling back to the host's plain zoom. */
@@ -26,7 +29,12 @@ export const cameraFromAddress = (address: {
     readonly fzoom?: number;
     readonly fcenter?: string;
 }): FractalCamera | undefined => {
-    if (address.fzoom !== undefined && Number.isFinite(address.fzoom) && address.fzoom > 0 && address.fcenter) {
+    if (
+        address.fzoom !== undefined &&
+        Number.isFinite(address.fzoom) &&
+        address.fzoom > 0 &&
+        address.fcenter
+    ) {
         const center = parseViewCenter(address.fcenter);
         if (center) return { zoom: address.fzoom, center };
     }
@@ -36,11 +44,7 @@ export const cameraFromAddress = (address: {
 };
 
 /** One writer for the opt-in flag and camera; returns whether the URL changed. */
-export const writeFractalURL = (
-    url: URL,
-    active: boolean,
-    camera?: FractalCamera,
-): boolean => {
+export const writeFractalURL = (url: URL, active: boolean, camera?: FractalCamera): boolean => {
     const before = url.href;
     if (!active) {
         for (const key of FRACTAL_URL_KEYS) url.searchParams.delete(key);

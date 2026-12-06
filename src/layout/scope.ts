@@ -93,7 +93,10 @@ export function buildScopeTree(specs: readonly ScopeSpec[]): ScopeTree {
 
     for (const spec of specs) {
         if (!isSafeId(spec.id)) {
-            throw new ScopeError('invalid-id', `scope id must be a non-empty string without '/': ${spec.id}`);
+            throw new ScopeError(
+                'invalid-id',
+                `scope id must be a non-empty string without '/': ${spec.id}`,
+            );
         }
         if (byId.has(spec.id)) {
             throw new ScopeError('duplicate-scope', `duplicate scope id: ${spec.id}`);
@@ -135,10 +138,16 @@ export function buildScopeTree(specs: readonly ScopeSpec[]): ScopeTree {
 
         for (const node of spec.nodes) {
             if (!isSafeId(node.id)) {
-                throw new ScopeError('invalid-id', `node id must be a non-empty string without '/': ${node.id}`);
+                throw new ScopeError(
+                    'invalid-id',
+                    `node id must be a non-empty string without '/': ${node.id}`,
+                );
             }
             if (seenNodes.has(node.id)) {
-                throw new ScopeError('duplicate-node', `duplicate node ${node.id} in scope ${path}`);
+                throw new ScopeError(
+                    'duplicate-node',
+                    `duplicate node ${node.id} in scope ${path}`,
+                );
             }
             seenNodes.add(node.id);
             nodePaths.set(`${path}/${node.id}`, path);

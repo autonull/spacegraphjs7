@@ -23,17 +23,29 @@ export type Story = {
 /** Four frames per story, captured from pure `?shot` state with host hooks only. */
 export const STORIES: readonly Story[] = [
     {
-        id: 'turn-flow', title: 'One turn, committed', question: 'How does a prompt become a durable answer?',
+        id: 'turn-flow',
+        title: 'One turn, committed',
+        question: 'How does a prompt become a durable answer?',
         file: 'pi-durable/stories/turn-flow.png',
         frames: [
             { caption: '1 · seeded turn', shot: 'basic-turn' },
-            { caption: '2 · prompt committed', action: 'prompt', value: 'Reply with exactly: ready.' },
-            { caption: '3 · answer inspected', action: 'reveal', value: 'd:1:entry:local-1-assistant' },
+            {
+                caption: '2 · prompt committed',
+                action: 'prompt',
+                value: 'Reply with exactly: ready.',
+            },
+            {
+                caption: '3 · answer inspected',
+                action: 'reveal',
+                value: 'd:1:entry:local-1-assistant',
+            },
             { caption: '4 · transcript order', action: 'setView', value: 'transcript' },
         ],
     },
     {
-        id: 'task-wake', title: 'A task wakes', question: 'How does a sleeping approval settle?',
+        id: 'task-wake',
+        title: 'A task wakes',
+        question: 'How does a sleeping approval settle?',
         file: 'pi-durable/stories/task-wake.png',
         frames: [
             { caption: '1 · asleep on approve', shot: 'sleeping-approval' },
@@ -43,7 +55,9 @@ export const STORIES: readonly Story[] = [
         ],
     },
     {
-        id: 'fork-journey', title: 'A fork becomes a tab', question: 'How does a child conversation inherit a boundary?',
+        id: 'fork-journey',
+        title: 'A fork becomes a tab',
+        question: 'How does a child conversation inherit a boundary?',
         file: 'pi-durable/stories/fork-journey.png',
         frames: [
             { caption: '1 · fork at an entry', shot: 'fork-tabs' },
@@ -53,7 +67,9 @@ export const STORIES: readonly Story[] = [
         ],
     },
     {
-        id: 'resume-journey', title: 'A compacted transcript resumes', question: 'Does a resumed turn keep its boundary and answer?',
+        id: 'resume-journey',
+        title: 'A compacted transcript resumes',
+        question: 'Does a resumed turn keep its boundary and answer?',
         file: 'pi-durable/stories/resume-journey.png',
         frames: [
             { caption: '1 · compaction boundary', shot: 'compaction' },
@@ -63,7 +79,9 @@ export const STORIES: readonly Story[] = [
         ],
     },
     {
-        id: 'inspect-flow', title: 'Inspect the facets', question: 'Can usage, traces and host documents stay distinct?',
+        id: 'inspect-flow',
+        title: 'Inspect the facets',
+        question: 'Can usage, traces and host documents stay distinct?',
         file: 'pi-durable/stories/inspect-flow.png',
         frames: [
             { caption: '1 · usage document', shot: 'usage' },
@@ -73,17 +91,25 @@ export const STORIES: readonly Story[] = [
         ],
     },
     {
-        id: 'host-boundary', title: 'Owner and observer', question: 'Can a second process read without owning the directory?',
+        id: 'host-boundary',
+        title: 'Owner and observer',
+        question: 'Can a second process read without owning the directory?',
         file: 'pi-durable/stories/host-boundary.png',
         frames: [
             { caption: '1 · owner commits', shot: 'basic-turn' },
             { caption: '2 · observer stream', shot: 'basic-turn', observer: true },
-            { caption: '3 · read-only boundary inspected', action: 'reveal', value: 'd:1:conversation' },
+            {
+                caption: '3 · read-only boundary inspected',
+                action: 'reveal',
+                value: 'd:1:conversation',
+            },
             { caption: '4 · image fitted as a bounded plate', shot: 'images' },
         ],
     },
     {
-        id: 'child-flow', title: 'Children and typed errors', question: 'How do child tasks and failures read as durable facts?',
+        id: 'child-flow',
+        title: 'Children and typed errors',
+        question: 'How do child tasks and failures read as durable facts?',
         file: 'pi-durable/stories/child-flow.png',
         frames: [
             { caption: '1 · subagent report', shot: 'subagent-report' },

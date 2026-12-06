@@ -82,14 +82,17 @@ export function createActionRegistry(): ActionRegistry {
     const bindings = new Map<string, Keybinding>();
 
     return {
-        register(action) { actions.set(action.id, action); },
+        register(action) {
+            actions.set(action.id, action);
+        },
         unregister(id) {
             actions.delete(id);
             bindings.delete(id);
         },
         get: (id) => actions.get(id),
         list: () => [...actions.values()],
-        listByCategory: (category) => [...actions.values()].filter((action) => action.category === category),
+        listByCategory: (category) =>
+            [...actions.values()].filter((action) => action.category === category),
         canExecute(id, ctx) {
             const action = actions.get(id);
             return !!action && (!action.when || action.when(ctx));
@@ -127,7 +130,10 @@ const withSelection = (
     return done();
 };
 
-const withPrimary = (ctx: ActionContext, fn: (selection: SelectionLike, id: string) => void): ActionResult => {
+const withPrimary = (
+    ctx: ActionContext,
+    fn: (selection: SelectionLike, id: string) => void,
+): ActionResult => {
     const selection = ctx.selection;
     if (!selection?.primary) return { success: false };
     fn(selection, selection.primary);
@@ -140,94 +146,181 @@ const CAMERA_DURATION = 300;
 export function createBuiltinActions(): ActionDefinition[] {
     return [
         {
-            id: 'camera.fit', name: 'Fit to View', description: 'Fit all nodes to the viewport', category: 'camera',
+            id: 'camera.fit',
+            name: 'Fit to View',
+            description: 'Fit all nodes to the viewport',
+            category: 'camera',
             when: (ctx) => !!ctx.camera,
-            execute: (ctx) => { ctx.camera!.fit(undefined, CAMERA_DURATION); return done(); },
+            execute: (ctx) => {
+                ctx.camera!.fit(undefined, CAMERA_DURATION);
+                return done();
+            },
         },
         {
-            id: 'camera.reset', name: 'Reset Camera', description: 'Reset camera to its default position', category: 'camera',
+            id: 'camera.reset',
+            name: 'Reset Camera',
+            description: 'Reset camera to its default position',
+            category: 'camera',
             when: (ctx) => !!ctx.camera,
-            execute: (ctx) => { ctx.camera!.reset(); return done(); },
+            execute: (ctx) => {
+                ctx.camera!.reset();
+                return done();
+            },
         },
         {
-            id: 'camera.zoomIn', name: 'Zoom In', description: 'Zoom the camera in', category: 'camera',
+            id: 'camera.zoomIn',
+            name: 'Zoom In',
+            description: 'Zoom the camera in',
+            category: 'camera',
             when: (ctx) => !!ctx.camera,
-            execute: (ctx) => { ctx.camera!.zoom(1, CAMERA_DURATION); return done(); },
+            execute: (ctx) => {
+                ctx.camera!.zoom(1, CAMERA_DURATION);
+                return done();
+            },
         },
         {
-            id: 'camera.zoomOut', name: 'Zoom Out', description: 'Zoom the camera out', category: 'camera',
+            id: 'camera.zoomOut',
+            name: 'Zoom Out',
+            description: 'Zoom the camera out',
+            category: 'camera',
             when: (ctx) => !!ctx.camera,
-            execute: (ctx) => { ctx.camera!.zoom(-1, CAMERA_DURATION); return done(); },
+            execute: (ctx) => {
+                ctx.camera!.zoom(-1, CAMERA_DURATION);
+                return done();
+            },
         },
         {
-            id: 'select.all', name: 'Select All', description: 'Select every node', category: 'selection',
+            id: 'select.all',
+            name: 'Select All',
+            description: 'Select every node',
+            category: 'selection',
             when: (ctx) => !!ctx.selection,
             execute: (ctx) => withSelection(ctx, (selection) => selection.selectAll()),
         },
         {
-            id: 'select.none', name: 'Clear Selection', description: 'Clear the selection', category: 'selection',
+            id: 'select.none',
+            name: 'Clear Selection',
+            description: 'Clear the selection',
+            category: 'selection',
             when: (ctx) => !!ctx.selection,
             execute: (ctx) => withSelection(ctx, (selection) => selection.clear()),
         },
         {
-            id: 'select.invert', name: 'Invert Selection', description: 'Invert the selection', category: 'selection',
+            id: 'select.invert',
+            name: 'Invert Selection',
+            description: 'Invert the selection',
+            category: 'selection',
             when: (ctx) => !!ctx.selection,
             execute: (ctx) => withSelection(ctx, (selection) => selection.invert()),
         },
         {
-            id: 'select.connected', name: 'Select Connected', description: 'Select nodes adjacent to the primary node', category: 'selection',
+            id: 'select.connected',
+            name: 'Select Connected',
+            description: 'Select nodes adjacent to the primary node',
+            category: 'selection',
             when: (ctx) => !!ctx.selection?.primary,
             execute: (ctx) => withPrimary(ctx, (selection, id) => selection.selectConnected(id)),
         },
         {
-            id: 'select.subgraph', name: 'Select Subgraph', description: 'Select the primary node and its descendants', category: 'selection',
+            id: 'select.subgraph',
+            name: 'Select Subgraph',
+            description: 'Select the primary node and its descendants',
+            category: 'selection',
             when: (ctx) => !!ctx.selection?.primary,
             execute: (ctx) => withPrimary(ctx, (selection, id) => selection.selectSubgraph(id)),
         },
         {
-            id: 'view.center', name: 'Center View', description: 'Center the view on the selection', category: 'view',
+            id: 'view.center',
+            name: 'Center View',
+            description: 'Center the view on the selection',
+            category: 'view',
             when: (ctx) => !!ctx.view,
-            execute: (ctx) => { ctx.view!.center(ctx.selection ? [...ctx.selection.selected] : undefined); return done(); },
+            execute: (ctx) => {
+                ctx.view!.center(ctx.selection ? [...ctx.selection.selected] : undefined);
+                return done();
+            },
         },
         {
-            id: 'view.grid', name: 'Toggle Grid', description: 'Toggle grid visibility', category: 'view',
+            id: 'view.grid',
+            name: 'Toggle Grid',
+            description: 'Toggle grid visibility',
+            category: 'view',
             when: (ctx) => !!ctx.view?.toggleGrid,
             execute: (ctx) => done({ visible: ctx.view!.toggleGrid!() }),
         },
         {
-            id: 'view.fullscreen', name: 'Toggle Fullscreen', description: 'Toggle fullscreen mode', category: 'view',
+            id: 'view.fullscreen',
+            name: 'Toggle Fullscreen',
+            description: 'Toggle fullscreen mode',
+            category: 'view',
             when: (ctx) => !!ctx.view?.toggleFullscreen,
             execute: (ctx) => done({ fullscreen: ctx.view!.toggleFullscreen!() }),
         },
         {
-            id: 'animation.play', name: 'Play', description: 'Play the animation', category: 'animation',
+            id: 'animation.play',
+            name: 'Play',
+            description: 'Play the animation',
+            category: 'animation',
             when: (ctx) => !!ctx.animation,
-            execute: (ctx) => { ctx.animation!.play(); return done(); },
+            execute: (ctx) => {
+                ctx.animation!.play();
+                return done();
+            },
         },
         {
-            id: 'animation.pause', name: 'Pause', description: 'Pause the animation', category: 'animation',
+            id: 'animation.pause',
+            name: 'Pause',
+            description: 'Pause the animation',
+            category: 'animation',
             when: (ctx) => !!ctx.animation,
-            execute: (ctx) => { ctx.animation!.pause(); return done(); },
+            execute: (ctx) => {
+                ctx.animation!.pause();
+                return done();
+            },
         },
         {
-            id: 'animation.reset', name: 'Reset Animation', description: 'Reset the animation to its start', category: 'animation',
+            id: 'animation.reset',
+            name: 'Reset Animation',
+            description: 'Reset the animation to its start',
+            category: 'animation',
             when: (ctx) => !!ctx.animation,
-            execute: (ctx) => { ctx.animation!.reset(); return done(); },
+            execute: (ctx) => {
+                ctx.animation!.reset();
+                return done();
+            },
         },
         {
-            id: 'layout.apply', name: 'Apply Layout', description: 'Apply the current layout', category: 'layout',
+            id: 'layout.apply',
+            name: 'Apply Layout',
+            description: 'Apply the current layout',
+            category: 'layout',
             when: (ctx) => !!ctx.layout,
-            execute: (ctx) => { ctx.layout!.apply(); return done(); },
+            execute: (ctx) => {
+                ctx.layout!.apply();
+                return done();
+            },
         },
         {
-            id: 'layout.fit', name: 'Fit Layout', description: 'Fit the graph using the current layout', category: 'layout',
+            id: 'layout.fit',
+            name: 'Fit Layout',
+            description: 'Fit the graph using the current layout',
+            category: 'layout',
             when: (ctx) => !!ctx.layout,
-            execute: (ctx) => { ctx.layout!.fit(); return done(); },
+            execute: (ctx) => {
+                ctx.layout!.fit();
+                return done();
+            },
         },
         {
-            id: 'layout.recompute', name: 'Recompute Layout', description: 'Recompute the layout', category: 'layout',
+            id: 'layout.recompute',
+            name: 'Recompute Layout',
+            description: 'Recompute the layout',
+            category: 'layout',
             when: (ctx) => !!ctx.layout,
-            execute: (ctx) => { ctx.layout!.recompute(); return done(); },
+            execute: (ctx) => {
+                ctx.layout!.recompute();
+                return done();
+            },
         },
     ];
 }

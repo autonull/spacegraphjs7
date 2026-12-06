@@ -120,8 +120,14 @@
     </head>
     <body>
         <div id="app"></div>
-        <div class="hud top"><b id="state">6 widgets enfolded</b><br /><span id="detail">detach a widget to promote it into the graph</span></div>
-        <div class="hud hint">click ↗ on a widget · drag detached cards · click REATTACH to fold them back</div>
+        <div class="hud top">
+            <b id="state">6 widgets enfolded</b><br /><span id="detail"
+                >detach a widget to promote it into the graph</span
+            >
+        </div>
+        <div class="hud hint">
+            click ↗ on a widget · drag detached cards · click REATTACH to fold them back
+        </div>
 
         <script type="module">
             import { editableTarget, el, escape } from '../../src/lab-utils.ts';
@@ -146,16 +152,18 @@
             ];
             const model = {
                 container: 'dashboard',
-                items: innerPlacements(widgetDefs, 'grid').map(({ chip, left, top, width, height }) => ({
-                    id: chip.id,
-                    label: chip.label,
-                    kind: 'artifact',
-                    detail: String(chip.value ?? chip.label),
-                    x: left,
-                    y: top,
-                    width,
-                    height,
-                })),
+                items: innerPlacements(widgetDefs, 'grid').map(
+                    ({ chip, left, top, width, height }) => ({
+                        id: chip.id,
+                        label: chip.label,
+                        kind: 'artifact',
+                        detail: String(chip.value ?? chip.label),
+                        x: left,
+                        y: top,
+                        width,
+                        height,
+                    }),
+                ),
             };
             let innerState = { folded: false, detached: [] };
             const lifted = new Map();
@@ -170,7 +178,10 @@
                 </div>`;
             };
 
-            const cardHTML = (widget, size = [210, 130]) => `<div class="widget-card" style="height:${size[1]}px"><b>${escape(widget.label)}</b><span class="value">${escape(widget.value)}</span>
+            const cardHTML = (
+                widget,
+                size = [210, 130],
+            ) => `<div class="widget-card" style="height:${size[1]}px"><b>${escape(widget.label)}</b><span class="value">${escape(widget.value)}</span>
                 <button data-sg-interactive="true" data-inner-action="reattach:${escape(widget.id)}">REATTACH</button></div>`;
 
             const sg = await SpaceGraph.create(
@@ -200,7 +211,11 @@
                 {
                     chrome: false,
                     plugins: [],
-                    render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x0a0e15 },
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x0a0e15,
+                    },
                 },
             );
             window._sg = sg;
@@ -209,8 +224,10 @@
 
             const updateHost = () => {
                 sg.update({ nodes: [{ id: 'dashboard', data: { html: hostHTML() } }] });
-                el('state').textContent = `${innerWidgetStats(model, innerState).shown} widgets enfolded`;
-                el('detail').textContent = `${innerState.detached.length} promoted to graph nodes · ${innerState.detached.length} contains edges`;
+                el('state').textContent =
+                    `${innerWidgetStats(model, innerState).shown} widgets enfolded`;
+                el('detail').textContent =
+                    `${innerState.detached.length} promoted to graph nodes · ${innerState.detached.length} contains edges`;
             };
 
             document.addEventListener('click', (event) => {

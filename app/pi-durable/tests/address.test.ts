@@ -1,13 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { decodeAddress, detailKey, encodeAddress, parseDetailKey, type Address } from '../src/address';
+import {
+    decodeAddress,
+    detailKey,
+    encodeAddress,
+    parseDetailKey,
+    type Address,
+} from '../src/address';
 
 const address: Address = {
-    s: '2', shot: 'fork-tabs', view: 'diff', rung: 'passage',
-    layout: 'radial', asOf: 3, zoom: 1.25, focus: 'd:1:task:2',
-    sel: 'd:1:message:1:0~d:1:message:2:8', tail: 'd:1:message:2',
-    pal: 'retro', det: 'popup~d:1:message:2',
-    q: 'ERROR', mode: 'derived',
-    lens: 'line:d:1:message:2', bm: 'bookmark-token', regions: 'on', lod: 'dot',
+    s: '2',
+    shot: 'fork-tabs',
+    view: 'diff',
+    rung: 'passage',
+    layout: 'radial',
+    asOf: 3,
+    zoom: 1.25,
+    focus: 'd:1:task:2',
+    sel: 'd:1:message:1:0~d:1:message:2:8',
+    tail: 'd:1:message:2',
+    pal: 'retro',
+    det: 'popup~d:1:message:2',
+    q: 'ERROR',
+    mode: 'derived',
+    lens: 'line:d:1:message:2',
+    bm: 'bookmark-token',
+    regions: 'on',
+    lod: 'dot',
     pres: 'wns',
     fractal: 'on',
     fzoom: 2.5,

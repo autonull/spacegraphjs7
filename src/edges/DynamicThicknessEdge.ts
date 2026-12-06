@@ -39,7 +39,12 @@ export class DynamicThicknessEdge extends MeshEdge {
         this.mountMesh(this.mesh, 'edge-cylinder');
     }
 
-    protected place(_direction: THREE.Vector3, target: THREE.Vector3, width: number, length: number): void {
+    protected place(
+        _direction: THREE.Vector3,
+        target: THREE.Vector3,
+        width: number,
+        length: number,
+    ): void {
         this.cylinder.lookAt(target);
         this.cylinder.scale.set(width, width, length);
     }

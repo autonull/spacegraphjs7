@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { bootConsole, call } from './boot';
 
-type CatalogueEntry = { readonly id: string; readonly scope: string; readonly experimental?: boolean };
+type CatalogueEntry = {
+    readonly id: string;
+    readonly scope: string;
+    readonly experimental?: boolean;
+};
 type ModeState = {
     readonly view: string;
     readonly layout: string;

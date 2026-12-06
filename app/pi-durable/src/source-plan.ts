@@ -42,7 +42,12 @@ export const sourceFixture: SourceSnapshot = {
                 },
             ],
             imports: [
-                { specifier: './server', fileId: 'src/server', names: ['answerFor'], kind: 'import' },
+                {
+                    specifier: './server',
+                    fileId: 'src/server',
+                    names: ['answerFor'],
+                    kind: 'import',
+                },
             ],
             grain: 'import { answerFor } from "./server";\n/** Projects durable tasks into committed ops. */',
         },

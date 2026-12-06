@@ -35,7 +35,9 @@ export function useControlledValue<T>(
     onChange: ((value: T) => void) | undefined,
     defaultValue: T,
 ): [Accessor<T>, (value: T) => void] {
-    const [uncontrolledValue, setUncontrolledValue] = createSignal(defaultValue as Exclude<T, Function>);
+    const [uncontrolledValue, setUncontrolledValue] = createSignal(
+        defaultValue as Exclude<T, Function>,
+    );
     const isControlled = controlledValue !== undefined;
 
     const value = (): T => (isControlled ? (controlledValue as T) : uncontrolledValue());

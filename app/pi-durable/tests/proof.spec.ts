@@ -11,7 +11,8 @@ test.skip(!process.env.SG_DURABLE_PROOF, 'capture-only: SG_DURABLE_PROOF=1');
 test('proof: menu bar, trail, tabs, help, focus lens', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     const errors = await boot(page, '?shot=basic-turn&rung=passage');
-    const snap = (name: string) => page.screenshot({ path: resolve(OUT, name), animations: 'disabled' });
+    const snap = (name: string) =>
+        page.screenshot({ path: resolve(OUT, name), animations: 'disabled' });
 
     // 1. Trail with three landmarks (view, layout, rung) capped
     await snap('01-trail.png');
@@ -50,9 +51,18 @@ test('proof: menu bar, trail, tabs, help, focus lens', async ({ page }) => {
     await page.keyboard.press('Escape');
     const now = Date.now();
     const session = (id: string, watched: boolean, name: string) => ({
-        id, status: 'idle', agent: null, name, preview: '', content: '',
-        recap: 'Committed turn', messages: 3, updatedAt: now, watched,
-        archived: false, parentID: undefined,
+        id,
+        status: 'idle',
+        agent: null,
+        name,
+        preview: '',
+        content: '',
+        recap: 'Committed turn',
+        messages: 3,
+        updatedAt: now,
+        watched,
+        archived: false,
+        parentID: undefined,
     });
     await call(page, 'setSessionBrowser', [
         session('1', true, 'Capital of France'),
@@ -61,8 +71,12 @@ test('proof: menu bar, trail, tabs, help, focus lens', async ({ page }) => {
     await page.locator('#toolbar-controls summary').click();
     await page.locator('#toolbar-controls [data-drawer="sessions"]').click();
     await expect(page.locator('#session-list .session-row')).toHaveCount(2);
-    await expect(page.locator('#session-list [data-session="2"] [data-session-action="watch"]')).toHaveText('Watch');
-    await expect(page.locator('#session-list [data-session="1"] [data-session-action="watch"]')).toHaveText('Unwatch');
+    await expect(
+        page.locator('#session-list [data-session="2"] [data-session-action="watch"]'),
+    ).toHaveText('Watch');
+    await expect(
+        page.locator('#session-list [data-session="1"] [data-session-action="watch"]'),
+    ).toHaveText('Unwatch');
     await snap('06-sessions-watch.png');
 
     expect(errors).toEqual([]);

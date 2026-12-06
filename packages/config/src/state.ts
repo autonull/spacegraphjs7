@@ -18,7 +18,10 @@ export class ConfigState {
         return new ConfigState(space, new Map(entries) as ReadonlyMap<string, ConfigValue>);
     }
 
-    static fromRecord(space: ConfigSpace, record: Readonly<Record<string, ConfigValue>>): ConfigState {
+    static fromRecord(
+        space: ConfigSpace,
+        record: Readonly<Record<string, ConfigValue>>,
+    ): ConfigState {
         return new ConfigState(space, new Map(Object.entries(record)));
     }
 

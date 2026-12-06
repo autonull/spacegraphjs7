@@ -12,7 +12,7 @@ gesture moves them at once. Keep them separate in code, docs and experiments.
 | **Scope**        | scope engine                | Which recursive subtree owns this node? A `ScopeSpec` with a path-qualified id and its own child tree.                               | `src/layout/scope.ts`                              |
 | **Depth**        | host policy (`depth.*`)     | How should scope depth be drawn? Fog, parallax and facing are treatments, not levels.                                                | `src/depth`                                        |
 | **Fidelity**     | terminal zoom policy        | How much of one line is drawn? One zoom sample drives `terminalLODFor`, `terminalFidelity` and the shared band.                      | `src/terminal.ts`                                  |
-| **Growth**       | `terminalGrow`              | Which nearby lines grow around the focused line? A bounded `innerTree`; a chip is a line, not an inferred edge.                     | `src/terminal.ts`                                  |
+| **Growth**       | `terminalGrow`              | Which nearby lines grow around the focused line? A bounded `innerTree`; a chip is a line, not an inferred edge.                      | `src/terminal.ts`                                  |
 | **Widget slot**  | `WidgetLayer`               | Where does an instrument attach? `inside`, `attached` or `pinned`.                                                                   | `src/widgets/layer.ts`                             |
 
 ## How they compose

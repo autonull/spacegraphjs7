@@ -56,7 +56,10 @@
                 border: 1px solid #28364b;
                 border-radius: 0;
                 padding: 7px 13px;
-                font: 11px 'SFMono-Regular', Consolas, monospace;
+                font:
+                    11px 'SFMono-Regular',
+                    Consolas,
+                    monospace;
                 cursor: pointer;
             }
             .controls button:hover {
@@ -83,13 +86,26 @@
     </head>
     <body>
         <div id="app"></div>
-        <div class="panel top"><b id="state" role="status" aria-live="polite">all folded</b><br /><span id="detail">click a cluster to unfold its inner graph</span></div>
+        <div class="panel top">
+            <b id="state" role="status" aria-live="polite">all folded</b><br /><span id="detail"
+                >click a cluster to unfold its inner graph</span
+            >
+        </div>
         <div class="panel controls" id="controls"></div>
-        <div class="panel note">A node is a <b>folded subgraph</b>. Unfolding is reversible, keeps the outer edges, and needs no second renderer.</div>
+        <div class="panel note">
+            A node is a <b>folded subgraph</b>. Unfolding is reversible, keeps the outer edges, and
+            needs no second renderer.
+        </div>
         <div class="panel foldpane" id="fold-panel"></div>
 
         <script type="module">
-            import { editableTarget, el, eventID, reducedMotion, runPlayback } from '../../src/lab-utils.ts';
+            import {
+                editableTarget,
+                el,
+                eventID,
+                reducedMotion,
+                runPlayback,
+            } from '../../src/lab-utils.ts';
             import '../../../../packages/domain/agent/src/inner-widget.css';
             import {
                 foldPosition,
@@ -106,7 +122,11 @@
             const clusters = names.map((name, i) => ({
                 id: `cluster-${i}`,
                 label: name,
-                position: [Math.cos((i / names.length) * Math.PI * 2) * 460, Math.sin((i / names.length) * Math.PI * 2) * 300, 0],
+                position: [
+                    Math.cos((i / names.length) * Math.PI * 2) * 460,
+                    Math.sin((i / names.length) * Math.PI * 2) * 300,
+                    0,
+                ],
                 color: palette[i],
             }));
 
@@ -134,33 +154,48 @@
                 target: cluster.id,
                 type: 'CurvedEdge',
             }));
-            mainEdges.push({ id: 'outer-last', source: clusters.at(-1).id, target: clusters[0].id, type: 'DottedEdge' });
+            mainEdges.push({
+                id: 'outer-last',
+                source: clusters.at(-1).id,
+                target: clusters[0].id,
+                type: 'DottedEdge',
+            });
 
             const childSpecs = [];
             clusters.forEach((cluster) => {
                 const growth = innerTree(cluster.id, innerNodes, innerEdges, 1, 5);
                 const placements = innerPlacements(growth, 'radial');
-                placements.filter(({ chip }) => chip.id !== cluster.id).forEach(({ chip, left, top }) => {
-                    childSpecs.push({
-                        id: chip.id,
-                        parent: cluster.id,
-                        label: chip.label,
-                        color: cluster.color,
-                        expanded: [
-                            cluster.position[0] + (left - 50) * 7,
-                            cluster.position[1] + (top - 50) * 6,
-                            0,
-                        ],
-                        collapsed: [cluster.position[0], cluster.position[1], 0],
+                placements
+                    .filter(({ chip }) => chip.id !== cluster.id)
+                    .forEach(({ chip, left, top }) => {
+                        childSpecs.push({
+                            id: chip.id,
+                            parent: cluster.id,
+                            label: chip.label,
+                            color: cluster.color,
+                            expanded: [
+                                cluster.position[0] + (left - 50) * 7,
+                                cluster.position[1] + (top - 50) * 6,
+                                0,
+                            ],
+                            collapsed: [cluster.position[0], cluster.position[1], 0],
+                        });
                     });
-                });
             });
 
-            const sg = await SpaceGraph.create(el('app'), { nodes: mainNodes, edges: mainEdges }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x070b12 },
-            });
+            const sg = await SpaceGraph.create(
+                el('app'),
+                { nodes: mainNodes, edges: mainEdges },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x070b12,
+                    },
+                },
+            );
             window._sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
@@ -205,12 +240,17 @@
                         return `<button type="button" aria-pressed="${unfolded}" data-cluster="${cluster.id}" data-active="${unfolded}">${cluster.label} ${unfolded ? '−' : '+'}</button>`;
                     })
                     .join('');
-                el('controls').querySelectorAll('[data-cluster]').forEach((button) => {
-                    button.addEventListener('click', () => toggle(button.dataset.cluster));
-                });
-                const unfolded = clusters.filter((cluster) => !states.get(cluster.id).folded).length;
+                el('controls')
+                    .querySelectorAll('[data-cluster]')
+                    .forEach((button) => {
+                        button.addEventListener('click', () => toggle(button.dataset.cluster));
+                    });
+                const unfolded = clusters.filter(
+                    (cluster) => !states.get(cluster.id).folded,
+                ).length;
                 el('state').textContent = unfolded ? `${unfolded} unfolded` : 'all folded';
-                el('detail').textContent = `${childSpecs.filter((child) => !states.get(child.parent).folded).length} inner nodes visible · ${mainEdges.length} outer edges kept`;
+                el('detail').textContent =
+                    `${childSpecs.filter((child) => !states.get(child.parent).folded).length} inner nodes visible · ${mainEdges.length} outer edges kept`;
                 renderFoldPanel();
             };
 
@@ -228,21 +268,30 @@
                     to[child.id] = expanding ? child.expanded : child.collapsed;
                 });
 
-                const change = { id: `fold:${clusterID}`, from: expanding ? 'folded' : 'open', to: expanding ? 'open' : 'folded', duration: 0.5 };
+                const change = {
+                    id: `fold:${clusterID}`,
+                    from: expanding ? 'folded' : 'open',
+                    to: expanding ? 'open' : 'folded',
+                    duration: 0.5,
+                };
                 const reduced = reducedMotion();
-                playback = representations.playRepresentationChanges([change], (_, t) => {
-                    const positions = Object.fromEntries(
-                        Object.keys(to).map((id) => {
-                            const point = foldPosition(
-                                { x: from[id][0], y: from[id][1] },
-                                { x: to[id][0], y: to[id][1] },
-                                t,
-                            );
-                            return [id, [point.x, point.y, 0]];
-                        }),
-                    );
-                    sg.setPositions(positions);
-                }, { reducedMotion: reduced, ease: 'power2.inOut' });
+                playback = representations.playRepresentationChanges(
+                    [change],
+                    (_, t) => {
+                        const positions = Object.fromEntries(
+                            Object.keys(to).map((id) => {
+                                const point = foldPosition(
+                                    { x: from[id][0], y: from[id][1] },
+                                    { x: to[id][0], y: to[id][1] },
+                                    t,
+                                );
+                                return [id, [point.x, point.y, 0]];
+                            }),
+                        );
+                        sg.setPositions(positions);
+                    },
+                    { reducedMotion: reduced, ease: 'power2.inOut' },
+                );
 
                 if (expanding) {
                     children.forEach((child) => {
@@ -267,7 +316,14 @@
                     });
                 }
                 const cluster = clusters.find((entry) => entry.id === clusterID);
-                sg.update({ nodes: [{ id: clusterID, data: { label: `${cluster.label} · ${expanding ? '−' : '+'}` } }] });
+                sg.update({
+                    nodes: [
+                        {
+                            id: clusterID,
+                            data: { label: `${cluster.label} · ${expanding ? '−' : '+'}` },
+                        },
+                    ],
+                });
                 renderControls();
             };
 
@@ -285,7 +341,8 @@
             el('fold-panel').addEventListener('click', (event) => {
                 const action = event.target.closest?.('[data-inner-action]')?.dataset.innerAction;
                 if (!action) return;
-                if (action === 'fold' || action === 'unfold' || action === 'toggle') toggle(focused);
+                if (action === 'fold' || action === 'unfold' || action === 'toggle')
+                    toggle(focused);
             });
             document.addEventListener('keydown', (event) => {
                 if (event.ctrlKey || event.metaKey || event.altKey) return;

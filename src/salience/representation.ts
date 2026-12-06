@@ -30,7 +30,11 @@ export const representationRung = (
     { level, activity, legibility }: RepresentationInput,
     thresholds: RepresentationThresholds = DEFAULT_THRESHOLDS,
 ): RepresentationRung => {
-    if (level === 'overview' && activity > thresholds.promoteAt && legibility >= thresholds.legibilityGate)
+    if (
+        level === 'overview' &&
+        activity > thresholds.promoteAt &&
+        legibility >= thresholds.legibilityGate
+    )
         return 'execution';
     if (level === 'detail' && legibility < thresholds.demoteBelow) return 'execution';
     return level;

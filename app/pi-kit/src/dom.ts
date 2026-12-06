@@ -70,9 +70,7 @@ export function pruneChildren<T extends Element>(
     }
 }
 export { escapeHtml as escapeHTML } from '@spacegraphjs/renderer';
-export const dataText = (node: {
-    readonly data?: Readonly<Record<string, unknown>>;
-}): string => {
+export const dataText = (node: { readonly data?: Readonly<Record<string, unknown>> }): string => {
     const text = node.data?.['text'];
     return typeof text === 'string' ? text : '';
 };

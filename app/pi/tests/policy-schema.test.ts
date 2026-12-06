@@ -88,7 +88,9 @@ describe('policy resolution', () => {
         const groups = panelControls(POLICY_SCHEMA, resolved);
         expect(groups.length).toBeGreaterThan(10);
         const camera = groups.find((group) => group.family === 'camera')!;
-        expect(camera.controls.find((item) => item.knob.id === 'camera.verbMs')?.source).toBe('panel');
+        expect(camera.controls.find((item) => item.knob.id === 'camera.verbMs')?.source).toBe(
+            'panel',
+        );
     });
 
     it('migrates a v1 vector by defaulting knobs appended in v2', () => {
@@ -108,7 +110,9 @@ describe('preset gallery', () => {
         expect(POLICY_PRESETS.every((preset) => preset.question.length > 0)).toBe(true);
         const quiet = presetVector(POLICY_SCHEMA, 'quiet')!;
         expect(quiet['camera.verbMs']).toBe(250);
-        expect(resolvePolicy(POLICY_SCHEMA, { preset: quiet }).values['navigation.minimap']).toBe(false);
+        expect(resolvePolicy(POLICY_SCHEMA, { preset: quiet }).values['navigation.minimap']).toBe(
+            false,
+        );
         expect(presetVector(POLICY_SCHEMA, 'missing')).toBeUndefined();
     });
 });

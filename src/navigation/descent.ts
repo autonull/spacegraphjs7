@@ -31,7 +31,9 @@ export function kindDescent(id: string, kinds: readonly string[]): DescentPolicy
             const next = kinds[kinds.indexOf(node.kind) + 1];
             return next === undefined
                 ? undefined
-                : (node.children ?? []).filter((childID) => context.nodes.get(childID)?.kind === next);
+                : (node.children ?? []).filter(
+                      (childID) => context.nodes.get(childID)?.kind === next,
+                  );
         },
     };
 }

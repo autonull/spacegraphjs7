@@ -35,12 +35,12 @@
 
 ### Plugins
 
-| Plugin          | Demo                       | Description                     |
-| --------------- | -------------------------- | ------------------------------- |
-| HoverMetaWidget | html/interaction/interaction-meta.html      | Context action buttons on hover |
+| Plugin          | Demo                                                | Description                     |
+| --------------- | --------------------------------------------------- | ------------------------------- |
+| HoverMetaWidget | html/interaction/interaction-meta.html              | Context action buttons on hover |
 | MinimapPlugin   | html/plugins/plugins.html, html/layout/layouts.html | Navigation overview             |
-| HistoryPlugin   | html/plugins/plugins.html               | Undo/redo functionality         |
-| HUDPlugin       | html/plugins/plugins.html               | Performance stats overlay       |
+| HistoryPlugin   | html/plugins/plugins.html                           | Undo/redo functionality         |
+| HUDPlugin       | html/plugins/plugins.html                           | Performance stats overlay       |
 
 ### Layouts
 

@@ -85,6 +85,7 @@ Node.ts:2         this.sg?.requestFrame?.();
 ```
 
 **Fix:** Add `requestFrame()` helper to `Graph` and `BaseLayout` (like CameraControls), or make it a mixin. ✅ **DONE**
+
 - Graph.ts:180-182
 - BaseLayout.ts:131-133
 - Node.ts:227-228 (already existed)

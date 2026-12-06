@@ -78,7 +78,10 @@ export class DataNode extends BaseContentNode {
                 updates.data.theme !== undefined
             ) {
                 const payload =
-                    updates.data.data ?? updates.data.fields ?? this.data?.data ?? this.data?.fields;
+                    updates.data.data ??
+                    updates.data.fields ??
+                    this.data?.data ??
+                    this.data?.fields;
                 this.domElement.classList.toggle('theme-light', theme === 'light');
                 this.domElement.classList.toggle('theme-dark', theme !== 'light');
                 this.contentContainer.style.scrollbarColor = paletteOf(theme).scrollbar;

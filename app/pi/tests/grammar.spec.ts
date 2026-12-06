@@ -69,9 +69,10 @@ test.describe('the graph grammar', () => {
     test('a focus ring and a one-pixel connector follow the node', async ({ page }) => {
         const errors = await grammarBoot(page);
         await focusFailure(page);
-        const ring = await page.locator('#canvas [data-rung][data-focus="focus"]').first().evaluate(
-            (element) => getComputedStyle(element).outlineWidth,
-        );
+        const ring = await page
+            .locator('#canvas [data-rung][data-focus="focus"]')
+            .first()
+            .evaluate((element) => getComputedStyle(element).outlineWidth);
         expect(ring).toBe('1px');
         await expect(page.locator('#focus-connector')).toBeVisible();
         const endpoints = await page.locator('#focus-connector line').evaluate((line) => ({
@@ -100,9 +101,7 @@ test.describe('the graph grammar', () => {
             return {
                 focus: document.documentElement.dataset.scopeFocus ?? '',
                 bands: bands.backgroundImage,
-                frameOutline: frames.length
-                    ? getComputedStyle(frames[0]!).outlineWidth
-                    : 'missing',
+                frameOutline: frames.length ? getComputedStyle(frames[0]!).outlineWidth : 'missing',
             };
         });
         expect(scope.focus).toBeTruthy();
@@ -124,7 +123,9 @@ test.describe('the graph grammar', () => {
             background: getComputedStyle(document.documentElement)
                 .getPropertyValue('--sg-colors-background')
                 .trim(),
-            scope: getComputedStyle(document.documentElement).getPropertyValue('--view-scope').trim(),
+            scope: getComputedStyle(document.documentElement)
+                .getPropertyValue('--view-scope')
+                .trim(),
         }));
         expect(light.background).toBe('#f7f7f7');
         expect(light.scope).toMatch(/^#/);
@@ -135,12 +136,12 @@ test.describe('the graph grammar', () => {
         await grammarBoot(page);
         await focusFailure(page);
         const sizes = await page.evaluate(() =>
-            [...document.querySelectorAll('#focus-lens .inspector-tabs button, #inspector-pin')].map(
-                (element) => {
-                    const rect = element.getBoundingClientRect();
-                    return { width: rect.width, height: rect.height };
-                },
-            ),
+            [
+                ...document.querySelectorAll('#focus-lens .inspector-tabs button, #inspector-pin'),
+            ].map((element) => {
+                const rect = element.getBoundingClientRect();
+                return { width: rect.width, height: rect.height };
+            }),
         );
         expect(sizes.length).toBeGreaterThanOrEqual(5);
         for (const size of sizes) {

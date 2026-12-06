@@ -10,7 +10,10 @@ describe('Lens command grammar', () => {
         ['tab 2', { kind: 'tab', value: '2' }],
         ['layout radial', { kind: 'layout', value: 'radial' }],
         ['find Paris', { kind: 'find', value: 'paris' }],
-        ['find Paris status:complete kind:message', { kind: 'find', value: 'paris', status: 'complete', nodeKind: 'message' }],
+        [
+            'find Paris status:complete kind:message',
+            { kind: 'find', value: 'paris', status: 'complete', nodeKind: 'message' },
+        ],
         ['f durable status:failed', { kind: 'find', value: 'durable', status: 'failed' }],
         ['focus d:1:task:2', { kind: 'focus', value: 'd:1:task:2' }],
         ['why', { kind: 'why' }],

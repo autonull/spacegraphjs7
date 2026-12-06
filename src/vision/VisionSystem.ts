@@ -84,7 +84,10 @@ export class VisionSystem {
         };
     }
 
-    private benchmarkEntry(name: string, results: Record<string, { duration: number; report: VisionReport }>) {
+    private benchmarkEntry(
+        name: string,
+        results: Record<string, { duration: number; report: VisionReport }>,
+    ) {
         const result = results[name];
         return {
             duration: result?.duration ?? 0,

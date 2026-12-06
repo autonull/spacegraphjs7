@@ -42,11 +42,11 @@ the default, not whether to add a parallel text surface.
 
 ## 1. Hard invariants vs soft choices
 
-| Kind | Items |
-| ---- | ----- |
-| **Hard** | One fold; stable ids; one selection id; one composer; one vector scene; no parallel transcript; one catalog; no inferred edges; text stays text |
-| **Soft** | Band thresholds; growth/lens; mixed camera; motion; labels; grouping; default band |
-| **Gated** | Default promotion; immersive/graph-first default; release/hosted flagship; a new renderer or store |
+| Kind      | Items                                                                                                                                           |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hard**  | One fold; stable ids; one selection id; one composer; one vector scene; no parallel transcript; one catalog; no inferred edges; text stays text |
+| **Soft**  | Band thresholds; growth/lens; mixed camera; motion; labels; grouping; default band                                                              |
+| **Gated** | Default promotion; immersive/graph-first default; release/hosted flagship; a new renderer or store                                              |
 
 A hard invariant may not be traded for a demo. A soft choice must be reversible
 and must not leak into the public API before a second consumer.
@@ -80,24 +80,24 @@ ships two or three presets, not eighteen modes. The lab can try any stack.
 
 ### 2.1 Base candidates
 
-| Base | Best for | Weak for | Existing material |
-| ---- | -------- | -------- | ----------------- |
+| Base                           | Best for                                      | Weak for                | Existing material                                                          |
+| ------------------------------ | --------------------------------------------- | ----------------------- | -------------------------------------------------------------------------- |
 | **Line band (vector console)** | first run, reading, composing, copying, order | topology, long sessions | `terminalPlace`, `terminalLODFor`, `mountTerminalSink`, `terminalChapters` |
-| **Timeline** | long-running work, waits, replay | reading prose | `terminalChapters`, `time-travel`, `planView` |
-| **Tasks** | multi-agent, ownership, gates | first run, prose | `buildWorkflowView`, `planView`, `Windows` |
-| **Notebook** | code/analysis, input/output cells | large histories | `terminalLineHTML`, `innerTree`, `terminalFacets` |
-| **Docs** | documents, plans, reading | agent work | `mountReading`, `readingOrder` |
-| **Diff** | review, parent/child | first run | `terminalDiff`, `diffKernels`, `GraphDiffView` |
+| **Timeline**                   | long-running work, waits, replay              | reading prose           | `terminalChapters`, `time-travel`, `planView`                              |
+| **Tasks**                      | multi-agent, ownership, gates                 | first run, prose        | `buildWorkflowView`, `planView`, `Windows`                                 |
+| **Notebook**                   | code/analysis, input/output cells             | large histories         | `terminalLineHTML`, `innerTree`, `terminalFacets`                          |
+| **Docs**                       | documents, plans, reading                     | agent work              | `mountReading`, `readingOrder`                                             |
+| **Diff**                       | review, parent/child                          | first run               | `terminalDiff`, `diffKernels`, `GraphDiffView`                             |
 
 ### 2.2 Lens candidates
 
-| Lens | Metaphor | Reuse | Kill if |
-| ---- | -------- | ----- | ------- |
-| **Grow** | a line unfolds into its local graph | `terminalGrow`, `innerTree`, `extractSubgraph` | text becomes unreadable; growth clips |
-| **Portal** | a node opens a strip of its recorded lines | `terminalLineHTML`, `extractSubgraph`, `Trail` | it is just a tooltip; no selection continuity |
-| **Constellation** | the selection sits at the centre of its neighbours | `terminalGrow`, `terminalLens` | it hides the reading position |
-| **Fractal** | zoom out to owner clusters and back to the line | `fractalModel`, `scaleAtFractal` | selection or text is lost |
-| **Focus** | attention as geometry, not only colour | `computeFocusOverlay`, `diffPositions` | motion sickness or unreadable text |
+| Lens              | Metaphor                                           | Reuse                                          | Kill if                                       |
+| ----------------- | -------------------------------------------------- | ---------------------------------------------- | --------------------------------------------- |
+| **Grow**          | a line unfolds into its local graph                | `terminalGrow`, `innerTree`, `extractSubgraph` | text becomes unreadable; growth clips         |
+| **Portal**        | a node opens a strip of its recorded lines         | `terminalLineHTML`, `extractSubgraph`, `Trail` | it is just a tooltip; no selection continuity |
+| **Constellation** | the selection sits at the centre of its neighbours | `terminalGrow`, `terminalLens`                 | it hides the reading position                 |
+| **Fractal**       | zoom out to owner clusters and back to the line    | `fractalModel`, `scaleAtFractal`               | selection or text is lost                     |
+| **Focus**         | attention as geometry, not only colour             | `computeFocusOverlay`, `diffPositions`         | motion sickness or unreadable text            |
 
 ### 2.3 The stack is not a plugin VM
 
@@ -111,21 +111,21 @@ template. The stack is a design tool for experiments, not a public API.
 These are already here. The brainstorm is mostly about **new combinations**, not
 new primitives.
 
-| Material | What it unlocks | Constraint |
-| -------- | --------------- | ---------- |
-| `TerminalLine`, `terminalLineHTML`, `terminalPlace`, `terminalLayout` | one text model; DOM and graph can read it | text stays text; no second store |
-| `terminalGrow`, `innerTree`, `extractSubgraph` | line → bounded subgraph; node → strip | no inferred edges |
-| `terminalChapters`, `terminalFacets`, `terminalSearch`, `terminalRange`, `terminalLens` | reading, turns, facets, ranges, peek | one selection id |
-| `terminalDiff`, `diffKernels` | review as text tone and graph colour | no invented diff |
-| `fractalModel`, `scaleAtFractal`, `mountFractalSurface` | the field and the zoom continuum | one renderer |
-| `mountFractalScrollback`, `mountFractalRepl`, `mountReading` | transcript, composer, docs bases | one composer, moved not cloned |
-| `GraphSearch`, `GraphFind`, `GraphCompare`, `GraphDiffView`, `GraphPeek`, `GraphDetail`, `GraphMinimap`, `GraphBreadcrumbs`, `GraphLegend` | instruments on the field | one selection |
-| `Windows`, `GraphWindow`, `WindowItem` | detachable surfaces | no second store |
-| `Trail` | one history across surfaces | no second history |
-| `buildWorkflowView`, `planView`, `classifyTrace` | owners, waits, gates, spans | committed facts only |
-| `weaveFactsFrom`, `MODES` (13) | the widest set of representations | lab only until study |
-| `turnGraphModel` / `turnSubgraph` | one turn as an inline graph | no new turn model |
-| `computeFocusOverlay` / `useFocusOverlay` | attention geometry | host policy |
+| Material                                                                                                                                   | What it unlocks                           | Constraint                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- | -------------------------------- |
+| `TerminalLine`, `terminalLineHTML`, `terminalPlace`, `terminalLayout`                                                                      | one text model; DOM and graph can read it | text stays text; no second store |
+| `terminalGrow`, `innerTree`, `extractSubgraph`                                                                                             | line → bounded subgraph; node → strip     | no inferred edges                |
+| `terminalChapters`, `terminalFacets`, `terminalSearch`, `terminalRange`, `terminalLens`                                                    | reading, turns, facets, ranges, peek      | one selection id                 |
+| `terminalDiff`, `diffKernels`                                                                                                              | review as text tone and graph colour      | no invented diff                 |
+| `fractalModel`, `scaleAtFractal`, `mountFractalSurface`                                                                                    | the field and the zoom continuum          | one renderer                     |
+| `mountFractalScrollback`, `mountFractalRepl`, `mountReading`                                                                               | transcript, composer, docs bases          | one composer, moved not cloned   |
+| `GraphSearch`, `GraphFind`, `GraphCompare`, `GraphDiffView`, `GraphPeek`, `GraphDetail`, `GraphMinimap`, `GraphBreadcrumbs`, `GraphLegend` | instruments on the field                  | one selection                    |
+| `Windows`, `GraphWindow`, `WindowItem`                                                                                                     | detachable surfaces                       | no second store                  |
+| `Trail`                                                                                                                                    | one history across surfaces               | no second history                |
+| `buildWorkflowView`, `planView`, `classifyTrace`                                                                                           | owners, waits, gates, spans               | committed facts only             |
+| `weaveFactsFrom`, `MODES` (13)                                                                                                             | the widest set of representations         | lab only until study             |
+| `turnGraphModel` / `turnSubgraph`                                                                                                          | one turn as an inline graph               | no new turn model                |
+| `computeFocusOverlay` / `useFocusOverlay`                                                                                                  | attention geometry                        | host policy                      |
 
 ## 4. Bridge experiments
 
@@ -135,38 +135,38 @@ the evidence that decides it.
 
 ### 4.1 Reading experiments
 
-| ID | Metaphor | JOB | Reuse | Measure | Kill if |
-| -- | -------- | --- | ----- | ------- | ------- |
-| X1 | **Line rails** | A reader keeps the transcript and sees aligned graph rails; a chip click refocuses the line. | `mountFractalScrollback`, `terminalChapters`, `terminalGrow`, `terminalFacets` | time-to-answer, refocus count | text is squeezed; the rails duplicate the graph |
-| X2 | **Node portal** | A graph reader opens a terminal strip on a node; a strip line selects without leaving the graph. | `terminalLineHTML`, `extractSubgraph`, `Trail`, `GraphPeek` | wrong turns, selection continuity | the strip is a tooltip; no reading |
-| X3 | **Notebook** | Each step is an input/output cell with a strip of recorded neighbours. | `terminalLineHTML`, `innerTree`, `terminalFacets`, `terminalLens` | comprehension, copy success | it becomes a second document store |
-| X4 | **Step ledger** | Rows are steps; columns are time, status, tokens, owner and recorded links. | `weaveFactsFrom`, `terminalLineHTML`, `Trail` | scan time, sort success | it hides the fold or invents columns |
-| X5 | **Time base** | The timeline is the base; the graph opens as a lens; no second store. | `terminalChapters`, `time-travel`, `planView` | replay success, time-to-orient | the transcript is lost |
-| X6 | **Docs + minimap** | A reader reads docs and sees the fact minimap; selecting a doc line reveals the fact. | `mountReading`, `readingOrder`, `GraphMinimap` | reveal success, reading time | docs and facts diverge |
+| ID  | Metaphor           | JOB                                                                                              | Reuse                                                                          | Measure                           | Kill if                                         |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | --------------------------------- | ----------------------------------------------- |
+| X1  | **Line rails**     | A reader keeps the transcript and sees aligned graph rails; a chip click refocuses the line.     | `mountFractalScrollback`, `terminalChapters`, `terminalGrow`, `terminalFacets` | time-to-answer, refocus count     | text is squeezed; the rails duplicate the graph |
+| X2  | **Node portal**    | A graph reader opens a terminal strip on a node; a strip line selects without leaving the graph. | `terminalLineHTML`, `extractSubgraph`, `Trail`, `GraphPeek`                    | wrong turns, selection continuity | the strip is a tooltip; no reading              |
+| X3  | **Notebook**       | Each step is an input/output cell with a strip of recorded neighbours.                           | `terminalLineHTML`, `innerTree`, `terminalFacets`, `terminalLens`              | comprehension, copy success       | it becomes a second document store              |
+| X4  | **Step ledger**    | Rows are steps; columns are time, status, tokens, owner and recorded links.                      | `weaveFactsFrom`, `terminalLineHTML`, `Trail`                                  | scan time, sort success           | it hides the fold or invents columns            |
+| X5  | **Time base**      | The timeline is the base; the graph opens as a lens; no second store.                            | `terminalChapters`, `time-travel`, `planView`                                  | replay success, time-to-orient    | the transcript is lost                          |
+| X6  | **Docs + minimap** | A reader reads docs and sees the fact minimap; selecting a doc line reveals the fact.            | `mountReading`, `readingOrder`, `GraphMinimap`                                 | reveal success, reading time      | docs and facts diverge                          |
 
 ### 4.2 Growth experiments
 
-| ID | Metaphor | JOB | Reuse | Measure | Kill if |
-| -- | -------- | --- | ----- | ------- | ------- |
-| X7 | **Line → local graph** | A focused line unfolds its recorded neighbourhood; the transcript stays. | `terminalGrow`, `innerTree`, `extractSubgraph` | “why” success, growth use | it clips, overlaps, or hides the line |
-| X8 | **Fold / unfold** | A line group folds into one node and unfolds in place. | `innerTree`, `diffPositions`, `playRepresentationChanges` | orientation, collapse success | the reading position is lost |
-| X9 | **Lasso scope** | Brush a range of lines and lift it into a scope frame; no inferred nodes. | `terminalRange`, `extractSubgraph`, `GraphLasso` | scope success, selection accuracy | the frame invents a group |
-| X10 | **Gravity focus** | Hovering a line gathers its neighbours; unrelated lines dim; text stays. | `computeFocusOverlay`, `diffPositions` | find time, motion comfort | motion sickness; text unreadable |
-| X11 | **Constellation** | The selection sits at the centre; recorded neighbours sit on a ring. | `terminalGrow`, `terminalLens` | neighbour recall, selection | it replaces the transcript |
-| X12 | **Fractal clusters** | Zoom out to owner clusters and back to the same line. | `fractalModel`, `scaleAtFractal`, `mountFractalSurface` | zoom-back success, orientation | selection or text is lost |
+| ID  | Metaphor               | JOB                                                                       | Reuse                                                     | Measure                           | Kill if                               |
+| --- | ---------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------- | ------------------------------------- |
+| X7  | **Line → local graph** | A focused line unfolds its recorded neighbourhood; the transcript stays.  | `terminalGrow`, `innerTree`, `extractSubgraph`            | “why” success, growth use         | it clips, overlaps, or hides the line |
+| X8  | **Fold / unfold**      | A line group folds into one node and unfolds in place.                    | `innerTree`, `diffPositions`, `playRepresentationChanges` | orientation, collapse success     | the reading position is lost          |
+| X9  | **Lasso scope**        | Brush a range of lines and lift it into a scope frame; no inferred nodes. | `terminalRange`, `extractSubgraph`, `GraphLasso`          | scope success, selection accuracy | the frame invents a group             |
+| X10 | **Gravity focus**      | Hovering a line gathers its neighbours; unrelated lines dim; text stays.  | `computeFocusOverlay`, `diffPositions`                    | find time, motion comfort         | motion sickness; text unreadable      |
+| X11 | **Constellation**      | The selection sits at the centre; recorded neighbours sit on a ring.      | `terminalGrow`, `terminalLens`                            | neighbour recall, selection       | it replaces the transcript            |
+| X12 | **Fractal clusters**   | Zoom out to owner clusters and back to the same line.                     | `fractalModel`, `scaleAtFractal`, `mountFractalSurface`   | zoom-back success, orientation    | selection or text is lost             |
 
 ### 4.3 Mixed and navigation experiments
 
-| ID | Metaphor | JOB | Reuse | Measure | Kill if |
-| -- | -------- | --- | ----- | ------- | ------- |
-| X13 | **List–graph continuum** | Zoom out: line → chapter → card; zoom in: back to the same line, with selection. | `terminalChapters`, `fractalModel`, `playRepresentationChanges` | zoom-back, wrong turns | text becomes unreadable or motion sick |
-| X14 | **Weave** | Transcript and graph stay mounted around one selection; split or stacked. | `MODES` `weave`, `mountFractalScrollback`, `mountFractalSurface` | comparison success, clutter | two surfaces duplicate each other |
-| X15 | **Causal tour** | Travel the recorded edge path from a failure to its cause; the transcript follows. | `edgePath`/`Trail`, `terminalChapters`, `playRepresentationChanges` | cause success, path recall | it infers a cause or loses the line |
-| X16 | **Command graph** | Commands and their outcomes form a small graph; running a command selects its result. | `rankedSearch`, `matchCommand`, `terminalConsoleCommands` | command discovery, time | it becomes a second command registry |
-| X17 | **Windows** | Detach a transcript or node into a window; one selection, one composer. | `Windows`, `GraphWindow`, `terminalLineHTML` | side-by-side success | it clones the composer or store |
-| X18 | **Session atlas** | A whole session as chapters, tools, failures and commits; open the transcript at the selection. | `planView`, `terminalChapters`, `replay`, `Trail` | orientation, time-to-find | it becomes a poster, not a map |
-| X19 | **Team cockpit** | A lead steers one agent and sees the team topology; the transcript shows that agent. | `buildWorkflowView`, `Windows`, `Trail`, `terminalLineHTML` | steer success, ownership | it invents delegation |
-| X20 | **Diff weave** | Parent/child diff as text tone and graph colour from one fold. | `terminalDiff`, `diffKernels`, `GraphDiffView` | review time, diff accuracy | it invents a changed node |
+| ID  | Metaphor                 | JOB                                                                                             | Reuse                                                               | Measure                     | Kill if                                |
+| --- | ------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- | -------------------------------------- |
+| X13 | **List–graph continuum** | Zoom out: line → chapter → card; zoom in: back to the same line, with selection.                | `terminalChapters`, `fractalModel`, `playRepresentationChanges`     | zoom-back, wrong turns      | text becomes unreadable or motion sick |
+| X14 | **Weave**                | Transcript and graph stay mounted around one selection; split or stacked.                       | `MODES` `weave`, `mountFractalScrollback`, `mountFractalSurface`    | comparison success, clutter | two surfaces duplicate each other      |
+| X15 | **Causal tour**          | Travel the recorded edge path from a failure to its cause; the transcript follows.              | `edgePath`/`Trail`, `terminalChapters`, `playRepresentationChanges` | cause success, path recall  | it infers a cause or loses the line    |
+| X16 | **Command graph**        | Commands and their outcomes form a small graph; running a command selects its result.           | `rankedSearch`, `matchCommand`, `terminalConsoleCommands`           | command discovery, time     | it becomes a second command registry   |
+| X17 | **Windows**              | Detach a transcript or node into a window; one selection, one composer.                         | `Windows`, `GraphWindow`, `terminalLineHTML`                        | side-by-side success        | it clones the composer or store        |
+| X18 | **Session atlas**        | A whole session as chapters, tools, failures and commits; open the transcript at the selection. | `planView`, `terminalChapters`, `replay`, `Trail`                   | orientation, time-to-find   | it becomes a poster, not a map         |
+| X19 | **Team cockpit**         | A lead steers one agent and sees the team topology; the transcript shows that agent.            | `buildWorkflowView`, `Windows`, `Trail`, `terminalLineHTML`         | steer success, ownership    | it invents delegation                  |
+| X20 | **Diff weave**           | Parent/child diff as text tone and graph colour from one fold.                                  | `terminalDiff`, `diffKernels`, `GraphDiffView`                      | review time, diff accuracy  | it invents a changed node              |
 
 ### 4.4 The three experiments to run first
 
@@ -186,33 +186,33 @@ are the evidence for P0.1–P1.2. Do not promote them before the five-task study
 
 The paradigm needs a small number of memorable verbs, not a mode picker:
 
-| Verb | From | Result | Constraint |
-| ---- | ---- | ------ | ---------- |
-| **Grow** | a line | a bounded local graph | transcript stays; `Esc` collapses |
-| **Peek** | a node | a strip/lens of recorded neighbours | no navigation away |
-| **Portal** | a node | a terminal strip of its lines | selection stays |
-| **Fold** | a line group | one summary node, in place | reversible |
-| **Lasso** | a range | a scope frame | no inferred group |
-| **Travel** | an edge | a causal tour | recorded edges only |
-| **Weave** | a selection | transcript + graph side by side | one selection |
-| **Morph** | zoom | line → chapter → card | reduced motion snaps |
+| Verb       | From         | Result                              | Constraint                        |
+| ---------- | ------------ | ----------------------------------- | --------------------------------- |
+| **Grow**   | a line       | a bounded local graph               | transcript stays; `Esc` collapses |
+| **Peek**   | a node       | a strip/lens of recorded neighbours | no navigation away                |
+| **Portal** | a node       | a terminal strip of its lines       | selection stays                   |
+| **Fold**   | a line group | one summary node, in place          | reversible                        |
+| **Lasso**  | a range      | a scope frame                       | no inferred group                 |
+| **Travel** | an edge      | a causal tour                       | recorded edges only               |
+| **Weave**  | a selection  | transcript + graph side by side     | one selection                     |
+| **Morph**  | zoom         | line → chapter → card               | reduced motion snaps              |
 
 The composer and the selection are the two constants. A verb never changes the
 fold; it changes the projection.
 
 ## 6. Hypotheses and what would falsify them
 
-| ID | Hypothesis | Experiment | Falsified if |
-| -- | ---------- | ---------- | ------------ |
-| H1 | Transcript-first lowers first-run cost | empty state + first prompt vs graph base | new users answer slower or need help |
-| H2 | Grow from a line is the bridge | X7 vs a mode switch | “why” success does not improve, or reading suffers |
-| H3 | Weave is for comparison, not first-run | X14 with new/power users | new users are slower or more confused |
-| H4 | Timeline is better for long/multi-agent runs | X5 vs transcript | orientation or time-to-answer is worse |
-| H5 | Notebook is better for code/analysis | X3 vs transcript | copy or comprehension is worse |
-| H6 | Vector console is a lens, not a base | X13/X9 | selection, copy or a11y is lost |
-| H7 | The graph helps “why” and hurts “what” | task matrix | the graph wins reading tasks |
-| H8 | Remember the last stack; no universal default | return visits | users are slower after a restart |
-| H9 | One fold is enough; no second store | all experiments | any view needs its own facts |
+| ID  | Hypothesis                                    | Experiment                               | Falsified if                                       |
+| --- | --------------------------------------------- | ---------------------------------------- | -------------------------------------------------- |
+| H1  | Transcript-first lowers first-run cost        | empty state + first prompt vs graph base | new users answer slower or need help               |
+| H2  | Grow from a line is the bridge                | X7 vs a mode switch                      | “why” success does not improve, or reading suffers |
+| H3  | Weave is for comparison, not first-run        | X14 with new/power users                 | new users are slower or more confused              |
+| H4  | Timeline is better for long/multi-agent runs  | X5 vs transcript                         | orientation or time-to-answer is worse             |
+| H5  | Notebook is better for code/analysis          | X3 vs transcript                         | copy or comprehension is worse                     |
+| H6  | Vector console is a lens, not a base          | X13/X9                                   | selection, copy or a11y is lost                    |
+| H7  | The graph helps “why” and hurts “what”        | task matrix                              | the graph wins reading tasks                       |
+| H8  | Remember the last stack; no universal default | return visits                            | users are slower after a restart                   |
+| H9  | One fold is enough; no second store           | all experiments                          | any view needs its own facts                       |
 
 A hypothesis that fails is a valid result. Publish it, do not hide it.
 
@@ -257,14 +257,14 @@ A hypothesis that fails is a valid result. Publish it, do not hide it.
 
 ## 9. Experiment sequencing
 
-| Wave | Experiments | Why now | Gate |
-| ---- | ----------- | ------- | ---- |
-| **A** | X13 Continuum, X7 Growth, X2 Node portal | the spine is the vector console; these prove it in one scene | lab + line/turn/line capture + second consumer |
-| **B** | X1 Line rails, X14 Weave, X8 Fold | adds reading rails and the mixed camera | A evidence; E2E |
-| **C** | X5 Time base, X9 Lasso, X10 Gravity, X11 Constellation, X12 Fractal | power-user orientation | B evidence |
-| **D** | X3 Notebook, X4 Ledger, X16 Command graph, X20 Diff | code/review jobs | C evidence |
-| **E** | X17 Windows, X18 Atlas, X19 Team | multi-agent control | a real team consumer |
-| **F** | Morph, study, promotion | high risk, high novelty | measured need + study |
+| Wave  | Experiments                                                         | Why now                                                      | Gate                                           |
+| ----- | ------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------- |
+| **A** | X13 Continuum, X7 Growth, X2 Node portal                            | the spine is the vector console; these prove it in one scene | lab + line/turn/line capture + second consumer |
+| **B** | X1 Line rails, X14 Weave, X8 Fold                                   | adds reading rails and the mixed camera                      | A evidence; E2E                                |
+| **C** | X5 Time base, X9 Lasso, X10 Gravity, X11 Constellation, X12 Fractal | power-user orientation                                       | B evidence                                     |
+| **D** | X3 Notebook, X4 Ledger, X16 Command graph, X20 Diff                 | code/review jobs                                             | C evidence                                     |
+| **E** | X17 Windows, X18 Atlas, X19 Team                                    | multi-agent control                                          | a real team consumer                           |
+| **F** | Morph, study, promotion                                             | high risk, high novelty                                      | measured need + study                          |
 
 Wave A is the first app slice P0.1; it does not change the app default. Waves
 B–F stay in the lab until their gates are met.
@@ -286,14 +286,14 @@ preference alone is not a study.
 
 ## 11. Open questions
 
-| Question | Current lean | Gate |
-| -------- | ------------ | ---- |
-| Is the transcript a DOM column or a line projection? | DOM column over `TerminalLine`; the graph renderer stays the field | X1/X13 |
-| Is the base always the transcript? | no; transcript for first run, timeline for long runs, tasks for teams, notebook for code | H1/H4/H5 |
-| Is weave the mixed mode? | yes, one selection + two surfaces | X14 |
-| Does `setView` become `setProjection`? | keep the existing names; add a `stack` only when promoted | X1 |
-| Does `consoleEmbed` survive? | replace with `NodePortal`; delete the stub | X2 |
-| How long can the transcript be? | measure; virtualize only past a recorded threshold | X1 |
-| Is the graph ever first? | only after a recorded study win; not now | H7/H8 |
-| How many presets ship? | two or three, not thirteen | study |
-| How do we keep the novel paradigm legible? | small verbs, one composer, one selection, text as text | all |
+| Question                                             | Current lean                                                                             | Gate     |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- |
+| Is the transcript a DOM column or a line projection? | DOM column over `TerminalLine`; the graph renderer stays the field                       | X1/X13   |
+| Is the base always the transcript?                   | no; transcript for first run, timeline for long runs, tasks for teams, notebook for code | H1/H4/H5 |
+| Is weave the mixed mode?                             | yes, one selection + two surfaces                                                        | X14      |
+| Does `setView` become `setProjection`?               | keep the existing names; add a `stack` only when promoted                                | X1       |
+| Does `consoleEmbed` survive?                         | replace with `NodePortal`; delete the stub                                               | X2       |
+| How long can the transcript be?                      | measure; virtualize only past a recorded threshold                                       | X1       |
+| Is the graph ever first?                             | only after a recorded study win; not now                                                 | H7/H8    |
+| How many presets ship?                               | two or three, not thirteen                                                               | study    |
+| How do we keep the novel paradigm legible?           | small verbs, one composer, one selection, text as text                                   | all      |

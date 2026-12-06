@@ -61,7 +61,7 @@ function createKeyframes(
     startValue: any,
     endValue: any,
     count: number,
-    easing: 'linear' | 'ease' | 'bounce' | 'elastic' = 'ease'
+    easing: 'linear' | 'ease' | 'bounce' | 'elastic' = 'ease',
 ): Keyframe[] {
     const keyframes: Keyframe[] = [];
     for (let i = 0; i < count; i++) {
@@ -233,7 +233,9 @@ export default async function animationTimelineDemo(): Promise<SpaceGraph> {
                 <div style="font-weight: bold; color: #4ecdc4; margin-bottom: 8px;">ANIMATION TRACKS</div>
                 <div style="color: #888; font-size: 9px; margin-bottom: 4px;">Duration: ${duration}s</div>
                 <div style="color: #888; font-size: 9px; margin-bottom: 8px;">Tracks: ${tracks.length}</div>
-                ${tracks.map(track => `
+                ${tracks
+                    .map(
+                        (track) => `
                     <div style="margin: 4px 0; padding: 4px; background: rgba(255,255,255,0.05); border-radius: 3px; font-size: 9px;">
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: #ffe66d;">${track.name}</span>
@@ -241,7 +243,9 @@ export default async function animationTimelineDemo(): Promise<SpaceGraph> {
                         </div>
                         <div style="color: #888;">${track.keyframes.length} keyframes • ${track.interpolation}</div>
                     </div>
-                `).join('')}
+                `,
+                    )
+                    .join('')}
             </div>
         `;
 
@@ -454,10 +458,10 @@ export default async function animationTimelineDemo(): Promise<SpaceGraph> {
             if (!showTrails) trailHistory.clear();
         });
 
-        document.querySelectorAll('input[name="speed"]').forEach(radio => {
+        document.querySelectorAll('input[name="speed"]').forEach((radio) => {
             radio.addEventListener('change', (e) => {
                 speed = parseFloat((e.target as HTMLInputElement).value);
-                document.querySelectorAll('input[name="speed"]').forEach(r => {
+                document.querySelectorAll('input[name="speed"]').forEach((r) => {
                     const label = r.closest('label');
                     if (label) label.style.background = r.checked ? '#4ecdc4' : '#222';
                     label.style.color = r.checked ? '#000' : '#fff';
@@ -471,14 +475,14 @@ export default async function animationTimelineDemo(): Promise<SpaceGraph> {
         evaluatedTracks = 0;
         const clampedTime = Math.min(time, 10);
 
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             if (node.data.metadata?.isController) return;
             if (!syncAll && !node.data.isPlaying) return;
 
             node.data.currentTime = clampedTime;
 
             if (node.data.tracks) {
-                node.data.tracks.forEach(track => {
+                node.data.tracks.forEach((track) => {
                     const value = evaluateTrack(track, clampedTime);
                     evaluatedTracks++;
 
@@ -493,7 +497,10 @@ export default async function animationTimelineDemo(): Promise<SpaceGraph> {
                     } else if (track.targetProperty === 'colorHue') {
                         const hue = value / 360;
                         const rgb = hslToRgb(hue, 0.8, 0.6);
-                        node.data.color = (Math.floor(rgb.r * 255) << 16) | (Math.floor(rgb.g * 255) << 8) | Math.floor(rgb.b * 255);
+                        node.data.color =
+                            (Math.floor(rgb.r * 255) << 16) |
+                            (Math.floor(rgb.g * 255) << 8) |
+                            Math.floor(rgb.b * 255);
                     }
                 });
             }
@@ -517,14 +524,14 @@ export default async function animationTimelineDemo(): Promise<SpaceGraph> {
         const hue2rgb = (p: number, q: number, t: number) => {
             if (t < 0) t += 1;
             if (t > 1) t -= 1;
-            if (t < 1/6) return p + (q - p) * 6 * t;
-            if (t < 1/2) return q;
-            if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+            if (t < 1 / 6) return p + (q - p) * 6 * t;
+            if (t < 1 / 2) return q;
+            if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
             return p;
         };
         const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
         const p = 2 * l - q;
-        return { r: hue2rgb(p, q, h + 1/3), g: hue2rgb(p, q, h), b: hue2rgb(p, q, h - 1/3) };
+        return { r: hue2rgb(p, q, h + 1 / 3), g: hue2rgb(p, q, h), b: hue2rgb(p, q, h - 1 / 3) };
     }
 
     function animateTimeline() {
@@ -535,9 +542,12 @@ export default async function animationTimelineDemo(): Promise<SpaceGraph> {
         frameCount++;
         if (frameCount % 30 === 0) {
             const fps = Math.round(30 / (delta * 30));
-            const active = nodes.filter(n => n.data.isPlaying && !n.data.metadata?.isController).length;
+            const active = nodes.filter(
+                (n) => n.data.isPlaying && !n.data.metadata?.isController,
+            ).length;
             const statsEl = document.getElementById('stats');
-            if (statsEl) statsEl.textContent = `FPS: ${fps} | Active: ${active} | Evaluated: ${evaluatedTracks}/frame`;
+            if (statsEl)
+                statsEl.textContent = `FPS: ${fps} | Active: ${active} | Evaluated: ${evaluatedTracks}/frame`;
         }
 
         if (isPlaying) {
@@ -560,7 +570,7 @@ export default async function animationTimelineDemo(): Promise<SpaceGraph> {
 
         animationTime += 0.016;
 
-        edges.forEach(edge => {
+        edges.forEach((edge) => {
             if (edge.data?.metadata?.isTimelineLink) {
                 edge.data.flowSpeed = 0.5 + Math.sin(animationTime * 2) * 0.3;
             }

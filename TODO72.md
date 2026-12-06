@@ -14,33 +14,33 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 
 ### Re-exported implementations (no duplication)
 
-| Capability | Single source of truth | Composition export |
-|---|---|---|
-| Layout strategies | `src/plugins/layouts/*` | `layout` |
-| Motion + easing + camera verbs | `src/motion/*` | `motion` |
-| Camera/animation controllers | `src/spacegraph/*` | via core namespaces |
-| Semantic zoom / LOD | `src/levels/*`, `kernel/zoom.ts` | `levels`, `zoom`, `deriveZoom` |
-| Snapshot history | `kernel/graph-history.ts` | `GraphHistory`, `createGraphHistory` |
-| Internal codec + diff | `kernel/codec.ts`, `kernel/diff.ts` | `KernelCodec`, `Kernel` |
-| A11y support | `kernel/a11y.ts`, `src/a11y/*` | `buildA11ySupport`, `a11y` |
-| Design tokens | `shared/tokens.ts` | `defaultTokens`, `darkTokens`, `generateTokenCSS` |
-| i18n | `shared/i18n.ts` | `noopI18n`, `passthroughI18n` |
-| Keyboard shortcuts | `shared/keyboard.ts` | `matchShortcut`, `useKeyboardShortcuts` |
-| Selection | `src/plugins/interaction/SelectionManager.ts` | via core `control` |
-| Render contract | `packages/renderer` | `RenderModel`, `RenderNode`, `RenderEdge` |
-| JSON/SVG export | `packages/export` | via existing package |
+| Capability                     | Single source of truth                        | Composition export                                |
+| ------------------------------ | --------------------------------------------- | ------------------------------------------------- |
+| Layout strategies              | `src/plugins/layouts/*`                       | `layout`                                          |
+| Motion + easing + camera verbs | `src/motion/*`                                | `motion`                                          |
+| Camera/animation controllers   | `src/spacegraph/*`                            | via core namespaces                               |
+| Semantic zoom / LOD            | `src/levels/*`, `kernel/zoom.ts`              | `levels`, `zoom`, `deriveZoom`                    |
+| Snapshot history               | `kernel/graph-history.ts`                     | `GraphHistory`, `createGraphHistory`              |
+| Internal codec + diff          | `kernel/codec.ts`, `kernel/diff.ts`           | `KernelCodec`, `Kernel`                           |
+| A11y support                   | `kernel/a11y.ts`, `src/a11y/*`                | `buildA11ySupport`, `a11y`                        |
+| Design tokens                  | `shared/tokens.ts`                            | `defaultTokens`, `darkTokens`, `generateTokenCSS` |
+| i18n                           | `shared/i18n.ts`                              | `noopI18n`, `passthroughI18n`                     |
+| Keyboard shortcuts             | `shared/keyboard.ts`                          | `matchShortcut`, `useKeyboardShortcuts`           |
+| Selection                      | `src/plugins/interaction/SelectionManager.ts` | via core `control`                                |
+| Render contract                | `packages/renderer`                           | `RenderModel`, `RenderNode`, `RenderEdge`         |
+| JSON/SVG export                | `packages/export`                             | via existing package                              |
 
 ### Implemented in composition (genuine gaps)
 
-| Module | What it adds | Tests |
-|---|---|---|
-| `src/actions.ts` | Action registry, keybindings, 18 built-in actions | 3 |
-| `src/schema.ts` | Typed node/edge schema registry, validation, factory | 2 |
-| `src/reactive.ts` | Live data sources, sync engine, polling/channel adapters | 2 |
-| `src/history.ts` | Branching, tags, merge over generic state | 1 |
-| `src/serialization.ts` | GraphML, GEXF, Cytoscape interchange | 2 |
-| `src/performance.ts` | Frame metrics, thresholds, GPU timer, DevTools timelines | 3 |
-| Re-export smoke tests | Existing modules resolve through one surface | 2 |
+| Module                 | What it adds                                             | Tests |
+| ---------------------- | -------------------------------------------------------- | ----- |
+| `src/actions.ts`       | Action registry, keybindings, 18 built-in actions        | 3     |
+| `src/schema.ts`        | Typed node/edge schema registry, validation, factory     | 2     |
+| `src/reactive.ts`      | Live data sources, sync engine, polling/channel adapters | 2     |
+| `src/history.ts`       | Branching, tags, merge over generic state                | 1     |
+| `src/serialization.ts` | GraphML, GEXF, Cytoscape interchange                     | 2     |
+| `src/performance.ts`   | Frame metrics, thresholds, GPU timer, DevTools timelines | 3     |
+| Re-export smoke tests  | Existing modules resolve through one surface             | 2     |
 
 **Composition total**: 15 tests passing; typecheck and build clean.
 
@@ -68,18 +68,18 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 ## Remaining work (prioritized)
 
 1. **DevTools host** — ✅ Chrome DevTools extension implemented at `packages/devtools-host/`
-   - Panels: Timeline (FPS chart, metric cards), Profiler (start/stop, results list), Thresholds (alert log)
-   - Connection: `chrome.runtime.connect` + `port.postMessage` to page content script
-   - Receives: frame metrics, profile results, threshold exceeded events
-   - Build: `pnpm -C packages/devtools-host run build` → loads as unpacked extension
+    - Panels: Timeline (FPS chart, metric cards), Profiler (start/stop, results list), Thresholds (alert log)
+    - Connection: `chrome.runtime.connect` + `port.postMessage` to page content script
+    - Receives: frame metrics, profile results, threshold exceeded events
+    - Build: `pnpm -C packages/devtools-host run build` → loads as unpacked extension
 
 2. **Performance validation** — ✅ Benchmark package working at `packages/performance-benchmark/`
-   - Playwright + local HTTP server serving `dist/` with importmap for external deps
-   - Metrics: frame-time percentiles (p50/p95/p99), CPU/GPU time, draw calls, triangles
-   - Thresholds: p99 frame ≤16.67ms, p99 GPU ≤12ms, avg FPS ≥57
-   - Output: `benchmark-result.json` + `benchmark-result.md` for PR comments
-   - Run: `pnpm -C packages/performance-benchmark run bench -- --nodes=5000 --duration=30000 --headless=true`
-   - Verified: 1000 nodes / 5s headless passes (14652 avg FPS, 0.10ms p99 frame time)
+    - Playwright + local HTTP server serving `dist/` with importmap for external deps
+    - Metrics: frame-time percentiles (p50/p95/p99), CPU/GPU time, draw calls, triangles
+    - Thresholds: p99 frame ≤16.67ms, p99 GPU ≤12ms, avg FPS ≥57
+    - Output: `benchmark-result.json` + `benchmark-result.md` for PR comments
+    - Run: `pnpm -C packages/performance-benchmark run bench -- --nodes=5000 --duration=30000 --headless=true`
+    - Verified: 1000 nodes / 5s headless passes (14652 avg FPS, 0.10ms p99 frame time)
 
 Out of scope: reimplementing layout, camera, motion, LOD, history snapshots, codec, a11y, or tokens. Extend in place instead.
 
@@ -100,4 +100,4 @@ Out of scope: reimplementing layout, camera, motion, LOD, history snapshots, cod
 
 ---
 
-*Original 12-package specification was superseded by the consolidation decision. It remains in git history for reference.*
+_Original 12-package specification was superseded by the consolidation decision. It remains in git history for reference._

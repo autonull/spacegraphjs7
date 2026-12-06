@@ -39,7 +39,11 @@ import {
 } from 'spacegraphjs/a11y';
 import { CommandRegistry, matchCommand, type Command } from 'spacegraphjs/commands';
 import type { GraphViewData } from '@spacegraphjs/shared';
-import { defaultTokens, themeFromDesignTokens, type DesignTokens } from '@spacegraphjs/shared/tokens';
+import {
+    defaultTokens,
+    themeFromDesignTokens,
+    type DesignTokens,
+} from '@spacegraphjs/shared/tokens';
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import { ScopeSimulation, solveNodeAreaDensity, type ScopeSpec } from 'spacegraphjs/layout';
 import {
@@ -117,11 +121,7 @@ import {
 } from '@spacegraphjs/weave';
 import { innerPlacements } from 'spacegraphjs/inspect';
 import { isEditableTarget } from 'spacegraphjs/utils';
-import {
-    createInstrumentKit,
-    type InstrumentData,
-    type InstrumentKit,
-} from 'spacegraphjs/widgets';
+import { createInstrumentKit, type InstrumentData, type InstrumentKit } from 'spacegraphjs/widgets';
 import {
     mountReading,
     readingOrder,
@@ -510,8 +510,9 @@ const CONSOLE_BAND: Readonly<Record<string, string>> = {
 
 let motionPreference: 'auto' | 'on' | 'off' = 'auto';
 const reducedMotion = (): boolean =>
-    motionPreference === 'off'
-    || (motionPreference === 'auto' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false));
+    motionPreference === 'off' ||
+    (motionPreference === 'auto' &&
+        (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false));
 
 type Importance = 'hero' | 'medium' | 'compact';
 
@@ -597,8 +598,13 @@ const TRANSCRIPT_KINDS = new Set(['message', 'boundary', 'state', 'action']);
 /** Only recorded hierarchy forms a subgraph; order and signal edges never become groups. */
 const HIERARCHY = new Set(['contains', 'owns', 'delegates', 'fork', 'forkedFrom']);
 const GROUP_KIND: Readonly<Record<string, string>> = {
-    contains: 'owner', owns: 'owner', delegates: 'delegate',
-    fork: 'fork', forkedFrom: 'fork', 'sleeps-on': 'signal', 'waiting.on': 'signal',
+    contains: 'owner',
+    owns: 'owner',
+    delegates: 'delegate',
+    fork: 'fork',
+    forkedFrom: 'fork',
+    'sleeps-on': 'signal',
+    'waiting.on': 'signal',
 };
 
 type DurableGroup = {
@@ -637,8 +643,15 @@ const makeFocusFilter = (lines: readonly TerminalLine[]): ((line: TerminalLine) 
         lines.findIndex((l) => l.id === lastAssistantID),
     );
     const allowedIDs = new Set(
-        lines.slice(startIdx, endIdx + 1)
-            .filter((l) => l.role === 'user' || l.role === 'assistant' || l.kind === 'tool' || l.kind === 'boundary')
+        lines
+            .slice(startIdx, endIdx + 1)
+            .filter(
+                (l) =>
+                    l.role === 'user' ||
+                    l.role === 'assistant' ||
+                    l.kind === 'tool' ||
+                    l.kind === 'boundary',
+            )
             .map((l) => l.id),
     );
     return (line: TerminalLine) => allowedIDs.has(line.id);
@@ -774,8 +787,7 @@ const summaryForNode = (node: DurableNode, locale?: string): string => {
     const signals = node.data?.['signals'];
     if (typeof signals === 'string' && signals) parts.push(`signal: ${signals}`);
     const until = node.data?.['until'];
-    if (typeof until === 'number')
-        parts.push(`wakes ${formatTime(until, locale)}`);
+    if (typeof until === 'number') parts.push(`wakes ${formatTime(until, locale)}`);
     const toolName = node.data?.['toolName'];
     if (typeof toolName === 'string') parts.push(`tool ${toolName}`);
     if (node.data?.['head'] !== undefined) parts.push(`head ${String(node.data['head'])}`);
@@ -803,7 +815,11 @@ const NODE_GLYPHS: Readonly<Record<string, string>> = {
     band: '▭',
 };
 
-const cardTemplate = (node: DurableNode, locale?: string, relations?: ReadonlyMap<string, number>): string => {
+const cardTemplate = (
+    node: DurableNode,
+    locale?: string,
+    relations?: ReadonlyMap<string, number>,
+): string => {
     const detail = typeof node.data?.['detail'] === 'string' ? String(node.data['detail']) : '';
     const summary = summaryForNode(node, locale);
     const status = node.status ? `<span class="card-status">${escapeHTML(node.status)}</span>` : '';
@@ -947,7 +963,8 @@ export class DurableHost {
         {
             bands: true,
             nodeSizeFn: sizeForNode,
-            renderCardTemplate: (node) => cardTemplate(node, this.#locale, this.#relations.get(node.id)),
+            renderCardTemplate: (node) =>
+                cardTemplate(node, this.#locale, this.#relations.get(node.id)),
             renderBandTemplate: (node, count) => {
                 const counts = node.data?.['counts'];
                 const detail = typeof counts === 'string' && counts ? ` · ${counts}` : '';
@@ -959,7 +976,12 @@ export class DurableHost {
         () => this.#groups,
         () => this.#activeGroups,
     );
-    #status: { readonly provider: string; readonly storage: string; readonly tasks: number; readonly contextWindow?: number } = {
+    #status: {
+        readonly provider: string;
+        readonly storage: string;
+        readonly tasks: number;
+        readonly contextWindow?: number;
+    } = {
         provider: 'local feed',
         storage: 'fixture',
         tasks: 0,
@@ -1338,8 +1360,10 @@ export class DurableHost {
     }
 
     #supportsProfile(profile: SurfaceProfile, capabilities: Capabilities): boolean {
-        return Object.keys(capabilities).length === 0
-            || profile.modules.every((module) => supports(module, capabilities));
+        return (
+            Object.keys(capabilities).length === 0 ||
+            profile.modules.every((module) => supports(module, capabilities))
+        );
     }
 
     capabilities(): Capabilities {
@@ -1466,53 +1490,65 @@ export class DurableHost {
         let touchStartY = 0;
         let isDragging = false;
 
-        canvas.addEventListener('touchstart', (event) => {
-            if (event.touches.length === 1) {
-                touchStartX = event.touches[0].clientX;
-                touchStartY = event.touches[0].clientY;
-                isDragging = false;
-            }
-        }, { passive: true });
+        canvas.addEventListener(
+            'touchstart',
+            (event) => {
+                if (event.touches.length === 1) {
+                    touchStartX = event.touches[0].clientX;
+                    touchStartY = event.touches[0].clientY;
+                    isDragging = false;
+                }
+            },
+            { passive: true },
+        );
 
-        canvas.addEventListener('touchmove', (event) => {
-            if (event.touches.length === 1 && !isDragging) {
-                const dx = event.touches[0].clientX - touchStartX;
-                const dy = event.touches[0].clientY - touchStartY;
-                if (Math.hypot(dx, dy) > 8) {
-                    isDragging = true;
-                    const target = document.elementFromPoint(touchStartX, touchStartY);
-                    const card = target?.closest('[data-node-id]');
-                    if (!card) {
-                        const viewport = this.renderer.getViewport?.();
-                        if (viewport) {
-                            const scale = 1 / viewport.zoom;
-                            this.renderer.setViewport({
-                                zoom: viewport.zoom,
-                                center: [
-                                    viewport.center[0] - dx * scale,
-                                    viewport.center[1] - dy * scale,
-                                    viewport.center[2],
-                                ],
-                            });
+        canvas.addEventListener(
+            'touchmove',
+            (event) => {
+                if (event.touches.length === 1 && !isDragging) {
+                    const dx = event.touches[0].clientX - touchStartX;
+                    const dy = event.touches[0].clientY - touchStartY;
+                    if (Math.hypot(dx, dy) > 8) {
+                        isDragging = true;
+                        const target = document.elementFromPoint(touchStartX, touchStartY);
+                        const card = target?.closest('[data-node-id]');
+                        if (!card) {
+                            const viewport = this.renderer.getViewport?.();
+                            if (viewport) {
+                                const scale = 1 / viewport.zoom;
+                                this.renderer.setViewport({
+                                    zoom: viewport.zoom,
+                                    center: [
+                                        viewport.center[0] - dx * scale,
+                                        viewport.center[1] - dy * scale,
+                                        viewport.center[2],
+                                    ],
+                                });
+                            }
                         }
                     }
                 }
-            }
-        }, { passive: false });
+            },
+            { passive: false },
+        );
 
-        canvas.addEventListener('touchend', (event) => {
-            const now = Date.now();
-            if (!isDragging && event.changedTouches.length === 1 && now - lastTouchTime < 350) {
-                const target = document.elementFromPoint(touchStartX, touchStartY);
-                const card = target?.closest('[data-node-id]');
-                if (!card) {
-                    event.preventDefault();
-                    this.viewOps.fit(undefined, { padding: 40 });
+        canvas.addEventListener(
+            'touchend',
+            (event) => {
+                const now = Date.now();
+                if (!isDragging && event.changedTouches.length === 1 && now - lastTouchTime < 350) {
+                    const target = document.elementFromPoint(touchStartX, touchStartY);
+                    const card = target?.closest('[data-node-id]');
+                    if (!card) {
+                        event.preventDefault();
+                        this.viewOps.fit(undefined, { padding: 40 });
+                    }
                 }
-            }
-            lastTouchTime = now;
-            isDragging = false;
-        }, { passive: false });
+                lastTouchTime = now;
+                isDragging = false;
+            },
+            { passive: false },
+        );
     }
 
     select(id: string): void {
@@ -1584,9 +1620,12 @@ export class DurableHost {
             connector.toggleAttribute('hidden', true);
             return;
         }
-        el('focus-label').textContent = `FOCUS · ${this.#presented.nodes.find((node) => node.id === focus)?.label ?? focus}`;
+        el('focus-label').textContent =
+            `FOCUS · ${this.#presented.nodes.find((node) => node.id === focus)?.label ?? focus}`;
         overlay.hidden = false;
-        const point = this.#focusInspectorOn ? this.renderer.getNodeScreenPosition?.(focus) : undefined;
+        const point = this.#focusInspectorOn
+            ? this.renderer.getNodeScreenPosition?.(focus)
+            : undefined;
         if (!point) {
             card.hidden = true;
             connector.toggleAttribute('hidden', true);
@@ -1609,7 +1648,12 @@ export class DurableHost {
                   top: nodeRect.top - canvasRect.top,
                   bottom: nodeRect.bottom - canvasRect.top,
               }
-            : { left: point.x - 100, right: point.x + 100, top: point.y - 50, bottom: point.y + 50 };
+            : {
+                  left: point.x - 100,
+                  right: point.x + 100,
+                  top: point.y - 50,
+                  bottom: point.y + 50,
+              };
         const centerX = (node.left + node.right) / 2;
         const centerY = (node.top + node.bottom) / 2;
         const spots = [
@@ -1619,7 +1663,10 @@ export class DurableHost {
             { x: centerX - width / 2, y: node.top - height - margin },
         ];
         const fits = ({ x, y }: { x: number; y: number }): boolean =>
-            x >= margin && y >= margin && x + width <= stage.clientWidth - margin && y + height <= stage.clientHeight - margin;
+            x >= margin &&
+            y >= margin &&
+            x + width <= stage.clientWidth - margin &&
+            y + height <= stage.clientHeight - margin;
         const limit = (value: number, max: number): number =>
             Math.min(Math.max(margin, value), Math.max(margin, max));
         const spot = spots.find(fits) ?? spots[0]!;
@@ -1629,24 +1676,44 @@ export class DurableHost {
         card.style.insetInlineStart = `${Math.round(rtl ? stage.clientWidth - x - width : x)}px`;
         card.style.top = `${Math.round(y)}px`;
         const line = connector.querySelector('line')!;
-        const horizontal = Math.abs(point.x - (x + width / 2)) / Math.max(width / 2, 1) >
+        const horizontal =
+            Math.abs(point.x - (x + width / 2)) / Math.max(width / 2, 1) >
             Math.abs(point.y - (y + height / 2)) / Math.max(height / 2, 1);
         line.setAttribute('x1', String(Math.round(point.x)));
         line.setAttribute('y1', String(Math.round(point.y)));
         line.setAttribute(
             'x2',
-            String(Math.round(horizontal ? (point.x < x + width / 2 ? x : x + width) : Math.min(Math.max(point.x, x), x + width))),
+            String(
+                Math.round(
+                    horizontal
+                        ? point.x < x + width / 2
+                            ? x
+                            : x + width
+                        : Math.min(Math.max(point.x, x), x + width),
+                ),
+            ),
         );
         line.setAttribute(
             'y2',
-            String(Math.round(horizontal ? Math.min(Math.max(point.y, y), y + height) : point.y < y + height / 2 ? y : y + height)),
+            String(
+                Math.round(
+                    horizontal
+                        ? Math.min(Math.max(point.y, y), y + height)
+                        : point.y < y + height / 2
+                          ? y
+                          : y + height,
+                ),
+            ),
         );
         connector.toggleAttribute('hidden', false);
     }
 
     toggleFocusInspector(): boolean {
         this.#focusInspectorOn = !this.#focusInspectorOn;
-        el<HTMLButtonElement>('focus-inspect-toggle').setAttribute('aria-pressed', String(this.#focusInspectorOn));
+        el<HTMLButtonElement>('focus-inspect-toggle').setAttribute(
+            'aria-pressed',
+            String(this.#focusInspectorOn),
+        );
         this.#syncFocusChrome();
         this.announce(`Node inspector ${this.#focusInspectorOn ? 'on' : 'off'}`, { key: 'focus' });
         return this.#focusInspectorOn;
@@ -1809,7 +1876,11 @@ export class DurableHost {
                             current: node.id === (tab.view.focus ?? tab.view.selection),
                         },
                     };
-                    return { ...sized, label: labelForNode(sized), summary: summaryForNode(sized, this.#locale) };
+                    return {
+                        ...sized,
+                        label: labelForNode(sized),
+                        summary: summaryForNode(sized, this.#locale),
+                    };
                 }),
                 edges: presented.edges.map((edge) => ({
                     id: edge.id,
@@ -1886,7 +1957,9 @@ export class DurableHost {
             (node.data ?? {}) as Readonly<Record<string, unknown>>;
         const tasks = kernel.nodes.filter((node) => node.kind === 'task');
         const gates = tasks.filter((node) => String(dataOf(node)['kind'] ?? '').endsWith('.gate'));
-        const workers = tasks.filter((node) => String(dataOf(node)['kind'] ?? '').endsWith('.worker'));
+        const workers = tasks.filter((node) =>
+            String(dataOf(node)['kind'] ?? '').endsWith('.worker'),
+        );
         const retries = tasks.filter((node) => dataOf(node)['retryOf'] !== undefined);
         const signals = kernel.nodes.filter((node) => {
             const signal = dataOf(node)['signal'];
@@ -1898,11 +1971,12 @@ export class DurableHost {
         const sleeping = tasks.filter((node) => dataOf(node)['status'] === 'sleeping').length;
         const waiting = tasks.filter((node) => dataOf(node)['status'] === 'waiting').length;
         const terminal = tasks.filter((node) => dataOf(node)['status'] === 'terminal').length;
-        const completed = tasks.filter((node) =>
-            dataOf(node)['status'] === 'terminal' && dataOf(node)['outcome'] === 'completed',
+        const completed = tasks.filter(
+            (node) =>
+                dataOf(node)['status'] === 'terminal' && dataOf(node)['outcome'] === 'completed',
         ).length;
-        const failed = tasks.filter((node) =>
-            dataOf(node)['status'] === 'terminal' && dataOf(node)['outcome'] === 'failed',
+        const failed = tasks.filter(
+            (node) => dataOf(node)['status'] === 'terminal' && dataOf(node)['outcome'] === 'failed',
         ).length;
 
         // Policy breakdown for waiting tasks
@@ -1912,18 +1986,16 @@ export class DurableHost {
             const policy = String(dataOf(task)['policy'] ?? 'none');
             policies.set(policy, (policies.get(policy) ?? 0) + 1);
         }
-        const policySummary = [...policies.entries()]
-            .map(([policy, count]) => `${policy}:${count}`)
-            .join(', ') || 'none';
+        const policySummary =
+            [...policies.entries()].map(([policy, count]) => `${policy}:${count}`).join(', ') ||
+            'none';
 
         // Background / retry summary
         const background = tasks.filter((node) => dataOf(node)['background'] === true).length;
         const retryCount = retries.length;
 
         // Plan/todo progress from committed app.todos doc
-        const todosNode = kernel.nodes.find(
-            (node) => dataOf(node)['doc'] === 'app.todos',
-        );
+        const todosNode = kernel.nodes.find((node) => dataOf(node)['doc'] === 'app.todos');
         let planLine = '';
         if (todosNode) {
             const json = String(dataOf(todosNode)['json'] ?? '');
@@ -1931,9 +2003,24 @@ export class DurableHost {
                 const parsed = JSON.parse(json);
                 const items = Array.isArray(parsed?.items) ? parsed.items : [];
                 const total = items.length;
-                const done = items.filter((it: unknown) => it && typeof it === 'object' && 'done' in it && (it as { done: boolean }).done).length;
-                const nextItem = items.find((it: unknown) => it && typeof it === 'object' && 'done' in it && !(it as { done: boolean }).done);
-                const nextText = nextItem && typeof nextItem === 'object' && 'text' in nextItem ? String(nextItem.text) : '';
+                const done = items.filter(
+                    (it: unknown) =>
+                        it &&
+                        typeof it === 'object' &&
+                        'done' in it &&
+                        (it as { done: boolean }).done,
+                ).length;
+                const nextItem = items.find(
+                    (it: unknown) =>
+                        it &&
+                        typeof it === 'object' &&
+                        'done' in it &&
+                        !(it as { done: boolean }).done,
+                );
+                const nextText =
+                    nextItem && typeof nextItem === 'object' && 'text' in nextItem
+                        ? String(nextItem.text)
+                        : '';
                 planLine = `plan: ${done}/${total} done${nextText ? ` · next: ${nextText}` : ''}`;
             } catch {
                 // ignore malformed json
@@ -1951,11 +2038,13 @@ export class DurableHost {
             planLine,
         ].filter(Boolean);
 
-        el('orchestration-body').replaceChildren(...lines.map((line) => {
-            const paragraph = document.createElement('p');
-            paragraph.textContent = line;
-            return paragraph;
-        }));
+        el('orchestration-body').replaceChildren(
+            ...lines.map((line) => {
+                const paragraph = document.createElement('p');
+                paragraph.textContent = line;
+                return paragraph;
+            }),
+        );
         el('orchestration-section').hidden =
             gates.length + workers.length + retries.length + signals.length === 0;
     }
@@ -1969,7 +2058,9 @@ export class DurableHost {
     setProfile(id: ProfileID | string): boolean {
         const profile = profileByID(id);
         if (!this.#supportsProfile(profile, this.#capabilities)) {
-            this.announce(`${profile.label} profile needs capabilities not installed on this server`);
+            this.announce(
+                `${profile.label} profile needs capabilities not installed on this server`,
+            );
             return false;
         }
         if (profile.id === this.#profile.id) return false;
@@ -2138,7 +2229,7 @@ export class DurableHost {
         const entries = [...this.#trailState];
         const isRungOrLayout = entry.id.startsWith('rung:') || entry.id.startsWith('layout:');
         if (isRungOrLayout) {
-            const existing = entries.findIndex(e => e.id === entry.id);
+            const existing = entries.findIndex((e) => e.id === entry.id);
             if (existing >= 0) {
                 entries.splice(existing, 1);
             }
@@ -2687,7 +2778,10 @@ export class DurableHost {
                         const body = encodeURIComponent(
                             `Renderer error: ${message}\n\nModel nodes: ${failedModel.nodes.length}\nURL: ${location.href}`,
                         );
-                        open(`https://github.com/spacegraphjs/spacegraphjs/issues/new?body=${body}`, '_blank');
+                        open(
+                            `https://github.com/spacegraphjs/spacegraphjs/issues/new?body=${body}`,
+                            '_blank',
+                        );
                     },
                 },
             ],
@@ -2734,7 +2828,12 @@ export class DurableHost {
     }
 
     sessionRows(): readonly ReturnType<typeof sessionBrowser>[number][] {
-        return sessionBrowser(this.#sessions, this.#sessionQuery, this.#sessionSort, this.#sessionWatchedOnly);
+        return sessionBrowser(
+            this.#sessions,
+            this.#sessionQuery,
+            this.#sessionSort,
+            this.#sessionWatchedOnly,
+        );
     }
 
     async openSession(id: string): Promise<boolean> {
@@ -2744,7 +2843,8 @@ export class DurableHost {
         }
         try {
             const ok = await this.onOpenSession(id);
-            if (!ok) this.announce(`Could not open session ${id}`, { key: 'session', tone: 'error' });
+            if (!ok)
+                this.announce(`Could not open session ${id}`, { key: 'session', tone: 'error' });
             return ok;
         } catch (error) {
             this.announce(error instanceof Error ? error.message : String(error), {
@@ -2762,7 +2862,8 @@ export class DurableHost {
         }
         try {
             const ok = await this.onRenameSession(id, name);
-            if (!ok) this.announce(`Could not rename session ${id}`, { key: 'session', tone: 'error' });
+            if (!ok)
+                this.announce(`Could not rename session ${id}`, { key: 'session', tone: 'error' });
             return ok;
         } catch (error) {
             this.announce(error instanceof Error ? error.message : String(error), {
@@ -2780,7 +2881,11 @@ export class DurableHost {
         }
         try {
             const ok = await this.onArchiveSession(id, archive);
-            if (!ok) this.announce(`Could not ${archive ? 'archive' : 'unarchive'} session ${id}`, { key: 'session', tone: 'error' });
+            if (!ok)
+                this.announce(`Could not ${archive ? 'archive' : 'unarchive'} session ${id}`, {
+                    key: 'session',
+                    tone: 'error',
+                });
             return ok;
         } catch (error) {
             this.announce(error instanceof Error ? error.message : String(error), {
@@ -2798,7 +2903,8 @@ export class DurableHost {
         }
         try {
             const ok = await this.onDeleteSession(id);
-            if (!ok) this.announce(`Could not delete session ${id}`, { key: 'session', tone: 'error' });
+            if (!ok)
+                this.announce(`Could not delete session ${id}`, { key: 'session', tone: 'error' });
             return ok;
         } catch (error) {
             this.announce(error instanceof Error ? error.message : String(error), {
@@ -2816,7 +2922,11 @@ export class DurableHost {
         }
         try {
             const ok = await this.onToggleWatched(id, watched);
-            if (!ok) this.announce(`Could not ${watched ? 'watch' : 'unwatch'} session ${id}`, { key: 'session', tone: 'error' });
+            if (!ok)
+                this.announce(`Could not ${watched ? 'watch' : 'unwatch'} session ${id}`, {
+                    key: 'session',
+                    tone: 'error',
+                });
             return ok;
         } catch (error) {
             this.announce(error instanceof Error ? error.message : String(error), {
@@ -2918,7 +3028,9 @@ export class DurableHost {
             const provenance = tab && id ? provenanceFor(tab, id) : undefined;
             const plan = id ? planExplanation(planView(tabKernel(tab!)), id) : undefined;
             const churn = this.#terminal()?.churn();
-            const telemetry = churn ? ` · churn ${churn.mounted} mounted / ${churn.unmounted} unmounted / ${churn.slides} slides` : '';
+            const telemetry = churn
+                ? ` · churn ${churn.mounted} mounted / ${churn.unmounted} unmounted / ${churn.slides} slides`
+                : '';
             this.announce(
                 provenance
                     ? `${id} came from commit ${provenance.sequence} via ${provenance.source} · plan answers ${plan?.why.answerIds.size ?? 0} node(s)${telemetry}`
@@ -3095,7 +3207,10 @@ export class DurableHost {
             pal: params.get('pal') ?? undefined,
             det: params.get('det') ?? undefined,
             q: params.get('q') ?? undefined,
-            mode: mode && TERMINAL_MODES.includes(mode as TerminalMode) ? (mode as TerminalMode) : undefined,
+            mode:
+                mode && TERMINAL_MODES.includes(mode as TerminalMode)
+                    ? (mode as TerminalMode)
+                    : undefined,
             lens: params.get('lens') ?? undefined,
             bm: params.get('bm') ?? undefined,
             regions: params.get('regions') ?? undefined,
@@ -3127,9 +3242,10 @@ export class DurableHost {
             focus: this.registry.active()?.view.focus,
             sel: selection ? terminalRangeKey(selection) : undefined,
             tail: tail || undefined,
-            pal: inConsole && this.#terminalController?.palette() !== 'classic'
-                ? this.#terminalController?.palette()
-                : undefined,
+            pal:
+                inConsole && this.#terminalController?.palette() !== 'classic'
+                    ? this.#terminalController?.palette()
+                    : undefined,
             det: this.#consoleDetailKey(),
             q: inConsole ? this.#consoleSelector.search : undefined,
             mode: inConsole ? this.#consoleSelector.mode : undefined,
@@ -3137,7 +3253,9 @@ export class DurableHost {
             bm: bookmark ? terminalBookmark.encode(bookmark) : undefined,
             regions: inConsole && this.#regionsEnabled ? 'on' : undefined,
             lod: inConsole ? this.#lodOverride : undefined,
-            pres: inConsole ? terminalPresentationKey(this.#consolePresentation) || undefined : undefined,
+            pres: inConsole
+                ? terminalPresentationKey(this.#consolePresentation) || undefined
+                : undefined,
             wlabs: this.#labs ? 'on' : undefined,
             weave: this.#labs ? this.#weaveHandle?.mode() : undefined,
             wsel: this.#labs ? this.#weaveHandle?.selection() : undefined,
@@ -3473,9 +3591,7 @@ export class DurableHost {
     }
 
     #modeOptions(): readonly HTMLButtonElement[] {
-        return [
-            ...el('mode-gallery-list').querySelectorAll<HTMLButtonElement>('.mode-option'),
-        ];
+        return [...el('mode-gallery-list').querySelectorAll<HTMLButtonElement>('.mode-option')];
     }
 
     #renderModeGallery(query: string): void {
@@ -3503,7 +3619,10 @@ export class DurableHost {
                         option.setAttribute('role', 'option');
                         option.id = `mode-option-${mode.id.replaceAll(':', '-')}`;
                         option.dataset['modeId'] = mode.id;
-                        option.setAttribute('aria-selected', String(this.#isModeApplied(mode, state)));
+                        option.setAttribute(
+                            'aria-selected',
+                            String(this.#isModeApplied(mode, state)),
+                        );
                         option.textContent = `${mode.label}${mode.experimental ? ' · experimental' : ''}`;
                         return option;
                     }),
@@ -3657,7 +3776,8 @@ export class DurableHost {
     }
 
     #innerModel(kernel: Kernel): InnerWidgetModel {
-        const container = kernel.nodes.find((node) => node.kind === 'conversation')?.id ?? 'session';
+        const container =
+            kernel.nodes.find((node) => node.kind === 'conversation')?.id ?? 'session';
         const widgets = kernel.nodes
             .filter(
                 (node) =>
@@ -3926,10 +4046,12 @@ export class DurableHost {
         this.#teamEnabled = true;
         if (!this.#teamState.active) {
             const agents = this.#teamModel().agents;
-            const active = [...this.#teamAgentTabs].find(
-                ([, tabID]) => tabID === this.registry.activeID(),
-            )?.[0] ?? agents[0]?.id;
-            if (active) this.#teamState = reduceTeam(this.#teamState, { type: 'select', agentID: active });
+            const active =
+                [...this.#teamAgentTabs].find(
+                    ([, tabID]) => tabID === this.registry.activeID(),
+                )?.[0] ?? agents[0]?.id;
+            if (active)
+                this.#teamState = reduceTeam(this.#teamState, { type: 'select', agentID: active });
         }
         panel.hidden = false;
         this.announce('Agent team view on');
@@ -3964,9 +4086,7 @@ export class DurableHost {
         panel.addEventListener('change', (event) => {
             if (!(event.target instanceof HTMLInputElement) || !event.target.dataset['teamScope'])
                 return;
-            const ids = [
-                ...panel.querySelectorAll<HTMLInputElement>('[data-team-scope]'),
-            ]
+            const ids = [...panel.querySelectorAll<HTMLInputElement>('[data-team-scope]')]
                 .filter((input) => input.checked)
                 .map((input) => input.dataset['teamScope']!);
             this.#teamState = reduceTeam(this.#teamState, { type: 'scope', ids });
@@ -3988,28 +4108,44 @@ export class DurableHost {
         if (!tab) return '';
         const kernel = tabKernel(tab);
         const id = this.#hudID();
-        const close = '<button type="button" data-sg-interactive="true" data-hud-action="close">Close</button>';
+        const close =
+            '<button type="button" data-sg-interactive="true" data-hud-action="close">Close</button>';
         const line = (label: string, ids: readonly string[]): string =>
             `<div><b>${escapeHTML(label)}</b> ${escapeHTML(ids.join(', ') || 'none')}</div>`;
         if (id.startsWith('source:')) {
             const view = sourceView(kernel);
             const explain = sourceExplain(view, id);
-            return `<div class="gw-plan" data-hud-kind="source"><code>${escapeHTML(id)}</code><pre>${escapeHTML(sourceText(view, id))}</pre>${line('why', explain.why)}${line('containment', explain.containment)}${line('upstream', explain.upstream)}${line('downstream', explain.downstream)}${close}</div>` + this.#opTraceHTML() + this.#contextHTML(id);
+            return (
+                `<div class="gw-plan" data-hud-kind="source"><code>${escapeHTML(id)}</code><pre>${escapeHTML(sourceText(view, id))}</pre>${line('why', explain.why)}${line('containment', explain.containment)}${line('upstream', explain.upstream)}${line('downstream', explain.downstream)}${close}</div>` +
+                this.#opTraceHTML() +
+                this.#contextHTML(id)
+            );
         }
         const explain = planExplanation(planView(kernel), id);
-        return `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', [...explain.why.answerIds])}${line('upstream', [...explain.upstream.answerIds])}${line('downstream', [...explain.downstream.answerIds])}${close}</div>` + this.#opTraceHTML() + this.#contextHTML(id);
+        return (
+            `<div class="gw-plan"><code>${escapeHTML(id)}</code>${line('why', [...explain.why.answerIds])}${line('upstream', [...explain.upstream.answerIds])}${line('downstream', [...explain.downstream.answerIds])}${close}</div>` +
+            this.#opTraceHTML() +
+            this.#contextHTML(id)
+        );
     }
 
     #opTraceHTML(): string {
         const domains = opTrace()
-            .map(({ domain, digest, rows, ops }) =>
-                `<div class="op-trace-domain"><b>${escapeHTML(domain.toUpperCase())}</b> <code>${escapeHTML(digest.slice(0, 12))}</code> <span>${rows.length} events · ${ops.length} ops</span></div>`
-                + rows.map((row) =>
-                    `<div class="op-trace-row"><code>${escapeHTML(row.event)}</code><span>${row.ops.map((op) => escapeHTML(opSummary(op))).join(', ') || '—'}</span></div>`,
-                ).join(''),
+            .map(
+                ({ domain, digest, rows, ops }) =>
+                    `<div class="op-trace-domain"><b>${escapeHTML(domain.toUpperCase())}</b> <code>${escapeHTML(digest.slice(0, 12))}</code> <span>${rows.length} events · ${ops.length} ops</span></div>` +
+                    rows
+                        .map(
+                            (row) =>
+                                `<div class="op-trace-row"><code>${escapeHTML(row.event)}</code><span>${row.ops.map((op) => escapeHTML(opSummary(op))).join(', ') || '—'}</span></div>`,
+                        )
+                        .join(''),
             )
             .join('');
-        return `<div class="gw-plan op-trace" data-hud-kind="ops"><b>Event → op trace</b>${domains}</div>` + this.#replayHTML();
+        return (
+            `<div class="gw-plan op-trace" data-hud-kind="ops"><b>Event → op trace</b>${domains}</div>` +
+            this.#replayHTML()
+        );
     }
 
     #replayHTML(): string {
@@ -4041,19 +4177,25 @@ export class DurableHost {
         if (!pane || pane.hidden || !view?.hud) return;
         const undoDepth = view.hudUndo?.length ?? 0;
         const redoDepth = view.hudRedo?.length ?? 0;
-        const undoReason = undoDepth ? 'Undo the last window move or resize' : 'No window geometry to undo';
-        const redoReason = redoDepth ? 'Redo the last window move or resize' : 'No window geometry to redo';
+        const undoReason = undoDepth
+            ? 'Undo the last window move or resize'
+            : 'No window geometry to undo';
+        const redoReason = redoDepth
+            ? 'Redo the last window move or resize'
+            : 'No window geometry to redo';
         const handles = `<button type="button" data-sg-interactive="true" data-hud-handle="move" aria-label="Move window">MOVE</button><button type="button" data-sg-interactive="true" data-hud-handle="resize" aria-label="Resize window">RESIZE</button><button type="button" data-sg-interactive="true" data-hud-action="follow" aria-label="Follow selection" aria-pressed="${view.hudFollow === true}">FOLLOW</button><button type="button" data-sg-interactive="true" data-hud-action="undo" aria-label="${undoReason}" title="${undoReason}" ${undoDepth ? '' : 'disabled'}>UNDO</button><button type="button" data-sg-interactive="true" data-hud-action="redo" aria-label="${redoReason}" title="${redoReason}" ${redoDepth ? '' : 'disabled'}>REDO</button>`;
-        pane.innerHTML = handles + graphWindowHTML({
-            id: 'hud:plan',
-            title: this.#hudID().startsWith('source:') ? 'Source' : 'Plan',
-            status: view.hudFollow ? 'following' : 'pinned',
-            tabs: [],
-            activeTab: 'plan',
-            focused: true,
-            band: 'detail',
-            body: () => this.#hudBody(),
-        });
+        pane.innerHTML =
+            handles +
+            graphWindowHTML({
+                id: 'hud:plan',
+                title: this.#hudID().startsWith('source:') ? 'Source' : 'Plan',
+                status: view.hudFollow ? 'following' : 'pinned',
+                tabs: [],
+                activeTab: 'plan',
+                focused: true,
+                band: 'detail',
+                body: () => this.#hudBody(),
+            });
         this.#applyHudGeometry();
     }
 
@@ -4071,7 +4213,9 @@ export class DurableHost {
     #placeHud(): void {
         const view = this.registry.active()?.view;
         if (!view?.hud || !view.hudFollow) return;
-        const node = view.focus ? this.#model?.nodes.find((entry) => entry.id === view.focus) : undefined;
+        const node = view.focus
+            ? this.#model?.nodes.find((entry) => entry.id === view.focus)
+            : undefined;
         if (!node) return;
         const stage = el('stage');
         const width = stage.clientWidth;
@@ -4083,7 +4227,8 @@ export class DurableHost {
             height: height / Math.max(0.01, viewport?.zoom ?? 1),
         };
         const x = width / 2 + (node.position[0] - center[0]) * (width / Math.max(1, extent.width));
-        const y = height / 2 - (node.position[1] - center[1]) * (height / Math.max(1, extent.height));
+        const y =
+            height / 2 - (node.position[1] - center[1]) * (height / Math.max(1, extent.height));
         const left = Math.max(0, Math.min(width - view.hud.width, x + 18));
         const top = Math.max(0, Math.min(height - view.hud.height, y - 12));
         if (Math.abs(left - view.hud.left) < 1 && Math.abs(top - view.hud.top) < 1) return;
@@ -4115,7 +4260,8 @@ export class DurableHost {
                         event,
                         handle.dataset['hudHandle'] === 'resize' ? 'resize' : 'move',
                     );
-                const action = target.closest<HTMLElement>('[data-hud-action]')?.dataset['hudAction'];
+                const action =
+                    target.closest<HTMLElement>('[data-hud-action]')?.dataset['hudAction'];
                 if (action === 'close') this.closeHud();
                 else if (action === 'follow') this.toggleHudFollow();
                 else if (action === 'undo') this.undoHudGeometry();
@@ -4126,7 +4272,8 @@ export class DurableHost {
         if (!tab) return false;
         this.#hudTrigger =
             document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-        if (!tab.view.hud) this.patchView({ hud: { left: 24, top: 24, width: 360, height: 240, z: 1 } });
+        if (!tab.view.hud)
+            this.patchView({ hud: { left: 24, top: 24, width: 360, height: 240, z: 1 } });
         pane.hidden = false;
         this.#renderHud();
         this.#placeHud();
@@ -4191,12 +4338,9 @@ export class DurableHost {
             onClose: () => {
                 this.toggleContextCanvas(false);
             },
-            reducedMotion:
-                window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+            reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
         });
-        this.#contextCanvas.element
-            .querySelector<HTMLElement>('.canvas-viewport')
-            ?.focus();
+        this.#contextCanvas.element.querySelector<HTMLElement>('.canvas-viewport')?.focus();
         this.announce(
             'Context canvas open. Arrow keys pan, plus and minus zoom, Enter shows detail.',
             { key: 'ctx' },
@@ -4346,10 +4490,14 @@ export class DurableHost {
                     ? {
                           left: clamp(origin.left + dx, bounds.width - origin.width),
                           top: clamp(origin.top + dy, bounds.height - origin.height),
-                          width, height, z,
+                          width,
+                          height,
+                          z,
                       }
                     : {
-                          left, top, z,
+                          left,
+                          top,
+                          z,
                           width: Math.max(240, Math.min(bounds.width - left, width + dx)),
                           height: Math.max(160, Math.min(bounds.height - top, height + dy)),
                       };
@@ -4390,7 +4538,8 @@ export class DurableHost {
                     role: String(data['role'] ?? data['kind'] ?? 'agent'),
                     status: String(data['status'] ?? 'working'),
                     tool: String(data['tool'] ?? data['phase'] ?? 'run'),
-                    tokens: typeof data['tokens'] === 'number' ? data['tokens'] : kernel.nodes.length,
+                    tokens:
+                        typeof data['tokens'] === 'number' ? data['tokens'] : kernel.nodes.length,
                     files: [
                         ...new Set(
                             kernel.edges
@@ -4414,16 +4563,21 @@ export class DurableHost {
         return { operator: this.registry.activeID(), agents, links };
     }
 
-    #densityModel(): { readonly nodes: readonly DensityNode[]; readonly edges: readonly DensityEdge[] } {
+    #densityModel(): {
+        readonly nodes: readonly DensityNode[];
+        readonly edges: readonly DensityEdge[];
+    } {
         const nodes = this.#presented.nodes.flatMap((node) => {
             const point = this.#positions.get(node.id);
             return point
-                ? [{
-                      id: node.id,
-                      label: labelForNode({ ...node, label: node.label ?? node.id }),
-                      x: point.x,
-                      y: point.y,
-                  }]
+                ? [
+                      {
+                          id: node.id,
+                          label: labelForNode({ ...node, label: node.label ?? node.id }),
+                          x: point.x,
+                          y: point.y,
+                      },
+                  ]
                 : [];
         });
         return {
@@ -4438,9 +4592,7 @@ export class DurableHost {
 
     #densityFocus(nodes: readonly DensityNode[]): string | undefined {
         const selected = this.registry.active()?.view.focus;
-        return selected && nodes.some((node) => node.id === selected)
-            ? selected
-            : nodes[0]?.id;
+        return selected && nodes.some((node) => node.id === selected) ? selected : nodes[0]?.id;
     }
 
     #densityPanel(): string {
@@ -4543,7 +4695,9 @@ export class DurableHost {
     }
 
     #teamSteer(text: string): void {
-        const tabID = this.#teamAgentTabs.get(this.#teamState.active) ?? (this.#teamState.active || this.registry.activeID());
+        const tabID =
+            this.#teamAgentTabs.get(this.#teamState.active) ??
+            (this.#teamState.active || this.registry.activeID());
         const session = this.registry.get(tabID);
         if (!session || !text) return;
         const kernel = session.session.state();
@@ -4564,7 +4718,9 @@ export class DurableHost {
     }
 
     #teamApprove(): void {
-        const tabID = this.#teamAgentTabs.get(this.#teamState.active) ?? (this.#teamState.active || this.registry.activeID());
+        const tabID =
+            this.#teamAgentTabs.get(this.#teamState.active) ??
+            (this.#teamState.active || this.registry.activeID());
         const session = this.registry.get(tabID);
         if (!session) return;
         const task = session.session
@@ -4683,8 +4839,9 @@ export class DurableHost {
         panel.setAttribute('aria-label', 'Representation weave');
         panel.innerHTML = `<header class="topbar"><h1>Representation weave <span>one selection, thirteen modes</span></h1><div id="lab-weave-modes"></div><button id="lab-weave-direction" type="button" aria-label="Toggle direction">RTL</button><span class="spacer"></span><span id="lab-weave-status"></span></header><main class="surface" id="lab-weave-surface"></main><div id="lab-weave-announcer" class="sr-only" aria-live="polite"></div>`;
         el('stage').append(panel);
-        document.getElementById('lab-weave-modes')!.innerHTML = WEAVE_MODES.map((mode, index) =>
-            `<button type="button" data-mode-button="${mode}" aria-pressed="false">${index + 1} · ${mode}</button>`,
+        document.getElementById('lab-weave-modes')!.innerHTML = WEAVE_MODES.map(
+            (mode, index) =>
+                `<button type="button" data-mode-button="${mode}" aria-pressed="false">${index + 1} · ${mode}</button>`,
         ).join('');
         const tab = this.registry.active();
         const kernel = tab ? tabKernel(tab) : undefined;
@@ -4777,7 +4934,11 @@ export class DurableHost {
         };
     }
 
-    async toggleMixedViewport(force?: boolean, projection?: '2d' | '3d', trigger?: HTMLElement): Promise<boolean> {
+    async toggleMixedViewport(
+        force?: boolean,
+        projection?: '2d' | '3d',
+        trigger?: HTMLElement,
+    ): Promise<boolean> {
         const next = force ?? !this.#mixedEnabled;
         if (next === this.#mixedEnabled) return this.#mixedEnabled;
         if (!next) {
@@ -4813,10 +4974,11 @@ export class DurableHost {
         const model = kernel ? this.#buildMixedModel(kernel) : { nodes: [], edges: [] };
         this.#mixedRenderer = new SpaceGraphRenderer();
         try {
-            await this.#mixedRenderer.mount(
-                document.getElementById('lab-mixed-surface')!,
-                { theme: THEMES[this.#theme], projection, reducedMotion: reducedMotion() },
-            );
+            await this.#mixedRenderer.mount(document.getElementById('lab-mixed-surface')!, {
+                theme: THEMES[this.#theme],
+                projection,
+                reducedMotion: reducedMotion(),
+            });
         } catch (error) {
             this.announce(`Failed to mount mixed viewport: ${error}`, { tone: 'error' });
             this.#destroyMixedViewport();
@@ -4912,7 +5074,11 @@ export class DurableHost {
                             current: node.id === (view?.focus ?? view?.selection),
                         },
                     };
-                    return { ...sized, label: labelForNode(sized), summary: summaryForNode(sized, this.#locale) };
+                    return {
+                        ...sized,
+                        label: labelForNode(sized),
+                        summary: summaryForNode(sized, this.#locale),
+                    };
                 }),
                 edges: presented.edges.map((edge) => ({
                     id: edge.id,
@@ -5017,15 +5183,17 @@ export class DurableHost {
         }
         if (action === 'diff') {
             this.#tabDiffOpen = !this.#tabDiffOpen;
-            this.announce(this.#tabDiffOpen ? 'Parent and child diff shown' : 'Parent and child diff hidden');
+            this.announce(
+                this.#tabDiffOpen ? 'Parent and child diff shown' : 'Parent and child diff hidden',
+            );
             this.#renderLabTabs();
             return;
         }
         if (action.startsWith('replay:')) {
             const seq = Number(action.slice(7));
             const total =
-                this.#tabPanelModel.tabs.find((tab) => tab.id === this.registry.activeID())
-                    ?.entries.length ?? 1;
+                this.#tabPanelModel.tabs.find((tab) => tab.id === this.registry.activeID())?.entries
+                    .length ?? 1;
             this.#tabPrefix.set(this.registry.activeID(), seq);
             this.scrubTo(seq >= total ? undefined : seq);
             this.#renderLabTabs();
@@ -5058,8 +5226,13 @@ export class DurableHost {
                 status: String(node.data?.['status'] ?? 'complete'),
                 role: typeof node.data?.['role'] === 'string' ? node.data['role'] : '',
                 text: dataText(node) || label || node.kind,
-                turn: order.get(node.id) ?? (typeof node.data?.['turn'] === 'number' ? node.data['turn'] : 1),
-                at: typeof node.data?.['at'] === 'number' ? node.data['at'] : (order.get(node.id) ?? index + 1),
+                turn:
+                    order.get(node.id) ??
+                    (typeof node.data?.['turn'] === 'number' ? node.data['turn'] : 1),
+                at:
+                    typeof node.data?.['at'] === 'number'
+                        ? node.data['at']
+                        : (order.get(node.id) ?? index + 1),
                 label,
                 parent,
             };
@@ -5194,7 +5367,11 @@ export class DurableHost {
             this.announce('Causal edge is out of view');
             return;
         }
-        this.#atlasState = reduceAtlas(this.#atlasState, { type: 'travel', from: fromID, to: toID });
+        this.#atlasState = reduceAtlas(this.#atlasState, {
+            type: 'travel',
+            from: fromID,
+            to: toID,
+        });
         const a = { x: from.x, y: from.y };
         const b = { x: to.x, y: to.y };
         const change = {
@@ -5399,9 +5576,11 @@ export class DurableHost {
         };
         LENS_COMMANDS.list()
             .filter((command) => ['grammar', 'profile', 'verbs'].includes(command.group))
-            .forEach((command) => action(command.id, (rest) => {
-                this.lens(`${command.label}${rest ? ` ${rest}` : ''}`);
-            }));
+            .forEach((command) =>
+                action(command.id, (rest) => {
+                    this.lens(`${command.label}${rest ? ` ${rest}` : ''}`);
+                }),
+            );
         action('copy', () => {
             const text = this.#terminalController?.copy();
             this.announce(text ? 'Copied console selection' : 'Nothing to copy');
@@ -5469,11 +5648,17 @@ export class DurableHost {
         });
         action('read.lens', (rest) => {
             const scopes: readonly TerminalReadingScope[] = [
-                'all', 'selection', 'current', 'last', 'filtered',
+                'all',
+                'selection',
+                'current',
+                'last',
+                'filtered',
             ];
-            this.readConsole(scopes.includes(rest as TerminalReadingScope)
-                ? (rest as TerminalReadingScope)
-                : 'all');
+            this.readConsole(
+                scopes.includes(rest as TerminalReadingScope)
+                    ? (rest as TerminalReadingScope)
+                    : 'all',
+            );
         });
         action('asOf', (rest) => {
             const seq = Number(rest);
@@ -5488,7 +5673,9 @@ export class DurableHost {
             if (verb === 'tab') {
                 const id = arg || this.registry.activeID();
                 this.announce(
-                    this.setTab(id) ? `Switched to conversation ${id}` : `Unknown conversation ${id}`,
+                    this.setTab(id)
+                        ? `Switched to conversation ${id}`
+                        : `Unknown conversation ${id}`,
                 );
                 return;
             }
@@ -5500,7 +5687,9 @@ export class DurableHost {
                 if (!this.#tabsEnabled && this.#labs) this.toggleTabs();
                 this.#tabDiffOpen = !this.#tabDiffOpen;
                 this.announce(
-                    this.#tabDiffOpen ? 'Parent and child diff shown' : 'Parent and child diff hidden',
+                    this.#tabDiffOpen
+                        ? 'Parent and child diff shown'
+                        : 'Parent and child diff hidden',
                 );
                 this.#renderLabTabs();
                 return;
@@ -5536,7 +5725,11 @@ export class DurableHost {
             .list()
             .filter((command) => command.group === 'console' || command.group === 'grammar')
             .map((command) => `${command.hint ?? `/${command.label}`} — ${command.label}`);
-        return [...commands, 'x — grow a graph from the focused line', 'Escape — collapse graph, detail or reading'].join('\n');
+        return [
+            ...commands,
+            'x — grow a graph from the focused line',
+            'Escape — collapse graph, detail or reading',
+        ].join('\n');
     }
 
     #completeConsole(prefix: string, matches: readonly Command[]): void {
@@ -5581,7 +5774,10 @@ export class DurableHost {
         this.#overlays.set(key, new ScopedOverlay({ container, initialFocus, onClose }));
     }
 
-    #closeOverlay(key: 'menu' | 'reading' | 'help' | 'modes' | 'lens', container: HTMLElement): void {
+    #closeOverlay(
+        key: 'menu' | 'reading' | 'help' | 'modes' | 'lens',
+        container: HTMLElement,
+    ): void {
         container.hidden = true;
         this.#overlays.get(key)?.dispose();
         this.#overlays.delete(key);
@@ -5591,7 +5787,9 @@ export class DurableHost {
         const menu = el('console-menu');
         const items = terminalContextMenu(
             this.#consoleTarget(),
-            this.#commands().list().filter((command) => command.group === 'console'),
+            this.#commands()
+                .list()
+                .filter((command) => command.group === 'console'),
         );
         const host = el('console-menu-items');
         host.replaceChildren(
@@ -5657,7 +5855,8 @@ export class DurableHost {
     consoleFindNext(delta = 1): string | undefined {
         const matches = this.#searchMatches();
         if (!matches.length) return undefined;
-        this.#matchIndex = ((this.#matchIndex + delta) % matches.length + matches.length) % matches.length;
+        this.#matchIndex =
+            (((this.#matchIndex + delta) % matches.length) + matches.length) % matches.length;
         const match = matches[this.#matchIndex]!;
         this.#terminalController?.focusLine(match.lineID);
         this.announce(`Match ${this.#matchIndex + 1} of ${matches.length}`);
@@ -5667,7 +5866,8 @@ export class DurableHost {
     consoleToggleSearchOption(option: 'case' | 'regex'): boolean {
         const current = this.#consoleSelector.searchOptions ?? {};
         const next = {
-            caseSensitive: option === 'case' ? !current.caseSensitive : (current.caseSensitive ?? false),
+            caseSensitive:
+                option === 'case' ? !current.caseSensitive : (current.caseSensitive ?? false),
             regex: option === 'regex' ? !current.regex : (current.regex ?? false),
         };
         this.consoleSearch(this.#consoleSelector.search ?? '', next);
@@ -5733,9 +5933,7 @@ export class DurableHost {
         }
         const texts = [
             ...new Set(
-                source.map(
-                    (match) => lines.find((line) => line.id === match.lineID)?.text ?? '',
-                ),
+                source.map((match) => lines.find((line) => line.id === match.lineID)?.text ?? ''),
             ),
         ]
             .filter(Boolean)
@@ -5764,7 +5962,10 @@ export class DurableHost {
             this.#lensTrail.push({ id: key, label: key, kind: target.kind });
         }
         this.#moveCamera({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
-        const addressed = terminalLensIDs(target, lines.map((line) => line.id));
+        const addressed = terminalLensIDs(
+            target,
+            lines.map((line) => line.id),
+        );
         const lineID =
             (target.kind === 'window' ? addressed.at(-1) : addressed[0]) ?? lines.at(-1)?.id;
         if (lineID) this.#terminalController?.focusLine(lineID);
@@ -5905,21 +6106,20 @@ export class DurableHost {
             ),
         );
         this.#consoleReadingController?.destroy();
-        this.#consoleReadingController = mountReading(
-            el('console-reading-body'),
-            sections,
-            {
-                title: `Console — ${scope}`,
-                announce: (message) => this.announce(message),
-                onReveal: (id) => {
-                    this.closeConsoleReading();
-                    this.consoleFocus(`line:${id}`);
-                },
+        this.#consoleReadingController = mountReading(el('console-reading-body'), sections, {
+            title: `Console — ${scope}`,
+            announce: (message) => this.announce(message),
+            onReveal: (id) => {
+                this.closeConsoleReading();
+                this.consoleFocus(`line:${id}`);
             },
-        );
+        });
         el('console-reading').hidden = false;
-        this.#openOverlay('reading', el('console-reading'), el<HTMLButtonElement>('console-reading-close'), () =>
-            this.closeConsoleReading(),
+        this.#openOverlay(
+            'reading',
+            el('console-reading'),
+            el<HTMLButtonElement>('console-reading-close'),
+            () => this.closeConsoleReading(),
         );
         this.announce(`Reading ${sections.length} console lines`);
         return sections.length;
@@ -6018,9 +6218,10 @@ export class DurableHost {
         }
         if (address.layout) this.setLayout(address.layout);
         if (address.wlabs === 'on') this.enableLabs();
-        const weaveMode = address.weave && (WEAVE_MODES as readonly string[]).includes(address.weave)
-            ? (address.weave as Mode)
-            : undefined;
+        const weaveMode =
+            address.weave && (WEAVE_MODES as readonly string[]).includes(address.weave)
+                ? (address.weave as Mode)
+                : undefined;
         if (weaveMode || address.wsel || address.wq !== undefined) {
             this.#weaveInit = {
                 mode: weaveMode ?? this.#weaveInit.mode,
@@ -6102,7 +6303,15 @@ export class DurableHost {
             },
             debugBaseModel: () => {
                 const model = this.#baseModel;
-                return model ? { nodes: model.nodes.length, edges: model.edges.length, labWindows: model.nodes.filter((n) => n.id.startsWith('lab-window:')).map((n) => n.id) } : null;
+                return model
+                    ? {
+                          nodes: model.nodes.length,
+                          edges: model.edges.length,
+                          labWindows: model.nodes
+                              .filter((n) => n.id.startsWith('lab-window:'))
+                              .map((n) => n.id),
+                      }
+                    : null;
             },
             refresh: () => this.refresh(),
             onKernelChange: (listener: () => void) => this.onKernelChange(listener),
@@ -6127,7 +6336,10 @@ export class DurableHost {
             doctorOpen: () => this.#doctorOpen,
             doctorStatus: () => doctorModel(this.#health).status,
             doctorRows: () =>
-                doctorModel(this.#health).sections.reduce((sum, section) => sum + section.rows.length, 0),
+                doctorModel(this.#health).sections.reduce(
+                    (sum, section) => sum + section.rows.length,
+                    0,
+                ),
             locale: () => this.#locale ?? '',
             setLocale: (locale?: string) => this.setLocale(locale),
             sessions: () => this.registry.list().map((tab) => tab.id),
@@ -6160,10 +6372,13 @@ export class DurableHost {
             consoleHelp: () => this.consoleHelp(),
             consoleCommand: (text: string) => this.consoleCommand(text),
             consoleMenu: (x?: number, y?: number) => this.openConsoleMenu(x, y),
-            consoleSearch: (query: string, options?: {
-                readonly caseSensitive?: boolean;
-                readonly regex?: boolean;
-            }) => this.consoleSearch(query, options),
+            consoleSearch: (
+                query: string,
+                options?: {
+                    readonly caseSensitive?: boolean;
+                    readonly regex?: boolean;
+                },
+            ) => this.consoleSearch(query, options),
             consoleFindNext: (delta?: number) => this.consoleFindNext(delta),
             consoleCase: () => this.consoleToggleSearchOption('case'),
             consoleRegex: () => this.consoleToggleSearchOption('regex'),
@@ -6328,12 +6543,13 @@ export class DurableHost {
             setCapabilities: (next: Capabilities) => this.setCapabilities(next),
             theme: () => this.theme(),
             toggleTheme: () => this.toggleTheme(),
-            profiles: () => PROFILES.map((entry) => ({
-                id: entry.id,
-                label: entry.label,
-                modules: entry.modules.map((module) => module.id),
-                installedTasks: entry.installedTasks,
-            })),
+            profiles: () =>
+                PROFILES.map((entry) => ({
+                    id: entry.id,
+                    label: entry.label,
+                    modules: entry.modules.map((module) => module.id),
+                    installedTasks: entry.installedTasks,
+                })),
             scale: () => scaleAt(this.renderer.getViewport?.().zoom ?? 1),
             openHud: () => this.openHud(),
             closeHud: () => this.closeHud(),
@@ -6346,22 +6562,28 @@ export class DurableHost {
             hudRedoDepth: () => this.registry.active()?.view.hudRedo?.length ?? 0,
             focusHud: () => this.focusHud(),
             hudActive: () => this.hudActive(),
-            opTrace: () => opTrace().map(({ domain, digest, rows, ops }) => ({
-                domain, digest, events: rows.length, ops: ops.length,
-            })),
+            opTrace: () =>
+                opTrace().map(({ domain, digest, rows, ops }) => ({
+                    domain,
+                    digest,
+                    events: rows.length,
+                    ops: ops.length,
+                })),
             replayModel: (domain = 'data', at = 2) => replayModel(domain, at),
             turnContext: (id?: string) => {
                 const tab = this.registry.active();
                 if (!tab) return undefined;
                 const view = agentDomain.build(tabKernel(tab));
                 const context = turnContext(view, id ?? this.#hudID()) ?? turnContext(view);
-                return context && {
-                    turnID: context.turnID,
-                    nodes: context.nodes,
-                    edges: context.edges,
-                    labels: context.labels,
-                    attention: context.attention,
-                };
+                return (
+                    context && {
+                        turnID: context.turnID,
+                        nodes: context.nodes,
+                        edges: context.edges,
+                        labels: context.labels,
+                        attention: context.attention,
+                    }
+                );
             },
             sourceAt: (band: string) => {
                 const tab = this.registry.active();
@@ -6396,7 +6618,9 @@ export class DurableHost {
             planDiff: (peerID?: string) => {
                 const tab = this.registry.active();
                 const peer = peerID ? this.registry.get(peerID) : undefined;
-                return tab && peer ? planDiff(planView(tabKernel(tab)), planView(tabKernel(peer))) : undefined;
+                return tab && peer
+                    ? planDiff(planView(tabKernel(tab)), planView(tabKernel(peer)))
+                    : undefined;
             },
             openInnerTab: () => this.openInnerTab(),
             toggleDensity: () => this.toggleDensity(),
@@ -6951,10 +7175,10 @@ export class DurableHost {
         const message = this.#sessionsLoading
             ? 'Loading recovered conversations…'
             : rows.length
-                ? ''
-                : this.#sessionQuery
-                    ? `No conversations match “${this.#sessionQuery}”.`
-                    : 'No recovered conversations yet. Start one to see it here.';
+              ? ''
+              : this.#sessionQuery
+                ? `No conversations match “${this.#sessionQuery}”.`
+                : 'No recovered conversations yet. Start one to see it here.';
         state.textContent = message;
         state.hidden = !message;
         list.setAttribute('aria-busy', String(this.#sessionsLoading));
@@ -6986,10 +7210,13 @@ export class DurableHost {
                 name.textContent = row.displayName;
                 const meta = document.createElement('div');
                 meta.className = 'session-meta';
-                const time = row.updatedAt && Number.isFinite(row.updatedAt)
-                    ? formatTime(row.updatedAt, this.#locale || undefined)
-                    : '';
-                const stamp = time ? document.createElement('time') : document.createElement('span');
+                const time =
+                    row.updatedAt && Number.isFinite(row.updatedAt)
+                        ? formatTime(row.updatedAt, this.#locale || undefined)
+                        : '';
+                const stamp = time
+                    ? document.createElement('time')
+                    : document.createElement('span');
                 stamp.textContent = time || 'no timestamp';
                 if (stamp instanceof HTMLTimeElement)
                     stamp.dateTime = new Date(row.updatedAt).toISOString();
@@ -7014,11 +7241,17 @@ export class DurableHost {
                     input.maxLength = 80;
                     input.value = row.displayName;
                     input.setAttribute('aria-label', `New name for session ${row.id}`);
-                    const save = action('Save', row.id, 'save', `Save the name of ${row.displayName}`, () => {
-                        void this.renameSession(row.id, input.value);
-                        delete list.dataset['editing'];
-                        this.renderSessionBrowser();
-                    });
+                    const save = action(
+                        'Save',
+                        row.id,
+                        'save',
+                        `Save the name of ${row.displayName}`,
+                        () => {
+                            void this.renameSession(row.id, input.value);
+                            delete list.dataset['editing'];
+                            this.renderSessionBrowser();
+                        },
+                    );
                     const cancel = action('Cancel', row.id, 'cancel', 'Discard this rename', () => {
                         delete list.dataset['editing'];
                         this.renderSessionBrowser();
@@ -7026,39 +7259,81 @@ export class DurableHost {
                     actions.append(save, cancel);
                     item.append(identity, input, actions);
                 } else {
-                    const recap = action('Recap', row.id, 'recap', `Recap session ${row.displayName}`, () => {
-                        this.announce(`Recap for session ${row.id}: ${row.recap}`, { key: 'session' });
-                    });
-                    const open = action('Open', row.id, 'open', `Open session ${row.displayName}`, () => {
-                        void this.openSession(row.id);
-                    });
+                    const recap = action(
+                        'Recap',
+                        row.id,
+                        'recap',
+                        `Recap session ${row.displayName}`,
+                        () => {
+                            this.announce(`Recap for session ${row.id}: ${row.recap}`, {
+                                key: 'session',
+                            });
+                        },
+                    );
+                    const open = action(
+                        'Open',
+                        row.id,
+                        'open',
+                        `Open session ${row.displayName}`,
+                        () => {
+                            void this.openSession(row.id);
+                        },
+                    );
                     open.disabled = !this.onOpenSession;
                     if (open.disabled) open.title = 'Opening is read-only here';
-                    const rename = action('Rename', row.id, 'rename', `Rename session ${row.displayName}`, () => {
-                        list.dataset['editing'] = row.id;
-                        this.renderSessionBrowser();
-                        list.querySelector<HTMLInputElement>('#session-name-input')?.focus();
-                    });
+                    const rename = action(
+                        'Rename',
+                        row.id,
+                        'rename',
+                        `Rename session ${row.displayName}`,
+                        () => {
+                            list.dataset['editing'] = row.id;
+                            this.renderSessionBrowser();
+                            list.querySelector<HTMLInputElement>('#session-name-input')?.focus();
+                        },
+                    );
                     rename.disabled = !this.onRenameSession;
                     if (rename.disabled) rename.title = 'Renaming is read-only here';
                     const archiveLabel = row.archived ? 'Unarchive' : 'Archive';
                     const archiveKind = row.archived ? 'unarchive' : 'archive';
-                    const archive = action(archiveLabel, row.id, archiveKind, `${archiveLabel} session ${row.displayName}`, () => {
-                        void this.archiveSession(row.id, !row.archived);
-                    });
+                    const archive = action(
+                        archiveLabel,
+                        row.id,
+                        archiveKind,
+                        `${archiveLabel} session ${row.displayName}`,
+                        () => {
+                            void this.archiveSession(row.id, !row.archived);
+                        },
+                    );
                     archive.disabled = !this.onArchiveSession;
                     if (archive.disabled) archive.title = `${archiveLabel} is read-only here`;
                     const watchLabel = row.watched ? 'Unwatch' : 'Watch';
-                    const watch = action(watchLabel, row.id, 'watch', `${watchLabel} session ${row.displayName}`, () => {
-                        void this.toggleSessionWatched(row.id, !row.watched);
-                    });
+                    const watch = action(
+                        watchLabel,
+                        row.id,
+                        'watch',
+                        `${watchLabel} session ${row.displayName}`,
+                        () => {
+                            void this.toggleSessionWatched(row.id, !row.watched);
+                        },
+                    );
                     watch.disabled = !this.onToggleWatched;
                     if (watch.disabled) watch.title = `${watchLabel} is read-only here`;
-                    const del = action('Delete', row.id, 'delete', `Delete session ${row.displayName}`, () => {
-                        if (confirm(`Delete session "${row.displayName}"? This cannot be undone.`)) {
-                            void this.deleteSession(row.id);
-                        }
-                    });
+                    const del = action(
+                        'Delete',
+                        row.id,
+                        'delete',
+                        `Delete session ${row.displayName}`,
+                        () => {
+                            if (
+                                confirm(
+                                    `Delete session "${row.displayName}"? This cannot be undone.`,
+                                )
+                            ) {
+                                void this.deleteSession(row.id);
+                            }
+                        },
+                    );
                     del.disabled = !this.onDeleteSession;
                     if (del.disabled) del.title = 'Deleting is read-only here';
                     del.style.borderColor = 'var(--error)';
@@ -7077,11 +7352,12 @@ export class DurableHost {
         const active = this.registry.activeID();
         const maxVisible = 5;
         const activeTab = all.find((tab) => tab.id === active);
-        const visible = all.length <= maxVisible
-            ? all
-            : activeTab && !all.slice(0, maxVisible - 1).includes(activeTab)
-                ? [...all.slice(0, maxVisible - 1), activeTab]
-                : all.slice(0, maxVisible);
+        const visible =
+            all.length <= maxVisible
+                ? all
+                : activeTab && !all.slice(0, maxVisible - 1).includes(activeTab)
+                  ? [...all.slice(0, maxVisible - 1), activeTab]
+                  : all.slice(0, maxVisible);
         const hidden = all.filter((tab) => !visible.includes(tab));
 
         const tabButton = (id: string, role: boolean): HTMLButtonElement => {
@@ -7164,7 +7440,10 @@ export class DurableHost {
 
     private renderStatus(): void {
         const usage = this.usage();
-        this.#statusStrip.outcome(formatUsage(usage, this.#locale), { key: 'usage', passive: true });
+        this.#statusStrip.outcome(formatUsage(usage, this.#locale), {
+            key: 'usage',
+            passive: true,
+        });
         const tab = this.registry.active() ?? this.registry.list()[0];
         const identity = tab ? agentIdentity(tabKernel(tab).nodes) : {};
         const kernel = tab ? tabKernel(tab) : { nodes: [] };
@@ -7173,10 +7452,12 @@ export class DurableHost {
         ).length;
         const tasks = kernel.nodes.filter((node) => node.kind === 'task').length;
         const pending = kernel.nodes.filter((node) => node.kind === 'pending').length;
-        const ctxPct = this.#status.contextWindow && this.#status.contextWindow > 0
-            ? Math.round((usage.totalTokens / this.#status.contextWindow) * 100)
-            : undefined;
-        const ctxVisualizer = ctxPct !== undefined ? this.#buildContextVisualizer(ctxPct, usage) : null;
+        const ctxPct =
+            this.#status.contextWindow && this.#status.contextWindow > 0
+                ? Math.round((usage.totalTokens / this.#status.contextWindow) * 100)
+                : undefined;
+        const ctxVisualizer =
+            ctxPct !== undefined ? this.#buildContextVisualizer(ctxPct, usage) : null;
         const badges: HTMLElement[] = [];
         const addBadge = (label: string, tone: string, icon: string) => {
             const badge = document.createElement('span');
@@ -7203,7 +7484,11 @@ export class DurableHost {
         );
         if (pending) addBadge(`${pending} pending`, 'warn', 'i-docs');
         if (ctxPct !== undefined) {
-            addBadge(`ctx: ${ctxPct}%`, ctxPct >= 90 ? 'error' : ctxPct >= 75 ? 'warn' : 'ok', 'i-lens');
+            addBadge(
+                `ctx: ${ctxPct}%`,
+                ctxPct >= 90 ? 'error' : ctxPct >= 75 ? 'warn' : 'ok',
+                'i-lens',
+            );
         }
         if (ctxVisualizer) badges.push(ctxVisualizer);
         if (this.#focusMode) addBadge('FOCUS', 'warn', 'i-inspect');
@@ -7280,9 +7565,7 @@ export class DurableHost {
                               detailParts.push(`until:${formatTime(when, this.#locale)}`);
                       }
 
-                      const firstLine = signals
-                          ? `${status}\n${String(signals)}`
-                          : status;
+                      const firstLine = signals ? `${status}\n${String(signals)}` : status;
                       const secondLine = detailParts.length ? detailParts.join(' · ') : '';
 
                       return secondLine
@@ -7357,35 +7640,51 @@ export class DurableHost {
         const hasMore = trail.length > maxVisible;
 
         if (hasMore) {
-            const expandBtn = button(`… ${trail.length - maxVisible} more`, () => this.openTrailPopover(), {
-                dataset: { trailExpand: 'true' },
-            });
+            const expandBtn = button(
+                `… ${trail.length - maxVisible} more`,
+                () => this.openTrailPopover(),
+                {
+                    dataset: { trailExpand: 'true' },
+                },
+            );
             expandBtn.title = 'Show full trail';
             container.appendChild(expandBtn);
-            container.appendChild(Object.assign(document.createElement('span'), { textContent: ' › ' }));
+            container.appendChild(
+                Object.assign(document.createElement('span'), { textContent: ' › ' }),
+            );
         }
 
         const current: { button?: HTMLButtonElement } = {};
         visible.forEach((entry, index) => {
             if (index > 0) {
-                container.appendChild(Object.assign(document.createElement('span'), { textContent: ' › ' }));
+                container.appendChild(
+                    Object.assign(document.createElement('span'), { textContent: ' › ' }),
+                );
             }
             const isRungEntry = entry.id.startsWith('rung:');
             const isLayoutEntry = entry.id.startsWith('layout:');
-            const btn = button(entry.label, () => {
-                if (isRungEntry) {
-                    this.setRung(entry.id.slice(5) as Rung);
-                } else if (isLayoutEntry) {
-                    this.setLayout(entry.id.slice(7) as LayoutName);
-                } else {
-                    this.applyAddress({ view: entry.view, focus: entry.id });
-                }
-            }, {
-                dataset: { trailId: entry.id, trailView: entry.view },
-            });
+            const btn = button(
+                entry.label,
+                () => {
+                    if (isRungEntry) {
+                        this.setRung(entry.id.slice(5) as Rung);
+                    } else if (isLayoutEntry) {
+                        this.setLayout(entry.id.slice(7) as LayoutName);
+                    } else {
+                        this.applyAddress({ view: entry.view, focus: entry.id });
+                    }
+                },
+                {
+                    dataset: { trailId: entry.id, trailView: entry.view },
+                },
+            );
             const isCurrentRung = isRungEntry && entry.id === 'rung:' + this.#rung;
             const isCurrentLayout = isLayoutEntry && entry.id === 'layout:' + this.#layoutName;
-            const isCurrentView = !isRungEntry && !isLayoutEntry && entry.id === this.registry.active()?.view.focus && entry.view === this.#viewName;
+            const isCurrentView =
+                !isRungEntry &&
+                !isLayoutEntry &&
+                entry.id === this.registry.active()?.view.focus &&
+                entry.view === this.#viewName;
             if (isCurrentRung || isCurrentLayout || isCurrentView) {
                 current.button = btn;
             }
@@ -7408,16 +7707,19 @@ export class DurableHost {
             </form>
         `;
         const list = dialog.querySelector('.trail-popover-list')!;
-        trail.slice().reverse().forEach((entry, index) => {
-            const btn = button(`${entry.label} (${entry.view})`, () => {
-                this.applyAddress({ view: entry.view, focus: entry.id });
-                dialog.close();
+        trail
+            .slice()
+            .reverse()
+            .forEach((entry, index) => {
+                const btn = button(`${entry.label} (${entry.view})`, () => {
+                    this.applyAddress({ view: entry.view, focus: entry.id });
+                    dialog.close();
+                });
+                btn.style.display = 'block';
+                btn.style.textAlign = 'start';
+                btn.style.width = '100%';
+                list.appendChild(btn);
             });
-            btn.style.display = 'block';
-            btn.style.textAlign = 'start';
-            btn.style.width = '100%';
-            list.appendChild(btn);
-        });
         document.body.appendChild(dialog);
         dialog.showModal();
         dialog.addEventListener('close', () => dialog.remove());
@@ -7452,7 +7754,8 @@ export class DurableHost {
         const dots = [...positions]
             .map(([id, point]) => {
                 const at = projection.project(point);
-                const here = current !== undefined && (id === current || id.endsWith(`/${current}`));
+                const here =
+                    current !== undefined && (id === current || id.endsWith(`/${current}`));
                 return `<circle data-node="${escapeHTML(id)}" cx="${at.x.toFixed(1)}" cy="${at.y.toFixed(1)}" r="${here ? 4 : 2.2}"${here ? ' class="current"' : ''} />`;
             })
             .join('');
@@ -7541,7 +7844,8 @@ export class DurableHost {
                 const selection = this.#terminalController?.selection();
                 return consoleModel(context, {
                     grid,
-                    glyphs: terminalPalette(this.#terminalController?.palette() ?? 'classic').glyphs,
+                    glyphs: terminalPalette(this.#terminalController?.palette() ?? 'classic')
+                        .glyphs,
                     lines: this.#terminalController?.lines() ?? [],
                     selection,
                     index: context.index,
@@ -7558,9 +7862,9 @@ export class DurableHost {
             onReveal: (id) => {
                 if (this.#growChipClick || id.startsWith('grow-')) return;
                 if (id.startsWith('chapter-group-')) {
-                    const lens = (this.#consoleModel.nodes.find((node) => node.id === id)?.data?.[
+                    const lens = this.#consoleModel.nodes.find((node) => node.id === id)?.data?.[
                         'lens'
-                    ]) as string | undefined;
+                    ] as string | undefined;
                     if (lens) {
                         this.consoleFocus(lens);
                         this.announce(`Descended into ${id}`);
@@ -7637,22 +7941,31 @@ export class DurableHost {
     #consoleLines(kernel: Kernel): readonly TerminalLine[] {
         return terminalVisibleAt(
             kernel.nodes
-                .filter((node) => TRANSCRIPT_KINDS.has(node.kind)
-                    || (node.kind === 'config' && node.data?.['doc'] === 'pi.error'))
+                .filter(
+                    (node) =>
+                        TRANSCRIPT_KINDS.has(node.kind) ||
+                        (node.kind === 'config' && node.data?.['doc'] === 'pi.error'),
+                )
                 .map((node): TerminalLine => {
-                    const error = node.kind === 'config' && node.data?.['doc'] === 'pi.error'
-                        ? [node.data['error'], node.data['recovery']]
-                            .filter((value): value is string => typeof value === 'string' && value.length > 0)
-                            .join(' · ')
-                        : '';
+                    const error =
+                        node.kind === 'config' && node.data?.['doc'] === 'pi.error'
+                            ? [node.data['error'], node.data['recovery']]
+                                  .filter(
+                                      (value): value is string =>
+                                          typeof value === 'string' && value.length > 0,
+                                  )
+                                  .join(' · ')
+                            : '';
                     return {
                         id: node.id,
                         kind: node.kind,
                         status: String(node.data?.['status'] ?? 'complete'),
                         label: labelForNode(node),
                         text: short(error) || dataText(node) || labelForNode(node) || node.kind,
-                        turn: typeof node.data?.['turn'] === 'number' ? node.data['turn'] : undefined,
-                        role: typeof node.data?.['role'] === 'string' ? node.data['role'] : undefined,
+                        turn:
+                            typeof node.data?.['turn'] === 'number' ? node.data['turn'] : undefined,
+                        role:
+                            typeof node.data?.['role'] === 'string' ? node.data['role'] : undefined,
                         at: typeof node.data?.['at'] === 'number' ? node.data['at'] : undefined,
                         octave: 0,
                     };
@@ -7716,23 +8029,43 @@ export class DurableHost {
         add('doc', node?.data?.['doc']);
         add('args', node?.data?.['toolArgs']);
         add('result', node?.data?.['toolResult']);
-        add('duration', typeof node?.data?.['durationMs'] === 'number'
-            ? `${node.data['durationMs']}ms`
-            : undefined);
+        add(
+            'duration',
+            typeof node?.data?.['durationMs'] === 'number'
+                ? `${node.data['durationMs']}ms`
+                : undefined,
+        );
         add('outcome', node?.data?.['isError'] === true ? 'failed' : undefined);
         if (node?.data?.['doc'] === 'pi.error') {
             add('error', node.data['error']);
             add('recovery', node.data['recovery']);
         }
         add('role', node?.data?.['role']);
-        add('child', typeof node?.data?.['byTaskId'] === 'string' ? `Task ${node.data['byTaskId']}` : undefined);
-        add('owner', typeof node?.data?.['ownerTaskId'] === 'string' ? `Task ${node.data['ownerTaskId']}` : undefined);
+        add(
+            'child',
+            typeof node?.data?.['byTaskId'] === 'string'
+                ? `Task ${node.data['byTaskId']}`
+                : undefined,
+        );
+        add(
+            'owner',
+            typeof node?.data?.['ownerTaskId'] === 'string'
+                ? `Task ${node.data['ownerTaskId']}`
+                : undefined,
+        );
         add('turn', node?.data?.['turn']);
-        add('at', typeof node?.data?.['at'] === 'number' ? new Date(node.data['at']).toISOString() : '');
-        add('commit', provenance?.sequence
-            ? `#${provenance.sequence}${provenance.at ? ` · ${new Date(provenance.at).toISOString()}` : ''}`
-            : undefined);
-        const thinking = typeof node?.data?.['thinking'] === 'string' ? node.data['thinking'] : undefined;
+        add(
+            'at',
+            typeof node?.data?.['at'] === 'number' ? new Date(node.data['at']).toISOString() : '',
+        );
+        add(
+            'commit',
+            provenance?.sequence
+                ? `#${provenance.sequence}${provenance.at ? ` · ${new Date(provenance.at).toISOString()}` : ''}`
+                : undefined,
+        );
+        const thinking =
+            typeof node?.data?.['thinking'] === 'string' ? node.data['thinking'] : undefined;
         const redacted = node?.data?.['redacted'] === true;
         const diff = typeof node?.data?.['diff'] === 'string' ? node.data['diff'] : undefined;
         return {
@@ -7753,9 +8086,16 @@ export class DurableHost {
         ];
         const detail = (line: TerminalLine): TerminalOverlay[] => {
             const content = this.#consoleDetail(kernel, line);
-            const code = line.text.includes('```') && parseDocument(line.text).some((block) => block.kind === 'code');
+            const code =
+                line.text.includes('```') &&
+                parseDocument(line.text).some((block) => block.kind === 'code');
             const format = code || this.#consolePresentation.markdownDetail ? 'markdown' : 'text';
-            const [width, height] = terminalDetailSize(content, this.#consoleGrid, format, 'inline');
+            const [width, height] = terminalDetailSize(
+                content,
+                this.#consoleGrid,
+                format,
+                'inline',
+            );
             return [
                 {
                     id: `detail-${line.id}`,
@@ -7804,27 +8144,28 @@ export class DurableHost {
             ...(index % 3 === 0 ? gutter(line) : []),
             ...(this.#expandedLine === line.id ? detail(line) : []),
         ]);
-        const grown = this.#growth && lines.some((line) => line.id === this.#growth?.seed)
-            ? [
-                  {
-                      id: `grow-${this.#growth.seed}`,
-                      lineID: this.#growth.seed,
-                      slot: 'margin' as const,
-                      reveal: 'always' as const,
-                      mode: 'popup' as const,
-                      node: {
+        const grown =
+            this.#growth && lines.some((line) => line.id === this.#growth?.seed)
+                ? [
+                      {
                           id: `grow-${this.#growth.seed}`,
-                          type: 'HtmlNode',
-                          label: 'grown graph',
-                          data: {
-                              html: this.#growHTML(this.#growth),
-                              width: 360,
-                              height: 260,
-                          },
-                      } as NodeSpec,
-                  },
-              ]
-            : [];
+                          lineID: this.#growth.seed,
+                          slot: 'margin' as const,
+                          reveal: 'always' as const,
+                          mode: 'popup' as const,
+                          node: {
+                              id: `grow-${this.#growth.seed}`,
+                              type: 'HtmlNode',
+                              label: 'grown graph',
+                              data: {
+                                  html: this.#growHTML(this.#growth),
+                                  width: 360,
+                                  height: 260,
+                              },
+                          } as NodeSpec,
+                      },
+                  ]
+                : [];
         const all = [...base, ...chapterLabels(), ...grown];
         if (!this.#regionsEnabled) return all;
         return [
@@ -8001,11 +8342,14 @@ export class DurableHost {
             );
         el('help-close').addEventListener('click', () => this.toggleHelp(false));
         el<HTMLInputElement>('session-search').addEventListener('input', (event) =>
-            this.setSessionQuery((event.target as HTMLInputElement).value));
+            this.setSessionQuery((event.target as HTMLInputElement).value),
+        );
         el<HTMLSelectElement>('session-sort').addEventListener('change', (event) =>
-            this.setSessionSort((event.target as HTMLSelectElement).value));
+            this.setSessionSort((event.target as HTMLSelectElement).value),
+        );
         el<HTMLInputElement>('session-watched-only').addEventListener('change', (event) =>
-            this.setSessionWatchedOnly((event.target as HTMLInputElement).checked));
+            this.setSessionWatchedOnly((event.target as HTMLInputElement).checked),
+        );
         this.renderSessionBrowser();
         el('survey').addEventListener('click', (event) => {
             const projection = this.#overviewProjection;

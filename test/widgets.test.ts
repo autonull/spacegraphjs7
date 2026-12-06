@@ -53,13 +53,15 @@ describe('WidgetRegistry (P3.1)', () => {
             .register(descriptor('terminal', ['pinned'], []));
 
         const ids = (nodes: readonly WidgetDescriptor[]) => nodes.map((d) => d.id);
-        expect(ids(registry.resolve(node('a', { widgets: ['summary'] }), 'card', WIDGET_SLOTS))).toEqual([
-            'summary',
-        ]);
+        expect(
+            ids(registry.resolve(node('a', { widgets: ['summary'] }), 'card', WIDGET_SLOTS)),
+        ).toEqual(['summary']);
         expect(ids(registry.resolve(node('a'), 'card', ['body']))).toEqual(['summary']);
         expect(ids(registry.resolve(node('a'), 'detail', ['attached']))).toEqual(['composer']);
         expect(ids(registry.resolve(node('a'), 'dot', ['pinned']))).toEqual(['terminal']);
-        expect(registry.resolve(node('a', { widgets: ['missing'] }), 'card', WIDGET_SLOTS)).toEqual([]);
+        expect(registry.resolve(node('a', { widgets: ['missing'] }), 'card', WIDGET_SLOTS)).toEqual(
+            [],
+        );
     });
 });
 
@@ -78,7 +80,9 @@ describe('resolveWidgetSize (P3.2)', () => {
     });
 
     it('leaves in-budget measurements untouched and defaults to no layout feedback', () => {
-        expect(resolveWidgetSize({ width: 120, height: 40 }, { max: { width: 220, height: 100 } })).toEqual({
+        expect(
+            resolveWidgetSize({ width: 120, height: 40 }, { max: { width: 220, height: 100 } }),
+        ).toEqual({
             size: { width: 120, height: 40 },
             overflow: undefined,
             feedLayout: false,
@@ -133,7 +137,10 @@ describe('WidgetLayer (P3.2–P3.4)', () => {
     it('feeds the largest desired size to layout only when allowed', () => {
         const withFeedback = setup();
         withFeedback.layer.sync([node('a')]);
-        expect(withFeedback.layer.desiredSizes().get('a')?.size).toEqual({ width: 200, height: 80 });
+        expect(withFeedback.layer.desiredSizes().get('a')?.size).toEqual({
+            width: 200,
+            height: 80,
+        });
 
         const withoutFeedback = setup({ feedLayout: false });
         withoutFeedback.layer.sync([node('a')]);

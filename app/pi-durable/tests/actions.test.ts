@@ -9,7 +9,14 @@ describe('action targets', () => {
     });
 
     it('never treats a conversation, run, task or missing selection as an entry', () => {
-        for (const id of ['d:1:conversation', 'd:1:run', 'd:1:task:2', 'd:1:signal:approve', '', undefined])
+        for (const id of [
+            'd:1:conversation',
+            'd:1:run',
+            'd:1:task:2',
+            'd:1:signal:approve',
+            '',
+            undefined,
+        ])
             expect(entryIDFromNode(id)).toBeUndefined();
     });
 });

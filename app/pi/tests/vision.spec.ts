@@ -10,7 +10,9 @@ import { ARRANGEMENTS, DEPTHS } from '../src/view-modes';
 const settledBoot = async (page: Page): Promise<void> => {
     await boot(page);
     await expect
-        .poll(() => page.evaluate(() => (window as any).__pi.simulation().settled), { timeout: 10_000 })
+        .poll(() => page.evaluate(() => (window as any).__pi.simulation().settled), {
+            timeout: 10_000,
+        })
         .toBe(true);
 };
 
@@ -59,7 +61,9 @@ test.describe('Pi flagship vision atlas', () => {
         for (const octave of FIT_OCTAVES) {
             for (const aspect of ['wide', 'narrow'] as const) {
                 const shot = SHOTS.find(
-                    (entry) => entry.id === `fit-${aspect}-${octave < 0 ? 'far' : octave > 0 ? 'near' : 'mid'}`,
+                    (entry) =>
+                        entry.id ===
+                        `fit-${aspect}-${octave < 0 ? 'far' : octave > 0 ? 'near' : 'mid'}`,
                 )!;
                 await openSettledShot(page, `shot=${shot.id}`, shot.viewport!);
                 await assertScene(page);
@@ -78,7 +82,9 @@ test.describe('Pi flagship vision atlas', () => {
         assertNoErrors();
     });
 
-    test('graph arrangements pass the vision gates across octaves, aspects and themes', async ({ page }) => {
+    test('graph arrangements pass the vision gates across octaves, aspects and themes', async ({
+        page,
+    }) => {
         test.setTimeout(240_000);
         const assertNoErrors = trackErrors(page);
         const light = encodePolicyVector(POLICY_SCHEMA, { 'theme.variant': 'light' });
@@ -86,11 +92,14 @@ test.describe('Pi flagship vision atlas', () => {
             for (const octave of FIT_OCTAVES) {
                 for (const aspect of ['wide', 'narrow'] as const) {
                     const shot = SHOTS.find(
-                        (entry) => entry.id === `fit-${aspect}-${octave < 0 ? 'far' : octave > 0 ? 'near' : 'mid'}`,
+                        (entry) =>
+                            entry.id ===
+                            `fit-${aspect}-${octave < 0 ? 'far' : octave > 0 ? 'near' : 'mid'}`,
                     )!;
                     await page.setViewportSize(shot.viewport!);
                     for (const variant of ['dark', 'light'] as const) {
-                        const policy = variant === 'light' ? `&policy=${encodeURIComponent(light)}` : '';
+                        const policy =
+                            variant === 'light' ? `&policy=${encodeURIComponent(light)}` : '';
                         await openSettledShot(page, `shot=${shot.id}&graphLayout=${mode}${policy}`);
                         await assertScene(page);
                     }
@@ -155,9 +164,9 @@ test.describe('Pi flagship vision atlas', () => {
                 const label = octave < 0 ? 'far' : octave > 0 ? 'near' : 'mid';
                 const shot = SHOTS.find((entry) => entry.id === `fit-${aspect}-${label}`)!;
                 await openShot(page, `shot=${shot.id}&preset=dense-type`, shot.viewport!);
-                expect(
-                    await page.evaluate(() => document.documentElement.dataset.density),
-                ).toBe('dense');
+                expect(await page.evaluate(() => document.documentElement.dataset.density)).toBe(
+                    'dense',
+                );
                 await page.evaluate(() => (window as any).__pi.pause(true));
                 await settle(page);
                 await assertScene(page);
@@ -172,7 +181,10 @@ test.describe('Pi flagship vision atlas', () => {
             await settledBoot(page);
             await page.evaluate((mode) => (window as any).__pi.setDepth(mode), depth);
             for (const arrangement of ARRANGEMENTS) {
-                await page.evaluate((value) => (window as any).__pi.setArrangement(value), arrangement);
+                await page.evaluate(
+                    (value) => (window as any).__pi.setArrangement(value),
+                    arrangement,
+                );
                 await settle(page);
                 await assertScene(page);
             }
@@ -186,7 +198,9 @@ test.describe('Pi flagship vision atlas', () => {
         await page.evaluate(() => (window as any).__pi.loadFixture());
         await settle(page);
         await assertScene(page);
-        expect(await page.evaluate(() => (window as any).__pi.attention().failures)).toBeGreaterThan(0);
+        expect(
+            await page.evaluate(() => (window as any).__pi.attention().failures),
+        ).toBeGreaterThan(0);
     });
 
     test('a large stream with a 60-turn window stays legible', async ({ page }) => {
@@ -215,7 +229,9 @@ test.describe('Pi flagship vision atlas', () => {
         await page.evaluate(() => (window as any).__pi.reconcilePlay());
         expect(await page.evaluate(() => (window as any).__pi.playSession().active)).toBe(false);
         await expect
-            .poll(() => page.evaluate(() => (window as any).__pi.simulation().settled), { timeout: 10_000 })
+            .poll(() => page.evaluate(() => (window as any).__pi.simulation().settled), {
+                timeout: 10_000,
+            })
             .toBe(true);
         await assertScene(page);
     });
@@ -307,7 +323,9 @@ test.describe('Pi flagship vision atlas', () => {
             }, level);
             const rungs = await page
                 .locator('[data-rung]')
-                .evaluateAll((nodes) => [...new Set(nodes.map((node) => (node as HTMLElement).dataset.rung))]);
+                .evaluateAll((nodes) => [
+                    ...new Set(nodes.map((node) => (node as HTMLElement).dataset.rung)),
+                ]);
             expect(rungs).toContain(level);
             await assertScene(page);
         }
@@ -346,9 +364,12 @@ test.describe('Pi flagship vision atlas', () => {
 
         await page.locator('#vision-loop-toggle').click();
         await expect
-            .poll(() => page.evaluate(() => (window as any).__pi.visionLoop().report !== undefined), {
-                timeout: 10_000,
-            })
+            .poll(
+                () => page.evaluate(() => (window as any).__pi.visionLoop().report !== undefined),
+                {
+                    timeout: 10_000,
+                },
+            )
             .toBe(true);
         const loop = await page.evaluate(() => (window as any).__pi.visionLoop());
         expect(loop.enabled).toBe(true);
@@ -366,9 +387,12 @@ test.describe('Pi flagship vision atlas', () => {
         await page.goto('/?visionLoop=on');
         await ready(page);
         await expect
-            .poll(() => page.evaluate(() => (window as any).__pi.visionLoop().report !== undefined), {
-                timeout: 10_000,
-            })
+            .poll(
+                () => page.evaluate(() => (window as any).__pi.visionLoop().report !== undefined),
+                {
+                    timeout: 10_000,
+                },
+            )
             .toBe(true);
         const record = await createVisionAssert(page).record();
         expect(record.loop).toBeDefined();

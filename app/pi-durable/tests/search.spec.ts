@@ -28,10 +28,12 @@ test('case and regex toggles re-run one selector', async ({ page }) => {
     expect(await call<boolean>(page, 'consoleCase')).toBe(true);
     expect(await call<boolean>(page, 'consoleRegex')).toBe(true);
     expect(
-        (await call<{ searchOptions?: { caseSensitive: boolean; regex: boolean } }>(
-            page,
-            'consoleSelector',
-        )).searchOptions,
+        (
+            await call<{ searchOptions?: { caseSensitive: boolean; regex: boolean } }>(
+                page,
+                'consoleSelector',
+            )
+        ).searchOptions,
     ).toEqual({ caseSensitive: true, regex: true });
     await call(page, 'consoleSearch', 'err');
     expect(errors).toEqual([]);

@@ -56,14 +56,19 @@ const controls = (root: HTMLElement): HTMLLabelElement[] => [
     ...root.querySelectorAll<HTMLLabelElement>('.policy-control'),
 ];
 const visibleIds = (root: HTMLElement): string[] =>
-    controls(root).filter((label) => !label.hidden).map((label) => label.dataset.knob ?? '');
+    controls(root)
+        .filter((label) => !label.hidden)
+        .map((label) => label.dataset.knob ?? '');
 const families = (root: HTMLElement): HTMLDetailsElement[] => [
     ...root.querySelectorAll<HTMLDetailsElement>('.policy-family'),
 ];
 
 describe('policy panel progressive disclosure', () => {
     it('keeps the public view and emits the stable toolbar and family hooks', () => {
-        expect(panelControls(schema, defaults()).map((group) => group.family)).toEqual(['bands', 'camera']);
+        expect(panelControls(schema, defaults()).map((group) => group.family)).toEqual([
+            'bands',
+            'camera',
+        ]);
 
         const panel = mount(defaults());
         expect(panel.element.classList.contains('policy-panel')).toBe(true);
@@ -94,9 +99,9 @@ describe('policy panel progressive disclosure', () => {
             expect(label.dataset.knob).toBeTruthy();
             expect(label.dataset.provenance).toBe('defaults');
             expect(label.dataset.changed).toBe('false');
-            expect(label.querySelector<HTMLInputElement>('[data-policy-knob]')?.dataset.policyKnob).toBe(
-                label.dataset.knob,
-            );
+            expect(
+                label.querySelector<HTMLInputElement>('[data-policy-knob]')?.dataset.policyKnob,
+            ).toBe(label.dataset.knob);
         }
         expect(panel.element.querySelector('.policy-empty')?.hasAttribute('hidden')).toBe(true);
     });
@@ -129,7 +134,11 @@ describe('policy panel progressive disclosure', () => {
         const panel = mount(withUrl({ 'bands.foo': 5, 'camera.baz': 'b' }));
         const provenance = panel.element.querySelector<HTMLSelectElement>('.policy-provenance')!;
 
-        expect([...provenance.options].map((option) => option.value)).toEqual(['all', 'defaults', 'url']);
+        expect([...provenance.options].map((option) => option.value)).toEqual([
+            'all',
+            'defaults',
+            'url',
+        ]);
         provenance.value = 'url';
         provenance.dispatchEvent(new Event('change'));
         expect(visibleIds(panel.element)).toEqual(['bands.foo', 'camera.baz']);
@@ -179,7 +188,11 @@ describe('policy panel progressive disclosure', () => {
         expect(foo.dataset.changed).toBe('false');
 
         const provenance = panel.element.querySelector<HTMLSelectElement>('.policy-provenance')!;
-        expect([...provenance.options].map((option) => option.value)).toEqual(['all', 'defaults', 'url']);
+        expect([...provenance.options].map((option) => option.value)).toEqual([
+            'all',
+            'defaults',
+            'url',
+        ]);
         search.value = '';
         search.dispatchEvent(new Event('input'));
         provenance.value = 'url';

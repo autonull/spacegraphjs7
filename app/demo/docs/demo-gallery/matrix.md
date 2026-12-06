@@ -4,12 +4,12 @@ Parameterized tests for full cartesian capture of layout configurations.
 
 ## Matrix Dimensions
 
-| Dimension | Values | Count |
-|-----------|--------|-------|
-| Layout | freeform, timeline, timeline-rows, lanes, tree, force | 6 |
-| LOD (Level of Detail) | 0, 1, 2 | 3 |
-| Projection | perspective, orthographic | 2 |
-| **Total** | | **36** |
+| Dimension             | Values                                                | Count  |
+| --------------------- | ----------------------------------------------------- | ------ |
+| Layout                | freeform, timeline, timeline-rows, lanes, tree, force | 6      |
+| LOD (Level of Detail) | 0, 1, 2                                               | 3      |
+| Projection            | perspective, orthographic                             | 2      |
+| **Total**             |                                                       | **36** |
 
 ## Running Matrix
 
@@ -35,9 +35,12 @@ for (const layout of LAYOUTS) {
         for (const proj of PROJECTIONS) {
             test(`explorer matrix: ${layout} lod=${lod} proj=${proj}`, async ({ page }) => {
                 await page.goto(demoPath('explorer'));
-                await page.evaluate(([l, ld, p]) => {
-                    (window as any).__explorer.set({ layout: l, lod: ld, projection: p });
-                }, [layout, lod, proj]);
+                await page.evaluate(
+                    ([l, ld, p]) => {
+                        (window as any).__explorer.set({ layout: l, lod: ld, projection: p });
+                    },
+                    [layout, lod, proj],
+                );
                 await page.waitForTimeout(300);
 
                 const vision = createVisionAssert(page);
@@ -55,6 +58,7 @@ for (const layout of LAYOUTS) {
 ## Metrics Collected
 
 Each matrix cell reports:
+
 - **Ergonomics score** (0-100)
 - **Overlap count** (target: 0)
 - **Occupancy** (target: ≥40%)

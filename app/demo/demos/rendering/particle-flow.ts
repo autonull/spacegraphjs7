@@ -31,8 +31,8 @@ interface ParticleFlowEdge {
 }
 
 const PARTICLE_COLORS = [
-    0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181,
-    0xaa96da, 0xfcbad3, 0xa8d0e6, 0xffd3b6, 0xffaaa5,
+    0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181, 0xaa96da, 0xfcbad3, 0xa8d0e6, 0xffd3b6,
+    0xffaaa5,
 ];
 
 function seededRandom(seed: number) {
@@ -47,7 +47,7 @@ function createEmitter(
     id: string,
     position: [number, number, number],
     rand: () => number,
-    index: number
+    index: number,
 ): ParticleFlowNode {
     const color = PARTICLE_COLORS[index % PARTICLE_COLORS.length];
     return {
@@ -59,11 +59,7 @@ function createEmitter(
             color,
             particleCount: 200 + Math.floor(rand() * 300),
             flowSpeed: 0.5 + rand() * 2,
-            flowDirection: [
-                (rand() - 0.5) * 2,
-                (rand() - 0.5) * 2,
-                (rand() - 0.5) * 2,
-            ],
+            flowDirection: [(rand() - 0.5) * 2, (rand() - 0.5) * 2, (rand() - 0.5) * 2],
             emitterRadius: 20 + rand() * 40,
             particleSize: 1 + rand() * 3,
             particleLifetime: 2 + rand() * 4,
@@ -75,7 +71,7 @@ function createEmitter(
 function createFlowNode(
     id: string,
     position: [number, number, number],
-    rand: () => number
+    rand: () => number,
 ): ParticleFlowNode {
     return {
         id,
@@ -86,10 +82,7 @@ function createFlowNode(
             flowSpeed: 0.3 + rand() * 1.5,
             particleSize: 0.5 + rand() * 2,
             particleLifetime: 1 + rand() * 3,
-            colorGradient: [
-                PARTICLE_COLORS[Math.floor(rand() * PARTICLE_COLORS.length)],
-                0xffffff,
-            ],
+            colorGradient: [PARTICLE_COLORS[Math.floor(rand() * PARTICLE_COLORS.length)], 0xffffff],
         },
     };
 }
@@ -140,7 +133,7 @@ export default async function particleFlowDemo(): Promise<SpaceGraph> {
     for (let i = 0; i < 5; i++) {
         const emitterId = `emitter-${i * 5}`;
         const targetId = `emitter-${((i + 1) * 5) % count}`;
-        if (nodes.some(n => n.id === emitterId) && nodes.some(n => n.id === targetId)) {
+        if (nodes.some((n) => n.id === emitterId) && nodes.some((n) => n.id === targetId)) {
             edges.push({
                 id: `main-flow-${i}`,
                 source: emitterId,

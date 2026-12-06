@@ -18,11 +18,7 @@ export default async function performanceDemo(): Promise<SpaceGraph> {
         nodes.push({
             id: `node-${i}`,
             type: 'ShapeNode',
-            position: [
-                (rand() - 0.5) * 2000,
-                (rand() - 0.5) * 2000,
-                (rand() - 0.5) * 2000,
-            ],
+            position: [(rand() - 0.5) * 2000, (rand() - 0.5) * 2000, (rand() - 0.5) * 2000],
             data: {
                 shape: ['box', 'sphere', 'cone', 'cylinder'][Math.floor(rand() * 4)],
                 color: Math.floor(rand() * 0xffffff),

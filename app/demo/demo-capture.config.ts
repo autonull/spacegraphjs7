@@ -66,17 +66,8 @@ export const captureConfig: CaptureConfig = {
     tuning: {
         maxIterations: 3,
         improvementThreshold: 0.05,
-        adjustableErgonomics: [
-            'targetOccupancy',
-            'minCardSize',
-            'maxColumns',
-            'refinementPasses',
-        ],
-        adjustableHeuristics: [
-            'repulsion',
-            'alignment',
-            'edgeLength',
-        ],
+        adjustableErgonomics: ['targetOccupancy', 'minCardSize', 'maxColumns', 'refinementPasses'],
+        adjustableHeuristics: ['repulsion', 'alignment', 'edgeLength'],
     },
 };
 

@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 import { boot } from './boot';
 
 test.describe('graph arrangements', () => {
-    test('every view is reachable by URL and by hook without dropping the default', async ({ page }) => {
+    test('every view is reachable by URL and by hook without dropping the default', async ({
+        page,
+    }) => {
         await boot(page);
         expect(await page.evaluate(() => (window as any).__pi.graphLayout())).toBe('freeform');
         expect(await page.evaluate(() => (window as any).__pi.graphLayouts())).toEqual([
@@ -17,29 +19,42 @@ test.describe('graph arrangements', () => {
             'octaves',
         ]);
 
-        for (const mode of ['timeline', 'timeline-rows', 'chapters', 'ergonomic', 'lanes', 'tree', 'force', 'octaves', 'freeform']) {
+        for (const mode of [
+            'timeline',
+            'timeline-rows',
+            'chapters',
+            'ergonomic',
+            'lanes',
+            'tree',
+            'force',
+            'octaves',
+            'freeform',
+        ]) {
             await page.evaluate((value) => (window as any).__pi.setGraphLayout(value), mode);
             expect(await page.evaluate(() => (window as any).__pi.graphLayout())).toBe(mode);
-            expect(await page.evaluate(() => (window as any).__pi.graphShape().nodes)).toBeGreaterThan(0);
+            expect(
+                await page.evaluate(() => (window as any).__pi.graphShape().nodes),
+            ).toBeGreaterThan(0);
         }
     });
 
-    test('chapters render turns as subgraphs with internal work and no duplicated lane', async ({ page }) => {
+    test('chapters render turns as subgraphs with internal work and no duplicated lane', async ({
+        page,
+    }) => {
         await boot(page, '?graphLayout=chapters');
         await expect.poll(() => page.locator('[data-rung="chapter"]').count()).toBeGreaterThan(1);
         await expect(page.locator('.chapter-chip').first()).toBeVisible();
         await expect(page.locator('.field-hull')).toHaveCount(0);
-        expect(await page.evaluate(() => (window as any).__pi.graphShape().nodes)).toBeGreaterThan(0);
+        expect(await page.evaluate(() => (window as any).__pi.graphShape().nodes)).toBeGreaterThan(
+            0,
+        );
     });
 
     test('an appended turn keeps existing chapter card centres', async ({ page }) => {
         await boot(page, '?scenario=rich&graphLayout=chapters');
         const ids = ['pi:local:1', 'pi:local:2', 'pi:local:x3', 'pi:local:x4', 'pi:local:x6'];
         const centres = () =>
-            page.evaluate(
-                (list) => list.map((id) => (window as any).__pi.positionOf(id)),
-                ids,
-            );
+            page.evaluate((list) => list.map((id) => (window as any).__pi.positionOf(id)), ids);
         await page.evaluate(() => (window as any).__pi.settle());
         const before = await centres();
         const added = await page.evaluate(() => (window as any).__pi.appendTurn());
@@ -98,7 +113,9 @@ test.describe('graph arrangements', () => {
         const during = await page.evaluate(() => (window as any).__pi.positionOf('pi:local:x3'));
         expect(during).not.toEqual(before);
         await page.evaluate(() => (window as any).__pi.settle());
-        expect(await page.evaluate(() => (window as any).__pi.positionOf('pi:local:x3'))).not.toEqual(during);
+        expect(
+            await page.evaluate(() => (window as any).__pi.positionOf('pi:local:x3')),
+        ).not.toEqual(during);
     });
 
     test('reduced motion ignores graph morph', async ({ page }) => {
@@ -108,7 +125,9 @@ test.describe('graph arrangements', () => {
         expect(await page.evaluate(() => (window as any).__pi.simulation().settled)).toBe(true);
     });
 
-    test('a URL selects the view on load and switching keeps focus and camera', async ({ page }) => {
+    test('a URL selects the view on load and switching keeps focus and camera', async ({
+        page,
+    }) => {
         await boot(page, '?scenario=rich&graphLayout=timeline');
         expect(await page.evaluate(() => (window as any).__pi.graphLayout())).toBe('timeline');
         await page.evaluate(() => (window as any).__pi.reveal('pi:local:x3'));
@@ -128,12 +147,16 @@ test.describe('graph arrangements', () => {
         expect(after.viewport).toEqual(before.viewport);
     });
 
-    test('timeline stays independent of transcript placement and supports tracing', async ({ page }) => {
+    test('timeline stays independent of transcript placement and supports tracing', async ({
+        page,
+    }) => {
         await boot(page, '?scenario=rich&graphLayout=timeline');
         for (const arrangement of ['stacked', 'side', 'floating']) {
             await page.evaluate((value) => (window as any).__pi.setArrangement(value), arrangement);
             expect(await page.evaluate(() => (window as any).__pi.arrangement())).toBe(arrangement);
-            expect(await page.evaluate(() => (window as any).__pi.graphShape().nodes)).toBeGreaterThan(0);
+            expect(
+                await page.evaluate(() => (window as any).__pi.graphShape().nodes),
+            ).toBeGreaterThan(0);
         }
         for (const depth of ['flat', 'layered', 'depth-stack', 'orbit']) {
             await page.evaluate((value) => (window as any).__pi.setDepth(value), depth);
@@ -141,11 +164,20 @@ test.describe('graph arrangements', () => {
             expect(await page.evaluate(() => (window as any).__pi.graphLayout())).toBe('timeline');
         }
         await page.evaluate(() => (window as any).__pi.trace('pi:local:x3'));
-        expect(await page.evaluate(() => (window as any).__pi.tracePath().length)).toBeGreaterThan(0);
+        expect(await page.evaluate(() => (window as any).__pi.tracePath().length)).toBeGreaterThan(
+            0,
+        );
     });
 
-    test('the octave palette is an opt-in colour seam with no position change', async ({ page }) => {
-        const ids = ['pi:local:oroot', 'pi:local:obranch1', 'pi:local:obranch2', 'pi:local:oleaf1-1'];
+    test('the octave palette is an opt-in colour seam with no position change', async ({
+        page,
+    }) => {
+        const ids = [
+            'pi:local:oroot',
+            'pi:local:obranch1',
+            'pi:local:obranch2',
+            'pi:local:oleaf1-1',
+        ];
         const shape = async () =>
             page.evaluate((list) => {
                 const pi = (window as any).__pi;
@@ -167,14 +199,20 @@ test.describe('graph arrangements', () => {
         expect(variant.positions).toEqual(incumbent.positions);
     });
 
-    test('scope hulls, aligned rows and the corridor bundle are host-side overlays', async ({ page }) => {
+    test('scope hulls, aligned rows and the corridor bundle are host-side overlays', async ({
+        page,
+    }) => {
         await boot(page, '?scenario=rich&graphLayout=timeline&graphAligned=1&ribbonCorridor=1');
         await expect(page.locator('#structure .field-hull').first()).toBeVisible();
         expect(await page.locator('#structure .field-hull').count()).toBeGreaterThan(0);
         const labels = await page
             .locator('#structure .field-hull[data-scope^="unit-"]')
             .evaluateAll((hulls) =>
-                hulls.map((hull) => (hull as HTMLElement).style.getPropertyValue('--hull-label').replace(/^"|"$/g, '')),
+                hulls.map((hull) =>
+                    (hull as HTMLElement).style
+                        .getPropertyValue('--hull-label')
+                        .replace(/^"|"$/g, ''),
+                ),
             );
         expect(labels.length).toBeGreaterThan(0);
         for (const label of labels) expect(label).toMatch(/^[✓▸!✕·] \d+$/);

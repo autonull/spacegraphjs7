@@ -19,14 +19,20 @@ const files = (dir: string): string[] =>
 
 const server = join(root, 'src/server.ts');
 const orchestration = join(root, 'src/orchestration.ts');
-for (const dir of [join(root, 'src'), join(root, 'tests'), join(root, 'scripts'), join(root, '../pi-kit/src')]) {
+for (const dir of [
+    join(root, 'src'),
+    join(root, 'tests'),
+    join(root, 'scripts'),
+    join(root, '../pi-kit/src'),
+]) {
     for (const entry of files(dir)) {
         if (!entry.endsWith('.ts')) continue;
         const path = join(dir, entry);
         const text = readFileSync(path, 'utf8');
         const piImport = /from ['"]@earendil-works\//.test(text);
         if (path === server) check(piImport, 'server.ts must import Pi Durable');
-        else if (path !== orchestration) check(!piImport, `Pi import outside the server boundary: ${path}`);
+        else if (path !== orchestration)
+            check(!piImport, `Pi import outside the server boundary: ${path}`);
     }
 }
 

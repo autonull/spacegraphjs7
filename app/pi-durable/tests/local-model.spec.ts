@@ -23,25 +23,38 @@ test('a local llama.cpp model commits a real offline answer', async () => {
             PI_DURABLE_MODEL_URL: `${llama.base}/v1`,
         });
         const health = await server.health();
-        expect(health).toMatchObject({ provider: 'local', providerMode: 'live', model: 'local-model' });
+        expect(health).toMatchObject({
+            provider: 'local',
+            providerMode: 'live',
+            model: 'local-model',
+        });
 
-        const id = String((await (await fetch(`${server.base}/api/conversations`)).json())[0]?.id ?? '1');
-        const prompt = await (await fetch(`${server.base}/api/conversations/${id}/prompt`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-                text: 'Reply with exactly: ready.',
-                requestId: `local-model-${crypto.randomUUID()}`,
-                mode: 'steer',
-            }),
-        })).json();
+        const id = String(
+            (await (await fetch(`${server.base}/api/conversations`)).json())[0]?.id ?? '1',
+        );
+        const prompt = await (
+            await fetch(`${server.base}/api/conversations/${id}/prompt`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({
+                    text: 'Reply with exactly: ready.',
+                    requestId: `local-model-${crypto.randomUUID()}`,
+                    mode: 'steer',
+                }),
+            })
+        ).json();
         expect(prompt).toMatchObject({ status: 'accepted' });
 
         await expect
-            .poll(async () => {
-                const body = await (await fetch(`${server!.base}${exportURL('md', id)}`)).text();
-                return /- pi\.assistant: (?!\[\]|"")/.test(body);
-            }, { timeout: 180_000 })
+            .poll(
+                async () => {
+                    const body = await (
+                        await fetch(`${server!.base}${exportURL('md', id)}`)
+                    ).text();
+                    return /- pi\.assistant: (?!\[\]|"")/.test(body);
+                },
+                { timeout: 180_000 },
+            )
             .toBe(true);
     } finally {
         if (server) {

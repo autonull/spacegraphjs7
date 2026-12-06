@@ -82,7 +82,9 @@
         </div>
         <div class="hud chapters" id="chapters"></div>
         <div class="hud status" id="status"></div>
-        <div class="hud hint">wheel = fly through the log · drag = pan · click a line to focus · 1–4 = jump to chapter</div>
+        <div class="hud hint">
+            wheel = fly through the log · drag = pan · click a line to focus · 1–4 = jump to chapter
+        </div>
 
         <script type="module">
             import { LADDER, el, eventID } from '../../src/lab-utils.ts';
@@ -126,14 +128,18 @@
 
             const palette = terminalPalette('classic');
             const render = (line, band, index) =>
-                `<div style="display:flex;align-items:center;gap:6px;white-space:nowrap;height:100%;width:100%">${terminalLineHTML(line, palette.glyphs, {
-                    band,
-                    ladder: LADDER,
-                    tokens: terminalTokens(line.text),
-                    ...(band === 'detail'
-                        ? { chrome: { lineNumber: index + 1, source: `T${line.turn}` } }
-                        : {}),
-                })}</div>`;
+                `<div style="display:flex;align-items:center;gap:6px;white-space:nowrap;height:100%;width:100%">${terminalLineHTML(
+                    line,
+                    palette.glyphs,
+                    {
+                        band,
+                        ladder: LADDER,
+                        tokens: terminalTokens(line.text),
+                        ...(band === 'detail'
+                            ? { chrome: { lineNumber: index + 1, source: `T${line.turn}` } }
+                            : {}),
+                    },
+                )}</div>`;
 
             const specOf = (band) =>
                 terminalSpec(lines, {
@@ -178,7 +184,11 @@
                 {
                     chrome: false,
                     plugins: [],
-                    render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x0b0f16 },
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x0b0f16,
+                    },
                 },
             );
             window._sg = sg;
@@ -211,9 +221,11 @@
                             `<button type="button" data-chapter="${chapter.startID}" data-active="${lines.find((l) => l.id === focusID)?.turn === chapter.turn}">${i + 1} · ${chapter.label}</button>`,
                     )
                     .join('');
-                el('chapters').querySelectorAll('[data-chapter]').forEach((button) => {
-                    button.addEventListener('click', () => focus(button.dataset.chapter));
-                });
+                el('chapters')
+                    .querySelectorAll('[data-chapter]')
+                    .forEach((button) => {
+                        button.addEventListener('click', () => focus(button.dataset.chapter));
+                    });
             };
 
             const focus = (id, moveCamera = true) => {
@@ -222,7 +234,8 @@
                 if (moveCamera) sg.inspect(id);
                 const line = lines.find((entry) => entry.id === id);
                 el('focus').textContent = `focus ${id} · turn ${line.turn}`;
-                el('status').innerHTML = `<b>${id}</b> · ${line.kind}/${line.status} · camera is the scroll, layout is arrangement`;
+                el('status').innerHTML =
+                    `<b>${id}</b> · ${line.kind}/${line.status} · camera is the scroll, layout is arrangement`;
                 renderChapters();
             };
 

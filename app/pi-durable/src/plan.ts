@@ -91,7 +91,8 @@ const indexOf = <T extends { readonly id: string }>(nodes: readonly T[]): Readon
 const containsParents = (edges: readonly TraceEdge[]): ReadonlyMap<string, string> => {
     const parents = new Map<string, string>();
     for (const edge of edges)
-        if (edge.kind === 'contains' && !parents.has(edge.target)) parents.set(edge.target, edge.source);
+        if (edge.kind === 'contains' && !parents.has(edge.target))
+            parents.set(edge.target, edge.source);
     return parents;
 };
 
@@ -132,7 +133,8 @@ export const planTraceConfig = (view: WorkflowView): TraceConfig => {
         forwardChain: (source, id) => {
             const next = new Map<string, string>();
             for (const edge of source.edges)
-                if (edge.kind === 'orders' && !next.has(edge.source)) next.set(edge.source, edge.target);
+                if (edge.kind === 'orders' && !next.has(edge.source))
+                    next.set(edge.source, edge.target);
             return chain(id, next, indexOf(source.nodes));
         },
         downstreamChain: (source, id) => {
@@ -141,14 +143,16 @@ export const planTraceConfig = (view: WorkflowView): TraceConfig => {
             const seen = new Set([id]);
             const walk = (from: string): void => {
                 for (const edge of source.edges) {
-                    if (edge.source !== from || !DOWNSTREAM.has(edge.kind) || seen.has(edge.target)) continue;
+                    if (edge.source !== from || !DOWNSTREAM.has(edge.kind) || seen.has(edge.target))
+                        continue;
                     const node = nodes.get(edge.target);
                     if (!node) continue;
                     seen.add(edge.target);
                     result.push({
                         node,
                         edge,
-                        confidence: edge.data?.['confidence'] === 'structural' ? 'structural' : 'explicit',
+                        confidence:
+                            edge.data?.['confidence'] === 'structural' ? 'structural' : 'explicit',
                     });
                     walk(edge.target);
                 }

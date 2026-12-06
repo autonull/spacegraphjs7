@@ -5,7 +5,10 @@ import { bandForOctave, clampOctave, octaveFor, sizeForOctave } from '../src/oct
 
 const domain = createScaleDomain();
 const node = (kind: string, role?: string, data?: Readonly<Record<string, unknown>>) => ({
-    id: `n:${kind}`, kind, role, data,
+    id: `n:${kind}`,
+    kind,
+    role,
+    data,
 });
 
 describe('octave ladder', () => {
@@ -41,7 +44,12 @@ describe('octave ladder', () => {
 
     it('maps octaves to five stable template bands', () => {
         expect([0, 1, 2, 3, 4, 6].map(bandForOctave)).toEqual([
-            'dot', 'dot', 'chip', 'card', 'panel', 'monument',
+            'dot',
+            'dot',
+            'chip',
+            'card',
+            'panel',
+            'monument',
         ]);
     });
 });
@@ -60,7 +68,9 @@ describe('edge hierarchy', () => {
         expect(edgeStyleForKind('orders').caption).toBe(false);
         expect(edgeStyleForKind('orders').confidence).toBe('structural');
         expect(edgeStyleForKind('orders').emphasis).toBe(0);
-        expect(edgeStyleForKind('writes').emphasis).toBeGreaterThan(edgeStyleForKind('owns').emphasis);
+        expect(edgeStyleForKind('writes').emphasis).toBeGreaterThan(
+            edgeStyleForKind('owns').emphasis,
+        );
         expect(edgeStyleForKind('invented').emphasis).toBe(0);
     });
 });

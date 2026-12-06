@@ -22,10 +22,24 @@ import { computeFocusOverlay, FOCUS_OPACITY_STOPS } from '@spacegraphjs/overlays
 import {
     Kernel,
     createGraphHistory,
-    SessionKernel, type SpatialMemoryStore, type SpatialMemoryRecord, type KernelOp,
-    collapseGroups, filterByKind, filterByEdgeKind, filterByTime,
-    graphContentHash, spatialMemoryKey, writeSpatialMemory, readSpatialMemory, decodeSpatialMemory,
-    foldKernelOps, type KernelShape, type KernelNode, type KernelEdge, type KernelHyperedge,
+    SessionKernel,
+    type SpatialMemoryStore,
+    type SpatialMemoryRecord,
+    type KernelOp,
+    collapseGroups,
+    filterByKind,
+    filterByEdgeKind,
+    filterByTime,
+    graphContentHash,
+    spatialMemoryKey,
+    writeSpatialMemory,
+    readSpatialMemory,
+    decodeSpatialMemory,
+    foldKernelOps,
+    type KernelShape,
+    type KernelNode,
+    type KernelEdge,
+    type KernelHyperedge,
 } from '@spacegraphjs/composition';
 import type { CodeDiff, GraphFacets } from '@spacegraphjs/composition';
 import { appendTo, isEditableTarget } from 'spacegraphjs/utils';
@@ -235,7 +249,8 @@ export const CAPABILITIES: readonly Capability[] = [
         id: 'utils',
         title: 'Host utilities',
         modules: ['@spacegraphjs/composition', 'spacegraphjs/utils'],
-        summary: 'One labelled DOM lookup, editable-target guard and collection helper for every host.',
+        summary:
+            'One labelled DOM lookup, editable-target guard and collection helper for every host.',
         run: () => {
             const buckets = new Map<string, string[]>();
             appendTo(buckets, 'run', 'stage:build');
@@ -393,7 +408,11 @@ export const CAPABILITIES: readonly Capability[] = [
         summary:
             'The host owns the fields and the dots; the library owns the matching and the geometry.',
         run: (context) => {
-            const hits = navigation.Navigation.search(context.model, SEARCH_QUERY, searchableFields);
+            const hits = navigation.Navigation.search(
+                context.model,
+                SEARCH_QUERY,
+                searchableFields,
+            );
             const projection = navigation.Navigation.project({
                 positions: context.layout().positions,
                 box: { width: 220, height: 140 },
@@ -1020,11 +1039,13 @@ export const CAPABILITIES: readonly Capability[] = [
         id: 'source-domain',
         title: 'Source-code domain',
         modules: ['@spacegraphjs/source'],
-        summary: 'A TypeScript API snapshot folds into packages, files, exported symbols and dependency edges.',
+        summary:
+            'A TypeScript API snapshot folds into packages, files, exported symbols and dependency edges.',
         run: () => {
             const view = buildSourceView(foldSourceOps(sourceOpsFixture()));
             const counts = apiCensus(view);
-            const symbols = counts.class + counts.function + counts.interface + counts.type + counts.const;
+            const symbols =
+                counts.class + counts.function + counts.interface + counts.type + counts.const;
             return [
                 `source nodes: ${counts.package} packages · ${counts.file} files · ${symbols} symbols`,
                 `relations: ${view.edges.length} edges · root ${view.root.split(':').at(-1)}`,
@@ -1055,7 +1076,8 @@ export const CAPABILITIES: readonly Capability[] = [
         run: (context) => {
             const model = context.model as any;
             const instanced = model.nodes.filter((n: any) => n.type === 'InstancedNode').length;
-            const clusters = new Set(model.nodes.map((n: any) => n.data?.cluster).filter(Boolean)).size;
+            const clusters = new Set(model.nodes.map((n: any) => n.data?.cluster).filter(Boolean))
+                .size;
             return [
                 `total nodes: ${model.nodes.length}`,
                 `instanced nodes: ${instanced}`,
@@ -1071,8 +1093,14 @@ export const CAPABILITIES: readonly Capability[] = [
         summary: 'Visualizes a deep neural network with 9 layers and animated activations.',
         run: (context) => {
             const model = context.model as any;
-            const layers = new Set(model.nodes.map((n: any) => n.data?.layer).filter((v: unknown): v is number => typeof v === 'number')).size;
-            const layerTypes = new Set(model.nodes.map((n: any) => n.data?.layerType).filter(Boolean)).size;
+            const layers = new Set(
+                model.nodes
+                    .map((n: any) => n.data?.layer)
+                    .filter((v: unknown): v is number => typeof v === 'number'),
+            ).size;
+            const layerTypes = new Set(
+                model.nodes.map((n: any) => n.data?.layerType).filter(Boolean),
+            ).size;
             return [
                 `neurons: ${model.nodes.length}`,
                 `synapses: ${model.edges.length}`,
@@ -1089,8 +1117,14 @@ export const CAPABILITIES: readonly Capability[] = [
         run: (context) => {
             const model = context.model as any;
             const gates = model.nodes.filter((n: any) => n.data?.metadata?.isGate).length;
-            const measurements = model.nodes.filter((n: any) => n.data?.metadata?.isMeasurement).length;
-            const qubits = new Set(model.nodes.map((n: any) => n.data?.qubit).filter((v: unknown): v is number => typeof v === 'number')).size;
+            const measurements = model.nodes.filter(
+                (n: any) => n.data?.metadata?.isMeasurement,
+            ).length;
+            const qubits = new Set(
+                model.nodes
+                    .map((n: any) => n.data?.qubit)
+                    .filter((v: unknown): v is number => typeof v === 'number'),
+            ).size;
             return [
                 `total nodes: ${model.nodes.length}`,
                 `gates: ${gates}`,
@@ -1107,7 +1141,10 @@ export const CAPABILITIES: readonly Capability[] = [
         run: (context) => {
             const model = context.model as any;
             const flowEdges = model.edges.filter((e: any) => e.type === 'FlowEdge').length;
-            const totalFlow = model.edges.reduce((sum: number, e: any) => sum + ((e.data as any)?.currentFlow ?? 0), 0);
+            const totalFlow = model.edges.reduce(
+                (sum: number, e: any) => sum + ((e.data as any)?.currentFlow ?? 0),
+                0,
+            );
             return [
                 `nodes: ${model.nodes.length}`,
                 `flow edges: ${flowEdges}`,
@@ -1137,7 +1174,8 @@ export const CAPABILITIES: readonly Capability[] = [
         summary: '8 custom shader types with real-time parameter controls.',
         run: (context) => {
             const model = context.model as any;
-            const shaders = new Set(model.nodes.map((n: any) => n.data?.shaderType).filter(Boolean)).size;
+            const shaders = new Set(model.nodes.map((n: any) => n.data?.shaderType).filter(Boolean))
+                .size;
             return [
                 `main shaders: ${shaders}`,
                 `total nodes: ${model.nodes.length}`,
@@ -1152,7 +1190,11 @@ export const CAPABILITIES: readonly Capability[] = [
         summary: 'Interactive 3D force simulation with 2000 nodes and live parameter controls.',
         run: (context) => {
             const model = context.model as any;
-            const clusters = new Set(model.nodes.map((n: any) => n.data?.cluster).filter((v: unknown): v is number => typeof v === 'number')).size;
+            const clusters = new Set(
+                model.nodes
+                    .map((n: any) => n.data?.cluster)
+                    .filter((v: unknown): v is number => typeof v === 'number'),
+            ).size;
             return [
                 `nodes: ${model.nodes.length}`,
                 `edges: ${model.edges.length}`,
@@ -1168,11 +1210,14 @@ export const CAPABILITIES: readonly Capability[] = [
         summary: 'Visual diff showing added, removed, modified, and moved nodes.',
         run: (context) => {
             const model = context.model as any;
-            const diffCounts = model.nodes.reduce((acc: Record<string, number>, n: any) => {
-                const type = n.data?.diffType ?? 'unknown';
-                acc[type] = (acc[type] ?? 0) + 1;
-                return acc;
-            }, {} as Record<string, number>);
+            const diffCounts = model.nodes.reduce(
+                (acc: Record<string, number>, n: any) => {
+                    const type = n.data?.diffType ?? 'unknown';
+                    acc[type] = (acc[type] ?? 0) + 1;
+                    return acc;
+                },
+                {} as Record<string, number>,
+            );
             return [
                 `added: ${diffCounts.added ?? 0}`,
                 `removed: ${diffCounts.removed ?? 0}`,
@@ -1191,7 +1236,12 @@ export const CAPABILITIES: readonly Capability[] = [
             const model = context.model as any;
             const cursors = model.nodes.filter((n: any) => n.data?.metadata?.isCursor).length;
             const selections = model.nodes.filter((n: any) => n.data?.metadata?.isSelection).length;
-            const docs = model.nodes.filter((n: any) => n.type === 'HtmlNode' && !n.data?.metadata?.isCursor && !n.data?.metadata?.isSelection).length;
+            const docs = model.nodes.filter(
+                (n: any) =>
+                    n.type === 'HtmlNode' &&
+                    !n.data?.metadata?.isCursor &&
+                    !n.data?.metadata?.isSelection,
+            ).length;
             return [
                 `document nodes: ${docs}`,
                 `active cursors: ${cursors}`,
@@ -1225,14 +1275,18 @@ export const CAPABILITIES: readonly Capability[] = [
         id: 'webgl-particle-system',
         title: 'WebGL Particle System',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
-        summary: '6 particle presets (fire, smoke, magic, sparks, snow, plasma) with full parameter controls.',
+        summary:
+            '6 particle presets (fire, smoke, magic, sparks, snow, plasma) with full parameter controls.',
         run: (context) => {
             const model = context.model as any;
-            const systems = model.nodes.filter((n: any) => n.data?.metadata?.isPreset || n.data?.metadata?.isCustom).length;
+            const systems = model.nodes.filter(
+                (n: any) => n.data?.metadata?.isPreset || n.data?.metadata?.isCustom,
+            ).length;
             const attractors = model.nodes.filter((n: any) => n.data?.metadata?.isAttractor).length;
             const totalParticles = model.nodes.reduce((sum: number, n: any) => {
                 if (n.data?.emissionRate && n.data?.particleLifetime) {
-                    const avgLifetime = (n.data.particleLifetime[0] + n.data.particleLifetime[1]) / 2;
+                    const avgLifetime =
+                        (n.data.particleLifetime[0] + n.data.particleLifetime[1]) / 2;
                     return sum + Math.min(n.data.maxParticles, n.data.emissionRate * avgLifetime);
                 }
                 return sum;
@@ -1249,11 +1303,17 @@ export const CAPABILITIES: readonly Capability[] = [
         id: 'animation-timeline',
         title: 'Animation Timeline System',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes', 'spacegraphjs/utils'],
-        summary: 'Multi-track animation timeline with keyframes, easing, and synchronized playback.',
+        summary:
+            'Multi-track animation timeline with keyframes, easing, and synchronized playback.',
         run: (context) => {
             const model = context.model as any;
-            const timelineNodes = model.nodes.filter((n: any) => n.data?.metadata?.isTimelineNode).length;
-            const totalTracks = model.nodes.reduce((sum: number, n: any) => sum + (n.data?.tracks?.length ?? 0), 0);
+            const timelineNodes = model.nodes.filter(
+                (n: any) => n.data?.metadata?.isTimelineNode,
+            ).length;
+            const totalTracks = model.nodes.reduce(
+                (sum: number, n: any) => sum + (n.data?.tracks?.length ?? 0),
+                0,
+            );
             const controller = model.nodes.find((n: any) => n.data?.metadata?.isController);
             return [
                 `timeline nodes: ${timelineNodes}`,

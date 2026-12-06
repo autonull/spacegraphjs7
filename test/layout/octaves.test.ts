@@ -48,7 +48,13 @@ describe('multi-octave layout', () => {
     it('places a spiral deterministically and differently from a ring', () => {
         const ids = ['root', 'a', 'b', 'c', 'd'];
         const parentOf = new Map(ids.slice(1).map((id) => [id, 'root']));
-        const options = { card, shape: 'spiral' as const, radiusFactor: 1, rootRadiusFactor: 1, phase: 0.2 };
+        const options = {
+            card,
+            shape: 'spiral' as const,
+            radiusFactor: 1,
+            rootRadiusFactor: 1,
+            phase: 0.2,
+        };
         const spiral = octaveLayout(ids, parentOf, options);
         const ring = octaveLayout(ids, parentOf, { ...options, shape: 'ring' });
         expect(spiral.positions).toEqual(octaveLayout(ids, parentOf, options).positions);

@@ -31,18 +31,23 @@ export async function createDemoWithNodes(
     edges: any[] = [],
     options?: Record<string, unknown>,
 ): Promise<SpaceGraph> {
-    return createDemo({
-        nodes: nodes.map((node) => demoNode(
-            node.id,
-            node.type ?? 'ShapeNode',
-            node.position ?? [0, 0, 0],
-            node.data ?? {},
-        )),
-        edges: edges.map((edge) => ({
-            ...edge,
-            type: edge.type ?? 'CurvedEdge',
-        })),
-    }, options);
+    return createDemo(
+        {
+            nodes: nodes.map((node) =>
+                demoNode(
+                    node.id,
+                    node.type ?? 'ShapeNode',
+                    node.position ?? [0, 0, 0],
+                    node.data ?? {},
+                ),
+            ),
+            edges: edges.map((edge) => ({
+                ...edge,
+                type: edge.type ?? 'CurvedEdge',
+            })),
+        },
+        options,
+    );
 }
 
 const HINT_STYLE = `

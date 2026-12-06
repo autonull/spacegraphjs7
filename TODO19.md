@@ -21,20 +21,20 @@
 
 ## 1. Leverage inventory — reuse, do not rebuild
 
-| Already in SpaceGraphJS | Use it for | Do **not** build |
-| ----------------------- | ---------- | ---------------- |
-| `src/terminal.ts`: `terminalLODFor`, `terminalLineHTML`, `terminalGrow`, `terminalChapters`, `terminalRegions`, `terminalLensIDs`, `terminalRange*`, `terminalFlatten`, `terminalSearch`, `terminalDerived` | fidelity, structure, identity, growth | a second text index or LOD table |
-| `src/inspect/inner-topology.ts`: `innerTree`, `innerPlacements`, `innerConnectors` | bounded graph inside a line | recursive DOM or renderer children |
-| `src/overlays/subgraph.ts`: `extractSubgraph` | alternative neighbourhood scope | another graph walk |
-| `src/navigation`: `Trail`, `kindDescent`, `edgePath` | lens history and breadcrumbs | a back/forward stack |
-| `src/salience`: `applyModelEmphasis`, `mappingFor` | focus/search dimming | a second emphasis system |
-| `src/reading`, `src/documents`, `src/markup`: `readingHTML`, `safeDocumentHTML`, `escapeHtml` | readable detail and inline tokens | trusted host HTML |
-| `src/zoom/ScaleDomain`, `src/representations/playback.ts`: `playRepresentationChanges` | continuous fidelity and reduced-motion crossfade | a new animation system |
-| `src/layout`: `chapterPacking`, `LaneLayout`, `octaveLayout`, `diffPositions` | chapter scales and framed portals | a new band vocabulary |
-| `src/quality`: `checkQuality` | DOM budget, direction and motion gates | a second visual gate |
-| `spacegraphjs/commands`: `CommandRegistry`, `matchCommand` | one catalog for `/`, palette, menu, keys, help | ad-hoc key handlers |
-| `spacegraphjs/view-state`: `viewStateCodec` | lens, bookmark, fidelity in `Address` | a separate URI codec |
-| `@spacegraphjs/kernel`: `query().traverse`, `diffKernels`, `GraphHistory` | graph growth and provenance | a second store |
+| Already in SpaceGraphJS                                                                                                                                                                                     | Use it for                                       | Do **not** build                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------- |
+| `src/terminal.ts`: `terminalLODFor`, `terminalLineHTML`, `terminalGrow`, `terminalChapters`, `terminalRegions`, `terminalLensIDs`, `terminalRange*`, `terminalFlatten`, `terminalSearch`, `terminalDerived` | fidelity, structure, identity, growth            | a second text index or LOD table   |
+| `src/inspect/inner-topology.ts`: `innerTree`, `innerPlacements`, `innerConnectors`                                                                                                                          | bounded graph inside a line                      | recursive DOM or renderer children |
+| `src/overlays/subgraph.ts`: `extractSubgraph`                                                                                                                                                               | alternative neighbourhood scope                  | another graph walk                 |
+| `src/navigation`: `Trail`, `kindDescent`, `edgePath`                                                                                                                                                        | lens history and breadcrumbs                     | a back/forward stack               |
+| `src/salience`: `applyModelEmphasis`, `mappingFor`                                                                                                                                                          | focus/search dimming                             | a second emphasis system           |
+| `src/reading`, `src/documents`, `src/markup`: `readingHTML`, `safeDocumentHTML`, `escapeHtml`                                                                                                               | readable detail and inline tokens                | trusted host HTML                  |
+| `src/zoom/ScaleDomain`, `src/representations/playback.ts`: `playRepresentationChanges`                                                                                                                      | continuous fidelity and reduced-motion crossfade | a new animation system             |
+| `src/layout`: `chapterPacking`, `LaneLayout`, `octaveLayout`, `diffPositions`                                                                                                                               | chapter scales and framed portals                | a new band vocabulary              |
+| `src/quality`: `checkQuality`                                                                                                                                                                               | DOM budget, direction and motion gates           | a second visual gate               |
+| `spacegraphjs/commands`: `CommandRegistry`, `matchCommand`                                                                                                                                                  | one catalog for `/`, palette, menu, keys, help   | ad-hoc key handlers                |
+| `spacegraphjs/view-state`: `viewStateCodec`                                                                                                                                                                 | lens, bookmark, fidelity in `Address`            | a separate URI codec               |
+| `@spacegraphjs/kernel`: `query().traverse`, `diffKernels`, `GraphHistory`                                                                                                                                   | graph growth and provenance                      | a second store                     |
 
 `terminalEdges`, `terminalGroup`, `terminalWrapRows`, `terminalTokens`, `terminalFacets`,
 `terminalFocusWeights`, `terminalMovePoint`, `terminalDetailSize` and the `terminalFidelity*` helpers
@@ -244,7 +244,7 @@ console store. The kernel remains the durable store; layouts stay arrangement-on
 
 - `71d529c` — `terminalMovePoint` walks flat character indices across line boundaries;
   `Shift+ArrowLeft/Right` extends a selection one character at a time. `terminalExcerpt(...,
-  { exact: true })` trims boundary lines, JSON export carries `role`, `at` and global offsets, and
+{ exact: true })` trims boundary lines, JSON export carries `role`, `at` and global offsets, and
   `/bookmark` stores the current selection as a `range` lens target.
 - **Verification:** root `check`, `pnpm test`, `check:generated`, `check:console-shots` (16),
   Pi Durable `verify:fast` (110 unit / 112 E2E, 20 capture-only skipped).
@@ -311,25 +311,25 @@ console store. The kernel remains the durable store; layouts stay arrangement-on
 
 ## 8. Queue status — all 17 items landed
 
-| # | Outcome | Where it landed | Status |
-| - | ------- | --------------- | ------ |
-| 1 | O1 CSS for chrome flags | `app/pi-durable/index.html`, `console-chrome` capture | done in `bc27e4e` |
-| 2 | O1 `terminalWrapRows` shared with geometry | `src/terminal.ts` | done in `bc27e4e` |
-| 3 | O1 presentation flags in `Address` | `address.ts`, `host.ts`, `terminalPresentationKey` | done in `bc27e4e` |
-| 4 | O2 `terminalTokens` + boundary composition | `src/terminal.ts`, `console-model.ts` | done in `4f10d7f` |
-| 5 | O2 `terminalFocusWeights` + `focusDimming` | `src/terminal.ts`, `console-model.ts` | done in `4f10d7f` |
-| 6 | O2 safe markdown detail + sizing | `terminalDetailHTML`, `terminalDetailSize`, `documents` profile | done in `4f10d7f` |
-| 7 | O3 `terminalMovePoint` + character Shift+Arrow | `src/terminal.ts`, `mountTerminalA11y` | done in `71d529c` |
-| 8 | O3 exact excerpt/export with metadata | `terminalExcerpt`, `terminalExport` | done in `71d529c` |
-| 9 | O4 facets in one selector + `/filter` | `src/terminal.ts`, `host.ts`, `facets.spec.ts` | done in `3b6b3cd` |
-| 10 | O4 sidecar uses a status facet | `CONSOLE_MONITOR_FACET` in `host.ts` | done in `3b6b3cd` |
-| 11 | O5 `terminalEdges` + `terminalGroup` projection | `src/terminal.ts`, `console-model.ts` | done in `4032cd7` |
-| 12 | O5 `reveal: 'select'` parity | `terminalOverlays(..., { selected })` | done in `4032cd7` |
-| 13 | O6 chapter frames as portals | `terminalChapterTargets`, `console-model.ts`, `host.ts` | done in `b5d3e1b` |
-| 14 | O6 fixed-width octave inheritance | `terminalPlace` | done in `b5d3e1b` |
-| 15 | O7 continuous sample + shared playback | `terminalFidelity*`, `playTerminalFidelity`, host CSS var | done in `1847452` |
-| 16 | O8 `mountReading` for console reading | `readConsole`, `closeConsoleReading` | done in `6e590de` |
-| 17 | O8 a11y and help parity at every band | `#syncConsoleA11y`, `consoleHelp`, command hints | done in `6e590de` |
+| #   | Outcome                                         | Where it landed                                                 | Status            |
+| --- | ----------------------------------------------- | --------------------------------------------------------------- | ----------------- |
+| 1   | O1 CSS for chrome flags                         | `app/pi-durable/index.html`, `console-chrome` capture           | done in `bc27e4e` |
+| 2   | O1 `terminalWrapRows` shared with geometry      | `src/terminal.ts`                                               | done in `bc27e4e` |
+| 3   | O1 presentation flags in `Address`              | `address.ts`, `host.ts`, `terminalPresentationKey`              | done in `bc27e4e` |
+| 4   | O2 `terminalTokens` + boundary composition      | `src/terminal.ts`, `console-model.ts`                           | done in `4f10d7f` |
+| 5   | O2 `terminalFocusWeights` + `focusDimming`      | `src/terminal.ts`, `console-model.ts`                           | done in `4f10d7f` |
+| 6   | O2 safe markdown detail + sizing                | `terminalDetailHTML`, `terminalDetailSize`, `documents` profile | done in `4f10d7f` |
+| 7   | O3 `terminalMovePoint` + character Shift+Arrow  | `src/terminal.ts`, `mountTerminalA11y`                          | done in `71d529c` |
+| 8   | O3 exact excerpt/export with metadata           | `terminalExcerpt`, `terminalExport`                             | done in `71d529c` |
+| 9   | O4 facets in one selector + `/filter`           | `src/terminal.ts`, `host.ts`, `facets.spec.ts`                  | done in `3b6b3cd` |
+| 10  | O4 sidecar uses a status facet                  | `CONSOLE_MONITOR_FACET` in `host.ts`                            | done in `3b6b3cd` |
+| 11  | O5 `terminalEdges` + `terminalGroup` projection | `src/terminal.ts`, `console-model.ts`                           | done in `4032cd7` |
+| 12  | O5 `reveal: 'select'` parity                    | `terminalOverlays(..., { selected })`                           | done in `4032cd7` |
+| 13  | O6 chapter frames as portals                    | `terminalChapterTargets`, `console-model.ts`, `host.ts`         | done in `b5d3e1b` |
+| 14  | O6 fixed-width octave inheritance               | `terminalPlace`                                                 | done in `b5d3e1b` |
+| 15  | O7 continuous sample + shared playback          | `terminalFidelity*`, `playTerminalFidelity`, host CSS var       | done in `1847452` |
+| 16  | O8 `mountReading` for console reading           | `readConsole`, `closeConsoleReading`                            | done in `6e590de` |
+| 17  | O8 a11y and help parity at every band           | `#syncConsoleA11y`, `consoleHelp`, command hints                | done in `6e590de` |
 
 ### Deliberately left for a later plan
 

@@ -1,82 +1,82 @@
 {
-  "freeform": {
-    "nodes": 18,
-    "edges": 18,
-    "width": 2521.7970962504032,
-    "height": 1171.9544045561252,
-    "ratio": 0.4647298572508767,
-    "meanEdgeLength": 469.1258667734462,
-    "crossScopeDiagonals": 0,
-    "overlaps": 0
-  },
-  "timeline": {
-    "nodes": 18,
-    "edges": 18,
-    "width": 992,
-    "height": 416,
-    "ratio": 0.41935483870967744,
-    "meanEdgeLength": 259.1111111111111,
-    "crossScopeDiagonals": 0,
-    "overlaps": 0
-  },
-  "timeline-rows": {
-    "nodes": 18,
-    "edges": 18,
-    "width": 896,
-    "height": 480,
-    "ratio": 0.5357142857142857,
-    "meanEdgeLength": 328,
-    "crossScopeDiagonals": 0,
-    "overlaps": 0
-  },
-  "chapters": {
-    "nodes": 5,
-    "edges": 4,
-    "width": 416,
-    "height": 496,
-    "ratio": 1.1923076923076923,
-    "meanEdgeLength": 411.07848694132247,
-    "crossScopeDiagonals": 0,
-    "overlaps": 0
-  },
-  "ergonomic": {
-    "nodes": 18,
-    "edges": 18,
-    "width": 808,
-    "height": 832,
-    "ratio": 1.0297029702970297,
-    "meanEdgeLength": 316.7856783883783,
-    "crossScopeDiagonals": 0,
-    "overlaps": 0
-  },
-  "lanes": {
-    "nodes": 18,
-    "edges": 18,
-    "width": 2304,
-    "height": 312,
-    "ratio": 0.13541666666666666,
-    "meanEdgeLength": 390.31208470056134,
-    "crossScopeDiagonals": 0,
-    "overlaps": 0
-  },
-  "tree": {
-    "nodes": 18,
-    "edges": 18,
-    "width": 2808,
-    "height": 416,
-    "ratio": 0.14814814814814814,
-    "meanEdgeLength": 527.3642527904744,
-    "crossScopeDiagonals": 3,
-    "overlaps": 0
-  },
-  "force": {
-    "nodes": 18,
-    "edges": 18,
-    "width": 1478.8432066761052,
-    "height": 1313.0455694993368,
-    "ratio": 0.8878869399891146,
-    "meanEdgeLength": 770.0178127822751,
-    "crossScopeDiagonals": 2,
-    "overlaps": 0
-  }
+    "freeform": {
+        "nodes": 18,
+        "edges": 18,
+        "width": 2521.7970962504032,
+        "height": 1171.9544045561252,
+        "ratio": 0.4647298572508767,
+        "meanEdgeLength": 469.1258667734462,
+        "crossScopeDiagonals": 0,
+        "overlaps": 0
+    },
+    "timeline": {
+        "nodes": 18,
+        "edges": 18,
+        "width": 992,
+        "height": 416,
+        "ratio": 0.41935483870967744,
+        "meanEdgeLength": 259.1111111111111,
+        "crossScopeDiagonals": 0,
+        "overlaps": 0
+    },
+    "timeline-rows": {
+        "nodes": 18,
+        "edges": 18,
+        "width": 896,
+        "height": 480,
+        "ratio": 0.5357142857142857,
+        "meanEdgeLength": 328,
+        "crossScopeDiagonals": 0,
+        "overlaps": 0
+    },
+    "chapters": {
+        "nodes": 5,
+        "edges": 4,
+        "width": 416,
+        "height": 496,
+        "ratio": 1.1923076923076923,
+        "meanEdgeLength": 411.07848694132247,
+        "crossScopeDiagonals": 0,
+        "overlaps": 0
+    },
+    "ergonomic": {
+        "nodes": 18,
+        "edges": 18,
+        "width": 808,
+        "height": 832,
+        "ratio": 1.0297029702970297,
+        "meanEdgeLength": 316.7856783883783,
+        "crossScopeDiagonals": 0,
+        "overlaps": 0
+    },
+    "lanes": {
+        "nodes": 18,
+        "edges": 18,
+        "width": 2304,
+        "height": 312,
+        "ratio": 0.13541666666666666,
+        "meanEdgeLength": 390.31208470056134,
+        "crossScopeDiagonals": 0,
+        "overlaps": 0
+    },
+    "tree": {
+        "nodes": 18,
+        "edges": 18,
+        "width": 2808,
+        "height": 416,
+        "ratio": 0.14814814814814814,
+        "meanEdgeLength": 527.3642527904744,
+        "crossScopeDiagonals": 3,
+        "overlaps": 0
+    },
+    "force": {
+        "nodes": 18,
+        "edges": 18,
+        "width": 1478.8432066761052,
+        "height": 1313.0455694993368,
+        "ratio": 0.8878869399891146,
+        "meanEdgeLength": 770.0178127822751,
+        "crossScopeDiagonals": 2,
+        "overlaps": 0
+    }
 }

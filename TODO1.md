@@ -4,7 +4,8 @@
 compositional demo, shareable landing page and captured flagship video are complete. Engineering is
 verified green (§10); no source change is pending. Remaining work is external: the participant study,
 an npm release and a hosted flagship URL (§9). **Date:** 2026-11-20. **Owner area:** engine + `app/pi`
-+ `app/demo`.
+
+- `app/demo`.
 
 **Progress (2026-11-20).** Waves A and B are implemented and verified: `app/pi` boots a recursive,
 freeform zero-gravity 3D graph with a settling scope simulation, capability-gated depth modes, a
@@ -353,6 +354,7 @@ items below are external: each needs a human with participants or deployment/pub
 Do not fabricate study results, a release, or a deployment.
 
 ### 9.1 Run the five-task participant study (governs the product claim)
+
 - **Owner / input:** researcher with n ≥ 5 participants; `docs/pi-study.md` and `app/pi/src/study.ts`.
 - **Steps:** `PI_LOCAL_FEED=1 pnpm --filter pi dev` → open `/study.html` → enter a participant number →
   each participant answers the five pinned questions (§1) across the Latin-square surfaces → export
@@ -363,12 +365,14 @@ Do not fabricate study results, a release, or a deployment.
   not invent one or hand-edit captured data.
 
 ### 9.2 Publish the npm release
+
 - **Owner / input:** maintainer with npm publish rights; packages under `packages/`.
 - **Steps:** `pnpm run test:publish` green → `pnpm run build` → version per the existing release
   workflow (no Changesets) → publish.
 - **Done when:** the release is on the registry and the README clone/install command resolves.
 
 ### 9.3 Host a dedicated flagship URL
+
 - **Owner / input:** maintainer with deployment rights; `pnpm run build:demo` emits `dist-demo/`,
   which GitHub Pages currently serves as the whole bundle.
 - **Steps:** deploy the built demo (it includes `flagship.html` and the `public/flagship/*` artifacts)
@@ -377,6 +381,7 @@ Do not fabricate study results, a release, or a deployment.
   README points to it.
 
 ### 9.4 Deferred, no phase
+
 The missing `SPACEGRAPH.TODO.41.md` gated-scenarios note is a one-line deferred item; do not create a
 phase for it.
 
@@ -385,11 +390,11 @@ phase for it.
 Consolidated evidence that no code change is pending. See §6 for the full gate list; items not rerun
 here remain verified per §5.
 
-| Gate | Command | Result |
-| ---- | ------- | ------ |
-| Fold, selectors, scopes, study harness | `pnpm --filter pi test` | 6 files, 20 tests pass |
-| Dependency + policy guard | `pnpm --filter pi verify` | one-way guard passed, 25 packages |
-| App build | `pnpm --filter pi build` | built in 1.28 s (chunk-size warnings only) |
-| Workflow domain | `pnpm --filter @spacegraphjs/workflow test` | 19 pass, 0 fail |
-| Demo unit | `pnpm --filter demo test` | 1 file, 10 tests pass |
-| Deliverable artifacts | `public/flagship/` | `flagship.png`, `compositional-wrappers.png`, `flagship.mp4` present and committed |
+| Gate                                   | Command                                     | Result                                                                             |
+| -------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Fold, selectors, scopes, study harness | `pnpm --filter pi test`                     | 6 files, 20 tests pass                                                             |
+| Dependency + policy guard              | `pnpm --filter pi verify`                   | one-way guard passed, 25 packages                                                  |
+| App build                              | `pnpm --filter pi build`                    | built in 1.28 s (chunk-size warnings only)                                         |
+| Workflow domain                        | `pnpm --filter @spacegraphjs/workflow test` | 19 pass, 0 fail                                                                    |
+| Demo unit                              | `pnpm --filter demo test`                   | 1 file, 10 tests pass                                                              |
+| Deliverable artifacts                  | `public/flagship/`                          | `flagship.png`, `compositional-wrappers.png`, `flagship.mp4` present and committed |

@@ -13,7 +13,9 @@ const pulseFor = (page: Page): Promise<string> =>
     page.evaluate(() => {
         const id = (window as any).__pi.activity()[0] as string | undefined;
         if (!id) return 'no-activity';
-        const card = document.querySelector(`[data-node-id="${CSS.escape(id)}"]`) as HTMLElement | null;
+        const card = document.querySelector(
+            `[data-node-id="${CSS.escape(id)}"]`,
+        ) as HTMLElement | null;
         return `${card?.style.animationName ?? 'no-card'} ${card?.style.animationDuration ?? ''}`;
     });
 
@@ -25,7 +27,9 @@ const advanceFrames = async (page: Page): Promise<void> => {
 test.describe('Pi activity pulse', () => {
     test('active cards pulse; reduced motion snaps to the final frame', async ({ page }) => {
         await motionBoot(page, false);
-        expect(await page.evaluate(() => (window as any).__pi.activity().length)).toBeGreaterThan(0);
+        expect(await page.evaluate(() => (window as any).__pi.activity().length)).toBeGreaterThan(
+            0,
+        );
         const pulse = await pulseFor(page);
         expect(pulse).toContain('pi-pulse-');
 

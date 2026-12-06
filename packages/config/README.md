@@ -15,7 +15,12 @@ import {
 } from '@spacegraphjs/config';
 
 const manifest = buildManifest('1.0.0', [
-    { id: 'projection', values: ['spacegraph', 'cytoscape'], source: 'renderer', default: 'spacegraph' },
+    {
+        id: 'projection',
+        values: ['spacegraph', 'cytoscape'],
+        source: 'renderer',
+        default: 'spacegraph',
+    },
     { id: 'depth', values: ['none', 'fog'], source: 'DepthCues', capability: 'depth' },
 ]);
 

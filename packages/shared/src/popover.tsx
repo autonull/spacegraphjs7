@@ -43,7 +43,9 @@ export function createIconPopover(renderIcon: (name: string) => JSX.Element): Po
                 >
                     {renderIcon(props.icon)}
                     {props.value ? (
-                        <span data-slot={props.valueSlot ?? `${props.slot}-value`}>{props.value}</span>
+                        <span data-slot={props.valueSlot ?? `${props.slot}-value`}>
+                            {props.value}
+                        </span>
                     ) : null}
                     {props.value ? renderIcon('outline-chevron-down') : null}
                 </summary>

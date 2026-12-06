@@ -117,7 +117,10 @@ describe('study recorder and report', () => {
         });
         expect(result.ui).toBe('compact');
         expect(result.events.map((event) => event.meta?.ui)).toEqual(['compact']);
-        const report = studyReport([trial({ ui: 'compact' }), trial({ ui: 'compact' })], studyMatrix());
+        const report = studyReport(
+            [trial({ ui: 'compact' }), trial({ ui: 'compact' })],
+            studyMatrix(),
+        );
         expect(report).toContain('ui compact: 2 trials');
     });
 

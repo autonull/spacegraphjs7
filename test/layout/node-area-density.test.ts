@@ -16,8 +16,18 @@ describe('node-area density', () => {
     });
 
     it('approximates a reachable target monotonically and reports its passes', () => {
-        const sparse = solveNodeAreaDensity({ nodes, viewport, nodesAreaDensity: 0.02, maxScale: 5 });
-        const dense = solveNodeAreaDensity({ nodes, viewport, nodesAreaDensity: 0.08, maxScale: 5 });
+        const sparse = solveNodeAreaDensity({
+            nodes,
+            viewport,
+            nodesAreaDensity: 0.02,
+            maxScale: 5,
+        });
+        const dense = solveNodeAreaDensity({
+            nodes,
+            viewport,
+            nodesAreaDensity: 0.08,
+            maxScale: 5,
+        });
         expect(dense.scale).toBeGreaterThan(sparse.scale);
         expect(dense.measured).toBeGreaterThan(sparse.measured);
         expect(dense.passes).toBeGreaterThan(0);
@@ -25,7 +35,12 @@ describe('node-area density', () => {
     });
 
     it('honours the scale bound and the coverage clamp', () => {
-        const result = solveNodeAreaDensity({ nodes, viewport, nodesAreaDensity: 0.9, maxScale: 2 });
+        const result = solveNodeAreaDensity({
+            nodes,
+            viewport,
+            nodesAreaDensity: 0.9,
+            maxScale: 2,
+        });
         expect(result.scale).toBe(2);
         expect(result.measured).toBeLessThanOrEqual(0.9);
         const empty = solveNodeAreaDensity({ nodes: [], viewport, nodesAreaDensity: 0.5 });

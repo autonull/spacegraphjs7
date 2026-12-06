@@ -14,7 +14,8 @@ const clientID = crypto.randomUUID();
 const host = new PiHost();
 
 type FractalHandle = {
-    readonly camera: () => { readonly zoom: number; readonly center: readonly [number, number, number] } | undefined;
+    readonly camera: () =>
+        { readonly zoom: number; readonly center: readonly [number, number, number] } | undefined;
 };
 const fractal = (): FractalHandle | undefined =>
     (window as unknown as { __fractal?: FractalHandle }).__fractal;

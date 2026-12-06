@@ -5,8 +5,14 @@ type Item = { readonly id: string; readonly value?: unknown };
 
 describe('diffCollectionById', () => {
     it('classifies added, removed and changed items by id', () => {
-        const before: Item[] = [{ id: 'a', value: 1 }, { id: 'b', value: 2 }];
-        const after: Item[] = [{ id: 'b', value: 3 }, { id: 'c', value: 4 }];
+        const before: Item[] = [
+            { id: 'a', value: 1 },
+            { id: 'b', value: 2 },
+        ];
+        const after: Item[] = [
+            { id: 'b', value: 3 },
+            { id: 'c', value: 4 },
+        ];
 
         expect(diffCollectionById(before, after)).toEqual({
             added: [{ id: 'c', value: 4 }],

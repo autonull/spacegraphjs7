@@ -10,14 +10,7 @@ import type { I18n } from '@spacegraphjs/shared/i18n';
 import { ToolbarMenu } from './ToolbarMenu';
 
 type QuestionName =
-    | 'why'
-    | 'led-here'
-    | 'related'
-    | 'compare'
-    | 'note'
-    | 'facets'
-    | 'failureProgress'
-    | 'find';
+    'why' | 'led-here' | 'related' | 'compare' | 'note' | 'facets' | 'failureProgress' | 'find';
 
 const QUESTIONS: readonly (readonly [QuestionName, string])[] = [
     ['why', 'ui.toolbar.questions.why'],

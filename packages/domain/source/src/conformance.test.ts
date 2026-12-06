@@ -1,12 +1,7 @@
 import { describe, test } from 'vitest';
 import { adapterConformance } from '@spacegraphjs/adapter';
 import { buildSourceView } from './vocabulary';
-import {
-    FIXTURE_POSITIONS,
-    fixtureOps,
-    foldSourceOps,
-    sourceAdapter,
-} from './fixture';
+import { FIXTURE_POSITIONS, fixtureOps, foldSourceOps, sourceAdapter } from './fixture';
 import { sourceID } from './snapshot';
 
 const view = buildSourceView(foldSourceOps(fixtureOps()), 'fixture');

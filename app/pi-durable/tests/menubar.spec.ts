@@ -4,7 +4,14 @@ import { boot, call } from './boot';
 test('the menu bar groups every action and closes predictably', async ({ page }) => {
     const errors = await boot(page, '?shot=basic-turn');
     expect(await page.locator('#toolbar > details').count()).toBe(6);
-    for (const id of ['toolbar-session', 'toolbar-view', 'toolbar-panels', 'toolbar-labs', 'toolbar-tools', 'toolbar-help'])
+    for (const id of [
+        'toolbar-session',
+        'toolbar-view',
+        'toolbar-panels',
+        'toolbar-labs',
+        'toolbar-tools',
+        'toolbar-help',
+    ])
         await expect(page.locator(`#${id} summary`)).toHaveAttribute('aria-label', /\S/);
 
     const session = page.locator('#toolbar-session');

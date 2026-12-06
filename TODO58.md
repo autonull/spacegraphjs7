@@ -90,18 +90,18 @@ fact, command grammar, new helper, token role or dependency was added.
 
 ## 7. Remaining work (queued, not authorised by this plan)
 
-| Item | Blocker |
-| ---- | ------- |
-| U4 / O6 study evidence card | F10 published study and ADR 0008 |
-| §1 remote handoff/sharing | gated sign-off |
-| §4 editable memory | needs an explicit memory event and host policy |
-| §8 MCP/shell consumer | needs a real consumer |
-| Localised copy | needs a real translation source |
-| Distinct gate token | user and approval share `--selection` |
-| Provenance `at` | committed `entry.at` is live-only; offline fixtures carry none |
-| Task `wakes`/`until` | `detail.spec.ts` asserts the ISO card summary; needs a compact-time decision |
-| Expanded-node `at`/`commit` | console detail is a machine-fact list; needs its own readable contract |
-| Console source stamp | `<time datetime>` is the machine value; only the visible text could change |
-| Relative time | needs a clock and a second vocabulary |
-| Timezone label | the `datetime` attribute already carries the exact instant |
-| Session captures | opt-in fixtures; recapture when the session shot pipeline next runs |
+| Item                        | Blocker                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| U4 / O6 study evidence card | F10 published study and ADR 0008                                             |
+| §1 remote handoff/sharing   | gated sign-off                                                               |
+| §4 editable memory          | needs an explicit memory event and host policy                               |
+| §8 MCP/shell consumer       | needs a real consumer                                                        |
+| Localised copy              | needs a real translation source                                              |
+| Distinct gate token         | user and approval share `--selection`                                        |
+| Provenance `at`             | committed `entry.at` is live-only; offline fixtures carry none               |
+| Task `wakes`/`until`        | `detail.spec.ts` asserts the ISO card summary; needs a compact-time decision |
+| Expanded-node `at`/`commit` | console detail is a machine-fact list; needs its own readable contract       |
+| Console source stamp        | `<time datetime>` is the machine value; only the visible text could change   |
+| Relative time               | needs a clock and a second vocabulary                                        |
+| Timezone label              | the `datetime` attribute already carries the exact instant                   |
+| Session captures            | opt-in fixtures; recapture when the session shot pipeline next runs          |

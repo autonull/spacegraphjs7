@@ -62,7 +62,8 @@ export const mountFractalRepl = (
         let visible = 0;
         for (const verb of verbs) {
             const button = buttons.get(verb.id)!;
-            const matches = !query || `${verb.label} ${verb.hint ?? ''}`.toLowerCase().includes(query);
+            const matches =
+                !query || `${verb.label} ${verb.hint ?? ''}`.toLowerCase().includes(query);
             button.hidden = !matches;
             if (matches) visible += 1;
         }
@@ -105,7 +106,6 @@ export const mountFractalRepl = (
         },
     };
 };
-
 
 export type FractalLine = {
     readonly id: string;
@@ -175,14 +175,19 @@ export const mountFractalScrollback = (
     const render = (lines: readonly FractalLine[]): void => {
         const ids = lines.map((line) => line.id);
         const same =
-            ids.length === renderedIDs.length && ids.every((id, index) => id === renderedIDs[index]);
-        if (same) lines.forEach((line, index) => updateButton(element.children[index] as HTMLButtonElement, line));
+            ids.length === renderedIDs.length &&
+            ids.every((id, index) => id === renderedIDs[index]);
+        if (same)
+            lines.forEach((line, index) =>
+                updateButton(element.children[index] as HTMLButtonElement, line),
+            );
         else {
             const top = element.scrollTop;
-            const focused = document.activeElement instanceof HTMLElement &&
+            const focused =
+                document.activeElement instanceof HTMLElement &&
                 element.contains(document.activeElement)
-                ? document.activeElement.dataset['replLine']
-                : undefined;
+                    ? document.activeElement.dataset['replLine']
+                    : undefined;
             buttons.clear();
             element.replaceChildren(...lines.map(makeButton));
             renderedIDs = ids;

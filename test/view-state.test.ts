@@ -128,7 +128,8 @@ describe('fractal camera view state', () => {
     it('rejects invalid shared camera fields', () => {
         expect(cameraCompact.decode(btoa('fzoom=NaN&fcenter=1,2,3'))).toBeUndefined();
         expect(cameraCompact.decode(btoa('fzoom=1&fcenter=1,,3'))).toBeUndefined();
-        expect(cameraJSON.decode(encodeURIComponent(JSON.stringify({ fzoom: 1, fcenter: 'x,y,z' }))))
-            .toBeUndefined();
+        expect(
+            cameraJSON.decode(encodeURIComponent(JSON.stringify({ fzoom: 1, fcenter: 'x,y,z' }))),
+        ).toBeUndefined();
     });
 });

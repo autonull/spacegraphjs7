@@ -52,13 +52,17 @@ describe('host policy', () => {
     it('windows turns without changing layout input and exports portable artifacts', () => {
         const kernel = fixtureKernel();
         const view = agentDomain.build(kernel);
-        const positions = new Map(view.nodes.map((node, index) => [node.id, { x: index * 20, y: 0, z: 0 }]));
+        const positions = new Map(
+            view.nodes.map((node, index) => [node.id, { x: index * 20, y: 0, z: 0 }]),
+        );
         const windowed = windowedView(view, 1);
         expect(windowed.hidden).toBeGreaterThan(0);
         expect(windowed.view.nodes.length).toBeLessThan(view.nodes.length);
-        expect(windowed.view.edges.every((edge) =>
-            windowed.view.nodes.some((node) => node.id === edge.source),
-        )).toBe(true);
+        expect(
+            windowed.view.edges.every((edge) =>
+                windowed.view.nodes.some((node) => node.id === edge.source),
+            ),
+        ).toBe(true);
         expect(exportJSON(kernel)).toContain('nodes');
         expect(exportHTML(view, positions)).toContain('<li');
         expect(exportSVG(view, positions)).toContain('<svg');

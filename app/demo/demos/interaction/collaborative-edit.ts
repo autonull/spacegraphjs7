@@ -41,12 +41,42 @@ const USER_COLORS = [
 ];
 
 const NODE_TEMPLATES = [
-    { type: 'function', label: 'fn', color: 0x4ecdc4, content: 'function process(data) {\n  return transform(data);\n}' },
-    { type: 'class', label: 'class', color: 0xaa96da, content: 'class DataProcessor {\n  constructor() {}\n  process() {}\n}' },
-    { type: 'interface', label: 'interface', color: 0xffe66d, content: 'interface Processable {\n  id: string;\n  transform(): void;\n}' },
-    { type: 'component', label: 'component', color: 0xf38181, content: '<Component>\n  <Header />\n  <Body />\n</Component>' },
-    { type: 'api', label: 'api', color: 0x95e1d3, content: 'POST /api/process\n{ data: Processable }\n→ { result: Processed }' },
-    { type: 'test', label: 'test', color: 0xfcbad3, content: 'test("processes data", () => {\n  expect(process(input)).toEqual(output);\n});' },
+    {
+        type: 'function',
+        label: 'fn',
+        color: 0x4ecdc4,
+        content: 'function process(data) {\n  return transform(data);\n}',
+    },
+    {
+        type: 'class',
+        label: 'class',
+        color: 0xaa96da,
+        content: 'class DataProcessor {\n  constructor() {}\n  process() {}\n}',
+    },
+    {
+        type: 'interface',
+        label: 'interface',
+        color: 0xffe66d,
+        content: 'interface Processable {\n  id: string;\n  transform(): void;\n}',
+    },
+    {
+        type: 'component',
+        label: 'component',
+        color: 0xf38181,
+        content: '<Component>\n  <Header />\n  <Body />\n</Component>',
+    },
+    {
+        type: 'api',
+        label: 'api',
+        color: 0x95e1d3,
+        content: 'POST /api/process\n{ data: Processable }\n→ { result: Processed }',
+    },
+    {
+        type: 'test',
+        label: 'test',
+        color: 0xfcbad3,
+        content: 'test("processes data", () => {\n  expect(process(input)).toEqual(output);\n});',
+    },
 ];
 
 function seededRandom(seed: number) {
@@ -57,7 +87,10 @@ function seededRandom(seed: number) {
     };
 }
 
-function createCollaborativeGraph(rand: () => number): { nodes: CollabNode[]; edges: CollabEdge[] } {
+function createCollaborativeGraph(rand: () => number): {
+    nodes: CollabNode[];
+    edges: CollabEdge[];
+} {
     const nodes: CollabNode[] = [];
     const edges: CollabEdge[] = [];
 
@@ -121,7 +154,12 @@ function createCollaborativeGraph(rand: () => number): { nodes: CollabNode[]; ed
                     collaborators: [user.id],
                     editHistory: [
                         { user: user.id, time: Date.now() - rand() * 3600000, action: 'created' },
-                        { user: USER_COLORS[(USER_COLORS.indexOf(user) + 1) % USER_COLORS.length].id, time: Date.now() - rand() * 1800000, action: 'modified' },
+                        {
+                            user: USER_COLORS[(USER_COLORS.indexOf(user) + 1) % USER_COLORS.length]
+                                .id,
+                            time: Date.now() - rand() * 1800000,
+                            action: 'modified',
+                        },
                     ],
                 },
             },
@@ -143,7 +181,9 @@ function createCollaborativeGraph(rand: () => number): { nodes: CollabNode[]; ed
                         style: 'dashed',
                         metadata: {
                             createdBy: user.id,
-                            relationship: ['depends', 'imports', 'calls', 'tests', 'extends'][Math.floor(rand() * 5)],
+                            relationship: ['depends', 'imports', 'calls', 'tests', 'extends'][
+                                Math.floor(rand() * 5)
+                            ],
                             strength: 0.5 + rand() * 0.5,
                         },
                     },
@@ -258,31 +298,63 @@ export default async function collaborativeEditDemo(): Promise<SpaceGraph> {
         </style>
         <div style="margin-bottom: 12px;">
             <div style="color: #888; margin-bottom: 6px; font-size: 10px;">Active Collaborators:</div>
-            ${activeUsers.map(user => `
+            ${activeUsers
+                .map(
+                    (user) => `
                 <div style="display: flex; align-items: center; gap: 8px; margin: 3px 0;">
                     <div style="width: 10px; height: 10px; border-radius: 50%; background: #${user.color.toString(16).padStart(6, '0')}; box-shadow: 0 0 6px #${user.color.toString(16).padStart(6, '0')}"></div>
                     <span>${user.name}</span>
                     <span style="color: #888; font-size: 10px; margin-left: auto;">editing</span>
                 </div>
-            `).join('')}
+            `,
+                )
+                .join('')}
         </div>
         <div style="border-top: 1px solid #333; padding-top: 8px; margin-bottom: 8px;">
             <div style="color: #888; margin-bottom: 6px; font-size: 10px;">Recent Activity:</div>
             <div id="activity-log" style="max-height: 150px; overflow-y: auto; font-size: 10px;">
                 ${[
                     { user: 'Alice', action: 'created', target: 'fn process', time: '2 min ago' },
-                    { user: 'Bob', action: 'modified', target: 'class DataProcessor', time: '1 min ago' },
-                    { user: 'Carol', action: 'added test', target: 'test process', time: '30 sec ago' },
-                    { user: 'Dave', action: 'commented', target: 'interface Processable', time: '15 sec ago' },
-                    { user: 'Eve', action: 'refactored', target: 'api /process', time: '5 sec ago' },
-                ].map(a => `
+                    {
+                        user: 'Bob',
+                        action: 'modified',
+                        target: 'class DataProcessor',
+                        time: '1 min ago',
+                    },
+                    {
+                        user: 'Carol',
+                        action: 'added test',
+                        target: 'test process',
+                        time: '30 sec ago',
+                    },
+                    {
+                        user: 'Dave',
+                        action: 'commented',
+                        target: 'interface Processable',
+                        time: '15 sec ago',
+                    },
+                    {
+                        user: 'Eve',
+                        action: 'refactored',
+                        target: 'api /process',
+                        time: '5 sec ago',
+                    },
+                ]
+                    .map(
+                        (a) => `
                     <div style="margin: 3px 0; padding: 3px; background: rgba(255,255,255,0.02); border-radius: 3px;">
-                        <span style="color: #${USER_COLORS.find(u => u.name === a.user)?.color.toString(16).padStart(6, '0') || '888'}">${a.user}</span>
+                        <span style="color: #${
+                            USER_COLORS.find((u) => u.name === a.user)
+                                ?.color.toString(16)
+                                .padStart(6, '0') || '888'
+                        }">${a.user}</span>
                         <span style="color: #888;"> ${a.action} </span>
                         <span style="color: #4ecdc4">${a.target}</span>
                         <span style="color: #666; float: right;">${a.time}</span>
                     </div>
-                `).join('')}
+                `,
+                    )
+                    .join('')}
             </div>
         </div>
         <div style="display: flex; gap: 8px;">
@@ -304,16 +376,32 @@ export default async function collaborativeEditDemo(): Promise<SpaceGraph> {
         const actions = [
             { user: 'Alice', action: 'edited', target: 'fn process', color: USER_COLORS[0].color },
             { user: 'Bob', action: 'added', target: 'test case', color: USER_COLORS[1].color },
-            { user: 'Carol', action: 'refactored', target: 'class DataProcessor', color: USER_COLORS[2].color },
-            { user: 'Dave', action: 'commented', target: 'interface Processable', color: USER_COLORS[3].color },
-            { user: 'Eve', action: 'reviewed', target: 'api /process', color: USER_COLORS[4].color },
+            {
+                user: 'Carol',
+                action: 'refactored',
+                target: 'class DataProcessor',
+                color: USER_COLORS[2].color,
+            },
+            {
+                user: 'Dave',
+                action: 'commented',
+                target: 'interface Processable',
+                color: USER_COLORS[3].color,
+            },
+            {
+                user: 'Eve',
+                action: 'reviewed',
+                target: 'api /process',
+                color: USER_COLORS[4].color,
+            },
         ];
 
         const action = actions[Math.floor(Math.random() * actions.length)];
         const log = document.getElementById('activity-log');
         if (log) {
             const entry = document.createElement('div');
-            entry.style.cssText = 'margin: 3px 0; padding: 3px; background: rgba(255,255,255,0.02); border-radius: 3px; animation: slideIn 0.3s ease;';
+            entry.style.cssText =
+                'margin: 3px 0; padding: 3px; background: rgba(255,255,255,0.02); border-radius: 3px; animation: slideIn 0.3s ease;';
             entry.innerHTML = `
                 <span style="color: #${action.color.toString(16).padStart(6, '0')}">${action.user}</span>
                 <span style="color: #888;"> ${action.action} </span>
@@ -329,21 +417,24 @@ export default async function collaborativeEditDemo(): Promise<SpaceGraph> {
             const conflictEl = document.getElementById('conflict-count');
             if (conflictEl) conflictEl.textContent = `Conflicts: ${conflictCount}`;
 
-            setTimeout(() => {
-                conflictCount = Math.max(0, conflictCount - 1);
-                if (conflictEl) conflictEl.textContent = `Conflicts: ${conflictCount}`;
-            }, 3000 + Math.random() * 5000);
+            setTimeout(
+                () => {
+                    conflictCount = Math.max(0, conflictCount - 1);
+                    if (conflictEl) conflictEl.textContent = `Conflicts: ${conflictCount}`;
+                },
+                3000 + Math.random() * 5000,
+            );
         }
     }
 
     function animateCursors() {
         animationTime += 0.02;
 
-        nodes.forEach(node => {
+        nodes.forEach((node) => {
             const meta = node.data.metadata || {};
 
             if (meta.isCursor) {
-                const targetNode = nodes.find(n => n.id === meta.targetNode);
+                const targetNode = nodes.find((n) => n.id === meta.targetNode);
                 if (targetNode) {
                     const dx = targetNode.position[0] - node.position[0];
                     const dy = targetNode.position[1] - node.position[1];
@@ -358,12 +449,13 @@ export default async function collaborativeEditDemo(): Promise<SpaceGraph> {
                         meta.targetNode = `node-${Math.floor(Math.random() * NODE_TEMPLATES.length)}`;
                     }
 
-                    node.position[1] += Math.sin(animationTime * 3 + meta.userId.charCodeAt(0)) * 0.5;
+                    node.position[1] +=
+                        Math.sin(animationTime * 3 + meta.userId.charCodeAt(0)) * 0.5;
                 }
             }
 
             if (meta.isSelection) {
-                const targetNode = nodes.find(n => n.id === meta.targetNode);
+                const targetNode = nodes.find((n) => n.id === meta.targetNode);
                 if (targetNode) {
                     const angle = animationTime + meta.userId.charCodeAt(0);
                     const radius = 30;
@@ -374,7 +466,7 @@ export default async function collaborativeEditDemo(): Promise<SpaceGraph> {
             }
         });
 
-        edges.forEach(edge => {
+        edges.forEach((edge) => {
             if (edge.data?.metadata?.isSelectionLink) {
                 edge.data.flowSpeed = 1 + Math.sin(animationTime * 3) * 0.5;
             }
@@ -402,7 +494,8 @@ export default async function collaborativeEditDemo(): Promise<SpaceGraph> {
         const log = document.getElementById('activity-log');
         if (log) {
             const entry = document.createElement('div');
-            entry.style.cssText = 'margin: 3px 0; padding: 3px; background: rgba(255,255,255,0.02); border-radius: 3px;';
+            entry.style.cssText =
+                'margin: 3px 0; padding: 3px; background: rgba(255,255,255,0.02); border-radius: 3px;';
             entry.innerHTML = `
                 <span style="color: #${user.color.toString(16).padStart(6, '0')}">${user.name}</span>
                 <span style="color: #888;"> commented on </span>

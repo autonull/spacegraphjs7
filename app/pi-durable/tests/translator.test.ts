@@ -14,7 +14,11 @@ const view: DurableView = {
     conversation: { id: 1 },
     entries: [
         { id: 7, kind: 'pi.user', model: [{ role: 'user', content: 'Capital of France?' }] },
-        { id: 10, kind: 'pi.assistant', model: [{ role: 'assistant', content: [{ type: 'text', text: 'Paris.' }] }] },
+        {
+            id: 10,
+            kind: 'pi.assistant',
+            model: [{ role: 'assistant', content: [{ type: 'text', text: 'Paris.' }] }],
+        },
         { id: 11, kind: 'pi.tool-result', model: [{ role: 'toolResult', content: 'ok' }] },
         { id: 12, kind: 'pi.reset', model: [{ role: 'user', content: 'handoff' }] },
     ],
@@ -28,7 +32,15 @@ const view: DurableView = {
 };
 
 const tasks = [
-    { id: 2, kind: 'durable.approval', state: { status: 'sleeping', phase: 'ask', signals: [{ signal: 'durable.approval', key: 'approve' }] } },
+    {
+        id: 2,
+        kind: 'durable.approval',
+        state: {
+            status: 'sleeping',
+            phase: 'ask',
+            signals: [{ signal: 'durable.approval', key: 'approve' }],
+        },
+    },
 ];
 
 describe('Durable translation', () => {
@@ -53,8 +65,12 @@ describe('Durable translation', () => {
         const ops = translateView(1, view, tasks);
         const once = foldKernelOps(ops);
         const twice = foldKernelOps([...ops, ...ops]);
-        expect(twice.nodes.map((node) => node.id).sort()).toEqual(once.nodes.map((node) => node.id).sort());
-        expect(twice.edges.map((edge) => edge.id).sort()).toEqual(once.edges.map((edge) => edge.id).sort());
+        expect(twice.nodes.map((node) => node.id).sort()).toEqual(
+            once.nodes.map((node) => node.id).sort(),
+        );
+        expect(twice.edges.map((edge) => edge.id).sort()).toEqual(
+            once.edges.map((edge) => edge.id).sort(),
+        );
     });
 
     it('emits only recorded link kinds', () => {
@@ -74,35 +90,57 @@ describe('Durable translation', () => {
     it('records ownership, waits, signals, retries and writes from task facts', () => {
         const orchestration: readonly DurableTask[] = [
             {
-                id: '2', kind: 'durable.orchestrator', delegates: ['3'],
+                id: '2',
+                kind: 'durable.orchestrator',
+                delegates: ['3'],
                 state: { status: 'waiting', phase: 'synthesize', on: ['3'], policy: 'allSettled' },
             },
             {
-                id: '3', kind: 'durable.gate', owner: '2', abortRequested: true,
-                blocked: 'missing_task', conversations: ['7'],
+                id: '3',
+                kind: 'durable.gate',
+                owner: '2',
+                abortRequested: true,
+                blocked: 'missing_task',
+                conversations: ['7'],
                 state: {
-                    status: 'sleeping', phase: 'answered', wake: 'signal',
+                    status: 'sleeping',
+                    phase: 'answered',
+                    wake: 'signal',
                     signals: [{ signal: 'durable.approval', key: 'approve' }],
                 },
             },
             {
-                id: '4', kind: 'durable.gate', owner: '2', retryOf: '3', writes: ['entry:9'],
+                id: '4',
+                kind: 'durable.gate',
+                owner: '2',
+                retryOf: '3',
+                writes: ['entry:9'],
                 state: { status: 'terminal', phase: 'answered', outcome: 'completed' },
             },
         ];
         const kernel = foldKernelOps(translateTasks(1, orchestration));
         expect([...new Set(kernel.edges.map((edge) => edge.kind))].sort()).toEqual([
-            'delegates', 'owns', 'retry', 'sleeps-on', 'waiting.on', 'writes',
+            'delegates',
+            'owns',
+            'retry',
+            'sleeps-on',
+            'waiting.on',
+            'writes',
         ]);
         expect(kernel.nodes.find((node) => node.id === 'd:1:task:3')?.data).toMatchObject({
-            status: 'sleeping', wake: 'signal', abortRequested: true,
-            blocked: 'missing_task', conversations: '7',
+            status: 'sleeping',
+            wake: 'signal',
+            abortRequested: true,
+            blocked: 'missing_task',
+            conversations: '7',
         });
         expect(kernel.edges.find((edge) => edge.kind === 'retry')).toMatchObject({
-            source: 'd:1:task:4', target: 'd:1:task:3',
+            source: 'd:1:task:4',
+            target: 'd:1:task:3',
         });
         expect(kernel.edges.find((edge) => edge.kind === 'writes')).toMatchObject({
-            source: 'd:1:task:4', target: 'd:1:entry:9',
+            source: 'd:1:task:4',
+            target: 'd:1:entry:9',
         });
     });
 
@@ -121,7 +159,8 @@ describe('Durable translation', () => {
         for (const shot of ['basic-turn', 'sleeping-approval', 'fork-tabs', 'resumed']) {
             const feed = localFeed(shot);
             expect(feed.tabs.length).toBeGreaterThan(0);
-            for (const tab of feed.tabs) expect(foldKernelOps(tab.ops).nodes.length).toBeGreaterThan(1);
+            for (const tab of feed.tabs)
+                expect(foldKernelOps(tab.ops).nodes.length).toBeGreaterThan(1);
         }
         expect(feedTasks('1', 'resumed').length).toBeGreaterThan(0);
     });
@@ -129,8 +168,18 @@ describe('Durable translation', () => {
     it('projects the live partial as one stable pending answer', () => {
         const partial: DurableView = {
             conversation: { id: 9 },
-            entries: [{ id: 7, kind: 'pi.user', model: [{ role: 'user', content: 'Capital of France?' }] }],
-            docs: { 'pi.live': { message: { role: 'assistant', content: [{ type: 'text', text: 'Pari' }] } } },
+            entries: [
+                {
+                    id: 7,
+                    kind: 'pi.user',
+                    model: [{ role: 'user', content: 'Capital of France?' }],
+                },
+            ],
+            docs: {
+                'pi.live': {
+                    message: { role: 'assistant', content: [{ type: 'text', text: 'Pari' }] },
+                },
+            },
         };
         const kernel = foldKernelOps(translateView(9, partial));
         const live = kernel.nodes.find((node) => node.id === 'd:9:live:answer');
@@ -147,23 +196,31 @@ describe('Durable translation', () => {
         };
         const settled: DurableView = {
             conversation: { id: 10 },
-            entries: [{ id: 8, kind: 'pi.assistant', model: [{ role: 'assistant', content: 'Paris.' }] }],
+            entries: [
+                { id: 8, kind: 'pi.assistant', model: [{ role: 'assistant', content: 'Paris.' }] },
+            ],
             docs: { 'pi.live': {} },
         };
-        const kernel = foldKernelOps([...translateView(10, partial), ...translateView(10, settled)]);
+        const kernel = foldKernelOps([
+            ...translateView(10, partial),
+            ...translateView(10, settled),
+        ]);
         expect(kernel.nodes.find((node) => node.id === 'd:10:live:answer')).toBeUndefined();
-        expect(kernel.nodes.find((node) => node.id === 'd:10:entry:8')?.data?.['text']).toBe('Paris.');
+        expect(kernel.nodes.find((node) => node.id === 'd:10:entry:8')?.data?.['text']).toBe(
+            'Paris.',
+        );
     });
 
     it('never shows a stale partial beside a committed answer', () => {
         const stale: DurableView = {
             conversation: { id: 11 },
-            entries: [{ id: 8, kind: 'pi.assistant', model: [{ role: 'assistant', content: 'Paris.' }] }],
+            entries: [
+                { id: 8, kind: 'pi.assistant', model: [{ role: 'assistant', content: 'Paris.' }] },
+            ],
             docs: { 'pi.live': { message: { content: 'Pari' } } },
         };
         const kernel = foldKernelOps(translateView(11, stale));
         expect(kernel.nodes.find((node) => node.id === 'd:11:live:answer')).toBeUndefined();
         expect(kernel.nodes.filter((node) => node.data?.['role'] === 'assistant')).toHaveLength(1);
     });
-
 });

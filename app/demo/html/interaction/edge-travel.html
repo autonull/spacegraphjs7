@@ -66,7 +66,10 @@
                 border: 1px solid #28364b;
                 border-radius: 0;
                 padding: 7px 13px;
-                font: 11px 'SFMono-Regular', Consolas, monospace;
+                font:
+                    11px 'SFMono-Regular',
+                    Consolas,
+                    monospace;
                 cursor: pointer;
             }
             .controls button:hover {
@@ -83,21 +86,39 @@
     </head>
     <body>
         <div id="app"></div>
-        <div class="panel top"><b id="current">route:lookup</b><br /><span id="detail">click an edge to travel it · Shift+click to follow a route</span></div>
-        <div class="panel route"><span>ROUTE</span><div id="route-list">—</div></div>
+        <div class="panel top">
+            <b id="current">route:lookup</b><br /><span id="detail"
+                >click an edge to travel it · Shift+click to follow a route</span
+            >
+        </div>
+        <div class="panel route">
+            <span>ROUTE</span>
+            <div id="route-list">—</div>
+        </div>
         <div class="panel controls">
             <button id="back" type="button">← Previous</button>
             <button id="auto" type="button">Auto tour</button>
             <button id="stop" type="button">Stop</button>
         </div>
-        <div class="panel hint">Backspace = previous · edges are roads, the camera is the vehicle</div>
+        <div class="panel hint">
+            Backspace = previous · edges are roads, the camera is the vehicle
+        </div>
 
         <script type="module">
             import { el } from '../../src/lab-utils.ts';
             import { SpaceGraph } from 'spacegraphjs';
             import { navigation, representations } from '@spacegraphjs/composition';
 
-            const names = ['route', 'lookup', 'format', 'dispatch', 'render', 'commit', 'export', 'inspect'];
+            const names = [
+                'route',
+                'lookup',
+                'format',
+                'dispatch',
+                'render',
+                'commit',
+                'export',
+                'inspect',
+            ];
             const palette = [0x7aa2f7, 0x5fd0a0, 0xe0af68, 0xbb9af7];
             const nodes = names.map((name, i) => {
                 const angle = (i / names.length) * Math.PI * 2;
@@ -109,8 +130,20 @@
                     data: { label: name, size: 64, color: palette[i % palette.length] },
                 };
             });
-            const pairs = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0],[0,3],[1,5],[2,6]];
-            const edges = pairs.map(([a,b], i) => ({
+            const pairs = [
+                [0, 1],
+                [1, 2],
+                [2, 3],
+                [3, 4],
+                [4, 5],
+                [5, 6],
+                [6, 7],
+                [7, 0],
+                [0, 3],
+                [1, 5],
+                [2, 6],
+            ];
+            const edges = pairs.map(([a, b], i) => ({
                 id: `edge-${i}`,
                 source: names[a],
                 target: names[b],
@@ -118,11 +151,19 @@
                 type: i > 7 ? 'DottedEdge' : 'CurvedEdge',
             }));
 
-            const sg = await SpaceGraph.create(el('app'), { nodes, edges }, {
-                chrome: false,
-                plugins: [],
-                render: { projection: 'orthographic', depth: 'flat', backgroundColor: 0x070b12 },
-            });
+            const sg = await SpaceGraph.create(
+                el('app'),
+                { nodes, edges },
+                {
+                    chrome: false,
+                    plugins: [],
+                    render: {
+                        projection: 'orthographic',
+                        depth: 'flat',
+                        backgroundColor: 0x070b12,
+                    },
+                },
+            );
             window._sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
@@ -150,13 +191,17 @@
                 const b = [to.position.x, to.position.y];
                 const change = { id: `travel:${fromID}:${toID}`, from: fromID, to: toID, duration };
                 return new Promise((resolve) => {
-                    playback = representations.playRepresentationChanges([change], (_, t) => {
-                        const x = a[0] + (b[0] - a[0]) * t;
-                        const y = a[1] + (b[1] - a[1]) * t;
-                        sg.center(x, y);
-                        const traveler = nodeAt('traveler');
-                        if (traveler) traveler.updatePosition(x, y, 12);
-                    }, { ease: 'power2.inOut' });
+                    playback = representations.playRepresentationChanges(
+                        [change],
+                        (_, t) => {
+                            const x = a[0] + (b[0] - a[0]) * t;
+                            const y = a[1] + (b[1] - a[1]) * t;
+                            sg.center(x, y);
+                            const traveler = nodeAt('traveler');
+                            if (traveler) traveler.updatePosition(x, y, 12);
+                        },
+                        { ease: 'power2.inOut' },
+                    );
                     const finish = () => {
                         if (sg.hasNode('traveler')) sg.removeNode('traveler');
                         el('current').textContent = toID;
@@ -200,7 +245,9 @@
             const tour = async () => {
                 tourTimer = setInterval(async () => {
                     if (!trail.current) return;
-                    const path = navigation.edgePath({ nodes, edges }, trail.current.id, { directed: true });
+                    const path = navigation.edgePath({ nodes, edges }, trail.current.id, {
+                        directed: true,
+                    });
                     if (!path.length) return;
                     const step = path[Math.floor(Math.random() * Math.min(4, path.length))];
                     setRoute(path.slice(0, 4));

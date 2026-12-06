@@ -23,13 +23,18 @@ const accessors: FacetAccessors = {
     rootId: (model) => model.nodes[0]?.id ?? 'root',
 };
 
-const mockCollapseGroups = (model: GraphViewData, collapsed: ReadonlySet<string>): GraphViewData => {
+const mockCollapseGroups = (
+    model: GraphViewData,
+    collapsed: ReadonlySet<string>,
+): GraphViewData => {
     // Simple mock - just filter out collapsed groups
     const collapsedIds = new Set(collapsed);
     return {
         ...model,
         nodes: model.nodes.filter((n) => !collapsedIds.has(n.id)),
-        edges: model.edges.filter((e) => !collapsedIds.has(e.source) && !collapsedIds.has(e.target)),
+        edges: model.edges.filter(
+            (e) => !collapsedIds.has(e.source) && !collapsedIds.has(e.target),
+        ),
     };
 };
 
@@ -128,7 +133,12 @@ describe('facets', () => {
             });
             const model = createMockModel({ nodes: [node1, node2] });
 
-            const facets = createMockFacets({ query: 'auth', kinds: new Set(['tool']), statuses: new Set(['completed']), domains: new Set(['code']) });
+            const facets = createMockFacets({
+                query: 'auth',
+                kinds: new Set(['tool']),
+                statuses: new Set(['completed']),
+                domains: new Set(['code']),
+            });
             const result = applyFacets({ model, facets, accessors });
 
             expect(result.nodes).toHaveLength(1);
@@ -164,8 +174,18 @@ describe('facets', () => {
     describe('composeScopes', () => {
         it('applies facets then keepOnly then collapseGroups', () => {
             const root = createMockNode({ id: 'root', label: 'Root', kind: 'session' });
-            const node1 = createMockNode({ id: '1', label: 'Tool', kind: 'tool', status: 'completed' });
-            const node2 = createMockNode({ id: '2', label: 'File', kind: 'file', status: 'completed' });
+            const node1 = createMockNode({
+                id: '1',
+                label: 'Tool',
+                kind: 'tool',
+                status: 'completed',
+            });
+            const node2 = createMockNode({
+                id: '2',
+                label: 'File',
+                kind: 'file',
+                status: 'completed',
+            });
             const model = createMockModel({ nodes: [root, node1, node2] });
 
             const facets = createMockFacets({ kinds: new Set(['tool']) });
@@ -216,9 +236,20 @@ describe('facets', () => {
                 },
             });
 
-            const facets = createMockFacets({ kinds: new Set(['message', 'tool']), statuses: new Set(['completed', 'pending']), domains: new Set(['code', 'test']) });
+            const facets = createMockFacets({
+                kinds: new Set(['message', 'tool']),
+                statuses: new Set(['completed', 'pending']),
+                domains: new Set(['code', 'test']),
+            });
 
-            const counts = facetCounts(model, facets, accessors, knownKinds, knownStatuses, knownDomains);
+            const counts = facetCounts(
+                model,
+                facets,
+                accessors,
+                knownKinds,
+                knownStatuses,
+                knownDomains,
+            );
 
             expect(counts.kinds).toEqual([
                 { value: 'session', kept: 0, total: 0 },
@@ -245,13 +276,19 @@ describe('facets', () => {
         });
 
         it('serializes kinds in canonical order', () => {
-            const facets = createMockFacets({ kinds: new Set(['file', 'tool']), domains: new Set(['session']) });
+            const facets = createMockFacets({
+                kinds: new Set(['file', 'tool']),
+                domains: new Set(['session']),
+            });
             const query = facetsToQuery(facets, knownKinds, knownStatuses, knownDomains);
             expect(query).toBe('kind:tool,file domain:session');
         });
 
         it('serializes statuses in canonical order', () => {
-            const facets = createMockFacets({ statuses: new Set(['failed', 'pending']), domains: new Set(['session']) });
+            const facets = createMockFacets({
+                statuses: new Set(['failed', 'pending']),
+                domains: new Set(['session']),
+            });
             const query = facetsToQuery(facets, knownKinds, knownStatuses, knownDomains);
             expect(query).toBe('status:pending,failed domain:session');
         });
@@ -279,25 +316,45 @@ describe('facets', () => {
         });
 
         it('parses kind facet', () => {
-            const facets = facetsFromQuery('kind:tool,file', knownKinds, knownStatuses, knownDomains);
+            const facets = facetsFromQuery(
+                'kind:tool,file',
+                knownKinds,
+                knownStatuses,
+                knownDomains,
+            );
             expect(facets.kinds).toEqual(new Set(['tool', 'file']));
             expect(facets.domains).toEqual(new Set(['session']));
         });
 
         it('parses status facet', () => {
-            const facets = facetsFromQuery('status:failed', knownKinds, knownStatuses, knownDomains);
+            const facets = facetsFromQuery(
+                'status:failed',
+                knownKinds,
+                knownStatuses,
+                knownDomains,
+            );
             expect(facets.statuses).toEqual(new Set(['failed']));
             expect(facets.domains).toEqual(new Set(['session']));
         });
 
         it('parses domain facet', () => {
-            const facets = facetsFromQuery('domain:code,test', knownKinds, knownStatuses, knownDomains);
+            const facets = facetsFromQuery(
+                'domain:code,test',
+                knownKinds,
+                knownStatuses,
+                knownDomains,
+            );
             // Default domain 'session' is always included
             expect(facets.domains).toEqual(new Set(['session', 'code', 'test']));
         });
 
         it('ignores unknown values', () => {
-            const facets = facetsFromQuery('kind:unknown status:invalid domain:fake', knownKinds, knownStatuses, knownDomains);
+            const facets = facetsFromQuery(
+                'kind:unknown status:invalid domain:fake',
+                knownKinds,
+                knownStatuses,
+                knownDomains,
+            );
             expect(facets.kinds.size).toBe(0);
             expect(facets.statuses.size).toBe(0);
             // Default domain 'session' is always included
@@ -305,7 +362,12 @@ describe('facets', () => {
         });
 
         it('parses combined query', () => {
-            const facets = facetsFromQuery('auth kind:tool status:failed domain:code', knownKinds, knownStatuses, knownDomains);
+            const facets = facetsFromQuery(
+                'auth kind:tool status:failed domain:code',
+                knownKinds,
+                knownStatuses,
+                knownDomains,
+            );
             expect(facets.query).toBe('auth');
             expect(facets.kinds).toEqual(new Set(['tool']));
             expect(facets.statuses).toEqual(new Set(['failed']));
@@ -314,7 +376,12 @@ describe('facets', () => {
         });
 
         it('round-trips with facetsToQuery', () => {
-            const original = createMockFacets({ query: 'auth', kinds: new Set(['tool']), statuses: new Set(['failed']), domains: new Set(['session', 'code']) });
+            const original = createMockFacets({
+                query: 'auth',
+                kinds: new Set(['tool']),
+                statuses: new Set(['failed']),
+                domains: new Set(['session', 'code']),
+            });
             const query = facetsToQuery(original, knownKinds, knownStatuses, knownDomains);
             const parsed = facetsFromQuery(query, knownKinds, knownStatuses, knownDomains);
             expect(parsed.query).toBe(original.query);
@@ -336,12 +403,18 @@ describe('facets', () => {
         });
 
         it('returns true for kinds', () => {
-            const facets = createMockFacets({ kinds: new Set(['tool']), domains: new Set(['session']) });
+            const facets = createMockFacets({
+                kinds: new Set(['tool']),
+                domains: new Set(['session']),
+            });
             expect(hasFacets(facets)).toBe(true);
         });
 
         it('returns true for statuses', () => {
-            const facets = createMockFacets({ statuses: new Set(['failed']), domains: new Set(['session']) });
+            const facets = createMockFacets({
+                statuses: new Set(['failed']),
+                domains: new Set(['session']),
+            });
             expect(hasFacets(facets)).toBe(true);
         });
 
@@ -364,7 +437,9 @@ describe('facets', () => {
         const subagent = createMockNode({ id: 'sub', kind: 'subagent' });
         const model = createMockModel({ nodes: [root, failedTool, error, subagent] });
         const ids = (facets: GraphFacets) =>
-            applyFacets({ model, facets, accessors: semanticAccessors }).nodes.map((n) => n.id).sort();
+            applyFacets({ model, facets, accessors: semanticAccessors })
+                .nodes.map((n) => n.id)
+                .sort();
 
         it('keeps all nodes when no filter is active', () => {
             expect(ids(createMockFacets())).toEqual(['error', 'root', 'sub', 'tool']);
@@ -375,15 +450,21 @@ describe('facets', () => {
         });
 
         it('OR mode keeps a node matching any active semantic filter', () => {
-            expect(ids({ ...createMockFacets(), failedTools: true, errors: true, composeMode: 'or' })).toEqual(['error', 'root', 'tool']);
+            expect(
+                ids({ ...createMockFacets(), failedTools: true, errors: true, composeMode: 'or' }),
+            ).toEqual(['error', 'root', 'tool']);
         });
 
         it('AND mode keeps only nodes matching every active semantic filter', () => {
-            expect(ids({ ...createMockFacets(), failedTools: true, errors: true, composeMode: 'and' })).toEqual(['root']);
+            expect(
+                ids({ ...createMockFacets(), failedTools: true, errors: true, composeMode: 'and' }),
+            ).toEqual(['root']);
         });
 
         it('composes standard and semantic filters with AND', () => {
-            expect(ids({ ...createMockFacets(), kinds: new Set(['tool']), errors: true })).toEqual(['root']);
+            expect(ids({ ...createMockFacets(), kinds: new Set(['tool']), errors: true })).toEqual([
+                'root',
+            ]);
         });
 
         it('round-trips semantic flags and compose mode through the query grammar', () => {

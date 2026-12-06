@@ -86,7 +86,9 @@ export function representationChanges(
 ): RungChange[] {
     return [...next].flatMap(([id, to]) => {
         const from = previous.get(id);
-        return from !== undefined && from !== to ? [{ id, from, to, duration: sample.transitionDuration }] : [];
+        return from !== undefined && from !== to
+            ? [{ id, from, to, duration: sample.transitionDuration }]
+            : [];
     });
 }
 

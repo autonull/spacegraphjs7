@@ -4,7 +4,12 @@
 
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { facetCount, mergeFacets, toggleFacet, type FacetDisplayCounts } from '@spacegraphjs/shared';
+import {
+    facetCount,
+    mergeFacets,
+    toggleFacet,
+    type FacetDisplayCounts,
+} from '@spacegraphjs/shared';
 import { menuOption, type MenuOptionProps } from '@spacegraphjs/shared/menu';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
 import { createPopoverRenderer, type PopoverComponent } from '@spacegraphjs/shared/popover';
@@ -122,7 +127,9 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
         counts: FacetDisplayCounts,
     ) => (
         <div data-slot={sectionSlot} class="flex flex-col">
-            <div class="px-1 py-1 text-11-medium uppercase tracking-wide text-text-weak">{title}</div>
+            <div class="px-1 py-1 text-11-medium uppercase tracking-wide text-text-weak">
+                {title}
+            </div>
             {values.map((value) =>
                 option({
                     label: `${i18n.t(keyOf(value))} · ${countLabel(value, counts) ?? '0/0'}`,

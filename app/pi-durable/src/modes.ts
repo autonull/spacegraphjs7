@@ -4,10 +4,17 @@ import { LAYOUT_NAMES } from './lens';
 import { VIEW_NAMES, type ViewName } from './scenarios';
 
 export type ViewModeScope =
-    | 'view' | 'layout' | 'part' | 'scope' | 'focus' | 'profile' | 'lod' | 'weave';
+    'view' | 'layout' | 'part' | 'scope' | 'focus' | 'profile' | 'lod' | 'weave';
 
 export const MODE_SCOPES: readonly ViewModeScope[] = [
-    'view', 'layout', 'part', 'scope', 'focus', 'profile', 'lod', 'weave',
+    'view',
+    'layout',
+    'part',
+    'scope',
+    'focus',
+    'profile',
+    'lod',
+    'weave',
 ];
 
 export const MODE_SCOPE_LABELS: Readonly<Record<ViewModeScope, string>> = {
@@ -60,7 +67,11 @@ export const VIEW_MODES: readonly ViewMode[] = [
         label: profile.label,
         scope: 'profile' as const,
     })),
-    ...TERMINAL_LOD_BANDS.map((band) => ({ id: `lod:${band}`, label: band, scope: 'lod' as const })),
+    ...TERMINAL_LOD_BANDS.map((band) => ({
+        id: `lod:${band}`,
+        label: band,
+        scope: 'lod' as const,
+    })),
     ...WEAVE_MODES.map((mode) => ({ id: `weave:${mode}`, label: mode, scope: 'weave' as const })),
 ];
 

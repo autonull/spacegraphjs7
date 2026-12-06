@@ -68,7 +68,9 @@
     </head>
     <body>
         <header class="topbar">
-            <h1>Graph portal <span>click a node to open its console; the console links back</span></h1>
+            <h1>
+                Graph portal <span>click a node to open its console; the console links back</span>
+            </h1>
             <span class="spacer"></span>
             <button id="back" type="button">← Back</button>
             <button id="forward" type="button">Forward →</button>
@@ -82,25 +84,36 @@
             </section>
 
             <section class="pane">
-                <div class="pane-head"><span>Scoped neighbourhood</span><b id="scope-label">—</b></div>
+                <div class="pane-head">
+                    <span>Scoped neighbourhood</span><b id="scope-label">—</b>
+                </div>
                 <div id="scope-wrap">
                     <svg id="scope" viewBox="0 0 600 400"></svg>
-                    <div id="scope-note">extractSubgraph(model, focus, { childEdgeKind: 'part-of' })</div>
+                    <div id="scope-note">
+                        extractSubgraph(model, focus, { childEdgeKind: 'part-of' })
+                    </div>
                 </div>
                 <div class="crumb" id="crumb"></div>
             </section>
 
             <section class="pane">
-                <div class="pane-head"><span>Console of the focused node</span><b id="line-count"></b></div>
+                <div class="pane-head">
+                    <span>Console of the focused node</span><b id="line-count"></b>
+                </div>
                 <div class="scroll" id="lines"></div>
-                <div class="hint">Enter/click a line to descend. Backspace returns along the trail.</div>
+                <div class="hint">
+                    Enter/click a line to descend. Backspace returns along the trail.
+                </div>
             </section>
         </main>
 
         <footer class="statusbar">
             <span id="status">Ready</span>
             <span class="spacer"></span>
-            <span>Lift: <b>Trail</b> + <b>extractSubgraph</b> + <b>terminalLineHTML</b> → one portal component</span>
+            <span
+                >Lift: <b>Trail</b> + <b>extractSubgraph</b> + <b>terminalLineHTML</b> → one portal
+                component</span
+            >
         </footer>
 
         <script type="module">
@@ -121,7 +134,9 @@
                 { id: 'docs', label: 'docs/router', kind: 'doc', x: 220, y: 400 },
             ];
             const edges = [
-                ...nodes.slice(1).map((n) => ({ source: n.id, target: 'session', kind: 'part-of' })),
+                ...nodes
+                    .slice(1)
+                    .map((n) => ({ source: n.id, target: 'session', kind: 'part-of' })),
                 { source: 'lookup', target: 'turn1', kind: 'part-of' },
                 { source: 'format', target: 'turn1', kind: 'part-of' },
                 { source: 'router', target: 'turn2', kind: 'part-of' },
@@ -132,19 +147,73 @@
             ];
             const lines = {
                 session: [
-                    { id: 's1', kind: 'session', status: 'complete', label: 'session', text: 'Session `sg-19` opened.' },
-                    { id: 's2', kind: 'assistant', status: 'complete', label: 'Two turns', text: 'Two turns, one commit.' },
+                    {
+                        id: 's1',
+                        kind: 'session',
+                        status: 'complete',
+                        label: 'session',
+                        text: 'Session `sg-19` opened.',
+                    },
+                    {
+                        id: 's2',
+                        kind: 'assistant',
+                        status: 'complete',
+                        label: 'Two turns',
+                        text: 'Two turns, one commit.',
+                    },
                 ],
                 turn1: [
-                    { id: 'a1', kind: 'user', status: 'complete', label: 'Question', text: 'How is a route chosen?' },
-                    { id: 'a2', kind: 'tool', status: 'complete', label: 'lookup', text: '`lookup("intent")` → handler' },
-                    { id: 'a3', kind: 'assistant', status: 'complete', label: 'Answer', text: 'By `intent`, then format.' },
+                    {
+                        id: 'a1',
+                        kind: 'user',
+                        status: 'complete',
+                        label: 'Question',
+                        text: 'How is a route chosen?',
+                    },
+                    {
+                        id: 'a2',
+                        kind: 'tool',
+                        status: 'complete',
+                        label: 'lookup',
+                        text: '`lookup("intent")` → handler',
+                    },
+                    {
+                        id: 'a3',
+                        kind: 'assistant',
+                        status: 'complete',
+                        label: 'Answer',
+                        text: 'By `intent`, then format.',
+                    },
                 ],
                 turn2: [
-                    { id: 'b1', kind: 'user', status: 'complete', label: 'Fix', text: 'The test fails; fix `router.ts`.' },
-                    { id: 'b2', kind: 'error', status: 'failed', label: 'TypeError', text: '`handler` is `undefined`.' },
-                    { id: 'b3', kind: 'file', status: 'complete', label: 'router.ts', text: 'Default to `noop`.' },
-                    { id: 'b4', kind: 'approval', status: 'complete', label: 'Approve', text: 'Commit the patch.' },
+                    {
+                        id: 'b1',
+                        kind: 'user',
+                        status: 'complete',
+                        label: 'Fix',
+                        text: 'The test fails; fix `router.ts`.',
+                    },
+                    {
+                        id: 'b2',
+                        kind: 'error',
+                        status: 'failed',
+                        label: 'TypeError',
+                        text: '`handler` is `undefined`.',
+                    },
+                    {
+                        id: 'b3',
+                        kind: 'file',
+                        status: 'complete',
+                        label: 'router.ts',
+                        text: 'Default to `noop`.',
+                    },
+                    {
+                        id: 'b4',
+                        kind: 'approval',
+                        status: 'complete',
+                        label: 'Approve',
+                        text: 'Commit the patch.',
+                    },
                 ],
             };
             const forNode = (id) => {
@@ -196,14 +265,14 @@
             };
 
             const renderScope = () => {
-                const scope = extractSubgraph(
-                    { nodes, edges },
-                    focusID,
-                    { childEdgeKind: 'part-of', limit: 5 },
-                );
+                const scope = extractSubgraph({ nodes, edges }, focusID, {
+                    childEdgeKind: 'part-of',
+                    limit: 5,
+                });
                 const root = el('scope');
                 root.replaceChildren();
-                el('scope-label').textContent = `${scope.nodes.length} nodes · ${scope.edges.length} edges`;
+                el('scope-label').textContent =
+                    `${scope.nodes.length} nodes · ${scope.edges.length} edges`;
                 const byID = new Map(scope.nodes.map((n) => [n.id, n]));
                 const positions = new Map(
                     scope.nodes.map((n, i) => [
@@ -233,7 +302,9 @@
                         'data-id': node.id,
                         'data-active': String(node.id === focusID),
                     });
-                    group.append(svg('rect', { x: p.x - 46, y: p.y - 13, width: 92, height: 26, rx: 6 }));
+                    group.append(
+                        svg('rect', { x: p.x - 46, y: p.y - 13, width: 92, height: 26, rx: 6 }),
+                    );
                     const text = svg('text', { x: p.x, y: p.y + 4, 'text-anchor': 'middle' });
                     text.textContent = node.label.slice(0, 14);
                     group.append(text);
@@ -272,18 +343,25 @@
                     )
                     .join('');
                 el('line-count').textContent = `${rows.length} lines`;
-                el('lines').querySelectorAll('[data-line]').forEach((row) => {
-                    row.addEventListener('click', () => {
-                        focusLine = row.dataset.line;
-                        renderLines();
-                        const child = nodes.find((n) => n.label.toLowerCase().includes(row.dataset.line.replace(/-\d$/, '')));
-                        if (child && child.id !== focusID) open(child.id);
+                el('lines')
+                    .querySelectorAll('[data-line]')
+                    .forEach((row) => {
+                        row.addEventListener('click', () => {
+                            focusLine = row.dataset.line;
+                            renderLines();
+                            const child = nodes.find((n) =>
+                                n.label
+                                    .toLowerCase()
+                                    .includes(row.dataset.line.replace(/-\d$/, '')),
+                            );
+                            if (child && child.id !== focusID) open(child.id);
+                        });
                     });
-                });
             };
 
             const renderStatus = () => {
-                el('status').innerHTML = `focus <b>${focusID}</b> · trail depth <b>${trail.depth}</b> · console <b>${forNode(focusID).length}</b> lines`;
+                el('status').innerHTML =
+                    `focus <b>${focusID}</b> · trail depth <b>${trail.depth}</b> · console <b>${forNode(focusID).length}</b> lines`;
             };
 
             const open = (id, push = true) => {

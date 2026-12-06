@@ -32,16 +32,14 @@ interface AudioEdge {
 }
 
 const BAND_COLORS = [
-    0xff0000, 0xff4400, 0xff8800, 0xffcc00, 0xffff00,
-    0x88ff00, 0x44ff00, 0x00ff44, 0x00ff88, 0x00ffcc,
-    0x00ffff, 0x00ccff, 0x0088ff, 0x0044ff, 0x0000ff,
-    0x4400ff, 0x8800ff, 0xcc00ff, 0xff00ff, 0xff00cc,
-    0xff0088, 0xff0044, 0xff0000, 0xff4444, 0xff8888,
-    0xffcccc, 0xffffcc, 0xccffcc, 0xccccff, 0xffccff,
+    0xff0000, 0xff4400, 0xff8800, 0xffcc00, 0xffff00, 0x88ff00, 0x44ff00, 0x00ff44, 0x00ff88,
+    0x00ffcc, 0x00ffff, 0x00ccff, 0x0088ff, 0x0044ff, 0x0000ff, 0x4400ff, 0x8800ff, 0xcc00ff,
+    0xff00ff, 0xff00cc, 0xff0088, 0xff0044, 0xff0000, 0xff4444, 0xff8888, 0xffcccc, 0xffffcc,
+    0xccffcc, 0xccccff, 0xffccff,
 ];
 
 const VISUALIZER_MODES = ['bars', 'wave', 'circle', 'particle-field', '3d-landscape'] as const;
-type VisualizerMode = typeof VISUALIZER_MODES[number];
+type VisualizerMode = (typeof VISUALIZER_MODES)[number];
 
 function seededRandom(seed: number) {
     let x = seed;
@@ -75,7 +73,7 @@ function generateAudioData(bandCount: number, time: number): Float32Array {
 function createAudioVisualizer(
     mode: VisualizerMode,
     bandCount: number,
-    rand: () => number
+    rand: () => number,
 ): { nodes: AudioNode[]; edges: AudioEdge[] } {
     const nodes: AudioNode[] = [];
     const edges: AudioEdge[] = [];
@@ -88,7 +86,7 @@ function createAudioVisualizer(
 
             for (let i = 0; i < bandCount; i++) {
                 const x = startX + i * (barWidth + spacing);
-                const freq = (i + 1) / bandCount * 22050;
+                const freq = ((i + 1) / bandCount) * 22050;
 
                 nodes.push({
                     id: `bar-${i}`,
@@ -128,7 +126,7 @@ function createAudioVisualizer(
                         shape: 'sphere',
                         color: BAND_COLORS[i % BAND_COLORS.length],
                         size: 4,
-                        bandIndex: Math.floor(i / wavePoints * bandCount),
+                        bandIndex: Math.floor((i / wavePoints) * bandCount),
                         frequency: 0,
                         amplitude: 0,
                         smoothedAmplitude: 0,
@@ -214,7 +212,12 @@ function createAudioVisualizer(
                         smoothedAmplitude: 0,
                         peakAmplitude: 0,
                         nodeType: 'particle',
-                        metadata: { baseRadius: radius, baseTheta: theta, basePhi: phi, phase: rand() * Math.PI * 2 },
+                        metadata: {
+                            baseRadius: radius,
+                            baseTheta: theta,
+                            basePhi: phi,
+                            phase: rand() * Math.PI * 2,
+                        },
                     },
                 });
             }
@@ -266,7 +269,9 @@ export default async function audioReactiveDemo(): Promise<SpaceGraph> {
 
     const { nodes, edges } = createAudioVisualizer(currentMode, BAND_COUNT, rand);
 
-    console.log(`Created audio reactive (${currentMode}): ${nodes.length} nodes, ${edges.length} edges`);
+    console.log(
+        `Created audio reactive (${currentMode}): ${nodes.length} nodes, ${edges.length} edges`,
+    );
 
     const graph = await createDemoWithNodes(nodes as any, edges as any);
 
@@ -302,7 +307,7 @@ export default async function audioReactiveDemo(): Promise<SpaceGraph> {
             <label style="display: flex; justify-content: space-between; align-items: center;">
                 <span>Mode</span>
                 <select id="mode-select" style="background: #222; border: 1px solid #444; color: #fff; padding: 4px 8px; border-radius: 4px;">
-                    ${VISUALIZER_MODES.map(m => `<option value="${m}" ${m === currentMode ? 'selected' : ''}>${m}</option>`).join('')}
+                    ${VISUALIZER_MODES.map((m) => `<option value="${m}" ${m === currentMode ? 'selected' : ''}>${m}</option>`).join('')}
                 </select>
             </label>
         </div>
@@ -432,7 +437,7 @@ export default async function audioReactiveDemo(): Promise<SpaceGraph> {
         rms = Math.sqrt(rms / BAND_COUNT);
 
         nodes.forEach((node, index) => {
-            const bandIndex = node.data.bandIndex ?? (index % BAND_COUNT);
+            const bandIndex = node.data.bandIndex ?? index % BAND_COUNT;
             const amp = smoothedData[bandIndex];
             const peakAmp = peakData[bandIndex];
 
@@ -467,7 +472,9 @@ export default async function audioReactiveDemo(): Promise<SpaceGraph> {
                 }
                 case 'circle': {
                     const radius = meta.baseRadius + amp * 50;
-                    const angle = meta.baseAngle + animationTime * rotationSpeed * (meta.ring % 2 === 0 ? 1 : -1);
+                    const angle =
+                        meta.baseAngle +
+                        animationTime * rotationSpeed * (meta.ring % 2 === 0 ? 1 : -1);
                     node.position[0] = radius * Math.cos(angle);
                     node.position[2] = radius * Math.sin(angle);
                     node.position[1] = Math.sin(animationTime * 3 + meta.ring) * amp * 20;
@@ -479,7 +486,9 @@ export default async function audioReactiveDemo(): Promise<SpaceGraph> {
                     const theta = meta.baseTheta + animationTime * rotationSpeed * 0.5;
                     const phi = meta.basePhi + amp * 0.3;
                     node.position[0] = radius * Math.sin(phi) * Math.cos(theta);
-                    node.position[1] = radius * Math.cos(phi) + Math.sin(animationTime * 2 + meta.phase) * amp * 20;
+                    node.position[1] =
+                        radius * Math.cos(phi) +
+                        Math.sin(animationTime * 2 + meta.phase) * amp * 20;
                     node.position[2] = radius * Math.sin(phi) * Math.sin(theta);
                     node.data.size = (1 + meta.baseRadius * 0.01) * (1 + amp * 2);
                     break;

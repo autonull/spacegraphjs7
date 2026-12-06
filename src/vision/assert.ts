@@ -33,9 +33,9 @@ export class VisionAssert {
     /** The strategy actually used by the captured scene, for an honest capture record. */
     async strategy(): Promise<string> {
         return this.page.evaluate(() => {
-            const instances = Array.from(
-                (window as VisionWindow).SpaceGraph?.instances ?? [],
-            ) as { vision?: { strategy?: string } }[];
+            const instances = Array.from((window as VisionWindow).SpaceGraph?.instances ?? []) as {
+                vision?: { strategy?: string };
+            }[];
             return instances[0]?.vision?.strategy ?? 'heuristics';
         });
     }
@@ -68,8 +68,8 @@ export class VisionAssert {
     async record(): Promise<VisionCaptureRecord> {
         const gate = await this.getReport();
         const strategy = await this.strategy();
-        const loop = await this.page.evaluate(
-            (): VisionLoopProbe | undefined => (window as VisionWindow).__pi?.visionLoop?.(),
+        const loop = await this.page.evaluate((): VisionLoopProbe | undefined =>
+            (window as VisionWindow).__pi?.visionLoop?.(),
         );
         const after = loop?.report?.after;
         const summary = (report: VisionReport): VisionSummary => ({

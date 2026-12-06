@@ -106,8 +106,8 @@ export const consoleModel = (
         const kind = entry.id.startsWith('detail-')
             ? 'detail'
             : entry.id.startsWith('grow-')
-                ? 'grow'
-                : undefined;
+              ? 'grow'
+              : undefined;
         if (!kind || !html) continue;
         const height = Number(entry.node?.data?.['height']);
         const fieldCount = Number(entry.node?.data?.['fieldCount']);
@@ -182,10 +182,7 @@ export const consoleModel = (
         const strips = carriers
             .map((carrier) => {
                 const unit = carrierExtra(carrier);
-                const label =
-                    carrier.kind === 'detail'
-                        ? `${carrier.count} facts`
-                        : 'links';
+                const label = carrier.kind === 'detail' ? `${carrier.count} facts` : 'links';
                 const name = carrier.kind === 'grow' ? 'grown' : carrier.kind;
                 return `<div class="tg-node-${name}" style="height:${unit}px"><span class="tg-node-count">${label}</span>${carrier.html}</div>`;
             })
@@ -248,7 +245,11 @@ export const consoleModel = (
                 position: [...frame.position],
                 size: [frame.size[0], frame.size[1], 1],
                 status: 'neutral',
-                data: { members: frame.members, chapter: chapters[index]!.id, lens: `window:${chapters[index]!.startID}~${chapters[index]!.endID}` },
+                data: {
+                    members: frame.members,
+                    chapter: chapters[index]!.id,
+                    lens: `window:${chapters[index]!.startID}~${chapters[index]!.endID}`,
+                },
             });
             frame.members.forEach((member) => {
                 const node = byID.get(member);

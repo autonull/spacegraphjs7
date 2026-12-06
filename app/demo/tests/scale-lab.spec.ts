@@ -15,7 +15,9 @@ const candidates = {
 const capture = async (page: Page, query: string, variant: string, file: string): Promise<void> => {
     await page.goto(`/html/core/scale-lab.html?variant=${query}`);
     await page.waitForFunction(() => Boolean((globalThis as any).__scaleLab));
-    await expect.poll(() => page.evaluate(() => (globalThis as any).__scaleLab.variant)).toBe(variant);
+    await expect
+        .poll(() => page.evaluate(() => (globalThis as any).__scaleLab.variant))
+        .toBe(variant);
     await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: file, animations: 'disabled' });

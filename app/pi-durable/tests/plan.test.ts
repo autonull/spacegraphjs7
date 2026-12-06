@@ -17,25 +17,31 @@ describe('plan read model', () => {
         expect(roles.get('d:1:task:4')).toBe('step');
         expect(roles.get('d:1:task:5')).toBe('retry');
         expect(roles.get('d:1:signal:approve')).toBe('trigger');
-        for (const node of view.nodes) expect(kernel.nodes.some((n) => n.id === node.id)).toBe(true);
+        for (const node of view.nodes)
+            expect(kernel.nodes.some((n) => n.id === node.id)).toBe(true);
     });
 
     it('maps only recorded relations and reverses waits into prerequisites', () => {
         const kinds = new Set(view.edges.map((edge) => edge.kind));
-        for (const kind of ['contains', 'orders', 'delegates', 'retries']) expect(kinds.has(kind)).toBe(true);
+        for (const kind of ['contains', 'orders', 'delegates', 'retries'])
+            expect(kinds.has(kind)).toBe(true);
         expect(kinds.has('waiting.on')).toBe(false);
         expect(kinds.has('sleeps-on')).toBe(false);
         expect(kinds.has('retry')).toBe(false);
-        expect(view.edges.filter((edge) => edge.kind === 'orders').map((edge) => edge.source)).toEqual(
-            expect.arrayContaining(['d:1:task:3', 'd:1:task:4']),
-        );
+        expect(
+            view.edges.filter((edge) => edge.kind === 'orders').map((edge) => edge.source),
+        ).toEqual(expect.arrayContaining(['d:1:task:3', 'd:1:task:4']));
         expect(view.edges).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({
-                    kind: 'retries', source: 'd:1:task:5', target: 'd:1:task:3',
+                    kind: 'retries',
+                    source: 'd:1:task:5',
+                    target: 'd:1:task:3',
                 }),
                 expect.objectContaining({
-                    kind: 'contains', source: 'd:1:signal:approve', target: 'd:1:task:3',
+                    kind: 'contains',
+                    source: 'd:1:signal:approve',
+                    target: 'd:1:task:3',
                 }),
             ]),
         );
@@ -56,7 +62,10 @@ describe('plan read model', () => {
     });
 
     it('diffs two plan prefixes through the same terminal differ', () => {
-        const shorter = planView({ nodes: kernel.nodes.filter((n) => n.id !== 'd:1:task:5'), edges: kernel.edges });
+        const shorter = planView({
+            nodes: kernel.nodes.filter((n) => n.id !== 'd:1:task:5'),
+            edges: kernel.edges,
+        });
         expect(planDiff(view, shorter).removed).toEqual(['d:1:task:5']);
         expect(planDiff(view, view)).toEqual({ added: [], removed: [], changed: [] });
     });

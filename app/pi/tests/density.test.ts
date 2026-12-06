@@ -31,7 +31,9 @@ describe('adaptive fit target', () => {
 
 describe('opt-in dense typography', () => {
     it('stays off at the default label floor and on at the preset floor', () => {
-        const defaults = Object.fromEntries(POLICY_SCHEMA.knobs.map((knob) => [knob.id, knob.default]));
+        const defaults = Object.fromEntries(
+            POLICY_SCHEMA.knobs.map((knob) => [knob.id, knob.default]),
+        );
         expect(denseType(defaults)).toBe(false);
         expect(defaults['ladder.minLabelPx']).toBeLessThan(DENSE_LABEL_PX);
         const preset = presetById('dense-type')!;

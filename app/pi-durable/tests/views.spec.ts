@@ -18,8 +18,18 @@ test('any committed set becomes a compact line view in the same scene', async ({
     await call(page, 'setView', 'graph');
     const chapters = await call<readonly Chapter[]>(page, 'consoleChapters');
     expect(chapters.length).toBeGreaterThan(2);
-    const first = (await call<LineView>(page, 'viewRange', chapters[0]!.startID, chapters[0]!.endID))!;
-    const second = (await call<LineView>(page, 'viewRange', chapters[1]!.startID, chapters[1]!.endID))!;
+    const first = (await call<LineView>(
+        page,
+        'viewRange',
+        chapters[0]!.startID,
+        chapters[0]!.endID,
+    ))!;
+    const second = (await call<LineView>(
+        page,
+        'viewRange',
+        chapters[1]!.startID,
+        chapters[1]!.endID,
+    ))!;
     await settle(page);
     expect(await call<readonly LineView[]>(page, 'views')).toHaveLength(2);
     const node = page.locator(`#canvas [data-node-id="${first.id}"]`);

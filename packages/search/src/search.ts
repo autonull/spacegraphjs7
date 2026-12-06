@@ -6,11 +6,7 @@ export { defaultSearchText } from './search-text';
 export type { SearchTextFn } from './search-text';
 
 /** Search function signature for custom ranking. */
-export type SearchFn = (
-    model: GraphViewData,
-    query: string,
-    textFn?: SearchTextFn,
-) => GraphNode[];
+export type SearchFn = (model: GraphViewData, query: string, textFn?: SearchTextFn) => GraphNode[];
 
 /**
  * Generic search that delegates to a search function.
