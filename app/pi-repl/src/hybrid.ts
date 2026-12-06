@@ -237,8 +237,12 @@ if (!panes.length) {
     panes.push({ id: 'main', from: 0, to: null, x: 0, y: 0, scale: 1, font: 13 });
 }
 let paneLineIds = new Map<string, string[]>();
-type UserGroup = { id: string; label: string; lineIds: string[] };
+type UserGroup = { id: string; label: string; lineIds: string[]; x: number; y: number };
 let userGroups: UserGroup[] = loadJSON<UserGroup[]>('pi-repl:hybrid-user-groups', []);
+for (const grp of userGroups) {
+    grp.x ??= 0;
+    grp.y ??= 0;
+}
 let focusedGroupId = loadJSON<string>('pi-repl:hybrid-focused-group', '');
 let userGroupMembers = new Map<string, string[]>();
 const saveUserGroups = (): void => {
@@ -807,6 +811,10 @@ const buildModel = (kernel: Kernel): RenderModel => {
             grp.lineIds.filter((id) => termLineIDs.has(id)),
         ]),
     );
+    const groupOfLine = new Map<string, UserGroup>();
+    for (const grp of userGroups) {
+        for (const id of userGroupMembers.get(grp.id) ?? []) groupOfLine.set(id, grp);
+    }
     const focusedMembers =
         feature('user-groups') && focusedGroupId
             ? new Set(userGroupMembers.get(focusedGroupId) ?? [])
@@ -826,9 +834,10 @@ const buildModel = (kernel: Kernel): RenderModel => {
         const raw = rawPlace(id);
         const pane = paneOf.get(id) ?? panes[0]!;
         const t = paneTransform(pane);
+        const go = feature('user-groups') ? groupOfLine.get(id) : undefined;
         return {
-            x: t.x + (raw.x - (paneMinLeft.get(pane.id) ?? 0)) * t.scale,
-            y: t.y + raw.y * t.scale,
+            x: t.x + (raw.x - (paneMinLeft.get(pane.id) ?? 0)) * t.scale + (go?.x ?? 0),
+            y: t.y + raw.y * t.scale + (go?.y ?? 0),
         };
     };
     lastPlaced = new Map(termLines.map((line) => [line.id, place(line.id)]));
@@ -1738,6 +1747,7 @@ const render = (): void => {
     requestAnimationFrame(() => {
         updateFrameRect();
         metaframes.refresh();
+        applyFindHighlights();
     });
 };
 
@@ -1828,14 +1838,63 @@ const zoomGroup = (groupID: string): void => {
         (stage.clientHeight * 0.8) / Math.max(1, spanY),
     );
     const zoom = Math.min(8, Math.max(0.02, vp.zoom * Math.min(4, Math.max(1.15, fitFactor))));
-    renderer.setViewport({
-        zoom,
-        center: [
-            (Math.min(...xs) + Math.max(...xs)) / 2,
-            (Math.min(...ys) + Math.max(...ys)) / 2,
-            0,
-        ],
-    });
+    const center: [number, number, number] = [
+        (Math.min(...xs) + Math.max(...xs)) / 2,
+        (Math.min(...ys) + Math.max(...ys)) / 2,
+        0,
+    ];
+    renderer.setViewport({ zoom, center });
+    visit(groupID, zoom, center);
+};
+
+type TrailEntry = { zoom: number; center: [number, number, number]; label: string };
+const trail: TrailEntry[] = [];
+let trailIndex = -1;
+let lastWheelVisit = 0;
+const syncTrailButtons = (): void => {
+    const back = document.getElementById('stage-back') as HTMLButtonElement | null;
+    const fwd = document.getElementById('stage-fwd') as HTMLButtonElement | null;
+    if (back) back.disabled = trailIndex <= 0;
+    if (fwd) fwd.disabled = trailIndex >= trail.length - 1;
+};
+/** Record the current camera as a trail entry (after a dive/zoom jump). */
+const visit = (
+    label: string,
+    zoomHint?: number,
+    centerHint?: readonly [number, number, number],
+): void => {
+    if (!feature('zoom-trail')) return;
+    const vp = renderer.getViewport?.();
+    if (!vp) return;
+    const entry: TrailEntry = {
+        zoom: zoomHint ?? vp.zoom,
+        center: centerHint
+            ? [...centerHint] as [number, number, number]
+            : ([...vp.center] as [number, number, number]),
+        label,
+    };
+    const current = trail[trailIndex];
+    if (
+        current &&
+        Math.abs(current.zoom - entry.zoom) < 1e-6 &&
+        current.center.every((value, i) => Math.abs(value - entry.center[i]!) < 1e-6)
+    ) {
+        return;
+    }
+    trail.length = trailIndex + 1;
+    trail.push(entry);
+    if (trail.length > 50) trail.shift();
+    trailIndex = trail.length - 1;
+    syncTrailButtons();
+};
+const goTrail = (delta: number): void => {
+    const next = trailIndex + delta;
+    const entry = trail[next];
+    if (!entry) return;
+    trailIndex = next;
+    renderer.setViewport({ zoom: entry.zoom, center: entry.center });
+    syncTrailButtons();
+    setStatus(`View: ${entry.label}`, true);
 };
 
 let lastDive = { id: '', at: 0 };
@@ -1857,12 +1916,75 @@ const diveNode = (id: string): void => {
         const vp = renderer.getViewport?.();
         if (pos && vp) {
             const at: readonly [number, number] = 'x' in pos ? [pos.x, pos.y] : pos;
-            renderer.setViewport({
-                zoom: Math.min(8, Math.max(0.02, vp.zoom * 1.8)),
-                center: [at[0]!, at[1]!, 0],
-            });
+            const zoom = Math.min(8, Math.max(0.02, vp.zoom * 1.8));
+            const center: [number, number, number] = [at[0]!, at[1]!, 0];
+            renderer.setViewport({ zoom, center });
+            visit(id, zoom, center);
         }
     }
+};
+
+let findMatches: string[] = [];
+let findIndex = -1;
+const computeFindMatches = (query: string): string[] => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return [];
+    return transcriptLines(viewKernel(active()))
+        .filter((node) => toLine(node).text.toLowerCase().includes(needle))
+        .map((node) => node.id);
+};
+const applyFindHighlights = (): void => {
+    document
+        .querySelectorAll('.sg-terminal-line.find-hit, .sg-terminal-line.find-cur')
+        .forEach((node) => node.classList.remove('find-hit', 'find-cur'));
+    const bar = el('find-bar');
+    const query = el<HTMLInputElement>('find-input').value;
+    if (bar.hidden || !query.trim()) return;
+    findMatches = computeFindMatches(query);
+    if (findIndex >= findMatches.length) findIndex = findMatches.length - 1;
+    for (const [i, id] of findMatches.entries()) {
+        document
+            .querySelectorAll(`.sg-terminal-line[data-node-id="${id}"]`)
+            .forEach((node) =>
+                node.classList.add('find-hit', ...(i === findIndex ? ['find-cur'] : [])),
+            );
+    }
+    el('find-count').textContent = findMatches.length
+        ? `${findIndex + 1}/${findMatches.length}`
+        : '0 matches';
+};
+const jumpFind = (delta: number): void => {
+    if (!findMatches.length) return;
+    findIndex = (findIndex + delta + findMatches.length) % findMatches.length;
+    const id = findMatches[findIndex]!;
+    selectedID = id;
+    render();
+    centerOn(id);
+};
+const runFind = (): void => {
+    findMatches = computeFindMatches(el<HTMLInputElement>('find-input').value);
+    const selIdx = findMatches.findIndex((id) => id === selectedID);
+    findIndex = findMatches.length ? (selIdx >= 0 ? selIdx : 0) : -1;
+    if (findIndex >= 0) {
+        selectedID = findMatches[findIndex]!;
+        render();
+        centerOn(selectedID);
+    }
+    applyFindHighlights();
+};
+const openFind = (): void => {
+    el('find-bar').hidden = false;
+    runFind();
+    const input = el<HTMLInputElement>('find-input');
+    input.focus();
+    input.select();
+};
+const closeFind = (): void => {
+    el('find-bar').hidden = true;
+    document
+        .querySelectorAll('.sg-terminal-line.find-hit, .sg-terminal-line.find-cur')
+        .forEach((node) => node.classList.remove('find-hit', 'find-cur'));
+    el<HTMLInputElement>('find-input').blur();
 };
 
 const jumpSelection = (toLast: boolean): void => {
@@ -2537,6 +2659,8 @@ const MULTI_ACTIONS: Array<{ id: string; label: string; run: () => void | Promis
                 id: `g${Date.now().toString(36)}`,
                 label: `Group ${userGroups.length + 1}`,
                 lineIds: ids,
+                x: 0,
+                y: 0,
             };
             userGroups.push(grp);
             saveUserGroups();
@@ -2826,10 +2950,13 @@ const updateFrameRect = (): void => {
                       0,
                   ]
                 : vp.center;
-            renderer.setViewport({
-                zoom: Math.min(8, Math.max(0.02, vp.zoom * factor)),
-                center,
-            });
+            const zoom = Math.min(8, Math.max(0.02, vp.zoom * factor));
+            renderer.setViewport({ zoom, center });
+            const now = Date.now();
+            if (now - lastWheelVisit > 800) {
+                lastWheelVisit = now;
+                visit('zoom', zoom, center);
+            }
         },
         true,
     );
@@ -2843,6 +2970,20 @@ el('stage-share').addEventListener('click', () => {
         .then(() => setStatus('View link copied', true))
         .catch(() => setStatus('View link in the address bar', true));
 });
+el<HTMLInputElement>('find-input').addEventListener('input', () => runFind());
+el<HTMLInputElement>('find-input').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        jumpFind(event.shiftKey ? -1 : 1);
+    } else if (event.key === 'Escape') {
+        closeFind();
+    }
+});
+el('find-next').addEventListener('click', () => jumpFind(1));
+el('find-prev').addEventListener('click', () => jumpFind(-1));
+el('find-close').addEventListener('click', () => closeFind());
+el('stage-back').addEventListener('click', () => goTrail(-1));
+el('stage-fwd').addEventListener('click', () => goTrail(1));
 el('stage-fit').addEventListener('click', () => {
     pendingFit = true;
     render();
@@ -2927,6 +3068,8 @@ const applyFeatures = (renderNow = true): void => {
     metaframes = makeMetaframes();
     el('sheet').classList.toggle('meta-off', !feature('sheet-widget'));
     el('stage-share').hidden = !feature('share-link');
+    el('stage-back').hidden = !feature('zoom-trail');
+    el('stage-fwd').hidden = !feature('zoom-trail');
     el<HTMLInputElement>('ghost-toggle').disabled = !feature('ghost-future');
     el<HTMLInputElement>('orbit-toggle').disabled = !feature('orbit');
     el<HTMLInputElement>('all-tabs-toggle').disabled = !feature('all-tabs');
@@ -3086,6 +3229,13 @@ el('composer').addEventListener('submit', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey && event.key.toLowerCase() === 'f') {
+        if (feature('find')) {
+            event.preventDefault();
+            openFind();
+        }
+        return;
+    }
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, select')) {
         if (event.key === '/' && target.id !== 'prompt-input') {
@@ -3094,7 +3244,13 @@ document.addEventListener('keydown', (event) => {
         }
         return;
     }
-    if (event.key === 'ArrowDown') {
+    if (event.altKey && event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goTrail(-1);
+    } else if (event.altKey && event.key === 'ArrowRight') {
+        event.preventDefault();
+        goTrail(1);
+    } else if (event.key === 'ArrowDown') {
         event.preventDefault();
         moveSelection(1);
     } else if (event.key === 'ArrowUp') {
@@ -3207,6 +3363,47 @@ const init = async (): Promise<void> => {
         lastTap = { id, at: now, x: event.clientX, y: event.clientY };
         if (isDouble) diveNode(id);
     });
+    renderer.on('nodeMoved', ({ nodes }) => {
+        let changed = false;
+        for (const moved of nodes) {
+            const prev = lastPositions.get(moved.id);
+            if (!prev) continue;
+            const dx = moved.position[0] - prev[0];
+            const dy = moved.position[1] - prev[1];
+            if (!dx && !dy) continue;
+            if (moved.id.startsWith('usergroup:')) {
+                const grp = userGroups.find(
+                    (candidate) => `usergroup:${candidate.id}` === moved.id,
+                );
+                if (grp && feature('user-groups')) {
+                    grp.x += dx;
+                    grp.y += dy;
+                    changed = true;
+                }
+                continue;
+            }
+            const grp = userGroups.find((candidate) => candidate.lineIds.includes(moved.id));
+            if (grp && feature('user-groups')) {
+                grp.x += dx;
+                grp.y += dy;
+                changed = true;
+                continue;
+            }
+            const pane = panes.find((candidate) =>
+                (paneLineIds.get(candidate.id) ?? []).includes(moved.id),
+            );
+            if (pane && feature('transcript-frame')) {
+                pane.x += dx;
+                pane.y += dy;
+                changed = true;
+            }
+        }
+        if (changed) {
+            savePanes();
+            saveUserGroups();
+            render();
+        }
+    });
     renderer.on('hoverChange', ({ id }) => {
         if (!id) return;
         const node = viewKernel(active()).nodes.find((candidate) => candidate.id === id);
@@ -3312,6 +3509,11 @@ const init = async (): Promise<void> => {
                 render();
             },
             viewString: () => encodeView(),
+            trail: () => ({
+                index: trailIndex,
+                size: trail.length,
+                label: trail[trailIndex]?.label,
+            }),
             compositeStats: () => ({ ...compositeStats }),
             layout: () => layoutMode,
     };

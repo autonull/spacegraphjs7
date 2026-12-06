@@ -1392,3 +1392,106 @@ test('keyboard: g/G jump, d dives, / focuses the composer', async ({ page }) => 
     expect(focused).toBe('prompt-input');
     expect(errors).toEqual([]);
 });
+
+test('user groups: dragging the plate moves its members as a unit', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const screenOf = async (id: string) => {
+        const box = await page.locator('#graph canvas').boundingBox();
+        const pos = await page.evaluate(
+            (t) => (window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }).__piHybrid.screenOf(t),
+            id,
+        );
+        return { x: box!.x + pos.x, y: box!.y + pos.y };
+    };
+    const guide = await screenOf('d:1:entry:1-guide');
+    await page.keyboard.down('Shift');
+    await page.mouse.click(guide.x, guide.y);
+    const answer = await screenOf('d:1:entry:1-answer');
+    await page.mouse.click(answer.x, answer.y);
+    await page.keyboard.up('Shift');
+    await page.locator('#multi-group').click();
+    await expect(page.locator('.user-plate')).toBeVisible();
+
+    const before = await screenOf('d:1:entry:1-answer');
+    const plateBox = await page.locator('.user-plate').boundingBox();
+    expect(plateBox).toBeTruthy();
+    await page.mouse.move(plateBox!.x + 5, plateBox!.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(plateBox!.x + 150, plateBox!.y + 45, { steps: 10 });
+    await page.mouse.up();
+    await expect
+        .poll(async () => (await screenOf('d:1:entry:1-answer')).x, { timeout: 10_000 })
+        .toBeGreaterThan(before.x + 50);
+    const grp = await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { userGroups: () => Array<{ x: number; y: number }> };
+            }
+        ).__piHybrid;
+        return api.userGroups()[0];
+    });
+    expect(Math.abs(grp!.x)).toBeGreaterThan(20);
+    expect(errors).toEqual([]);
+});
+
+test('zoom trail: wheel dives record history, back/forward revisit', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const zoom = () =>
+        page.evaluate(
+            () => (window as never as { __piHybrid: { zoom: () => number } }).__piHybrid.zoom(),
+        );
+    const wheelOnAnswer = () =>
+        page.evaluate(() => {
+            const line = document.querySelector(
+                '.sg-terminal-line[data-node-id="d:1:entry:1-answer"]',
+            )!;
+            line.dispatchEvent(
+                new WheelEvent('wheel', { deltaY: -420, bubbles: true, cancelable: true }),
+            );
+        });
+    const zoomStart = await zoom();
+    await wheelOnAnswer();
+    await expect.poll(zoom, { timeout: 10_000 }).toBeGreaterThan(zoomStart + 0.05);
+    const zoomDive1 = await zoom();
+
+    await page.waitForTimeout(900);
+    await wheelOnAnswer();
+    await expect.poll(zoom, { timeout: 10_000 }).toBeGreaterThan(zoomDive1 + 0.05);
+    const trailSize = await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { trail: () => { size: number; index: number } } }
+        ).__piHybrid;
+        return api.trail();
+    });
+    expect(trailSize.size).toBeGreaterThanOrEqual(2);
+
+    await page.locator('#stage-back').click();
+    await expect
+        .poll(async () => Math.abs((await zoom()) - zoomDive1), { timeout: 10_000 })
+        .toBeLessThan(0.05);
+    await page.locator('#stage-fwd').click();
+    await expect.poll(zoom, { timeout: 10_000 }).toBeGreaterThan(zoomDive1 + 0.05);
+    expect(errors).toEqual([]);
+});
+
+test('find: Ctrl+F highlights, jumps, and closes', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await page.keyboard.press('Control+f');
+    await expect(page.locator('#find-bar')).toBeVisible();
+    await page.keyboard.type('Paris');
+    await expect(page.locator('#find-count')).toContainText('1/1');
+    await expect(page.locator('.sg-terminal-line.find-cur')).toHaveCount(1);
+    const selected = await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { selected: () => string | undefined } })
+            .__piHybrid;
+        return api.selected();
+    });
+    expect(selected).toBe('d:1:entry:1-answer');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#find-bar')).toBeHidden();
+    await expect(page.locator('.sg-terminal-line.find-cur')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});

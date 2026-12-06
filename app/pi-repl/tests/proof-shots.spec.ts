@@ -433,6 +433,13 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
         if (grp) api.focusGroup(grp.id);
     });
 
+    // Find: Ctrl+F highlights matches and jumps to them.
+    await page.keyboard.press('Control+f');
+    await page.keyboard.type('Paris');
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${OUT}/35-hybrid-find.png` });
+    await page.keyboard.press('Escape');
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

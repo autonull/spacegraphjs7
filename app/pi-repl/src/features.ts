@@ -80,6 +80,8 @@ export const FEATURES: readonly FeatureDef[] = [
         ['dive', 'Double-click dive', 'zoom + expand in one gesture'],
         ['user-groups', 'User groups', 'named subgraphs from the selection'],
         ['share-link', 'Share view link'],
+        ['zoom-trail', 'Zoom trail', 'back/forward through dives'],
+        ['find', 'Find in hybrid', 'Ctrl+F line search'],
     ]),
     ...group('Presentation', presentationParts()),
 ];
