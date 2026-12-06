@@ -98,7 +98,10 @@ let lastNodeIds: string[] = [];
 let lastEdgeIds: string[] = [];
 const ordinals = new Map<string, number>();
 const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
-type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet';
+type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
+type LayoutMode = 'spine' | 'segments';
+let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
+const chipTargets = new Map<string, string>();
 let expandStyle: ExpandStyle = loadJSON<ExpandStyle>('pi-repl:hybrid-expand-style', 'inline');
 
 const refold = (tab: Tab): void => {
@@ -223,12 +226,30 @@ const buildModel = (kernel: Kernel): RenderModel => {
         );
     }
     const slotCenters = new Map<string, { x: number; y: number }>();
+    const chapters = layoutMode === 'segments' ? terminalChapters(termLines) : [];
     {
         let cursorY = 0;
-        for (const line of termLines) {
-            const h = slotHeights.get(line.id) ?? 24;
-            slotCenters.set(line.id, { x: GRID.maxWidth / 2, y: cursorY - h / 2 });
-            cursorY -= h + 6;
+        if (layoutMode === 'segments') {
+            chapters.forEach((chapter, ci) => {
+                let y = 0;
+                const start = termLines.findIndex((line) => line.id === chapter.startID);
+                const end = termLines.findIndex((line) => line.id === chapter.endID);
+                for (let i = Math.max(0, start); i <= end && i >= 0; i++) {
+                    const line = termLines[i]!;
+                    const h = slotHeights.get(line.id) ?? 24;
+                    slotCenters.set(line.id, {
+                        x: ci * (GRID.maxWidth + 90) + GRID.maxWidth / 2,
+                        y: y - h / 2,
+                    });
+                    y -= h + 6;
+                }
+            });
+        } else {
+            for (const line of termLines) {
+                const h = slotHeights.get(line.id) ?? 24;
+                slotCenters.set(line.id, { x: GRID.maxWidth / 2, y: cursorY - h / 2 });
+                cursorY -= h + 6;
+            }
         }
     }
     const originY = slotCenters.get(termLines[0]?.id ?? '')?.y ?? 0;
@@ -253,8 +274,34 @@ const buildModel = (kernel: Kernel): RenderModel => {
     const edges: RenderEdge[] = [];
     const lineIDs = new Set(lines.map((node) => node.id));
 
+    chipTargets.clear();
+    if (layoutMode === 'segments') {
+        for (const chapter of chapters) {
+            const firstLine = termLines.find((line) => line.id === chapter.startID);
+            if (!firstLine) continue;
+            const pos = place(firstLine.id);
+            const firstUser = termLines
+                .slice(
+                    termLines.findIndex((l) => l.id === chapter.startID),
+                    termLines.findIndex((l) => l.id === chapter.endID) + 1,
+                )
+                .find((l) => l.role === 'user');
+            nodes.push({
+                id: `chapter:${chapter.id}`,
+                kind: 'chapter',
+                label: chapter.label,
+                html: `<div class="segment-head"><span class="seg-label">${esc(chapter.label)}</span><span>${esc((firstUser?.text ?? '').slice(0, 42))}</span></div>`,
+                position: [pos.x, 46, 0],
+                size: [GRID.maxWidth, 32, 1],
+                status: 'neutral',
+                interactive: true,
+                data: { useRawHtml: true },
+            });
+        }
+    }
+
     const conversation = kernel.nodes.find((node) => node.kind === 'conversation');
-    if (conversation && lines.length) {
+    if (layoutMode === 'spine' && conversation && lines.length) {
         const head = place(lines[0]!.id);
         nodes.push({
             id: conversation.id,
@@ -337,6 +384,46 @@ const buildModel = (kernel: Kernel): RenderModel => {
         const node = kernel.nodes.find((n) => n.id === lineID);
         const pos = place(lineID);
         if (!node) return;
+        if (expandStyle === 'satellites') {
+            const chips: Array<{ id: string; label: string; target: string }> = factsRows(node)
+                .slice(0, 4)
+                .map(([k, v], i) => ({
+                    id: `${lineID}#fact${i}`,
+                    label: `${k}: ${v}`,
+                    target: lineID,
+                }));
+            for (const other of attachedOf(kernel, lineID).filter((o) => !lineIDs.has(o.id)))
+                chips.push({
+                    id: other.id,
+                    label: `${other.kind}: ${other.label ?? other.id}`,
+                    target: other.id,
+                });
+            chips.forEach((chip, i) => {
+                const col = i % 2;
+                const row = Math.floor(i / 2);
+                const cx = pos.x + style.width / 2 + 46 + 46 + col * 102;
+                const cy = pos.y + dy * (row * 38);
+                chipTargets.set(chip.id, chip.target);
+                nodes.push({
+                    id: chip.id,
+                    kind: 'fact',
+                    label: chip.label,
+                    html: `<div class="satellite-chip">${esc(chip.label)}</div>`,
+                    position: [cx, cy, 0],
+                    size: [96, 30, 1],
+                    status: 'neutral',
+                    interactive: true,
+                    data: { useRawHtml: true },
+                });
+                edges.push({
+                    id: `sat:${lineID}:${chip.id}`,
+                    source: lineID,
+                    target: chip.id,
+                    kind: 'orders',
+                });
+            });
+            return;
+        }
         const detailID = `${lineID}#detail`;
         const rows = factsRows(node)
             .slice(0, 6)
@@ -564,6 +651,13 @@ const moveSelection = (delta: number): void => {
 };
 
 el<HTMLSelectElement>('expand-style').value = expandStyle;
+el<HTMLSelectElement>('layout-mode').value = layoutMode;
+el<HTMLSelectElement>('layout-mode').addEventListener('change', (event) => {
+    layoutMode = (event.target as HTMLSelectElement).value as LayoutMode;
+    saveJSON('pi-repl:hybrid-layout', layoutMode);
+    pendingFit = true;
+    render();
+});
 el<HTMLSelectElement>('expand-style').addEventListener('change', (event) => {
     expandStyle = (event.target as HTMLSelectElement).value as ExpandStyle;
     saveJSON('pi-repl:hybrid-expand-style', expandStyle);
@@ -758,7 +852,7 @@ const init = async (): Promise<void> => {
     await renderer.mount(el('graph'), { theme: THEME, projection: '2d' });
     renderer.on('nodeClick', ({ id }) => {
         if (id.includes('#detail')) return;
-        selectedID = id;
+        selectedID = chipTargets.get(id) ?? id;
         render();
     });
     renderer.on('nodeDoubleClick', ({ id }) => {
@@ -812,6 +906,14 @@ const init = async (): Promise<void> => {
             focus: (id: string) => renderer.focus(id),
             centerOn: (id: string) => centerOn(id),
             expandStyle: () => expandStyle,
+            layout: () => layoutMode,
+            setLayout: (mode: LayoutMode) => {
+                layoutMode = mode;
+                saveJSON('pi-repl:hybrid-layout', mode);
+                el<HTMLSelectElement>('layout-mode').value = mode;
+                pendingFit = true;
+                render();
+            },
             setStyle: (style: ExpandStyle) => {
                 expandStyle = style;
                 saveJSON('pi-repl:hybrid-expand-style', style);

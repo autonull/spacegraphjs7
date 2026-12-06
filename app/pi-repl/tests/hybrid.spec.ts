@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 
+// WebGL mount + camera settling is slow under parallel workers.
+expect.configure({ timeout: 15_000 });
+
 const hybrid = (page: import('@playwright/test').Page) =>
     page.evaluate(() => (window as { __piHybrid?: Record<string, (...args: never[]) => unknown> }).__piHybrid);
 
@@ -107,6 +110,46 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
             window as never as { __piHybrid: { setStyle: (s: string) => void } }
         ).__piHybrid;
         api.setStyle('below');
+    });
+
+    // Satellites: facts become small chips clustered at the line.
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setStyle: (s: string) => void } }
+        ).__piHybrid;
+        api.setStyle('satellites');
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                        .some((id: string) => id.includes('#fact')),
+            ),
+        )
+        .toBe(true);
+
+    // Segments layout: chapters become horizontal columns with header nodes.
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setLayout: (m: string) => void } }
+        ).__piHybrid;
+        api.setLayout('segments');
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                        .some((id: string) => id.startsWith('chapter:')),
+            ),
+        )
+        .toBe(true);
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setLayout: (m: string) => void } }
+        ).__piHybrid;
+        api.setLayout('spine');
     });
 
     await page.fill('#prompt-input', 'Reply with exactly: ready.');

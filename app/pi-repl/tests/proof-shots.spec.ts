@@ -70,6 +70,34 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${OUT}/07-hybrid-dot.png` });
+
+    // Satellites: tiny fact chips clustered at the line (zoom in to read them).
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setStyle: (s: string) => void } }
+        ).__piHybrid;
+        api.setStyle('satellites');
+    });
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setZoom: (z: number) => void } }).__piHybrid.setZoom(
+            0.4,
+        );
+    });
+    await page.waitForTimeout(2200);
+    await page.screenshot({ path: `${OUT}/11-hybrid-satellites.png` });
+
+    // Segments: transcript clustered into horizontal turn columns.
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setLayout: (m: string) => void } }
+        ).__piHybrid;
+        api.setLayout('segments');
+    });
+    await page.waitForTimeout(1800);
+    await page.mouse.move(330, 340);
+    await page.mouse.wheel(0, -900);
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/12-hybrid-segments.png` });
     expect(errors).toEqual([]);
 });
 

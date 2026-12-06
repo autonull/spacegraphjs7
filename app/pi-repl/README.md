@@ -22,6 +22,10 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 | --- | --- |
 | ![Hybrid](proof/06-hybrid.png) | ![Hybrid dot](proof/07-hybrid-dot.png) |
 
+| Hybrid satellites (tiny fact chips per line) | Hybrid segments (turn columns) |
+| --- | --- |
+| ![Satellites](proof/11-hybrid-satellites.png) | ![Segments](proof/12-hybrid-segments.png) |
+
 ## Two entry points
 
 - `/` — the DOM transcript REPL (reference implementation, feature-complete:
@@ -34,11 +38,15 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   live (header **Expand** select, persisted): **Inline** (default — facts
   grow inside the row, following lines push down; same mental model as the
   DOM REPL), **Below line** (separate detail card node), **Side column**
-  (facts aligned in a right column), **Bottom sheet** (overlay panel).
-  Zoom is fractal: dot band (glyphs) → chip (short labels) → card (full
-  lines) → panel (lines with inline facts). The camera fits the spine on
-  load; `0` refits. Hybrid v1 is offline-fixture based and shares the DOM
-  REPL's persisted op state, so conversations carry between entry points.
+  (facts aligned in a right column), **Bottom sheet** (overlay panel), and
+  **Satellites** (tiny fact/neighbour chips clustered at the line —
+  deliberately illegible until you zoom in). Zoom is fractal: dot band
+  (glyphs) → chip (short labels) → card (full lines) → panel (lines with
+  inline facts). The **Layout** select switches between the vertical Spine
+  and **Segments** — turns clustered into horizontal columns with header
+  nodes. The camera fits the spine on load; `0` refits. Hybrid v1 is
+  offline-fixture based and shares the DOM REPL's persisted op state, so
+  conversations carry between entry points.
 
 ## Design
 

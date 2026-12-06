@@ -69,6 +69,16 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.mouse.wheel(0, 900);
     await page.waitForTimeout(1800);
 
+    // Segments layout + satellite chips at the expanded line.
+    await page.selectOption('#layout-mode', 'segments');
+    await page.waitForTimeout(1800);
+    await page.selectOption('#expand-style', 'satellites');
+    await page.waitForTimeout(1400);
+    await page.mouse.wheel(0, -500);
+    await page.waitForTimeout(1800);
+    await page.selectOption('#layout-mode', 'spine');
+    await page.waitForTimeout(1200);
+
     // Real server round-trip over SSE.
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/?server=1');
