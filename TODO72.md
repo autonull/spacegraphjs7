@@ -65,10 +65,21 @@ The original plan proposed 12 independent packages. An audit showed this duplica
 
 ## Remaining work (prioritized)
 
-1. **DevTools host** — wire `DevToolsIntegration` to a real inspection extension.
-2. **Performance validation** — benchmark 5000 nodes @ 60fps on 5-year-old hardware.
+1. **DevTools host** — implement a Chrome DevTools extension that connects to `DevToolsIntegration` via `chrome.runtime.connect` / `port.postMessage`, exposing:
+   - Timeline panel with frame metrics (FPS, CPU/GPU time, draw calls)
+   - Profiler panel (start/stop profile, view results)
+   - Live threshold alerts
+   - Integration point: `packages/spacegraph-composition/src/performance.ts:createDevToolsIntegration()`
 
-Deliberately out of scope: reimplementing layout, camera, motion, LOD, history snapshots, codec, a11y, or tokens. Those already have mature implementations; extend them in place instead.
+2. **Performance validation** — add a CI-benchmark script that:
+   - Renders 5000 nodes (instanced) for 30s at fixed camera
+   - Captures frame-time percentiles (p50, p95, p99), GPU time, memory
+   - Runs on reference hardware spec: Intel i7-9750H / UHD 630 / 16GB RAM (or GitHub Actions `ubuntu-latest` with software rendering baseline)
+   - Fails if p99 frame time > 16.67ms (60fps) or GPU time > 12ms
+   - Output: JSON report + markdown summary for PR comments
+   - Integration point: `packages/spacegraph-composition/src/performance.ts:createPerformanceMonitor()` + `createAutoGPUTimer()`
+
+Out of scope: reimplementing layout, camera, motion, LOD, history snapshots, codec, a11y, or tokens. Extend in place instead.
 
 ---
 
