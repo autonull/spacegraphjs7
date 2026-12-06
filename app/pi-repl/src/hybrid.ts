@@ -103,6 +103,19 @@ const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
 type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
 type LayoutMode = 'spine' | 'segments' | 'organic';
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
+type Density = 'compact' | 'comfortable' | 'roomy';
+let density: Density = loadJSON<Density>('pi-repl:hybrid-density', 'comfortable');
+const DENSITY_BASE: Readonly<Record<Density, number>> = {
+    compact: 20,
+    comfortable: 24,
+    roomy: 32,
+};
+const DENSITY_GAP: Readonly<Record<Density, number>> = { compact: 2, comfortable: 6, roomy: 12 };
+type NodeStyle = 'rows' | 'cards' | 'minimal';
+let nodeStyle: NodeStyle = loadJSON<NodeStyle>('pi-repl:hybrid-node-style', 'rows');
+type Depth = 'facts' | 'neighbours' | 'deep';
+let depth: Depth = loadJSON<Depth>('pi-repl:hybrid-depth', 'neighbours');
+let orbitOn = loadJSON<boolean>('pi-repl:hybrid-orbit', false);
 const chipTargets = new Map<string, string>();
 let expandStyle: ExpandStyle = loadJSON<ExpandStyle>('pi-repl:hybrid-expand-style', 'inline');
 
@@ -196,11 +209,18 @@ const factsRows = (node: Kernel['nodes'][number]): Array<readonly [string, strin
 const bandForZoom = (zoom: number): ZoomBand =>
     zoom < 0.28 ? 'dot' : zoom < 0.42 ? 'chip' : zoom < 1.05 ? 'card' : 'panel';
 
-const BAND_STYLE: Readonly<Record<ZoomBand, { readonly scaleY: number; readonly height: number; readonly width: number }>> = {
-    dot: { scaleY: 0.34, height: 18, width: 52 },
-    chip: { scaleY: 0.6, height: 26, width: 300 },
-    card: { scaleY: 1, height: 24, width: GRID.maxWidth },
-    panel: { scaleY: 1.18, height: 74, width: GRID.maxWidth },
+const bandStyle = (): {
+    readonly scaleY: number;
+    readonly height: number;
+    readonly width: number;
+} => {
+    const base = DENSITY_BASE[density];
+    return {
+        dot: { scaleY: 0.34, height: 18, width: 52 },
+        chip: { scaleY: 0.6, height: 26, width: 300 },
+        card: { scaleY: 1, height: base, width: GRID.maxWidth },
+        panel: { scaleY: 1.18, height: base + 52, width: GRID.maxWidth },
+    }[zoomBand];
 };
 
 const renderer = new SpaceGraphRenderer();
@@ -303,21 +323,40 @@ const solveOrganic = (model: RenderModel, lineOrder: readonly string[]): void =>
 const buildModel = (kernel: Kernel): RenderModel => {
     const lines = transcriptLines(kernel);
     const termLines = lines.map(toLine);
-    const style = BAND_STYLE[zoomBand];
+    const style = bandStyle();
+    const subgraphParts = (lineID: string) => {
+        const lineIDSet = new Set(termLines.map((entry) => entry.id));
+        const neighbours =
+            depth === 'facts'
+                ? []
+                : attachedOf(kernel, lineID).filter((other) => !lineIDSet.has(other.id));
+        const deep: Array<Kernel['nodes'][number]> = [];
+        if (depth === 'deep') {
+            const seen = new Set([lineID, ...neighbours.map((n) => n.id)]);
+            for (const neighbour of neighbours) {
+                for (const other of attachedOf(kernel, neighbour.id)) {
+                    if (seen.has(other.id) || lineIDSet.has(other.id)) continue;
+                    seen.add(other.id);
+                    deep.push(other);
+                    if (deep.length >= 6) break;
+                }
+                if (deep.length >= 6) break;
+            }
+        }
+        return { neighbours, deep };
+    };
     const slotHeights = new Map<string, number>();
     for (const line of termLines) {
-        const base = zoomBand === 'panel' ? 76 : 24;
+        const base = zoomBand === 'panel' ? DENSITY_BASE[density] + 52 : DENSITY_BASE[density];
         if (!expandedLines.has(line.id)) {
             slotHeights.set(line.id, base);
             continue;
         }
-        const extraNeighbours = attachedOf(kernel, line.id).filter(
-            (other) => !termLines.some((entry) => entry.id === other.id),
-        ).length;
+        const parts = subgraphParts(line.id);
         slotHeights.set(
             line.id,
             expandStyle === 'below' || expandStyle === 'inline'
-                ? base + 104 + extraNeighbours * 92
+                ? base + 104 + (parts.neighbours.length + parts.deep.length) * 92
                 : base,
         );
     }
@@ -337,14 +376,14 @@ const buildModel = (kernel: Kernel): RenderModel => {
                         x: ci * (GRID.maxWidth + 90) + GRID.maxWidth / 2,
                         y: y - h / 2,
                     });
-                    y -= h + 6;
+                    y -= h + DENSITY_GAP[density];
                 }
             });
         } else {
             for (const line of termLines) {
                 const h = slotHeights.get(line.id) ?? 24;
                 slotCenters.set(line.id, { x: GRID.maxWidth / 2, y: cursorY - h / 2 });
-                cursorY -= h + 6;
+                cursorY -= h + DENSITY_GAP[density];
             }
         }
     }
@@ -455,9 +494,10 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 ? `<div class="inline-facts">${factsRows(node)
                       .slice(0, 6)
                       .map(([k, v]) => `<div class="card-row">${esc(k)}: ${esc(v)}</div>`)
-                      .join('')}${attachedOf(kernel, node.id)
-                      .filter((other) => !lineIDs.has(other.id))
+                      .join('')}${subgraphParts(node.id).neighbours
                       .map((other) => `<div class="card-row">↳ ${esc(other.kind)}: ${esc(other.label ?? other.id)}</div>`)
+                      .join('')}${subgraphParts(node.id).deep
+                      .map((other) => `<div class="card-row">↳↳ ${esc(other.kind)}: ${esc(other.label ?? other.id)}</div>`)
                       .join('')}</div>`
                 : '';
         nodes.push({
@@ -488,7 +528,8 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     label: `${k}: ${v}`,
                     target: lineID,
                 }));
-            for (const other of attachedOf(kernel, lineID).filter((o) => !lineIDs.has(o.id)))
+            const parts = subgraphParts(lineID);
+            for (const other of [...parts.neighbours, ...parts.deep])
                 chips.push({
                     id: other.id,
                     label: `${other.kind}: ${other.label ?? other.id}`,
@@ -545,8 +586,8 @@ const buildModel = (kernel: Kernel): RenderModel => {
             target: detailID,
             kind: 'orders',
         });
-        attachedOf(kernel, lineID)
-            .filter((other) => !lineIDs.has(other.id))
+        const parts = subgraphParts(lineID);
+        [...parts.neighbours, ...parts.deep]
             .forEach((other, i) => {
                 const nid = other.id;
                 nodes.push({
@@ -580,6 +621,61 @@ const buildModel = (kernel: Kernel): RenderModel => {
     for (const id of expandedLines) if (lineIDs.has(id)) attachTo(id);
     if (zoomBand === 'panel' && selectedID && lineIDs.has(selectedID) && !expandedLines.has(selectedID))
         attachTo(selectedID);
+
+    if (orbitOn && selectedID && lineIDs.has(selectedID)) {
+        const sel = selectedID;
+        const byID = new Map(kernel.nodes.map((n) => [n.id, n] as const));
+        const orbitNeighbours: Array<Kernel['nodes'][number]> = [];
+        const seenOrbit = new Set<string>([sel]);
+        for (const edge of kernel.edges) {
+            const otherID =
+                edge.source === sel
+                    ? edge.target
+                    : edge.target === sel
+                      ? edge.source
+                      : undefined;
+            if (!otherID || seenOrbit.has(otherID)) continue;
+            const other = byID.get(otherID);
+            if (!other || other.kind === 'conversation' || other.kind === 'run') continue;
+            seenOrbit.add(otherID);
+            orbitNeighbours.push(other);
+        }
+        const pos = place(selectedID);
+        orbitNeighbours.slice(0, 8).forEach((other, i) => {
+            const angle =
+                orbitNeighbours.length === 1
+                    ? 0
+                    : (-55 + (110 * i) / (orbitNeighbours.length - 1)) * (Math.PI / 180);
+            const edge = kernel.edges.find(
+                (e) =>
+                    (e.source === selectedID && e.target === other.id) ||
+                    (e.source === other.id && e.target === selectedID),
+            );
+            edges.push({
+                id: `orbit:${sel}:${other.id}`,
+                source: sel,
+                target: other.id,
+                kind: edge?.kind ?? 'orders',
+                directed: true,
+            });
+            if (!lineIDs.has(other.id))
+                nodes.push({
+                    id: other.id,
+                    kind: other.kind,
+                    label: other.label ?? other.id,
+                    html: `<div class="orbit-chip">${esc(other.kind)} · ${esc((other.label ?? other.id).slice(0, 22))}</div>`,
+                    position: [
+                        pos.x + style.width / 2 + 60 + Math.cos(angle) * 210,
+                        pos.y + dy * Math.sin(angle) * 210,
+                        0,
+                    ],
+                    size: [168, 36, 1],
+                    status: lineStatus(other),
+                    interactive: true,
+                    data: { useRawHtml: true },
+                });
+        });
+    }
 
     lastNodeIds = nodes.map((node) => node.id);
     lastEdgeIds = edges.map((edge) => edge.id);
@@ -796,6 +892,33 @@ const moveSelection = (delta: number): void => {
     }
 };
 
+el<HTMLSelectElement>('density-mode').value = density;
+el<HTMLSelectElement>('density-mode').addEventListener('change', (event) => {
+    density = (event.target as HTMLSelectElement).value as Density;
+    saveJSON('pi-repl:hybrid-density', density);
+    pendingFit = true;
+    render();
+});
+document.body.dataset['nodes'] = nodeStyle;
+el<HTMLSelectElement>('node-style').value = nodeStyle;
+el<HTMLSelectElement>('node-style').addEventListener('change', (event) => {
+    nodeStyle = (event.target as HTMLSelectElement).value as NodeStyle;
+    saveJSON('pi-repl:hybrid-node-style', nodeStyle);
+    document.body.dataset['nodes'] = nodeStyle;
+    render();
+});
+el<HTMLSelectElement>('depth-mode').value = depth;
+el<HTMLSelectElement>('depth-mode').addEventListener('change', (event) => {
+    depth = (event.target as HTMLSelectElement).value as Depth;
+    saveJSON('pi-repl:hybrid-depth', depth);
+    render();
+});
+el<HTMLInputElement>('orbit-toggle').checked = orbitOn;
+el<HTMLInputElement>('orbit-toggle').addEventListener('change', (event) => {
+    orbitOn = (event.target as HTMLInputElement).checked;
+    saveJSON('pi-repl:hybrid-orbit', orbitOn);
+    render();
+});
 el<HTMLSelectElement>('expand-style').value = expandStyle;
 el<HTMLSelectElement>('layout-mode').value = layoutMode;
 el<HTMLSelectElement>('layout-mode').addEventListener('change', (event) => {
@@ -1053,6 +1176,33 @@ const init = async (): Promise<void> => {
             focus: (id: string) => renderer.focus(id),
             centerOn: (id: string) => centerOn(id),
             expandStyle: () => expandStyle,
+            setDensity: (value: Density) => {
+                density = value;
+                saveJSON('pi-repl:hybrid-density', value);
+                el<HTMLSelectElement>('density-mode').value = value;
+                pendingFit = true;
+                render();
+            },
+            setNodeStyle: (value: NodeStyle) => {
+                nodeStyle = value;
+                saveJSON('pi-repl:hybrid-node-style', value);
+                document.body.dataset['nodes'] = value;
+                el<HTMLSelectElement>('node-style').value = value;
+                render();
+            },
+            setDepth: (value: Depth) => {
+                depth = value;
+                saveJSON('pi-repl:hybrid-depth', value);
+                el<HTMLSelectElement>('depth-mode').value = value;
+                pendingFit = true;
+                render();
+            },
+            setOrbit: (value: boolean) => {
+                orbitOn = value;
+                saveJSON('pi-repl:hybrid-orbit', value);
+                el<HTMLInputElement>('orbit-toggle').checked = value;
+                render();
+            },
             layout: () => layoutMode,
             setLayout: (mode: LayoutMode) => {
                 layoutMode = mode;

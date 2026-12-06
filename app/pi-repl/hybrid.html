@@ -77,6 +77,19 @@
                 font: 11px/1.4 ui-monospace, monospace; white-space: nowrap; overflow: hidden;
             }
             .segment-head .seg-label { color: var(--accent); font-weight: 700; flex: none; }
+            body[data-nodes='cards'] .sg-terminal-line {
+                background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
+            }
+            body[data-nodes='minimal'] .sg-terminal-line {
+                background: transparent; border-bottom: 0;
+            }
+            body[data-nodes='minimal'] .role-chip { border-color: transparent; }
+            .orbit-chip {
+                height: 100%; box-sizing: border-box; display: flex; align-items: center;
+                padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
+                background: var(--panel2); color: var(--text);
+                font: 10px/1.3 ui-monospace, monospace; white-space: nowrap; overflow: hidden;
+            }
             .inline-facts .card-row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             #selection-actions {
                 position: absolute; right: 12px; bottom: 12px; z-index: 3;
@@ -175,6 +188,30 @@
                     <option value="segments">Segments</option>
                     <option value="organic">Organic</option>
                 </select>
+            </label>
+            <label>Density
+                <select id="density-mode" aria-label="Line density">
+                    <option value="compact">Compact</option>
+                    <option value="comfortable">Comfortable</option>
+                    <option value="roomy">Roomy</option>
+                </select>
+            </label>
+            <label>Nodes
+                <select id="node-style" aria-label="Line node style">
+                    <option value="rows">Rows</option>
+                    <option value="cards">Cards</option>
+                    <option value="minimal">Minimal</option>
+                </select>
+            </label>
+            <label>Depth
+                <select id="depth-mode" aria-label="Subgraph depth">
+                    <option value="facts">Facts</option>
+                    <option value="neighbours" selected>Neighbours</option>
+                    <option value="deep">Deep</option>
+                </select>
+            </label>
+            <label title="Arc of neighbours around the selected line">
+                <input type="checkbox" id="orbit-toggle" /> Orbit
             </label>
         </header>
         <div id="tasks" hidden></div>

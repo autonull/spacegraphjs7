@@ -190,6 +190,57 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         api.setLayout('spine');
     });
 
+    // Mixers: orbit neighbours around the selection, density, node style.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    setOrbit: (v: boolean) => void;
+                    select: (id: string) => void;
+                };
+            }
+        ).__piHybrid;
+        api.setOrbit(true);
+        api.select('d:1:entry:1-answer');
+    });
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
+                        .length,
+            ),
+        )
+        .toBeGreaterThan(0);
+
+    const spacing = async (): Promise<number> =>
+        page.evaluate(() => {
+            const positions = (
+                window as never as {
+                    __piHybrid: { positions: () => Array<[string, number, number]> };
+                }
+            ).__piHybrid.positions();
+            const y = (id: string) => positions.find(([n]) => n === id)?.[2] ?? 0;
+            return Math.abs(y('d:1:entry:1-user') - y('d:1:entry:1-guide'));
+        });
+    const comfortable = await spacing();
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setDensity: (d: string) => void } }).__piHybrid.setDensity(
+            'roomy',
+        );
+    });
+    await expect.poll(spacing).toBeGreaterThan(comfortable);
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setNodeStyle: (s: string) => void; setOrbit: (v: boolean) => void };
+            }
+        ).__piHybrid;
+        api.setNodeStyle('cards');
+        api.setOrbit(false);
+    });
+    expect(await page.evaluate(() => document.body.dataset['nodes'])).toBe('cards');
+
     await page.fill('#prompt-input', 'Reply with exactly: ready.');
     await page.click('#send');
     await expect

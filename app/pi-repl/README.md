@@ -26,9 +26,9 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 | --- | --- |
 | ![Satellites](proof/11-hybrid-satellites.png) | ![Segments](proof/12-hybrid-segments.png) |
 
-| Hybrid organic (force-directed settle) |
-| --- |
-| ![Organic](proof/13-hybrid-organic.png) |
+| Hybrid organic (force-directed settle) | Hybrid orbit + cards/roomy density |
+| --- | --- |
+| ![Organic](proof/13-hybrid-organic.png) | ![Orbit](proof/14-hybrid-orbit.png) |
 
 ## Two entry points
 
@@ -51,8 +51,12 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   and **Organic** (an iterative force-directed settle — repulsion, springs
   along edges and the spine, soft anchors to the spine positions — animated
   into place on switch/expand). The camera fits the spine on load; `0`
-  refits. Hybrid v1 is offline-fixture based and shares the DOM REPL's
-  persisted op state, so conversations carry between entry points.
+  refits. Mixer controls (all persisted, all live): **Density**
+  (Compact/Comfortable/Roomy line spacing), **Nodes** (Rows/Cards/Minimal
+  line surfacing), **Depth** (Facts/Neighbours/Deep subgraph disclosure),
+  and **Orbit** (neighbours arc around the selected line). Hybrid v1 is
+  offline-fixture based and shares the DOM REPL's persisted op state, so
+  conversations carry between entry points.
 
 ## Design
 

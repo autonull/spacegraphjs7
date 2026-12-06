@@ -113,6 +113,37 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.keyboard.press('0');
     await page.waitForTimeout(1600);
     await page.screenshot({ path: `${OUT}/13-hybrid-organic.png` });
+
+    // Orbit: neighbours arc around the selected line.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    setLayout: (m: string) => void;
+                    setOrbit: (v: boolean) => void;
+                    select: (id: string) => void;
+                };
+            }
+        ).__piHybrid;
+        api.setLayout('spine');
+        api.setOrbit(true);
+        api.select('d:1:entry:1-answer');
+    });
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/14-hybrid-orbit.png` });
+
+    // Cards + roomy density: alternative line surfacing at larger scale.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setNodeStyle: (s: string) => void; setDensity: (d: string) => void };
+            }
+        ).__piHybrid;
+        api.setNodeStyle('cards');
+        api.setDensity('roomy');
+    });
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/15-hybrid-cards.png` });
     expect(errors).toEqual([]);
 });
 

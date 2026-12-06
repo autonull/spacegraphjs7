@@ -81,6 +81,12 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.selectOption('#layout-mode', 'spine');
     await page.waitForTimeout(1200);
 
+    // Orbit: neighbours arc around the selected line.
+    await page.check('#orbit-toggle');
+    await page.waitForTimeout(2000);
+    await page.uncheck('#orbit-toggle');
+    await page.waitForTimeout(800);
+
     // Real server round-trip over SSE.
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/?server=1');
