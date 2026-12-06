@@ -3,7 +3,7 @@ import { sourceJoins, sourceOps } from './source-plan';
 import { translateView, type DurableEntry, type DurableTask, type DurableView } from './translator';
 
 export type ScenarioTier = 'Core' | 'Next';
-export type ViewName = 'graph' | 'tasks' | 'timeline' | 'diff' | 'trace' | 'docs' | 'transcript';
+export type ViewName = 'graph' | 'tasks' | 'timeline' | 'diff' | 'trace' | 'docs' | 'transcript' | 'spine';
 export const VIEW_NAMES: readonly ViewName[] = [
     'graph',
     'tasks',
@@ -12,6 +12,7 @@ export const VIEW_NAMES: readonly ViewName[] = [
     'trace',
     'docs',
     'transcript',
+    'spine',
 ];
 
 export type Scenario = {

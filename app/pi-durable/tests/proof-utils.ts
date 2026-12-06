@@ -167,6 +167,13 @@ export function createTeaserSteps(): ProofStep[] {
       waitMs: 4500,
     },
     {
+      name: 'Switch to spine view (hybrid)',
+      action: async (page) => {
+        await proofActions.setView(page, 'spine');
+      },
+      waitMs: 5000,
+    },
+    {
       name: 'Switch back to graph view',
       action: async (page) => {
         await proofActions.setView(page, 'graph');

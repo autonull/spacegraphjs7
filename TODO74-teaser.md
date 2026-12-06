@@ -119,8 +119,8 @@ test('teaser tour: prompt → fork → approve → time-travel', async ({ page }
 ---
 
 ## DoD (Teaser)
-- [x] Video ≤3 min, plays smoothly (~98s / 1:38 — core loop at near-target pacing)
-- [x] 6 segments in order, no gaps >1.5s
+- [x] Video ≤3 min, plays smoothly (~104s / 1:44 — core loop + spine view at near-target pacing)
+- [x] 6 segments + spine view in order, no gaps >1.5s
 - [x] Text readable at 1280×800
 - [x] No console errors
 - [x] File at `app/pi-durable/proof/teaser-demo.webm`
@@ -131,13 +131,15 @@ test('teaser tour: prompt → fork → approve → time-travel', async ({ page }
 ---
 
 ## After Teaser
-✅ Teaser works — core loop recorded at `app/pi-durable/proof/teaser-demo.webm` (~98s).  
+✅ Teaser works — core loop + spine view recorded at `app/pi-durable/proof/teaser-demo.webm` (~104s).  
 ✅ UI/UX improvements applied:
 - Parameterized proof test utilities (`proof-utils.ts`)
+- **New "spine" view** — hybrid transcript column with graph branches (bridges REPL ↔ graph paradigms)
 - Consolidated status badges (provider+storage, model+effort, tasks+pending)
 - Improved empty console state with scenario launcher
 - Prompt form: grouped turn nav, hidden cancel until busy
 - Survey plate (minimap) now toggleable via `m` key / preference
 - Card templates show more context at each zoom band
+- History suppression for transient views (spine, asOf) to avoid recursion
 
 Next: expand to `TODO74.md` (complete tour) or re-record at full 2–3 min pacing via Option B.

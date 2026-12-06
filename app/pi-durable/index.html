@@ -2231,6 +2231,15 @@
                 border: 0 !important;
                 border-radius: 0 !important;
             }
+            #app[data-view='spine'] #canvas .spacegraph-html-node[data-spine='true'] {
+                box-shadow: none !important;
+                outline: none !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+            }
+            #app[data-view='spine'] #canvas .spacegraph-html-node:not([data-spine='true']):not([data-graphnode='true']) {
+                opacity: 0.3;
+            }
             #canvas .spacegraph-group-node {
                 border: 0 !important;
                 background: transparent !important;
@@ -3759,6 +3768,15 @@
                                 type="button"
                                 role="menuitemradio"
                                 aria-checked="false"
+                                data-menu-view="spine"
+                                aria-label="Spine view"
+                            >
+                                <span>Spine</span>
+                            </button>
+                            <button
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked="false"
                                 data-menu-view="tasks"
                                 aria-label="Tasks view"
                             >
@@ -4408,6 +4426,10 @@
                             <button type="button" data-view="graph" aria-pressed="true">
                                 <svg class="icon" aria-hidden="true"><use href="#i-views" /></svg
                                 >Graph
+                            </button>
+                            <button type="button" data-view="spine" aria-pressed="false">
+                                <svg class="icon" aria-hidden="true"><use href="#i-rung" /></svg
+                                >Spine
                             </button>
                             <button type="button" data-view="tasks" aria-pressed="false">
                                 <svg class="icon" aria-hidden="true"><use href="#i-tasks" /></svg

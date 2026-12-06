@@ -539,6 +539,7 @@ const VIEW_LABELS: Readonly<Record<ViewName, string>> = {
     trace: 'spans',
     docs: 'documents',
     transcript: 'console',
+    spine: 'spine',
 };
 
 const ATTENTION_MAPPING = mappingFor(['opacity', 'size', 'labelDensity'], {
@@ -1914,7 +1915,8 @@ export class DurableHost {
         const labModel = this.#labs ? this.#embedLabWindow(viewed, kernel, tab.id) : viewed;
         this.#baseModel = labModel;
         const consoleDiff = this.#viewName === 'diff' && this.#consoleCompare;
-        if (this.#viewName !== 'transcript' && !consoleDiff)
+        const isSpine = this.#viewName === 'spine';
+        if (this.#viewName !== 'transcript' && !consoleDiff && !isSpine)
             this.#setModel(this.#emphasised(labModel));
         this.#edgeLabels = model.edges.flatMap((edge) => (edge.label ? [edge.label] : []));
         if (!this.#fitted && presented.nodes.length) {
@@ -1929,6 +1931,7 @@ export class DurableHost {
         this.renderTimeline(kernel.nodes, kernel.edges);
         this.renderView();
         this.renderReader(full);
+        if (isSpine) this.#renderSpine(kernel);
         if (this.#labs) {
             this.#renderLabTaskbar(tab.id);
             this.#renderTeam();
@@ -2110,6 +2113,8 @@ export class DurableHost {
         if (name === this.#viewName) return;
         if (name !== 'transcript') this.#replay?.cancel();
         if (this.#viewName === 'transcript') this.#consoleFramed = false;
+        const wasSpine = this.#viewName === 'spine';
+        const isSpine = name === 'spine';
         this.#viewName = name;
         this.refresh();
         requestAnimationFrame(() => {
@@ -2117,7 +2122,9 @@ export class DurableHost {
             else this.viewOps.fit(undefined, DEFAULT_FIT_OPTIONS);
         });
         this.announce(`${name} view`);
-        this.#recordHistory();
+        if (!isSpine && !wasSpine) {
+            this.#recordHistory();
+        }
         this.#recordTrail('view:' + name, name, name);
     }
 
@@ -2968,7 +2975,10 @@ export class DurableHost {
                 `Viewing entry ${seq} (read-only) — prompt and actions are hidden. Return to present to use them.`;
         }
         this.renderInsights();
+        // Suppress history for asOf changes to avoid recursion with loadShot
+        this.#history.suppress(true);
         this.#recordHistory();
+        this.#history.suppress(false);
     }
 
     /** One command line steers view, landmark, time, tab, layout and node lookup. */
@@ -7165,7 +7175,7 @@ export class DurableHost {
                       },
                   ];
         const axisLabels =
-            this.#viewName === 'timeline' || this.#viewName === 'transcript'
+            this.#viewName === 'timeline' || this.#viewName === 'transcript' || this.#viewName === 'spine'
                 ? [
                       {
                           id: 'order',
@@ -8237,6 +8247,105 @@ export class DurableHost {
             this.#replayPending = false;
             this.#playConsoleReplay();
         }
+    }
+
+    /** Hybrid "spine" view: transcript lines as vertical column, graph nodes branching from related entries. */
+    #renderSpine(kernel: Kernel): void {
+        const lines = this.#consoleView(kernel);
+        const visible = lines.filter((line) => line.id.startsWith('d:')); // committed entries
+        if (!visible.length) return;
+
+        // Ensure terminal is initialized to get palette
+        this.#terminal();
+
+        // Use terminalPlace for the spine (transcript lines)
+        const lineWidth = this.#consoleGrid.maxWidth;
+        const layout = terminalPlace(visible, this.#consoleGrid, {
+            width: lineWidth,
+            rowGap: 4,
+            trimGutter: true,
+        });
+
+        const glyphs = terminalPalette(this.#terminalController?.palette() ?? 'classic').glyphs;
+
+        // Build spine nodes from transcript lines
+        const spineNodes: RenderNode[] = visible.map((entry) => {
+            const placement = layout.placements.get(entry.id)!;
+            const [width, height] = placement.size;
+            const number = (terminalOrder(lines).get(entry.id) ?? 0) + 1;
+            return {
+                id: `spine:${entry.id}`,
+                kind: entry.kind,
+                label: entry.label,
+                html: `<div class="sg-terminal-line sg-terminal-wrap" data-kind="${entry.kind}" data-status="${entry.status}">${terminalLineHTML(entry, glyphs, {
+                    direction: document.documentElement.dir as 'ltr' | 'rtl',
+                })}</div>`,
+                position: [placement.position[0], placement.position[1], 0] as [number, number, number],
+                size: [width, height + 8, 0] as [number, number, number],
+                data: { spine: true, lineID: entry.id },
+            };
+        });
+
+        // Build graph nodes that connect to spine entries
+        const entryToGraph = new Map<string, string[]>();
+        for (const edge of kernel.edges) {
+            if (edge.kind === 'orders') {
+                const sourceEntry = kernel.nodes.find((n) => n.id === edge.source);
+                const targetEntry = kernel.nodes.find((n) => n.id === edge.target);
+                if (sourceEntry && targetEntry) {
+                    const sourceLine = sourceEntry.id;
+                    if (!entryToGraph.has(sourceLine)) entryToGraph.set(sourceLine, []);
+                    entryToGraph.get(sourceLine)!.push(targetEntry.id);
+                }
+            }
+        }
+
+        // Position graph nodes around their parent spine entries
+        const graphNodes: RenderNode[] = [];
+        const graphEdges: RenderEdge[] = [];
+        const angleStep = (2 * Math.PI) / 8;
+        const radius = 280;
+
+        for (const [spineId, graphIds] of entryToGraph) {
+            const spinePlacement = layout.placements.get(spineId);
+            if (!spinePlacement) continue;
+            const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
+            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2;
+
+            graphIds.forEach((graphId, i) => {
+                const node = kernel.nodes.find((n) => n.id === graphId);
+                if (!node) return;
+                const angle = i * angleStep;
+                const x = cx + Math.cos(angle) * radius;
+                const y = cy + Math.sin(angle) * radius;
+                const nodeId = `spine-graph:${graphId}`;
+                graphNodes.push({
+                    id: nodeId,
+                    kind: node.kind,
+                    label: node.label ?? graphId,
+                    html: `<div class="durable-card band-card" data-kind="${node.kind}">${node.label ?? graphId}</div>`,
+                    position: [x, y, 0] as [number, number, number],
+                    size: [200, 80, 0] as [number, number, number],
+                    data: { graphNode: true, originalId: graphId },
+                });
+                // Edge from spine to graph node
+                graphEdges.push({
+                    id: `spine-edge:${spineId}-${graphId}`,
+                    source: `spine:${spineId}`,
+                    target: nodeId,
+                    kind: 'orders',
+                });
+            });
+        }
+
+        const model: RenderModel = {
+            nodes: [...spineNodes, ...graphNodes],
+            edges: graphEdges,
+        };
+
+        delete el('stage').dataset['loading'];
+        this.renderer.setModel(model);
+        this.announce('Spine view — transcript spine with graph branches');
     }
 
     #renderConsoleDiff(kernel: Kernel): void {
