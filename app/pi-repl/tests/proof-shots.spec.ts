@@ -44,14 +44,12 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
         api.select('d:1:entry:1-answer');
         api.toggleExpand('d:1:entry:1-answer');
     });
-    await page.keyboard.press('0');
+    await page.keyboard.press('f');
     await page.waitForTimeout(1800);
     await page.screenshot({ path: `${OUT}/06-hybrid.png` });
 
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setZoomBand: (b: string) => void } }).__piHybrid.setZoomBand(
-            'dot',
-        );
+        (window as never as { __piHybrid: { setZoom: (z: number) => void } }).__piHybrid.setZoom(0.18);
     });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${OUT}/07-hybrid-dot.png` });

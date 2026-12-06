@@ -20,7 +20,6 @@ import {
     terminalGrid,
     terminalLineHTML,
     terminalPalette,
-    terminalPlace,
     type TerminalLine,
 } from 'spacegraphjs/terminal';
 import { localFeed } from './data/local-feed';
@@ -92,7 +91,9 @@ let activeID = '';
 let selectedID: string | undefined;
 let seq: number | undefined;
 let zoomBand: ZoomBand = 'card';
-let fitNext = true;
+let pendingFit: boolean = true;
+let lastPlaced = new Map<string, { x: number; y: number }>();
+let lastDy = 1;
 let lastNodeIds: string[] = [];
 const ordinals = new Map<string, number>();
 const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
@@ -185,7 +186,7 @@ const factsRows = (node: Kernel['nodes'][number]): Array<readonly [string, strin
 };
 
 const bandForZoom = (zoom: number): ZoomBand =>
-    zoom < 0.22 ? 'dot' : zoom < 0.5 ? 'chip' : zoom < 1.7 ? 'card' : 'panel';
+    zoom < 0.28 ? 'dot' : zoom < 0.42 ? 'chip' : zoom < 1.05 ? 'card' : 'panel';
 
 const BAND_STYLE: Readonly<Record<ZoomBand, { readonly scaleY: number; readonly height: number; readonly width: number }>> = {
     dot: { scaleY: 0.34, height: 18, width: 52 },
@@ -200,23 +201,45 @@ const viewOps = createViewportController(renderer, { min: 0.001, max: 1000 });
 const buildModel = (kernel: Kernel): RenderModel => {
     const lines = transcriptLines(kernel);
     const termLines = lines.map(toLine);
-    const layout = terminalPlace(termLines, GRID, {
-        width: GRID.maxWidth,
-        rowGap: 6,
-        trimGutter: true,
-    });
     const style = BAND_STYLE[zoomBand];
-    const first = layout.placements.get(termLines[0]?.id ?? '');
-    const originY = first?.position[1] ?? 0;
-    const dy = (layout.placements.get(termLines[1]?.id ?? '')?.position[1] ?? originY) >= originY ? 1 : -1;
-    const place = (id: string): { x: number; y: number } => {
-        const placement = layout.placements.get(id);
-        if (!placement) return { x: 0, y: originY };
+    const slotHeights = new Map<string, number>();
+    for (const line of termLines) {
+        const base = zoomBand === 'panel' ? 76 : 24;
+        if (!expandedLines.has(line.id)) {
+            slotHeights.set(line.id, base);
+            continue;
+        }
+        const extraNeighbours = attachedOf(kernel, line.id).filter(
+            (other) => !termLines.some((entry) => entry.id === other.id),
+        ).length;
+        slotHeights.set(line.id, base + 104 + extraNeighbours * 92);
+    }
+    const slotCenters = new Map<string, { x: number; y: number }>();
+    {
+        let cursorY = 0;
+        for (const line of termLines) {
+            const h = slotHeights.get(line.id) ?? 24;
+            slotCenters.set(line.id, { x: GRID.maxWidth / 2, y: cursorY - h / 2 });
+            cursorY -= h + 6;
+        }
+    }
+    const originY = slotCenters.get(termLines[0]?.id ?? '')?.y ?? 0;
+    const dy = -1;
+    const rawPlace = (id: string): { x: number; y: number } => {
+        const center = slotCenters.get(id);
+        if (!center) return { x: 0, y: originY };
         return {
-            x: placement.position[0],
-            y: originY + (placement.position[1] - originY) * style.scaleY,
+            x: center.x,
+            y: originY + (center.y - originY) * style.scaleY,
         };
     };
+    lastDy = dy;
+    const minLeft = Math.min(0, ...termLines.map((line) => rawPlace(line.id).x - style.width / 2));
+    const place = (id: string): { x: number; y: number } => {
+        const raw = rawPlace(id);
+        return { x: raw.x - minLeft, y: raw.y };
+    };
+    lastPlaced = new Map(termLines.map((line) => [line.id, place(line.id)]));
 
     const nodes: RenderNode[] = [];
     const edges: RenderEdge[] = [];
@@ -257,12 +280,16 @@ const buildModel = (kernel: Kernel): RenderModel => {
                       .map(([k, v]) => `${esc(k)}: ${esc(v)}`)
                       .join(' · ')}</div>`
                 : '';
+        const slotH = (slotHeights.get(node.id) ?? 24) * style.scaleY;
+        const nodeY = expandedLines.has(node.id)
+            ? pos.y + dy * (-slotH / 2 + 12)
+            : pos.y;
         nodes.push({
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
             html: `<div class="sg-terminal-line" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${facts}</div>`,
-            position: [pos.x, pos.y, 0],
+            position: [pos.x, nodeY, 0],
             size: [style.width, style.height, 1],
             status: lineStatus(node),
             interactive: true,
@@ -278,42 +305,6 @@ const buildModel = (kernel: Kernel): RenderModel => {
             });
     });
 
-    // Chapter groups become visible structure when zoomed out.
-    if (zoomBand === 'dot' || zoomBand === 'chip') {
-        for (const chapter of terminalChapters(termLines)) {
-            const members = termLines
-                .filter((line) => lineIDs.has(line.id))
-                .slice(
-                    termLines.findIndex((line) => line.id === chapter.startID),
-                    termLines.findIndex((line) => line.id === chapter.endID) + 1,
-                )
-                .map((line) => line.id)
-                .filter((id) => id);
-            if (members.length < 2) continue;
-            const ys = members.map((id) => place(id).y);
-            const xs = members.map((id) => place(id).x);
-            const gid = `chapter:${chapter.id}`;
-            nodes.push({
-                id: gid,
-                kind: 'chapter',
-                label: chapter.label,
-                shape: 'group',
-                position: [
-                    (Math.min(...xs) + Math.max(...xs)) / 2,
-                    (Math.min(...ys) + Math.max(...ys)) / 2,
-                    0,
-                ],
-                size: [style.width + 48, Math.abs(Math.max(...ys) - Math.min(...ys)) + style.height + 18, 1],
-                status: 'neutral',
-                data: { members, chapter: chapter.id },
-            });
-            for (const member of members) {
-                const node = nodes.find((n) => n.id === member);
-                if (node && !node.parent) node.parent = gid;
-            }
-        }
-    }
-
     // Attachments: expanded lines (and the selected line at panel band) grow
     // a detail card plus any non-line neighbours into the canvas.
     const attachTo = (lineID: string): void => {
@@ -325,13 +316,15 @@ const buildModel = (kernel: Kernel): RenderModel => {
             .slice(0, 6)
             .map(([k, v]) => `<div class="card-row">${esc(k)}: ${esc(v)}</div>`)
             .join('');
+        const slotHeight = (slotHeights.get(lineID) ?? 24) * style.scaleY;
+        const detailY = pos.y + dy * (slotHeight / 2 - 52);
         nodes.push({
             id: detailID,
             kind: 'detail',
             label: 'facts',
             html: `<div class="durable-card"><div class="card-title">${esc(node.kind)} facts</div>${rows}</div>`,
-            position: [pos.x + style.width / 2 + 190, pos.y, 0],
-            size: [300, 96, 1],
+            position: [pos.x, detailY, 0],
+            size: [340, 96, 1],
             status: 'neutral',
             interactive: true,
             data: { useRawHtml: true },
@@ -351,7 +344,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     kind: other.kind,
                     label: other.label ?? nid,
                     html: `<div class="durable-card"><div class="card-title">${esc(other.kind)}</div><div class="card-row">${esc(other.label ?? nid)}</div></div>`,
-                    position: [pos.x + style.width / 2 + 190, pos.y + dy * (i + 1) * 108, 0],
+                    position: [pos.x, detailY + dy * (i + 1) * 100, 0],
                     size: [300, 84, 1],
                     status: lineStatus(other),
                     interactive: true,
@@ -379,29 +372,24 @@ const buildModel = (kernel: Kernel): RenderModel => {
     return { nodes, edges };
 };
 
-const renderDetail = (kernel: Kernel): void => {
+const renderSelection = (kernel: Kernel): void => {
+    const actions = el('selection-actions');
     const node = kernel.nodes.find((candidate) => candidate.id === selectedID);
-    const fork = el<HTMLButtonElement>('fork-button');
-    const expand = el<HTMLButtonElement>('expand-button');
+    const zoom = renderer.getViewport?.().zoom ?? 1;
     if (!node) {
-        el('detail').innerHTML =
-            '<p class="hint">Click a line node. Double-click or press Enter to attach its subgraph.</p>';
-        fork.hidden = true;
-        expand.hidden = true;
+        actions.hidden = true;
+        setStatus(`zoom ${Math.round(zoom * 100)}% · ${zoomBand} · no selection`);
         return;
     }
-    const rows = factsRows(node);
-    const links = kernel.edges
-        .filter((edge) => edge.source === node.id || edge.target === node.id)
-        .map((edge) => (edge.source === node.id ? `→ ${edge.target}` : `← ${edge.source}`));
-    el('detail').innerHTML = `<dl>${[
-        `<dt>id</dt><dd>${esc(node.id)}</dd>`,
-        ...rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`),
-        ...(links.length ? [`<dt>links</dt><dd>${links.map(esc).join('<br>')}</dd>`] : []),
-    ].join('')}</dl>`;
-    fork.hidden = !node.id.includes(':entry:');
+    actions.hidden = false;
+    el('selection-label').textContent = node.label ?? node.id;
+    el<HTMLButtonElement>('fork-button').hidden = !node.id.includes(':entry:');
+    const expand = el<HTMLButtonElement>('expand-button');
     expand.hidden = !TRANSCRIPT_KINDS.has(node.kind);
     expand.textContent = expandedLines.has(node.id) ? 'Detach subgraph' : 'Attach subgraph';
+    setStatus(
+        `zoom ${Math.round(zoom * 100)}% · ${zoomBand} · ${node.kind} ${node.id}`,
+    );
 };
 
 const renderTasks = (kernel: Kernel): void => {
@@ -434,7 +422,7 @@ const renderTabs = (): void => {
             button.addEventListener('click', () => {
                 activeID = tab.id;
                 seq = undefined;
-                fitNext = true;
+                pendingFit = true;
                 selectedID = transcriptLines(tab.kernel).at(-1)?.id;
                 render();
             });
@@ -453,8 +441,8 @@ const render = (): void => {
         seq === undefined ? 'present' : `op ${seq}/${tab.ops.length} (read-only)`;
     el('composer').dataset['readonly'] = String(seq !== undefined);
     renderer.setModel(buildModel(kernel));
-    if (fitNext) {
-        fitNext = false;
+    if (pendingFit) {
+        pendingFit = false;
         viewOps.fit(undefined, { padding: 12, minScale: 0.05 });
         // Fit animates the camera; re-read the settled zoom on the next frames.
         requestAnimationFrame(() =>
@@ -469,7 +457,7 @@ const render = (): void => {
     }
     renderTabs();
     renderTasks(kernel);
-    renderDetail(kernel);
+    renderSelection(kernel);
     persistState();
 };
 
@@ -478,6 +466,7 @@ const toggleExpand = (id: string): void => {
     else expandedLines.add(id);
     saveJSON(EXPANDED_KEY, [...expandedLines]);
     render();
+    centerOn(id);
 };
 
 const approveTask = async (task: Kernel['nodes'][number]): Promise<void> => {
@@ -508,9 +497,16 @@ const forkSelected = (): void => {
     tabs.set(childID, { id: childID, ops, kernel: foldKernelOps(ops) });
     activeID = childID;
     seq = undefined;
-    fitNext = true;
+    pendingFit = true;
     selectedID = transcriptLines(tabs.get(childID)!.kernel).at(-1)?.id;
     render();
+};
+
+const centerOn = (id: string): void => {
+    const zoom = renderer.getViewport?.().zoom ?? 1;
+    renderer.focus(id);
+    const viewport = renderer.getViewport?.();
+    if (viewport) renderer.setViewport({ zoom, center: viewport.center });
 };
 
 const moveSelection = (delta: number): void => {
@@ -520,7 +516,7 @@ const moveSelection = (delta: number): void => {
     const next = lines[Math.min(lines.length - 1, Math.max(0, (index < 0 ? 0 : index) + delta))];
     selectedID = next?.id;
     render();
-    if (selectedID) renderer.focus(selectedID);
+    if (selectedID) centerOn(selectedID);
 };
 
 el<HTMLSelectElement>('scenario').replaceChildren(
@@ -561,7 +557,7 @@ el('new-tab').addEventListener('click', () => {
     tabs.set(id, tab);
     activeID = id;
     seq = undefined;
-    fitNext = true;
+    pendingFit = true;
     selectedID = undefined;
     render();
 });
@@ -579,7 +575,6 @@ el<HTMLInputElement>('asof').addEventListener('input', (event) => {
     render();
 });
 el<HTMLInputElement>('asof').addEventListener('change', () => {
-    fitNext = true;
     render();
 });
 
@@ -642,10 +637,10 @@ document.addEventListener('keydown', (event) => {
     } else if (event.key === 'Enter' || event.key === 'e') {
         if (selectedID) toggleExpand(selectedID);
     } else if (event.key === '0') {
-        fitNext = true;
+        pendingFit = true;
         render();
     } else if (event.key === 'f' && selectedID) {
-        renderer.focus(selectedID);
+        centerOn(selectedID);
     } else if (event.key === '/') {
         event.preventDefault();
         el<HTMLTextAreaElement>('prompt-input').focus();
@@ -678,7 +673,6 @@ const init = async (): Promise<void> => {
     renderer.on('nodeClick', ({ id }) => {
         if (id.includes('#detail')) return;
         selectedID = id;
-        renderDetail(viewKernel(active()));
         render();
     });
     renderer.on('nodeDoubleClick', ({ id }) => {
@@ -713,7 +707,23 @@ const init = async (): Promise<void> => {
             },
             band: () => zoomBand,
             zoom: () => renderer.getViewport?.().zoom ?? 0,
+            debug: () => ({
+                zoom: renderer.getViewport?.().zoom ?? 0,
+                center: renderer.getViewport?.().center,
+                firstScreen: lastNodeIds[1]
+                    ? renderer.getNodeScreenPosition(lastNodeIds[1])
+                    : undefined,
+                stage: [el('graph').clientWidth, el('graph').clientHeight],
+                band: zoomBand,
+            }),
+            setZoom: (z: number) => {
+                const vp = renderer.getViewport?.();
+                if (vp) renderer.setViewport({ zoom: z, center: vp.center });
+                zoomBand = bandForZoom(z);
+                render();
+            },
             focus: (id: string) => renderer.focus(id),
+            centerOn: (id: string) => centerOn(id),
         },
     });
 };

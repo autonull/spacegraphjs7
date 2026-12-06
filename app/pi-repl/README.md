@@ -18,7 +18,7 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 | --- | --- |
 | ![Approval](proof/04-approval.png) | ![Server](proof/05-server.png) |
 
-| Hybrid WebGL spine (card band, subgraph attached) | Hybrid dot band (chapter groups) |
+| Hybrid WebGL spine (card band, subgraph attached) | Hybrid dot band (macro glyph view) |
 | --- | --- |
 | ![Hybrid](proof/06-hybrid.png) | ![Hybrid dot](proof/07-hybrid-dot.png) |
 
@@ -30,10 +30,11 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 - `/hybrid.html` — the hybrid model: the same transcript rendered as WebGL
   SpaceGraph nodes. It looks like a monospace REPL (terminal glyphs, role
   rules, fixed composer) but every line is a node — pan/zoom freely, click to
-  select, double-click/`Enter` to attach its subgraph (detail card plus
-  non-line neighbours) into the canvas. Zoom is fractal: dot band (glyphs +
-  chapter groups) → chip (short labels) → card (full lines) → panel (lines
-  with inline facts). Hybrid v1 is offline-fixture based and shares the DOM
+  select, double-click/`Enter` to unfold its subgraph (detail card plus
+  non-line neighbours) directly below the line, pushing the spine down.
+  Zoom is fractal: dot band (glyphs) → chip (short labels) → card (full
+  lines) → panel (lines with inline facts). The camera fits the spine on
+  load; `0` refits. Hybrid v1 is offline-fixture based and shares the DOM
   REPL's persisted op state, so conversations carry between entry points.
 
 ## Design

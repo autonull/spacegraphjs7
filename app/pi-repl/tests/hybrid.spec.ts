@@ -37,11 +37,10 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         .poll(() =>
             page.evaluate(
                 () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .some((id: string) => id.startsWith('chapter:')),
+                    (window as never as { __piHybrid: { band: () => string } }).__piHybrid.band(),
             ),
         )
-        .toBe(true);
+        .toBe('dot');
 
     await page.fill('#prompt-input', 'Reply with exactly: ready.');
     await page.click('#send');
