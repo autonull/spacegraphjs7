@@ -12,6 +12,7 @@ export type DimensionDef = {
     /** Element id of the `<select>` in the DOM. */
     readonly selectId: string;
     readonly label: string;
+    readonly ariaLabel: string;
     readonly featurePrefix: string;
     readonly fallback: string;
     readonly values: readonly string[];
@@ -30,6 +31,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'layout',
         selectId: 'layout-mode',
         label: 'Layout',
+        ariaLabel: 'Transcript layout',
         featurePrefix: 'layout',
         fallback: 'spine',
         values: ['spine', 'segments', 'organic', 'focus', 'lanes', 'radial', 'composite'],
@@ -49,6 +51,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'expand',
         selectId: 'expand-style',
         label: 'Expand',
+        ariaLabel: 'Expansion presentation',
         featurePrefix: 'expand',
         fallback: 'inline',
         values: ['below', 'inline', 'column', 'sheet', 'satellites'],
@@ -67,6 +70,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'density',
         selectId: 'density-mode',
         label: 'Density',
+        ariaLabel: 'Line density',
         featurePrefix: 'density',
         fallback: 'comfortable',
         values: ['compact', 'comfortable', 'roomy'],
@@ -79,6 +83,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'nodes',
         selectId: 'node-style',
         label: 'Nodes',
+        ariaLabel: 'Line node style',
         featurePrefix: 'nodes',
         fallback: 'rows',
         values: ['rows', 'cards', 'minimal'],
@@ -90,6 +95,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'depth',
         selectId: 'depth-mode',
         label: 'Depth',
+        ariaLabel: 'Subgraph depth',
         featurePrefix: 'depth',
         fallback: 'neighbours',
         values: ['facts', 'neighbours', 'deep'],
@@ -102,6 +108,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'salience',
         selectId: 'salience-mode',
         label: 'Salience',
+        ariaLabel: 'Size salience',
         featurePrefix: 'salience',
         fallback: 'uniform',
         values: ['uniform', 'role', 'wrapped'],
@@ -114,6 +121,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'edges',
         selectId: 'edges-mode',
         label: 'Edges',
+        ariaLabel: 'Edge visibility',
         featurePrefix: 'edges',
         fallback: 'relations',
         values: ['relations', 'all', 'none'],
@@ -125,6 +133,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'theme',
         selectId: 'theme-mode',
         label: 'Theme',
+        ariaLabel: 'Color theme',
         featurePrefix: 'theme',
         fallback: 'midnight',
         values: ['midnight', 'paper', 'mono'],
@@ -136,6 +145,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         id: 'fade',
         selectId: 'fade-mode',
         label: 'Fade',
+        ariaLabel: 'Age fading',
         featurePrefix: 'fade',
         fallback: 'uniform',
         values: ['uniform', 'age'],

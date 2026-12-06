@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <meta charset="UTF-8" />
+        <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>Pi REPL — hybrid graph spine</title>
         <style>
@@ -16,7 +16,20 @@
                 --accent: #7cc4ff;
                 --warn: #b6a276;
                 --ok: #8fae93;
+                --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+                --radius-s: 6px; --radius-m: 8px; --radius-pill: 999px;
+                --elev-1: 0 4px 18px rgb(0 0 0 / 35%);
+                --chrome-bg: color-mix(in srgb, var(--panel) 88%, transparent);
             }
+            :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+            @media (prefers-reduced-motion: reduce) {
+                *, *::before, *::after { transition: none !important; animation: none !important; }
+            }
+            .stage-vignette {
+                position: absolute; inset: 0; z-index: 1; pointer-events: none;
+                background: radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 16%) 100%);
+            }
+            #menubar-controls { border-left: 1px solid var(--line); padding-left: var(--space-2); margin-left: 2px; }
             * { box-sizing: border-box; }
             html, body { height: 100%; margin: 0; }
             body {
@@ -465,74 +478,15 @@
             @media (max-width: 820px) {
                 #stage-hint { display: none; }
             }
-        </style>
+                </style>
     </head>
     <body>
-        <header>
-            <h1>Pi REPL Hybrid</h1>
-            <span class="sub">every line is a SpaceGraph node</span>
-            <a class="back" href="/">← DOM</a>
-            <nav id="tabs" aria-label="Conversations"></nav>
-            <button type="button" class="act" id="new-tab">+ New</button>
-            <button type="button" class="act" id="checkpoint-button">Checkpoint</button>
-            <div id="tasks" hidden></div>
-            <div id="lineage" hidden aria-label="Fork lineage"></div>
-            <div id="menubar-controls">
-                    <label>Layout
-                <select id="layout-mode" aria-label="Transcript layout"></select>
-            </label>
-                    <label>Expand
-                <select id="expand-style" aria-label="Expansion presentation"></select>
-            </label>
-                    <button type="button" class="act" id="stage-back" title="Back (Alt+←)">‹</button>
-                    <button type="button" class="act" id="stage-fwd" title="Forward (Alt+→)">›</button>
-                    <button type="button" class="act" id="stage-fit" title="Fit whole graph (0)">⤢ Fit</button>
-                    <button type="button" class="act" id="stage-share" title="Copy link to this exact view">🔗 Link</button>
-                    <button type="button" class="act" id="stage-split" title="Split pane after the selected line">⧉ Split</button>
-                    <button type="button" class="act" id="features-toggle" aria-expanded="false" title="Toggle individual features">⚙ Features</button>
-                            </div>
-        </header>
-        <div id="features-panel" hidden aria-label="Feature configuration">
-            <div class="features-display">
-                <h3>Display</h3>
-                <label>Scenario
-                <select id="scenario" aria-label="Scenario"></select>
-            </label>
-                <label>Density
-                <select id="density-mode" aria-label="Line density"></select>
-            </label>
-                <label>Nodes
-                <select id="node-style" aria-label="Line node style"></select>
-            </label>
-                <label>Depth
-                <select id="depth-mode" aria-label="Subgraph depth"></select>
-            </label>
-                <label>Salience
-                <select id="salience-mode" aria-label="Size salience"></select>
-            </label>
-                <label>Edges
-                <select id="edges-mode" aria-label="Edge visibility"></select>
-            </label>
-                <label>Theme
-                <select id="theme-mode" aria-label="Color theme"></select>
-            </label>
-                <label>Fade
-                <select id="fade-mode" aria-label="Age fading"></select>
-            </label>
-                <label title="Keep later lines faintly visible when rewound">
-                <input type="checkbox" id="ghost-toggle" /> Ghost future
-            </label>
-                <label title="Arc of neighbours around the selected line">
-                <input type="checkbox" id="orbit-toggle" /> Orbit
-            </label>
-                <label title="Render other conversations as ghost subgraphs">
-                <input type="checkbox" id="all-tabs-toggle" /> All tabs
-            </label>
-            </div>
-        </div>
+        <header id="menubar" aria-label="Menubar"></header>
+        <div id="features-panel" hidden aria-label="Feature configuration"></div>
         <main>
             <section id="stage" aria-label="Conversation graph">
-<div id="graph" data-metaframe="zoom"></div>
+                <div id="graph" data-metaframe="zoom"></div>
+                <div class="stage-vignette" aria-hidden="true"></div>
                 <div id="ctx-menu" hidden role="menu"></div>
                 <div id="peek" hidden></div>
                 <div id="pin-tray" hidden aria-label="Pinned nodes"></div>
@@ -540,21 +494,14 @@
                     <span id="multi-label"></span>
                 </div>
                 <div id="chapter-bar" hidden aria-label="Transcript chapters"></div>
-                <div id="find-bar" hidden>
-                    <input id="find-input" type="search" placeholder="Find in transcript" aria-label="Find in transcript" />
-                    <span id="find-count"></span>
-                    <button type="button" class="act" id="find-prev" aria-label="Previous match">‹</button>
-                    <button type="button" class="act" id="find-next" aria-label="Next match">›</button>
-                    <button type="button" class="act" id="find-close" aria-label="Close find">✕</button>
-                </div>
-                <div id="legend" aria-label="Legend">
+<div id="legend" aria-label="Legend">
                     <span><i class="dot user"></i>You</span>
                     <span><i class="dot assistant"></i>Assistant</span>
                     <span><i class="dot action"></i>Tool</span>
                     <span><i class="dot boundary"></i>Boundary</span>
                     <span><i class="dot ref"></i>@mention ref</span>
                 </div>
-                <div id="timeline" aria-label="Operation timeline">
+                                <div id="timeline" aria-label="Operation timeline">
                     <div id="timeline-track">
                         <div id="timeline-segments"></div>
                         <div id="timeline-playhead"></div>
@@ -565,6 +512,15 @@
                     <input type="range" id="asof" min="1" max="1" value="1" aria-label="Committed op to view" />
                     <span id="asof-badge">present</span>
                 </div>
+                <div id="timeline-track">
+                        <div id="timeline-segments"></div>
+                        <div id="timeline-playhead"></div>
+                    </div>
+                <div class="sheet-head meta-head" data-meta-drag data-metaframe-move><span id="sheet-title">Facts</span>
+                        <span data-meta-font-readout>13px</span>
+                        <button type="button" data-meta-font-down aria-label="Decrease sheet font">A−</button>
+                        <button type="button" data-meta-font-up aria-label="Increase sheet font">A+</button>
+                        <button type="button" class="act" id="sheet-detach">Detach</button></div>
                 <div id="sheet" class="meta-widget" data-metaframe-owner="Sheet" hidden>
                     <div class="sheet-head meta-head" data-meta-drag data-metaframe-move><span id="sheet-title">Facts</span>
                         <span data-meta-font-readout>13px</span>
@@ -576,8 +532,7 @@
                 </div>
             </section>
         </main>
-        <footer>
-            <form id="composer">
+        <footer><form id="composer">
                 <textarea id="prompt-input" rows="2" placeholder="Send a message — the answer commits as a new node" aria-label="Prompt"></textarea>
                 <button type="submit" id="send">Send</button>
                 <p id="status" role="status" aria-live="polite"></p>

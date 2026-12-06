@@ -27,7 +27,10 @@ import { mountMetaWidget } from './meta-widget';
 import { mountMetaframes, type Affordance, type MetaframeHandle } from './metaframe';
 import { loadFeatures, saveFeatures, type FeatureState } from './features';
 import { DIMENSIONS, dimensionById } from './dimensions';
-import { mountFeaturePanel } from './feature-panel';
+import { mountDisplaySection, mountFeaturePanel } from './feature-panel';
+import { mountMenubar } from './ui/menubar';
+import { mountFind } from './ui/find';
+import { mountPanes, type Pane } from './ui/panes';
 import { SCENARIOS, scenarioByID } from './data/scenarios';
 import { forkOps } from './data/translator';
 
@@ -53,6 +56,8 @@ type Checkpoint = {
 type ZoomBand = 'dot' | 'chip' | 'card' | 'panel';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+mountMenubar(el('menubar'));
+mountDisplaySection(el('features-panel'));
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 const scalar = (value: unknown): string =>
     typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
@@ -213,15 +218,6 @@ const activeFrame = (): TranscriptFrame =>
  * null`) absorbs appended lines. Split divides at the selected line (or
  * midpoint); merge joins with the next pane.
  */
-type Pane = {
-    id: string;
-    from: number;
-    to: number | null;
-    x: number;
-    y: number;
-    scale: number;
-    font: number;
-};
 const panes: Pane[] = loadJSON<Pane[]>('pi-repl:hybrid-panes', [
     {
         id: 'main',
@@ -1930,68 +1926,22 @@ const diveNode = (id: string): void => {
     }
 };
 
-let findMatches: string[] = [];
-let findIndex = -1;
-const computeFindMatches = (query: string): string[] => {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return [];
-    return transcriptLines(viewKernel(active()))
-        .filter((node) => toLine(node).text.toLowerCase().includes(needle))
-        .map((node) => node.id);
-};
-const applyFindHighlights = (): void => {
-    document
-        .querySelectorAll('.sg-terminal-line.find-hit, .sg-terminal-line.find-cur')
-        .forEach((node) => node.classList.remove('find-hit', 'find-cur'));
-    const bar = el('find-bar');
-    const query = el<HTMLInputElement>('find-input').value;
-    if (bar.hidden || !query.trim()) return;
-    findMatches = computeFindMatches(query);
-    if (findIndex >= findMatches.length) findIndex = findMatches.length - 1;
-    for (const [i, id] of findMatches.entries()) {
-        document
-            .querySelectorAll(`.sg-terminal-line[data-node-id="${id}"]`)
-            .forEach((node) =>
-                node.classList.add('find-hit', ...(i === findIndex ? ['find-cur'] : [])),
-            );
-    }
-    el('find-count').textContent = findMatches.length
-        ? `${findIndex + 1}/${findMatches.length}`
-        : '0 matches';
-};
-const jumpFind = (delta: number): void => {
-    if (!findMatches.length) return;
-    findIndex = (findIndex + delta + findMatches.length) % findMatches.length;
-    const id = findMatches[findIndex]!;
-    selectedID = id;
-    render();
-    centerOn(id);
-};
-const runFind = (): void => {
-    findMatches = computeFindMatches(el<HTMLInputElement>('find-input').value);
-    const selIdx = findMatches.findIndex((id) => id === selectedID);
-    findIndex = findMatches.length ? (selIdx >= 0 ? selIdx : 0) : -1;
-    if (findIndex >= 0) {
-        selectedID = findMatches[findIndex]!;
+const findHandle = mountFind({
+    stage: el('stage'),
+    featureEnabled: feature,
+    lines: () =>
+        transcriptLines(viewKernel(active())).map((node) => ({
+            id: node.id,
+            text: toLine(node).text,
+        })),
+    selectedId: () => selectedID,
+    select: (id) => {
+        selectedID = id;
         render();
-        centerOn(selectedID);
-    }
-    applyFindHighlights();
-};
-const openFind = (): void => {
-    el('find-bar').hidden = false;
-    runFind();
-    const input = el<HTMLInputElement>('find-input');
-    input.focus();
-    input.select();
-};
-const closeFind = (): void => {
-    el('find-bar').hidden = true;
-    document
-        .querySelectorAll('.sg-terminal-line.find-hit, .sg-terminal-line.find-cur')
-        .forEach((node) => node.classList.remove('find-hit', 'find-cur'));
-    el<HTMLInputElement>('find-input').blur();
-};
+    },
+    center: (id) => centerOn(id),
+});
+const applyFindHighlights = (): void => findHandle.applyHighlights();
 
 const jumpSelection = (toLast: boolean): void => {
     const lines = transcriptLines(viewKernel(active()));
@@ -2728,17 +2678,6 @@ const pxPerUnit = (): { sx: number; sy: number } | undefined => {
     return sx && sy ? { sx, sy } : undefined;
 };
 
-const PANE_BUTTONS = [
-    { act: 'font-down', id: 'frame-font-down', text: 'A−', label: 'Decrease pane font' },
-    { act: 'font-up', id: 'frame-font-up', text: 'A+', label: 'Increase pane font' },
-    { act: 'split', text: '⧉', title: 'Split pane after the selected line' },
-    { act: 'merge', text: 'Merge', title: 'Merge with the next pane' },
-] as const;
-
-type PaneDom = { frame: HTMLElement; head: HTMLElement; title: HTMLElement; readout: HTMLElement; split: HTMLButtonElement; merge: HTMLButtonElement };
-const paneDoms = new Map<string, PaneDom>();
-let paneRectQueued = false;
-
 const splitPane = (paneID: string): void => {
     const idx = panes.findIndex((pane) => pane.id === paneID);
     if (idx < 0) return;
@@ -2782,153 +2721,18 @@ const mergePane = (paneID: string): void => {
     render();
 };
 
-const ensurePaneDom = (pane: Pane): PaneDom => {
-    const existing = paneDoms.get(pane.id);
-    if (existing) return existing;
-    const legacy = pane.id === 'main';
-    const frame = document.createElement('div');
-    frame.className = 'pane-frame';
-    frame.dataset['paneId'] = pane.id;
-    frame.setAttribute('data-metaframe-owner', legacy ? 'Transcript' : 'Pane');
-    frame.setAttribute('aria-label', legacy ? 'Transcript frame' : 'Transcript pane');
-    if (legacy) frame.id = 'transcript-frame';
-    frame.innerHTML = `<div class="pane-head" data-meta-drag data-metaframe-move${
-        legacy ? ' id="frame-head"' : ''
-    }><span class="pane-title">Transcript</span><span class="pane-font-readout"${
-        legacy ? ' id="frame-font-readout"' : ''
-    }>${pane.font}px</span>${PANE_BUTTONS.map(
-        (b) =>
-            `<button type="button" data-act="${b.act}"${
-                legacy && 'id' in b ? ` id="${b.id}"` : ''
-            }${'title' in b ? ` title="${b.title}"` : ''}${
-                'label' in b ? ` aria-label="${b.label}"` : ''
-            }>${b.text}</button>`,
-    ).join('')}</div><div class="pane-resize" data-metaframe-resize${
-        legacy ? ' id="frame-resize"' : ''
-    } aria-hidden="true"></div>`;
-    el('stage').append(frame);
-    const head = frame.querySelector<HTMLElement>('.pane-head')!;
-    const title = frame.querySelector<HTMLElement>('.pane-title')!;
-    const readout = frame.querySelector<HTMLElement>('.pane-font-readout')!;
-    const split = frame.querySelector<HTMLButtonElement>('[data-act="split"]')!;
-    const merge = frame.querySelector<HTMLButtonElement>('[data-act="merge"]')!;
-    const dom: PaneDom = { frame, head, title, readout, split, merge };
-    paneDoms.set(pane.id, dom);
-
-    let drag: { x: number; y: number; fx: number; fy: number } | undefined;
-    head.addEventListener('pointerdown', (event) => {
-        if ((event.target as HTMLElement).closest('button')) return;
-        drag = { x: event.clientX, y: event.clientY, fx: pane.x, fy: pane.y };
-        head.setPointerCapture(event.pointerId);
-        event.preventDefault();
-    });
-    head.addEventListener('pointermove', (event) => {
-        if (!drag) return;
-        const scale = pxPerUnit();
-        if (!scale) return;
-        pane.x = drag.fx + (event.clientX - drag.x) / scale.sx;
-        pane.y = drag.fy + (event.clientY - drag.y) / scale.sy;
-        render();
-        requestAnimationFrame(updateFrameRect);
-    });
-    head.addEventListener('pointerup', () => {
-        if (!drag) return;
-        drag = undefined;
-        savePanes();
-    });
-
-    const resize = frame.querySelector<HTMLElement>('.pane-resize')!;
-    let rDrag: { x: number; w: number; scale: number } | undefined;
-    resize.addEventListener('pointerdown', (event) => {
-        const rect = frame.getBoundingClientRect();
-        rDrag = { x: event.clientX, w: rect.width, scale: pane.scale };
-        resize.setPointerCapture(event.pointerId);
-        event.preventDefault();
-        event.stopPropagation();
-    });
-    resize.addEventListener('pointermove', (event) => {
-        if (!rDrag || !rDrag.w) return;
-        pane.scale = Math.min(
-            2.2,
-            Math.max(0.45, rDrag.scale * ((rDrag.w + event.clientX - rDrag.x) / rDrag.w)),
-        );
-        render();
-        requestAnimationFrame(updateFrameRect);
-    });
-    resize.addEventListener('pointerup', () => {
-        if (!rDrag) return;
-        rDrag = undefined;
-        savePanes();
-    });
-
-    frame.addEventListener('click', (event) => {
-        const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
-        if (act === 'font-up' || act === 'font-down') {
-            pane.font = Math.min(22, Math.max(10, pane.font + (act === 'font-up' ? 1 : -1)));
-            readout.textContent = `${pane.font}px`;
-            savePanes();
-            render();
-        } else if (act === 'split') {
-            splitPane(pane.id);
-        } else if (act === 'merge') {
-            mergePane(pane.id);
-        }
-    });
-    return dom;
-};
-
-const updateFrameRect = (): void => {
-    const stageRect = el('stage').getBoundingClientRect();
-    let anyActive = false;
-    panes.forEach((pane, idx) => {
-        const dom = ensurePaneDom(pane);
-        dom.title.textContent =
-            panes.length === 1 ? 'Transcript' : `Transcript ${idx + 1}/${panes.length}`;
-        dom.readout.textContent = `${pane.font}px`;
-        dom.split.hidden = !feature('pane-split') || (paneLineIds.get(pane.id)?.length ?? 0) < 2;
-        dom.merge.hidden = !feature('pane-merge') || idx === panes.length - 1;
-        const ids = paneLineIds.get(pane.id) ?? [];
-        const first = ids[0];
-        const last = ids.at(-1);
-        if (!feature('transcript-frame') || !first || !last) {
-            dom.frame.hidden = true;
-            return;
-        }
-        const rectOf = (id: string) =>
-            document.querySelector(`[data-node-id="${id}"]`)?.getBoundingClientRect();
-        const a = rectOf(first);
-        const b = rectOf(last);
-        if (!a || !b) {
-            dom.frame.hidden = true;
-            return;
-        }
-        const left = Math.min(a.left, b.left) - stageRect.left - 12;
-        const top = Math.min(a.top, b.top) - stageRect.top - 34;
-        const right = Math.max(a.right, b.right) - stageRect.left + 12;
-        const bottom = Math.max(a.bottom, b.bottom) - stageRect.top + 12;
-        dom.frame.hidden = false;
-        dom.frame.style.left = `${left}px`;
-        dom.frame.style.top = `${top}px`;
-        dom.frame.style.width = `${right - left}px`;
-        dom.frame.style.height = `${bottom - top}px`;
-        if (dom.frame.dataset['mfActive'] === 'true') anyActive = true;
-    });
-    for (const [id, dom] of [...paneDoms]) {
-        if (!panes.some((pane) => pane.id === id)) {
-            dom.frame.remove();
-            paneDoms.delete(id);
-        }
-    }
-    // While a pointer holds any pane's metaframe, keep re-gluing every
-    // pane rect each frame so transitions/drags never leave them behind.
-    if (anyActive && !paneRectQueued) {
-        paneRectQueued = true;
-        requestAnimationFrame(() => {
-            paneRectQueued = false;
-            updateFrameRect();
-        });
-    }
-};
+const panesHandle = mountPanes({
+    stage: el('stage'),
+    panes,
+    lineIds: () => paneLineIds,
+    featureEnabled: feature,
+    pxPerUnit,
+    onMutated: () => render(),
+    onSettled: () => savePanes(),
+    onSplit: (id) => splitPane(id),
+    onMerge: (id) => mergePane(id),
+});
+const updateFrameRect = (): void => panesHandle.refreshRects();
 
 {
     const stage = el('stage');
@@ -2976,35 +2780,6 @@ el('stage-share').addEventListener('click', () => {
         .then(() => setStatus('View link copied', true))
         .catch(() => setStatus('View link in the address bar', true));
 });
-el<HTMLInputElement>('find-input').addEventListener('input', () => runFind());
-el<HTMLInputElement>('find-input').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        jumpFind(event.shiftKey ? -1 : 1);
-    } else if (event.key === 'Escape') {
-        closeFind();
-    }
-});
-el('find-next').addEventListener('click', () => jumpFind(1));
-el('find-prev').addEventListener('click', () => jumpFind(-1));
-el('find-close').addEventListener('click', () => closeFind());
-{
-    // Legend is reference chrome: invisible (and non-intercepting) until
-    // the pointer nears the top-left corner, like a metaframe head.
-    const stageEl = el('stage');
-    const legendEl = el('legend');
-    let legendTimer = 0;
-    stageEl.addEventListener('pointermove', (event) => {
-        if (!feature('legend')) return;
-        const rect = stageEl.getBoundingClientRect();
-        const near = event.clientX - rect.left < 380 && event.clientY - rect.top < 56;
-        legendEl.classList.toggle('show', near);
-        clearTimeout(legendTimer);
-        if (!near) {
-            legendTimer = window.setTimeout(() => legendEl.classList.remove('show'), 500);
-        }
-    });
-}
 el('stage-back').addEventListener('click', () => goTrail(-1));
 el('stage-fwd').addEventListener('click', () => goTrail(1));
 el('stage-fit').addEventListener('click', () => {
@@ -3253,13 +3028,6 @@ el('composer').addEventListener('submit', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-    if (event.ctrlKey && event.key.toLowerCase() === 'f') {
-        if (feature('find')) {
-            event.preventDefault();
-            openFind();
-        }
-        return;
-    }
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, select')) {
         if (event.key === '/' && target.id !== 'prompt-input') {

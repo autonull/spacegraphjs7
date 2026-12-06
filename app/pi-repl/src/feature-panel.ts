@@ -1,3 +1,4 @@
+import { DIMENSIONS } from './dimensions';
 import { FEATURES, type FeatureState } from './features';
 
 /**
@@ -52,4 +53,48 @@ export const mountFeaturePanel = (
         toggle.setAttribute('aria-expanded', String(!panel.hidden));
     });
     return { refresh };
+};
+
+/**
+ * The panel's Display section: scenario picker, the non-layout/expand
+ * dimension selects, and the overlay toggles. Built from the same
+ * dimension descriptors as the menubar selects; the host wires behavior
+ * by element id after mount.
+ */
+export const mountDisplaySection = (panel: HTMLElement): void => {
+    const section = document.createElement('div');
+    section.className = 'features-display';
+    const heading = document.createElement('h3');
+    heading.textContent = 'Display';
+    section.append(heading);
+
+    const labelledSelect = (label: string, selectId: string, ariaLabel: string): HTMLLabelElement => {
+        const wrap = document.createElement('label');
+        wrap.append(document.createTextNode(label));
+        const select = document.createElement('select');
+        select.id = selectId;
+        select.setAttribute('aria-label', ariaLabel);
+        wrap.append(select);
+        return wrap;
+    };
+
+    section.append(labelledSelect('Scenario', 'scenario', 'Scenario'));
+    for (const dim of DIMENSIONS) {
+        if (dim.id === 'layout' || dim.id === 'expand') continue;
+        section.append(labelledSelect(dim.label, dim.selectId, dim.ariaLabel));
+    }
+    for (const toggle of [
+        { id: 'ghost-toggle', label: 'Ghost future', title: 'Keep later lines faintly visible when rewound' },
+        { id: 'orbit-toggle', label: 'Orbit', title: 'Arc of neighbours around the selected line' },
+        { id: 'all-tabs-toggle', label: 'All tabs', title: 'Render other conversations as ghost subgraphs' },
+    ]) {
+        const row = document.createElement('label');
+        row.title = toggle.title;
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.id = toggle.id;
+        row.append(box, document.createTextNode(toggle.label));
+        section.append(row);
+    }
+    panel.append(section);
 };
