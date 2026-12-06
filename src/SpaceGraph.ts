@@ -38,7 +38,7 @@ import { DepthController } from './spacegraph/DepthController';
 import { LifecycleController } from './spacegraph/LifecycleController';
 import { StaticMethods } from './spacegraph/StaticMethods';
 
-export const VERSION = '8.5.0';
+export const VERSION = '9.0.0';
 
 export interface FrameOptions {
     readonly padding?: number;

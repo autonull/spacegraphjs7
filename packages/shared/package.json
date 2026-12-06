@@ -84,7 +84,7 @@
         "solid-js": "^2.0.4"
     },
     "dependencies": {
-        "@spacegraphjs/renderer": "workspace:*"
+        "@spacegraphjs/renderer": "file:../renderer"
     },
     "devDependencies": {
         "solid-js": "^2.0.4",

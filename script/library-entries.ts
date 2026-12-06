@@ -173,4 +173,16 @@ export const LIBRARY_ENTRIES: LibraryEntry[] = [
         source: 'src/quality/index.ts',
         types: 'dist/quality.d.ts',
     },
+    {
+        subpath: './SpaceGraph',
+        name: 'SpaceGraph',
+        source: 'src/SpaceGraph.ts',
+        types: 'dist/SpaceGraph.d.ts',
+    },
+    {
+        subpath: './plugins/MinimapPlugin',
+        name: 'plugins/MinimapPlugin',
+        source: 'src/plugins/MinimapPlugin.ts',
+        types: 'dist/plugins/MinimapPlugin.d.ts',
+    },
 ];

@@ -190,6 +190,16 @@
             "types": "./dist/quality.d.ts",
             "import": "./dist/quality.js",
             "default": "./dist/quality.js"
+        },
+        "./SpaceGraph": {
+            "types": "./dist/SpaceGraph.d.ts",
+            "import": "./dist/SpaceGraph.js",
+            "default": "./dist/SpaceGraph.js"
+        },
+        "./plugins/MinimapPlugin": {
+            "types": "./dist/plugins/MinimapPlugin.d.ts",
+            "import": "./dist/plugins/MinimapPlugin.js",
+            "default": "./dist/plugins/MinimapPlugin.js"
         }
     },
     "files": [
@@ -224,6 +234,7 @@
         "source:snapshot": "tsx script/source-snapshot.ts",
         "format:check": "prettier --check .",
         "lint": "eslint 'src/**/*.{ts,js}' --ignore-pattern 'dist'",
+        "prepare": "pnpm run build:lib",
         "prepublishOnly": "pnpm run clean && pnpm run build && pnpm run test",
         "test": "vitest run",
         "typecheck:root": "tsc --noEmit -p tsconfig.json",
@@ -326,7 +337,7 @@
     ],
     "dependencies": {
         "@monaco-editor/loader": "^1.7.0",
-        "@spacegraphjs/shared": "workspace:*",
+        "@spacegraphjs/shared": "file:packages/shared",
         "gsap": "^3.15.1",
         "mitt": "^3.0.1",
         "onnxruntime-web": "^1.31.1",
