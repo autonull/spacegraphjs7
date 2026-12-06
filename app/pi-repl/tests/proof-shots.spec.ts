@@ -114,6 +114,31 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1600);
     await page.screenshot({ path: `${OUT}/13-hybrid-organic.png` });
 
+    // Timeline ruler scrubbed into history (constellation visible at right).
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(9);
+    });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${OUT}/16-hybrid-timeline.png` });
+
+    // Fork lineage strip after forking at the user line.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    setSeq: (n: number) => void;
+                    select: (id: string) => void;
+                    fork: () => void;
+                };
+            }
+        ).__piHybrid;
+        api.setSeq(9999);
+        api.select('d:1:entry:1-user');
+        api.fork();
+    });
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/17-hybrid-lineage.png` });
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

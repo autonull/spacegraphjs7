@@ -31,11 +31,28 @@ const EXPANDED_KEY = 'pi-repl:expanded-lines';
 const STATE_KEY = 'pi-repl:state-v1';
 const GRID = terminalGrid({ charWidth: 7.4, lineHeight: 18, gutter: 0, minWidth: 260, maxWidth: 680 });
 
-type Tab = { readonly id: string; ops: KernelOp[]; kernel: Kernel };
+type Tab = {
+    readonly id: string;
+    parentID?: string;
+    forkEntry?: string;
+    ops: KernelOp[];
+    kernel: Kernel;
+};
+type Checkpoint = {
+    readonly id: string;
+    readonly label: string;
+    readonly tabId: string;
+    readonly seq: number;
+    readonly at: number;
+};
 type ZoomBand = 'dot' | 'chip' | 'card' | 'panel';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
+const scalar = (value: unknown): string =>
+    typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+        ? String(value)
+        : '';
 const dataOf = (node: Kernel['nodes'][number]): Readonly<Record<string, unknown>> =>
     (node.data ?? {}) as Readonly<Record<string, unknown>>;
 const esc = (value: string): string =>
@@ -100,6 +117,8 @@ let animateNextModel = false;
 let lastEdgeIds: string[] = [];
 const ordinals = new Map<string, number>();
 const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
+const checkpoints: Checkpoint[] = loadJSON<Checkpoint[]>('pi-repl:checkpoints-v1', []);
+const saveCheckpoints = (): void => saveJSON('pi-repl:checkpoints-v1', checkpoints);
 type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
 type LayoutMode = 'spine' | 'segments' | 'organic';
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
@@ -128,7 +147,12 @@ const viewKernel = (tab: Tab): Kernel =>
 const persistState = (): void =>
     saveJSON(STATE_KEY, {
         scenarioID: params.get('shot') ?? 'basic-turn',
-        tabs: [...tabs.values()].map((tab) => ({ id: tab.id, ops: tab.ops })),
+        tabs: [...tabs.values()].map((tab) => ({
+            id: tab.id,
+            ops: tab.ops,
+            parentID: tab.parentID,
+            forkEntry: tab.forkEntry,
+        })),
         activeID,
     });
 
@@ -677,6 +701,72 @@ const buildModel = (kernel: Kernel): RenderModel => {
         });
     }
 
+    // Constellation: every non-line fact (tasks, signals, config, usage)
+    // as a persistent right-hand column of chips with its own edges.
+    {
+        const constellation = kernel.nodes
+            .filter(
+                (node) =>
+                    !TRANSCRIPT_KINDS.has(node.kind) &&
+                    node.kind !== 'conversation' &&
+                    node.kind !== 'run',
+            )
+            .slice(0, 12);
+        if (constellation.length && lines.length) {
+            const maxX = Math.max(...lines.map((line) => place(line.id).x));
+            const cx = maxX + style.width / 2 + 190;
+            const firstY = place(lines[0]!.id).y;
+            const member = new Set(constellation.map((node) => node.id));
+            for (const edge of kernel.edges)
+                if (member.has(edge.source) && member.has(edge.target))
+                    edges.push({
+                        id: `constellation:${edge.kind}:${edge.source}:${edge.target}`,
+                        source: edge.source,
+                        target: edge.target,
+                        kind: edge.kind,
+                        directed: true,
+                    });
+            constellation.forEach((node, i) => {
+                const data = dataOf(node);
+                const label =
+                    str(data['doc']) === 'pi.usage'
+                        ? `usage · ${scalar(data['totalTokens'])} tok`
+                        : (node.label ?? node.id);
+                nodes.push({
+                    id: node.id,
+                    kind: node.kind,
+                    label: node.label ?? node.id,
+                    html: `<div class="constellation-chip"><span class="c-kind">${esc(node.kind)}</span><span>${esc(label)}</span></div>`,
+                    position: [cx, firstY + dy * i * 64, 0],
+                    size: [240, 44, 1],
+                    status: lineStatus(node),
+                    interactive: true,
+                    data: { useRawHtml: true },
+                });
+            });
+        }
+    }
+
+    // Checkpoint markers: diamonds at the line where each checkpoint was taken.
+    for (const cp of checkpoints) {
+        if (cp.tabId !== activeID) continue;
+        const atKernel = foldKernelOps(active().ops.slice(0, cp.seq));
+        const atLine = transcriptLines(atKernel).at(-1);
+        if (!atLine || !lineIDs.has(atLine.id)) continue;
+        const pos = place(atLine.id);
+        nodes.push({
+            id: `checkpoint:${cp.id}`,
+            kind: 'checkpoint',
+            label: cp.label,
+            html: `<div class="checkpoint-marker" title="${esc(cp.label)}">◆</div>`,
+            position: [pos.x - style.width / 2 - 26, pos.y, 0],
+            size: [28, 28, 1],
+            status: 'warning',
+            interactive: true,
+            data: { useRawHtml: true, checkpointId: cp.id },
+        });
+    }
+
     lastNodeIds = nodes.map((node) => node.id);
     lastEdgeIds = edges.map((edge) => edge.id);
     const model: RenderModel = { nodes, edges };
@@ -789,6 +879,54 @@ const animateModel = (
     step();
 };
 
+const renderTimeline = (tab: Tab): void => {
+    const segs = el('timeline-segments');
+    const segClass = (op: KernelOp): string => {
+        if (op.op !== 'add-node') return 'seg seg-edge';
+        const role = str(op.node.data?.['role']);
+        if (op.node.kind === 'message')
+            return `seg ${role === 'user' ? 'seg-user' : 'seg-assistant'}`;
+        if (op.node.kind === 'action') return 'seg seg-action';
+        if (op.node.kind === 'boundary') return 'seg seg-boundary';
+        if (op.node.kind === 'task' || op.node.kind === 'pending') return 'seg seg-task';
+        return 'seg seg-config';
+    };
+    segs.replaceChildren(
+        ...tab.ops.map((op, i) => {
+            const d = document.createElement('div');
+            d.className = segClass(op);
+            d.title = `op ${i + 1}: ${op.op === 'add-node' ? `${op.node.kind} ${op.node.id}` : op.op}`;
+            return d;
+        }),
+    );
+    const frac = tab.ops.length ? ((seq ?? tab.ops.length) / tab.ops.length) * 100 : 100;
+    el('timeline-playhead').style.left = `${Math.min(100, Math.max(0, frac))}%`;
+};
+
+const renderLineage = (): void => {
+    const bar = el('lineage');
+    const children = [...tabs.values()].filter((tab) => tab.parentID);
+    bar.hidden = children.length === 0;
+    if (!children.length) return;
+    bar.replaceChildren(
+        ...children.flatMap((tab) => {
+            const arrow = document.createElement('span');
+            arrow.textContent = `${tab.parentID} —fork@${tab.forkEntry ?? '?'}→`;
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.textContent = `Conversation ${tab.id}`;
+            chip.addEventListener('click', () => {
+                activeID = tab.id;
+                seq = undefined;
+                pendingFit = true;
+                selectedID = transcriptLines(tab.kernel).at(-1)?.id;
+                render();
+            });
+            return [arrow, chip];
+        }),
+    );
+};
+
 const render = (): void => {
     const tab = active();
     const kernel = viewKernel(tab);
@@ -824,6 +962,8 @@ const render = (): void => {
     }
     renderTabs();
     renderTasks(kernel);
+    renderTimeline(tab);
+    renderLineage();
     renderSelection(kernel);
     persistState();
 };
@@ -862,7 +1002,13 @@ const forkSelected = (): void => {
     );
     const inherited = upto >= 0 ? parent.ops.slice(0, upto + 1) : parent.ops;
     const ops = [...inherited, ...forkOps(parent.id, childID, entryID)];
-    tabs.set(childID, { id: childID, ops, kernel: foldKernelOps(ops) });
+    tabs.set(childID, {
+        id: childID,
+        parentID: parent.id,
+        forkEntry: entryID,
+        ops,
+        kernel: foldKernelOps(ops),
+    });
     activeID = childID;
     seq = undefined;
     pendingFit = true;
@@ -981,6 +1127,68 @@ el('new-tab').addEventListener('click', () => {
 });
 
 
+el('checkpoint-button').addEventListener('click', () => {
+    const tab = active();
+    const cp: Checkpoint = {
+        id: `cp-${Date.now()}`,
+        label: `Checkpoint ${checkpoints.length + 1}`,
+        tabId: tab.id,
+        seq: seq ?? tab.ops.length,
+        at: Date.now(),
+    };
+    checkpoints.push(cp);
+    saveCheckpoints();
+    render();
+    setStatus(`Checkpoint saved: ${cp.label}`);
+});
+
+let replayTimer: number | undefined;
+const stopReplay = (): void => {
+    if (replayTimer !== undefined) {
+        window.clearInterval(replayTimer);
+        replayTimer = undefined;
+        el('replay-button').textContent = '▶ Replay';
+    }
+};
+el('replay-button').addEventListener('click', () => {
+    if (replayTimer !== undefined) {
+        stopReplay();
+        return;
+    }
+    seq = 0;
+    render();
+    el('replay-button').textContent = '⏸ Replay';
+    replayTimer = window.setInterval(() => {
+        stepSeq(1);
+        if (seq === undefined) stopReplay();
+    }, 650);
+});
+
+{
+    const timelineEl = el('timeline');
+    let scrubbing = false;
+    const scrubTo = (clientX: number): void => {
+        const rect = timelineEl.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        const tab = active();
+        const n = Math.round(ratio * tab.ops.length);
+        seq = n >= tab.ops.length ? undefined : n;
+        render();
+    };
+    timelineEl.addEventListener('pointerdown', (event) => {
+        scrubbing = true;
+        stopReplay();
+        timelineEl.setPointerCapture(event.pointerId);
+        scrubTo(event.clientX);
+    });
+    timelineEl.addEventListener('pointermove', (event) => {
+        if (scrubbing) scrubTo(event.clientX);
+    });
+    timelineEl.addEventListener('pointerup', () => {
+        scrubbing = false;
+    });
+}
+
 const stepSeq = (delta: number): void => {
     const tab = active();
     const bounds: number[] = [];
@@ -995,8 +1203,14 @@ const stepSeq = (delta: number): void => {
     seq = target === undefined || target >= tab.ops.length ? undefined : target;
     render();
 };
-el('step-prev').addEventListener('click', () => stepSeq(-1));
-el('step-next').addEventListener('click', () => stepSeq(1));
+el('step-prev').addEventListener('click', () => {
+    stopReplay();
+    stepSeq(-1);
+});
+el('step-next').addEventListener('click', () => {
+    stopReplay();
+    stepSeq(1);
+});
 
 el<HTMLInputElement>('asof').addEventListener('input', (event) => {
     const value = Number((event.target as HTMLInputElement).value);
@@ -1146,6 +1360,12 @@ const init = async (): Promise<void> => {
             nodes: () => [...lastNodeIds],
             edges: () => [...lastEdgeIds],
             positions: () => [...lastPositions.entries()].map(([id, pos]) => [id, pos[0], pos[1]]),
+            checkpoints: () => checkpoints.map((cp) => ({ ...cp })),
+            setSeq: (n: number) => {
+                seq = n >= active().ops.length ? undefined : n;
+                render();
+            },
+            fork: () => forkSelected(),
             selected: () => selectedID,
             select: (id: string) => {
                 selectedID = id;

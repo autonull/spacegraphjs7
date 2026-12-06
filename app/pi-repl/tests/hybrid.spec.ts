@@ -18,11 +18,12 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     const before = (await page.evaluate(() => (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes())).length;
     expect(before).toBeGreaterThan(10);
     // No decorative spine edges: sequence is layout, edges mean relation.
+    // The only boot edges are constellation relations (task sleeps-on signal).
     expect(
         await page.evaluate(
             () => (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges(),
         ),
-    ).toEqual([]);
+    ).toEqual(['constellation:sleeps-on:d:1:task:2:d:1:signal:approve']);
 
     await page.evaluate(() =>
         (window as never as { __piHybrid: { toggleExpand: (id: string) => void } }).__piHybrid.toggleExpand(
@@ -241,6 +242,31 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     });
     expect(await page.evaluate(() => document.body.dataset['nodes'])).toBe('cards');
 
+    // Constellation: non-line facts (task, usage, config) are graph nodes too.
+    expect(
+        await page.evaluate(
+            () =>
+                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes(),
+        ),
+    ).toContain('d:1:task:2');
+
+    // Timeline ruler scrubs the op log; a checkpoint marks the spine.
+    await page.locator('#checkpoint-button').click();
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                        .some((id: string) => id.startsWith('checkpoint:')),
+            ),
+        )
+        .toBe(true);
+    await page.locator('#timeline').click({ position: { x: 120, y: 15 } });
+    await expect(page.locator('#asof-badge')).toContainText('read-only');
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(9999);
+    });
+
     await page.fill('#prompt-input', 'Reply with exactly: ready.');
     await page.click('#send');
     await expect
@@ -252,5 +278,17 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
             ),
         )
         .toBe(true);
+
+    // Forking records lineage between the tabs.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { select: (id: string) => void; fork: () => void };
+            }
+        ).__piHybrid;
+        api.select('d:1:entry:1-user');
+        api.fork();
+    });
+    await expect(page.locator('#lineage')).toContainText('fork@1-user');
     expect(errors).toEqual([]);
 });

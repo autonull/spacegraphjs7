@@ -87,6 +87,13 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.uncheck('#orbit-toggle');
     await page.waitForTimeout(800);
 
+    // Timeline ruler: scrub the op log, then replay a few steps.
+    await page.locator('#timeline').click({ position: { x: 320, y: 15 } });
+    await page.waitForTimeout(1500);
+    await page.locator('#replay-button').click();
+    await page.waitForTimeout(2600);
+    await page.locator('#replay-button').click();
+
     // Real server round-trip over SSE.
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/?server=1');

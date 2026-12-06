@@ -84,6 +84,45 @@
                 background: transparent; border-bottom: 0;
             }
             body[data-nodes='minimal'] .role-chip { border-color: transparent; }
+            #lineage {
+                display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+                padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--bg);
+                font-size: 11px; color: var(--muted);
+            }
+            #lineage[hidden] { display: none; }
+            #lineage button {
+                padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
+                background: var(--panel2); color: var(--text); font: inherit; cursor: pointer;
+            }
+            #timeline {
+                position: absolute; left: 12px; right: 12px; bottom: 12px; height: 30px; z-index: 3;
+                border: 1px solid var(--line); border-radius: 4px; background: var(--panel);
+                overflow: hidden; cursor: ew-resize; touch-action: none;
+            }
+            #timeline-segments { display: flex; height: 100%; }
+            #timeline-segments .seg { flex: 1 1 0; min-width: 1px; border-right: 1px solid rgb(0 0 0 / 35%); }
+            #timeline-segments .seg-user { background: #33506e; }
+            #timeline-segments .seg-assistant { background: #3d5a43; }
+            #timeline-segments .seg-action { background: #5c4f33; }
+            #timeline-segments .seg-boundary { background: #8250df; }
+            #timeline-segments .seg-config { background: #4a5158; }
+            #timeline-segments .seg-task { background: var(--warn); }
+            #timeline-segments .seg-edge { background: transparent; }
+            #timeline-playhead {
+                position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent);
+                box-shadow: 0 0 6px var(--accent); pointer-events: none;
+            }
+            .constellation-chip {
+                height: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 6px;
+                padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px;
+                background: var(--panel2); color: var(--text);
+                font: 10px/1.3 ui-monospace, monospace; white-space: nowrap; overflow: hidden;
+            }
+            .constellation-chip .c-kind { color: var(--accent); font-weight: 700; flex: none; }
+            .checkpoint-marker {
+                display: flex; align-items: center; justify-content: center; height: 100%;
+                color: var(--warn); font-size: 15px; cursor: pointer;
+            }
             .orbit-chip {
                 height: 100%; box-sizing: border-box; display: flex; align-items: center;
                 padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
@@ -170,6 +209,7 @@
             <a class="back" href="/">← DOM REPL (reference)</a>
             <nav id="tabs" aria-label="Conversations"></nav>
             <button type="button" class="act" id="new-tab">+ New</button>
+            <button type="button" class="act" id="checkpoint-button">Checkpoint</button>
             <label>Scenario
                 <select id="scenario" aria-label="Scenario"></select>
             </label>
@@ -215,9 +255,14 @@
             </label>
         </header>
         <div id="tasks" hidden></div>
+        <div id="lineage" hidden aria-label="Fork lineage"></div>
         <main>
             <section id="stage" aria-label="Conversation graph">
                 <div id="graph"></div>
+                <div id="timeline" aria-label="Operation timeline">
+                    <div id="timeline-segments"></div>
+                    <div id="timeline-playhead"></div>
+                </div>
                 <div id="sheet" hidden>
                     <div class="sheet-head"><span id="sheet-title">Facts</span>
                         <button type="button" class="act" id="sheet-detach">Detach</button></div>
@@ -228,6 +273,7 @@
         <div id="asof-bar">
             <span>Time</span>
             <button type="button" class="act" id="step-prev" aria-label="Previous line">‹</button>
+            <button type="button" class="act" id="replay-button" aria-label="Replay operations">▶ Replay</button>
             <button type="button" class="act" id="step-next" aria-label="Next line">›</button>
             <input type="range" id="asof" min="1" max="1" value="1" aria-label="Committed op to view" />
             <span id="asof-badge">present</span>

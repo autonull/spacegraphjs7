@@ -54,9 +54,13 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   refits. Mixer controls (all persisted, all live): **Density**
   (Compact/Comfortable/Roomy line spacing), **Nodes** (Rows/Cards/Minimal
   line surfacing), **Depth** (Facts/Neighbours/Deep subgraph disclosure),
-  and **Orbit** (neighbours arc around the selected line). Hybrid v1 is
-  offline-fixture based and shares the DOM REPL's persisted op state, so
-  conversations carry between entry points.
+  and **Orbit** (neighbours arc around the selected line). Non-line facts
+  (tasks, signals, config, usage) render as a persistent **constellation**
+  column beside the spine; the op log has a scrubbable **timeline ruler**
+  with replay; checkpoints (shared with the DOM REPL) mark the spine with
+  diamonds; forks record a lineage strip. Hybrid v1 is offline-fixture
+  based and shares the DOM REPL's persisted op state, so conversations
+  carry between entry points.
 
 ## Design
 
