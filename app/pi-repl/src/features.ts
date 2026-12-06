@@ -29,6 +29,8 @@ export const FEATURES: readonly FeatureDef[] = [
     ...group('Frames', [
         ['transcript-frame', 'Transcript frame', 'move/resize/font chrome'],
         ['sheet-widget', 'Sheet MetaWidget', 'drag/resize/font on the sheet'],
+        ['pane-split', 'Split pane', 'divide a pane at the selection'],
+        ['pane-merge', 'Merge panes', 'join with the next pane'],
     ]),
     ...group('Layouts', [
         ['layout-spine', 'Spine'],

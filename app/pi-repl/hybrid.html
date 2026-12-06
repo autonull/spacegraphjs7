@@ -287,6 +287,36 @@
             #sheet.meta-off [data-meta-drag],
             #sheet.meta-off [data-meta-resize] { pointer-events: none; }
             #sheet.meta-off [data-meta-resize] { opacity: 0; }
+            .pane-frame {
+                position: absolute; z-index: 5; pointer-events: none;
+                opacity: 0; transition: opacity 0.18s ease;
+            }
+            .pane-frame:hover,
+            .pane-frame:focus-within,
+            .pane-frame[data-mf-active='true'] { opacity: 1; }
+            .pane-frame[hidden] { display: none; }
+            .pane-head {
+                position: absolute; top: -27px; left: 0; display: flex; gap: 6px; align-items: center;
+                pointer-events: auto; cursor: grab; touch-action: none; user-select: none;
+                background: color-mix(in srgb, var(--panel) 90%, transparent);
+                border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; font-size: 11px;
+            }
+            .pane-head:active { cursor: grabbing; }
+            .pane-head .pane-title { font-weight: 700; }
+            .pane-head .pane-font-readout { color: var(--muted); }
+            .pane-head button {
+                padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px;
+                background: var(--panel2); color: var(--text); font: inherit; cursor: pointer;
+            }
+            .pane-head button[hidden] { display: none; }
+            .pane-resize {
+                position: absolute; right: -7px; bottom: -7px; width: 18px; height: 18px;
+                cursor: nwse-resize; pointer-events: auto; touch-action: none;
+            }
+            .pane-resize::after {
+                content: '◢'; position: absolute; right: 2px; bottom: 1px;
+                color: var(--accent); font-size: 11px; line-height: 1;
+            }
             .orbit-chip {
                 height: 100%; box-sizing: border-box; display: flex; align-items: center;
                 padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
@@ -483,15 +513,6 @@
                 <div id="timeline" aria-label="Operation timeline">
                     <div id="timeline-segments"></div>
                     <div id="timeline-playhead"></div>
-                </div>
-                <div id="transcript-frame" data-metaframe-owner="Transcript" aria-label="Transcript frame">
-                    <div id="frame-head" data-meta-drag data-metaframe-move>
-                        <span class="frame-title">Transcript</span>
-                        <span id="frame-font-readout">13px</span>
-                        <button type="button" id="frame-font-down" aria-label="Decrease transcript font">A−</button>
-                        <button type="button" id="frame-font-up" aria-label="Increase transcript font">A+</button>
-                    </div>
-                    <div id="frame-resize" data-metaframe-resize aria-hidden="true"></div>
                 </div>
                 <div id="sheet" class="meta-widget" data-metaframe-owner="Sheet" hidden>
                     <div class="sheet-head meta-head" data-meta-drag data-metaframe-move><span id="sheet-title">Facts</span>

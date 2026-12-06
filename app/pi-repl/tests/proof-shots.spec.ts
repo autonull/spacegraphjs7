@@ -366,6 +366,36 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.screenshot({ path: `${OUT}/32-hybrid-features.png` });
     await page.locator('#features-toggle').click();
 
+    // Split the transcript into two panes and compose the second one freely
+    // over the graph (drag its head to the right, among the constellation).
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setLayout: (m: string) => void; select: (id: string) => void };
+            }
+        ).__piHybrid;
+        api.setLayout('spine');
+        api.select('d:1:entry:1-guide');
+    });
+    await page.keyboard.press('0');
+    await page.waitForTimeout(1500);
+    await page.locator('#frame-head [data-act="split"]').click();
+    await page.waitForTimeout(1200);
+    const pane2Head = await page
+        .locator('.pane-frame')
+        .nth(1)
+        .locator('.pane-head')
+        .boundingBox();
+    if (pane2Head) {
+        await page.mouse.move(pane2Head.x + 40, pane2Head.y + 10);
+        await page.mouse.down();
+        await page.mouse.move(pane2Head.x + 130, pane2Head.y + 24, { steps: 10 });
+        await page.mouse.up();
+    }
+    await page.mouse.move(12, 12);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${OUT}/33-hybrid-panes.png` });
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

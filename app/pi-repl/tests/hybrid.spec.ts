@@ -1020,3 +1020,82 @@ test('features: parts toggle independently, gate selects, and persist', async ({
     expect(persisted['metaframes']).toBe(true);
     expect(errors).toEqual([]);
 });
+
+test('panes: split at selection, drag independently, merge, persist', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await expect(page.locator('.pane-frame')).toHaveCount(1);
+
+    // Select an early line, then split its pane: the new pane starts right
+    // after it (the answer line lands in pane 2).
+    await page.evaluate(() => {
+        const hybrid = (
+            window as never as { __piHybrid: { select: (id: string) => void } }
+        ).__piHybrid;
+        hybrid.select('d:1:entry:1-guide');
+    });
+    await page.locator('#frame-head [data-act="split"]').click();
+    await expect(page.locator('.pane-frame')).toHaveCount(2);
+    const afterSplit = await page.evaluate(() => {
+        const hybrid = (
+            window as never as {
+                __piHybrid: { panes: () => Array<{ from: number; to: number | null }> };
+            }
+        ).__piHybrid;
+        return hybrid.panes();
+    });
+    expect(afterSplit).toHaveLength(2);
+    expect(afterSplit[0]!.to).toBe(afterSplit[1]!.from);
+    expect(afterSplit[1]!.from).toBeGreaterThan(0);
+
+    // Dragging pane 2's head moves only pane 2's lines.
+    const earlyBefore = await page.evaluate(() => {
+        const hybrid = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return hybrid.screenOf('d:1:entry:1-guide');
+    });
+    const lateBefore = await page.evaluate(() => {
+        const hybrid = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return hybrid.screenOf('d:1:entry:1-answer');
+    });
+    const head2 = page.locator('.pane-frame').nth(1).locator('.pane-head');
+    const headBox = await head2.boundingBox();
+    expect(headBox).toBeTruthy();
+    await page.mouse.move(headBox!.x + 30, headBox!.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(headBox!.x + 170, headBox!.y + 40, { steps: 8 });
+    await page.mouse.up();
+    const lateAfter = await page.evaluate(() => {
+        const hybrid = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return hybrid.screenOf('d:1:entry:1-answer');
+    });
+    const earlyAfter = await page.evaluate(() => {
+        const hybrid = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return hybrid.screenOf('d:1:entry:1-guide');
+    });
+    expect(lateAfter.x).toBeGreaterThan(lateBefore.x + 60);
+    expect(Math.abs(earlyAfter.x - earlyBefore.x)).toBeLessThan(8);
+
+    // Merge pane 1 with pane 2 (its next) collapses back to one pane…
+    await page.locator('#frame-head [data-act="merge"]').click();
+    await expect(page.locator('.pane-frame')).toHaveCount(1);
+
+    // …and a re-split survives reload (persisted composition).
+    await page.locator('#frame-head [data-act="split"]').click();
+    await expect(page.locator('.pane-frame')).toHaveCount(2);
+    await page.reload();
+    await page.waitForFunction(
+        () =>
+            (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
+            true,
+    );
+    await expect(page.locator('.pane-frame')).toHaveCount(2);
+    expect(errors).toEqual([]);
+});

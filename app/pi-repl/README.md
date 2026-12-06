@@ -77,6 +77,11 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   finger) each light their own target instead of stealing one highlight.
   Floating panels (bottom sheet) share a generic **MetaWidget** frame —
   drag/resize/collapse with per-instance persisted geometry and font size.
+  The transcript frame generalizes to **panes**: split the spine into
+  contiguous windows (⧉ on a pane head splits after the selected line),
+  drag/resize/font each pane independently in world space — composing them
+  freely among the constellation nodes, edges still connecting lines across
+  panes — and merge back with the next pane. The composition persists.
   Metaframes also become zoom gestures: double-clicking a composite turn
   plate zooms the camera into that subgraph, and two touch pointers whose
   frames share a target pinch-zoom *toward that target* (a line, a plate)

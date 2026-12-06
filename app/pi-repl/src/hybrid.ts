@@ -200,7 +200,54 @@ const saveFrame = (): void => saveJSON('pi-repl:hybrid-transcript-frame', frameS
 const features: FeatureState = loadFeatures();
 const feature = (id: string): boolean => features[id] !== false;
 const IDENTITY_FRAME: TranscriptFrame = { x: 0, y: 0, scale: 1, font: 13 };
-const activeFrame = (): TranscriptFrame => (feature('transcript-frame') ? frameState : IDENTITY_FRAME);
+const activeFrame = (): TranscriptFrame =>
+    feature('transcript-frame') && panes[0] ? panes[0] : IDENTITY_FRAME;
+
+/**
+ * Transcript panes: contiguous slices of the spine, each an independently
+ * movable/resizable/font-sized widget in world space. The kernel is never
+ * partitioned — panes are view windows; graph edges still connect lines
+ * across panes, and free composition places panes among the constellation.
+ * Ranges are indices into the current transcript; the last pane (`to:
+ * null`) absorbs appended lines. Split divides at the selected line (or
+ * midpoint); merge joins with the next pane.
+ */
+type Pane = {
+    id: string;
+    from: number;
+    to: number | null;
+    x: number;
+    y: number;
+    scale: number;
+    font: number;
+};
+const panes: Pane[] = loadJSON<Pane[]>('pi-repl:hybrid-panes', [
+    {
+        id: 'main',
+        from: 0,
+        to: null,
+        x: frameState.x,
+        y: frameState.y,
+        scale: frameState.scale,
+        font: frameState.font,
+    },
+]);
+if (!panes.length) {
+    panes.push({ id: 'main', from: 0, to: null, x: 0, y: 0, scale: 1, font: 13 });
+}
+let paneLineIds = new Map<string, string[]>();
+const savePanes = (): void => {
+    saveJSON('pi-repl:hybrid-panes', panes);
+    const first = panes[0];
+    if (first) {
+        saveJSON('pi-repl:hybrid-transcript-frame', {
+            x: first.x,
+            y: first.y,
+            scale: first.scale,
+            font: first.font,
+        });
+    }
+};
 type Pin = { readonly id: string; readonly label: string; readonly tabId: string };
 const pins: Pin[] = loadJSON<Pin[]>('pi-repl:hybrid-pins', []);
 const multiSel = new Set<string>();
@@ -730,12 +777,34 @@ const buildModel = (kernel: Kernel): RenderModel => {
         };
     };
     lastDy = dy;
-    const minLeft = Math.min(0, ...termLines.map((line) => rawPlace(line.id).x - style.width / 2));
+    const paneOf = new Map<string, Pane>();
+    const paneLists = new Map<string, string[]>(panes.map((pane) => [pane.id, []]));
+    termLines.forEach((line, idx) => {
+        const pane =
+            panes.find((candidate) => idx >= candidate.from && (candidate.to === null || idx < candidate.to)) ??
+            panes.at(-1)!;
+        paneOf.set(line.id, pane);
+        paneLists.get(pane.id)!.push(line.id);
+    });
+    paneLineIds = paneLists;
+    const paneMinLeft = new Map(
+        panes.map((pane) => {
+            const ids = paneLists.get(pane.id) ?? [];
+            const min = ids.length
+                ? Math.min(0, ...ids.map((id) => rawPlace(id).x - style.width / 2))
+                : 0;
+            return [pane.id, min] as const;
+        }),
+    );
+    const paneTransform = (pane: Pane | undefined): TranscriptFrame =>
+        feature('transcript-frame') && pane ? pane : IDENTITY_FRAME;
     const place = (id: string): { x: number; y: number } => {
         const raw = rawPlace(id);
+        const pane = paneOf.get(id) ?? panes[0]!;
+        const t = paneTransform(pane);
         return {
-            x: activeFrame().x + (raw.x - minLeft) * activeFrame().scale,
-            y: activeFrame().y + raw.y * activeFrame().scale,
+            x: t.x + (raw.x - (paneMinLeft.get(pane.id) ?? 0)) * t.scale,
+            y: t.y + raw.y * t.scale,
         };
     };
     lastPlaced = new Map(termLines.map((line) => [line.id, place(line.id)]));
@@ -902,7 +971,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                           ? `opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}`
                           : '',
                     zoomBand === 'card' || zoomBand === 'panel'
-                        ? `font-size:${activeFrame().font}px`
+                        ? `font-size:${paneTransform(paneOf.get(node.id)).font}px`
                         : '',
                 ]
                     .filter(Boolean)
@@ -910,7 +979,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     .join('')
             }>${html}${lineActions}${inlineFacts}${facts}</div>`,
             position: [pos.x, nodeY, 0],
-            size: [nodeW * activeFrame().scale, nodeH * activeFrame().scale, 1],
+            size: [nodeW * paneTransform(paneOf.get(node.id)).scale, nodeH * paneTransform(paneOf.get(node.id)).scale, 1],
             ...(parentByLine.get(node.id) ? { parent: parentByLine.get(node.id) } : {}),
             status: lineStatus(node),
             interactive: true,
@@ -2168,48 +2237,6 @@ el('multi-clear').addEventListener('click', () => {
     render();
 });
 
-const frameEl = el('transcript-frame');
-const updateFrameRect = (): void => {
-    if (!feature('transcript-frame')) {
-        frameEl.hidden = true;
-        return;
-    }
-    const current = transcriptLines(viewKernel(active()));
-    const first = current[0];
-    const last = current.at(-1);
-    if (!first || !last) {
-        frameEl.hidden = true;
-        return;
-    }
-    const rectOf = (id: string) =>
-        document.querySelector(`[data-node-id="${id}"]`)?.getBoundingClientRect();
-    const a = rectOf(first.id);
-    const b = rectOf(last.id);
-    if (!a || !b) {
-        frameEl.hidden = true;
-        return;
-    }
-    const stageRect = el('stage').getBoundingClientRect();
-    const left = Math.min(a.left, b.left) - stageRect.left - 12;
-    const top = Math.min(a.top, b.top) - stageRect.top - 34;
-    const right = Math.max(a.right, b.right) - stageRect.left + 12;
-    const bottom = Math.max(a.bottom, b.bottom) - stageRect.top + 12;
-    frameEl.hidden = false;
-    frameEl.style.left = `${left}px`;
-    frameEl.style.top = `${top}px`;
-    frameEl.style.width = `${right - left}px`;
-    frameEl.style.height = `${bottom - top}px`;
-    // While a pointer holds this frame's metaframe, keep re-gluing the
-    // rect every frame so transitions/drags never leave it behind.
-    if (frameEl.dataset.mfActive === 'true' && !frameRectQueued) {
-        frameRectQueued = true;
-        requestAnimationFrame(() => {
-            frameRectQueued = false;
-            updateFrameRect();
-        });
-    }
-};
-let frameRectQueued = false;
 const pxPerUnit = (): { sx: number; sy: number } | undefined => {
     const origin = renderer.projectWorld?.([0, 0, 0]);
     const unitX = renderer.projectWorld?.([100, 0, 0]);
@@ -2219,12 +2246,87 @@ const pxPerUnit = (): { sx: number; sy: number } | undefined => {
     const sy = (unitY.y - origin.y) / 100;
     return sx && sy ? { sx, sy } : undefined;
 };
-{
-    const head = el('frame-head');
+
+type PaneDom = { frame: HTMLElement; head: HTMLElement; title: HTMLElement; readout: HTMLElement; split: HTMLButtonElement; merge: HTMLButtonElement };
+const paneDoms = new Map<string, PaneDom>();
+let paneRectQueued = false;
+
+const splitPane = (paneID: string): void => {
+    const idx = panes.findIndex((pane) => pane.id === paneID);
+    if (idx < 0) return;
+    const pane = panes[idx]!;
+    const current = transcriptLines(viewKernel(active()));
+    const end = pane.to ?? current.length;
+    const count = end - pane.from;
+    if (count < 2) return;
+    const selIdx = current.findIndex((line) => line.id === selectedID);
+    let mid =
+        selIdx >= pane.from && selIdx < end ? selIdx + 1 : pane.from + Math.ceil(count / 2);
+    if (mid <= pane.from || mid >= end) mid = pane.from + Math.ceil(count / 2);
+    if (mid <= pane.from || mid >= end) return;
+    const right: Pane = {
+        id: `pane-${mid}-${panes.length}`,
+        from: mid,
+        to: pane.to,
+        // Stack below by default: slot coordinates already continue the
+        // column, so only a gap is added. Drag sideways afterwards for
+        // free composition among the constellation.
+        x: pane.x,
+        y: pane.y - 90,
+        scale: pane.scale,
+        font: pane.font,
+    };
+    pane.to = mid;
+    panes.splice(idx + 1, 0, right);
+    savePanes();
+    render();
+};
+
+const mergePane = (paneID: string): void => {
+    const idx = panes.findIndex((pane) => pane.id === paneID);
+    const pane = panes[idx];
+    const next = panes[idx + 1];
+    if (!pane || !next) return;
+    pane.to = next.to;
+    panes.splice(idx + 1, 1);
+    savePanes();
+    render();
+};
+
+const ensurePaneDom = (pane: Pane): PaneDom => {
+    const existing = paneDoms.get(pane.id);
+    if (existing) return existing;
+    const legacy = pane.id === 'main';
+    const frame = document.createElement('div');
+    frame.className = 'pane-frame';
+    frame.dataset['paneId'] = pane.id;
+    frame.setAttribute('data-metaframe-owner', legacy ? 'Transcript' : 'Pane');
+    frame.setAttribute('aria-label', legacy ? 'Transcript frame' : 'Transcript pane');
+    if (legacy) frame.id = 'transcript-frame';
+    frame.innerHTML = `<div class="pane-head" data-meta-drag data-metaframe-move${
+        legacy ? ' id="frame-head"' : ''
+    }><span class="pane-title">Transcript</span><span class="pane-font-readout"${
+        legacy ? ' id="frame-font-readout"' : ''
+    }>${pane.font}px</span><button type="button" data-act="font-down"${
+        legacy ? ' id="frame-font-down"' : ''
+    } aria-label="Decrease pane font">A−</button><button type="button" data-act="font-up"${
+        legacy ? ' id="frame-font-up"' : ''
+    } aria-label="Increase pane font">A+</button><button type="button" data-act="split" title="Split pane after the selected line">⧉</button><button type="button" data-act="merge" title="Merge with the next pane">Merge</button></div><div class="pane-resize" data-metaframe-resize${
+        legacy ? ' id="frame-resize"' : ''
+    } aria-hidden="true"></div>`;
+    el('stage').append(frame);
+    const head = frame.querySelector<HTMLElement>('.pane-head')!;
+    const title = frame.querySelector<HTMLElement>('.pane-title')!;
+    const readout = frame.querySelector<HTMLElement>('.pane-font-readout')!;
+    const split = frame.querySelector<HTMLButtonElement>('[data-act="split"]')!;
+    const merge = frame.querySelector<HTMLButtonElement>('[data-act="merge"]')!;
+    const dom: PaneDom = { frame, head, title, readout, split, merge };
+    paneDoms.set(pane.id, dom);
+
     let drag: { x: number; y: number; fx: number; fy: number } | undefined;
     head.addEventListener('pointerdown', (event) => {
         if ((event.target as HTMLElement).closest('button')) return;
-        drag = { x: event.clientX, y: event.clientY, fx: frameState.x, fy: frameState.y };
+        drag = { x: event.clientX, y: event.clientY, fx: pane.x, fy: pane.y };
         head.setPointerCapture(event.pointerId);
         event.preventDefault();
     });
@@ -2232,29 +2334,29 @@ const pxPerUnit = (): { sx: number; sy: number } | undefined => {
         if (!drag) return;
         const scale = pxPerUnit();
         if (!scale) return;
-        frameState.x = drag.fx + (event.clientX - drag.x) / scale.sx;
-        frameState.y = drag.fy + (event.clientY - drag.y) / scale.sy;
+        pane.x = drag.fx + (event.clientX - drag.x) / scale.sx;
+        pane.y = drag.fy + (event.clientY - drag.y) / scale.sy;
         render();
         requestAnimationFrame(updateFrameRect);
     });
     head.addEventListener('pointerup', () => {
         if (!drag) return;
         drag = undefined;
-        saveFrame();
+        savePanes();
     });
 
-    const resize = el('frame-resize');
+    const resize = frame.querySelector<HTMLElement>('.pane-resize')!;
     let rDrag: { x: number; w: number; scale: number } | undefined;
     resize.addEventListener('pointerdown', (event) => {
-        const rect = frameEl.getBoundingClientRect();
-        rDrag = { x: event.clientX, w: rect.width, scale: frameState.scale };
+        const rect = frame.getBoundingClientRect();
+        rDrag = { x: event.clientX, w: rect.width, scale: pane.scale };
         resize.setPointerCapture(event.pointerId);
         event.preventDefault();
         event.stopPropagation();
     });
     resize.addEventListener('pointermove', (event) => {
         if (!rDrag || !rDrag.w) return;
-        frameState.scale = Math.min(
+        pane.scale = Math.min(
             2.2,
             Math.max(0.45, rDrag.scale * ((rDrag.w + event.clientX - rDrag.x) / rDrag.w)),
         );
@@ -2264,26 +2366,77 @@ const pxPerUnit = (): { sx: number; sy: number } | undefined => {
     resize.addEventListener('pointerup', () => {
         if (!rDrag) return;
         rDrag = undefined;
-        saveFrame();
+        savePanes();
     });
 
-    const applyFrameFont = (): void => {
-        el('frame-font-readout').textContent = `${frameState.font}px`;
-    };
-    applyFrameFont();
-    el('frame-font-up').addEventListener('click', () => {
-        frameState.font = Math.min(22, frameState.font + 1);
-        applyFrameFont();
-        saveFrame();
-        render();
+    frame.addEventListener('click', (event) => {
+        const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
+        if (act === 'font-up' || act === 'font-down') {
+            pane.font = Math.min(22, Math.max(10, pane.font + (act === 'font-up' ? 1 : -1)));
+            readout.textContent = `${pane.font}px`;
+            savePanes();
+            render();
+        } else if (act === 'split') {
+            splitPane(pane.id);
+        } else if (act === 'merge') {
+            mergePane(pane.id);
+        }
     });
-    el('frame-font-down').addEventListener('click', () => {
-        frameState.font = Math.max(10, frameState.font - 1);
-        applyFrameFont();
-        saveFrame();
-        render();
+    return dom;
+};
+
+const updateFrameRect = (): void => {
+    const stageRect = el('stage').getBoundingClientRect();
+    let anyActive = false;
+    panes.forEach((pane, idx) => {
+        const dom = ensurePaneDom(pane);
+        dom.title.textContent =
+            panes.length === 1 ? 'Transcript' : `Transcript ${idx + 1}/${panes.length}`;
+        dom.readout.textContent = `${pane.font}px`;
+        dom.split.hidden = !feature('pane-split') || (paneLineIds.get(pane.id)?.length ?? 0) < 2;
+        dom.merge.hidden = !feature('pane-merge') || idx === panes.length - 1;
+        const ids = paneLineIds.get(pane.id) ?? [];
+        const first = ids[0];
+        const last = ids.at(-1);
+        if (!feature('transcript-frame') || !first || !last) {
+            dom.frame.hidden = true;
+            return;
+        }
+        const rectOf = (id: string) =>
+            document.querySelector(`[data-node-id="${id}"]`)?.getBoundingClientRect();
+        const a = rectOf(first);
+        const b = rectOf(last);
+        if (!a || !b) {
+            dom.frame.hidden = true;
+            return;
+        }
+        const left = Math.min(a.left, b.left) - stageRect.left - 12;
+        const top = Math.min(a.top, b.top) - stageRect.top - 34;
+        const right = Math.max(a.right, b.right) - stageRect.left + 12;
+        const bottom = Math.max(a.bottom, b.bottom) - stageRect.top + 12;
+        dom.frame.hidden = false;
+        dom.frame.style.left = `${left}px`;
+        dom.frame.style.top = `${top}px`;
+        dom.frame.style.width = `${right - left}px`;
+        dom.frame.style.height = `${bottom - top}px`;
+        if (dom.frame.dataset['mfActive'] === 'true') anyActive = true;
     });
-}
+    for (const [id, dom] of [...paneDoms]) {
+        if (!panes.some((pane) => pane.id === id)) {
+            dom.frame.remove();
+            paneDoms.delete(id);
+        }
+    }
+    // While a pointer holds any pane's metaframe, keep re-gluing every
+    // pane rect each frame so transitions/drags never leave them behind.
+    if (anyActive && !paneRectQueued) {
+        paneRectQueued = true;
+        requestAnimationFrame(() => {
+            paneRectQueued = false;
+            updateFrameRect();
+        });
+    }
+};
 
 const sheetWidget = mountMetaWidget(el('sheet'), {
     key: 'sheet',
@@ -2743,6 +2896,25 @@ const init = async (): Promise<void> => {
             pins: () => pins.map((pin) => ({ ...pin })),
             multi: () => [...multiSel],
             metaframes: () => metaframes.active(),
+            panes: () =>
+                panes.map((pane, index) => ({
+                    id: pane.id,
+                    index,
+                    from: pane.from,
+                    to: pane.to,
+                    x: pane.x,
+                    y: pane.y,
+                    scale: pane.scale,
+                    font: pane.font,
+                })),
+            splitPane: (index: number) => {
+                const pane = panes[index];
+                if (pane) splitPane(pane.id);
+            },
+            mergePane: (index: number) => {
+                const pane = panes[index];
+                if (pane) mergePane(pane.id);
+            },
             features: () => ({ ...features }),
             setFeature: (id: string, on: boolean) => {
                 features[id] = on;
