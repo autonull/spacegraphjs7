@@ -342,6 +342,24 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(900);
     await page.screenshot({ path: `${OUT}/30-hybrid-frame.png` });
 
+    // Composite layout: turn subgraphs settle as organic clusters on plates.
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setLayout: (m: string) => void } }
+        ).__piHybrid;
+        api.setLayout('composite');
+    });
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { zoomGroup: (i: number) => void } }
+        ).__piHybrid;
+        api.zoomGroup(1);
+    });
+    await page.waitForTimeout(1800);
+    await page.mouse.move(12, 12);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${OUT}/31-hybrid-composite.png` });
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

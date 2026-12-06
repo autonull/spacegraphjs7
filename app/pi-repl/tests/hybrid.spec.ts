@@ -763,3 +763,178 @@ test('metaframes: hover-only, color-coded, pooled per pointer', async ({ page })
     await expect(page.locator('.metaframe[data-pointer-id="303"]')).toBeVisible();
     expect(errors).toEqual([]);
 });
+
+test('composite layout: turn plates, iterative settle, zoom-to-group', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setLayout: (m: string) => void } }
+        ).__piHybrid;
+        api.setLayout('composite');
+    });
+    await expect(page.locator('.group-plate').first()).toBeVisible();
+    const plateCount = await page.locator('.group-plate').count();
+    expect(plateCount).toBeGreaterThanOrEqual(2);
+
+    // The iterative solver displaced nodes from their spine slots…
+    const stats1 = await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    compositeStats: () => { residual: number; displaced: number; iterations: number };
+                    groups: () => string[];
+                };
+            }
+        ).__piHybrid;
+        return { stats: api.compositeStats(), groups: api.groups() };
+    });
+    expect(stats1.stats.displaced).toBeGreaterThan(0);
+    expect(stats1.groups.length).toBeGreaterThanOrEqual(2);
+
+    // …and warm-starts: further renders continue settling (residual decays
+    // back to/below the first solve's, once the boot fit stops moving bands).
+    await expect
+        .poll(
+            () =>
+                page.evaluate(() => {
+                    const api = (
+                        window as never as {
+                            __piHybrid: {
+                                select: (id: string) => void;
+                                compositeStats: () => { residual: number };
+                            };
+                        }
+                    ).__piHybrid;
+                    api.select('d:1:entry:1-user');
+                    return api.compositeStats().residual;
+                }),
+            { timeout: 15_000 },
+        )
+        .toBeLessThanOrEqual(stats1.stats.residual);
+
+    // Hovering a plate's empty corner lights the zoom metaframe.
+    const plateBox = await page.locator('.group-plate').first().boundingBox();
+    expect(plateBox).toBeTruthy();
+    await page.mouse.move(plateBox!.x + 8, plateBox!.y + plateBox!.height - 8);
+    await expect(page.locator('.metaframe[data-affordance="zoom"]')).toBeVisible();
+
+    // Zoom-to-group fits the group: camera zoom increases.
+    const zoomBefore = await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { zoom: () => number } }).__piHybrid;
+        return api.zoom();
+    });
+    await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { zoomGroup: (i: number) => void } })
+            .__piHybrid;
+        api.zoomGroup(0);
+    });
+    await expect
+        .poll(
+            () =>
+                page.evaluate(() => {
+                    const api = (window as never as { __piHybrid: { zoom: () => number } })
+                        .__piHybrid;
+                    return api.zoom();
+                }),
+            { timeout: 10_000 },
+        )
+        .toBeGreaterThan(zoomBefore);
+    expect(errors).toEqual([]);
+});
+
+test('pinch-to-frame: two touch pointers on one plate zoom toward it', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setLayout: (m: string) => void } }
+        ).__piHybrid;
+        api.setLayout('composite');
+    });
+    await expect(page.locator('.group-plate').first()).toBeVisible();
+    const zoomBefore = await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { zoom: () => number } }).__piHybrid;
+        return api.zoom();
+    });
+    await page.evaluate(() => {
+        const plate = document.querySelector<HTMLElement>('.group-plate')!;
+        const r = plate.getBoundingClientRect();
+        const fire = (type: string, pointerId: number, dx: number, dy: number) => {
+            plate.dispatchEvent(
+                new PointerEvent(type, {
+                    pointerId,
+                    pointerType: 'touch',
+                    clientX: r.left + r.width / 2 + dx,
+                    clientY: r.top + r.height / 2 + dy,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            );
+        };
+        fire('pointerdown', 401, -30, 0);
+        fire('pointerdown', 402, 30, 0);
+        fire('pointermove', 402, 95, 25);
+        fire('pointermove', 401, -95, -25);
+    });
+    await expect
+        .poll(
+            () =>
+                page.evaluate(() => {
+                    const api = (
+                        window as never as {
+                            __piHybrid: { compositeStats: () => { pinchApplications: number } };
+                        }
+                    ).__piHybrid;
+                    return api.compositeStats().pinchApplications;
+                }),
+            { timeout: 10_000 },
+        )
+        .toBeGreaterThan(0);
+    const zoomAfter = await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { zoom: () => number } }).__piHybrid;
+        return api.zoom();
+    });
+    expect(zoomAfter).toBeGreaterThan(zoomBefore);
+    // Synthetic touch ids are not real active pointers, so core handlers
+    // that call setPointerCapture throw; real fingers never hit this.
+    expect(errors.filter((e) => !e.includes('setPointerCapture'))).toEqual([]);
+});
+
+test('metaframe tracks its target through layout transitions', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const box = await page.locator('#graph canvas').boundingBox();
+    const answer = await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
+        ).__piHybrid;
+        return api.screenOf('d:1:entry:1-answer');
+    });
+    await page.mouse.move(box!.x + answer.x, box!.y + answer.y);
+    await expect(page.locator('.metaframe[data-affordance="select"]')).toBeVisible();
+
+    // Nodes glide to new positions; no pointermove fires. The frame must
+    // follow its target on its own (continuous re-pin), not lag behind.
+    await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
+        api.setLayout('organic');
+    });
+    await expect
+        .poll(
+            async () => {
+                const [frame, line] = await Promise.all([
+                    page.locator('.metaframe[data-affordance="select"]').boundingBox(),
+                    page
+                        .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
+                        .boundingBox(),
+                ]);
+                if (!frame || !line) return Infinity;
+                return Math.max(Math.abs(frame.x - line.x), Math.abs(frame.y - line.y));
+            },
+            { timeout: 10_000 },
+        )
+        .toBeLessThan(6);
+    expect(errors).toEqual([]);
+});

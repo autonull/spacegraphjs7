@@ -35,7 +35,7 @@ export const AFFORDANCES: Record<Affordance, { color: string; icon: string; curs
     activate: { color: '#e35d7a', icon: '🔘', cursor: 'pointer' },
 };
 
-export type MetaframeInfo = { pointerId: number; affordance: Affordance };
+export type MetaframeInfo = { pointerId: number; affordance: Affordance; key: string };
 
 export type MetaframeHandle = {
     /** Frames currently shown, one per active pointer. */
@@ -55,6 +55,8 @@ type LiveFrame = {
     target: HTMLElement;
     owner: HTMLElement | null;
     nodeId: string | undefined;
+    /** Stable target key for hosts: node id, owner id, 'canvas', or ''. */
+    key: string;
 };
 
 const isAffordance = (value: string | null): value is Affordance =>
@@ -63,7 +65,7 @@ const isAffordance = (value: string | null): value is Affordance =>
 const ownerOf = (el: HTMLElement): HTMLElement | null =>
     el.closest<HTMLElement>('[data-metaframe-owner]');
 
-type Resolution = { affordance: Affordance; target: HTMLElement; owner: HTMLElement | null; nodeId: string | undefined };
+type Resolution = { affordance: Affordance; target: HTMLElement; owner: HTMLElement | null; nodeId: string | undefined; key: string };
 
 const resolve = (stage: HTMLElement, raw: EventTarget | null): Resolution | undefined => {
     let node = raw instanceof Element ? raw : null;
@@ -71,22 +73,24 @@ const resolve = (stage: HTMLElement, raw: EventTarget | null): Resolution | unde
         const el = node as HTMLElement;
         if (el.hasAttribute('data-metaframe-resize')) {
             const owner = ownerOf(el);
-            return { affordance: 'resize', target: owner ?? el, owner, nodeId: undefined };
+            return { affordance: 'resize', target: owner ?? el, owner, nodeId: undefined, key: owner?.id ?? '' };
         }
         if (el.hasAttribute('data-metaframe-move')) {
             const owner = ownerOf(el);
-            return { affordance: 'move', target: owner ?? el, owner, nodeId: undefined };
+            return { affordance: 'move', target: owner ?? el, owner, nodeId: undefined, key: owner?.id ?? '' };
         }
         if (el.closest('button, a[href], input, textarea, select, [role="button"]') === el) {
-            return { affordance: 'activate', target: el, owner: ownerOf(el), nodeId: undefined };
+            return { affordance: 'activate', target: el, owner: ownerOf(el), nodeId: undefined, key: ownerOf(el)?.id ?? el.id };
         }
         const declared = el.getAttribute('data-metaframe');
         if (isAffordance(declared)) {
+            const nodeId = el.dataset.nodeId ?? el.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
             return {
                 affordance: declared,
                 target: el,
                 owner: ownerOf(el),
-                nodeId: el.dataset.nodeId,
+                nodeId,
+                key: nodeId ?? (declared === 'zoom' ? 'canvas' : ''),
             };
         }
         if (el === stage) break;
@@ -108,7 +112,7 @@ export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
         label.className = 'metaframe-label';
         el.append(label);
         stage.append(el);
-        return { el, label, affordance: 'select', target: stage, owner: null, nodeId: undefined };
+        return { el, label, affordance: 'select', target: stage, owner: null, nodeId: undefined, key: '' };
     };
 
     const syncOwners = (): void => {
@@ -151,6 +155,7 @@ export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
                       target: hit.target,
                       owner: hit.owner,
                       nodeId: hit.nodeId,
+                      key: hit.key,
                   }
                 : createFrame();
             if (pooled && !pooled.isConnected) stage.append(pooled);
@@ -160,10 +165,12 @@ export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
         frame.target = hit.target;
         frame.owner = hit.owner;
         frame.nodeId = hit.nodeId;
+        frame.key = hit.key;
         frame.el.dataset.pointerId = String(pointerId);
         frame.el.dataset.affordance = hit.affordance;
         pin(frame);
         frame.el.classList.add('on');
+        kickTracking();
         stage.dataset.mfCursor = hit.affordance;
         syncOwners();
     };
@@ -200,6 +207,22 @@ export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
         }
     };
 
+    // Live frames re-pin every animation frame while any pointer holds
+    // one: camera glides and node-transition animations move targets
+    // without pointermove/viewport events, and a stale border left behind
+    // by its moving target reads as broken. The loop stops when the last
+    // frame releases.
+    let tracking = 0;
+    const kickTracking = (): void => {
+        if (tracking) return;
+        const tick = (): void => {
+            refresh();
+            tracking = live.size > 0 ? requestAnimationFrame(tick) : 0;
+        };
+        tracking = requestAnimationFrame(tick);
+    };
+
+
     const onPoint = (event: PointerEvent): void => {
         // Touch/pen pointers exist only while pressed; a mouse move is a
         // hover. Either way this pointer owns the frame it lights up.
@@ -231,6 +254,7 @@ export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
             [...live.entries()].map(([pointerId, frame]) => ({
                 pointerId,
                 affordance: frame.affordance,
+                key: frame.key,
             })),
         refresh,
         release,
@@ -240,6 +264,8 @@ export const mountMetaframes = (stage: HTMLElement): MetaframeHandle => {
             stage.removeEventListener('pointerleave', onLeave);
             window.removeEventListener('pointerup', onUp);
             window.removeEventListener('pointercancel', onUp);
+            cancelAnimationFrame(tracking);
+            tracking = 0;
             for (const id of [...live.keys()]) release(id);
             for (const el of free) el.remove();
         },

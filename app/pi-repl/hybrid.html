@@ -77,6 +77,10 @@
                 font: 11px/1.4 ui-monospace, monospace; white-space: nowrap; overflow: hidden;
             }
             .segment-head .seg-label { color: var(--accent); font-weight: 700; flex: none; }
+            .group-plate {
+                height: 100%; box-sizing: border-box; border-radius: 8px; padding: 6px 10px;
+                border: 1px dashed color-mix(in srgb, var(--accent) 18%, transparent);
+            }
             body[data-nodes='cards'] .sg-terminal-line {
                 background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
             }
@@ -212,8 +216,6 @@
             .meta-resize { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; }
             #transcript-frame {
                 position: absolute; z-index: 5; pointer-events: none;
-                border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
-                border-radius: 6px;
                 opacity: 0; transition: opacity 0.18s ease;
             }
             #transcript-frame:hover,
@@ -376,6 +378,7 @@
                     <option value="focus">Focus</option>
                     <option value="lanes">Lanes</option>
                     <option value="radial">Radial</option>
+                    <option value="composite">Composite</option>
                 </select>
             </label>
             <label>Density

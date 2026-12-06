@@ -170,7 +170,7 @@ const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
 const checkpoints: Checkpoint[] = loadJSON<Checkpoint[]>('pi-repl:checkpoints-v1', []);
 const saveCheckpoints = (): void => saveJSON('pi-repl:checkpoints-v1', checkpoints);
 type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
-type LayoutMode = 'spine' | 'segments' | 'organic' | 'lanes' | 'radial' | 'focus';
+type LayoutMode = 'spine' | 'segments' | 'organic' | 'lanes' | 'radial' | 'focus' | 'composite';
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
 type Density = 'compact' | 'comfortable' | 'roomy';
 let density: Density = loadJSON<Density>('pi-repl:hybrid-density', 'comfortable');
@@ -422,6 +422,154 @@ const solveOrganic = (model: RenderModel, lineOrder: readonly string[]): void =>
     }
 };
 
+
+type CompositeStats = { iterations: number; residual: number; displaced: number; pinchApplications: number };
+const compositeStats: CompositeStats = { iterations: 0, residual: Infinity, displaced: 0, pinchApplications: 0 };
+const compositeWarm = new Map<string, [number, number]>();
+let compositeGroupMembers = new Map<string, string[]>();
+
+const hashOf = (id: string, salt: number): number => {
+    let h = salt;
+    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+    return (h % 13) - 6;
+};
+
+/**
+ * Composite layout: each turn is a subgraph with its own iterative
+ * force-directed settle. Intra-group springs (consecutive lines, seeded
+ * uneven rests) and weaker repulsion keep a cluster tight; inter-group
+ * repulsion and a chain spring push clusters apart; weak slot anchors keep
+ * identity readable. Warm-started across renders, so expanding or
+ * switching layout disturbs the field and successive renders *continue*
+ * settling (residual decays) instead of restarting from scratch — the
+ * renderer transitions between successive solves read as fluid motion.
+ */
+const solveComposite = (model: RenderModel, groups: readonly (readonly string[])[]): void => {
+    const groupOf = new Map<string, number>();
+    groups.forEach((group, gi) => group.forEach((id) => groupOf.set(id, gi)));
+    const groupOfNode = (id: string): number => {
+        const direct = groupOf.get(id);
+        if (direct !== undefined) return direct;
+        for (const e of model.edges) {
+            if (e.source === id && groupOf.has(e.target)) return groupOf.get(e.target)!;
+            if (e.target === id && groupOf.has(e.source)) return groupOf.get(e.source)!;
+        }
+        return -1;
+    };
+    const anchors = new Map(
+        model.nodes.map((n) => [n.id, [n.position[0], n.position[1]] as [number, number]]),
+    );
+    const pos = new Map<string, [number, number]>();
+    for (const node of model.nodes) {
+        const warm = compositeWarm.get(node.id);
+        const anchor = anchors.get(node.id)!;
+        pos.set(node.id, warm ?? [anchor[0] + hashOf(node.id, 1) * 1.6, anchor[1] + hashOf(node.id, 11) * 1.6]);
+    }
+    const springs: Array<{ a: string; b: string; rest: number; k: number }> = [];
+    for (const e of model.edges) {
+        const same = groupOfNode(e.source) === groupOfNode(e.target) && groupOfNode(e.source) >= 0;
+        springs.push({ a: e.source, b: e.target, rest: same ? 95 : 150, k: same ? 0.055 : 0.03 });
+    }
+    for (const group of groups) {
+        for (let i = 1; i < group.length; i++) {
+            const a = anchors.get(group[i - 1]!);
+            const b = anchors.get(group[i]!);
+            const pitch = a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 56;
+            springs.push({
+                a: group[i - 1]!,
+                b: group[i]!,
+                rest: pitch * (0.94 + (Math.abs(hashOf(group[i]!, 7)) % 5) * 0.03),
+                k: 0.14,
+            });
+        }
+    }
+    for (let gi = 1; gi < groups.length; gi++) {
+        const prev = groups[gi - 1]!.at(-1);
+        const next = groups[gi]![0];
+        if (prev && next) springs.push({ a: prev, b: next, rest: 110, k: 0.03 });
+    }
+    const ids = [...pos.keys()];
+    const groupsOfIds = new Map(ids.map((id) => [id, groupOfNode(id)]));
+    const anchorWeight = (id: string): number =>
+        id.includes('#detail') || id.includes('#fact')
+            ? 0.05
+            : id.startsWith('chapter:') || id.startsWith('turn:')
+              ? 0.5
+              : 0.4;
+    let residual = Infinity;
+    let iterations = 0;
+    for (let iter = 0; iter < 70; iter++) {
+        iterations = iter + 1;
+        const force = new Map(ids.map((id) => [id, [0, 0] as [number, number]]));
+        for (let i = 0; i < ids.length; i++) {
+            for (let j = i + 1; j < ids.length; j++) {
+                const a = pos.get(ids[i]!)!;
+                const b = pos.get(ids[j]!)!;
+                let dx = b[0] - a[0];
+                let dy = b[1] - a[1];
+                let d2 = dx * dx + dy * dy;
+                if (d2 < 1) { dx = 0.5; dy = 0.5; d2 = 0.5; }
+                const dist = Math.sqrt(d2);
+                const same = groupsOfIds.get(ids[i]!) === groupsOfIds.get(ids[j]!) && groupsOfIds.get(ids[i]!)! >= 0;
+                const f = Math.min(9000 / d2, 3) * 0.06 * (same ? 0.5 : 1);
+                const ux = (dx / dist) * f;
+                const uy = (dy / dist) * f;
+                force.get(ids[i]!)![0] -= ux; force.get(ids[i]!)![1] -= uy;
+                force.get(ids[j]!)![0] += ux; force.get(ids[j]!)![1] += uy;
+            }
+        }
+        for (const spring of springs) {
+            const a = pos.get(spring.a); const b = pos.get(spring.b);
+            const fa = force.get(spring.a); const fb = force.get(spring.b);
+            if (!a || !b || !fa || !fb) continue;
+            const dx = b[0] - a[0]; const dy = b[1] - a[1];
+            const dist = Math.max(1, Math.hypot(dx, dy));
+            const f = ((dist - spring.rest) / dist) * spring.k;
+            fa[0] += dx * f; fa[1] += dy * f; fb[0] -= dx * f; fb[1] -= dy * f;
+        }
+        residual = 0;
+        for (const id of ids) {
+            const p = pos.get(id)!;
+            const anchor = anchors.get(id)!;
+            const f = force.get(id)!;
+            const w = anchorWeight(id) * 0.09;
+            let mx = f[0] + (anchor[0] - p[0]) * w * 4;
+            let my = f[1] + (anchor[1] - p[1]) * w;
+            const m = Math.hypot(mx, my);
+            if (m > 6) { mx = (mx / m) * 6; my = (my / m) * 6; }
+            p[0] += mx; p[1] += my;
+            residual = Math.max(residual, Math.hypot(mx, my));
+        }
+        if (residual < 0.08) break;
+    }
+    const preOrder = new Map([...pos].map(([id, pt]) => [id, [...pt] as [number, number]]));
+    // Reading order is sacred: enforce a minimum vertical gap between
+    // consecutive group members (world y descends down the transcript).
+    const sequence: Array<{ id: string; gap: number }> = [];
+    groups.forEach((group, gi) => {
+        group.forEach((id, i) => sequence.push({ id, gap: i === 0 && gi > 0 ? 78 : 50 }));
+    });
+    for (let i = 1; i < sequence.length; i++) {
+        const prev = pos.get(sequence[i - 1]!.id);
+        const cur = pos.get(sequence[i]!.id);
+        if (prev && cur && cur[1] > prev[1] - sequence[i]!.gap) {
+            cur[1] = prev[1] - sequence[i]!.gap;
+        }
+    }
+    let displaced = 0;
+    compositeWarm.clear();
+    for (const node of model.nodes) {
+        const p = pos.get(node.id)!;
+        const anchor = anchors.get(node.id)!;
+        if (Math.hypot(p[0] - anchor[0], p[1] - anchor[1]) > 6) displaced++;
+        compositeWarm.set(node.id, preOrder.get(node.id) ?? [p[0], p[1]]);
+        node.position = [p[0], p[1], node.position[2] ?? 0];
+    }
+    compositeStats.iterations = iterations;
+    compositeStats.residual = residual;
+    compositeStats.displaced = displaced;
+};
+
 const buildModel = (kernel: Kernel): RenderModel => {
     const viewLines = transcriptLines(kernel);
     const lines = ghostFuture && seq !== undefined ? transcriptLines(active().kernel) : viewLines;
@@ -490,6 +638,12 @@ const buildModel = (kernel: Kernel): RenderModel => {
     }
     const slotCenters = new Map<string, { x: number; y: number }>();
     const chapters = layoutMode === 'segments' ? terminalChapters(termLines) : [];
+    const compositeChapters = layoutMode === 'composite' ? terminalChapters(termLines) : [];
+    const compositeGroups: string[][] = compositeChapters.map((chapter) => {
+        const start = termLines.findIndex((line) => line.id === chapter.startID);
+        const end = termLines.findIndex((line) => line.id === chapter.endID);
+        return start < 0 || end < start ? [] : termLines.slice(start, end + 1).map((line) => line.id);
+    });
     {
         let cursorY = 0;
         if (layoutMode === 'segments') {
@@ -623,7 +777,9 @@ const buildModel = (kernel: Kernel): RenderModel => {
         });
     }
 
-    const showTurnGroups = layoutMode === 'spine' && (zoomBand === 'dot' || zoomBand === 'chip');
+    const showTurnGroups =
+        layoutMode === 'composite' ||
+        (layoutMode === 'spine' && (zoomBand === 'dot' || zoomBand === 'chip'));
     const turnChapters = showTurnGroups ? terminalChapters(termLines) : [];
     const parentByLine = new Map<string, string>();
     if (showTurnGroups) {
@@ -635,6 +791,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
             const members = termLines.slice(start, end + 1).map((entry) => entry.id);
             if (members.length < 2) continue;
             for (const member of members) parentByLine.set(member, gid);
+            if (layoutMode === 'composite') continue;
             const placed = members.map((id) => place(id));
             const xs = placed.map((point) => point.x);
             const ys = placed.map((point) => point.y);
@@ -1101,6 +1258,50 @@ const buildModel = (kernel: Kernel): RenderModel => {
     lastEdgeIds = finalEdges.map((edge) => edge.id);
     const model: RenderModel = { nodes, edges: finalEdges };
     if (layoutMode === 'organic') solveOrganic(model, lines.map((line) => line.id));
+    if (layoutMode === 'composite') {
+        solveComposite(model, compositeGroups);
+        compositeGroupMembers = new Map(
+            compositeChapters.map((chapter, ci) => [
+                `turn:${chapter.id}`,
+                compositeGroups[ci] ?? [],
+            ]),
+        );
+        const byId = new Map(model.nodes.map((n) => [n.id, n] as const));
+        const plates: RenderNode[] = [];
+        compositeChapters.forEach((chapter, ci) => {
+            const members = (compositeGroups[ci] ?? []).filter((id) => byId.has(id));
+            if (members.length < 2) return;
+            const boxes = members.map((id) => {
+                const n = byId.get(id)!;
+                return {
+                    x: n.position[0],
+                    y: n.position[1],
+                    w: n.size?.[0] ?? GRID.maxWidth,
+                    h: n.size?.[1] ?? 40,
+                };
+            });
+            const minX = Math.min(...boxes.map((b) => b.x - b.w / 2));
+            const maxX = Math.max(...boxes.map((b) => b.x + b.w / 2));
+            const minY = Math.min(...boxes.map((b) => b.y - b.h / 2));
+            const maxY = Math.max(...boxes.map((b) => b.y + b.h / 2));
+            const gid = `turn:${chapter.id}`;
+            plates.push({
+                id: gid,
+                kind: 'chapter',
+                label: chapter.label,
+                html: `<div class="group-plate" data-metaframe="zoom" data-node-id="${esc(gid)}" title="${esc(chapter.label)} · double-click to zoom in"></div>`,
+                position: [(minX + maxX) / 2, (minY + maxY) / 2, -1],
+                size: [maxX - minX + 48, maxY - minY + 48, 1],
+                status: 'neutral',
+                interactive: true,
+                data: { useRawHtml: true, members },
+            });
+        });
+        model.nodes = [...plates, ...model.nodes];
+        lastNodeIds = model.nodes.map((n) => n.id);
+    } else {
+        compositeGroupMembers = new Map();
+    }
     lastPositions = new Map(
         model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as const]),
     );
@@ -1443,6 +1644,46 @@ const centerOn = (id: string): void => {
     renderer.focus(id);
     const viewport = renderer.getViewport?.();
     if (viewport) renderer.setViewport({ zoom, center: viewport.center });
+};
+
+/**
+ * Zoom the camera into one composite turn-group (its metaframe target).
+ * fit() recentres on the subset but keeps zoom; zoom-to-group also scales:
+ * the factor fits the group's world span into 80% of the stage, clamped to
+ * always zoom in (never out past the current view).
+ */
+const zoomGroup = (groupID: string): void => {
+    const members = compositeGroupMembers.get(groupID);
+    if (!members?.length) return;
+    const pts = members
+        .map((id) => {
+            const solved = lastPositions.get(id);
+            return solved ? { x: solved[0], y: solved[1] } : lastPlaced.get(id);
+        })
+        .filter((pt): pt is { x: number; y: number } => pt !== undefined);
+    const vp = renderer.getViewport?.();
+    if (!pts.length || !vp) {
+        viewOps.fit(members, { padding: 30, minScale: 0.05 });
+        return;
+    }
+    const xs = pts.map((pt) => pt.x);
+    const ys = pts.map((pt) => pt.y);
+    const spanX = Math.max(...xs) - Math.min(...xs) + GRID.maxWidth * frameState.scale;
+    const spanY = Math.max(...ys) - Math.min(...ys) + 64 * frameState.scale;
+    const stage = el('stage');
+    const fitFactor = Math.min(
+        (stage.clientWidth * 0.8) / Math.max(1, spanX),
+        (stage.clientHeight * 0.8) / Math.max(1, spanY),
+    );
+    const zoom = Math.min(8, Math.max(0.02, vp.zoom * Math.min(4, Math.max(1.15, fitFactor))));
+    renderer.setViewport({
+        zoom,
+        center: [
+            (Math.min(...xs) + Math.max(...xs)) / 2,
+            (Math.min(...ys) + Math.max(...ys)) / 2,
+            0,
+        ],
+    });
 };
 
 const moveSelection = (delta: number): void => {
@@ -1932,7 +2173,17 @@ const updateFrameRect = (): void => {
     frameEl.style.top = `${top}px`;
     frameEl.style.width = `${right - left}px`;
     frameEl.style.height = `${bottom - top}px`;
+    // While a pointer holds this frame's metaframe, keep re-gluing the
+    // rect every frame so transitions/drags never leave it behind.
+    if (frameEl.dataset.mfActive === 'true' && !frameRectQueued) {
+        frameRectQueued = true;
+        requestAnimationFrame(() => {
+            frameRectQueued = false;
+            updateFrameRect();
+        });
+    }
 };
+let frameRectQueued = false;
 const pxPerUnit = (): { sx: number; sy: number } | undefined => {
     const origin = renderer.projectWorld?.([0, 0, 0]);
     const unitX = renderer.projectWorld?.([100, 0, 0]);
@@ -2018,6 +2269,99 @@ const sheetWidget = mountMetaWidget(el('sheet'), {
 });
 void sheetWidget;
 const metaframes = mountMetaframes(el('stage'));
+
+/**
+ * Pinch-to-frame (composite layout): two simultaneous touch pointers whose
+ * metaframes share a target key pinch-zoom the camera toward that target —
+ * a line, or a whole turn plate — instead of the screen centre. The
+ * per-pointer frames are what identify the shared target. Capture-phase
+ * handling keeps the renderer's own pinch from fighting the gesture;
+ * frames stay correct because viewportChange re-pins them.
+ */
+{
+    const pinchPointers = new Map<number, { x: number; y: number; key: string }>();
+    let pinchDist = 0;
+    const keyOf = (event: PointerEvent): string => {
+        const t = event.target instanceof Element ? event.target : null;
+        return (
+            t?.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId ??
+            (t?.closest('canvas') ? 'canvas' : '')
+        );
+    };
+    const spans = (): number => {
+        const [a, b] = [...pinchPointers.values()];
+        return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const centerOf = (key: string): [number, number, number] => {
+        if (key.startsWith('turn:')) {
+            const pts = (compositeGroupMembers.get(key) ?? [])
+                .map((id) => {
+                    const solved = lastPositions.get(id);
+                    return solved ? { x: solved[0], y: solved[1] } : lastPlaced.get(id);
+                })
+                .filter((pt): pt is { x: number; y: number } => pt !== undefined);
+            if (pts.length) {
+                return [
+                    pts.reduce((sum, pt) => sum + pt.x, 0) / pts.length,
+                    pts.reduce((sum, pt) => sum + pt.y, 0) / pts.length,
+                    0,
+                ];
+            }
+        }
+        const solved = lastPositions.get(key);
+        if (solved) return [solved[0], solved[1], 0];
+        const placed = lastPlaced.get(key);
+        if (placed) return [placed.x, placed.y, 0];
+        return renderer.getViewport?.().center ?? [0, 0, 0];
+    };
+    const stage = el('stage');
+    stage.addEventListener(
+        'pointerdown',
+        (event) => {
+            if (event.pointerType !== 'touch') return;
+            pinchPointers.set(event.pointerId, {
+                x: event.clientX,
+                y: event.clientY,
+                key: keyOf(event),
+            });
+            pinchDist = spans();
+        },
+        true,
+    );
+    stage.addEventListener(
+        'pointermove',
+        (event) => {
+            if (event.pointerType !== 'touch' || !pinchPointers.has(event.pointerId)) return;
+            const pointer = pinchPointers.get(event.pointerId)!;
+            pointer.x = event.clientX;
+            pointer.y = event.clientY;
+            const [a, b] = [...pinchPointers.values()];
+            if (layoutMode !== 'composite' || !a || !b || !a.key || a.key !== b.key) {
+                pinchDist = spans();
+                return;
+            }
+            const d = spans();
+            if (!pinchDist || !d || d === pinchDist) return;
+            const vp = renderer.getViewport?.();
+            const ratio = d / pinchDist;
+            pinchDist = d;
+            if (!vp) return;
+            event.preventDefault();
+            event.stopPropagation();
+            renderer.setViewport({
+                zoom: Math.min(8, Math.max(0.02, vp.zoom * ratio)),
+                center: centerOf(a.key),
+            });
+            compositeStats.pinchApplications++;
+        },
+        true,
+    );
+    const releasePinch = (event: PointerEvent): void => {
+        if (pinchPointers.delete(event.pointerId)) pinchDist = spans();
+    };
+    stage.addEventListener('pointerup', releasePinch, true);
+    stage.addEventListener('pointercancel', releasePinch, true);
+}
 
 el('composer').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -2155,7 +2499,11 @@ const init = async (): Promise<void> => {
         render();
     });
     renderer.on('nodeDoubleClick', ({ id }) => {
-        if (id.includes('#detail') || id.startsWith('chapter:') || id.startsWith('turn:')) return;
+        if (id.startsWith('turn:')) {
+            zoomGroup(id);
+            return;
+        }
+        if (id.includes('#detail') || id.startsWith('chapter:')) return;
         selectedID = id;
         toggleExpand(id);
     });
@@ -2252,6 +2600,9 @@ const init = async (): Promise<void> => {
             pins: () => pins.map((pin) => ({ ...pin })),
             multi: () => [...multiSel],
             metaframes: () => metaframes.active(),
+            zoomGroup: (index: number) => zoomGroup([...compositeGroupMembers.keys()][index] ?? ''),
+            groups: () => [...compositeGroupMembers.keys()],
+            compositeStats: () => ({ ...compositeStats }),
             setGhost: (value: boolean) => {
                 ghostFuture = value;
                 saveJSON('pi-repl:hybrid-ghostfuture', value);

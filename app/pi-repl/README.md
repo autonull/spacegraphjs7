@@ -77,13 +77,21 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   finger) each light their own target instead of stealing one highlight.
   Floating panels (bottom sheet) share a generic **MetaWidget** frame —
   drag/resize/collapse with per-instance persisted geometry and font size.
-  Zoom is fractal: dot band
+  Metaframes also become zoom gestures: double-clicking a composite turn
+  plate zooms the camera into that subgraph, and two touch pointers whose
+  frames share a target pinch-zoom *toward that target* (a line, a plate)
+  rather than the screen centre — possible only because each finger owns
+  its frame and they can be compared. Zoom is fractal: dot band
   (glyphs) → chip (short labels) → card (full lines) → panel (lines with
   inline facts). The **Layout** select switches between the vertical Spine,
   **Segments** (turns clustered into horizontal columns with header nodes),
   **Organic** (an iterative force-directed settle — repulsion, springs
   along edges and the spine, soft anchors to the spine positions — animated
-  into place on switch/expand), **Lanes** (role-indented columns), and
+  into place on switch/expand), **Composite** (each turn is a subgraph on a
+  dashed plate, settled by a warm-started iterative force-directed pass —
+  tight intra-turn springs with uneven seeded rests, inter-turn repulsion —
+  whose residual decays across renders instead of restarting, so clusters
+  flow when disturbed), **Lanes** (role-indented columns), and
   **Radial** (turns as spokes around the conversation centre), and
   **Focus** (fisheye: lines near the selection get full spacing, distant
   lines compress). **Ghost future** keeps rewound-away lines faintly
@@ -163,6 +171,43 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 
 State is deliberately small: tabs (ops + folded kernel), `selectedID`,
 `expandedLines`, `lensOpen`, `asOf`.
+
+### Metaframes in the wider SpaceGraphJS API (considered)
+
+This prototype's metaframe layer (`src/metaframe.ts`) is app-level, but most
+of the machinery already exists in the core/contract — it just isn't wired
+into one affordance system yet:
+
+- **Core already has a hover meta-widget**: `HoverMetaWidget`
+  (`src/plugins/interaction/HoverMetaWidget.ts`) draws a dashed border with
+  icon actions (⤢ focus, ✕ delete) over the hovered node. It is a
+  singleton driven by `HoverManager`, whose `hoveredNode` is one slot and
+  whose `node:pointerenter` emission drops the `event` its type declares.
+  Generalizing it to a per-pointer pool — `Map<pointerId, frame>` fed by
+  `InputManager`/`FingerManager`, which already track fingers per pointer —
+  would give every host multi-cursor frames for free.
+- **Affordance = the fingering that claims the gesture.** Core fingerings
+  (`PinchZoomFingering`, `ResizeFingering`, `WidgetFingering`,
+  `CameraFingerings`) already decide who owns a press. Exposing that
+  decision as data (`RenderNode.affordances`, honoured via a
+  `affordanceFrames` renderer capability, like `emphasis`/`widgetSlots`)
+  lets hosts render consistent 👆/✋/🤏 chrome without each app inventing
+  hit-testing. `nodeMoved`/`nodeResized` events already report the settled
+  results of the ✋/🤏 gestures.
+- **Contract gap: `hoverChange` has no `pointerId`.** Adding it (additive,
+  optional) plus passing the originating pointer event through
+  `HoverManager` is the one change that unblocks per-pointer frames in
+  every adapter; SVG/Cytoscape backends that can't do multi-pointer can
+  simply keep emitting it unset, per the capability pattern.
+- **New zoom verbs fall out**: pinch-toward-frame (two fingers sharing a
+  frame key zoom into that node/group), zoom-to-group via the existing
+  `fit(ids)` contract (plus a scale factor — `fitView` recentres subsets
+  without zooming), and rubber-band group frames from core
+  `layout/group-frame.ts`. Composite subgraph layout likewise generalizes:
+  core `layout/scope-simulation.ts` already runs damped springs chasing
+  stable scope targets with sleep-on-settle — the warm-started iterative
+  settle prototyped here is that idea at app level, and scope trees are its
+  natural multi-level version (turn → session → workspace clusters).
 
 ## Reused from `app/pi-durable/src` (copied to `src/data/`)
 
