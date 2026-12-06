@@ -1,0 +1,82 @@
+{
+  "config": {
+    "nodeCount": 1000,
+    "durationMs": 5000,
+    "targetFps": 60,
+    "maxFrameTimeMs": 16.67,
+    "maxGpuTimeMs": 12,
+    "headless": true
+  },
+  "passed": true,
+  "timestamp": "2026-12-06T00:55:22.544Z",
+  "hardware": {
+    "platform": "linux",
+    "cpu": "unknown",
+    "gpu": "unknown",
+    "memory": "54 MB"
+  },
+  "metrics": {
+    "frames": 211,
+    "fps": {
+      "avg": 14652.777680736264,
+      "p50": null,
+      "p95": 9999.997615814777,
+      "p99": 9999.997615814777,
+      "min": 95.23809523809524,
+      "max": null
+    },
+    "frameTime": {
+      "avg": 0.06824644594960869,
+      "p50": 0,
+      "p95": 0.10000002384185791,
+      "p99": 0.10000002384185791,
+      "min": 0,
+      "max": 10.5
+    },
+    "cpuTime": {
+      "avg": 0.019199697183739598,
+      "p50": 0.019999998807907104,
+      "p95": 0.023333331942558287,
+      "p99": 0.025000005960464478,
+      "min": 0,
+      "max": 0.10416666865348816
+    },
+    "gpuTime": {
+      "avg": 0,
+      "p50": 0,
+      "p95": 0,
+      "p99": 0,
+      "min": 0,
+      "max": 0
+    },
+    "drawCalls": {
+      "avg": 0,
+      "max": 0
+    },
+    "triangles": {
+      "avg": 0,
+      "max": 0
+    },
+    "memory": {
+      "jsHeapUsed": 0,
+      "jsHeapTotal": 0
+    }
+  },
+  "thresholds": {
+    "p99FrameTime": {
+      "value": 0.10000002384185791,
+      "limit": 16.67,
+      "passed": true
+    },
+    "p99GpuTime": {
+      "value": 0,
+      "limit": 12,
+      "passed": true
+    },
+    "avgFps": {
+      "value": 14652.777680736264,
+      "limit": 60,
+      "passed": true
+    }
+  }
+}
