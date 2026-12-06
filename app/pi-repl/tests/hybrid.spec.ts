@@ -14,6 +14,12 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
 
     const before = (await page.evaluate(() => (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes())).length;
     expect(before).toBeGreaterThan(10);
+    // No decorative spine edges: sequence is layout, edges mean relation.
+    expect(
+        await page.evaluate(
+            () => (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges(),
+        ),
+    ).toEqual([]);
 
     await page.evaluate(() =>
         (window as never as { __piHybrid: { toggleExpand: (id: string) => void } }).__piHybrid.toggleExpand(
@@ -29,6 +35,13 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
             ),
         )
         .toBeGreaterThan(before);
+    const edgeCount = await page.evaluate(
+        () =>
+            (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
+                .length,
+    );
+    expect(edgeCount).toBeGreaterThanOrEqual(1);
+    expect(edgeCount).toBeLessThan(5);
 
     await page.evaluate(() =>
         (window as never as { __piHybrid: { setZoomBand: (b: string) => void } }).__piHybrid.setZoomBand('dot'),

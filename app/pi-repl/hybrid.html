@@ -74,6 +74,20 @@
                 border-bottom: 1px solid #1c2128;
             }
             .sg-terminal-line .tg-gutter { color: var(--muted); margin-right: 8px; }
+            .sg-terminal-line { display: flex; align-items: center; gap: 8px; }
+            .role-chip {
+                flex: none; font-size: 9px; font-weight: 700; letter-spacing: .08em;
+                padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
+            }
+            .role-chip.role-user { color: #9db8d9; border-color: #33506e; }
+            .role-chip.role-assistant { color: var(--ok); border-color: #3d5a43; }
+            .role-chip.role-action { color: var(--warn); border-color: #5c4f33; }
+            .line-text { overflow: hidden; text-overflow: ellipsis; }
+            .line-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
+            .line-actions button {
+                padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
+                background: var(--panel2); color: var(--accent); font: inherit; font-size: 10px; cursor: pointer;
+            }
             .sg-terminal-line[data-role='user'] { border-left: 3px solid #5b6b82; }
             .sg-terminal-line[data-role='assistant'] { border-left: 3px solid var(--ok); }
             .sg-terminal-line[data-kind='action'] { border-left: 3px solid var(--warn); }
@@ -125,16 +139,12 @@
         <main>
             <section id="stage" aria-label="Conversation graph">
                 <div id="graph"></div>
-                <div id="selection-actions" hidden>
-                    <span id="selection-label"></span>
-                    <button type="button" class="act" id="expand-button">Attach subgraph</button>
-                    <button type="button" class="act" id="fork-button" hidden>Fork here</button>
-                </div>
-                <p class="hint" id="stage-hint">Drag to pan · scroll to zoom · 0 fits · f focuses selection · ↑↓ move · Enter attaches subgraph</p>
             </section>
         </main>
         <div id="asof-bar">
             <span>Time</span>
+            <button type="button" class="act" id="step-prev" aria-label="Previous line">‹</button>
+            <button type="button" class="act" id="step-next" aria-label="Next line">›</button>
             <input type="range" id="asof" min="1" max="1" value="1" aria-label="Committed op to view" />
             <span id="asof-badge">present</span>
         </div>

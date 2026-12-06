@@ -91,10 +91,11 @@ let activeID = '';
 let selectedID: string | undefined;
 let seq: number | undefined;
 let zoomBand: ZoomBand = 'card';
-let pendingFit: boolean = true;
+let pendingFit = true;
 let lastPlaced = new Map<string, { x: number; y: number }>();
 let lastDy = 1;
 let lastNodeIds: string[] = [];
+let lastEdgeIds: string[] = [];
 const ordinals = new Map<string, number>();
 const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
 
@@ -259,20 +260,34 @@ const buildModel = (kernel: Kernel): RenderModel => {
             interactive: true,
             data: { useRawHtml: true },
         });
-        edges.push({
-            id: `orders:${conversation.id}:${lines[0]!.id}`,
-            source: conversation.id,
-            target: lines[0]!.id,
-            kind: 'orders',
-        });
     }
 
-    lines.forEach((node, i) => {
+    lines.forEach((node) => {
         const pos = place(node.id);
         const line = toLine(node);
         const selected = node.id === selectedID;
-        const band = zoomBand === 'dot' ? 'dot' : zoomBand === 'chip' ? 'glyph' : undefined;
-        const html = terminalLineHTML(line, glyphs, band ? { band } : {});
+        const roleLabel =
+            node.kind === 'action'
+                ? 'TOOL'
+                : line.role === 'user'
+                  ? 'YOU'
+                  : line.role === 'assistant'
+                    ? 'ASST'
+                    : node.kind === 'boundary'
+                      ? 'BOUNDARY'
+                      : 'NOTE';
+        const shownText =
+            zoomBand === 'chip' && line.text.length > 34
+                ? `${line.text.slice(0, 34)}…`
+                : line.text;
+        const html =
+            zoomBand === 'dot'
+                ? terminalLineHTML(line, glyphs, { band: 'dot' })
+                : `<span class="role-chip role-${esc(line.role ?? node.kind)}">${roleLabel}</span><span class="line-text">${esc(shownText)}</span>`;
+        const lineActions =
+            selected && zoomBand !== 'dot'
+                ? `<span class="line-actions"><button type="button" data-action="toggle">${expandedLines.has(node.id) ? 'Detach' : 'Attach'}</button>${node.id.includes(':entry:') ? '<button type="button" data-action="fork">Fork</button>' : ''}</span>`
+                : '';
         const facts =
             zoomBand === 'panel'
                 ? `<div class="card-row">${factsRows(node)
@@ -288,21 +303,13 @@ const buildModel = (kernel: Kernel): RenderModel => {
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
-            html: `<div class="sg-terminal-line" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${facts}</div>`,
+            html: `<div class="sg-terminal-line" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}">${html}${lineActions}${facts}</div>`,
             position: [pos.x, nodeY, 0],
             size: [style.width, style.height, 1],
             status: lineStatus(node),
             interactive: true,
             data: { useRawHtml: true, terminal: true },
         });
-        const prev = lines[i - 1];
-        if (prev)
-            edges.push({
-                id: `orders:${prev.id}:${node.id}`,
-                source: prev.id,
-                target: node.id,
-                kind: 'orders',
-            });
     });
 
     // Attachments: expanded lines (and the selected line at panel band) grow
@@ -369,27 +376,18 @@ const buildModel = (kernel: Kernel): RenderModel => {
         attachTo(selectedID);
 
     lastNodeIds = nodes.map((node) => node.id);
+    lastEdgeIds = edges.map((edge) => edge.id);
     return { nodes, edges };
 };
 
 const renderSelection = (kernel: Kernel): void => {
-    const actions = el('selection-actions');
     const node = kernel.nodes.find((candidate) => candidate.id === selectedID);
     const zoom = renderer.getViewport?.().zoom ?? 1;
     if (!node) {
-        actions.hidden = true;
         setStatus(`zoom ${Math.round(zoom * 100)}% · ${zoomBand} · no selection`);
         return;
     }
-    actions.hidden = false;
-    el('selection-label').textContent = node.label ?? node.id;
-    el<HTMLButtonElement>('fork-button').hidden = !node.id.includes(':entry:');
-    const expand = el<HTMLButtonElement>('expand-button');
-    expand.hidden = !TRANSCRIPT_KINDS.has(node.kind);
-    expand.textContent = expandedLines.has(node.id) ? 'Detach subgraph' : 'Attach subgraph';
-    setStatus(
-        `zoom ${Math.round(zoom * 100)}% · ${zoomBand} · ${node.kind} ${node.id}`,
-    );
+    setStatus(`zoom ${Math.round(zoom * 100)}% · ${zoomBand} · ${node.kind} ${node.id}`);
 };
 
 const renderTasks = (kernel: Kernel): void => {
@@ -438,7 +436,9 @@ const render = (): void => {
     slider.max = String(Math.max(1, tab.ops.length));
     slider.value = String(seq ?? tab.ops.length);
     el('asof-badge').textContent =
-        seq === undefined ? 'present' : `op ${seq}/${tab.ops.length} (read-only)`;
+        seq === undefined
+            ? `present · ${transcriptLines(tab.kernel).length} lines`
+            : `line ${transcriptLines(kernel).length}/${transcriptLines(tab.kernel).length} · op ${seq}/${tab.ops.length} (read-only)`;
     el('composer').dataset['readonly'] = String(seq !== undefined);
     renderer.setModel(buildModel(kernel));
     if (pendingFit) {
@@ -516,7 +516,12 @@ const moveSelection = (delta: number): void => {
     const next = lines[Math.min(lines.length - 1, Math.max(0, (index < 0 ? 0 : index) + delta))];
     selectedID = next?.id;
     render();
-    if (selectedID) centerOn(selectedID);
+    if (selectedID) {
+        const pos = renderer.getNodeScreenPosition?.(selectedID);
+        const stage = el('graph');
+        if (!pos || pos.x < 40 || pos.x > stage.clientWidth - 40 || pos.y < 40 || pos.y > stage.clientHeight - 40)
+            centerOn(selectedID);
+    }
 };
 
 el<HTMLSelectElement>('scenario').replaceChildren(
@@ -562,10 +567,23 @@ el('new-tab').addEventListener('click', () => {
     render();
 });
 
-el('fork-button').addEventListener('click', forkSelected);
-el('expand-button').addEventListener('click', () => {
-    if (selectedID) toggleExpand(selectedID);
-});
+
+const stepSeq = (delta: number): void => {
+    const tab = active();
+    const bounds: number[] = [];
+    tab.ops.forEach((op, i) => {
+        if (op.op === 'add-node' && TRANSCRIPT_KINDS.has(op.node.kind)) bounds.push(i + 1);
+    });
+    const cur = seq ?? tab.ops.length;
+    const target =
+        delta < 0
+            ? [...bounds].reverse().find((b) => b < cur)
+            : bounds.find((b) => b > cur);
+    seq = target === undefined || target >= tab.ops.length ? undefined : target;
+    render();
+};
+el('step-prev').addEventListener('click', () => stepSeq(-1));
+el('step-next').addEventListener('click', () => stepSeq(1));
 
 el<HTMLInputElement>('asof').addEventListener('input', (event) => {
     const value = Number((event.target as HTMLInputElement).value);
@@ -577,6 +595,23 @@ el<HTMLInputElement>('asof').addEventListener('input', (event) => {
 el<HTMLInputElement>('asof').addEventListener('change', () => {
     render();
 });
+
+el('graph').addEventListener(
+    'pointerdown',
+    (event) => {
+        const button = (event.target as HTMLElement).closest<HTMLElement>('[data-action]');
+        if (!button) return;
+        const lineEl = button.closest<HTMLElement>('[data-node-id]');
+        const id = lineEl?.dataset['nodeId'];
+        if (!id) return;
+        event.stopPropagation();
+        event.preventDefault();
+        selectedID = id;
+        if (button.dataset['action'] === 'fork') forkSelected();
+        else toggleExpand(id);
+    },
+    true,
+);
 
 el('composer').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -639,8 +674,9 @@ document.addEventListener('keydown', (event) => {
     } else if (event.key === '0') {
         pendingFit = true;
         render();
-    } else if (event.key === 'f' && selectedID) {
-        centerOn(selectedID);
+    } else if (event.key === 'f') {
+        pendingFit = true;
+        render();
     } else if (event.key === '/') {
         event.preventDefault();
         el<HTMLTextAreaElement>('prompt-input').focus();
@@ -695,6 +731,7 @@ const init = async (): Promise<void> => {
         __piHybrid: {
             ready: () => true,
             nodes: () => [...lastNodeIds],
+            edges: () => [...lastEdgeIds],
             selected: () => selectedID,
             select: (id: string) => {
                 selectedID = id;
