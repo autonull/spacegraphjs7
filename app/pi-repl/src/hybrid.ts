@@ -102,6 +102,54 @@ const TOKENS: DesignTokens = {
     },
 };
 const THEME = themeFromDesignTokens(TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } });
+const PAPER_TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#f7f8fa',
+        card: '#ffffff',
+        muted: '#eef1f4',
+        foreground: '#1c2128',
+        mutedForeground: '#57606a',
+        border: '#d0d7de',
+        accent: '#0969da',
+        success: '#1a7f37',
+        warning: '#9a6700',
+        destructive: '#cf222e',
+        edge: '#8c959f',
+        edgeMuted: '#d0d7de',
+        selection: '#8250df',
+        ring: '#8250df',
+        canvasText: '#1c2128',
+    },
+};
+const MONO_TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#111111',
+        card: '#1a1a1a',
+        muted: '#222222',
+        foreground: '#e6e6e6',
+        mutedForeground: '#9a9a9a',
+        border: '#3a3a3a',
+        accent: '#ffffff',
+        success: '#d9d9d9',
+        warning: '#bfbfbf',
+        destructive: '#f0f0f0',
+        edge: '#555555',
+        edgeMuted: '#333333',
+        selection: '#ffffff',
+        ring: '#ffffff',
+        canvasText: '#e6e6e6',
+    },
+};
+type ThemeMode = 'midnight' | 'paper' | 'mono';
+const THEMES: Record<ThemeMode, typeof THEME> = {
+    midnight: THEME,
+    paper: themeFromDesignTokens(PAPER_TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } }),
+    mono: themeFromDesignTokens(MONO_TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } }),
+};
 
 const tabs = new Map<string, Tab>();
 let activeID = '';
@@ -120,7 +168,7 @@ const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
 const checkpoints: Checkpoint[] = loadJSON<Checkpoint[]>('pi-repl:checkpoints-v1', []);
 const saveCheckpoints = (): void => saveJSON('pi-repl:checkpoints-v1', checkpoints);
 type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
-type LayoutMode = 'spine' | 'segments' | 'organic';
+type LayoutMode = 'spine' | 'segments' | 'organic' | 'lanes' | 'radial';
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
 type Density = 'compact' | 'comfortable' | 'roomy';
 let density: Density = loadJSON<Density>('pi-repl:hybrid-density', 'comfortable');
@@ -138,8 +186,11 @@ let orbitOn = loadJSON<boolean>('pi-repl:hybrid-orbit', false);
 type FadeMode = 'uniform' | 'age';
 let fadeMode: FadeMode = loadJSON<FadeMode>('pi-repl:hybrid-fade', 'uniform');
 let allTabsOn = loadJSON<boolean>('pi-repl:hybrid-alltabs', false);
-type Salience = 'uniform' | 'role';
+type Salience = 'uniform' | 'role' | 'wrapped';
+type EdgesMode = 'relations' | 'all' | 'none';
+let edgesMode: EdgesMode = loadJSON<EdgesMode>('pi-repl:hybrid-edges', 'relations');
 let salience: Salience = loadJSON<Salience>('pi-repl:hybrid-salience', 'uniform');
+let themeMode: ThemeMode = loadJSON<ThemeMode>('pi-repl:hybrid-theme', 'midnight');
 const chipTargets = new Map<string, string>();
 let expandStyle: ExpandStyle = loadJSON<ExpandStyle>('pi-repl:hybrid-expand-style', 'inline');
 
@@ -352,7 +403,8 @@ const solveOrganic = (model: RenderModel, lineOrder: readonly string[]): void =>
 const buildModel = (kernel: Kernel): RenderModel => {
     const lines = transcriptLines(kernel);
     const termLines = lines.map(toLine);
-    const style = bandStyle();
+    const style =
+        layoutMode === 'radial' ? { ...bandStyle(), width: 360 } : bandStyle();
     const subgraphParts = (lineID: string) => {
         const lineIDSet = new Set(termLines.map((entry) => entry.id));
         const neighbours =
@@ -375,6 +427,14 @@ const buildModel = (kernel: Kernel): RenderModel => {
         return { neighbours, deep };
     };
     const salienceBase = (line: TerminalLine): number => {
+        if (salience === 'wrapped') {
+            const rows = Math.max(1, Math.ceil(line.text.length / 85));
+            return (
+                DENSITY_BASE[density] +
+                (rows - 1) * 18 +
+                (zoomBand === 'panel' ? 52 : 0)
+            );
+        }
         if (salience !== 'role')
             return zoomBand === 'panel' ? DENSITY_BASE[density] + 52 : DENSITY_BASE[density];
         const roleBase =
@@ -423,15 +483,47 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     y -= h + DENSITY_GAP[density];
                 }
             });
+        } else if (layoutMode === 'radial') {
+            const radialChapters = terminalChapters(termLines);
+            radialChapters.forEach((chapter, ci) => {
+                const angle = (ci * 2 * Math.PI) / Math.max(1, radialChapters.length);
+                let dist = 520;
+                const start = termLines.findIndex((line) => line.id === chapter.startID);
+                const end = termLines.findIndex((line) => line.id === chapter.endID);
+                for (let i = Math.max(0, start); i <= end && i >= 0; i++) {
+                    const line = termLines[i]!;
+                    const h = slotHeights.get(line.id) ?? 24;
+                    dist += h / 2;
+                    slotCenters.set(line.id, {
+                        x: Math.sin(angle) * dist,
+                        y: Math.cos(angle) * dist,
+                    });
+                    dist += h / 2 + DENSITY_GAP[density];
+                }
+            });
         } else {
             for (const line of termLines) {
                 const h = slotHeights.get(line.id) ?? 24;
-                slotCenters.set(line.id, { x: GRID.maxWidth / 2, y: cursorY - h / 2 });
+                const indent =
+                    layoutMode === 'lanes'
+                        ? line.role === 'user'
+                            ? 0
+                            : line.kind === 'action'
+                              ? 180
+                              : line.role === 'assistant'
+                                ? 90
+                                : 45
+                        : 0;
+                slotCenters.set(line.id, {
+                    x: GRID.maxWidth / 2 + indent,
+                    y: cursorY - h / 2,
+                });
                 cursorY -= h + DENSITY_GAP[density];
             }
         }
     }
-    const originY = slotCenters.get(termLines[0]?.id ?? '')?.y ?? 0;
+    const originY =
+        layoutMode === 'radial' ? 0 : (slotCenters.get(termLines[0]?.id ?? '')?.y ?? 0);
     const dy = -1;
     const rawPlace = (id: string): { x: number; y: number } => {
         const center = slotCenters.get(id);
@@ -480,7 +572,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
     }
 
     const conversation = kernel.nodes.find((node) => node.kind === 'conversation');
-    if (layoutMode === 'spine' && conversation && lines.length) {
+    if (layoutMode !== 'segments' && layoutMode !== 'radial' && conversation && lines.length) {
         const head = place(lines[0]!.id);
         nodes.push({
             id: conversation.id,
@@ -571,7 +663,8 @@ const buildModel = (kernel: Kernel): RenderModel => {
             isExpanded && expandStyle === 'below' ? pos.y + dy * (-slotH / 2 + 12) : pos.y;
         const nodeH =
             (isExpanded && expandStyle === 'inline') ||
-            (salience === 'role' && (zoomBand === 'card' || zoomBand === 'panel'))
+            ((salience === 'role' || salience === 'wrapped') &&
+                (zoomBand === 'card' || zoomBand === 'panel'))
                 ? slotH
                 : style.height;
         const nodeW =
@@ -599,7 +692,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
-            html: `<div class="sg-terminal-line turn-${turnIdx % 2}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
+            html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
                 fadeMode === 'age'
                     ? ` style="opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}"`
                     : ''
@@ -911,9 +1004,36 @@ const buildModel = (kernel: Kernel): RenderModel => {
         }
     }
 
+    const chainEdges: RenderEdge[] = [];
+    {
+        const chapterOf = new Map<string, number>();
+        for (const [ci, chapter] of terminalChapters(termLines).entries()) {
+            const start = termLines.findIndex((entry) => entry.id === chapter.startID);
+            const end = termLines.findIndex((entry) => entry.id === chapter.endID);
+            for (let i = Math.max(0, start); i <= end && i >= 0; i++)
+                chapterOf.set(termLines[i]!.id, ci);
+        }
+        lines.forEach((line, i) => {
+            const prev = lines[i - 1];
+            if (!prev) return;
+            if (
+                (layoutMode === 'segments' || layoutMode === 'radial') &&
+                chapterOf.get(prev.id) !== chapterOf.get(line.id)
+            )
+                return;
+            chainEdges.push({
+                id: `orders:${prev.id}:${line.id}`,
+                source: prev.id,
+                target: line.id,
+                kind: 'orders',
+            });
+        });
+    }
+    const finalEdges =
+        edgesMode === 'none' ? [] : edgesMode === 'all' ? [...edges, ...chainEdges] : edges;
     lastNodeIds = nodes.map((node) => node.id);
-    lastEdgeIds = edges.map((edge) => edge.id);
-    const model: RenderModel = { nodes, edges };
+    lastEdgeIds = finalEdges.map((edge) => edge.id);
+    const model: RenderModel = { nodes, edges: finalEdges };
     if (layoutMode === 'organic') solveOrganic(model, lines.map((line) => line.id));
     lastPositions = new Map(
         model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as const]),
@@ -1237,6 +1357,20 @@ el<HTMLInputElement>('orbit-toggle').addEventListener('change', (event) => {
     saveJSON('pi-repl:hybrid-orbit', orbitOn);
     render();
 });
+el<HTMLSelectElement>('edges-mode').value = edgesMode;
+el<HTMLSelectElement>('edges-mode').addEventListener('change', (event) => {
+    edgesMode = (event.target as HTMLSelectElement).value as EdgesMode;
+    saveJSON('pi-repl:hybrid-edges', edgesMode);
+    render();
+});
+el<HTMLSelectElement>('theme-mode').value = themeMode;
+el<HTMLSelectElement>('theme-mode').addEventListener('change', (event) => {
+    themeMode = (event.target as HTMLSelectElement).value as ThemeMode;
+    saveJSON('pi-repl:hybrid-theme', themeMode);
+    document.body.dataset['theme'] = themeMode;
+    renderer.setTheme(THEMES[themeMode]);
+    render();
+});
 el<HTMLSelectElement>('fade-mode').value = fadeMode;
 el<HTMLSelectElement>('fade-mode').addEventListener('change', (event) => {
     fadeMode = (event.target as HTMLSelectElement).value as FadeMode;
@@ -1517,7 +1651,8 @@ const init = async (): Promise<void> => {
     }
     selectedID = transcriptLines(active().kernel).at(-1)?.id;
 
-    await renderer.mount(el('graph'), { theme: THEME, projection: '2d' });
+    document.body.dataset['theme'] = themeMode;
+    await renderer.mount(el('graph'), { theme: THEMES[themeMode], projection: '2d' });
     renderer.on('nodeClick', ({ id }) => {
         const ghostSep = id.indexOf(':d:');
         if (ghostSep > 0) {
@@ -1626,6 +1761,20 @@ const init = async (): Promise<void> => {
                 fadeMode = value;
                 saveJSON('pi-repl:hybrid-fade', value);
                 el<HTMLSelectElement>('fade-mode').value = value;
+                render();
+            },
+            setEdges: (value: EdgesMode) => {
+                edgesMode = value;
+                saveJSON('pi-repl:hybrid-edges', value);
+                el<HTMLSelectElement>('edges-mode').value = value;
+                render();
+            },
+            setTheme: (value: ThemeMode) => {
+                themeMode = value;
+                saveJSON('pi-repl:hybrid-theme', value);
+                document.body.dataset['theme'] = value;
+                el<HTMLSelectElement>('theme-mode').value = value;
+                renderer.setTheme(THEMES[value]);
                 render();
             },
             setAllTabs: (value: boolean) => {

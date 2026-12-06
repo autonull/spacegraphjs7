@@ -157,6 +157,16 @@
             }
             #chapter-bar button:hover { color: var(--accent); border-color: var(--accent); }
             .sg-terminal-line.ghost-line { opacity: .5; border: 1px dashed var(--line); }
+            body[data-theme='paper'] {
+                color-scheme: light;
+                --bg: #f7f8fa; --panel: #ffffff; --panel2: #eef1f4; --line: #d0d7de;
+                --text: #1c2128; --muted: #57606a; --accent: #0969da; --warn: #9a6700; --ok: #1a7f37;
+            }
+            body[data-theme='mono'] {
+                --bg: #111111; --panel: #1a1a1a; --panel2: #222222; --line: #3a3a3a;
+                --text: #e6e6e6; --muted: #9a9a9a; --accent: #ffffff; --warn: #bfbfbf; --ok: #d9d9d9;
+            }
+            .sg-terminal-line.wrap-text { white-space: normal; overflow: hidden; }
             .orbit-chip {
                 height: 100%; box-sizing: border-box; display: flex; align-items: center;
                 padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
@@ -261,6 +271,8 @@
                     <option value="spine">Spine</option>
                     <option value="segments">Segments</option>
                     <option value="organic">Organic</option>
+                    <option value="lanes">Lanes</option>
+                    <option value="radial">Radial</option>
                 </select>
             </label>
             <label>Density
@@ -288,6 +300,21 @@
                 <select id="salience-mode" aria-label="Size salience">
                     <option value="uniform">Uniform</option>
                     <option value="role">By role</option>
+                    <option value="wrapped">Wrapped</option>
+                </select>
+            </label>
+            <label>Edges
+                <select id="edges-mode" aria-label="Edge visibility">
+                    <option value="relations">Relations</option>
+                    <option value="all">All</option>
+                    <option value="none">None</option>
+                </select>
+            </label>
+            <label>Theme
+                <select id="theme-mode" aria-label="Color theme">
+                    <option value="midnight">Midnight</option>
+                    <option value="paper">Paper</option>
+                    <option value="mono">Mono</option>
                 </select>
             </label>
             <label title="Arc of neighbours around the selected line">

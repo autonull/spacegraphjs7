@@ -188,6 +188,62 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1800);
     await page.screenshot({ path: `${OUT}/21-hybrid-alltabs.png` });
 
+    // Lanes + radial layouts, wrapped salience, paper theme.
+    await page.evaluate(() => {
+        const api = (
+            window as never as { __piHybrid: { setLayout: (m: string) => void } }
+        ).__piHybrid;
+        api.setLayout('lanes');
+    });
+    await page.keyboard.press('0');
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${OUT}/22-hybrid-lanes.png` });
+
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: {
+                    setLayout: (m: string) => void;
+                    setStyle: (s: string) => void;
+                    setAllTabs: (v: boolean) => void;
+                };
+            }
+        ).__piHybrid;
+        api.setStyle('inline');
+        api.setAllTabs(false);
+        api.setLayout('radial');
+    });
+    await page.keyboard.press('0');
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setZoom: (z: number) => void } }).__piHybrid.setZoom(
+            0.34,
+        );
+    });
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: `${OUT}/23-hybrid-radial.png` });
+
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setLayout: (m: string) => void; setSalience: (s: string) => void };
+            }
+        ).__piHybrid;
+        api.setLayout('spine');
+        api.setSalience('wrapped');
+    });
+    await page.fill('#prompt-input', 'word '.repeat(30).trim());
+    await page.click('#send');
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${OUT}/24-hybrid-wrapped.png` });
+
+    await page.evaluate(() => {
+        (window as never as { __piHybrid: { setTheme: (t: string) => void } }).__piHybrid.setTheme(
+            'paper',
+        );
+    });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${OUT}/25-hybrid-paper.png` });
+
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

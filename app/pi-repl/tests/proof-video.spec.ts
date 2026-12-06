@@ -91,6 +91,15 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.uncheck('#orbit-toggle');
     await page.waitForTimeout(800);
 
+    // Radial layout + paper theme: same graph, different arrangements.
+    await page.selectOption('#layout-mode', 'radial');
+    await page.waitForTimeout(2200);
+    await page.selectOption('#layout-mode', 'spine');
+    await page.selectOption('#theme-mode', 'paper');
+    await page.waitForTimeout(1800);
+    await page.selectOption('#theme-mode', 'midnight');
+    await page.waitForTimeout(800);
+
     // Timeline ruler: scrub the op log, then replay a few steps.
     await page.locator('#timeline').click({ position: { x: 320, y: 15 } });
     await page.waitForTimeout(1500);

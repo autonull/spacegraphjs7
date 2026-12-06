@@ -34,6 +34,10 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
 | --- | --- |
 | ![Salience](proof/18-hybrid-salience.png) | ![Groups](proof/19-hybrid-groups.png) |
 
+| Hybrid lanes (role-indented) | Hybrid radial (turn spokes) |
+| --- | --- |
+| ![Lanes](proof/22-hybrid-lanes.png) | ![Radial](proof/23-hybrid-radial.png) |
+
 ## Two entry points
 
 - `/` — the DOM transcript REPL (reference implementation, feature-complete:
@@ -54,9 +58,12 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   (glyphs) → chip (short labels) → card (full lines) → panel (lines with
   inline facts). The **Layout** select switches between the vertical Spine,
   **Segments** (turns clustered into horizontal columns with header nodes),
-  and **Organic** (an iterative force-directed settle — repulsion, springs
+  **Organic** (an iterative force-directed settle — repulsion, springs
   along edges and the spine, soft anchors to the spine positions — animated
-  into place on switch/expand). The camera fits the spine on load; `0`
+  into place on switch/expand), **Lanes** (role-indented columns), and
+  **Radial** (turns as spokes around the conversation centre). **Edges**
+  toggles Relations/All/None; **Theme** switches Midnight/Paper/Mono across
+  both chrome and canvas. The camera fits the spine on load; `0`
   refits. Mixer controls (all persisted, all live): **Density**
   (Compact/Comfortable/Roomy line spacing), **Nodes** (Rows/Cards/Minimal
   line surfacing), **Depth** (Facts/Neighbours/Deep subgraph disclosure),

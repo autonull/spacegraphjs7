@@ -388,3 +388,86 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         .toBe(true);
     expect(errors).toEqual([]);
 });
+
+test('hybrid experiments: lanes, radial, wrapped, edges modes, themes', async ({ page }) => {
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const api = (expr: string) => page.evaluate(expr);
+    const positionOf = (id: string) =>
+        page.evaluate(
+            (target) =>
+                (
+                    window as never as {
+                        __piHybrid: { positions: () => Array<[string, number, number]> };
+                    }
+                ).__piHybrid.positions().find(([n]) => n === target) ?? null,
+            id,
+        );
+
+    // Lanes indent tools right of users.
+    await api(`(window).__piHybrid.setLayout('lanes')`);
+    await expect
+        .poll(async () => {
+            const [user, tool] = await Promise.all([
+                positionOf('d:1:entry:1-user'),
+                positionOf('d:1:tool:1-lookup'),
+            ]);
+            return (tool?.[1] ?? 0) - (user?.[1] ?? 0);
+        })
+        .toBeGreaterThan(50);
+
+    // Radial spreads turns around a centre.
+    await api(`(window).__piHybrid.setLayout('radial')`);
+    await expect
+        .poll(async () => {
+            const [a, b] = await Promise.all([
+                positionOf('d:1:entry:1-user'),
+                positionOf('d:1:entry:1-follow'),
+            ]);
+            if (!a || !b) return 0;
+            return Math.hypot(b[1] - a[1], b[2] - a[2]);
+        })
+        .toBeGreaterThan(100);
+
+    // Wrapped salience grows slots with text length.
+    await api(`(window).__piHybrid.setLayout('spine')`);
+    await api(`(window).__piHybrid.setSalience('wrapped')`);
+    await page.fill('#prompt-input', 'word '.repeat(30).trim());
+    await page.click('#send');
+    await expect
+        .poll(async () => {
+            const [a, b] = await Promise.all([
+                positionOf('d:1:entry:local-1-user'),
+                positionOf('d:1:entry:local-1-assistant'),
+            ]);
+            if (!a || !b) return 0;
+            return Math.abs(b[2] - a[2]);
+        })
+        .toBeGreaterThan(44);
+
+    // Edges modes: none hides everything, all restores the spine chain.
+    await api(`(window).__piHybrid.setEdges('none')`);
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
+                        .length,
+            ),
+        )
+        .toBe(0);
+    await api(`(window).__piHybrid.setEdges('all')`);
+    await expect
+        .poll(() =>
+            page.evaluate(
+                () =>
+                    (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
+                        .length,
+            ),
+        )
+        .toBeGreaterThan(3);
+
+    // Paper theme switches the dataset and renderer theme.
+    await api(`(window).__piHybrid.setTheme('paper')`);
+    expect(await page.evaluate(() => document.body.dataset['theme'])).toBe('paper');
+    expect(errors).toEqual([]);
+});
