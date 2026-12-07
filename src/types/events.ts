@@ -71,10 +71,10 @@ export interface SpaceGraphEvents {
     'node:contextmenu': { node: Node; event: MouseEvent; timestamp: number };
     'edge:contextmenu': { edge: Edge; event: MouseEvent; timestamp: number };
     'graph:contextmenu': { event: MouseEvent; timestamp: number };
-    'node:pointerenter': { node: Node; event: MouseEvent; timestamp: number };
-    'node:pointerleave': { node: Node; event: MouseEvent; timestamp: number };
-    'edge:pointerenter': { edge: Edge; event: MouseEvent; timestamp: number };
-    'edge:pointerleave': { edge: Edge; event: MouseEvent; timestamp: number };
+    'node:pointerenter': { node: Node; event: MouseEvent; pointerId: number; timestamp: number };
+    'node:pointerleave': { node: Node; event: MouseEvent; pointerId: number; timestamp: number };
+    'edge:pointerenter': { edge: Edge; event: MouseEvent; pointerId: number; timestamp: number };
+    'edge:pointerleave': { edge: Edge; event: MouseEvent; pointerId: number; timestamp: number };
     // Allow arbitrary string events for extensibility
     [key: string]: any;
 }

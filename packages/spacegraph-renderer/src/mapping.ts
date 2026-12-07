@@ -72,6 +72,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             showControls: false,
             className: 'spacegraph-group-node',
             style: { overflow: 'visible' },
+            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
@@ -95,6 +96,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
                 ...(node.data?.style as Record<string, string> | undefined),
             },
             interactive,
+            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
@@ -104,6 +106,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
         shape: (node.data?.shape as string | undefined) ?? shapeFor(node.shape),
         color,
         interactive,
+        ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
         ...(node.parent ? { parent: node.parent } : {}),
     };
     // Only override the core's default shape size when the host supplied one; forcing 1 renders a

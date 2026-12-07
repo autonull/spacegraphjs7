@@ -14,6 +14,7 @@ import {
     type RenderEdge,
     idOf,
     nodeIdOf,
+    pointerIdOf,
     idsOf,
 } from '@spacegraphjs/renderer';
 import type { GraphSpec, NodeSpec, SpaceGraph } from 'spacegraphjs/activity';
@@ -35,6 +36,8 @@ const CAPABILITIES: RendererCapabilities = rendererCapabilities({
     cardFacing: true,
     fitInsets: true,
     emphasis: ['size', 'opacity', 'edgeThickness'],
+    multiPointerHover: true,
+    affordanceFrames: true,
     widgetSlots: [...WIDGET_SLOTS],
     motionVerbs: [...CAMERA_MOTION_VERBS],
     sceneFeatures: [...SCENE_FEATURES],
@@ -278,9 +281,15 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         on('background:click', () => this.emit('backgroundClick', undefined));
         on('node:dblclick', (payload) => this.emit('nodeDoubleClick', { id: idOf(payload) }));
         on('node:pointerenter', (payload) =>
-            this.emit('hoverChange', { id: nodeIdOf(payload), kind: 'node' }),
+            this.emit('hoverChange', {
+                id: nodeIdOf(payload),
+                kind: 'node',
+                pointerId: pointerIdOf(payload),
+            }),
         );
-        on('node:pointerleave', () => this.emit('hoverChange', {}));
+        on('node:pointerleave', (payload) =>
+            this.emit('hoverChange', { pointerId: pointerIdOf(payload) }),
+        );
         on('interaction:dragend', (payload) => {
             const moved = payload as {
                 nodes?: readonly { id: string; position: [number, number, number] }[];

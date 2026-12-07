@@ -90,6 +90,16 @@ export const EMPHASIS_CHANNELS: readonly EmphasisChannel[] = [
 
 export type NodeStatus = 'neutral' | 'pending' | 'running' | 'success' | 'warning' | 'error';
 
+/**
+ * Interaction affordances a node offers to the pointer hovering it, most
+ * preferred first. Hosts render hover chrome (e.g. the core meta-widget
+ * frame) tinted by the first affordance; renderers that cannot frame
+ * affordances ignore the field. `select` = click to activate/expand,
+ * `zoom` = gesture zooms toward it, `move` = drag repositions it,
+ * `resize` = corner drag rescales it, `activate` = press its controls.
+ */
+export type Affordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';
+
 export type RenderNode = {
     id: string;
     kind: string;
@@ -102,6 +112,8 @@ export type RenderNode = {
     status?: NodeStatus;
     visible?: boolean;
     interactive?: boolean;
+    /** Pointer affordances this node offers, most preferred first. */
+    affordances?: readonly Affordance[];
     shape?: 'card' | 'panel' | 'dot' | 'badge' | 'group';
     /** The group this node belongs to. A group node may itself name a parent group. */
     parent?: string;
@@ -217,6 +229,19 @@ export type RendererCapabilities = {
     sceneFeatures?: readonly string[];
     /** Sensory seams this backend can drive. Omitted means none; sensory is host-owned. */
     sensorySeams?: readonly string[];
+    /**
+     * Hover is tracked per pointer: `hoverChange` carries `pointerId` and
+     * simultaneous pointers (mouse + pen + touch fingers) report
+     * independent hover targets. Omitted/false means the legacy singleton
+     * hover (pointerId absent or always the same).
+     */
+    multiPointerHover?: boolean;
+    /**
+     * The backend frames hovered nodes by their declared `affordances`
+     * (border-only highlight tinted per affordance). Omitted means no
+     * affordance framing; hosts may still draw their own from the field.
+     */
+    affordanceFrames?: boolean;
 };
 
 export type RendererViewport = {
@@ -287,7 +312,7 @@ export type RendererEventMap = {
     nodeMoved: { nodes: readonly { id: string; position: [number, number, number] }[] };
     /** A DOM node's settled size after a resize gesture. */
     nodeResized: { id: string; size: [number, number]; position: [number, number, number] };
-    hoverChange: { id?: string; kind?: 'node' | 'edge' };
+    hoverChange: { id?: string; kind?: 'node' | 'edge'; pointerId?: number };
     selectionChange: { ids: readonly string[] };
     viewportChange: RendererViewport;
     bandChange: { band: string; zoom: number };
@@ -365,7 +390,9 @@ export type RendererCapability =
     | 'emphasis'
     | 'motionVerb'
     | 'sceneFeature'
-    | 'sensorySeam';
+    | 'sensorySeam'
+    | 'multiPointerHover'
+    | 'affordanceFrames';
 
 /**
  * One query shape for every capability axis. Flag queries reuse `RendererCapability`; axis queries
@@ -418,6 +445,9 @@ export function supports(
             return capabilities.fitInsets === true;
         case 'zoomRange':
             return capabilities.zoomRange !== undefined;
+        case 'multiPointerHover':
+        case 'affordanceFrames':
+            return capabilities[capability] === true;
         default:
             return capabilities[capability];
     }

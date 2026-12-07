@@ -43,6 +43,13 @@ describe('@spacegraphjs/renderer contract', () => {
         expect(supports(capabilities({ projections: ['2d', '3d'] }), '3d')).toBe(true);
     });
 
+    test('supports resolves multi-pointer hover and affordance frames', () => {
+        expect(supports(capabilities(), 'multiPointerHover')).toBe(false);
+        expect(supports(capabilities(), 'affordanceFrames')).toBe(false);
+        expect(supports(capabilities({ multiPointerHover: true }), 'multiPointerHover')).toBe(true);
+        expect(supports(capabilities({ affordanceFrames: true }), 'affordanceFrames')).toBe(true);
+    });
+
     test('supports resolves boolean capabilities', () => {
         expect(supports(capabilities(), 'domNodes')).toBe(true);
         expect(supports(capabilities(), 'edgeLabels')).toBe(true);

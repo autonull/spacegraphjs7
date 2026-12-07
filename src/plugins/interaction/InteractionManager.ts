@@ -8,7 +8,7 @@ import type { Edge } from '../../edges/Edge';
 import type { Node } from '../../nodes/Node';
 import type { SpaceGraph } from '../../SpaceGraph';
 import { FocusManager, type FocusableNode } from './FocusManager';
-import { HoverManager } from './HoverManager';
+import { HoverManager, type HoverPointer } from './HoverManager';
 
 interface Focusable {
     focusable: boolean;
@@ -63,20 +63,20 @@ export class InteractionManager {
     }
 
     // ============= Hover Management =============
-    hover(node: Node | null, edge: Edge | null): void {
-        this.hoverManager.updateHover(node, edge);
+    hover(node: Node | null, edge: Edge | null, pointer?: HoverPointer): void {
+        this.hoverManager.updateHover(node, edge, pointer);
     }
 
-    hoverNode(node: Node | null): void {
-        this.hoverManager.updateNodeHover(node);
+    hoverNode(node: Node | null, pointer?: HoverPointer): void {
+        this.hoverManager.updateNodeHover(node, pointer);
     }
 
-    hoverEdge(edge: Edge | null): void {
-        this.hoverManager.updateEdgeHover(edge);
+    hoverEdge(edge: Edge | null, pointer?: HoverPointer): void {
+        this.hoverManager.updateEdgeHover(edge, pointer);
     }
 
-    clearHover(): void {
-        this.hoverManager.clear();
+    clearHover(pointerId?: number): void {
+        this.hoverManager.clear(pointerId);
     }
 
     // ============= Focus Management =============

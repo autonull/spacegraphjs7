@@ -24,16 +24,38 @@ const DEFAULT_ACTIONS: HoverAction[] = [
     { icon: '✕', label: 'Delete', action: 'delete' },
 ];
 
+/** Border tint per declared affordance (`node.data.affordances[0]`). */
+export const AFFORDANCE_COLORS: Readonly<Record<string, string>> = {
+    select: '#5b8cff',
+    zoom: '#a678ff',
+    move: '#e8a33d',
+    resize: '#2fbf8f',
+    activate: '#e35d7a',
+};
+
+type OverlayEntry = {
+    overlay: HTMLElement;
+    buttons: HTMLElement;
+    hideTimeout: ReturnType<typeof setTimeout> | null;
+    fadeTimeout: ReturnType<typeof setTimeout> | null;
+    hideDoneTimeout: ReturnType<typeof setTimeout> | null;
+    visible: boolean;
+};
+
+/**
+ * Hover affordance overlays, pooled per pointer: each active pointer
+ * (mouse, pen, every touch finger) owns its frame, so simultaneous
+ * cursors highlight different nodes at once instead of stealing one
+ * shared overlay. A node's first declared affordance
+ * (`node.data.affordances`) tints its frame border. Legacy single-pointer
+ * hosts see the same behavior on pointerId 0.
+ */
 export class HoverMetaWidget extends BaseSystemPlugin {
     readonly id = 'hover-meta-widget';
     readonly name = 'Hover Meta Widget';
 
     opts: Required<HoverMetaWidgetOptions>;
-    overlay: HTMLElement;
-    buttonContainer: HTMLElement;
-    private hideTimeout: ReturnType<typeof setTimeout> | null = null;
-    private fadeTimeout: ReturnType<typeof setTimeout> | null = null;
-    private isVisible = false;
+    private entries = new Map<number, OverlayEntry>();
 
     constructor(options: HoverMetaWidgetOptions = {}) {
         super();
@@ -47,9 +69,11 @@ export class HoverMetaWidget extends BaseSystemPlugin {
             borderRadius: options.borderRadius ?? '10px',
             defaultActions: options.defaultActions ?? DEFAULT_ACTIONS,
         };
+    }
 
-        this.overlay = document.createElement('div');
-        Object.assign(this.overlay.style, {
+    private createEntry(pointerId: number): OverlayEntry {
+        const overlay = document.createElement('div');
+        Object.assign(overlay.style, {
             position: 'fixed',
             pointerEvents: 'auto',
             zIndex: '10000',
@@ -66,70 +90,92 @@ export class HoverMetaWidget extends BaseSystemPlugin {
             border: this.opts.showBorder ? this.opts.borderStyle : 'none',
             borderRadius: this.opts.borderRadius,
         });
+        const buttons = document.createElement('div');
+        Object.assign(buttons.style, { display: 'flex', gap: '4px' });
+        overlay.appendChild(buttons);
+        document.body.appendChild(overlay);
 
-        this.buttonContainer = document.createElement('div');
-        Object.assign(this.buttonContainer.style, {
-            display: 'flex',
-            gap: '4px',
+        const entry: OverlayEntry = {
+            overlay,
+            buttons,
+            hideTimeout: null,
+            fadeTimeout: null,
+            hideDoneTimeout: null,
+            visible: false,
+        };
+        this.entries.set(pointerId, entry);
+
+        overlay.addEventListener('mouseenter', () => {
+            if (entry.hideTimeout) {
+                clearTimeout(entry.hideTimeout);
+                entry.hideTimeout = null;
+            }
         });
-        this.overlay.appendChild(this.buttonContainer);
+        overlay.addEventListener('mouseleave', () => {
+            this.scheduleHide(entry);
+        });
+        return entry;
+    }
+
+    private entryFor(pointerId: number): OverlayEntry {
+        return this.entries.get(pointerId) ?? this.createEntry(pointerId);
     }
 
     protected onInit(): void {
-        document.body.appendChild(this.overlay);
-
-        this.on('node:pointerenter', ({ node }: any) => {
+        this.on('node:pointerenter', ({ node, pointerId }: any) => {
             if (!this.opts.enabled) return;
             const nodeData = node.data as Record<string, unknown>;
             if (nodeData?.metaWidget === false) return;
-            this.showForNode(node);
+            this.showForNode(node, pointerId ?? 0);
         });
 
-        this.on('node:pointerleave', () => {
-            this.scheduleHide();
+        this.on('node:pointerleave', ({ pointerId }: any) => {
+            const entry = this.entries.get(pointerId ?? 0);
+            if (entry) this.scheduleHide(entry);
         });
-
-        this.overlay.addEventListener('mouseenter', () => {
-            if (this.hideTimeout) {
-                clearTimeout(this.hideTimeout);
-                this.hideTimeout = null;
-            }
-        });
-
-        this.overlay.addEventListener('mouseleave', () => {
-            this.scheduleHide();
-        });
-
-        this.startFadeTimer();
     }
 
     dispose(): void {
         super.dispose();
-        if (this.hideTimeout) clearTimeout(this.hideTimeout);
-        if (this.fadeTimeout) clearTimeout(this.fadeTimeout);
-        this.overlay.remove();
+        for (const entry of this.entries.values()) {
+            if (entry.hideTimeout) clearTimeout(entry.hideTimeout);
+            if (entry.fadeTimeout) clearTimeout(entry.fadeTimeout);
+            if (entry.hideDoneTimeout) clearTimeout(entry.hideDoneTimeout);
+            entry.overlay.remove();
+        }
+        this.entries.clear();
     }
 
-    private showForNode(node: Node): void {
-        if (this.hideTimeout) {
-            clearTimeout(this.hideTimeout);
-            this.hideTimeout = null;
+    private showForNode(node: Node, pointerId: number): void {
+        const entry = this.entryFor(pointerId);
+        if (entry.hideTimeout) {
+            clearTimeout(entry.hideTimeout);
+            entry.hideTimeout = null;
+        }
+        if (entry.hideDoneTimeout) {
+            clearTimeout(entry.hideDoneTimeout);
+            entry.hideDoneTimeout = null;
         }
 
-        this.buildButtons(node);
-        this.positionOverlay(node);
+        const affordances = (node.data as Record<string, unknown> | undefined)?.affordances;
+        const first = Array.isArray(affordances) ? affordances[0] : undefined;
+        const tint = typeof first === 'string' ? AFFORDANCE_COLORS[first] : undefined;
+        entry.overlay.style.borderColor = tint ?? '';
 
-        if (!this.isVisible) {
-            this.overlay.style.display = 'flex';
-            this.overlay.style.opacity = '1';
-            this.isVisible = true;
+        this.buildButtons(entry, node);
+        this.positionOverlay(entry, node);
+
+        if (!entry.visible) {
+            entry.overlay.style.display = 'flex';
+            entry.overlay.style.opacity = '1';
+            entry.visible = true;
         }
 
-        this.startFadeTimer();
+        this.startFadeTimer(entry);
     }
 
-    private buildButtons(node: Node): void {
-        this.buttonContainer.innerHTML = '';
+    private buildButtons(entry: OverlayEntry, node: Node): void {
+        entry.buttons.innerHTML = '';
         const nodeData = node.data as Record<string, unknown>;
         const actions: HoverAction[] =
             (nodeData?.hoverActions as HoverAction[]) ?? this.opts.defaultActions;
@@ -160,43 +206,44 @@ export class HoverMetaWidget extends BaseSystemPlugin {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 this.sg.events.emit('node:metaaction', { node, action: action.action });
-                this.hide();
+                this.hide(entry);
             });
-            this.buttonContainer.appendChild(btn);
+            entry.buttons.appendChild(btn);
         }
     }
 
-    private positionOverlay(node: Node): void {
+    private positionOverlay(entry: OverlayEntry, node: Node): void {
         const screen = worldToClient(
             node.position,
             this.sg.renderer.camera,
             this.sg.renderer.renderer.domElement,
         );
 
-        this.overlay.style.left = `${screen.x - this.overlay.offsetWidth / 2}px`;
-        this.overlay.style.top = `${screen.y + 50}px`;
+        entry.overlay.style.left = `${screen.x - entry.overlay.offsetWidth / 2}px`;
+        entry.overlay.style.top = `${screen.y + 50}px`;
     }
 
-    private scheduleHide(): void {
-        if (this.hideTimeout) clearTimeout(this.hideTimeout);
-        this.hideTimeout = setTimeout(() => this.hide(), this.opts.hideDelay);
+    private scheduleHide(entry: OverlayEntry): void {
+        if (entry.hideTimeout) clearTimeout(entry.hideTimeout);
+        entry.hideTimeout = setTimeout(() => this.hide(entry), this.opts.hideDelay);
     }
 
-    private hide(): void {
-        if (this.fadeTimeout) clearTimeout(this.fadeTimeout);
-        this.overlay.style.opacity = '0';
-        setTimeout(() => {
-            this.overlay.style.display = 'none';
-            this.isVisible = false;
+    private hide(entry: OverlayEntry): void {
+        if (entry.fadeTimeout) clearTimeout(entry.fadeTimeout);
+        entry.overlay.style.opacity = '0';
+        if (entry.hideDoneTimeout) clearTimeout(entry.hideDoneTimeout);
+        entry.hideDoneTimeout = setTimeout(() => {
+            entry.overlay.style.display = 'none';
+            entry.visible = false;
         }, this.opts.fadeDuration);
     }
 
-    private startFadeTimer(): void {
-        if (this.fadeTimeout) clearTimeout(this.fadeTimeout);
+    private startFadeTimer(entry: OverlayEntry): void {
+        if (entry.fadeTimeout) clearTimeout(entry.fadeTimeout);
         if (this.opts.fadeDelay > 0) {
-            this.fadeTimeout = setTimeout(() => {
-                if (this.isVisible) {
-                    this.overlay.style.opacity = '0.3';
+            entry.fadeTimeout = setTimeout(() => {
+                if (entry.visible) {
+                    entry.overlay.style.opacity = '0.3';
                 }
             }, this.opts.fadeDelay);
         }

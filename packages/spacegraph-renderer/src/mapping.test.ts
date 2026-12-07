@@ -92,6 +92,18 @@ describe('nodeSpec', () => {
         const spec = nodeSpec(node({ html: '<b>child</b>', parent: 'group:turn' }), RENDER_THEME);
         expect(spec.data.parent).toBe('group:turn');
     });
+
+    test('passes node affordances through to spec data', () => {
+        const htmlSpec = nodeSpec(
+            node({ html: '<b>hi</b>', shape: 'card', affordances: ['move', 'resize'] }),
+            RENDER_THEME,
+        );
+        expect(htmlSpec.data).toMatchObject({ affordances: ['move', 'resize'] });
+        const shapeSpec = nodeSpec(node({ affordances: ['select'] }), RENDER_THEME);
+        expect(shapeSpec.data).toMatchObject({ affordances: ['select'] });
+        const bare = nodeSpec(node({}), RENDER_THEME);
+        expect(bare.data).not.toHaveProperty('affordances');
+    });
 });
 
 describe('edgeSpec', () => {

@@ -12,7 +12,7 @@ import { ConnectionHandler } from './interaction/ConnectionHandler';
 import { CursorManager, type CursorMode } from './interaction/CursorManager';
 import { DragHandler } from './interaction/DragHandler';
 import { FocusManager } from './interaction/FocusManager';
-import { HoverManager } from './interaction/HoverManager';
+import { HoverManager, type HoverPointer } from './interaction/HoverManager';
 import { KeyboardShortcuts } from './interaction/KeyboardShortcuts';
 import { InteractionRaycaster } from './interaction/RaycasterHelper';
 import { SelectionManager } from './interaction/SelectionManager';
@@ -185,6 +185,13 @@ export class InteractionPlugin extends BaseSystemPlugin {
         focusNodeCamera(this.sg, node);
     }
 
+    private hoverPointer(e: any): HoverPointer {
+        return {
+            pointerId: e.originalEvent?.pointerId ?? e.pointerId ?? 0,
+            event: e.originalEvent,
+        };
+    }
+
     private handlePointerMove(e: any): void {
         this.raycaster.updateMousePosition(e.x, e.y);
 
@@ -210,13 +217,17 @@ export class InteractionPlugin extends BaseSystemPlugin {
         if (this.connectionHandler.isConnectingMode()) {
             this.connectionHandler.updateConnection();
             const hoverResult = this.raycaster.raycastNode();
-            this.hoverManager.updateHover(hoverResult?.node ?? null, null);
+            this.hoverManager.updateHover(hoverResult?.node ?? null, null, this.hoverPointer(e));
             return;
         }
 
         const { node: nodeResult, edge: edgeResult } = this.raycastBoth();
         if (this.input.enableHover !== false) {
-            this.hoverManager.updateHover(nodeResult?.node ?? null, edgeResult?.edge ?? null);
+            this.hoverManager.updateHover(
+                nodeResult?.node ?? null,
+                edgeResult?.edge ?? null,
+                this.hoverPointer(e),
+            );
         }
 
         let cursorMode: CursorMode = 'auto';
@@ -234,6 +245,10 @@ export class InteractionPlugin extends BaseSystemPlugin {
     }
 
     private handlePointerUp(e: any): void {
+        const original = e.originalEvent as PointerEvent | undefined;
+        if (original && original.pointerType !== 'mouse') {
+            this.hoverManager.clearPointer(original.pointerId ?? e.pointerId ?? 0);
+        }
         const wasBoxSelecting = this.selectionManager.isBoxSelectingActive();
         const wasConnecting = this.connectionHandler.isConnectingMode();
         if (this.backgroundPan) {

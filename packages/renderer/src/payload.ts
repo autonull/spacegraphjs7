@@ -11,6 +11,10 @@ export function nodeIdOf(payload: unknown): string {
     return (payload as { node?: { id?: string } } | undefined)?.node?.id ?? '';
 }
 
+export function pointerIdOf(payload: unknown): number | undefined {
+    return (payload as { pointerId?: number } | undefined)?.pointerId;
+}
+
 export function idsOf(payload: unknown): readonly string[] {
     return (payload as { ids?: readonly string[] } | undefined)?.ids ?? [];
 }
