@@ -376,6 +376,13 @@
                 background: var(--panel-2);
                 white-space: nowrap;
             }
+            /* The profile badge names missing capabilities and can exceed a narrow viewport. */
+            #profile-badge {
+                min-width: 0;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
             .badge[hidden] {
                 display: none;
             }
@@ -528,6 +535,17 @@
                 inset-inline-end: 0;
             }
             [dir='rtl'] #toolbar-help .dropdown-menu {
+                inset-inline-start: 0;
+                inset-inline-end: auto;
+            }
+            /* Every header menu opens leftwards from its button so it cannot overflow the
+               viewport at the right edge (the help menu above already did this). */
+            #toolbar .dropdown-menu {
+                inset-inline-start: auto;
+                inset-inline-end: 0;
+                max-width: calc(100vw - 16px);
+            }
+            [dir='rtl'] #toolbar .dropdown-menu {
                 inset-inline-start: 0;
                 inset-inline-end: auto;
             }
