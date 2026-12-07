@@ -96,6 +96,7 @@ export function createPackedConsumer(
             })
             .find((value) => value !== undefined) as
             { filename?: string }[] | Record<string, { filename?: string }> | undefined;
+        if (!parsed) throw new Error(`npm pack reported no JSON for ${pkg.name}`);
         // npm 11 reports an object keyed by package name; older versions report an array.
         const packed = Array.isArray(parsed) ? parsed[0] : parsed[pkg.name];
         if (!packed?.filename) throw new Error(`npm pack reported no tarball for ${pkg.name}`);

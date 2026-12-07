@@ -71,7 +71,7 @@
         "dist"
     ],
     "scripts": {
-        "build": "tsc && vite build",
+        "build": "vite build",
         "typecheck": "tsc --noEmit",
         "test": "vitest run"
     },
@@ -85,12 +85,12 @@
         "@spacegraphjs/shared": "workspace:*"
     },
     "devDependencies": {
-        "solid-js": "^2.0.4",
+        "@solidjs/babel-plugin": "^2.0.4",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@solidjs/web": "^2.0.5",
+        "solid-js": "^2.0.5",
         "typescript": "^7.0.2",
         "vite": "^8.4.1",
-        "@solidjs/babel-plugin": "^2.0.0",
-        "@solidjs/vite-plugin": "^3.0.1",
-        "@solidjs/web": "^2.0.0",
         "vitest": "^5.1.2"
     },
     "sideEffects": false

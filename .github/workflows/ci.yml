@@ -94,6 +94,14 @@ jobs:
             - name: Publish check
               run: pnpm run test:publish
 
+            # The pi apps compile Solid components from workspace source; without the Solid plugin
+            # their builds broke silently when a dependency bump changed jsx-runtime resolution.
+            - name: Pi app builds
+              run: |
+                  pnpm --filter pi build
+                  pnpm --filter pi-durable build
+                  pnpm --filter pi-repl build
+
     # Timing budgets measure the code, not whatever else shares the runner. Keep this job alone:
     # no other steps run on its host while `pi scale` measures layout, vision and permalink paths.
     scale:

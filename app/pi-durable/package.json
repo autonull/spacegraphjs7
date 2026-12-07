@@ -49,6 +49,7 @@
     },
     "devDependencies": {
         "@playwright/test": "^1.65.2",
+        "@solidjs/vite-plugin": "^3.0.1",
         "@types/node": "^26.6.11",
         "tsx": "^4.23.15",
         "typescript": "^7.0.2",

@@ -1,31 +1,20 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import solid from '@solidjs/vite-plugin';
+import { layoutRegistryAlias, piAliases } from '../pi-kit/vite.ts';
 
 const root = resolve(import.meta.dirname);
 const workspace = resolve(root, '../..');
 const server = process.env.PI_DURABLE_SERVER_PORT ?? '8788';
 
 export default defineConfig({
+    plugins: [solid()],
     root,
     resolve: {
         dedupe: ['three'],
-        alias: [
-            { find: /^spacegraphjs$/, replacement: resolve(workspace, 'src/index.ts') },
-            {
-                find: /^spacegraphjs\/layout-registry$/,
-                replacement: resolve(workspace, 'src/core/layout-registry.ts'),
-            },
-            { find: /^spacegraphjs\/(.+)$/, replacement: resolve(workspace, 'src/$1') },
-            {
-                find: /^pi-kit\/durable$/,
-                replacement: resolve(root, '../pi-kit/src/durable/index.ts'),
-            },
-            { find: /^pi-kit$/, replacement: resolve(root, '../pi-kit/src/index.ts') },
-            {
-                find: /^@spacegraphjs\/config\/library$/,
-                replacement: resolve(workspace, 'packages/config/src/library.ts'),
-            },
-            ...[
+        alias: piAliases(
+            workspace,
+            [
                 ['adapter', 'adapter'],
                 ['agent', 'domain/agent'],
                 ['config', 'config'],
@@ -34,11 +23,15 @@ export default defineConfig({
                 ['renderer', 'renderer'],
                 ['spacegraph-renderer', 'spacegraph-renderer'],
                 ['weave', 'weave'],
-            ].map(([name, dir]) => ({
-                find: new RegExp(`^@spacegraphjs/${name}$`),
-                replacement: resolve(workspace, 'packages', dir, 'src/index.ts'),
-            })),
-        ],
+            ],
+            [
+                layoutRegistryAlias(workspace),
+                {
+                    find: /^@spacegraphjs\/config\/library$/,
+                    replacement: resolve(workspace, 'packages/config/src/library.ts'),
+                },
+            ],
+        ),
     },
     server: {
         host: '0.0.0.0',
