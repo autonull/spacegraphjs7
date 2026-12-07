@@ -36,11 +36,11 @@ export const gatherLayout = (
 ): readonly GatheredNode[] => {
     const focus = nodes.find((node) => node.id === focusID);
     if (!focus) return nodes.map((node) => ({ id: node.id, x: node.x, y: node.y, weight: 0 }));
-    const neighbours = new Set(
-        edges.flatMap((edge) =>
-            edge.source === focusID ? [edge.target] : edge.target === focusID ? [edge.source] : [],
-        ),
-    );
+    const neighbours = new Set<string>();
+    for (const edge of edges) {
+        if (edge.source === focusID) neighbours.add(edge.target);
+        else if (edge.target === focusID) neighbours.add(edge.source);
+    }
     const byID = new Map(nodes.map((node) => [node.id, node]));
     return nodes.map((node, index) => {
         if (node.id === focusID) return { id: node.id, x: 0, y: 0, weight: 1 };
@@ -120,14 +120,18 @@ export const lassoFrame = (
     ids: readonly string[],
 ): DensityRect | undefined => {
     const chosen = new Set(ids);
-    const picked = nodes.filter((node) => chosen.has(node.id));
-    if (!picked.length) return undefined;
-    const xs = picked.map((node) => node.x);
-    const ys = picked.map((node) => node.y);
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const node of nodes) {
+        if (!chosen.has(node.id)) continue;
+        if (node.x < minX) minX = node.x;
+        if (node.x > maxX) maxX = node.x;
+        if (node.y < minY) minY = node.y;
+        if (node.y > maxY) maxY = node.y;
+    }
+    if (minX === Infinity) return undefined;
     return {
         x: (minX + maxX) / 2,
         y: (minY + maxY) / 2,
