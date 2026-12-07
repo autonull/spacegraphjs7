@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import solid from '@solidjs/vite-plugin';
 import { defineConfig } from 'vite';
 
 const root = resolve(import.meta.dirname);
@@ -22,6 +23,8 @@ const inputs = Object.fromEntries(
 );
 
 export default defineConfig({
+    // Package sources are aliased in directly, so their TSX needs the same Solid transform their lib builds use.
+    plugins: [solid()],
     root,
     base: './',
     publicDir: resolve(workspace, 'public'),
