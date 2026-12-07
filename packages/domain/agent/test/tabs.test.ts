@@ -36,6 +36,10 @@ describe('conversation tabs', () => {
         });
         expect(forked.tabs[1]?.entries).toEqual(main.entries.slice(0, 2));
         expect(
+            reduceTabs(state, { type: 'fork', id: 'lead:fork-frac', from: main.id, at: 2.7 })
+                .tabs[1],
+        ).toMatchObject({ forkAt: 2, prefix: 2 });
+        expect(
             reduceTabs(forked, {
                 type: 'fork',
                 id: 'lead:fork-1',

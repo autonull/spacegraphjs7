@@ -90,6 +90,14 @@ describe('session atlas model', () => {
         expect(reduceAtlas(travelled, { type: 'travel', from: 'e1', to: 'e3' })).toBe(travelled);
     });
 
+    it('clamps replay prefix by truncation and never above total', () => {
+        expect(reduceAtlas(state, { type: 'prefix', value: 2.7 }).prefix).toBe(2);
+        expect(
+            reduceAtlas({ total: 0, prefix: 0, playing: false }, { type: 'prefix', value: 5 })
+                .prefix,
+        ).toBe(0);
+    });
+
     it('counts only the visible committed prefix', () => {
         expect(atlasVisible(events, 2).map((event) => event.id)).toEqual(['e1', 'e2']);
         expect(atlasStats(events, atlasChapters(events), 2)).toEqual({

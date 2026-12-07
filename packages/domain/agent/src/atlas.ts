@@ -63,8 +63,9 @@ export type AtlasAction =
     | { readonly type: 'travel'; readonly from: string; readonly to: string }
     | { readonly type: 'arrive' };
 
-const clampPrefix = (value: number, total: number) =>
-    Math.max(1, Math.min(total, Math.round(value)));
+/** Replay prefixes are slice bounds: truncate fractional values, never exceed total. */
+export const clampPrefix = (value: number, total: number): number =>
+    total < 1 ? 0 : Math.max(1, Math.min(total, Math.trunc(value)));
 
 export const reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState => {
     switch (action.type) {

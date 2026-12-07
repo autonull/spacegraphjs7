@@ -1,3 +1,4 @@
+import { clampPrefix } from './atlas';
 import { escapeHtml } from '@spacegraphjs/renderer';
 import { terminalDiff, type TerminalLine, type TerminalLineDiff } from 'spacegraphjs/terminal';
 
@@ -35,9 +36,6 @@ export type TabAction =
     | { readonly type: 'write'; readonly id: string; readonly entry: string }
     | { readonly type: 'replay'; readonly id: string; readonly prefix: number }
     | { readonly type: 'close'; readonly id: string };
-
-const clampPrefix = (value: number, total: number): number =>
-    total < 1 ? 0 : Math.max(1, Math.min(total, Math.trunc(value)));
 
 /** Pure tab transitions. Hosts commit the corresponding fork fact; this model never writes it. */
 export const reduceTabs = (state: TabModel, action: TabAction): TabModel => {
