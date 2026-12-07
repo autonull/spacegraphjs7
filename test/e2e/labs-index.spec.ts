@@ -1,18 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { bootEntry } from './demo-harness.js';
 import { LAB_EXPERIMENTS } from '../../app/demo/src/lab-catalogue.js';
-import { demoPath } from '../../app/demo/src/registry.js';
+import { demoEntry, demoPath } from '../../app/demo/src/registry.js';
 
 test('labs index loads, lists every experiment and resolves each link', async ({
     page,
     baseURL,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-
-    await page.goto(demoPath('labs'));
+    const errors = await bootEntry(page, demoEntry('labs')!);
     await expect(page.getByRole('heading', { name: 'Experiment labs', level: 1 })).toBeVisible();
 
     const cards = page.locator('[data-lab-id]');

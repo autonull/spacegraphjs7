@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 type DeltaWindow = Window & {
     __sgDemo?: {
@@ -20,7 +22,7 @@ const positionOf = (page: Page, id: string) =>
 test('merges and switches layers through the same clock without per-frame announcements', async ({
     page,
 }) => {
-    await page.goto('/html/layout/delta-animation.html');
+    await bootEntry(page, demoEntry('delta-animation')!);
 
     await expect(page.locator('svg')).toHaveCount(1);
     const baseB = await positionOf(page, 'b');

@@ -526,6 +526,16 @@ type DurableNode = AdapterNode & {
     readonly data?: Readonly<Record<string, unknown>>;
 };
 
+/** Per-render inputs shared by both durable-model builds; see `#buildContext`. */
+interface DurableBuildContext {
+    readonly weights: ReadonlyMap<string, number>;
+    readonly octaves: ReadonlyMap<string, number>;
+    readonly lensed: ReturnType<typeof focusLens> | undefined;
+    readonly edgeCounts: Map<string, Map<string, number>>;
+    readonly orderIDs: readonly string[];
+    readonly groupOf: Map<string, DurableGroup>;
+}
+
 /** A compact line projection of a committed node set; host view state, not a fact. */
 type LineView = {
     readonly id: string;
@@ -1824,27 +1834,9 @@ export class DurableHost {
         this.#omitted = full.nodes.length - kernel.nodes.length;
         this.#groups = this.#groupFrom(kernel);
         const presented = this.#presentation(agentDomain.build(kernel), kernel, tab.view.focus);
-        const edgeCounts = new Map<string, Map<string, number>>();
-        for (const edge of kernel.edges) {
-            for (const id of [edge.source, edge.target]) {
-                const counts = edgeCounts.get(id) ?? new Map<string, number>();
-                counts.set(edge.kind, (counts.get(edge.kind) ?? 0) + 1);
-                edgeCounts.set(id, counts);
-            }
-        }
-        this.#relations = edgeCounts;
-        const orderIDs = kernel.edges
-            .filter((edge) => edge.kind === 'orders')
-            .map((edge) => edge.target);
-        const groupOf = new Map<string, DurableGroup>();
-        for (const group of this.#groups) {
-            for (const member of group.members) {
-                const current = groupOf.get(member);
-                if (!current || group.members.length < current.members.length)
-                    groupOf.set(member, group);
-            }
-        }
         const focus = tab.view.focus;
+        const ctx = this.#buildContext(kernel, focus);
+        this.#relations = ctx.edgeCounts;
         const density = solveNodeAreaDensity({
             nodes: presented.nodes.map((node) => {
                 const [width, height] = octaveSizeFor(node, this.#sample, focus);
@@ -1868,8 +1860,7 @@ export class DurableHost {
         this.#laneNames = labels.laneLabels.map((lane) => lane.label);
         this.#axisNames = labels.axisLabels.map((axis) => axis.label);
         this.#positions = positions;
-        const { weights, octaves, lensed } = this.#attentionFor(focus);
-        this.#attention = weights;
+        this.#attention = ctx.weights;
         this.#callouts = calloutsFor(
             presented.nodes.map((node) => ({
                 kind: node.kind,
@@ -1877,75 +1868,12 @@ export class DurableHost {
                 data: node.data,
             })),
         );
-        const model = this.#adapter.build(
-            {
-                nodes: presented.nodes.map((node): DurableNode => {
-                    const durable: DurableNode = {
-                        id: node.id,
-                        kind: node.kind,
-                        label: node.label ?? node.id,
-                        status: String(node.data?.['status'] ?? ''),
-                        role: String(node.data?.['role'] ?? node.kind),
-                        importance: this.#importanceOf(node),
-                        octave: 0,
-                        band: 'card',
-                        data: {
-                            ...node.data,
-                            attention: weights.get(node.id) ?? 0,
-                            detail: detailFor(
-                                this.#rung,
-                                node,
-                                edgeCounts.get(node.id) ?? new Map(),
-                                orderIDs.indexOf(node.id),
-                                orderIDs.length,
-                                groupOf.get(node.id),
-                            ),
-                        },
-                    };
-                    const octave =
-                        lensed?.octaves.get(node.id) ??
-                        octaves.get(node.id) ??
-                        octaveFor(durable, this.#sample, tab.view.focus);
-                    const status = String(node.data?.['status'] ?? '');
-                    const muted =
-                        Boolean(lensed?.muted.has(node.id)) ||
-                        rung.mutedNode(node.kind) ||
-                        !matchesFilter({ kind: node.kind, status }, this.#filter);
-                    const sized: DurableNode = {
-                        ...durable,
-                        octave,
-                        band: bandForOctave(octave),
-                        data: {
-                            ...durable.data,
-                            octave,
-                            size: scaledSize(octave, this.#density.scale),
-                            muted,
-                            pulse: node.id === this.#pulseID,
-                            current: node.id === (tab.view.focus ?? tab.view.selection),
-                        },
-                    };
-                    return {
-                        ...sized,
-                        label: labelForNode(sized),
-                        summary: summaryForNode(sized, this.#locale),
-                    };
-                }),
-                edges: presented.edges.map((edge) => ({
-                    id: edge.id,
-                    source: edge.source,
-                    target: edge.target,
-                    kind: edge.kind,
-                })),
-            },
-            {
-                level: 'execution',
-                positions,
-                focus: tab.view.focus,
-                cardBudget: 30,
-                bands: true,
-                ...labels,
-            },
-        );
+        const model = this.#durableModel(presented, ctx, {
+            focus,
+            currentID: tab.view.focus ?? tab.view.selection,
+            positions,
+            labels,
+        });
         const viewed = this.#foldViews(model);
         const labModel = this.#labs ? this.#embedLabWindow(viewed, kernel, tab.id) : viewed;
         this.#baseModel = labModel;
@@ -2999,10 +2927,7 @@ export class DurableHost {
     }
 
     async openSession(id: string): Promise<boolean> {
-        return this.#sessionAction(
-            () => this.onOpenSession?.(id),
-            `Could not open session ${id}`,
-        );
+        return this.#sessionAction(() => this.onOpenSession?.(id), `Could not open session ${id}`);
     }
 
     async renameSession(id: string, name: string): Promise<boolean> {
@@ -5091,11 +5016,8 @@ export class DurableHost {
         this.#mixedViewport = undefined;
     }
 
-    #buildMixedModel(kernel: Kernel): RenderModel {
-        const tab = this.registry.active();
-        const view = tab?.view;
-        const focus = view?.focus;
-        const presented = this.#presentation(agentDomain.build(kernel), kernel, focus);
+    /** Shared per-render context for both durable-model builds (graph view and mixed view). */
+    #buildContext(kernel: Kernel, focus: string | undefined): DurableBuildContext {
         const edgeCounts = new Map<string, Map<string, number>>();
         for (const edge of kernel.edges) {
             for (const id of [edge.source, edge.target]) {
@@ -5115,8 +5037,43 @@ export class DurableHost {
                     groupOf.set(member, group);
             }
         }
-        const { weights, octaves, lensed } = this.#attentionFor(focus);
-        const model = this.#adapter.build(
+        return { ...this.#attentionFor(focus), edgeCounts, orderIDs, groupOf };
+    }
+
+    /** The one durable-model build: presented kernel nodes through the adapter. */
+    #durableModel(
+        presented: {
+            readonly nodes: readonly ScopeNode[];
+            readonly edges: readonly ScopeEdge[];
+        },
+        ctx: DurableBuildContext,
+        options: {
+            readonly focus: string | undefined;
+            readonly currentID: string | undefined;
+            readonly positions: ReadonlyMap<
+                string,
+                { readonly x: number; readonly y: number; readonly z: number }
+            >;
+            readonly labels?: {
+                readonly laneLabels: readonly {
+                    id: string;
+                    label: string;
+                    y: number;
+                    anchorNodeId?: string;
+                }[];
+                readonly axisLabels: readonly {
+                    id: string;
+                    label: string;
+                    x: number;
+                    y: number;
+                    role: 'row' | 'column';
+                }[];
+            };
+        },
+    ): RenderModel {
+        const rung = rungEmphasis(this.#rung);
+        const { weights, octaves, lensed, edgeCounts, orderIDs, groupOf } = ctx;
+        return this.#adapter.build(
             {
                 nodes: presented.nodes.map((node): DurableNode => {
                     const durable: DurableNode = {
@@ -5144,11 +5101,11 @@ export class DurableHost {
                     const octave =
                         lensed?.octaves.get(node.id) ??
                         octaves.get(node.id) ??
-                        octaveFor(durable, this.#sample, focus);
+                        octaveFor(durable, this.#sample, options.focus);
                     const status = String(node.data?.['status'] ?? '');
                     const muted =
                         Boolean(lensed?.muted.has(node.id)) ||
-                        rungEmphasis(this.#rung).mutedNode(node.kind) ||
+                        rung.mutedNode(node.kind) ||
                         !matchesFilter({ kind: node.kind, status }, this.#filter);
                     const sized: DurableNode = {
                         ...durable,
@@ -5160,7 +5117,7 @@ export class DurableHost {
                             size: scaledSize(octave, this.#density.scale),
                             muted,
                             pulse: node.id === this.#pulseID,
-                            current: node.id === (view?.focus ?? view?.selection),
+                            current: node.id === options.currentID,
                         },
                     };
                     return {
@@ -5178,12 +5135,26 @@ export class DurableHost {
             },
             {
                 level: 'execution',
-                positions: this.#positions,
-                focus,
+                positions: options.positions,
+                focus: options.focus,
                 cardBudget: 30,
                 bands: true,
+                ...options.labels,
             },
         );
+    }
+
+    #buildMixedModel(kernel: Kernel): RenderModel {
+        const tab = this.registry.active();
+        const view = tab?.view;
+        const focus = view?.focus;
+        const presented = this.#presentation(agentDomain.build(kernel), kernel, focus);
+        const ctx = this.#buildContext(kernel, focus);
+        const model = this.#durableModel(presented, ctx, {
+            focus,
+            currentID: view?.focus ?? view?.selection,
+            positions: this.#positions,
+        });
         const viewed = this.#foldViews(model);
         return this.#labs ? this.#embedLabWindow(viewed, kernel, tab!.id) : viewed;
     }
@@ -7250,7 +7221,9 @@ export class DurableHost {
                       },
                   ];
         const axisLabels =
-            this.#viewName === 'timeline' || this.#viewName === 'transcript' || this.#viewName === 'spine'
+            this.#viewName === 'timeline' ||
+            this.#viewName === 'transcript' ||
+            this.#viewName === 'spine'
                 ? [
                       {
                           id: 'order',
@@ -7573,7 +7546,9 @@ export class DurableHost {
         addBadge(`${this.#status.provider} · ${this.#status.storage}`, 'accent', 'i-signal');
         // Model + effort consolidated
         if (identity.model) {
-            const modelLabel = identity.effort ? `${identity.model} (${identity.effort})` : identity.model;
+            const modelLabel = identity.effort
+                ? `${identity.model} (${identity.effort})`
+                : identity.model;
             addBadge(modelLabel, 'accent', 'i-signal');
         }
         // Usage + context visualizer
@@ -7598,7 +7573,8 @@ export class DurableHost {
         // Focus mode (only when active)
         if (this.#focusMode) addBadge('FOCUS', 'warn', 'i-inspect');
         // Omitted by budget (only when significant)
-        if (this.#omitted && this.#omitted > 5) addBadge(`${this.#omitted} omitted`, 'warn', 'i-lens');
+        if (this.#omitted && this.#omitted > 5)
+            addBadge(`${this.#omitted} omitted`, 'warn', 'i-lens');
         el('status-badges').replaceChildren(...badges);
     }
 
@@ -8085,13 +8061,17 @@ export class DurableHost {
             return true;
         };
         canvasEl.addEventListener('pointerdown', foldFromEvent, true);
-        canvasEl.addEventListener('click', (event) => {
-            const foldBtn = (event.target as HTMLElement).closest('.tg-fold-btn');
-            const lineId = foldBtn?.getAttribute('data-fold-target');
-            if (!foldBtn || !lineId) return;
-            if (lineId === lastFoldLine && Date.now() - lastFoldAt < 500) return;
-            foldFromEvent(event);
-        }, true);
+        canvasEl.addEventListener(
+            'click',
+            (event) => {
+                const foldBtn = (event.target as HTMLElement).closest('.tg-fold-btn');
+                const lineId = foldBtn?.getAttribute('data-fold-target');
+                if (!foldBtn || !lineId) return;
+                if (lineId === lastFoldLine && Date.now() - lastFoldAt < 500) return;
+                foldFromEvent(event);
+            },
+            true,
+        );
         canvasEl.addEventListener(
             'dragstart',
             (event) => {
@@ -8265,12 +8245,7 @@ export class DurableHost {
             line.text.includes('```') &&
             parseDocument(line.text).some((block) => block.kind === 'code');
         const format = code || this.#consolePresentation.markdownDetail ? 'markdown' : 'text';
-        const [width, height] = terminalDetailSize(
-            content,
-            this.#consoleGrid,
-            format,
-            'inline',
-        );
+        const [width, height] = terminalDetailSize(content, this.#consoleGrid, format, 'inline');
         expansions.push({
             id: `detail-${line.id}`,
             lineID: line.id,
@@ -8309,7 +8284,12 @@ export class DurableHost {
                         type: 'HtmlNode',
                         label: node.kind,
                         data: {
-                            html: bandCardHtml('subgraph-node', node.kind, node.label ?? node.id, ` data-original="${escapeHTML(node.id)}"`),
+                            html: bandCardHtml(
+                                'subgraph-node',
+                                node.kind,
+                                node.label ?? node.id,
+                                ` data-original="${escapeHTML(node.id)}"`,
+                            ),
                             width: 280,
                             height: 80,
                             fieldCount: 1,
@@ -8334,7 +8314,11 @@ export class DurableHost {
         const seen = new Set<string>([line.id]);
         for (const edge of kernel.edges) {
             const otherID =
-                edge.source === line.id ? edge.target : edge.target === line.id ? edge.source : undefined;
+                edge.source === line.id
+                    ? edge.target
+                    : edge.target === line.id
+                      ? edge.source
+                      : undefined;
             if (!otherID || seen.has(otherID)) continue;
             const other = byID.get(otherID);
             if (!other || other.kind === 'conversation' || other.kind === 'run') continue;
@@ -8542,10 +8526,18 @@ export class DurableHost {
                 id: `spine:${entry.id}`,
                 kind: entry.kind,
                 label: entry.label,
-                html: `<div class="sg-terminal-line sg-terminal-wrap" data-kind="${entry.kind}" data-status="${entry.status}">${terminalLineHTML(entry, glyphs, {
-                    direction: document.documentElement.dir as 'ltr' | 'rtl',
-                })}</div>`,
-                position: [placement.position[0], placement.position[1], 0] as [number, number, number],
+                html: `<div class="sg-terminal-line sg-terminal-wrap" data-kind="${entry.kind}" data-status="${entry.status}">${terminalLineHTML(
+                    entry,
+                    glyphs,
+                    {
+                        direction: document.documentElement.dir as 'ltr' | 'rtl',
+                    },
+                )}</div>`,
+                position: [placement.position[0], placement.position[1], 0] as [
+                    number,
+                    number,
+                    number,
+                ],
                 size: [width, height + 8, 0] as [number, number, number],
                 data: { spine: true, lineID: entry.id },
             };
@@ -8779,11 +8771,7 @@ export class DurableHost {
             cssClass: (task) => {
                 const status = String(task.data?.['status'] ?? '');
                 const statusClass =
-                    status === 'sleeping'
-                        ? 'warning'
-                        : status === 'running'
-                          ? 'active'
-                          : 'neutral';
+                    status === 'sleeping' ? 'warning' : status === 'running' ? 'active' : 'neutral';
                 return `overlay-node task-${statusClass}`;
             },
             htmlExtra: (task) =>

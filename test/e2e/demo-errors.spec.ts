@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
-import { EXPECTED_ERRORS, htmlDemoIds, isExpectedError } from './demo-harness.js';
+import { DEMOS } from '../../app/demo/src/registry.js';
+import { bootEntry, EXPECTED_ERRORS, htmlDemoIds, isExpectedError } from './demo-harness.js';
 
 test.describe('Demo Console Error Detection', () => {
     htmlDemoIds.forEach((demo) => {
@@ -19,7 +19,10 @@ test.describe('Demo Console Error Detection', () => {
                 }
             });
 
-            await page.goto(demoPath(demo));
+            const entry = DEMOS.find(
+                (candidate) => candidate.kind === 'html' && candidate.id === demo,
+            )!;
+            await bootEntry(page, entry, { viewport: false });
             await page.waitForTimeout(3000);
 
             if (errors.length > 0) {

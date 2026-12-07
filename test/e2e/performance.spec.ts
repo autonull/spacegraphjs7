@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { demoEntry } from '../../app/demo/src/registry.js';
+import { bootEntry } from './demo-harness.js';
 
 /**
  * Performance validation test for 5000 nodes.
@@ -15,15 +17,8 @@ test.describe('5000 nodes validation', () => {
             consoleMessages.push(`pageerror: ${error.message}`);
         });
 
-        // Navigate to the massive-graph demo
-        await page.goto('/showcase.html?demo=massive-graph');
-
-        // Wait for the demo to be ready
-        await page.waitForFunction(
-            () => (window as { __DEMO_READY?: boolean }).__DEMO_READY === true,
-            undefined,
-            { timeout: 30_000 },
-        );
+        // Navigate to the massive-graph demo (boots through the harness ready flag)
+        await bootEntry(page, demoEntry('massive-graph')!);
 
         // Wait for the canvas to appear
         await page.waitForSelector('#app canvas', { timeout: 30_000 });

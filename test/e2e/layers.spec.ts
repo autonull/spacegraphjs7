@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 type LayersWindow = Window & {
     __sgDemo?: {
@@ -29,7 +31,7 @@ const demo = (page: Page) =>
 test('one control writes level, lens and depth through derive, diff and the shared clock', async ({
     page,
 }) => {
-    await page.goto('/html/layout/layers.html');
+    await bootEntry(page, demoEntry('layers')!);
 
     await expect(page.locator('svg')).toHaveCount(1);
     expect(await demo(page)).toEqual({

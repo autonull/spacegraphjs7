@@ -1,16 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 test('agent team reuses the team model for steering, scope and keyboard paths', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-
-    await page.goto(demoPath('agent-team'));
+    const errors = await bootEntry(page, demoEntry('agent-team')!);
     await expect(page.locator('#app .agent')).toHaveCount(5);
 
     await page.keyboard.press('2');

@@ -1,16 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 test('dev session atlas reuses the scrubber for replay, travel and event windows', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-
-    await page.goto(demoPath('dev-session'));
+    const errors = await bootEntry(page, demoEntry('dev-session')!);
     const atlas = page.locator('#atlas .atlas-panel');
     await expect(atlas).toBeVisible();
     await expect(atlas.locator('[data-atlas-event]')).toHaveCount(14);

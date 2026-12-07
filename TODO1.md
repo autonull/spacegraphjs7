@@ -326,7 +326,7 @@ Three apps, one domain: `app/pi` (reference), `app/pi-durable` (durable-workspac
       Include: host-line counts, shared pi-kit surface, shot-system overlap
       (`shots.ts` ×3), and the WS-F slice-3 pilot as the migration vehicle either way.
 - [x] **Gate:** user picks (a)/(b)/(c). No pi code changes in this plan until then.
-      **Gate still open (2026-12-07):** paper decision written into `docs/demo-system.md` with recommendation (a) pi-durable canonical. No pi code changed; H7's `stubMetaframes` untouched until this pick lands.
+      **Direction recorded (2026-12-07, user): converge all Pi apps into one app on the pi-durable base (option (a) shape) — pi-repl concepts fold in, `app/pi` reference retires after parity. First convergence steps landed same day: pi-durable's two model builds share `#durableModel`, and pi/pi-durable shot scripts share `script/shot-runner.ts`. H7's `stubMetaframes` untouched until folded in or dropped.
 
 ---
 

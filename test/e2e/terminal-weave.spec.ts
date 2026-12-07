@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
+import { bootEntry } from './demo-harness.js';
 
 type Probe = {
     readonly mode: () => string;
@@ -19,7 +20,11 @@ type Probe = {
 };
 
 type Handle = Record<string, (...values: unknown[]) => unknown>;
-type ProbeWindow = Window & { __weave?: Handle; __probe?: Handle; __selects?: string[] };
+type ProbeWindow = Window & {
+    __sgDemo?: { api: { weave?: Handle } };
+    __probe?: Handle;
+    __selects?: string[];
+};
 type WeaveModule = {
     readonly mountWeave: (
         surface: HTMLElement,
@@ -41,10 +46,13 @@ type WeaveModule = {
 type Initial = NonNullable<Parameters<WeaveModule['mountWeave']>[2]>['initial'];
 
 const call = <T>(page: Page, name: keyof Probe, ...args: unknown[]): Promise<T> =>
-    page.evaluate(({ name, args }) => (window as ProbeWindow).__weave![name]!(...args) as T, {
-        name,
-        args,
-    });
+    page.evaluate(
+        ({ name, args }) => (window as ProbeWindow).__sgDemo!.api.weave![name]!(...args) as T,
+        {
+            name,
+            args,
+        },
+    );
 const callProbe = <T>(page: Page, name: string, ...args: unknown[]): Promise<T> =>
     page.evaluate(({ name, args }) => (window as ProbeWindow).__probe![name]!(...args) as T, {
         name,
@@ -77,12 +85,7 @@ const mountProbe = (page: Page, initial: Initial): Promise<void> =>
     );
 
 const boot = async (page: Page): Promise<string[]> => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-    await page.goto(demoPath('terminal-weave'));
+    const errors = await bootEntry(page, demoEntry('terminal-weave')!);
     await expect(page.locator('#surface')).toHaveAttribute('data-mode', 'line-rails');
     return errors;
 };
@@ -233,7 +236,7 @@ test('constellation and fractal render recorded relations and keep one selection
     await expect(page.locator('.constellation-centre')).toContainText('Retry');
     expect(await call<string>(page, 'selection')).toBe('r1');
 
-    await page.goto(`${demoPath('terminal-weave')}?mode=fractal&sel=g1`);
+    await bootEntry(page, demoEntry('terminal-weave')!, { query: '?mode=fractal&sel=g1' });
     await expect(page.locator('#surface')).toHaveAttribute('data-mode', 'fractal');
     await expect(page.locator('.fractal-step[aria-selected="true"]')).toHaveAttribute(
         'data-fractal',
@@ -246,7 +249,9 @@ test('initial wins over URL params and onSelect fires only for user selection', 
     page,
 }) => {
     const errors = await boot(page);
-    await page.goto(`${demoPath('terminal-weave')}?mode=query&sel=e1&q=failed`);
+    await bootEntry(page, demoEntry('terminal-weave')!, {
+        query: '?mode=query&sel=e1&q=failed',
+    });
     await mountProbe(page, { mode: 'constellation', selection: 'u1', query: '' });
     await expect(page.locator('#probe-surface')).toHaveAttribute('data-mode', 'constellation');
     expect(await callProbe<string>(page, 'mode')).toBe('constellation');

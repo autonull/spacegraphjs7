@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { CATEGORIES, DEMOS, demoEntry, demoPath } from '../../app/demo/src/registry.js';
 import {
     boot,
+    bootEntry,
     EXPECTED_ERRORS,
     htmlDemos,
     isExpectedError,
@@ -164,14 +165,7 @@ test.describe('full-scope demo capture', () => {
             const started = Date.now();
             errors.clear();
             const result = await attempt(async () => {
-                await page.setViewportSize(VIEWPORT);
-                await page.goto(`/showcase.html?demo=${id}`, { waitUntil: 'domcontentloaded' });
-                await page.waitForFunction(
-                    () => (window as { __DEMO_READY?: boolean }).__DEMO_READY === true,
-                    undefined,
-                    { timeout: 10_000 },
-                );
-                await page.evaluate(() => document.fonts.ready);
+                await bootEntry(page, demo);
                 await settle(page);
                 await page.waitForTimeout(250);
                 return (await heading(page)) || id;
@@ -205,9 +199,7 @@ test.describe('full-scope demo capture', () => {
         test.setTimeout(TIMEOUT);
         mkdirSync(resolve(OUT, 'capabilities'), { recursive: true });
         const errors = tracker(page);
-        await page.setViewportSize(VIEWPORT);
-        await page.goto('/', { waitUntil: 'domcontentloaded' });
-        await page.waitForFunction(() => (window as { __ready?: boolean }).__ready === true);
+        await bootEntry(page, demoEntry('index')!);
         const capabilities = await page.evaluate(() =>
             (
                 window as unknown as { __sgDemo: { api: { demo: DemoApi } } }

@@ -152,7 +152,7 @@ host is a renderer contract fixture, not a DemoHost copy), so no Slice-2 migrati
 needed. The pi-durable pilot (one surface: graph-view rendering/controller binding only)
 remains the second consumer that validates the seam — separate approval, see `TODO1.md` WS-F.
 
-## Pi convergence (decision pending)
+## Pi convergence (direction set)
 
 Three apps, one domain. Host sizes today: `app/pi` `PiHost` 3,685 lines (reference),
 `app/pi-durable` `DurableHost` 9,059 lines (durable workspace; console/session shots guarded by
@@ -173,10 +173,16 @@ Options:
 - **(c) Keep both** — pi-durable production, pi-repl sandbox. Cost: two hosts to maintain for
   one domain indefinitely.
 
-Recommendation: **(a)**, with the WS-F host-core pilot as the migration vehicle either way
-(adopt the core for one pi-durable surface, then fold pi-repl concepts into that seam). This
-is a paper decision only — no pi code changes until the user picks (a)/(b)/(c). The pi-repl
-`stubMetaframes` behind its feature flag likewise stays untouched until this gate closes.
+**Direction (2026-12-07, user): combine all Pi apps into one app** on the pi-durable base
+(option (a)'s shape): pi-repl concepts fold into pi-durable as features, and the `app/pi`
+reference retires once parity is established. Convergence steps already landed: the two
+durable-model builds in pi-durable's host share one `#durableModel` path, and the pi /
+pi-durable shot scripts share `script/shot-runner.ts` (spawn/watch/fingerprint mechanics;
+catalogues stay per-app until the merge). The pi-repl `stubMetaframes` behind its feature
+flag stays untouched until its concepts are folded in or dropped. Remaining convergence
+work: host unification (`PiHost` 3,685 + `DurableHost` 9,059 lines on the shared
+`createGraphHost` core), client/server duplication beyond pi-kit, and collapsing the
+catalogue's three pi app entries to one.
 
 App-internal menus follow the same stub rule inside their own apps: Pi and Pi Durable commands
 carry a `disabledReason` (rendered as a disabled row with its reason), and Pi Durable's mode

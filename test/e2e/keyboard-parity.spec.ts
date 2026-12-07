@@ -1,18 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
-
-const watchErrors = (page: Page): string[] => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-    return errors;
-};
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 test('console margins moves focus by keyboard and snaps under reduced motion', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('console-margins'));
+    const errors = await bootEntry(page, demoEntry('console-margins')!);
     const lines = page.locator('#lines [data-line-id]');
     await expect(lines.first()).toBeVisible();
     const focused = () => page.locator('#lines [data-line-id][data-focused="true"]');
@@ -31,8 +22,7 @@ test('console margins moves focus by keyboard and snaps under reduced motion', a
 });
 
 test('facet monitor filters and toggles reduced motion from the keyboard', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('facet-monitor'));
+    const errors = await bootEntry(page, demoEntry('facet-monitor')!);
     await expect(page.locator('#facets [data-facet]').first()).toBeVisible();
     await page.keyboard.press('1');
     await expect(page.locator('#facets [data-facet][aria-pressed="true"]')).toHaveCount(1);
@@ -48,8 +38,7 @@ test('facet monitor filters and toggles reduced motion from the keyboard', async
 });
 
 test('diff console selects and clears changes by keyboard', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('diff-console'));
+    const errors = await bootEntry(page, demoEntry('diff-console')!);
     await expect(page.locator('#diff [data-id]').first()).toBeVisible();
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#diff [data-id][data-active="true"]')).toHaveCount(1);
@@ -62,8 +51,7 @@ test('diff console selects and clears changes by keyboard', async ({ page }) => 
 });
 
 test('fold-unfold toggles the focused cluster by keyboard', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('fold-unfold'));
+    const errors = await bootEntry(page, demoEntry('fold-unfold')!);
     await expect(page.locator('#fold-panel .foldable-node')).toBeVisible();
     await expect(page.locator('#state')).toHaveAttribute('aria-live', 'polite');
     await page.keyboard.press('f');

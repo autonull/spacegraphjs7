@@ -47,7 +47,7 @@ test.describe('configuration explorer (P0.3)', () => {
         );
         noErrors(errors);
 
-        await page.goto('/explorer.html?contract=1.3.0');
+        await boot(page, '/explorer.html?contract=1.3.0', { viewport: false });
         await page.waitForFunction(
             () => Boolean((window as any).__sgDemo.api.explorer),
             undefined,
@@ -81,7 +81,7 @@ test.describe('configuration explorer (P0.3)', () => {
         });
         noErrors(errors);
 
-        await page.goto('/explorer.html');
+        await boot(page, '/explorer.html', { viewport: false });
         await page.waitForFunction(
             () => Boolean((window as any).__sgDemo.api.explorer),
             undefined,
@@ -215,7 +215,7 @@ test.describe('configuration explorer (P0.3)', () => {
         await api(page, 'set', 'depth', 'orbit');
         const hash = await api<string>(page, 'hash');
 
-        await page.goto(`/explorer.html${hash}`);
+        await boot(page, `/explorer.html${hash}`, { viewport: false });
         await page.waitForFunction(() => (window as any).__ready === true);
         expect(await api<string>(page, 'hash')).toBe(hash);
         expect((await api<Record<string, string>>(page, 'config')).lod).toBe('glyph');

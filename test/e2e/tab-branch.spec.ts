@@ -1,16 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 test('agent team forks, diffs and replays a conversation branch without a pointer', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-
-    await page.goto(demoPath('agent-team'));
+    const errors = await bootEntry(page, demoEntry('agent-team')!);
     const panel = page.locator('#tabs-hud .tab-panel');
     await expect(panel.locator('[role="tab"]')).toHaveCount(1);
 

@@ -1,16 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { demoEntry } from '../../app/demo/src/registry.js';
+import { bootEntry } from './demo-harness.js';
 
 const BASE_URL = process.env.SG_DEMO_URL ?? 'http://localhost:5173';
 
 async function boot(page: Page) {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(err.message));
-    page.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(msg.text());
-    });
-    await page.goto(`${BASE_URL}/html/smoke/hardening.html`);
-    await page.waitForFunction(() => (window as any).__ready === true);
-    return errors;
+    return bootEntry(page, demoEntry('hardening')!, { baseURL: BASE_URL });
 }
 
 test.describe('SpaceGraph hardening (L1.5-L1.7, L1.14)', () => {

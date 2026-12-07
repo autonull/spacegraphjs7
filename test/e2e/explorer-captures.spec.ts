@@ -6,6 +6,7 @@ import {
     OUT,
     apply,
     boot,
+    bootEntry,
     call,
     captureAll,
     configure,
@@ -15,6 +16,7 @@ import {
     type ReportGroup,
     type Shot,
 } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 // Explorer captures. One page, one boot, declarative shots: every control axis and mode is driven
 // through the explorer's window API. Shape shots are derived from the declared axis values at boot,
@@ -289,14 +291,7 @@ test.describe('explorer captures (screenshot harness)', () => {
         for (const demo of ['node-shape', 'node-group', 'system-architecture']) {
             const errors: string[] = [];
             page.on('pageerror', (error) => errors.push(error.message));
-            await page.setViewportSize({ width: 1440, height: 900 });
-            await page.goto(`/showcase.html?demo=${demo}`);
-            await page.waitForFunction(
-                () => (window as { __DEMO_READY?: boolean }).__DEMO_READY === true,
-                undefined,
-                { timeout: 15_000 },
-            );
-            await page.evaluate(() => document.fonts.ready);
+            await bootEntry(page, demoEntry(demo)!);
             await page.waitForTimeout(600);
             await expect(page.locator('#app canvas').first()).toBeVisible();
             const file = `${demo}.png`;

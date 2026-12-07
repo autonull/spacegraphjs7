@@ -1,14 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 test('window desktop uses the shared shell for tabs, focus and compact band', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-
-    await page.goto(demoPath('window-desktop'));
+    const errors = await bootEntry(page, demoEntry('window-desktop')!);
     const id = await page.locator('#app .gw-window').first().getAttribute('data-gw-window');
     const win = page.locator(`#app .gw-window[data-gw-window="${id}"]`);
     await expect(win).toBeVisible();

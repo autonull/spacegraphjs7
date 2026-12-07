@@ -1,18 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
-
-const watchErrors = (page: import('@playwright/test').Page) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-    return errors;
-};
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 test('zoom morph layout uses the shared density panel', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('morph-layout'));
+    const errors = await bootEntry(page, demoEntry('morph-layout')!);
     const panel = page.locator('#density .density-panel');
     await expect(panel).toBeVisible();
     await page.evaluate(() => {
@@ -33,8 +24,7 @@ test('zoom morph layout uses the shared density panel', async ({ page }) => {
 });
 
 test('vector lens scopes, pins and releases by keyboard', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('vector-lens'));
+    const errors = await bootEntry(page, demoEntry('vector-lens')!);
     const panel = page.locator('#density .density-panel');
     await expect(panel).toContainText('no focus');
 
@@ -56,8 +46,7 @@ test('vector lens scopes, pins and releases by keyboard', async ({ page }) => {
 });
 
 test('gather focus moves attention with arrow keys and restores on Escape', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('gravity-focus'));
+    const errors = await bootEntry(page, demoEntry('gravity-focus')!);
     const panel = page.locator('#density .density-panel');
     await expect(panel).toBeVisible();
 
@@ -72,8 +61,7 @@ test('gather focus moves attention with arrow keys and restores on Escape', asyn
 });
 
 test('lasso scope frames a brushed region and clears it', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('lasso-scope'));
+    const errors = await bootEntry(page, demoEntry('lasso-scope')!);
     const panel = page.locator('#density .density-panel');
     await expect(panel).toBeVisible();
 

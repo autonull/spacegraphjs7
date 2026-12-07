@@ -1,16 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
+import { bootEntry } from './demo-harness.js';
+import { demoEntry } from '../../app/demo/src/registry.js';
 
 type FoldState = { readonly folded: boolean; readonly detached: readonly string[] };
-
-const watchErrors = (page: import('@playwright/test').Page) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text());
-    });
-    return errors;
-};
 
 const edgeIDs = (page: import('@playwright/test').Page) =>
     page.evaluate(() =>
@@ -22,8 +14,7 @@ const edgeIDs = (page: import('@playwright/test').Page) =>
     );
 
 test('foldable node unfolds and refolds while keeping outer edges', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('fold-unfold'));
+    const errors = await bootEntry(page, demoEntry('fold-unfold')!);
     const panel = page.locator('#fold-panel .foldable-node');
     await expect(panel).toBeVisible();
     await expect(panel.locator('[data-inner-item]')).toHaveCount(5);
@@ -60,8 +51,7 @@ test('foldable node unfolds and refolds while keeping outer edges', async ({ pag
 });
 
 test('inner widget detaches and reattaches with its contains edge', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto(demoPath('widget-detach'));
+    const errors = await bootEntry(page, demoEntry('widget-detach')!);
     const dashboard = page.locator('#app [data-node-id="dashboard"]');
     await expect(dashboard).toBeVisible();
     await expect(dashboard.locator('[data-inner-item]')).toHaveCount(6);
