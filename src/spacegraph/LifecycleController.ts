@@ -20,7 +20,7 @@ import {
 } from '../core/defaults';
 import { SpaceGraph } from '../SpaceGraph';
 import { ScopesPlugin } from '../plugins/ScopesPlugin';
-import type { SpaceGraphEvents } from '../types';
+import type { EdgeConstructor, SpaceGraphEvents } from '../types';
 
 export class LifecycleController {
     #initialized = false;
@@ -59,14 +59,14 @@ export class LifecycleController {
         };
 
         for (const cls of DEFAULT_NODE_TYPES)
-            this.sg.pluginManager.registerNodeType(nodeTypeName(cls), cls as any);
+            this.sg.pluginManager.registerNodeType(nodeTypeName(cls), cls);
         for (const cls of DEFAULT_EDGE_TYPES)
-            this.sg.pluginManager.registerEdgeType((cls as any).typeName || cls.name, cls as any);
+            this.sg.pluginManager.registerEdgeType(nodeTypeName(cls), cls as EdgeConstructor);
         registerPlugins(DEFAULT_LAYOUT_PLUGINS);
         registerPlugins(DEFAULT_SYSTEM_PLUGINS);
         if (this.sg.options.chrome) registerPlugins(DEFAULT_CHROME_PLUGINS);
         for (const plugin of this.sg.options.plugins ?? [])
-            this.sg.pluginManager.register(plugin.id, plugin as any);
+            this.sg.pluginManager.register(plugin.id, plugin);
         if (this.sg.options.scopes?.enabled) {
             const scopes = new ScopesPlugin(this.sg.options.scopes);
             this.sg.pluginManager.register(scopes.id, scopes);

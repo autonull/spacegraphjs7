@@ -675,7 +675,7 @@ export abstract class Node extends Surface {
         this.rotation.x += x;
         this.rotation.y += y;
         this.rotation.z += z;
-        this.object.rotation.copy(this.rotation as any);
+        this.object.rotation.set(this.rotation.x, this.rotation.y, this.rotation.z);
         return this;
     }
 

@@ -34,7 +34,7 @@ function createAction(event: InputEventType, prefix: 'camera' | 'interaction'): 
         id: `${prefix}.${event}`,
         label: `${prefix} ${event}`,
         handler: (e: InputEvent, ctx: InputContext) => {
-            const data = { ...(e.data as any), originalEvent: e.originalEvent };
+            const data = { ...(e.data as Record<string, unknown>), originalEvent: e.originalEvent };
             if (isBatched) {
                 ctx.emitBatched(eventName, data);
                 return;

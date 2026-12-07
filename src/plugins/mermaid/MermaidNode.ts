@@ -107,7 +107,7 @@ export class MermaidNode extends HtmlNode {
     readonly nodeIndex: number = 0;
     private themeColors: string[] = [];
 
-    constructor(sg: SpaceGraph, spec: NodeSpec) {
+    constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {
         const data = spec.data as MermaidNodeData;
         const shape = (data?.shape as MermaidNodeShape) ?? 'rect';
         const label = (data?.label as string) ?? spec.label ?? '';

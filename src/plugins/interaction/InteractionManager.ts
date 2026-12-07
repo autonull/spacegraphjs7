@@ -7,6 +7,7 @@
 import type { Edge } from '../../edges/Edge';
 import type { Node } from '../../nodes/Node';
 import type { SpaceGraph } from '../../SpaceGraph';
+import { hasMethod } from '../../utils/record';
 import { FocusManager, type FocusableNode } from './FocusManager';
 import { HoverManager, type HoverPointer } from './HoverManager';
 
@@ -18,6 +19,9 @@ interface Focusable {
 
     blur(): void;
 }
+
+const isFocusable = (node: Node): node is Node & Focusable =>
+    hasMethod(node, 'focus') && hasMethod(node, 'blur');
 
 export interface InteractionState {
     focused: Focusable | null;
@@ -112,22 +116,22 @@ export class InteractionManager {
 
     // ============= Selection =============
     select(node: Node): void {
-        if ('focus' in node) this.focus(node as Focusable);
+        if (isFocusable(node)) this.focus(node);
     }
 
     deselect(node: Node): void {
-        if ('blur' in node && node.focused) (node as Focusable).blur();
+        if (isFocusable(node) && node.focused) node.blur();
     }
 
     selectAll(): void {
         for (const node of this.sg.graph.nodes.values()) {
-            if ('focus' in node) (node as Focusable).focus();
+            if (isFocusable(node)) node.focus();
         }
     }
 
     deselectAll(): void {
         for (const node of this.sg.graph.nodes.values()) {
-            if ('blur' in node && node.focused) (node as Focusable).blur();
+            if (isFocusable(node) && node.focused) node.blur();
         }
     }
 

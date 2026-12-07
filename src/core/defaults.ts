@@ -74,12 +74,12 @@ import {
 } from '../plugins';
 import { MermaidNode } from '../plugins/mermaid';
 import type { Plugin } from '../core/PluginManager';
-import type { EdgeSpec, GraphSpec, NodeSpec } from '../types';
+import type { EdgeSpec, GraphSpec, NodeConstructor, NodeSpec } from '../types';
 
 export type PluginCtor = new () => Plugin;
 
 // Default node types - automatically registered (alphabetically organized)
-export const DEFAULT_NODE_TYPES = [
+export const DEFAULT_NODE_TYPES: NodeConstructor[] = [
     AudioNode,
     BorderNode,
     CanvasNode,

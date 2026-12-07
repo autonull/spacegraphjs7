@@ -1,7 +1,7 @@
 // SpaceGraphJS - PortNode
 // Typed connectable data ports for visual programming
 
-import type { Wire } from '../edges/Wire';
+import { Wire } from '../edges/Wire';
 import type { SpaceGraph } from '../SpaceGraph';
 import type { NodeSpec } from '../types';
 import { ShapeNode } from './ShapeNode';
@@ -70,16 +70,13 @@ export class PortNode<T = unknown> extends ShapeNode {
     }
 
     connect(target: PortNode<T>): Wire<T> {
-        const WireCtor = (globalThis as any).__SG_Wire;
-        if (!WireCtor) throw new Error('Wire constructor not registered');
-
         if (!this.canConnectTo(target)) {
             throw new Error(
                 `Cannot connect: incompatible port types (${this.portType} -> ${target.portType})`,
             );
         }
 
-        const wire = new WireCtor(this, target);
+        const wire = new Wire<T>(this, target);
         this.connections.push(wire);
         return wire;
     }

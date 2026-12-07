@@ -88,7 +88,7 @@ export class ShapeNode extends Node {
             const data = updates.data as ShapeNodeData;
 
             if (data.color !== undefined) {
-                this.meshMaterial.color.set(data.color as any);
+                this.meshMaterial.color.set(data.color);
             }
 
             if (data.shape && data.shape !== this.shapeType) {

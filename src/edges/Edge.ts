@@ -285,8 +285,8 @@ export class Edge extends Surface {
     }
 
     setColor(color: number | string): this {
-        this.data.color = color as any;
-        this.line.material.color.set(color as any);
+        this.data.color = color as number;
+        this.line.material.color.set(color);
         return this;
     }
 
