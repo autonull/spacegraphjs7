@@ -42,30 +42,24 @@ export class AnimatedEdge extends Edge {
         this.progress = this.isReversed ? 1 : 0;
     }
 
-    updateSpec(updates: Partial<EdgeSpec>): this {
-        super.updateSpec(updates);
-
-        if (updates.data) {
-            const data = updates.data as EdgeData & {
-                speed?: number;
-                reverse?: boolean;
-                particleColor?: number;
-                particleSize?: number;
-            };
-            if (data.speed !== undefined) this.speed = data.speed;
-            if (data.reverse !== undefined) this.isReversed = data.reverse;
-
-            if (data.particleColor)
-                this.applyDataColor(
-                    data.particleColor,
-                    this.particle.material as MeshBasicMaterial,
-                );
-            if (data.particleSize) {
-                const s = data.particleSize / 3;
-                this.particle.scale.set(s, s, s);
-            }
+    protected applyEdgeData(data: EdgeData): void {
+        const animated = data as EdgeData & {
+            speed?: number;
+            reverse?: boolean;
+            particleColor?: number;
+            particleSize?: number;
+        };
+        if (animated.speed !== undefined) this.speed = animated.speed;
+        if (animated.reverse !== undefined) this.isReversed = animated.reverse;
+        if (animated.particleColor)
+            this.applyDataColor(
+                animated.particleColor,
+                this.particle.material as MeshBasicMaterial,
+            );
+        if (animated.particleSize) {
+            const s = animated.particleSize / 3;
+            this.particle.scale.set(s, s, s);
         }
-        return this;
     }
 
     update() {

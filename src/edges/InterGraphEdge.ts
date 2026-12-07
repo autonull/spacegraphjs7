@@ -42,11 +42,9 @@ export class InterGraphEdge extends Edge {
         // Handled by update loop
     }
 
-    updateSpec(updates: Partial<EdgeSpec>): this {
-        super.updateSpec(updates);
-        const color = dataColor(updates.data?.color);
+    protected applyEdgeData(data: EdgeData): void {
+        const color = dataColor(data.color);
         if (color) this.svgLine.setAttribute('stroke', color);
-        return this;
     }
 
     dispose() {

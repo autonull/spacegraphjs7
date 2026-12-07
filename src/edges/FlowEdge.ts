@@ -46,20 +46,15 @@ export class FlowEdge extends Edge {
         this.flowSpeed = this.baseSpeed;
     }
 
-    updateSpec(updates: Partial<EdgeSpec>): this {
-        super.updateSpec(updates);
-
-        const flowSpeed = updates.data?.flowSpeed as number | undefined;
+    protected applyEdgeData(data: EdgeData): void {
+        const flowSpeed = data.flowSpeed as number | undefined;
         if (flowSpeed !== undefined) {
             this.baseSpeed = flowSpeed;
             if (this.isFlowing) this.flowSpeed = this.baseSpeed;
         }
-
-        if (updates.data?.dashSize !== undefined || updates.data?.gapSize !== undefined) {
+        if (data.dashSize !== undefined || data.gapSize !== undefined) {
             this.dashOffset = 0;
         }
-
-        return this;
     }
 
     startDataFlow(rate = 1): void {

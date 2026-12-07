@@ -175,6 +175,9 @@ export class Edge extends Surface {
         for (const material of materials) (material as THREE.MeshBasicMaterial).color.set(color);
     }
 
+    /** Subclass data handling, run after the base line material update. */
+    protected applyEdgeData(_data: EdgeData): void {}
+
     /** CSS label element for labelled edges; undefined for plain edges (used for label decluttering). */
     get labelElement(): HTMLElement | undefined {
         return undefined;
@@ -263,6 +266,7 @@ export class Edge extends Surface {
         }
         if (dashSize !== undefined || gapSize !== undefined) this.line.computeLineDistances();
 
+        this.applyEdgeData(updates.data);
         return this;
     }
 

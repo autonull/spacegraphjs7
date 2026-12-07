@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import root from '../../vitest.config.ts';
+import { piVitestAliases } from '../pi-kit/vite.ts';
 
 const workspace = resolve(import.meta.dirname, '../..');
 
@@ -10,15 +11,7 @@ export default defineConfig({
         ...root.resolve,
         alias: [
             ...(Array.isArray(root.resolve?.alias) ? root.resolve.alias : []),
-            {
-                find: /^@spacegraphjs\/agent$/,
-                replacement: resolve(workspace, 'packages/domain/agent/src/index.ts'),
-            },
-            { find: /^pi-kit$/, replacement: resolve(workspace, 'app/pi-kit/src/index.ts') },
-            {
-                find: /^pi-kit\/(.+)$/,
-                replacement: resolve(workspace, 'app/pi-kit/src/$1.ts'),
-            },
+            ...piVitestAliases(workspace),
         ],
     },
     test: {

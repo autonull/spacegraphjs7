@@ -31,6 +31,19 @@ export const piAliases = (
     })),
 ];
 
+/** Vitest aliases every pi app adds beyond the root config's: the agent domain package and pi-kit by subpath. */
+export const piVitestAliases = (workspace: string): Alias[] => [
+    {
+        find: /^@spacegraphjs\/agent$/,
+        replacement: resolve(workspace, 'packages/domain/agent/src/index.ts'),
+    },
+    { find: /^pi-kit$/, replacement: resolve(workspace, 'app/pi-kit/src/index.ts') },
+    {
+        find: /^pi-kit\/(.+)$/,
+        replacement: resolve(workspace, 'app/pi-kit/src/$1.ts'),
+    },
+];
+
 /** The layout registry lives outside the `src/$1` subpath convention. */
 export const layoutRegistryAlias = (workspace: string): Alias => ({
     find: /^spacegraphjs\/layout-registry$/,

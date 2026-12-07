@@ -57,26 +57,21 @@ export class BundledEdge extends Edge {
         ThreeDisposer.dispose(oldObject);
     }
 
-    updateSpec(updates: Partial<EdgeSpec>): this {
-        super.updateSpec(updates);
-
-        if (updates.data) {
-            const data = updates.data as EdgeData & {
-                spread?: number;
-                color?: number;
-                opacity?: number;
-            };
-            if (data.spread !== undefined) this.spread = data.spread;
-            const color = dataColor(data.color);
-            if (color !== undefined || data.opacity !== undefined) {
-                for (const strand of this.strands) {
-                    const mat = strand.material as THREE.LineBasicMaterial;
-                    if (color) mat.color.set(color);
-                    if (data.opacity !== undefined) mat.opacity = data.opacity;
-                }
+    protected applyEdgeData(data: EdgeData): void {
+        const bundled = data as EdgeData & {
+            spread?: number;
+            color?: number;
+            opacity?: number;
+        };
+        if (bundled.spread !== undefined) this.spread = bundled.spread;
+        const color = dataColor(bundled.color);
+        if (color !== undefined || bundled.opacity !== undefined) {
+            for (const strand of this.strands) {
+                const mat = strand.material as THREE.LineBasicMaterial;
+                if (color) mat.color.set(color);
+                if (bundled.opacity !== undefined) mat.opacity = bundled.opacity;
             }
         }
-        return this;
     }
 
     update() {

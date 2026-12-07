@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { EdgeColors } from '../core/constants';
 import type { Node } from '../nodes/Node';
 import type { SpaceGraph } from '../SpaceGraph';
-import type { EdgeSpec } from '../types';
+import type { EdgeData, EdgeSpec } from '../types';
 import { clamp } from '../utils/math';
 import { ribbonWidth } from '../utils/ribbon';
 import { ThreeDisposer } from '../utils';
@@ -257,15 +257,13 @@ export class FluxEdge extends Edge {
         }
     }
 
-    updateSpec(updates: Partial<EdgeSpec>): this {
-        super.updateSpec(updates);
+    protected applyEdgeData(data: EdgeData): void {
         this.applyDataColor(
-            updates.data?.color,
+            data.color,
             this.mesh.material as THREE.Material,
             this.halo.material as THREE.Material,
             this.arrow.material as THREE.Material,
         );
-        return this;
     }
 
     dispose(): void {

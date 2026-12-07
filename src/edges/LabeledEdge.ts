@@ -97,19 +97,17 @@ export class LabeledEdge extends Edge {
         this.updateLod(0);
     }
 
-    updateSpec(updates: Partial<EdgeSpec>): this {
-        super.updateSpec(updates);
-        const data = updates.data as EdgeData & { labelColor?: string; labelLod?: LabelLodLevel[] };
-        if (updates.data?.label !== undefined) {
-            this.labelEl.textContent = updates.data.label;
+    protected applyEdgeData(data: EdgeData): void {
+        const labeled = data as EdgeData & { labelColor?: string; labelLod?: LabelLodLevel[] };
+        if (labeled.label !== undefined) {
+            this.labelEl.textContent = labeled.label;
         }
-        if (data?.labelColor) {
-            this.labelEl.style.color = data.labelColor;
+        if (labeled.labelColor) {
+            this.labelEl.style.color = labeled.labelColor;
         }
-        if (data?.labelLod !== undefined) {
-            this.labelLod = data.labelLod;
+        if (labeled.labelLod !== undefined) {
+            this.labelLod = labeled.labelLod;
         }
-        return this;
     }
 
     dispose(): void {

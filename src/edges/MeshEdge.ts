@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MathPool, withPooledVectors } from '../core/pooling/ObjectPool';
-import type { EdgeSpec } from '../types';
+import type { EdgeData, EdgeSpec } from '../types';
 import { ribbonWidth } from '../utils/ribbon';
 import { ThreeDisposer } from '../utils';
 import { directionBetween, midpoint } from '../utils/vector';
@@ -41,10 +41,8 @@ export abstract class MeshEdge extends Edge {
         });
     }
 
-    updateSpec(updates: Partial<EdgeSpec>): this {
-        super.updateSpec(updates);
-        this.applyDataColor(updates.data?.color, this.mesh.material as THREE.Material);
-        return this;
+    protected applyEdgeData(data: EdgeData): void {
+        this.applyDataColor(data.color, this.mesh.material as THREE.Material);
     }
 
     dispose(): void {
