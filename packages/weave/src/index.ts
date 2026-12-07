@@ -272,14 +272,25 @@ type Ctx = {
 
 const createContext = (facts: WeaveFacts): Ctx => {
     const byID = new Map(facts.steps.map((step) => [step.id, step]));
-    const neighbours = (id: string): readonly Link[] =>
-        facts.edges
-            .filter((edge) => edge.source === id || edge.target === id)
-            .map((edge) => ({
-                id: edge.source === id ? edge.target : edge.source,
-                kind: edge.kind,
-                direction: edge.target === id ? 'in' : 'out',
-            }));
+    // Neighbours are read per step per render; index edges once here instead of filtering
+    // the whole edge list per call. Entry order and direction match the old filter+map,
+    // including the self-loop case (one 'in' entry).
+    const adjacency = new Map<string, Link[]>();
+    for (const edge of facts.edges) {
+        if (edge.source === edge.target) {
+            const list = adjacency.get(edge.source) ?? [];
+            list.push({ id: edge.target, kind: edge.kind, direction: 'in' });
+            adjacency.set(edge.source, list);
+            continue;
+        }
+        const outgoing = adjacency.get(edge.source) ?? [];
+        outgoing.push({ id: edge.target, kind: edge.kind, direction: 'out' });
+        adjacency.set(edge.source, outgoing);
+        const incoming = adjacency.get(edge.target) ?? [];
+        incoming.push({ id: edge.source, kind: edge.kind, direction: 'in' });
+        adjacency.set(edge.target, incoming);
+    }
+    const neighbours = (id: string): readonly Link[] => adjacency.get(id) ?? [];
     const icon = (step: Step): string => {
         const glyph =
             step.status !== 'complete' && STATUS_GLYPH[step.status]
@@ -465,7 +476,7 @@ const stepLedger = (ctx: Ctx, state: State): readonly Pane[] => {
 
 const swimlane = (ctx: Ctx, state: State): readonly Pane[] => {
     const owners = [...new Set(ctx.steps.map((step) => step.owner))];
-    const maxAt = Math.max(...ctx.steps.map((step) => step.at)) + 6;
+    const maxAt = ctx.steps.reduce((max, step) => Math.max(max, step.at), 0) + 6;
     return [
         pane(
             'weave-swimlane',
