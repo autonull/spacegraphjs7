@@ -245,51 +245,54 @@ export default async function systemArchitectureDemo(): Promise<SpaceGraph> {
     const sg = await createDemoWithNodes(nodes, edges);
 
     // Spin the globe slowly
-    sg.events.on('prerender', () => {
+    const animate = () => {
         const earth = sg.graph.nodes.get('global-router');
         if (earth && (earth as any).object) {
             (earth as any).object.rotation.y += 0.001;
         }
-    });
+        sg.requestFrame();
+        requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
 
-    // Add interaction handlers for the HTML Node
-    sg.events.on('render', () => {
+    // Add interaction handlers for the HTML Node once its element exists.
+    const attachControlEvents = () => {
         const controlNode = sg.graph.nodes.get('control-panel') as any;
-        if (controlNode && controlNode.domElement && !controlNode._eventsAttached) {
-            const btnScale = controlNode.domElement.querySelector('#btn-scale');
-            const btnFailover = controlNode.domElement.querySelector('#btn-failover');
-
-            if (btnScale) {
-                btnScale.addEventListener('click', () => {
-                    const chartNode = sg.graph.nodes.get('metrics-chart');
-                    if (chartNode) {
-                        const currentData = (chartNode.data as any).datasets[0].data;
-                        const newData = [...currentData.slice(1), 8000];
-                        chartNode.updateSpec({
-                            data: {
-                                datasets: [
-                                    { ...(chartNode.data as any).datasets[0], data: newData },
-                                ],
-                            },
-                        });
-                    }
-                });
-            }
-
-            if (btnFailover) {
-                btnFailover.addEventListener('click', () => {
-                    const edgeEu = sg.graph.edges.find((e) => e.id === 'e-g-eu');
-                    const edgeUs = sg.graph.edges.find((e) => e.id === 'e-g-us');
-
-                    if (edgeEu)
-                        edgeEu.updateSpec({ data: { speed: 0.05, particleColor: 0xff0000 } });
-                    if (edgeUs) edgeUs.updateSpec({ data: { speed: 0.005 } });
-                });
-            }
-
-            controlNode._eventsAttached = true;
+        if (!controlNode?.domElement || controlNode._eventsAttached) {
+            requestAnimationFrame(attachControlEvents);
+            return;
         }
-    });
+        const btnScale = controlNode.domElement.querySelector('#btn-scale');
+        const btnFailover = controlNode.domElement.querySelector('#btn-failover');
+
+        if (btnScale) {
+            btnScale.addEventListener('click', () => {
+                const chartNode = sg.graph.nodes.get('metrics-chart');
+                if (chartNode) {
+                    const currentData = (chartNode.data as any).datasets[0].data;
+                    const newData = [...currentData.slice(1), 8000];
+                    chartNode.updateSpec({
+                        data: {
+                            datasets: [{ ...(chartNode.data as any).datasets[0], data: newData }],
+                        },
+                    });
+                }
+            });
+        }
+
+        if (btnFailover) {
+            btnFailover.addEventListener('click', () => {
+                const edgeEu = sg.graph.edges.find((e) => e.id === 'e-g-eu');
+                const edgeUs = sg.graph.edges.find((e) => e.id === 'e-g-us');
+
+                if (edgeEu) edgeEu.updateSpec({ data: { speed: 0.05, particleColor: 0xff0000 } });
+                if (edgeUs) edgeUs.updateSpec({ data: { speed: 0.005 } });
+            });
+        }
+
+        controlNode._eventsAttached = true;
+    };
+    requestAnimationFrame(attachControlEvents);
 
     return sg;
 }

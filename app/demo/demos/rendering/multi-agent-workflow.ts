@@ -194,92 +194,95 @@ export default async function multiAgentWorkflowDemo(): Promise<SpaceGraph> {
 
     const sg = await createDemoWithNodes(nodes, edges);
 
-    sg.events.on('render', () => {
+    const attachControlEvents = () => {
         const controlNode = sg.graph.nodes.get('control-panel') as any;
-        if (controlNode && controlNode.domElement && !controlNode._eventsAttached) {
-            const btnRun = controlNode.domElement.querySelector('#btn-run');
-            let isRunning = false;
+        if (!controlNode?.domElement || controlNode._eventsAttached) {
+            requestAnimationFrame(attachControlEvents);
+            return;
+        }
+        const btnRun = controlNode.domElement.querySelector('#btn-run');
+        let isRunning = false;
 
-            if (btnRun) {
-                btnRun.addEventListener('click', () => {
-                    if (isRunning) return;
-                    isRunning = true;
-                    btnRun.innerText = 'Running...';
-                    btnRun.style.background = '#64748b';
+        if (btnRun) {
+            btnRun.addEventListener('click', () => {
+                if (isRunning) return;
+                isRunning = true;
+                btnRun.innerText = 'Running...';
+                btnRun.style.background = '#64748b';
 
-                    const statusNode = sg.graph.nodes.get('agent-orchestrator-status');
-                    const dataChart = sg.graph.nodes.get('agent-data-chart');
+                const statusNode = sg.graph.nodes.get('agent-orchestrator-status');
+                const dataChart = sg.graph.nodes.get('agent-data-chart');
 
-                    // 1. Orchestrator Processing
-                    setTimeout(() => {
-                        if (statusNode)
-                            statusNode.updateSpec({
+                // 1. Orchestrator Processing
+                setTimeout(() => {
+                    if (statusNode)
+                        statusNode.updateSpec({
+                            data: {
                                 data: {
-                                    data: {
-                                        status: 'Routing',
-                                        lastTask: 'Parse Input',
-                                        memoryUsage: '128MB',
+                                    status: 'Routing',
+                                    lastTask: 'Parse Input',
+                                    memoryUsage: '128MB',
+                                },
+                            },
+                        });
+
+                    const eIn = sg.graph.edges.find((e) => e.id === 'e-in');
+                    if (eIn) eIn.updateSpec({ data: { speed: 0.05 } });
+                }, 500);
+
+                // 2. Data Agent execution
+                setTimeout(() => {
+                    if (statusNode)
+                        statusNode.updateSpec({
+                            data: {
+                                data: {
+                                    status: 'Delegated',
+                                    lastTask: 'Sent to Data Agent',
+                                    memoryUsage: '80MB',
+                                },
+                            },
+                        });
+
+                    const eRouteData = sg.graph.edges.find((e) => e.id === 'e-route-data');
+                    if (eRouteData)
+                        eRouteData.updateSpec({ data: { flowSpeed: 5, color: '#8b5cf6' } });
+
+                    if (dataChart) {
+                        // Update chart to simulate "analysis"
+                        dataChart.updateSpec({
+                            data: {
+                                datasets: [
+                                    {
+                                        label: 'Revenue',
+                                        data: [150, 210, 350, 550],
+                                        color: '#d946ef',
                                     },
-                                },
-                            });
+                                ],
+                            },
+                        });
+                    }
+                }, 2000);
 
-                        const eIn = sg.graph.edges.find((e) => e.id === 'e-in');
-                        if (eIn) eIn.updateSpec({ data: { speed: 0.05 } });
-                    }, 500);
+                // 3. Collaboration (Data sends info to Dev)
+                setTimeout(() => {
+                    const eCollab = sg.graph.edges.find((e) => e.id === 'e-collab');
+                    if (eCollab) {
+                        // Hacky way to simulate a flow on a dotted edge for the demo
+                        eCollab.updateSpec({ data: { color: '#ef4444', dashSize: 20 } });
+                    }
+                }, 4000);
 
-                    // 2. Data Agent execution
-                    setTimeout(() => {
-                        if (statusNode)
-                            statusNode.updateSpec({
-                                data: {
-                                    data: {
-                                        status: 'Delegated',
-                                        lastTask: 'Sent to Data Agent',
-                                        memoryUsage: '80MB',
-                                    },
-                                },
-                            });
+                // 4. Dev Agent execution
+                setTimeout(() => {
+                    const eRouteDev = sg.graph.edges.find((e) => e.id === 'e-route-dev');
+                    if (eRouteDev)
+                        eRouteDev.updateSpec({ data: { flowSpeed: 5, color: '#10b981' } });
 
-                        const eRouteData = sg.graph.edges.find((e) => e.id === 'e-route-data');
-                        if (eRouteData)
-                            eRouteData.updateSpec({ data: { flowSpeed: 5, color: '#8b5cf6' } });
-
-                        if (dataChart) {
-                            // Update chart to simulate "analysis"
-                            dataChart.updateSpec({
-                                data: {
-                                    datasets: [
-                                        {
-                                            label: 'Revenue',
-                                            data: [150, 210, 350, 550],
-                                            color: '#d946ef',
-                                        },
-                                    ],
-                                },
-                            });
-                        }
-                    }, 2000);
-
-                    // 3. Collaboration (Data sends info to Dev)
-                    setTimeout(() => {
-                        const eCollab = sg.graph.edges.find((e) => e.id === 'e-collab');
-                        if (eCollab) {
-                            // Hacky way to simulate a flow on a dotted edge for the demo
-                            eCollab.updateSpec({ data: { color: '#ef4444', dashSize: 20 } });
-                        }
-                    }, 4000);
-
-                    // 4. Dev Agent execution
-                    setTimeout(() => {
-                        const eRouteDev = sg.graph.edges.find((e) => e.id === 'e-route-dev');
-                        if (eRouteDev)
-                            eRouteDev.updateSpec({ data: { flowSpeed: 5, color: '#10b981' } });
-
-                        const toolsNode = sg.graph.nodes.get('agent-dev-tools');
-                        if (toolsNode) {
-                            toolsNode.updateSpec({
-                                data: {
-                                    html: `
+                    const toolsNode = sg.graph.nodes.get('agent-dev-tools');
+                    if (toolsNode) {
+                        toolsNode.updateSpec({
+                            data: {
+                                html: `
                                 <div style="background: rgba(15,23,42,0.9); padding: 10px; border-radius: 8px; border: 1px solid #10b981;">
                                     <h4 style="color: #34d399;">Active Tools</h4>
                                     <ul style="color: #f8fafc; font-size: 12px; padding-left: 20px;">
@@ -289,44 +292,44 @@ export default async function multiAgentWorkflowDemo(): Promise<SpaceGraph> {
                                     </ul>
                                 </div>
                             `,
-                                },
-                            });
-                        }
-                    }, 5000);
+                            },
+                        });
+                    }
+                }, 5000);
 
-                    // 5. Completion
-                    setTimeout(() => {
-                        if (statusNode)
-                            statusNode.updateSpec({
+                // 5. Completion
+                setTimeout(() => {
+                    if (statusNode)
+                        statusNode.updateSpec({
+                            data: {
                                 data: {
-                                    data: {
-                                        status: 'Complete',
-                                        lastTask: 'Workflow Finished',
-                                        memoryUsage: '40MB',
-                                    },
+                                    status: 'Complete',
+                                    lastTask: 'Workflow Finished',
+                                    memoryUsage: '40MB',
                                 },
-                            });
+                            },
+                        });
 
-                        const eRouteData = sg.graph.edges.find((e) => e.id === 'e-route-data');
-                        if (eRouteData)
-                            eRouteData.updateSpec({ data: { flowSpeed: 2, color: 0x3b82f6 } });
+                    const eRouteData = sg.graph.edges.find((e) => e.id === 'e-route-data');
+                    if (eRouteData)
+                        eRouteData.updateSpec({ data: { flowSpeed: 2, color: 0x3b82f6 } });
 
-                        const eRouteDev = sg.graph.edges.find((e) => e.id === 'e-route-dev');
-                        if (eRouteDev)
-                            eRouteDev.updateSpec({ data: { flowSpeed: 2, color: 0x3b82f6 } });
+                    const eRouteDev = sg.graph.edges.find((e) => e.id === 'e-route-dev');
+                    if (eRouteDev)
+                        eRouteDev.updateSpec({ data: { flowSpeed: 2, color: 0x3b82f6 } });
 
-                        const eIn = sg.graph.edges.find((e) => e.id === 'e-in');
-                        if (eIn) eIn.updateSpec({ data: { speed: 0.01 } });
+                    const eIn = sg.graph.edges.find((e) => e.id === 'e-in');
+                    if (eIn) eIn.updateSpec({ data: { speed: 0.01 } });
 
-                        btnRun.innerText = 'Run Workflow';
-                        btnRun.style.background = '#3b82f6';
-                        isRunning = false;
-                    }, 8000);
-                });
-            }
-            controlNode._eventsAttached = true;
+                    btnRun.innerText = 'Run Workflow';
+                    btnRun.style.background = '#3b82f6';
+                    isRunning = false;
+                }, 8000);
+            });
         }
-    });
+        controlNode._eventsAttached = true;
+    };
+    requestAnimationFrame(attachControlEvents);
 
     return sg;
 }

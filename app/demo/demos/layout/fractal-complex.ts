@@ -183,7 +183,7 @@ export default async function fractalComplexDemo(): Promise<SpaceGraph> {
   </div>`,
     );
 
-    sg.events.on('prerender', () => {
+    const animate = () => {
         const alpha = sg.graph.nodes.get('galaxy-alpha');
         if (alpha) alpha.object.rotation.y += 0.0005;
 
@@ -198,7 +198,10 @@ export default async function fractalComplexDemo(): Promise<SpaceGraph> {
             earth.position.z = solPos[2] + Math.sin(time) * 60;
             earth.updatePosition(earth.position.x, earth.position.y, earth.position.z);
         }
-    });
+        sg.requestFrame();
+        requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
 
     return sg;
 }
