@@ -5,7 +5,7 @@ import type { NodeSpec } from '../types';
 import { DOMUtils } from '../utils/DOMUtils';
 import { DOMNode } from './DOMNode';
 
-export interface BaseContentNodeConfig {
+interface BaseContentNodeConfig {
     tag?: keyof HTMLElementTagNameMap;
     defaultWidth: number;
     defaultHeight: number;

@@ -3,7 +3,7 @@ import { toCssColor } from '../../utils/color';
 export type ControlState =
     'normal' | 'focus' | 'hovered' | 'pressed' | 'dragging' | 'selected' | 'disabled';
 
-export interface ControlStateStyle {
+interface ControlStateStyle {
     borderColor: string;
     borderWidth: number;
     borderStyle: 'solid' | 'dashed' | 'dotted';
@@ -13,7 +13,7 @@ export interface ControlStateStyle {
     opacity?: number;
 }
 
-export const STATE_STYLES: Record<ControlState, ControlStateStyle> = {
+const STATE_STYLES: Record<ControlState, ControlStateStyle> = {
     normal: { borderColor: 'transparent', borderWidth: 0, borderStyle: 'solid', animation: 'none' },
     focus: { borderColor: '#8B5CF6', borderWidth: 2, borderStyle: 'solid', animation: 'none' },
     hovered: { borderColor: '#8B5CF6', borderWidth: 2, borderStyle: 'dashed', animation: 'pulse' },
@@ -36,7 +36,7 @@ export const STATE_STYLES: Record<ControlState, ControlStateStyle> = {
     },
 };
 
-export const getBorderStyles = (state: ControlState): ControlStateStyle =>
+const getBorderStyles = (state: ControlState): ControlStateStyle =>
     STATE_STYLES[state] ?? STATE_STYLES.normal;
 
 export const applyControlStateStyles = (

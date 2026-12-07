@@ -1,6 +1,6 @@
 import type { Node } from '../../nodes/Node';
 
-export type NodeDragPosition = { id: string; position: [number, number, number] };
+type NodeDragPosition = { id: string; position: [number, number, number] };
 
 /** The payload of a drag event: the node being dragged and where it is. */
 export function nodeDragPayload(

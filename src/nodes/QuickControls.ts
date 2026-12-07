@@ -7,7 +7,7 @@ export interface QuickControlButton {
     action: () => void;
 }
 
-export interface QuickControlsElements {
+interface QuickControlsElements {
     container: HTMLElement;
     buttons: Record<string, HTMLElement>;
 }

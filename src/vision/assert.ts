@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { VisionReport } from './types';
 
-export interface VisionCaptureRecord {
+interface VisionCaptureRecord {
     readonly strategy: string;
     readonly gate: VisionSummary;
     readonly loop: VisionSummary | undefined;
@@ -27,7 +27,7 @@ type VisionWindow = Window & {
     __pi?: { visionLoop?: () => VisionLoopProbe };
 };
 
-export class VisionAssert {
+class VisionAssert {
     constructor(private page: Page) {}
 
     /** The strategy actually used by the captured scene, for an honest capture record. */

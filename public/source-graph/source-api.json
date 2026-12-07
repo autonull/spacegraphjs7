@@ -17327,14 +17327,6 @@
       "packageId": "spacegraphjs",
       "symbols": [
         {
-          "name": "setupDefaultHUD",
-          "kind": "function",
-          "fileId": "src/core/SpaceGraphAppTheme",
-          "line": 11,
-          "signature": "export function setupDefaultHUD(app: SpaceGraphApp, theme: HudTheme) {",
-          "grain": "} from './SpaceGraphAppHUD';\n\nexport function setupDefaultHUD(app: SpaceGraphApp, theme: HudTheme) {\n    if (typeof document === 'undefined') return;\n\n    app.hud.removeElement('app-title-card');\n    app.hud.removeElement('app-toolbar');\n\n    if (app.options.title) {\n        renderTitleCard(app, theme);\n    }"
-        },
-        {
           "name": "refreshChrome",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppTheme",
@@ -18305,28 +18297,12 @@
       "packageId": "spacegraphjs",
       "symbols": [
         {
-          "name": "RungGate",
-          "kind": "interface",
-          "fileId": "src/core/ladder",
-          "line": 8,
-          "signature": "export interface RungGate {",
-          "grain": "import { selectRung, type Rung } from './rung';\n\nexport interface RungGate {\n    readonly kinds?: readonly string[];\n    readonly minImportance?: number;\n}\n\nexport interface LadderEntry {\n    readonly id: string;\n    readonly kind: string;\n    readonly importance?: number;"
-        },
-        {
           "name": "LadderEntry",
           "kind": "interface",
           "fileId": "src/core/ladder",
           "line": 13,
           "signature": "export interface LadderEntry {",
-          "grain": "}\n\nexport interface LadderEntry {\n    readonly id: string;\n    readonly kind: string;\n    readonly importance?: number;\n}\n\nexport interface RungStop {\n    readonly at: number;\n    readonly id: string;"
-        },
-        {
-          "name": "RungStop",
-          "kind": "interface",
-          "fileId": "src/core/ladder",
-          "line": 19,
-          "signature": "export interface RungStop {",
-          "grain": "}\n\nexport interface RungStop {\n    readonly at: number;\n    readonly id: string;\n}\n\n/** Build rungs from scale stops; a stop without a payload is dropped and `at` is clamped to [0, 1]. */\nexport function rungsFromStops<Stop extends RungStop, Payload, Candidate>(\n    stops: readonly Stop[],\n    payloads: Partial<Record<string, Payload>>,"
+          "grain": "}\n\nexport interface LadderEntry {\n    readonly id: string;\n    readonly kind: string;\n    readonly importance?: number;\n}\n\ninterface RungStop {\n    readonly at: number;\n    readonly id: string;"
         },
         {
           "name": "rungsFromStops",
@@ -22042,7 +22018,7 @@
           "fileId": "src/layout/bounds",
           "line": 3,
           "signature": "export type LayoutBounds = { min: Position; max: Position };",
-          "grain": "import type { Position } from './placement';\n\nexport type LayoutBounds = { min: Position; max: Position };\nexport type CenterBounds = LayoutBounds & { center: Position; size: [number, number, number] };\n\nexport const ZERO_BOUNDS: LayoutBounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };\n\n/** Build the min/max/centre/size view from six extents. */\nexport const boundsFromExtents = (\n    minX: number,\n    minY: number,"
+          "grain": "import type { Position } from './placement';\n\nexport type LayoutBounds = { min: Position; max: Position };\nexport type CenterBounds = LayoutBounds & { center: Position; size: [number, number, number] };\n\nconst ZERO_BOUNDS: LayoutBounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };\n\n/** Build the min/max/centre/size view from six extents. */\nexport const boundsFromExtents = (\n    minX: number,\n    minY: number,"
         },
         {
           "name": "CenterBounds",
@@ -22050,15 +22026,7 @@
           "fileId": "src/layout/bounds",
           "line": 4,
           "signature": "export type CenterBounds = LayoutBounds & { center: Position; size: [number, number, number] };",
-          "grain": "\nexport type LayoutBounds = { min: Position; max: Position };\nexport type CenterBounds = LayoutBounds & { center: Position; size: [number, number, number] };\n\nexport const ZERO_BOUNDS: LayoutBounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };\n\n/** Build the min/max/centre/size view from six extents. */\nexport const boundsFromExtents = (\n    minX: number,\n    minY: number,\n    minZ: number,"
-        },
-        {
-          "name": "ZERO_BOUNDS",
-          "kind": "const",
-          "fileId": "src/layout/bounds",
-          "line": 6,
-          "signature": "ZERO_BOUNDS: LayoutBounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } }",
-          "grain": "export type CenterBounds = LayoutBounds & { center: Position; size: [number, number, number] };\n\nexport const ZERO_BOUNDS: LayoutBounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };\n\n/** Build the min/max/centre/size view from six extents. */\nexport const boundsFromExtents = (\n    minX: number,\n    minY: number,\n    minZ: number,\n    maxX: number,\n    maxY: number,"
+          "grain": "\nexport type LayoutBounds = { min: Position; max: Position };\nexport type CenterBounds = LayoutBounds & { center: Position; size: [number, number, number] };\n\nconst ZERO_BOUNDS: LayoutBounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };\n\n/** Build the min/max/centre/size view from six extents. */\nexport const boundsFromExtents = (\n    minX: number,\n    minY: number,\n    minZ: number,"
         },
         {
           "name": "boundsFromExtents",
@@ -22127,7 +22095,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Position } from './placement';\n\nexport type LayoutBounds = { min: Position; max: Position };\nexport type CenterBounds = LayoutBounds & { center: Position; size: [number, number, number] };\n\nexport const ZERO_BOUNDS: LayoutBoun"
+      "grain": "import type { Position } from './placement';\n\nexport type LayoutBounds = { min: Position; max: Position };\nexport type CenterBounds = LayoutBounds & { center: Position; size: [number, number, number] };\n\nconst ZERO_BOUNDS: LayoutBounds = { "
     },
     {
       "id": "src/layout/chapters",
@@ -22950,7 +22918,7 @@
           "fileId": "src/layout/node-bounds",
           "line": 7,
           "signature": "diagonalRadius = (",
-          "grain": "\n/** Half a node's bounding-box diagonal, plus optional padding. */\nexport const diagonalRadius = (\n    { width, height }: Pick<NodeBounds, 'width' | 'height'>,\n    padding = 0,\n): number => Math.hypot(width, height) / 2 + padding;\n\nexport const DEFAULT_NODE_BOUNDS: NodeBounds = { width: 200, height: 100, depth: 1 };\n\n/** Bounds declared by a node's data or class, before any render-dependent fallback. */\nexport function declaredNodeBounds(node: {"
+          "grain": "\n/** Half a node's bounding-box diagonal, plus optional padding. */\nexport const diagonalRadius = (\n    { width, height }: Pick<NodeBounds, 'width' | 'height'>,\n    padding = 0,\n): number => Math.hypot(width, height) / 2 + padding;\n\nexport const DEFAULT_NODE_BOUNDS: NodeBounds = { width: 200, height: 100, depth: 1 };\n\n/** Bounds declared by a node's data or class, before any render-dependent fallback. */\nfunction declaredNodeBounds(node: {"
         },
         {
           "name": "DEFAULT_NODE_BOUNDS",
@@ -22958,16 +22926,7 @@
           "fileId": "src/layout/node-bounds",
           "line": 12,
           "signature": "DEFAULT_NODE_BOUNDS: NodeBounds = { width: 200, height: 100, depth: 1 }",
-          "grain": "): number => Math.hypot(width, height) / 2 + padding;\n\nexport const DEFAULT_NODE_BOUNDS: NodeBounds = { width: 200, height: 100, depth: 1 };\n\n/** Bounds declared by a node's data or class, before any render-dependent fallback. */\nexport function declaredNodeBounds(node: {\n    data?: unknown;\n    size?: unknown;\n}): NodeBounds | undefined {\n    const data = node.data as Record<string, unknown> | undefined;\n    if (data && typeof data.width === 'number' && typeof data.height === 'number')"
-        },
-        {
-          "name": "declaredNodeBounds",
-          "kind": "function",
-          "fileId": "src/layout/node-bounds",
-          "line": 15,
-          "signature": "export function declaredNodeBounds(node: {",
-          "doc": "Bounds declared by a node's data or class, before any render-dependent fallback.",
-          "grain": "\n/** Bounds declared by a node's data or class, before any render-dependent fallback. */\nexport function declaredNodeBounds(node: {\n    data?: unknown;\n    size?: unknown;\n}): NodeBounds | undefined {\n    const data = node.data as Record<string, unknown> | undefined;\n    if (data && typeof data.width === 'number' && typeof data.height === 'number')\n        return {\n            width: data.width,\n            height: data.height,"
+          "grain": "): number => Math.hypot(width, height) / 2 + padding;\n\nexport const DEFAULT_NODE_BOUNDS: NodeBounds = { width: 200, height: 100, depth: 1 };\n\n/** Bounds declared by a node's data or class, before any render-dependent fallback. */\nfunction declaredNodeBounds(node: {\n    data?: unknown;\n    size?: unknown;\n}): NodeBounds | undefined {\n    const data = node.data as Record<string, unknown> | undefined;\n    if (data && typeof data.width === 'number' && typeof data.height === 'number')"
         },
         {
           "name": "resolveNodeBounds",
@@ -24778,14 +24737,6 @@
       "packageId": "spacegraphjs",
       "symbols": [
         {
-          "name": "BaseContentNodeConfig",
-          "kind": "interface",
-          "fileId": "src/nodes/BaseContentNode",
-          "line": 8,
-          "signature": "export interface BaseContentNodeConfig {",
-          "grain": "import { DOMNode } from './DOMNode';\n\nexport interface BaseContentNodeConfig {\n    tag?: keyof HTMLElementTagNameMap;\n    defaultWidth: number;\n    defaultHeight: number;\n    defaultTheme?: 'dark' | 'light';\n    materialParams?: THREE.MeshBasicMaterialParameters;\n    className?: string;\n    customStyles?: Partial<CSSStyleDeclaration>;\n    createTitleBar?: boolean | string;"
-        },
-        {
           "name": "BaseContentNode",
           "kind": "class",
           "fileId": "src/nodes/BaseContentNode",
@@ -24828,7 +24779,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type * as THREE from 'three';\n\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { NodeSpec } from '../types';\nimport { DOMUtils } from '../utils/DOMUtils';\nimport { DOMNode } from './DOMNode';\n\nexport interface BaseConten"
+      "grain": "import type * as THREE from 'three';\n\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { NodeSpec } from '../types';\nimport { DOMUtils } from '../utils/DOMUtils';\nimport { DOMNode } from './DOMNode';\n\ninterface BaseContentNodeCo"
     },
     {
       "id": "src/nodes/BaseInstancedNode",
@@ -26563,15 +26514,7 @@
           "fileId": "src/nodes/QuickControls",
           "line": 3,
           "signature": "export interface QuickControlButton {",
-          "grain": "import { DOMUtils } from '../utils/DOMUtils';\n\nexport interface QuickControlButton {\n    className: string;\n    title: string;\n    icon: string;\n    action: () => void;\n}\n\nexport interface QuickControlsElements {\n    container: HTMLElement;"
-        },
-        {
-          "name": "QuickControlsElements",
-          "kind": "interface",
-          "fileId": "src/nodes/QuickControls",
-          "line": 10,
-          "signature": "export interface QuickControlsElements {",
-          "grain": "}\n\nexport interface QuickControlsElements {\n    container: HTMLElement;\n    buttons: Record<string, HTMLElement>;\n}\n\nconst BUTTON_STYLES: Partial<CSSStyleDeclaration> = {\n    background: 'rgba(0,0,0,0.7)',\n    border: '1px solid rgba(255,255,255,0.3)',\n    borderRadius: '4px',"
+          "grain": "import { DOMUtils } from '../utils/DOMUtils';\n\nexport interface QuickControlButton {\n    className: string;\n    title: string;\n    icon: string;\n    action: () => void;\n}\n\ninterface QuickControlsElements {\n    container: HTMLElement;"
         },
         {
           "name": "createQuickControls",
@@ -26592,7 +26535,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { DOMUtils } from '../utils/DOMUtils';\n\nexport interface QuickControlButton {\n    className: string;\n    title: string;\n    icon: string;\n    action: () => void;\n}\n\nexport interface QuickControlsElements {\n    container: HTMLElement;"
+      "grain": "import { DOMUtils } from '../utils/DOMUtils';\n\nexport interface QuickControlButton {\n    className: string;\n    title: string;\n    icon: string;\n    action: () => void;\n}\n\ninterface QuickControlsElements {\n    container: HTMLElement;\n    bu"
     },
     {
       "id": "src/nodes/SceneNode",
@@ -29674,31 +29617,7 @@
           "fileId": "src/plugins/interaction/ControlStateBorder",
           "line": 3,
           "signature": "export type ControlState =",
-          "grain": "import { toCssColor } from '../../utils/color';\n\nexport type ControlState =\n    'normal' | 'focus' | 'hovered' | 'pressed' | 'dragging' | 'selected' | 'disabled';\n\nexport interface ControlStateStyle {\n    borderColor: string;\n    borderWidth: number;\n    borderStyle: 'solid' | 'dashed' | 'dotted';\n    glowColor?: string;\n    glowRadius?: number;"
-        },
-        {
-          "name": "ControlStateStyle",
-          "kind": "interface",
-          "fileId": "src/plugins/interaction/ControlStateBorder",
-          "line": 6,
-          "signature": "export interface ControlStateStyle {",
-          "grain": "    'normal' | 'focus' | 'hovered' | 'pressed' | 'dragging' | 'selected' | 'disabled';\n\nexport interface ControlStateStyle {\n    borderColor: string;\n    borderWidth: number;\n    borderStyle: 'solid' | 'dashed' | 'dotted';\n    glowColor?: string;\n    glowRadius?: number;\n    animation?: 'pulse' | 'wave' | 'none';\n    opacity?: number;\n}"
-        },
-        {
-          "name": "STATE_STYLES",
-          "kind": "const",
-          "fileId": "src/plugins/interaction/ControlStateBorder",
-          "line": 16,
-          "signature": "STATE_STYLES: Record<ControlState, ControlStateStyle> = {",
-          "grain": "}\n\nexport const STATE_STYLES: Record<ControlState, ControlStateStyle> = {\n    normal: { borderColor: 'transparent', borderWidth: 0, borderStyle: 'solid', animation: 'none' },\n    focus: { borderColor: '#8B5CF6', borderWidth: 2, borderStyle: 'solid', animation: 'none' },\n    hovered: { borderColor: '#8B5CF6', borderWidth: 2, borderStyle: 'dashed', animation: 'pulse' },\n    pressed: { borderColor: '#3B82F6', borderWidth: 3, borderStyle: 'solid', animation: 'none' },\n    dragging: {\n        borderColor: '#10B981',\n        borderWidth: 3,\n        borderStyle: 'solid',"
-        },
-        {
-          "name": "getBorderStyles",
-          "kind": "const",
-          "fileId": "src/plugins/interaction/ControlStateBorder",
-          "line": 39,
-          "signature": "getBorderStyles = (state: ControlState): ControlStateStyle =>",
-          "grain": "};\n\nexport const getBorderStyles = (state: ControlState): ControlStateStyle =>\n    STATE_STYLES[state] ?? STATE_STYLES.normal;\n\nexport const applyControlStateStyles = (\n    element: HTMLElement,\n    state: ControlState,\n    prevState?: ControlState,\n    color?: string | number,\n): void => {"
+          "grain": "import { toCssColor } from '../../utils/color';\n\nexport type ControlState =\n    'normal' | 'focus' | 'hovered' | 'pressed' | 'dragging' | 'selected' | 'disabled';\n\ninterface ControlStateStyle {\n    borderColor: string;\n    borderWidth: number;\n    borderStyle: 'solid' | 'dashed' | 'dotted';\n    glowColor?: string;\n    glowRadius?: number;"
         },
         {
           "name": "applyControlStateStyles",
@@ -29719,7 +29638,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { toCssColor } from '../../utils/color';\n\nexport type ControlState =\n    'normal' | 'focus' | 'hovered' | 'pressed' | 'dragging' | 'selected' | 'disabled';\n\nexport interface ControlStateStyle {\n    borderColor: string;\n    borderWidt"
+      "grain": "import { toCssColor } from '../../utils/color';\n\nexport type ControlState =\n    'normal' | 'focus' | 'hovered' | 'pressed' | 'dragging' | 'selected' | 'disabled';\n\ninterface ControlStateStyle {\n    borderColor: string;\n    borderWidth: numb"
     },
     {
       "id": "src/plugins/interaction/CursorManager",
@@ -30254,14 +30173,6 @@
       "packageId": "spacegraphjs",
       "symbols": [
         {
-          "name": "NodeDragPosition",
-          "kind": "type",
-          "fileId": "src/plugins/interaction/nodeDragPayload",
-          "line": 3,
-          "signature": "export type NodeDragPosition = { id: string; position: [number, number, number] };",
-          "grain": "import type { Node } from '../../nodes/Node';\n\nexport type NodeDragPosition = { id: string; position: [number, number, number] };\n\n/** The payload of a drag event: the node being dragged and where it is. */\nexport function nodeDragPayload(\n    node: Node,\n    nodes?: Iterable<Node>,\n): {\n    node: Node;\n    position: [number, number, number];"
-        },
-        {
           "name": "nodeDragPayload",
           "kind": "function",
           "fileId": "src/plugins/interaction/nodeDragPayload",
@@ -30281,7 +30192,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Node } from '../../nodes/Node';\n\nexport type NodeDragPosition = { id: string; position: [number, number, number] };\n\n/** The payload of a drag event: the node being dragged and where it is. */\nexport function nodeDragPayload(\n"
+      "grain": "import type { Node } from '../../nodes/Node';\n\ntype NodeDragPosition = { id: string; position: [number, number, number] };\n\n/** The payload of a drag event: the node being dragged and where it is. */\nexport function nodeDragPayload(\n    nod"
     },
     {
       "id": "src/plugins/layouts/BaseLayout",
@@ -38753,22 +38664,6 @@
       "packageId": "spacegraphjs",
       "symbols": [
         {
-          "name": "VisionCaptureRecord",
-          "kind": "interface",
-          "fileId": "src/vision/assert",
-          "line": 4,
-          "signature": "export interface VisionCaptureRecord {",
-          "grain": "import type { VisionReport } from './types';\n\nexport interface VisionCaptureRecord {\n    readonly strategy: string;\n    readonly gate: VisionSummary;\n    readonly loop: VisionSummary | undefined;\n    readonly agreement: { readonly agrees: boolean; readonly note: string };\n}\n\ntype VisionSummary = {\n    readonly overlaps: number;"
-        },
-        {
-          "name": "VisionAssert",
-          "kind": "class",
-          "fileId": "src/vision/assert",
-          "line": 30,
-          "signature": "export class VisionAssert {",
-          "grain": "};\n\nexport class VisionAssert {\n    constructor(private page: Page) {}\n\n    /** The strategy actually used by the captured scene, for an honest capture record. */\n    async strategy(): Promise<string> {\n        return this.page.evaluate(() => {\n            const instances = Array.from((window as VisionWindow).SpaceGraph?.instances ?? []) as {\n                vision?: { strategy?: string };\n            }[];"
-        },
-        {
           "name": "createVisionAssert",
           "kind": "function",
           "fileId": "src/vision/assert",
@@ -38787,7 +38682,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { expect, type Page } from '@playwright/test';\nimport type { VisionReport } from './types';\n\nexport interface VisionCaptureRecord {\n    readonly strategy: string;\n    readonly gate: VisionSummary;\n    readonly loop: VisionSummary | u"
+      "grain": "import { expect, type Page } from '@playwright/test';\nimport type { VisionReport } from './types';\n\ninterface VisionCaptureRecord {\n    readonly strategy: string;\n    readonly gate: VisionSummary;\n    readonly loop: VisionSummary | undefine"
     },
     {
       "id": "src/vision/grade",

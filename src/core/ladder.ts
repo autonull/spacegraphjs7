@@ -5,7 +5,7 @@ import { clamp } from '../utils/math';
 import type { ScaleSample } from '../zoom/ScaleDomain';
 import { selectRung, type Rung } from './rung';
 
-export interface RungGate {
+interface RungGate {
     readonly kinds?: readonly string[];
     readonly minImportance?: number;
 }
@@ -16,7 +16,7 @@ export interface LadderEntry {
     readonly importance?: number;
 }
 
-export interface RungStop {
+interface RungStop {
     readonly at: number;
     readonly id: string;
 }

@@ -8,7 +8,7 @@ import {
     setupSearchHUD,
 } from './SpaceGraphAppHUD';
 
-export function setupDefaultHUD(app: SpaceGraphApp, theme: HudTheme) {
+function setupDefaultHUD(app: SpaceGraphApp, theme: HudTheme) {
     if (typeof document === 'undefined') return;
 
     app.hud.removeElement('app-title-card');
