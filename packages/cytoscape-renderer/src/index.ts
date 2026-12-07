@@ -25,6 +25,27 @@ const CAPABILITIES: RendererCapabilities = rendererCapabilities({
 
 const FIT_MARGIN = 30;
 
+type AppliedNode = {
+    readonly data: Record<string, unknown>;
+    readonly classes: string;
+    readonly display: string;
+    readonly x: number;
+    readonly y: number;
+};
+
+type AppliedEdge = {
+    readonly data: Record<string, unknown>;
+    readonly classes: string;
+};
+
+const sameData = (a: Record<string, unknown>, b: Record<string, unknown>): boolean => {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
+};
+
+const classString = (classes: unknown): string =>
+    Array.isArray(classes) ? classes.join(' ') : typeof classes === 'string' ? classes : '';
+
 // Wraps Cytoscape.js behind the dependency-free contract. It imports `@spacegraphjs/renderer` and
 // `cytoscape` only; it never imports SpaceGraphJS core.
 export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
@@ -34,6 +55,10 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
     #canvas: HTMLDivElement | null = null;
     #overlay: HTMLDivElement | null = null;
     #cards = new Map<string, HTMLDivElement>();
+    // Last spec applied per element id, so repainting an unchanged model skips the
+    // data/classes/style mutations (positions still apply whenever they move).
+    #appliedNodes = new Map<string, AppliedNode>();
+    #appliedEdges = new Map<string, AppliedEdge>();
 
     async mount(
         container: HTMLElement,
@@ -85,6 +110,39 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         this.#cy?.style(cytoscapeStyle(theme));
     }
 
+    #applyNode(
+        element: ReturnType<Core['getElementById']>,
+        node: RenderNode,
+        theme: RenderTheme,
+    ): void {
+        const spec = nodeElement(node, theme);
+        const data = spec.data as Record<string, unknown>;
+        const classes = classString(spec.classes);
+        const display = node.visible === false ? 'none' : 'element';
+        const x = node.position[0];
+        const y = node.position[1];
+        const prev = this.#appliedNodes.get(node.id);
+        if (!prev || !sameData(prev.data, data)) element.data(data);
+        if (!prev || prev.classes !== classes) element.classes(spec.classes ?? []);
+        if (!prev || prev.display !== display) element.style('display', display);
+        if (!prev || prev.x !== x || prev.y !== y) element.position({ x, y });
+        this.#appliedNodes.set(node.id, { data, classes, display, x, y });
+    }
+
+    #applyEdge(
+        element: ReturnType<Core['getElementById']>,
+        edge: RenderEdge,
+        theme: RenderTheme,
+    ): void {
+        const spec = edgeElement(edge, theme);
+        const data = spec.data as Record<string, unknown>;
+        const classes = classString(spec.classes);
+        const prev = this.#appliedEdges.get(edge.id);
+        if (!prev || !sameData(prev.data, data)) element.data(data);
+        if (!prev || prev.classes !== classes) element.classes(spec.classes ?? []);
+        this.#appliedEdges.set(edge.id, { data, classes });
+    }
+
     // Override template methods to use Cytoscape
     protected applyModel(model: RenderModel, theme: RenderTheme): void {
         const cy = this.#cy;
@@ -93,26 +151,44 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         cy.batch(() => {
             for (const node of model.nodes) {
                 const element = cy.getElementById(node.id);
-                const spec = nodeElement(node, theme);
-                if (element.empty()) cy.add(spec);
-                else {
-                    element.data(spec.data);
-                    element.classes(spec.classes ?? []);
-                    element.position({ x: node.position[0], y: node.position[1] });
-                }
-                element.style('display', node.visible === false ? 'none' : 'element');
+                if (element.empty()) {
+                    const spec = nodeElement(node, theme);
+                    cy.add(spec);
+                    const display = node.visible === false ? 'none' : 'element';
+                    if (display === 'none') cy.getElementById(node.id).style('display', display);
+                    this.#appliedNodes.set(node.id, {
+                        data: spec.data as Record<string, unknown>,
+                        classes: classString(spec.classes),
+                        display,
+                        x: node.position[0],
+                        y: node.position[1],
+                    });
+                } else this.#applyNode(element, node, theme);
             }
 
             for (const edge of model.edges) {
                 const element = cy.getElementById(edge.id);
-                const spec = edgeElement(edge, theme);
-                if (element.empty()) cy.add(spec);
-                else {
-                    element.data(spec.data);
-                    element.classes(spec.classes ?? []);
-                }
+                if (element.empty()) {
+                    const spec = edgeElement(edge, theme);
+                    cy.add(spec);
+                    this.#appliedEdges.set(edge.id, {
+                        data: spec.data as Record<string, unknown>,
+                        classes: classString(spec.classes),
+                    });
+                } else this.#applyEdge(element, edge, theme);
             }
         });
+
+        if (this.#appliedNodes.size > model.nodes.length) {
+            const live = new Set(model.nodes.map((node) => node.id));
+            for (const id of this.#appliedNodes.keys())
+                if (!live.has(id)) this.#appliedNodes.delete(id);
+        }
+        if (this.#appliedEdges.size > model.edges.length) {
+            const live = new Set(model.edges.map((edge) => edge.id));
+            for (const id of this.#appliedEdges.keys())
+                if (!live.has(id)) this.#appliedEdges.delete(id);
+        }
 
         this.#syncCards(model);
         this.#renderOverlay();
@@ -123,6 +199,15 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         if (!cy) return;
         const spec = nodeElement(node, theme);
         cy.add(spec);
+        const display = node.visible === false ? 'none' : 'element';
+        if (display === 'none') cy.getElementById(node.id).style('display', display);
+        this.#appliedNodes.set(node.id, {
+            data: spec.data as Record<string, unknown>,
+            classes: classString(spec.classes),
+            display,
+            x: node.position[0],
+            y: node.position[1],
+        });
         this.#syncCards();
         this.#renderOverlay();
     }
@@ -131,13 +216,7 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         const cy = this.#cy;
         if (!cy) return;
         const element = cy.getElementById(node.id);
-        if (!element.empty()) {
-            const spec = nodeElement(node, theme);
-            element.data(spec.data);
-            element.classes(spec.classes ?? []);
-            element.position({ x: node.position[0], y: node.position[1] });
-            element.style('display', node.visible === false ? 'none' : 'element');
-        }
+        if (!element.empty()) this.#applyNode(element, node, theme);
         this.#syncCards();
         this.#renderOverlay();
     }
@@ -148,6 +227,7 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         cy.remove(cy.getElementById(id));
         this.#cards.get(id)?.remove();
         this.#cards.delete(id);
+        this.#appliedNodes.delete(id);
     }
 
     protected addEdge(edge: RenderEdge, theme: RenderTheme): void {
@@ -155,23 +235,24 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         if (!cy) return;
         const spec = edgeElement(edge, theme);
         cy.add(spec);
+        this.#appliedEdges.set(edge.id, {
+            data: spec.data as Record<string, unknown>,
+            classes: classString(spec.classes),
+        });
     }
 
     protected updateEdge(edge: RenderEdge, theme: RenderTheme): void {
         const cy = this.#cy;
         if (!cy) return;
         const element = cy.getElementById(edge.id);
-        if (!element.empty()) {
-            const spec = edgeElement(edge, theme);
-            element.data(spec.data);
-            element.classes(spec.classes ?? []);
-        }
+        if (!element.empty()) this.#applyEdge(element, edge, theme);
     }
 
     protected removeEdge(id: string): void {
         const cy = this.#cy;
         if (!cy) return;
         cy.remove(cy.getElementById(id));
+        this.#appliedEdges.delete(id);
     }
 
     protected setNodeVisibility(id: string, visible: boolean): void {
@@ -180,6 +261,9 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         const element = cy.getElementById(id);
         if (!element.empty()) {
             element.style('display', visible ? 'element' : 'none');
+            const prev = this.#appliedNodes.get(id);
+            if (prev)
+                this.#appliedNodes.set(id, { ...prev, display: visible ? 'element' : 'none' });
         }
         this.#syncCards();
         this.#renderOverlay();
@@ -294,6 +378,8 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         this.#canvas = null;
         this.#overlay = null;
         this.#cards.clear();
+        this.#appliedNodes.clear();
+        this.#appliedEdges.clear();
     }
 
     #bind(): void {
