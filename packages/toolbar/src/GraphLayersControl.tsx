@@ -12,7 +12,7 @@ import {
 } from '@spacegraphjs/shared';
 import { menuOption, type MenuOptionProps } from '@spacegraphjs/shared/menu';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
-import { createPopoverRenderer, type PopoverComponent } from '@spacegraphjs/shared/popover';
+import { DefaultPopover, type PopoverComponent } from '@spacegraphjs/shared/popover';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import type { RendererCapabilities } from '@spacegraphjs/renderer';
 import type {
@@ -66,7 +66,7 @@ export interface GraphLayersControlProps {
 
 export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element {
     const { i18n, Popover, ...rest } = props;
-    const PopoverComponent = Popover ?? createPopoverRenderer();
+    const PopoverComponent = Popover ?? DefaultPopover;
 
     const facets = () => rest.facets;
     const presetStatuses = (preset: (typeof PROFILE_PRESETS)[number]) =>

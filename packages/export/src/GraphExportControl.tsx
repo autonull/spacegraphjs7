@@ -3,7 +3,7 @@ import type { JSX } from '@solidjs/web';
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { menuOption } from '@spacegraphjs/shared/menu';
 import { createIconRenderer, type IconComponent } from '@spacegraphjs/shared/icons';
-import { createPopoverRenderer, type PopoverComponent } from '@spacegraphjs/shared/popover';
+import { DefaultPopover, type PopoverComponent } from '@spacegraphjs/shared/popover';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 
 export interface GraphExportControlProps {
@@ -19,7 +19,7 @@ export interface GraphExportControlProps {
 export const GraphExportControl = (props: GraphExportControlProps): JSX.Element => {
     const { onExport, renderModel, onCopyView, t, Icon, Popover } = props;
     const renderIcon = Icon ?? createIconRenderer();
-    const PopoverComponent = Popover ?? createPopoverRenderer();
+    const PopoverComponent = Popover ?? DefaultPopover;
 
     return (
         <>

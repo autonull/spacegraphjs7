@@ -5,7 +5,7 @@
 import type { JSX } from '@solidjs/web';
 import { menuOption } from '@spacegraphjs/shared/menu';
 import type { IconComponent } from '@spacegraphjs/shared/icons';
-import { createPopoverRenderer, type PopoverComponent } from '@spacegraphjs/shared/popover';
+import { DefaultPopover, type PopoverComponent } from '@spacegraphjs/shared/popover';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import { ToolbarMenu } from './ToolbarMenu';
 
@@ -32,7 +32,7 @@ export interface GraphQuestionsControlProps {
 
 export function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {
     const { dispatchCommand, i18n, Popover } = props;
-    const PopoverComponent = Popover ?? createPopoverRenderer();
+    const PopoverComponent = Popover ?? DefaultPopover;
 
     const ask = (name: QuestionName) => {
         if (dispatchCommand) {
