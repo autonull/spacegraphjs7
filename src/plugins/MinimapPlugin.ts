@@ -42,6 +42,11 @@ export class MinimapPlugin extends BaseSystemPlugin {
     private readonly indicatorColor = 'rgba(139, 92, 246, 0.8)';
     private readonly borderColor = 'rgba(255, 255, 255, 0.1)';
 
+    constructor(options: Partial<MinimapPlugin['settings']> = {}) {
+        super();
+        Object.assign(this.settings, options);
+    }
+
     protected onInit(): void {
         this.halfSize = this.settings.zoom;
         this._buildCamera();
