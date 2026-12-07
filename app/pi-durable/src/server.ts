@@ -487,6 +487,21 @@ const conformance = process.env.PI_DURABLE_CONFORMANCE === '1' ? await runStorag
 const json = (response: ServerResponse, status: number, body: unknown): void =>
     sendJSON(response, status, body, { 'access-control-allow-origin': '*' });
 
+/** Map lookup that answers unknown-conversation instead of returning a miss. */
+const convOr404 = <V>(
+    response: ServerResponse,
+    byID: ReadonlyMap<string, V>,
+    id: string,
+    recovery: string,
+): V | undefined => {
+    const found = byID.get(id);
+    if (!found) {
+        json(response, 404, { error: 'unknown-conversation', recovery });
+        return undefined;
+    }
+    return found;
+};
+
 const readBody = async (request: IncomingMessage): Promise<Record<string, unknown>> =>
     JSON.parse(await readRawBody(request)) as Record<string, unknown>;
 
@@ -634,12 +649,8 @@ const routes: Record<
     '/api/export': async (request, response) => {
         const url = new URL(request.url ?? '/', `http://127.0.0.1:${PORT}`);
         const id = url.searchParams.get('id') ?? idOf(root);
-        const view = views.get(id);
-        if (!view)
-            return json(response, 404, {
-                error: 'unknown-conversation',
-                recovery: 'choose another tab',
-            });
+        const view = convOr404(response, views, id, 'choose another tab');
+        if (!view) return;
         const ops = translateView(id, view, tasks);
         const session = new SessionKernel({ entries: ops.map((op) => ({ id: opID(op), op })) });
         const format = url.searchParams.get('format') ?? 'json';
@@ -733,12 +744,8 @@ const server = createServer(async (request, response) => {
         const nameMatch = /^\/api\/conversations\/([^/]+)\/name$/.exec(url.pathname);
         if (nameMatch && request.method === 'POST') {
             const id = nameMatch[1]!;
-            const conversation = conversations.get(id);
-            if (!conversation)
-                return json(response, 404, {
-                    error: 'unknown-conversation',
-                    recovery: 'open the session first',
-                });
+            const conversation = convOr404(response, conversations, id, 'open the session first');
+            if (!conversation) return;
             const name = text((await readBody(request))['name'])
                 .trim()
                 .slice(0, 80);
@@ -757,12 +764,8 @@ const server = createServer(async (request, response) => {
         const archiveMatch = /^\/api\/conversations\/([^/]+)\/archive$/.exec(url.pathname);
         if (archiveMatch && request.method === 'POST') {
             const id = archiveMatch[1]!;
-            const conversation = conversations.get(id);
-            if (!conversation)
-                return json(response, 404, {
-                    error: 'unknown-conversation',
-                    recovery: 'open the session first',
-                });
+            const conversation = convOr404(response, conversations, id, 'open the session first');
+            if (!conversation) return;
             await conversation.commit(
                 (tx) =>
                     tx.appendEntry(conversation.id, {
@@ -776,12 +779,8 @@ const server = createServer(async (request, response) => {
         const unarchiveMatch = /^\/api\/conversations\/([^/]+)\/unarchive$/.exec(url.pathname);
         if (unarchiveMatch && request.method === 'POST') {
             const id = unarchiveMatch[1]!;
-            const conversation = conversations.get(id);
-            if (!conversation)
-                return json(response, 404, {
-                    error: 'unknown-conversation',
-                    recovery: 'open the session first',
-                });
+            const conversation = convOr404(response, conversations, id, 'open the session first');
+            if (!conversation) return;
             await conversation.commit(
                 (tx) =>
                     tx.appendEntry(conversation.id, {
@@ -795,12 +794,8 @@ const server = createServer(async (request, response) => {
         const deleteMatch = /^\/api\/conversations\/([^/]+)$/.exec(url.pathname);
         if (deleteMatch && request.method === 'DELETE') {
             const id = deleteMatch[1]!;
-            const conversation = conversations.get(id);
-            if (!conversation)
-                return json(response, 404, {
-                    error: 'unknown-conversation',
-                    recovery: 'choose another session',
-                });
+            const conversation = convOr404(response, conversations, id, 'choose another session');
+            if (!conversation) return;
             // Note: durable conversations cannot be truly deleted, but we mark them as archived
             // and remove from the active views
             conversations.delete(id);
@@ -840,12 +835,8 @@ const server = createServer(async (request, response) => {
         if (promptMatch && request.method === 'POST') {
             if (PROVIDER_ERROR) return json(response, 503, PROVIDER_ERROR);
             const id = promptMatch[1]!;
-            const conversation = conversations.get(id);
-            if (!conversation)
-                return json(response, 404, {
-                    error: 'unknown-conversation',
-                    recovery: 'choose another tab',
-                });
+            const conversation = convOr404(response, conversations, id, 'choose another tab');
+            if (!conversation) return;
             const body = await readBody(request);
             const prompt = text(body.text).trim();
             if (!prompt)
@@ -883,12 +874,8 @@ const server = createServer(async (request, response) => {
         const forkMatch = /^\/api\/conversations\/([^/]+)\/fork$/.exec(url.pathname);
         if (forkMatch && request.method === 'POST') {
             const id = forkMatch[1]!;
-            const conversation = conversations.get(id);
-            if (!conversation)
-                return json(response, 404, {
-                    error: 'unknown-conversation',
-                    recovery: 'choose another tab',
-                });
+            const conversation = convOr404(response, conversations, id, 'choose another tab');
+            if (!conversation) return;
             const body = await readBody(request);
             const rawEntryID = body.entryId ?? views.get(id)?.entries.at(-1)?.id;
             // Entry ids are branded numbers; clients send the node-id tail as a string.
@@ -932,12 +919,13 @@ const server = createServer(async (request, response) => {
         }
         const abortMatch = /^\/api\/conversations\/([^/]+)\/abort$/.exec(url.pathname);
         if (abortMatch && request.method === 'POST') {
-            const conversation = conversations.get(abortMatch[1]!);
-            if (!conversation)
-                return json(response, 404, {
-                    error: 'unknown-conversation',
-                    recovery: 'choose another tab',
-                });
+            const conversation = convOr404(
+                response,
+                conversations,
+                abortMatch[1]!,
+                'choose another tab',
+            );
+            if (!conversation) return;
             await conversation.abort(BACKGROUND_CONTEXT);
             return json(response, 200, { status: 'aborted' });
         }
