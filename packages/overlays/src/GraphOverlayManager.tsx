@@ -233,7 +233,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
         const peekComponent = createComponent(GraphPeek, {
             node: frame.node,
             i18n,
-            Icon,
+            ...(Icon !== undefined ? { Icon } : {}),
         });
         if (peekComponent instanceof Node) el.appendChild(peekComponent);
         return el;
@@ -247,7 +247,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
         const peekComponent = createComponent(GraphPeek, {
             edge: peekEdge,
             i18n,
-            Icon,
+            ...(Icon !== undefined ? { Icon } : {}),
         });
         if (peekComponent instanceof Node) el.appendChild(peekComponent);
         return el;
@@ -261,31 +261,50 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
         el.style.left = `${placement.left}px`;
         el.style.top = `${placement.top}px`;
         el.style.display = props.popoverVisible ? 'block' : 'none';
+        const traceKind = props.annotations.traceKind();
         const popoverComponent = createComponent(GraphPopover, {
             i18n,
-            Icon,
+            ...(Icon !== undefined ? { Icon } : {}),
             model: props.model(),
-            node: props.popoverNode,
-            diffSource: props.diffSource,
-            renderSummary: props.renderSummary,
-            link: props.link,
+            ...(props.popoverNode !== undefined ? { node: props.popoverNode } : {}),
+            ...(props.diffSource !== undefined ? { diffSource: props.diffSource } : {}),
+            ...(props.renderSummary !== undefined ? { renderSummary: props.renderSummary } : {}),
+            ...(props.link !== undefined ? { link: props.link } : {}),
             onCopyView: props.onCopyView,
             onSelect: props.select,
-            onOpenTranscript: props.onOpenTranscript,
-            onOpenSession: props.onOpenSession,
-            onOpenWindow: props.onOpenWindow
-                ? (nodeID?: string) => props.onOpenWindow!('node', nodeID)
-                : undefined,
+            ...(props.onOpenTranscript !== undefined
+                ? { onOpenTranscript: props.onOpenTranscript }
+                : {}),
+            ...(props.onOpenSession !== undefined ? { onOpenSession: props.onOpenSession } : {}),
+            ...(props.onOpenWindow
+                ? { onOpenWindow: (nodeID?: string) => props.onOpenWindow!('node', nodeID) }
+                : {}),
             onClose: () => props.setPopoverDismissed(true),
-            traceKind: props.annotations.traceKind(),
-            onTraceWhy: props.annotations.traceWhy,
-            onTraceLedHere: props.annotations.traceLedHere,
-            onTraceRelated: props.annotations.traceRelated,
-            onClearTrace: props.annotations.clearTrace,
-            onCopyTraceOutline: props.annotations.copyTraceOutline,
-            onEditNote: props.annotations.editNote,
-            onDeleteNote: props.annotations.deleteNote,
-            onCopyNote: props.annotations.copyNote,
+            ...(traceKind !== undefined ? { traceKind } : {}),
+            ...(props.annotations.traceWhy !== undefined
+                ? { onTraceWhy: props.annotations.traceWhy }
+                : {}),
+            ...(props.annotations.traceLedHere !== undefined
+                ? { onTraceLedHere: props.annotations.traceLedHere }
+                : {}),
+            ...(props.annotations.traceRelated !== undefined
+                ? { onTraceRelated: props.annotations.traceRelated }
+                : {}),
+            ...(props.annotations.clearTrace !== undefined
+                ? { onClearTrace: props.annotations.clearTrace }
+                : {}),
+            ...(props.annotations.copyTraceOutline !== undefined
+                ? { onCopyTraceOutline: props.annotations.copyTraceOutline }
+                : {}),
+            ...(props.annotations.editNote !== undefined
+                ? { onEditNote: props.annotations.editNote }
+                : {}),
+            ...(props.annotations.deleteNote !== undefined
+                ? { onDeleteNote: props.annotations.deleteNote }
+                : {}),
+            ...(props.annotations.copyNote !== undefined
+                ? { onCopyNote: props.annotations.copyNote }
+                : {}),
         });
         if (popoverComponent instanceof Node) el.appendChild(popoverComponent);
         return el;
@@ -304,7 +323,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                     onSelect: props.select,
                     onEscape: () => props.select(undefined),
                     i18n,
-                    Icon,
+                    ...(Icon !== undefined ? { Icon } : {}),
                 },
                 'graph-a11y-placeholder',
             )}
@@ -329,7 +348,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                         onSave: props.annotations.saveNote,
                         onClose: props.annotations.closeNoteComposer,
                         i18n,
-                        Icon,
+                        ...(Icon !== undefined ? { Icon } : {}),
                     },
                     'graph-note-composer-placeholder',
                 )}
@@ -344,7 +363,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                     error: props.error,
                     onBack: props.onBack,
                     i18n,
-                    Icon,
+                    ...(Icon !== undefined ? { Icon } : {}),
                 },
                 'graph-error-placeholder',
             )}
@@ -356,7 +375,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                     model: props.model,
                     error: props.error,
                     i18n,
-                    Icon,
+                    ...(Icon !== undefined ? { Icon } : {}),
                 },
                 'graph-empty-placeholder',
             )}
@@ -374,7 +393,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                         },
                         onClose: () => props.setSearchOpen(false),
                         i18n,
-                        Icon,
+                        ...(Icon !== undefined ? { Icon } : {}),
                     },
                     'graph-search-placeholder',
                 )}
@@ -391,7 +410,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                         onToggleEdgeKind: props.edgeKinds.toggleEdgeKind,
                         onClose: () => props.setLegendOpen(false),
                         i18n,
-                        Icon,
+                        ...(Icon !== undefined ? { Icon } : {}),
                     },
                     'graph-legend-placeholder',
                 )}
@@ -407,7 +426,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                         onOpen: props.changeLayout,
                         onClose: () => props.setGalleryOpen(false),
                         i18n,
-                        Icon,
+                        ...(Icon !== undefined ? { Icon } : {}),
                     },
                     'graph-gallery-placeholder',
                 )}
@@ -429,7 +448,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                             onFrame: (id: string) => props.camera.frame([id]),
                             onClose: () => props.setGroupMenu(undefined),
                             i18n,
-                            Icon,
+                            ...(Icon !== undefined ? { Icon } : {}),
                         },
                         'graph-group-menu-placeholder',
                     );

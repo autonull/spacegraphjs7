@@ -76,9 +76,9 @@ export class ScaleDomain {
                 id: stop.id,
                 min: stop.at,
                 max: stops[index + 1]!.at,
-                label: stop.label,
+                ...(stop.label !== undefined ? { label: stop.label } : {}),
             })),
-            hysteresis: config.hysteresis,
+            ...(config.hysteresis !== undefined ? { hysteresis: config.hysteresis } : {}),
         });
     }
 
@@ -122,7 +122,7 @@ export class ScaleDomain {
             normalized: value,
             raw,
             stop: from.id,
-            label: from.label,
+            ...(from.label !== undefined ? { label: from.label } : {}),
             position: index + progress,
             importance: clamp(lerp(fromImportance, toImportance, progress), 0, 1),
             transitionDuration: from.transitionDuration ?? 0,

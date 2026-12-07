@@ -26,9 +26,9 @@ export function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {
             <GraphIconButton
                 label={i18n.t('ui.toolbar.zoomOut')}
                 icon="expand"
-                disabled={zoomOutDisabled}
+                {...(zoomOutDisabled !== undefined ? { disabled: zoomOutDisabled } : {})}
                 onClick={() => onZoomOut?.()}
-                Icon={Icon}
+                {...(Icon !== undefined ? { Icon } : {})}
             />
             <span
                 data-slot="graph-zoom-level"
@@ -42,9 +42,9 @@ export function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {
             <GraphIconButton
                 label={i18n.t('ui.toolbar.zoomIn')}
                 icon="plus"
-                disabled={zoomInDisabled}
+                {...(zoomInDisabled !== undefined ? { disabled: zoomInDisabled } : {})}
                 onClick={() => onZoomIn?.()}
-                Icon={Icon}
+                {...(Icon !== undefined ? { Icon } : {})}
             />
         </div>
     );

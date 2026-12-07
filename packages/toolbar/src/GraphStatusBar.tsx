@@ -142,7 +142,7 @@ export const GraphStatusBar = (props: GraphStatusBarProps): JSX.Element => {
                     label={i18n.t('ui.sessionGraph.status.clear')}
                     icon="close-small"
                     onClick={() => rest.onClear()}
-                    Icon={Icon}
+                    {...(Icon !== undefined ? { Icon } : {})}
                 />
             </div>
         </Show>

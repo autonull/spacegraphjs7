@@ -61,7 +61,7 @@ export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {
                 pressed={timeShown()}
                 slot="graph-time-toggle"
                 onClick={() => setTimeOpen(!timeShown())}
-                Icon={Icon}
+                {...(Icon !== undefined ? { Icon } : {})}
             />
             <Show when={timeShown()} fallback={<></>}>
                 <label

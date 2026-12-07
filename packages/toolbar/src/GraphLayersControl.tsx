@@ -130,17 +130,18 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
             <div class="px-1 py-1 text-11-medium uppercase tracking-wide text-text-weak">
                 {title}
             </div>
-            {values.map((value) =>
-                option({
+            {values.map((value) => {
+                const pressedValue = pressed(value);
+                return option({
                     label: `${i18n.t(keyOf(value))} · ${countLabel(value, counts) ?? '0/0'}`,
                     onClick: () => onToggle(value),
-                    pressed: pressed(value),
+                    ...(pressedValue !== undefined ? { pressed: pressedValue } : {}),
                     slot,
                     value,
                     keepOpen: true,
                     ariaLabel: i18n.t(keyOf(value)),
-                }),
-            )}
+                });
+            })}
         </div>
     );
 
@@ -192,17 +193,18 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
                     )}
                 </div>
                 <div class="flex flex-col">
-                    {DOMAINS.map((domain) =>
-                        option({
+                    {DOMAINS.map((domain) => {
+                        const domainPressed = facets()?.domains.has(domain);
+                        return option({
                             label: i18n.t(VOCABULARY_KEYS.domain[domain]),
                             onClick: () => toggleDomain(domain),
-                            pressed: facets()?.domains.has(domain),
+                            ...(domainPressed !== undefined ? { pressed: domainPressed } : {}),
                             disabled: domain === 'session',
                             slot: 'graph-domain-option',
                             value: domain,
                             keepOpen: true,
-                        }),
-                    )}
+                        });
+                    })}
                 </div>
                 <Show when={rest.facetCounts} fallback={<></>}>
                     {(counts) => (
@@ -257,11 +259,9 @@ export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element 
                 label={i18n.t('ui.toolbar.layers.title')}
                 icon="outline-eye"
                 align="start"
-                value={
-                    rest.onLevel
-                        ? i18n.t(VOCABULARY_KEYS.level[rest.level ?? 'execution'])
-                        : undefined
-                }
+                {...(rest.onLevel
+                    ? { value: i18n.t(VOCABULARY_KEYS.level[rest.level ?? 'execution']) }
+                    : {})}
                 valueSlot="graph-layers-level-name"
                 Popover={PopoverComponent}
             >

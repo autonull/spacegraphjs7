@@ -133,7 +133,13 @@ export function libraryEntries(): ManifestEntry[] {
             default: 'none',
             capability: 'sensory-adapter',
         },
-    ].map((entry) => ({ ...entry, minContractVersion: MIN_CONTRACT_VERSIONS[entry.id] }));
+    ].map((entry) => {
+        const minContractVersion = MIN_CONTRACT_VERSIONS[entry.id];
+        return {
+            ...entry,
+            ...(minContractVersion !== undefined ? { minContractVersion } : {}),
+        };
+    });
 }
 
 /** The library manifest: a complete, dependency-owned list of library capabilities. */

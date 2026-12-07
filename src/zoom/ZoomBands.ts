@@ -84,12 +84,13 @@ export class ZoomBands {
     }
 
     snapshot(): ZoomBandSnapshot {
+        const label = this.#bands.find((b) => b.id === this.#band)?.label;
         return {
             zoom: this.#zoom,
             normalized: this.#normalized,
             band: this.#band,
-            label: this.#bands.find((b) => b.id === this.#band)?.label,
             timestamp: this.#timestamp,
+            ...(label !== undefined ? { label } : {}),
         };
     }
 

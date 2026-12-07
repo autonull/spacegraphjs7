@@ -203,8 +203,17 @@ function GraphToolbarViewControls(props: GraphToolbarViewControlsProps): JSX.Ele
 
     return (
         <ToolbarMenu {...menu}>
-            <GraphToolbarViewControlsInner {...rest} i18n={i18n} Icon={Icon} Popover={Popover} />
-            <GraphToolbarCommandControlsInner {...rest} i18n={i18n} Icon={Icon} />
+            <GraphToolbarViewControlsInner
+                {...rest}
+                i18n={i18n}
+                {...(Icon !== undefined ? { Icon } : {})}
+                {...(Popover !== undefined ? { Popover } : {})}
+            />
+            <GraphToolbarCommandControlsInner
+                {...rest}
+                i18n={i18n}
+                {...(Icon !== undefined ? { Icon } : {})}
+            />
         </ToolbarMenu>
     );
 }
@@ -218,13 +227,23 @@ function GraphToolbarViewControlsInner(props: GraphToolbarViewControlsProps): JS
                 <div class="px-2 py-1 text-11-medium uppercase tracking-wide text-text-weak">
                     {i18n.t('ui.toolbar.draw')}
                 </div>
-                <GraphDrawControl {...rest} i18n={i18n} Icon={Icon} Popover={Popover} />
+                <GraphDrawControl
+                    {...rest}
+                    i18n={i18n}
+                    {...(Icon !== undefined ? { Icon } : {})}
+                    {...(Popover !== undefined ? { Popover } : {})}
+                />
             </div>
             <div data-slot="graph-toolbar-show-group">
                 <div class="px-2 py-1 text-11-medium uppercase tracking-wide text-text-weak">
                     {i18n.t('ui.toolbar.show')}
                 </div>
-                <GraphShowControl {...rest} i18n={i18n} Icon={Icon} Popover={Popover} />
+                <GraphShowControl
+                    {...rest}
+                    i18n={i18n}
+                    {...(Icon !== undefined ? { Icon } : {})}
+                    {...(Popover !== undefined ? { Popover } : {})}
+                />
             </div>
         </>
     );
@@ -263,18 +282,18 @@ function GraphToolbarCommandControlsInner(props: GraphToolbarViewControlsProps):
                     dispatchCommand={dispatchCommand}
                     i18n={i18n}
                     Icon={renderIcon}
-                    Popover={Popover}
+                    {...(Popover !== undefined ? { Popover } : {})}
                 />
             )}
             {onExport && (
                 <GraphExportControl
                     onExport={onExport}
-                    renderModel={renderModel}
-                    onCopyView={onCopyView}
                     t={i18n.t}
                     plural={i18n.plural}
                     Icon={renderIcon}
-                    Popover={Popover}
+                    {...(renderModel !== undefined ? { renderModel } : {})}
+                    {...(onCopyView !== undefined ? { onCopyView } : {})}
+                    {...(Popover !== undefined ? { Popover } : {})}
                 />
             )}
         </>
@@ -310,23 +329,23 @@ function GraphToolbarCommandControls(props: GraphToolbarCommandControlsProps): J
 
     return (
         <>
-            <GraphZoomControl {...rest} i18n={i18n} Icon={Icon} />
+            <GraphZoomControl {...rest} i18n={i18n} {...(Icon !== undefined ? { Icon } : {})} />
             <GraphIconButton
                 icon="expand"
                 label={i18n.t('ui.toolbar.fit')}
                 onClick={rest.onFit}
-                Icon={Icon}
+                {...(Icon !== undefined ? { Icon } : {})}
             />
 
             {rest.onSplitView && (
                 <GraphRendererStatus
-                    renderer={rest.renderer}
-                    compact={rest.compact}
                     onSplitView={rest.onSplitView}
-                    onBack={rest.onBack}
-                    endInset={rest.endInset}
                     i18n={i18n}
-                    Icon={Icon}
+                    {...(rest.renderer !== undefined ? { renderer: rest.renderer } : {})}
+                    {...(rest.compact !== undefined ? { compact: rest.compact } : {})}
+                    {...(rest.onBack !== undefined ? { onBack: rest.onBack } : {})}
+                    {...(rest.endInset !== undefined ? { endInset: rest.endInset } : {})}
+                    {...(Icon !== undefined ? { Icon } : {})}
                 />
             )}
         </>
@@ -366,7 +385,7 @@ function GraphRendererStatus(props: GraphRendererStatusProps): JSX.Element {
                     icon="split"
                     label={i18n.t('ui.toolbar.split')}
                     onClick={onSplitView}
-                    Icon={Icon}
+                    {...(Icon !== undefined ? { Icon } : {})}
                 />
             )}
             {onBack && (
@@ -374,7 +393,7 @@ function GraphRendererStatus(props: GraphRendererStatusProps): JSX.Element {
                     icon="outline-arrow-left"
                     label={i18n.t('ui.toolbar.back')}
                     onClick={onBack}
-                    Icon={Icon}
+                    {...(Icon !== undefined ? { Icon } : {})}
                 />
             )}
         </div>

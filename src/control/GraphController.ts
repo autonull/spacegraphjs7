@@ -116,7 +116,9 @@ export class GraphController {
     constructor(options: GraphControllerOptions = {}) {
         const bands = options.bands ?? DEFAULT_BANDS;
         this.#bands = new ZoomBands(Array.isArray(bands) ? { bands } : (bands as ZoomBandsConfig));
-        this.#trail = new Trail({ maxDepth: options.trailMaxDepth });
+        this.#trail = new Trail({
+            ...(options.trailMaxDepth !== undefined ? { maxDepth: options.trailMaxDepth } : {}),
+        });
         this.#trail.onChange(() => this.#emit());
         this.#bands.onChange(() => this.#emit());
         this.#selection = [...(options.selection ?? [])];
@@ -281,10 +283,10 @@ export class GraphController {
     snapshot(): ControlSnapshot {
         return {
             selection: this.#selection,
-            edge: this.#edgeSelection,
             trail: this.#trail.entries,
             band: this.#bands.band,
             zoom: this.#bands.snapshot().zoom,
+            ...(this.#edgeSelection !== undefined ? { edge: this.#edgeSelection } : {}),
         };
     }
 
@@ -307,7 +309,12 @@ export class GraphController {
         if (toRenderer) this.#renderer?.setSelection(this.#selection);
         if (record && this.#selection.length === 1) {
             const node = this.#nodesById.get(this.#selection[0]!);
-            if (node) this.#trail.push({ id: node.id, label: node.label, kind: node.kind });
+            if (node)
+                this.#trail.push({
+                    id: node.id,
+                    label: node.label,
+                    ...(node.kind !== undefined ? { kind: node.kind } : {}),
+                });
         }
         this.#emit();
     }

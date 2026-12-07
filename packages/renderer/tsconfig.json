@@ -1,6 +1,7 @@
 {
     "extends": "../../tsconfig.typecheck.json",
     "compilerOptions": {
+        "exactOptionalPropertyTypes": true,
         "composite": true,
         "declaration": true,
         "declarationMap": true,

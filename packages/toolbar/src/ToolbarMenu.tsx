@@ -29,8 +29,8 @@ export function ToolbarMenu(props: ToolbarMenuProps): JSX.Element {
             slot={slot}
             label={label}
             icon={icon}
-            value={value}
-            valueSlot={valueSlot}
+            {...(value !== undefined ? { value } : {})}
+            {...(valueSlot !== undefined ? { valueSlot } : {})}
             align={align}
         >
             {children}

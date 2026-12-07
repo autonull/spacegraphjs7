@@ -40,7 +40,7 @@ export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
                         rest.billboard ? 'ui.toolbar.billboard' : 'ui.toolbar.billboardOff',
                     ),
                     onClick: () => rest.onToggleBillboard?.(),
-                    pressed: rest.billboard,
+                    ...(rest.billboard !== undefined ? { pressed: rest.billboard } : {}),
                     slot: 'graph-billboard-option',
                     ariaLabel: i18n.t('ui.toolbar.billboard'),
                     keepOpen: true,
@@ -67,7 +67,7 @@ export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
                 {menuOption({
                     label: i18n.t('ui.toolbar.files'),
                     onClick: () => rest.onToggleFiles?.(),
-                    pressed: rest.files,
+                    ...(rest.files !== undefined ? { pressed: rest.files } : {}),
                     slot: 'graph-files-option',
                     keepOpen: true,
                 })}

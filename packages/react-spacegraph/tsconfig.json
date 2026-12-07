@@ -10,10 +10,22 @@
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
         "paths": {
-            "spacegraphjs": ["../../src/index.ts"],
-            "spacegraphjs/*": ["../../src/*"],
-            "@spacegraphjs/renderer": ["../../packages/renderer/src/index.ts"]
-        }
+            "spacegraphjs": [
+                "../../src/index.ts"
+            ],
+            "spacegraphjs/*": [
+                "../../src/*"
+            ],
+            "@spacegraphjs/renderer": [
+                "../../packages/renderer/src/index.ts"
+            ],
+            "@spacegraphjs/shared": [
+                "../../packages/shared/dist/index.d.ts"
+            ]
+        },
+        "exactOptionalPropertyTypes": true
     },
-    "include": ["src/**/*"]
+    "include": [
+        "src/**/*"
+    ]
 }

@@ -78,16 +78,16 @@ export function bindingOptionsFrom<
             return renderer;
         },
         theme: props.theme,
-        model: props.model,
-        projection: props.projection,
-        selection: props.selection,
-        bands: props.bands,
-        trailMaxDepth: props.trailMaxDepth,
         onReady: () => {
             if (renderer) props.onReady?.(renderer);
         },
-        onChange: props.onChange,
-        onError: props.onError,
+        ...(props.model !== undefined ? { model: props.model } : {}),
+        ...(props.projection !== undefined ? { projection: props.projection } : {}),
+        ...(props.selection !== undefined ? { selection: props.selection } : {}),
+        ...(props.bands !== undefined ? { bands: props.bands } : {}),
+        ...(props.trailMaxDepth !== undefined ? { trailMaxDepth: props.trailMaxDepth } : {}),
+        ...(props.onChange !== undefined ? { onChange: props.onChange } : {}),
+        ...(props.onError !== undefined ? { onError: props.onError } : {}),
     };
 }
 
@@ -121,9 +121,11 @@ export class GraphBinding<TTheme = unknown> {
         this.#onReady = options.onReady;
         this.#onError = options.onError;
         this.controller = new GraphController({
-            bands: options.bands,
-            trailMaxDepth: options.trailMaxDepth,
             selection: this.#selection,
+            ...(options.bands !== undefined ? { bands: options.bands } : {}),
+            ...(options.trailMaxDepth !== undefined
+                ? { trailMaxDepth: options.trailMaxDepth }
+                : {}),
         });
         this.controller.setModel(this.#model);
         if (options.onChange) this.#unsubscribeChange = this.controller.onChange(options.onChange);

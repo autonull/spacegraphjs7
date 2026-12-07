@@ -14,13 +14,14 @@ export interface SurfaceValues {
 
 /** One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed. */
 export function surfaceEntries(values: SurfaceValues): ManifestEntry[] {
+    const firstProfile = values.profiles[0];
     return [
         {
             id: 'profile',
             values: values.profiles,
             source: 'profile/PROFILES',
-            default: values.profiles[0],
             minContractVersion: LIBRARY_CONTRACT_VERSION,
+            ...(firstProfile !== undefined ? { default: firstProfile } : {}),
         },
         {
             id: 'modules',

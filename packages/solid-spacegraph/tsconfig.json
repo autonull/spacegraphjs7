@@ -8,14 +8,28 @@
         "esModuleInterop": true,
         "jsx": "react-jsx",
         "jsxImportSource": "@solidjs/web",
-        "types": ["vite/client"],
+        "types": [
+            "vite/client"
+        ],
         "noEmit": true,
         "skipLibCheck": true,
         "paths": {
-            "spacegraphjs": ["../../src/index.ts"],
-            "spacegraphjs/*": ["../../src/*"],
-            "@spacegraphjs/renderer": ["../../packages/renderer/src/index.ts"]
-        }
+            "spacegraphjs": [
+                "../../src/index.ts"
+            ],
+            "spacegraphjs/*": [
+                "../../src/*"
+            ],
+            "@spacegraphjs/renderer": [
+                "../../packages/renderer/src/index.ts"
+            ],
+            "@spacegraphjs/shared": [
+                "../../packages/shared/src/index.ts"
+            ]
+        },
+        "exactOptionalPropertyTypes": true
     },
-    "include": ["src/**/*"]
+    "include": [
+        "src/**/*"
+    ]
 }

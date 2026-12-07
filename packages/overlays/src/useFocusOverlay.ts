@@ -24,11 +24,12 @@ export function useFocusOverlay(options: UseFocusOverlayOptions): Accessor<Focus
     const { model, selection, streamingNode, maxDistance = 3 } = options;
 
     return createMemo<FocusOverlay>(() => {
+        const streaming = streamingNode?.();
         return computeFocusOverlay({
             model: model(),
             selection: selection(),
-            streamingNode: streamingNode?.(),
             maxDistance,
+            ...(streaming !== undefined ? { streamingNode: streaming } : {}),
         });
     });
 }

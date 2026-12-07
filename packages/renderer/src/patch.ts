@@ -27,6 +27,6 @@ export function mergeRenderModelPatch(model: RenderModel, patch: RenderModelPatc
     return {
         nodes: [...applyPatch(model.nodes, patch.nodes).values()],
         edges: [...applyPatch(model.edges, patch.edges).values()],
-        extent: model.extent,
+        ...(model.extent !== undefined ? { extent: model.extent } : {}),
     };
 }

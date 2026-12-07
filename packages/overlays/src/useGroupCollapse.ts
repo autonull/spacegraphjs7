@@ -69,9 +69,8 @@ export function useGroupCollapse(options: UseGroupCollapseOptions): UseGroupColl
         if (!id) return undefined;
         const model = options.model();
         const node = model.nodes.find((n) => n.id === id);
-        return node && (node.clusterOf?.length ?? 0) > 0
-            ? { id: node.id, clusterOf: node.clusterOf }
-            : undefined;
+        const clusterOf = node?.clusterOf;
+        return node && clusterOf && clusterOf.length > 0 ? { id: node.id, clusterOf } : undefined;
     });
 
     // Compute ambient folded groups based on band

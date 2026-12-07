@@ -529,6 +529,7 @@ export function createRenderClock(
             const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
             return {
+                ...(baseModel.extent !== undefined ? { extent: baseModel.extent } : {}),
                 nodes: baseModel.nodes.map((node) => {
                     const move = moveMap.get(node.id);
                     if (!move) return node;
@@ -541,7 +542,6 @@ export function createRenderClock(
                     };
                 }),
                 edges: baseModel.edges,
-                extent: baseModel.extent,
             };
         },
     };

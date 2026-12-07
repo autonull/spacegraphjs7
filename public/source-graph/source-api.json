@@ -901,7 +901,7 @@
           "name": "libraryManifest",
           "kind": "function",
           "fileId": "packages/config/src/library",
-          "line": 140,
+          "line": 146,
           "signature": "export function libraryManifest(): Manifest {",
           "doc": "The library manifest: a complete, dependency-owned list of library capabilities.",
           "grain": "\n/** The library manifest: a complete, dependency-owned list of library capabilities. */\nexport function libraryManifest(): Manifest {\n    return buildManifest(LIBRARY_CONTRACT_VERSION, libraryEntries());\n}\n"
@@ -1272,7 +1272,7 @@
           "line": 9,
           "signature": "export interface SurfaceValues {",
           "doc": "Host-owned values for the shareable axes.",
-          "grain": "\n/** Host-owned values for the shareable axes. */\nexport interface SurfaceValues {\n    readonly profiles: readonly string[];\n    readonly modules: readonly string[];\n    readonly policies: readonly string[];\n}\n\n/** One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed. */\nexport function surfaceEntries(values: SurfaceValues): ManifestEntry[] {\n    return ["
+          "grain": "\n/** Host-owned values for the shareable axes. */\nexport interface SurfaceValues {\n    readonly profiles: readonly string[];\n    readonly modules: readonly string[];\n    readonly policies: readonly string[];\n}\n\n/** One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed. */\nexport function surfaceEntries(values: SurfaceValues): ManifestEntry[] {\n    const firstProfile = values.profiles[0];"
         },
         {
           "name": "surfaceEntries",
@@ -1281,7 +1281,7 @@
           "line": 16,
           "signature": "export function surfaceEntries(values: SurfaceValues): ManifestEntry[] {",
           "doc": "One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed.",
-          "grain": "\n/** One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed. */\nexport function surfaceEntries(values: SurfaceValues): ManifestEntry[] {\n    return [\n        {\n            id: 'profile',\n            values: values.profiles,\n            source: 'profile/PROFILES',\n            default: values.profiles[0],\n            minContractVersion: LIBRARY_CONTRACT_VERSION,\n        },"
+          "grain": "\n/** One declaration of the shareable axes; hosts supply values, ids and metadata stay fixed. */\nexport function surfaceEntries(values: SurfaceValues): ManifestEntry[] {\n    const firstProfile = values.profiles[0];\n    return [\n        {\n            id: 'profile',\n            values: values.profiles,\n            source: 'profile/PROFILES',\n            minContractVersion: LIBRARY_CONTRACT_VERSION,\n            ...(firstProfile !== undefined ? { default: firstProfile } : {}),"
         }
       ],
       "imports": [
@@ -8763,7 +8763,7 @@
           "line": 23,
           "signature": "export function useFocusOverlay(options: UseFocusOverlayOptions): Accessor<FocusOverlay> {",
           "doc": "SolidJS hook that computes a graded focus overlay mapping each node to its BFS distance",
-          "grain": " * Returns a memo that updates when the model, selection, or streaming node changes.\n */\nexport function useFocusOverlay(options: UseFocusOverlayOptions): Accessor<FocusOverlay> {\n    const { model, selection, streamingNode, maxDistance = 3 } = options;\n\n    return createMemo<FocusOverlay>(() => {\n        return computeFocusOverlay({\n            model: model(),\n            selection: selection(),\n            streamingNode: streamingNode?.(),\n            maxDistance,"
+          "grain": " * Returns a memo that updates when the model, selection, or streaming node changes.\n */\nexport function useFocusOverlay(options: UseFocusOverlayOptions): Accessor<FocusOverlay> {\n    const { model, selection, streamingNode, maxDistance = 3 } = options;\n\n    return createMemo<FocusOverlay>(() => {\n        const streaming = streamingNode?.();\n        return computeFocusOverlay({\n            model: model(),\n            selection: selection(),\n            maxDistance,"
         }
       ],
       "imports": [
@@ -9603,7 +9603,7 @@
           "line": 26,
           "signature": "export function mergeRenderModelPatch(model: RenderModel, patch: RenderModelPatch): RenderModel {",
           "doc": "Applies a RenderModelPatch to a RenderModel, returning a new merged model.",
-          "grain": " * This is pure and has no side effects.\n */\nexport function mergeRenderModelPatch(model: RenderModel, patch: RenderModelPatch): RenderModel {\n    return {\n        nodes: [...applyPatch(model.nodes, patch.nodes).values()],\n        edges: [...applyPatch(model.edges, patch.edges).values()],\n        extent: model.extent,\n    };\n}\n"
+          "grain": " * This is pure and has no side effects.\n */\nexport function mergeRenderModelPatch(model: RenderModel, patch: RenderModelPatch): RenderModel {\n    return {\n        nodes: [...applyPatch(model.nodes, patch.nodes).values()],\n        edges: [...applyPatch(model.edges, patch.edges).values()],\n        ...(model.extent !== undefined ? { extent: model.extent } : {}),\n    };\n}\n"
         }
       ],
       "imports": [
@@ -13664,7 +13664,7 @@
           "fileId": "packages/toolbar/src/GraphZoomControl",
           "line": 21,
           "signature": "export function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {\n    const { zoomPercent, onZoomOut, onZoomIn, zoomOutDisabled, zoomInDisabled, i18n, Icon } = props;\n\n    return (\n        <div class=\"flex items-center gap-1\">\n            <GraphIconButton\n                label={i18n.t('ui.toolbar.zoomOut')}\n                icon=\"expand\"\n                disabled={zoomOutDisabled}"
+          "grain": "}\n\nexport function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {\n    const { zoomPercent, onZoomOut, onZoomIn, zoomOutDisabled, zoomInDisabled, i18n, Icon } = props;\n\n    return (\n        <div class=\"flex items-center gap-1\">\n            <GraphIconButton\n                label={i18n.t('ui.toolbar.zoomOut')}\n                icon=\"expand\"\n                {...(zoomOutDisabled !== undefined ? { disabled: zoomOutDisabled } : {})}"
         }
       ],
       "imports": [
@@ -38099,7 +38099,7 @@
           "fileId": "src/utils/error",
           "line": 63,
           "signature": "export function createErrorFactory(namespace: string) {",
-          "grain": "}\n\nexport function createErrorFactory(namespace: string) {\n    return {\n        validation: (field: string, message: string) => new ValidationError(field, message),\n        configuration: (message: string) => new ConfigurationError(`[${namespace}] ${message}`),\n        notImplemented: (feature: string) => new NotImplementedError(feature),\n        wrap: (error: unknown, operation: string, reason?: string) =>\n            wrapError(error, { namespace, operation, reason }),\n    };\n}"
+          "grain": "}\n\nexport function createErrorFactory(namespace: string) {\n    return {\n        validation: (field: string, message: string) => new ValidationError(field, message),\n        configuration: (message: string) => new ConfigurationError(`[${namespace}] ${message}`),\n        notImplemented: (feature: string) => new NotImplementedError(feature),\n        wrap: (error: unknown, operation: string, reason?: string) =>\n            wrapError(error, {\n                namespace,\n                operation,"
         }
       ],
       "imports": [],

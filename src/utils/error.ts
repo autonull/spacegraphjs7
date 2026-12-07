@@ -66,6 +66,10 @@ export function createErrorFactory(namespace: string) {
         configuration: (message: string) => new ConfigurationError(`[${namespace}] ${message}`),
         notImplemented: (feature: string) => new NotImplementedError(feature),
         wrap: (error: unknown, operation: string, reason?: string) =>
-            wrapError(error, { namespace, operation, reason }),
+            wrapError(error, {
+                namespace,
+                operation,
+                ...(reason !== undefined ? { reason } : {}),
+            }),
     };
 }
