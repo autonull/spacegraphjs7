@@ -1,4 +1,5 @@
 /** Typed node/edge schema registry — kernel has vocabulary but no schema validation layer. */
+import { isRecord } from '@spacegraphjs/renderer';
 
 export interface NodeData {
     id: string;
@@ -28,9 +29,6 @@ export interface ValidationError {
 
 export type ValidationResult<T> =
     { success: true; data: T } | { success: false; errors: ValidationError[] };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const hasString = (value: Record<string, unknown>, key: string): boolean =>
     typeof value[key] === 'string';

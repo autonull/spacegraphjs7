@@ -52,6 +52,10 @@ export function escapeHtml(value: string, apostrophe = '&#39;'): string {
 /** Escapes markup text for XML/SVG, where the apostrophe entity is `&apos;`. */
 export const escapeXml = (value: string): string => escapeHtml(value, '&apos;');
 
+/** Narrows an unknown value to a non-null, non-array object. */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /**
  * How the DOM cards face the camera. `plane` lays every card in the content plane, so a tilted
  * camera shears them — that shear is the perspective working, not a defect. `camera` turns them to
@@ -547,3 +551,4 @@ export * from './theme';
 export * from './patch';
 export * from './model-renderer';
 export * from './payload';
+export * from './performance';

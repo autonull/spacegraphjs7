@@ -1,3 +1,4 @@
+import { escapeHtml } from '@spacegraphjs/renderer';
 import { terminalDiff, type TerminalLine, type TerminalLineDiff } from 'spacegraphjs/terminal';
 
 /** A committed entry; the same id survives a fork so a diff can compare branches. */
@@ -160,13 +161,6 @@ export interface TabPanelProps {
     readonly showDiff?: boolean;
 }
 
-const esc = (value: string): string =>
-    value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
-
 /** Native controls only; one `data-tab-action` id carries tab, fork, diff and replay. */
 export const tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): string => {
     const active = model.tabs.find((tab) => tab.id === model.active);
@@ -177,21 +171,21 @@ export const tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): 
         !showDiff || !diff
             ? ''
             : `<div class="tab-diff" data-tab-diff>
-        <div>added · ${diff.added.map(esc).join(', ') || 'none'}</div>
-        <div>removed · ${diff.removed.map(esc).join(', ') || 'none'}</div>
-        <div>changed · ${changed.map(esc).join(', ') || 'none'}</div>
+        <div>added · ${diff.added.map((line) => escapeHtml(line)).join(', ') || 'none'}</div>
+        <div>removed · ${diff.removed.map((line) => escapeHtml(line)).join(', ') || 'none'}</div>
+        <div>changed · ${changed.map((line) => escapeHtml(line)).join(', ') || 'none'}</div>
     </div>`;
     const forks = tabForkEdges(model)
         .map(
             (edge) =>
-                `<div data-tab-fork="${esc(edge.id)}">${esc(edge.source)} → ${esc(edge.target)} @ ${edge.at}</div>`,
+                `<div data-tab-fork="${escapeHtml(edge.id)}">${escapeHtml(edge.source)} → ${escapeHtml(edge.target)} @ ${edge.at}</div>`,
         )
         .join('');
     return `<div class="tab-panel" role="group" aria-label="Conversation tabs">
         <div class="tab-list" role="tablist" aria-label="Conversation tabs">${model.tabs
             .map(
                 (tab) =>
-                    `<button type="button" role="tab" aria-selected="${tab.id === model.active}" tabindex="${tab.id === model.active ? 0 : -1}" data-tab-action="tab:${esc(tab.id)}" data-on="${tab.id === model.active}">${esc(tab.label)}</button>`,
+                    `<button type="button" role="tab" aria-selected="${tab.id === model.active}" tabindex="${tab.id === model.active ? 0 : -1}" data-tab-action="tab:${escapeHtml(tab.id)}" data-on="${tab.id === model.active}">${escapeHtml(tab.label)}</button>`,
             )
             .join('')}</div>
         <div class="tab-tools">

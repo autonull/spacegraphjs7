@@ -1819,27 +1819,10 @@
       "packageId": "@spacegraphjs/devtools-host",
       "symbols": [
         {
-          "name": "FrameMetrics",
-          "kind": "interface",
-          "fileId": "packages/devtools-host/src/protocol",
-          "line": 3,
-          "signature": "export interface FrameMetrics {",
-          "doc": "Wire protocol shared by the devtools panel, content script and background page.",
-          "grain": "/** Wire protocol shared by the devtools panel, content script and background page. */\n\nexport interface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: number;\n    triangles: number;\n    nodes: number;"
-        },
-        {
-          "name": "ProfileResult",
-          "kind": "interface",
-          "fileId": "packages/devtools-host/src/protocol",
-          "line": 15,
-          "signature": "export interface ProfileResult {",
-          "grain": "}\n\nexport interface ProfileResult {\n    name: string;\n    duration: number;\n    samples: number;\n    average: number;\n    min: number;\n    max: number;\n}\n"
-        },
-        {
           "name": "PanelMessage",
           "kind": "type",
           "fileId": "packages/devtools-host/src/protocol",
-          "line": 25,
+          "line": 7,
           "signature": "export type PanelMessage =",
           "doc": "Messages the content script sends to the panel.",
           "grain": "\n/** Messages the content script sends to the panel. */\nexport type PanelMessage =\n    | { type: 'METRICS'; data: FrameMetrics }\n    | { type: 'PROFILE_RESULT'; data: ProfileResult }\n    | { type: 'THRESHOLD_EXCEEDED'; metric: string; value: number; threshold: number };\n\n/** Messages the panel sends to the content script. */\nexport type ContentMessage =\n    | { type: 'PANEL_READY' }\n    | { type: 'START_PROFILE'; name: string }"
@@ -1848,14 +1831,14 @@
           "name": "ContentMessage",
           "kind": "type",
           "fileId": "packages/devtools-host/src/protocol",
-          "line": 31,
+          "line": 13,
           "signature": "export type ContentMessage =",
           "doc": "Messages the panel sends to the content script.",
           "grain": "\n/** Messages the panel sends to the content script. */\nexport type ContentMessage =\n    | { type: 'PANEL_READY' }\n    | { type: 'START_PROFILE'; name: string }\n    | { type: 'STOP_PROFILE' }\n    | { type: 'CLEAR_PROFILES' };\n"
         }
       ],
       "imports": [],
-      "grain": "/** Wire protocol shared by the devtools panel, content script and background page. */\n\nexport interface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: "
+      "grain": "/** Wire protocol shared by the devtools panel, content script and background page. */\nimport type { FrameMetrics, ProfileResult } from '@spacegraphjs/renderer';\n\nexport type { FrameMetrics, ProfileResult };\n\n/** Messages the content script"
     },
     {
       "id": "packages/diff/src/GraphDiffView",
@@ -1967,15 +1950,15 @@
           "name": "AtlasEvent",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 1,
+          "line": 3,
           "signature": "export interface AtlasEvent {",
-          "grain": "export interface AtlasEvent {\n    readonly id: string;\n    readonly kind: string;\n    readonly status: string;\n    readonly role: string;\n    readonly text: string;\n    readonly turn: number;\n    readonly at: number;\n    readonly label: string;"
+          "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport interface AtlasEvent {\n    readonly id: string;\n    readonly kind: string;\n    readonly status: string;\n    readonly role: string;\n    readonly text: string;\n    readonly turn: number;\n    readonly at: number;\n    readonly label: string;"
         },
         {
           "name": "AtlasChapter",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 13,
+          "line": 15,
           "signature": "export interface AtlasChapter {",
           "grain": "}\n\nexport interface AtlasChapter {\n    readonly id: string;\n    readonly label: string;\n    readonly turn: number;\n    readonly ids: readonly string[];\n}\n\nexport interface AtlasEdge {\n    readonly id: string;"
         },
@@ -1983,7 +1966,7 @@
           "name": "AtlasEdge",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 20,
+          "line": 22,
           "signature": "export interface AtlasEdge {",
           "grain": "}\n\nexport interface AtlasEdge {\n    readonly id: string;\n    readonly source: string;\n    readonly target: string;\n    readonly kind: 'causal' | 'failed';\n}\n\nexport interface AtlasModel {\n    readonly events: readonly AtlasEvent[];"
         },
@@ -1991,7 +1974,7 @@
           "name": "AtlasModel",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 27,
+          "line": 29,
           "signature": "export interface AtlasModel {",
           "grain": "}\n\nexport interface AtlasModel {\n    readonly events: readonly AtlasEvent[];\n    readonly chapters: readonly AtlasChapter[];\n    readonly edges: readonly AtlasEdge[];\n}\n\nexport interface AtlasStats {\n    readonly shown: number;\n    readonly total: number;"
         },
@@ -1999,7 +1982,7 @@
           "name": "AtlasStats",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 33,
+          "line": 35,
           "signature": "export interface AtlasStats {",
           "grain": "}\n\nexport interface AtlasStats {\n    readonly shown: number;\n    readonly total: number;\n    readonly chapters: number;\n    readonly failed: number;\n}\n\nexport interface AtlasPoint {\n    readonly x: number;"
         },
@@ -2007,7 +1990,7 @@
           "name": "AtlasPoint",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 40,
+          "line": 42,
           "signature": "export interface AtlasPoint {",
           "grain": "}\n\nexport interface AtlasPoint {\n    readonly x: number;\n    readonly y: number;\n}\n\nexport interface AtlasState {\n    readonly total: number;\n    readonly prefix: number;\n    readonly playing: boolean;"
         },
@@ -2015,7 +1998,7 @@
           "name": "AtlasState",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 45,
+          "line": 47,
           "signature": "export interface AtlasState {",
           "grain": "}\n\nexport interface AtlasState {\n    readonly total: number;\n    readonly prefix: number;\n    readonly playing: boolean;\n    readonly selected?: string;\n    readonly window?: string;\n    readonly travel?: { readonly from: string; readonly to: string };\n}\n"
         },
@@ -2023,7 +2006,7 @@
           "name": "AtlasAction",
           "kind": "type",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 54,
+          "line": 56,
           "signature": "export type AtlasAction =",
           "grain": "}\n\nexport type AtlasAction =\n    | { readonly type: 'prefix'; readonly value: number }\n    | { readonly type: 'play' }\n    | { readonly type: 'stop' }\n    | { readonly type: 'select'; readonly id: string }\n    | { readonly type: 'window'; readonly id: string }\n    | { readonly type: 'close' }\n    | { readonly type: 'travel'; readonly from: string; readonly to: string }\n    | { readonly type: 'arrive' };"
         },
@@ -2031,7 +2014,7 @@
           "name": "reduceAtlas",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 67,
+          "line": 69,
           "signature": "reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState => {",
           "grain": "    Math.max(1, Math.min(total, Math.round(value)));\n\nexport const reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState => {\n    switch (action.type) {\n        case 'prefix': {\n            const prefix = clampPrefix(action.value, state.total);\n            return prefix === state.prefix ? state : { ...state, prefix };\n        }\n        case 'play':\n            return state.playing && state.prefix === 1\n                ? state"
         },
@@ -2039,7 +2022,7 @@
           "name": "atlasChapters",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 98,
+          "line": 100,
           "signature": "atlasChapters = (events: readonly AtlasEvent[]): readonly AtlasChapter[] => {",
           "grain": "};\n\nexport const atlasChapters = (events: readonly AtlasEvent[]): readonly AtlasChapter[] => {\n    const groups = events.reduce<{ readonly turn: number; readonly ids: string[] }[]>(\n        (all, event) => {\n            const last = all.at(-1);\n            if (last && last.turn === event.turn) last.ids.push(event.id);\n            else all.push({ turn: event.turn, ids: [event.id] });\n            return all;\n        },\n        [],"
         },
@@ -2047,7 +2030,7 @@
           "name": "atlasEdges",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 116,
+          "line": 118,
           "signature": "atlasEdges = (events: readonly AtlasEvent[]): readonly AtlasEdge[] =>",
           "grain": "};\n\nexport const atlasEdges = (events: readonly AtlasEvent[]): readonly AtlasEdge[] =>\n    events.flatMap((event) =>\n        event.parent\n            ? [\n                  {\n                      id: `edge-${event.id}`,\n                      source: event.parent,\n                      target: event.id,\n                      kind: event.status === 'failed' ? ('failed' as const) : ('causal' as const),"
         },
@@ -2055,7 +2038,7 @@
           "name": "atlasModel",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 130,
+          "line": 132,
           "signature": "atlasModel = (events: readonly AtlasEvent[]): AtlasModel => ({",
           "grain": "    );\n\nexport const atlasModel = (events: readonly AtlasEvent[]): AtlasModel => ({\n    events,\n    chapters: atlasChapters(events),\n    edges: atlasEdges(events),\n});\n\nexport const atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>\n    events.slice(0, Math.max(0, Math.min(events.length, prefix)));\n"
         },
@@ -2063,7 +2046,7 @@
           "name": "atlasVisible",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 136,
+          "line": 138,
           "signature": "atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>",
           "grain": "});\n\nexport const atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>\n    events.slice(0, Math.max(0, Math.min(events.length, prefix)));\n\nexport const atlasStats = (\n    events: readonly AtlasEvent[],\n    chapters: readonly AtlasChapter[],\n    prefix: number,\n): AtlasStats => {\n    const shown = atlasVisible(events, prefix);"
         },
@@ -2071,7 +2054,7 @@
           "name": "atlasStats",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 139,
+          "line": 141,
           "signature": "atlasStats = (",
           "grain": "    events.slice(0, Math.max(0, Math.min(events.length, prefix)));\n\nexport const atlasStats = (\n    events: readonly AtlasEvent[],\n    chapters: readonly AtlasChapter[],\n    prefix: number,\n): AtlasStats => {\n    const shown = atlasVisible(events, prefix);\n    return {\n        shown: shown.length,\n        total: events.length,"
         },
@@ -2079,23 +2062,23 @@
           "name": "atlasTravel",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 153,
+          "line": 155,
           "signature": "atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasPoint => {",
-          "grain": "};\n\nexport const atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasPoint => {\n    const k = Math.max(0, Math.min(1, t));\n    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };\n};\n\nconst esc = (value: string) =>\n    value\n        .replaceAll('&', '&amp;')\n        .replaceAll('<', '&lt;')"
+          "grain": "};\n\nexport const atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasPoint => {\n    const k = Math.max(0, Math.min(1, t));\n    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };\n};\n\nexport interface ReplayScrubberProps {\n    readonly prefix: number;\n    readonly total: number;\n    readonly playing: boolean;"
         },
         {
           "name": "ReplayScrubberProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 165,
+          "line": 160,
           "signature": "export interface ReplayScrubberProps {",
-          "grain": "        .replaceAll('\"', '&quot;');\n\nexport interface ReplayScrubberProps {\n    readonly prefix: number;\n    readonly total: number;\n    readonly playing: boolean;\n}\n\nexport const replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>\n    `<div class=\"atlas-scrubber\" role=\"group\" aria-label=\"Replay prefix\">\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"play\" data-on=\"${playing}\">${playing ? 'PAUSE' : 'REPLAY'}</button>"
+          "grain": "};\n\nexport interface ReplayScrubberProps {\n    readonly prefix: number;\n    readonly total: number;\n    readonly playing: boolean;\n}\n\nexport const replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>\n    `<div class=\"atlas-scrubber\" role=\"group\" aria-label=\"Replay prefix\">\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"play\" data-on=\"${playing}\">${playing ? 'PAUSE' : 'REPLAY'}</button>"
         },
         {
           "name": "replayScrubberHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 171,
+          "line": 166,
           "signature": "replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>",
           "grain": "}\n\nexport const replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>\n    `<div class=\"atlas-scrubber\" role=\"group\" aria-label=\"Replay prefix\">\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"play\" data-on=\"${playing}\">${playing ? 'PAUSE' : 'REPLAY'}</button>\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"stop\">STOP</button>\n        <input type=\"range\" min=\"1\" max=\"${Math.max(1, total)}\" value=\"${prefix}\" data-atlas-scrub aria-label=\"Replay prefix\" data-sg-interactive=\"true\" />\n        <output data-atlas-step "
         },
@@ -2103,7 +2086,7 @@
           "name": "SessionAtlasProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 179,
+          "line": 174,
           "signature": "export interface SessionAtlasProps {",
           "grain": "    </div>`;\n\nexport interface SessionAtlasProps {\n    readonly model: AtlasModel;\n    readonly state: AtlasState;\n    readonly stats: AtlasStats;\n}\n\nexport const sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {\n    const visible = new Set(atlasVisible(model.events, state.prefix).map((event) => event.id));\n    const chapters = model.chapters"
         },
@@ -2111,13 +2094,13 @@
           "name": "sessionAtlasHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 185,
+          "line": 180,
           "signature": "sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {",
-          "grain": "}\n\nexport const sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {\n    const visible = new Set(atlasVisible(model.events, state.prefix).map((event) => event.id));\n    const chapters = model.chapters\n        .map(\n            (chapter) =>\n                `<button type=\"button\" data-sg-interactive=\"true\" data-atlas-chapter=\"${esc(chapter.id)}\" data-on=\"${chapter.ids.every((id) => visible.has(id))}\">${esc(chapter.label)} <span>${chapter.ids.length}</span></button>`,\n        )\n        .join('');\n    const events = model.events"
+          "grain": "}\n\nexport const sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {\n    const visible = new Set(atlasVisible(model.events, state.prefix).map((event) => event.id));\n    const chapters = model.chapters\n        .map(\n            (chapter) =>\n                `<button type=\"button\" data-sg-interactive=\"true\" data-atlas-chapter=\"${escapeHtml(chapter.id)}\" data-on=\"${chapter.ids.every((id) => visible.has(id))}\">${escapeHtml(chapter.label)} <span>${chapter.ids.length}</span></button>`,\n        )\n        .join('');\n    const events = model.events"
         }
       ],
       "imports": [],
-      "grain": "export interface AtlasEvent {\n    readonly id: string;\n    readonly kind: string;\n    readonly status: string;\n    readonly role: string;\n    readonly text: string;\n    readonly turn: number;\n    readonly at: number;\n    readonly label: str"
+      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport interface AtlasEvent {\n    readonly id: string;\n    readonly kind: string;\n    readonly status: string;\n    readonly role: string;\n    readonly text: string;\n    readonly turn: nu"
     },
     {
       "id": "packages/domain/agent/src/density",
@@ -2128,15 +2111,15 @@
           "name": "DensityPoint",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 1,
+          "line": 3,
           "signature": "export interface DensityPoint {",
-          "grain": "export interface DensityPoint {\n    readonly x: number;\n    readonly y: number;\n}\n\nexport interface DensityNode extends DensityPoint {\n    readonly id: string;\n    readonly label: string;\n}"
+          "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport interface DensityPoint {\n    readonly x: number;\n    readonly y: number;\n}\n\nexport interface DensityNode extends DensityPoint {\n    readonly id: string;\n    readonly label: string;\n}"
         },
         {
           "name": "DensityNode",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 6,
+          "line": 8,
           "signature": "export interface DensityNode extends DensityPoint {",
           "grain": "}\n\nexport interface DensityNode extends DensityPoint {\n    readonly id: string;\n    readonly label: string;\n}\n\nexport interface DensityEdge {\n    readonly source: string;\n    readonly target: string;\n    readonly kind?: string;"
         },
@@ -2144,7 +2127,7 @@
           "name": "DensityEdge",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 11,
+          "line": 13,
           "signature": "export interface DensityEdge {",
           "grain": "}\n\nexport interface DensityEdge {\n    readonly source: string;\n    readonly target: string;\n    readonly kind?: string;\n}\n\nexport interface DensityRect {\n    readonly x: number;\n    readonly y: number;"
         },
@@ -2152,7 +2135,7 @@
           "name": "DensityRect",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 17,
+          "line": 19,
           "signature": "export interface DensityRect {",
           "grain": "}\n\nexport interface DensityRect {\n    readonly x: number;\n    readonly y: number;\n    readonly width: number;\n    readonly height: number;\n}\n\nexport interface GatheredNode extends DensityPoint {\n    readonly id: string;"
         },
@@ -2160,7 +2143,7 @@
           "name": "GatheredNode",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 24,
+          "line": 26,
           "signature": "export interface GatheredNode extends DensityPoint {",
           "grain": "}\n\nexport interface GatheredNode extends DensityPoint {\n    readonly id: string;\n    readonly weight: number;\n}\n\nconst clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));\n\n/** Attention is geometry: the focus moves to the origin, neighbours ring it, others drift outward. */\nexport const gatherLayout = ("
         },
@@ -2168,7 +2151,7 @@
           "name": "gatherLayout",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 32,
+          "line": 34,
           "signature": "gatherLayout = (",
           "grain": "\n/** Attention is geometry: the focus moves to the origin, neighbours ring it, others drift outward. */\nexport const gatherLayout = (\n    nodes: readonly DensityNode[],\n    edges: readonly DensityEdge[],\n    focusID?: string,\n): readonly GatheredNode[] => {\n    const focus = nodes.find((node) => node.id === focusID);\n    if (!focus) return nodes.map((node) => ({ id: node.id, x: node.x, y: node.y, weight: 0 }));\n    const neighbours = new Set(\n        edges.flatMap((edge) =>"
         },
@@ -2176,7 +2159,7 @@
           "name": "LensScope",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 70,
+          "line": 72,
           "signature": "export interface LensScope {",
           "grain": "};\n\nexport interface LensScope {\n    readonly root: string;\n    readonly ids: readonly string[];\n    readonly edges: readonly DensityEdge[];\n    readonly placements: readonly (DensityPoint & { readonly id: string })[];\n}\n\n/** A magnifier scopes a bounded neighbourhood; the second camera only arranges that scope. */\nexport const lensScope = ("
         },
@@ -2184,7 +2167,7 @@
           "name": "lensScope",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 78,
+          "line": 80,
           "signature": "lensScope = (",
           "grain": "\n/** A magnifier scopes a bounded neighbourhood; the second camera only arranges that scope. */\nexport const lensScope = (\n    nodes: readonly DensityNode[],\n    edges: readonly DensityEdge[],\n    focusID: string,\n    limit = 6,\n): LensScope => {\n    const children = edges\n        .filter(\n            (edge) => edge.kind === 'part-of' && edge.target === focusID && edge.source !== focusID,"
         },
@@ -2192,7 +2175,7 @@
           "name": "lassoScope",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 104,
+          "line": 106,
           "signature": "lassoScope = (",
           "grain": "};\n\nexport const lassoScope = (\n    points: readonly (DensityPoint & { readonly id: string })[],\n    rect: DensityRect,\n): readonly string[] =>\n    points\n        .filter(\n            (point) =>\n                point.x >= rect.x &&\n                point.x <= rect.x + rect.width &&"
         },
@@ -2200,7 +2183,7 @@
           "name": "lassoFrame",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 118,
+          "line": 120,
           "signature": "lassoFrame = (",
           "grain": "        .map((point) => point.id);\n\nexport const lassoFrame = (\n    nodes: readonly DensityNode[],\n    ids: readonly string[],\n): DensityRect | undefined => {\n    const chosen = new Set(ids);\n    const picked = nodes.filter((node) => chosen.has(node.id));\n    if (!picked.length) return undefined;\n    const xs = picked.map((node) => node.x);\n    const ys = picked.map((node) => node.y);"
         },
@@ -2208,7 +2191,7 @@
           "name": "internalEdgeCount",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 139,
+          "line": 141,
           "signature": "internalEdgeCount = (",
           "grain": "};\n\nexport const internalEdgeCount = (\n    edges: readonly DensityEdge[],\n    ids: readonly string[],\n): number => {\n    const chosen = new Set(ids);\n    return edges.filter((edge) => chosen.has(edge.source) && chosen.has(edge.target)).length;\n};\n\nexport interface MorphStop {"
         },
@@ -2216,7 +2199,7 @@
           "name": "MorphStop",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 147,
+          "line": 149,
           "signature": "export interface MorphStop {",
           "grain": "};\n\nexport interface MorphStop {\n    readonly id: string;\n    readonly at: number;\n}\n\n/** Layout is a step function of zoom; hosts interpolate between the two adjacent stops. */\nexport const morphTarget = (zoom: number, stops: readonly MorphStop[]): string => {\n    if (!stops.length) return '';\n    const ascending = [...stops].sort((a, b) => a.at - b.at);"
         },
@@ -2224,7 +2207,7 @@
           "name": "morphTarget",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 153,
+          "line": 155,
           "signature": "morphTarget = (zoom: number, stops: readonly MorphStop[]): string => {",
           "grain": "\n/** Layout is a step function of zoom; hosts interpolate between the two adjacent stops. */\nexport const morphTarget = (zoom: number, stops: readonly MorphStop[]): string => {\n    if (!stops.length) return '';\n    const ascending = [...stops].sort((a, b) => a.at - b.at);\n    return ascending.reduce(\n        (current, stop) => (zoom >= stop.at ? stop.id : current),\n        ascending[0]!.id,\n    );\n};\n"
         },
@@ -2232,7 +2215,7 @@
           "name": "DensityTool",
           "kind": "type",
           "fileId": "packages/domain/agent/src/density",
-          "line": 162,
+          "line": 164,
           "signature": "export type DensityTool = 'off' | 'gather' | 'lens' | 'lasso' | 'morph';",
           "grain": "};\n\nexport type DensityTool = 'off' | 'gather' | 'lens' | 'lasso' | 'morph';\n\nexport interface DensityState {\n    readonly tool: DensityTool;\n    readonly focus?: string;\n    readonly pinned: boolean;\n    readonly selection: readonly string[];\n    readonly zoom: number;\n    readonly layout: string;"
         },
@@ -2240,7 +2223,7 @@
           "name": "DensityState",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 164,
+          "line": 166,
           "signature": "export interface DensityState {",
           "grain": "export type DensityTool = 'off' | 'gather' | 'lens' | 'lasso' | 'morph';\n\nexport interface DensityState {\n    readonly tool: DensityTool;\n    readonly focus?: string;\n    readonly pinned: boolean;\n    readonly selection: readonly string[];\n    readonly zoom: number;\n    readonly layout: string;\n}\n"
         },
@@ -2248,7 +2231,7 @@
           "name": "DensityAction",
           "kind": "type",
           "fileId": "packages/domain/agent/src/density",
-          "line": 173,
+          "line": 175,
           "signature": "export type DensityAction =",
           "grain": "}\n\nexport type DensityAction =\n    | { readonly type: 'tool'; readonly tool: DensityTool }\n    | { readonly type: 'focus'; readonly id?: string }\n    | { readonly type: 'pin' }\n    | { readonly type: 'release' }\n    | { readonly type: 'scope'; readonly ids: readonly string[] }\n    | { readonly type: 'zoom'; readonly value: number }\n    | { readonly type: 'layout'; readonly id: string };\n"
         },
@@ -2256,7 +2239,7 @@
           "name": "reduceDensity",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 182,
+          "line": 184,
           "signature": "reduceDensity = (state: DensityState, action: DensityAction): DensityState => {",
           "grain": "    | { readonly type: 'layout'; readonly id: string };\n\nexport const reduceDensity = (state: DensityState, action: DensityAction): DensityState => {\n    switch (action.type) {\n        case 'tool':\n            return state.tool === action.tool ? state : { ...state, tool: action.tool };\n        case 'focus':\n            return state.focus === action.id ? state : { ...state, focus: action.id };\n        case 'pin':\n            return state.pinned ? state : { ...state, pinned: true };\n        case 'release':"
         },
@@ -2264,21 +2247,21 @@
           "name": "DensityPanelProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 213,
+          "line": 208,
           "signature": "export interface DensityPanelProps {",
-          "grain": "        .replaceAll('\"', '&quot;');\n\nexport interface DensityPanelProps {\n    readonly state: DensityState;\n    readonly gathered: number;\n    readonly scoped: number;\n    readonly internal: number;\n    readonly tools?: readonly DensityTool[];\n}\n\nexport const densityPanelHTML = ({"
+          "grain": "};\n\nexport interface DensityPanelProps {\n    readonly state: DensityState;\n    readonly gathered: number;\n    readonly scoped: number;\n    readonly internal: number;\n    readonly tools?: readonly DensityTool[];\n}\n\nexport const densityPanelHTML = ({"
         },
         {
           "name": "densityPanelHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 221,
+          "line": 216,
           "signature": "densityPanelHTML = ({",
           "grain": "}\n\nexport const densityPanelHTML = ({\n    state,\n    gathered,\n    scoped,\n    internal,\n    tools = ['gather', 'lens', 'lasso', 'morph', 'off'],\n}: DensityPanelProps): string => {\n    const buttons = tools\n        .map("
         }
       ],
       "imports": [],
-      "grain": "export interface DensityPoint {\n    readonly x: number;\n    readonly y: number;\n}\n\nexport interface DensityNode extends DensityPoint {\n    readonly id: string;\n    readonly label: string;\n}\n\nexport interface DensityEdge {\n    readonly sourc"
+      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport interface DensityPoint {\n    readonly x: number;\n    readonly y: number;\n}\n\nexport interface DensityNode extends DensityPoint {\n    readonly id: string;\n    readonly label: string"
     },
     {
       "id": "packages/domain/agent/src/facets",
@@ -2395,15 +2378,15 @@
           "name": "InnerWidgetItem",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 1,
+          "line": 3,
           "signature": "export interface InnerWidgetItem {",
-          "grain": "export interface InnerWidgetItem {\n    readonly id: string;\n    readonly label: string;\n    readonly kind: string;\n    readonly detail: string;\n    readonly x: number;\n    readonly y: number;\n    readonly width: number;\n    readonly height: number;"
+          "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport interface InnerWidgetItem {\n    readonly id: string;\n    readonly label: string;\n    readonly kind: string;\n    readonly detail: string;\n    readonly x: number;\n    readonly y: number;\n    readonly width: number;\n    readonly height: number;"
         },
         {
           "name": "InnerWidgetModel",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 12,
+          "line": 14,
           "signature": "export interface InnerWidgetModel {",
           "grain": "}\n\nexport interface InnerWidgetModel {\n    readonly container: string;\n    readonly items: readonly InnerWidgetItem[];\n}\n\nexport interface InnerWidgetState {\n    readonly folded: boolean;\n    readonly detached: readonly string[];\n}"
         },
@@ -2411,7 +2394,7 @@
           "name": "InnerWidgetState",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 17,
+          "line": 19,
           "signature": "export interface InnerWidgetState {",
           "grain": "}\n\nexport interface InnerWidgetState {\n    readonly folded: boolean;\n    readonly detached: readonly string[];\n}\n\nexport type InnerWidgetAction =\n    | { readonly type: 'fold' }\n    | { readonly type: 'unfold' }\n    | { readonly type: 'toggle' }"
         },
@@ -2419,7 +2402,7 @@
           "name": "InnerWidgetAction",
           "kind": "type",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 22,
+          "line": 24,
           "signature": "export type InnerWidgetAction =",
           "grain": "}\n\nexport type InnerWidgetAction =\n    | { readonly type: 'fold' }\n    | { readonly type: 'unfold' }\n    | { readonly type: 'toggle' }\n    | { readonly type: 'detach'; readonly id: string }\n    | { readonly type: 'reattach'; readonly id: string };\n\nexport const reduceInnerWidgets = (\n    state: InnerWidgetState,"
         },
@@ -2427,7 +2410,7 @@
           "name": "reduceInnerWidgets",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 29,
+          "line": 31,
           "signature": "reduceInnerWidgets = (",
           "grain": "    | { readonly type: 'reattach'; readonly id: string };\n\nexport const reduceInnerWidgets = (\n    state: InnerWidgetState,\n    action: InnerWidgetAction,\n): InnerWidgetState => {\n    switch (action.type) {\n        case 'fold':\n            return state.folded ? state : { ...state, folded: true };\n        case 'unfold':\n            return state.folded ? { ...state, folded: false } : state;"
         },
@@ -2435,7 +2418,7 @@
           "name": "innerWidgetNodeID",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 51,
+          "line": 53,
           "signature": "innerWidgetNodeID = (container: string, id: string) => `inner:${container}:${id}`",
           "grain": "};\n\nexport const innerWidgetNodeID = (container: string, id: string) => `inner:${container}:${id}`;\n\nexport const innerWidgetEdgeID = (container: string, id: string) =>\n    `contains:${container}:${innerWidgetNodeID(container, id)}`;\n\nexport interface InnerWidgetEdge {\n    readonly id: string;\n    readonly source: string;\n    readonly target: string;"
         },
@@ -2443,7 +2426,7 @@
           "name": "innerWidgetEdgeID",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 53,
+          "line": 55,
           "signature": "innerWidgetEdgeID = (container: string, id: string) =>",
           "grain": "export const innerWidgetNodeID = (container: string, id: string) => `inner:${container}:${id}`;\n\nexport const innerWidgetEdgeID = (container: string, id: string) =>\n    `contains:${container}:${innerWidgetNodeID(container, id)}`;\n\nexport interface InnerWidgetEdge {\n    readonly id: string;\n    readonly source: string;\n    readonly target: string;\n    readonly kind: 'contains';\n}"
         },
@@ -2451,7 +2434,7 @@
           "name": "InnerWidgetEdge",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 56,
+          "line": 58,
           "signature": "export interface InnerWidgetEdge {",
           "grain": "    `contains:${container}:${innerWidgetNodeID(container, id)}`;\n\nexport interface InnerWidgetEdge {\n    readonly id: string;\n    readonly source: string;\n    readonly target: string;\n    readonly kind: 'contains';\n}\n\n/** Detached widgets are committed facts in hosts; the edge is derived from that same id pair. */\nexport const innerWidgetEdges = ("
         },
@@ -2459,7 +2442,7 @@
           "name": "innerWidgetEdges",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 64,
+          "line": 66,
           "signature": "innerWidgetEdges = (",
           "grain": "\n/** Detached widgets are committed facts in hosts; the edge is derived from that same id pair. */\nexport const innerWidgetEdges = (\n    model: InnerWidgetModel,\n    state: InnerWidgetState,\n): readonly InnerWidgetEdge[] =>\n    state.detached.map((id) => ({\n        id: innerWidgetEdgeID(model.container, id),\n        source: model.container,\n        target: innerWidgetNodeID(model.container, id),\n        kind: 'contains' as const,"
         },
@@ -2467,7 +2450,7 @@
           "name": "InnerWidgetStats",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 75,
+          "line": 77,
           "signature": "export interface InnerWidgetStats {",
           "grain": "    }));\n\nexport interface InnerWidgetStats {\n    readonly total: number;\n    readonly shown: number;\n    readonly detached: number;\n    readonly folded: boolean;\n}\n\nexport const innerWidgetStats = (\n    model: InnerWidgetModel,"
         },
@@ -2475,7 +2458,7 @@
           "name": "innerWidgetStats",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 82,
+          "line": 84,
           "signature": "innerWidgetStats = (",
           "grain": "}\n\nexport const innerWidgetStats = (\n    model: InnerWidgetModel,\n    state: InnerWidgetState,\n): InnerWidgetStats => {\n    const detached = new Set(state.detached);\n    return {\n        total: model.items.length,\n        shown: model.items.filter((item) => !detached.has(item.id)).length,\n        detached: state.detached.length,"
         },
@@ -2483,7 +2466,7 @@
           "name": "FoldPoint",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 95,
+          "line": 97,
           "signature": "export interface FoldPoint {",
           "grain": "};\n\nexport interface FoldPoint {\n    readonly x: number;\n    readonly y: number;\n}\n\nexport const foldPosition = (from: FoldPoint, to: FoldPoint, t: number): FoldPoint => {\n    const k = Math.max(0, Math.min(1, t));\n    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };\n};"
         },
@@ -2491,7 +2474,7 @@
           "name": "foldPosition",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 100,
+          "line": 102,
           "signature": "foldPosition = (from: FoldPoint, to: FoldPoint, t: number): FoldPoint => {",
           "grain": "}\n\nexport const foldPosition = (from: FoldPoint, to: FoldPoint, t: number): FoldPoint => {\n    const k = Math.max(0, Math.min(1, t));\n    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };\n};\n\n/** Fold is a view transform: ids and placements are interpolated, never rewritten as facts. */\nexport const foldPlacement = (\n    item: InnerWidgetItem,\n    folded: boolean,"
         },
@@ -2499,7 +2482,7 @@
           "name": "foldPlacement",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 106,
+          "line": 108,
           "signature": "foldPlacement = (",
           "grain": "\n/** Fold is a view transform: ids and placements are interpolated, never rewritten as facts. */\nexport const foldPlacement = (\n    item: InnerWidgetItem,\n    folded: boolean,\n    t: number,\n): InnerWidgetItem => {\n    const k = Math.max(0, Math.min(1, t));\n    const height = folded ? 0 : item.height;\n    return {\n        ...item,"
         },
@@ -2507,37 +2490,37 @@
           "name": "InnerWidgetProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 130,
+          "line": 125,
           "signature": "export interface InnerWidgetProps {",
-          "grain": "    `<button type=\"button\" data-sg-interactive=\"true\" data-inner-action=\"${esc(action)}\">${esc(label)}</button>`;\n\nexport interface InnerWidgetProps {\n    readonly model: InnerWidgetModel;\n    readonly state: InnerWidgetState;\n    readonly stats: InnerWidgetStats;\n}\n\nexport const innerWidgetHTML = ({ model, state, stats }: InnerWidgetProps): string => {\n    const detached = new Set(state.detached);\n    const cards = model.items"
+          "grain": "    `<button type=\"button\" data-sg-interactive=\"true\" data-inner-action=\"${escapeHtml(action)}\">${escapeHtml(label)}</button>`;\n\nexport interface InnerWidgetProps {\n    readonly model: InnerWidgetModel;\n    readonly state: InnerWidgetState;\n    readonly stats: InnerWidgetStats;\n}\n\nexport const innerWidgetHTML = ({ model, state, stats }: InnerWidgetProps): string => {\n    const detached = new Set(state.detached);\n    const cards = model.items"
         },
         {
           "name": "innerWidgetHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 136,
+          "line": 131,
           "signature": "innerWidgetHTML = ({ model, state, stats }: InnerWidgetProps): string => {",
-          "grain": "}\n\nexport const innerWidgetHTML = ({ model, state, stats }: InnerWidgetProps): string => {\n    const detached = new Set(state.detached);\n    const cards = model.items\n        .map((item) => {\n            const isDetached = detached.has(item.id);\n            const action = isDetached ? 'reattach' : 'detach';\n            return `<div class=\"inner-widget\" data-inner-item=\"${esc(item.id)}\" data-kind=\"${esc(item.kind)}\" data-detached=\"${isDetached}\" style=\"left:${item.x}%;top:${item.y}%;width:${item.width}%;height:${item.height}%\">\n                <b>${esc(item.label)}</b><span>${esc(item.detail)}<"
+          "grain": "}\n\nexport const innerWidgetHTML = ({ model, state, stats }: InnerWidgetProps): string => {\n    const detached = new Set(state.detached);\n    const cards = model.items\n        .map((item) => {\n            const isDetached = detached.has(item.id);\n            const action = isDetached ? 'reattach' : 'detach';\n            return `<div class=\"inner-widget\" data-inner-item=\"${escapeHtml(item.id)}\" data-kind=\"${escapeHtml(item.kind)}\" data-detached=\"${isDetached}\" style=\"left:${item.x}%;top:${item.y}%;width:${item.width}%;height:${item.height}%\">\n                <b>${escapeHtml(item.label)}</b><span"
         },
         {
           "name": "FoldableNodeProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 156,
+          "line": 151,
           "signature": "export interface FoldableNodeProps extends InnerWidgetProps {",
-          "grain": "};\n\nexport interface FoldableNodeProps extends InnerWidgetProps {\n    readonly label: string;\n}\n\nexport const foldableNodeHTML = ({ label, ...props }: FoldableNodeProps): string =>\n    `<div class=\"foldable-node\" data-foldable=\"${esc(props.model.container)}\" data-folded=\"${props.state.folded}\">\n        <div class=\"foldable-head\">${esc(label)} · ${props.stats.shown}/${props.stats.total} inner</div>\n        ${innerWidgetHTML(props)}\n    </div>`;"
+          "grain": "};\n\nexport interface FoldableNodeProps extends InnerWidgetProps {\n    readonly label: string;\n}\n\nexport const foldableNodeHTML = ({ label, ...props }: FoldableNodeProps): string =>\n    `<div class=\"foldable-node\" data-foldable=\"${escapeHtml(props.model.container)}\" data-folded=\"${props.state.folded}\">\n        <div class=\"foldable-head\">${escapeHtml(label)} · ${props.stats.shown}/${props.stats.total} inner</div>\n        ${innerWidgetHTML(props)}\n    </div>`;"
         },
         {
           "name": "foldableNodeHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/inner-widget",
-          "line": 160,
+          "line": 155,
           "signature": "foldableNodeHTML = ({ label, ...props }: FoldableNodeProps): string =>",
-          "grain": "}\n\nexport const foldableNodeHTML = ({ label, ...props }: FoldableNodeProps): string =>\n    `<div class=\"foldable-node\" data-foldable=\"${esc(props.model.container)}\" data-folded=\"${props.state.folded}\">\n        <div class=\"foldable-head\">${esc(label)} · ${props.stats.shown}/${props.stats.total} inner</div>\n        ${innerWidgetHTML(props)}\n    </div>`;\n"
+          "grain": "}\n\nexport const foldableNodeHTML = ({ label, ...props }: FoldableNodeProps): string =>\n    `<div class=\"foldable-node\" data-foldable=\"${escapeHtml(props.model.container)}\" data-folded=\"${props.state.folded}\">\n        <div class=\"foldable-head\">${escapeHtml(label)} · ${props.stats.shown}/${props.stats.total} inner</div>\n        ${innerWidgetHTML(props)}\n    </div>`;\n"
         }
       ],
       "imports": [],
-      "grain": "export interface InnerWidgetItem {\n    readonly id: string;\n    readonly label: string;\n    readonly kind: string;\n    readonly detail: string;\n    readonly x: number;\n    readonly y: number;\n    readonly width: number;\n    readonly height:"
+      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport interface InnerWidgetItem {\n    readonly id: string;\n    readonly label: string;\n    readonly kind: string;\n    readonly detail: string;\n    readonly x: number;\n    readonly y: nu"
     },
     {
       "id": "packages/domain/agent/src/mapping",
@@ -2691,7 +2674,7 @@
           "name": "TabEntry",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 4,
+          "line": 5,
           "signature": "export interface TabEntry {",
           "doc": "A committed entry; the same id survives a fork so a diff can compare branches.",
           "grain": "\n/** A committed entry; the same id survives a fork so a diff can compare branches. */\nexport interface TabEntry {\n    readonly id: string;\n    readonly text: string;\n}\n\n/** A conversation branch over committed entries, with its own replay prefix. */\nexport interface ConversationTab {\n    readonly id: string;\n    readonly label: string;"
@@ -2700,7 +2683,7 @@
           "name": "ConversationTab",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 10,
+          "line": 11,
           "signature": "export interface ConversationTab {",
           "doc": "A conversation branch over committed entries, with its own replay prefix.",
           "grain": "\n/** A conversation branch over committed entries, with its own replay prefix. */\nexport interface ConversationTab {\n    readonly id: string;\n    readonly label: string;\n    readonly entries: readonly TabEntry[];\n    readonly prefix: number;\n    readonly parentID?: string;\n    readonly forkAt?: number;\n}\n"
@@ -2709,7 +2692,7 @@
           "name": "TabModel",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 19,
+          "line": 20,
           "signature": "export interface TabModel {",
           "grain": "}\n\nexport interface TabModel {\n    readonly tabs: readonly ConversationTab[];\n    readonly active: string;\n}\n\nexport type TabAction =\n    | { readonly type: 'open'; readonly tab: ConversationTab }\n    | { readonly type: 'select'; readonly id: string }\n    | {"
         },
@@ -2717,7 +2700,7 @@
           "name": "TabAction",
           "kind": "type",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 24,
+          "line": 25,
           "signature": "export type TabAction =",
           "grain": "}\n\nexport type TabAction =\n    | { readonly type: 'open'; readonly tab: ConversationTab }\n    | { readonly type: 'select'; readonly id: string }\n    | {\n          readonly type: 'fork';\n          readonly id: string;\n          readonly from: string;\n          readonly at: number;\n          readonly label?: string;"
         },
@@ -2725,7 +2708,7 @@
           "name": "reduceTabs",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 42,
+          "line": 43,
           "signature": "reduceTabs = (state: TabModel, action: TabAction): TabModel => {",
           "grain": "\n/** Pure tab transitions. Hosts commit the corresponding fork fact; this model never writes it. */\nexport const reduceTabs = (state: TabModel, action: TabAction): TabModel => {\n    const find = (id: string) => state.tabs.find((tab) => tab.id === id);\n    switch (action.type) {\n        case 'open':\n            return find(action.tab.id)\n                ? state\n                : {\n                      tabs: [...state.tabs, action.tab],\n                      active: state.active || action.tab.id,"
         },
@@ -2733,7 +2716,7 @@
           "name": "TabForkEdge",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 111,
+          "line": 112,
           "signature": "export interface TabForkEdge {",
           "grain": "};\n\nexport interface TabForkEdge {\n    readonly id: string;\n    readonly source: string;\n    readonly target: string;\n    readonly kind: 'fork';\n    readonly at: number;\n}\n\n/** Fork edges are derived from a child's parent id; they never add graph data. */"
         },
@@ -2741,7 +2724,7 @@
           "name": "tabForkEdges",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 120,
+          "line": 121,
           "signature": "tabForkEdges = (state: TabModel): readonly TabForkEdge[] =>",
           "grain": "\n/** Fork edges are derived from a child's parent id; they never add graph data. */\nexport const tabForkEdges = (state: TabModel): readonly TabForkEdge[] =>\n    state.tabs.flatMap((tab) =>\n        tab.parentID\n            ? [\n                  {\n                      id: `fork:${tab.id}`,\n                      source: tab.parentID,\n                      target: tab.id,\n                      kind: 'fork' as const,"
         },
@@ -2749,7 +2732,7 @@
           "name": "tabLines",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 135,
+          "line": 136,
           "signature": "tabLines = (tab: ConversationTab): readonly TerminalLine[] =>",
           "grain": "    );\n\nexport const tabLines = (tab: ConversationTab): readonly TerminalLine[] =>\n    tab.entries.map((entry) => ({\n        id: entry.id,\n        kind: 'message',\n        status: 'complete',\n        label: entry.text,\n        text: entry.text,\n    }));\n"
         },
@@ -2757,7 +2740,7 @@
           "name": "tabDiff",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 145,
+          "line": 146,
           "signature": "tabDiff = (",
           "grain": "\n/** Parent/child comparison over one projection; ids survive the fork boundary. */\nexport const tabDiff = (\n    state: TabModel,\n    id: string = state.active,\n    peerID?: string,\n): TerminalLineDiff => {\n    const tab = state.tabs.find((entry) => entry.id === id);\n    const peer = state.tabs.find((entry) => entry.id === (peerID ?? tab?.parentID));\n    return tab && peer\n        ? terminalDiff(tabLines(peer), tabLines(tab))"
         },
@@ -2765,15 +2748,15 @@
           "name": "TabPanelProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 157,
+          "line": 158,
           "signature": "export interface TabPanelProps {",
-          "grain": "};\n\nexport interface TabPanelProps {\n    readonly model: TabModel;\n    readonly diff?: TerminalLineDiff;\n    readonly showDiff?: boolean;\n}\n\nconst esc = (value: string): string =>\n    value\n        .replaceAll('&', '&amp;')"
+          "grain": "};\n\nexport interface TabPanelProps {\n    readonly model: TabModel;\n    readonly diff?: TerminalLineDiff;\n    readonly showDiff?: boolean;\n}\n\n/** Native controls only; one `data-tab-action` id carries tab, fork, diff and replay. */\nexport const tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): string => {\n    const active = model.tabs.find((tab) => tab.id === model.active);"
         },
         {
           "name": "tabPanelHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 171,
+          "line": 165,
           "signature": "tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): string => {",
           "grain": "\n/** Native controls only; one `data-tab-action` id carries tab, fork, diff and replay. */\nexport const tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): string => {\n    const active = model.tabs.find((tab) => tab.id === model.active);\n    const total = active?.entries.length ?? 0;\n    const prefix = active?.prefix ?? 0;\n    const changed = diff?.changed ?? [];\n    const diffHTML =\n        !showDiff || !diff\n            ? ''\n            : `<div class=\"tab-diff\" data-tab-diff>"
         }
@@ -2790,7 +2773,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { terminalDiff, type TerminalLine, type TerminalLineDiff } from 'spacegraphjs/terminal';\n\n/** A committed entry; the same id survives a fork so a diff can compare branches. */\nexport interface TabEntry {\n    readonly id: string;\n    "
+      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\nimport { terminalDiff, type TerminalLine, type TerminalLineDiff } from 'spacegraphjs/terminal';\n\n/** A committed entry; the same id survives a fork so a diff can compare branches. */\nexpo"
     },
     {
       "id": "packages/domain/agent/src/team",
@@ -2801,15 +2784,15 @@
           "name": "TEAM_EDGE_KINDS",
           "kind": "const",
           "fileId": "packages/domain/agent/src/team",
-          "line": 1,
+          "line": 3,
           "signature": "TEAM_EDGE_KINDS = [",
-          "grain": "export const TEAM_EDGE_KINDS = [\n    'steer',\n    'delegates',\n    'hands-off',\n    'awaits',\n    'reports',\n    'orders',\n    'owns',\n    'sleeps-on',"
+          "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport const TEAM_EDGE_KINDS = [\n    'steer',\n    'delegates',\n    'hands-off',\n    'awaits',\n    'reports',\n    'orders',\n    'owns',\n    'sleeps-on',"
         },
         {
           "name": "TeamAgent",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/team",
-          "line": 14,
+          "line": 16,
           "signature": "export interface TeamAgent {",
           "grain": "] as const;\n\nexport interface TeamAgent {\n    readonly id: string;\n    readonly label: string;\n    readonly role: string;\n    readonly status: string;\n    readonly tool: string;\n    readonly tokens: number;\n    readonly files: readonly string[];\n}"
         },
@@ -2817,7 +2800,7 @@
           "name": "TeamLink",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/team",
-          "line": 24,
+          "line": 26,
           "signature": "export interface TeamLink {",
           "grain": "}\n\nexport interface TeamLink {\n    readonly id: string;\n    readonly source: string;\n    readonly target: string;\n    readonly kind: string;\n}\n\nexport interface TeamModel {\n    readonly operator: string;"
         },
@@ -2825,7 +2808,7 @@
           "name": "TeamModel",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/team",
-          "line": 31,
+          "line": 33,
           "signature": "export interface TeamModel {",
           "grain": "}\n\nexport interface TeamModel {\n    readonly operator: string;\n    readonly agents: readonly TeamAgent[];\n    readonly links: readonly TeamLink[];\n}\n\nexport interface TeamState {\n    readonly active: string;\n    readonly scope: readonly string[];"
         },
@@ -2833,7 +2816,7 @@
           "name": "TeamState",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/team",
-          "line": 37,
+          "line": 39,
           "signature": "export interface TeamState {",
           "grain": "}\n\nexport interface TeamState {\n    readonly active: string;\n    readonly scope: readonly string[];\n    readonly log: readonly string[];\n}\n\nexport type TeamEvent =\n    | { readonly type: 'select'; readonly agentID: string }\n    | { readonly type: 'scope'; readonly ids: readonly string[] }"
         },
@@ -2841,7 +2824,7 @@
           "name": "TeamEvent",
           "kind": "type",
           "fileId": "packages/domain/agent/src/team",
-          "line": 43,
+          "line": 45,
           "signature": "export type TeamEvent =",
           "grain": "}\n\nexport type TeamEvent =\n    | { readonly type: 'select'; readonly agentID: string }\n    | { readonly type: 'scope'; readonly ids: readonly string[] }\n    | { readonly type: 'steer'; readonly agentID: string; readonly text: string }\n    | { readonly type: 'approve'; readonly agentID: string };\n\nexport const reduceTeam = (state: TeamState, event: TeamEvent): TeamState => {\n    switch (event.type) {\n        case 'select':"
         },
@@ -2849,7 +2832,7 @@
           "name": "reduceTeam",
           "kind": "const",
           "fileId": "packages/domain/agent/src/team",
-          "line": 49,
+          "line": 51,
           "signature": "reduceTeam = (state: TeamState, event: TeamEvent): TeamState => {",
           "grain": "    | { readonly type: 'approve'; readonly agentID: string };\n\nexport const reduceTeam = (state: TeamState, event: TeamEvent): TeamState => {\n    switch (event.type) {\n        case 'select':\n            return state.active === event.agentID ? state : { ...state, active: event.agentID };\n        case 'scope':\n            return { ...state, scope: [...event.ids] };\n        case 'steer':\n            return {\n                ...state,"
         },
@@ -2857,7 +2840,7 @@
           "name": "TeamScopeStats",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/team",
-          "line": 70,
+          "line": 72,
           "signature": "export interface TeamScopeStats {",
           "grain": "};\n\nexport interface TeamScopeStats {\n    readonly count: number;\n    readonly tokens: number;\n    readonly blocked: number;\n    readonly labels: readonly string[];\n}\n\nexport const teamScopeStats = (\n    agents: readonly TeamAgent[],"
         },
@@ -2865,7 +2848,7 @@
           "name": "teamScopeStats",
           "kind": "const",
           "fileId": "packages/domain/agent/src/team",
-          "line": 77,
+          "line": 79,
           "signature": "teamScopeStats = (",
           "grain": "}\n\nexport const teamScopeStats = (\n    agents: readonly TeamAgent[],\n    ids: readonly string[],\n): TeamScopeStats => {\n    const selected = new Set(ids);\n    const scoped = agents.filter((agent) => selected.has(agent.id));\n    return {\n        count: scoped.length,\n        tokens: scoped.reduce((total, agent) => total + agent.tokens, 0),"
         },
@@ -2873,21 +2856,21 @@
           "name": "TeamPanelProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/team",
-          "line": 98,
+          "line": 93,
           "signature": "export interface TeamPanelProps {",
-          "grain": "        .replaceAll('\"', '&quot;');\n\nexport interface TeamPanelProps {\n    readonly model: TeamModel;\n    readonly state: TeamState;\n    readonly stats: TeamScopeStats;\n}\n\nexport const teamPanelHTML = ({ model, state, stats }: TeamPanelProps): string => {\n    const cards = model.agents\n        .map("
+          "grain": "};\n\nexport interface TeamPanelProps {\n    readonly model: TeamModel;\n    readonly state: TeamState;\n    readonly stats: TeamScopeStats;\n}\n\nexport const teamPanelHTML = ({ model, state, stats }: TeamPanelProps): string => {\n    const cards = model.agents\n        .map("
         },
         {
           "name": "teamPanelHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/team",
-          "line": 104,
+          "line": 99,
           "signature": "teamPanelHTML = ({ model, state, stats }: TeamPanelProps): string => {",
-          "grain": "}\n\nexport const teamPanelHTML = ({ model, state, stats }: TeamPanelProps): string => {\n    const cards = model.agents\n        .map(\n            (\n                agent,\n            ) => `<li class=\"team-agent\" data-team-agent=\"${esc(agent.id)}\" data-active=\"${agent.id === state.active}\">\n            <label><input type=\"checkbox\" data-team-scope=\"${esc(agent.id)}\" data-sg-interactive=\"true\" ${state.scope.includes(agent.id) ? 'checked' : ''}/> ${esc(agent.label)}</label>\n            <span class=\"team-status\">${esc(agent.status)}</span>\n            <span class=\"team-role\">${esc(agent.role)} · ${e"
+          "grain": "}\n\nexport const teamPanelHTML = ({ model, state, stats }: TeamPanelProps): string => {\n    const cards = model.agents\n        .map(\n            (\n                agent,\n            ) => `<li class=\"team-agent\" data-team-agent=\"${escapeHtml(agent.id)}\" data-active=\"${agent.id === state.active}\">\n            <label><input type=\"checkbox\" data-team-scope=\"${escapeHtml(agent.id)}\" data-sg-interactive=\"true\" ${state.scope.includes(agent.id) ? 'checked' : ''}/> ${escapeHtml(agent.label)}</label>\n            <span class=\"team-status\">${escapeHtml(agent.status)}</span>\n            <span class=\"team-ro"
         }
       ],
       "imports": [],
-      "grain": "export const TEAM_EDGE_KINDS = [\n    'steer',\n    'delegates',\n    'hands-off',\n    'awaits',\n    'reports',\n    'orders',\n    'owns',\n    'sleeps-on',\n    'retry',\n    'writes',\n] as const;\n\nexport interface TeamAgent {\n    readonly id: st"
+      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport const TEAM_EDGE_KINDS = [\n    'steer',\n    'delegates',\n    'hands-off',\n    'awaits',\n    'reports',\n    'orders',\n    'owns',\n    'sleeps-on',\n    'retry',\n    'writes',\n] as co"
     },
     {
       "id": "packages/domain/agent/src/vocabulary",
@@ -6896,7 +6879,11 @@
           "fileId": "packages/kernel/src/record",
           "line": 2,
           "signature": "isRecord = (value: unknown): value is Record<string, unknown> =>",
-          "grain": "/** Returns true for non-null objects that are not arrays. */\nexport const isRecord = (value: unknown): value is Record<string, unknown> =>\n    typeof value === 'object' && value !== null && !Array.isArray(value);\n"
+          "grain": "/** Returns true for non-null objects that are not arrays. */\nexport const isRecord = (value: unknown): value is Record<string, unknown> =>\n    typeof value === 'object' && value !== null && !Array.isArray(value);\n",
+          "references": [
+            "packages/renderer/src/index:isRecord",
+            "src/utils/record:isRecord"
+          ]
         }
       ],
       "imports": [],
@@ -9142,7 +9129,7 @@
           "line": 48,
           "signature": "export function escapeHtml(value: string, apostrophe = '&#39;'): string {",
           "doc": "Escapes the five markup-special characters. `apostrophe` selects the entity a context expects:",
-          "grain": " * HTML accepts `&#39;` and `&#039;`, while XML uses `&apos;`.\n */\nexport function escapeHtml(value: string, apostrophe = '&#39;'): string {\n    return value.replace(/[&<>\"']/g, (char) => (char === \"'\" ? apostrophe : MARKUP_ESCAPES[char]!));\n}\n\n/** Escapes markup text for XML/SVG, where the apostrophe entity is `&apos;`. */\nexport const escapeXml = (value: string): string => escapeHtml(value, '&apos;');\n\n/**\n * How the DOM cards face the camera. `plane` lays every card in the content plane, so a tilted"
+          "grain": " * HTML accepts `&#39;` and `&#039;`, while XML uses `&apos;`.\n */\nexport function escapeHtml(value: string, apostrophe = '&#39;'): string {\n    return value.replace(/[&<>\"']/g, (char) => (char === \"'\" ? apostrophe : MARKUP_ESCAPES[char]!));\n}\n\n/** Escapes markup text for XML/SVG, where the apostrophe entity is `&apos;`. */\nexport const escapeXml = (value: string): string => escapeHtml(value, '&apos;');\n\n/** Narrows an unknown value to a non-null, non-array object. */\nexport const isRecord = (value: unknown): value is Record<string, unknown> =>"
         },
         {
           "name": "escapeXml",
@@ -9150,13 +9137,25 @@
           "fileId": "packages/renderer/src/index",
           "line": 53,
           "signature": "escapeXml = (value: string): string => escapeHtml(value, '&apos;')",
-          "grain": "\n/** Escapes markup text for XML/SVG, where the apostrophe entity is `&apos;`. */\nexport const escapeXml = (value: string): string => escapeHtml(value, '&apos;');\n\n/**\n * How the DOM cards face the camera. `plane` lays every card in the content plane, so a tilted\n * camera shears them — that shear is the perspective working, not a defect. `camera` turns them to\n * face the reader, which is what a legible tilted view needs. `auto` follows the depth treatment.\n */\nexport type CardFacing = 'auto' | 'plane' | 'camera';\n"
+          "grain": "\n/** Escapes markup text for XML/SVG, where the apostrophe entity is `&apos;`. */\nexport const escapeXml = (value: string): string => escapeHtml(value, '&apos;');\n\n/** Narrows an unknown value to a non-null, non-array object. */\nexport const isRecord = (value: unknown): value is Record<string, unknown> =>\n    typeof value === 'object' && value !== null && !Array.isArray(value);\n\n/**\n * How the DOM cards face the camera. `plane` lays every card in the content plane, so a tilted\n * camera shears them — that shear is the perspective working, not a defect. `camera` turns them to"
+        },
+        {
+          "name": "isRecord",
+          "kind": "const",
+          "fileId": "packages/renderer/src/index",
+          "line": 56,
+          "signature": "isRecord = (value: unknown): value is Record<string, unknown> =>",
+          "grain": "\n/** Narrows an unknown value to a non-null, non-array object. */\nexport const isRecord = (value: unknown): value is Record<string, unknown> =>\n    typeof value === 'object' && value !== null && !Array.isArray(value);\n\n/**\n * How the DOM cards face the camera. `plane` lays every card in the content plane, so a tilted\n * camera shears them — that shear is the perspective working, not a defect. `camera` turns them to\n * face the reader, which is what a legible tilted view needs. `auto` follows the depth treatment.\n */\nexport type CardFacing = 'auto' | 'plane' | 'camera';",
+          "references": [
+            "packages/kernel/src/record:isRecord",
+            "src/utils/record:isRecord"
+          ]
         },
         {
           "name": "CardFacing",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 60,
+          "line": 64,
           "signature": "export type CardFacing = 'auto' | 'plane' | 'camera';",
           "doc": "How the DOM cards face the camera. `plane` lays every card in the content plane, so a tilted",
           "grain": " * face the reader, which is what a legible tilted view needs. `auto` follows the depth treatment.\n */\nexport type CardFacing = 'auto' | 'plane' | 'camera';\n\n/** Canonical card-facing values. */\nexport const CARD_FACINGS: readonly CardFacing[] = ['auto', 'plane', 'camera'];\n\n/**\n * A visual channel a backend can drive from an emphasis score. Hosts decide which channels carry\n * importance; none is mandatory and a backend declares the subset it honours.\n */"
@@ -9165,7 +9164,7 @@
           "name": "CARD_FACINGS",
           "kind": "const",
           "fileId": "packages/renderer/src/index",
-          "line": 63,
+          "line": 67,
           "signature": "CARD_FACINGS: readonly CardFacing[] = ['auto', 'plane', 'camera']",
           "grain": "\n/** Canonical card-facing values. */\nexport const CARD_FACINGS: readonly CardFacing[] = ['auto', 'plane', 'camera'];\n\n/**\n * A visual channel a backend can drive from an emphasis score. Hosts decide which channels carry\n * importance; none is mandatory and a backend declares the subset it honours.\n */\nexport type EmphasisChannel =\n    | 'size'\n    | 'opacity'"
         },
@@ -9173,7 +9172,7 @@
           "name": "EmphasisChannel",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 69,
+          "line": 73,
           "signature": "export type EmphasisChannel =",
           "doc": "A visual channel a backend can drive from an emphasis score. Hosts decide which channels carry",
           "grain": " * importance; none is mandatory and a backend declares the subset it honours.\n */\nexport type EmphasisChannel =\n    | 'size'\n    | 'opacity'\n    | 'lift'\n    | 'glow'\n    | 'edgeThickness'\n    | 'labelDensity'\n    | 'saturation'\n    | 'motion';"
@@ -9182,7 +9181,7 @@
           "name": "EMPHASIS_CHANNELS",
           "kind": "const",
           "fileId": "packages/renderer/src/index",
-          "line": 80,
+          "line": 84,
           "signature": "EMPHASIS_CHANNELS: readonly EmphasisChannel[] = [",
           "grain": "\n/** Canonical emphasis channels, in mapping order. */\nexport const EMPHASIS_CHANNELS: readonly EmphasisChannel[] = [\n    'size',\n    'opacity',\n    'lift',\n    'glow',\n    'edgeThickness',\n    'labelDensity',\n    'saturation',\n    'motion',"
         },
@@ -9190,7 +9189,7 @@
           "name": "NodeStatus",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 91,
+          "line": 95,
           "signature": "export type NodeStatus = 'neutral' | 'pending' | 'running' | 'success' | 'warning' | 'error';",
           "grain": "];\n\nexport type NodeStatus = 'neutral' | 'pending' | 'running' | 'success' | 'warning' | 'error';\n\n/**\n * Interaction affordances a node offers to the pointer hovering it, most\n * preferred first. Hosts render hover chrome (e.g. the core meta-widget\n * frame) tinted by the first affordance; renderers that cannot frame\n * affordances ignore the field. `select` = click to activate/expand,\n * `zoom` = gesture zooms toward it, `move` = drag repositions it,\n * `resize` = corner drag rescales it, `activate` = press its controls."
         },
@@ -9198,7 +9197,7 @@
           "name": "Affordance",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 101,
+          "line": 105,
           "signature": "export type Affordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';",
           "doc": "Interaction affordances a node offers to the pointer hovering it, most",
           "grain": " * `resize` = corner drag rescales it, `activate` = press its controls.\n */\nexport type Affordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';\n\nexport type RenderNode = {\n    id: string;\n    kind: string;\n    label: string;\n    summary?: string;\n    /** Host-sanitized markup for `shape: \"card\"`. Never fetched or evaluated by the renderer. */\n    html?: string;"
@@ -9207,7 +9206,7 @@
           "name": "RenderNode",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 103,
+          "line": 107,
           "signature": "export type RenderNode = {",
           "grain": "export type Affordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';\n\nexport type RenderNode = {\n    id: string;\n    kind: string;\n    label: string;\n    summary?: string;\n    /** Host-sanitized markup for `shape: \"card\"`. Never fetched or evaluated by the renderer. */\n    html?: string;\n    position: [number, number, number];\n    size?: [number, number, number];"
         },
@@ -9215,7 +9214,7 @@
           "name": "RenderEdge",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 129,
+          "line": 133,
           "signature": "export type RenderEdge = {",
           "grain": "};\n\nexport type RenderEdge = {\n    id: string;\n    source: string;\n    target: string;\n    kind: string;\n    label?: string;\n    confidence?: 'explicit' | 'structural' | 'inferred';\n    visible?: boolean;\n    directed?: boolean;"
         },
@@ -9223,7 +9222,7 @@
           "name": "RenderModel",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 144,
+          "line": 148,
           "signature": "export type RenderModel = {",
           "grain": "};\n\nexport type RenderModel = {\n    nodes: readonly RenderNode[];\n    edges: readonly RenderEdge[];\n    extent?: { width: number; height: number; depth?: number };\n};\n\n/** Incremental patch for updating a render model. */\nexport type RenderModelPatch = {\n    /** Nodes that changed. */"
         },
@@ -9231,7 +9230,7 @@
           "name": "RenderModelPatch",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 151,
+          "line": 155,
           "signature": "export type RenderModelPatch = {",
           "doc": "Incremental patch for updating a render model.",
           "grain": "\n/** Incremental patch for updating a render model. */\nexport type RenderModelPatch = {\n    /** Nodes that changed. */\n    nodes: {\n        /** Nodes the next model adds. */\n        added: readonly RenderNode[];\n        /** Node ids the next model drops. */\n        removed: readonly string[];\n        /** Nodes that stay but carry different content. */\n        changed: readonly RenderNode[];"
@@ -9240,7 +9239,7 @@
           "name": "RenderTheme",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 172,
+          "line": 176,
           "signature": "export type RenderTheme = {",
           "grain": "};\n\nexport type RenderTheme = {\n    background: string;\n    surface: string;\n    surfaceMuted: string;\n    text: string;\n    textMuted: string;\n    border: string;\n    accent: string;\n    success: string;"
         },
@@ -9248,7 +9247,7 @@
           "name": "RendererCapabilities",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 192,
+          "line": 196,
           "signature": "export type RendererCapabilities = {",
           "grain": "};\n\nexport type RendererCapabilities = {\n    projections: readonly Projection[];\n    /** Depth treatments this renderer can honour, in `DepthMode` terms. */\n    depths: readonly DepthMode[];\n    domNodes: boolean;\n    maxDomNodes: number;\n    edgeLabels: boolean;\n    clusterNodes: boolean;\n    minimap: boolean;"
         },
@@ -9256,7 +9255,7 @@
           "name": "RendererViewport",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 247,
+          "line": 251,
           "signature": "export type RendererViewport = {",
           "grain": "};\n\nexport type RendererViewport = {\n    zoom: number;\n    center: [number, number, number];\n    /** Visible world extent in the graph's XY plane, when the renderer can report it (host minimaps). */\n    extent?: { width: number; height: number };\n    band?: string;\n};\n\n/** The baseline 2D, dependency-free renderer profile; a backend overrides what it can honour. */"
         },
@@ -9264,7 +9263,7 @@
           "name": "rendererCapabilities",
           "kind": "const",
           "fileId": "packages/renderer/src/index",
-          "line": 256,
+          "line": 260,
           "signature": "rendererCapabilities = (",
           "grain": "\n/** The baseline 2D, dependency-free renderer profile; a backend overrides what it can honour. */\nexport const rendererCapabilities = (\n    overrides: Partial<RendererCapabilities> = {},\n): RendererCapabilities => ({\n    projections: ['2d'],\n    depths: ['flat'],\n    domNodes: false,\n    maxDomNodes: 0,\n    edgeLabels: true,\n    clusterNodes: false,"
         },
@@ -9272,7 +9271,7 @@
           "name": "FitInsets",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 282,
+          "line": 286,
           "signature": "export type FitInsets = { top?: number; right?: number; bottom?: number; left?: number };",
           "doc": "Screen-space margins, in CSS pixels of the renderer's surface, that the framed content must stay",
           "grain": " * needs no insets at all.\n */\nexport type FitInsets = { top?: number; right?: number; bottom?: number; left?: number };\n\n/** What a fit must honour beyond the content it frames. */\nexport type FitOptions = {\n    /**\n     * The smallest on-screen size of one world unit, in CSS pixels. A fit zooms in rather than shrink\n     * the content below it: a view that cannot show everything legibly is panned, not shrunk to text\n     * too small to read.\n     */"
@@ -9281,7 +9280,7 @@
           "name": "FitOptions",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 285,
+          "line": 289,
           "signature": "export type FitOptions = {",
           "doc": "What a fit must honour beyond the content it frames.",
           "grain": "\n/** What a fit must honour beyond the content it frames. */\nexport type FitOptions = {\n    /**\n     * The smallest on-screen size of one world unit, in CSS pixels. A fit zooms in rather than shrink\n     * the content below it: a view that cannot show everything legibly is panned, not shrunk to text\n     * too small to read.\n     */\n    minScale?: number;\n    /**\n     * The margin around the framed content, in the graph's own world units — the same units the"
@@ -9290,7 +9289,7 @@
           "name": "RendererEventMap",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 305,
+          "line": 309,
           "signature": "export type RendererEventMap = {",
           "grain": "};\n\nexport type RendererEventMap = {\n    ready: void;\n    nodeClick: { id: string };\n    edgeClick: { id: string };\n    backgroundClick: void;\n    nodeDoubleClick: { id: string };\n    /** Settled node positions after a drag. A group carries every descendant it moved. */\n    nodeMoved: { nodes: readonly { id: string; position: [number, number, number] }[] };\n    /** A DOM node's settled size after a resize gesture. */"
         },
@@ -9298,7 +9297,7 @@
           "name": "Unsubscribe",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 322,
+          "line": 326,
           "signature": "export type Unsubscribe = () => void;",
           "grain": "};\n\nexport type Unsubscribe = () => void;\n\nexport type GraphRenderer = {\n    readonly capabilities: RendererCapabilities;\n    mount(\n        container: HTMLElement,\n        options: { theme: RenderTheme; projection: Projection },\n    ): Promise<void>;\n    setModel(model: RenderModel): void;"
         },
@@ -9306,7 +9305,7 @@
           "name": "GraphRenderer",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 324,
+          "line": 328,
           "signature": "export type GraphRenderer = {",
           "grain": "export type Unsubscribe = () => void;\n\nexport type GraphRenderer = {\n    readonly capabilities: RendererCapabilities;\n    mount(\n        container: HTMLElement,\n        options: { theme: RenderTheme; projection: Projection },\n    ): Promise<void>;\n    setModel(model: RenderModel): void;\n    /** The model the renderer currently holds. Optional: an adapter that does not keep a model\n     * leaves it out, and a host reads that as \"no introspection\", not as an empty graph. */"
         },
@@ -9314,7 +9313,7 @@
           "name": "RendererCapability",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 379,
+          "line": 383,
           "signature": "export type RendererCapability =",
           "doc": "Capabilities a host can query before it offers an affordance.",
           "grain": "\n/** Capabilities a host can query before it offers an affordance. */\nexport type RendererCapability =\n    | Projection\n    | 'domNodes'\n    | 'edgeLabels'\n    | 'clusterNodes'\n    | 'minimap'\n    | 'widgets'\n    | 'cardFacing'\n    | 'fitInsets'"
@@ -9323,7 +9322,7 @@
           "name": "CapabilityQuery",
           "kind": "type",
           "fileId": "packages/renderer/src/index",
-          "line": 401,
+          "line": 405,
           "signature": "export type CapabilityQuery =",
           "doc": "One query shape for every capability axis. Flag queries reuse `RendererCapability`; axis queries",
           "grain": " * carry the value a control would offer, so a host never branches on renderer identity.\n */\nexport type CapabilityQuery =\n    | { readonly flag: RendererCapability }\n    | { readonly axis: 'projection'; readonly value: Projection }\n    | { readonly axis: 'depth'; readonly value: DepthMode }\n    | { readonly axis: 'emphasis'; readonly value: EmphasisChannel }\n    | { readonly axis: 'motionVerb' | 'sceneFeature' | 'sensorySeam'; readonly value: string };\n\n/** Generic membership gate for an optional capability descriptor list. */\nexport function supportsList<T extends string>(list: readonly T[] "
@@ -9332,7 +9331,7 @@
           "name": "supportsList",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 409,
+          "line": 413,
           "signature": "export function supportsList<T extends string>(list: readonly T[] | undefined, value: T): boolean {",
           "doc": "Generic membership gate for an optional capability descriptor list.",
           "grain": "\n/** Generic membership gate for an optional capability descriptor list. */\nexport function supportsList<T extends string>(list: readonly T[] | undefined, value: T): boolean {\n    return list?.includes(value) ?? false;\n}\n\n/** Filters candidates down to the values a renderer advertises. */\nexport function supportedValues<T extends string>(\n    list: readonly T[] | undefined,\n    candidates: readonly T[],\n): readonly T[] {"
@@ -9341,7 +9340,7 @@
           "name": "supportedValues",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 414,
+          "line": 418,
           "signature": "export function supportedValues<T extends string>(",
           "doc": "Filters candidates down to the values a renderer advertises.",
           "grain": "\n/** Filters candidates down to the values a renderer advertises. */\nexport function supportedValues<T extends string>(\n    list: readonly T[] | undefined,\n    candidates: readonly T[],\n): readonly T[] {\n    return candidates.filter((value) => supportsList(list, value));\n}\n\n/** Single predicate for capability-gated UI (L1.28). Unknown capabilities are never assumed. */\nexport function supports("
@@ -9350,7 +9349,7 @@
           "name": "supports",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 422,
+          "line": 426,
           "signature": "export function supports(",
           "doc": "Single predicate for capability-gated UI (L1.28). Unknown capabilities are never assumed.",
           "grain": "\n/** Single predicate for capability-gated UI (L1.28). Unknown capabilities are never assumed. */\nexport function supports(\n    capabilities: RendererCapabilities,\n    capability: RendererCapability,\n): boolean {\n    switch (capability) {\n        case '2d':\n        case '3d':\n            return supportsList(capabilities.projections, capability);\n        case 'widgets':"
@@ -9359,7 +9358,7 @@
           "name": "supportsQuery",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 457,
+          "line": 461,
           "signature": "export function supportsQuery(capabilities: RendererCapabilities, query: CapabilityQuery): boolean {",
           "doc": "The single predicate a control builder needs for any advertised capability.",
           "grain": "\n/** The single predicate a control builder needs for any advertised capability. */\nexport function supportsQuery(capabilities: RendererCapabilities, query: CapabilityQuery): boolean {\n    if ('flag' in query) return supports(capabilities, query.flag);\n    switch (query.axis) {\n        case 'projection':\n            return supportsList(capabilities.projections, query.value);\n        case 'depth':\n            return supportsList(capabilities.depths, query.value);\n        case 'emphasis':\n            return supportsList(capabilities.emphasis, query.value);"
@@ -9368,7 +9367,7 @@
           "name": "supportsDepth",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 476,
+          "line": 480,
           "signature": "export function supportsDepth(capabilities: RendererCapabilities, depth: DepthMode): boolean {",
           "doc": "Whether a renderer can honour a depth treatment; hosts gate the depth chooser on this.",
           "grain": "\n/** Whether a renderer can honour a depth treatment; hosts gate the depth chooser on this. */\nexport function supportsDepth(capabilities: RendererCapabilities, depth: DepthMode): boolean {\n    return supportsQuery(capabilities, { axis: 'depth', value: depth });\n}\n\n/** Whether a renderer can drive an emphasis channel; unknown channels are never assumed. */\nexport function supportsEmphasis(\n    capabilities: RendererCapabilities,\n    channel: EmphasisChannel,\n): boolean {"
@@ -9377,7 +9376,7 @@
           "name": "supportsEmphasis",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 481,
+          "line": 485,
           "signature": "export function supportsEmphasis(",
           "doc": "Whether a renderer can drive an emphasis channel; unknown channels are never assumed.",
           "grain": "\n/** Whether a renderer can drive an emphasis channel; unknown channels are never assumed. */\nexport function supportsEmphasis(\n    capabilities: RendererCapabilities,\n    channel: EmphasisChannel,\n): boolean {\n    return supportsQuery(capabilities, { axis: 'emphasis', value: channel });\n}\n\n/** Whether a renderer can drive a camera motion verb; unknown verbs are never assumed. */\nexport function supportsMotionVerb(capabilities: RendererCapabilities, verb: string): boolean {"
@@ -9386,7 +9385,7 @@
           "name": "supportsMotionVerb",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 489,
+          "line": 493,
           "signature": "export function supportsMotionVerb(capabilities: RendererCapabilities, verb: string): boolean {",
           "doc": "Whether a renderer can drive a camera motion verb; unknown verbs are never assumed.",
           "grain": "\n/** Whether a renderer can drive a camera motion verb; unknown verbs are never assumed. */\nexport function supportsMotionVerb(capabilities: RendererCapabilities, verb: string): boolean {\n    return supportsQuery(capabilities, { axis: 'motionVerb', value: verb });\n}\n\n/** Whether a renderer can honour a scene feature; unknown features are never assumed. */\nexport function supportsSceneFeature(capabilities: RendererCapabilities, feature: string): boolean {\n    return supportsQuery(capabilities, { axis: 'sceneFeature', value: feature });\n}\n"
@@ -9395,7 +9394,7 @@
           "name": "supportsSceneFeature",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 494,
+          "line": 498,
           "signature": "export function supportsSceneFeature(capabilities: RendererCapabilities, feature: string): boolean {",
           "doc": "Whether a renderer can honour a scene feature; unknown features are never assumed.",
           "grain": "\n/** Whether a renderer can honour a scene feature; unknown features are never assumed. */\nexport function supportsSceneFeature(capabilities: RendererCapabilities, feature: string): boolean {\n    return supportsQuery(capabilities, { axis: 'sceneFeature', value: feature });\n}\n\n/** Whether a renderer can drive a sensory seam; unknown seams are never assumed. */\nexport function supportsSensorySeam(capabilities: RendererCapabilities, seam: string): boolean {\n    return supportsQuery(capabilities, { axis: 'sensorySeam', value: seam });\n}\n"
@@ -9404,7 +9403,7 @@
           "name": "supportsSensorySeam",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 499,
+          "line": 503,
           "signature": "export function supportsSensorySeam(capabilities: RendererCapabilities, seam: string): boolean {",
           "doc": "Whether a renderer can drive a sensory seam; unknown seams are never assumed.",
           "grain": "\n/** Whether a renderer can drive a sensory seam; unknown seams are never assumed. */\nexport function supportsSensorySeam(capabilities: RendererCapabilities, seam: string): boolean {\n    return supportsQuery(capabilities, { axis: 'sensorySeam', value: seam });\n}\n\n/**\n * Creates a render clock for interpolating between render models.\n * Used for smooth transitions between different graph states.\n */\nexport function createRenderClock("
@@ -9413,7 +9412,7 @@
           "name": "createRenderClock",
           "kind": "function",
           "fileId": "packages/renderer/src/index",
-          "line": 507,
+          "line": 511,
           "signature": "export function createRenderClock(",
           "doc": "Creates a render clock for interpolating between render models.",
           "grain": " * Used for smooth transitions between different graph states.\n */\nexport function createRenderClock(\n    baseModel: RenderModel,\n    moves: readonly { id: string; from: [number, number, number]; to: [number, number, number] }[],\n) {\n    const moveMap = new Map(moves.map((m) => [m.id, m]));\n\n    return {\n        advance(t: number): RenderModel {\n            const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;"
@@ -9471,6 +9470,14 @@
         {
           "specifier": "./payload",
           "fileId": "packages/renderer/src/payload",
+          "names": [
+            "*"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./performance",
+          "fileId": "packages/renderer/src/performance",
           "names": [
             "*"
           ],
@@ -9604,6 +9611,33 @@
       ],
       "imports": [],
       "grain": "/**\n * Shared helpers for extracting IDs from renderer event payloads.\n * Used by adapter implementations to normalize event data.\n */\n\nexport function idOf(payload: unknown): string {\n    return (payload as { id?: string } | undefined)?.id"
+    },
+    {
+      "id": "packages/renderer/src/performance",
+      "path": "packages/renderer/src/performance.ts",
+      "packageId": "@spacegraphjs/renderer",
+      "symbols": [
+        {
+          "name": "FrameMetrics",
+          "kind": "interface",
+          "fileId": "packages/renderer/src/performance",
+          "line": 7,
+          "signature": "export interface FrameMetrics {",
+          "doc": "Frame metrics and profiling results a monitor reports. One shape for the composition monitor,",
+          "grain": "\n/** One frame's timings and scene counters. */\nexport interface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: number;\n    triangles: number;\n    nodes: number;"
+        },
+        {
+          "name": "ProfileResult",
+          "kind": "interface",
+          "fileId": "packages/renderer/src/performance",
+          "line": 20,
+          "signature": "export interface ProfileResult {",
+          "doc": "Aggregated frame times over one profiling span.",
+          "grain": "\n/** Aggregated frame times over one profiling span. */\nexport interface ProfileResult {\n    name: string;\n    duration: number;\n    samples: number;\n    average: number;\n    min: number;\n    max: number;\n}\n"
+        }
+      ],
+      "imports": [],
+      "grain": "/**\n * Frame metrics and profiling results a monitor reports. One shape for the composition monitor,\n * the devtools wire protocol and benchmark samplers, so every host reads the same numbers.\n */\n\n/** One frame's timings and scene counters"
     },
     {
       "id": "packages/renderer/src/theme",
@@ -12694,35 +12728,18 @@
       "packageId": "@spacegraphjs/composition",
       "symbols": [
         {
-          "name": "FrameMetrics",
-          "kind": "interface",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 3,
-          "signature": "export interface FrameMetrics {",
-          "doc": "Frame metrics, GPU timing and DevTools hooks — absent from kernel/shared/core.",
-          "grain": "/** Frame metrics, GPU timing and DevTools hooks — absent from kernel/shared/core. */\n\nexport interface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: number;\n    triangles: number;\n    nodes: number;"
-        },
-        {
-          "name": "ProfileResult",
-          "kind": "interface",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 15,
-          "signature": "export interface ProfileResult {",
-          "grain": "}\n\nexport interface ProfileResult {\n    name: string;\n    duration: number;\n    samples: number;\n    average: number;\n    min: number;\n    max: number;\n}\n"
-        },
-        {
           "name": "PerformanceMonitor",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 24,
+          "line": 6,
           "signature": "export interface PerformanceMonitor {",
-          "grain": "}\n\nexport interface PerformanceMonitor {\n    readonly fps: number;\n    readonly frameTime: number;\n    readonly cpuTime: number;\n    readonly gpuTime: number;\n    readonly drawCalls: number;\n    readonly triangles: number;\n    readonly nodes: number;\n    readonly edges: number;"
+          "grain": "export type { FrameMetrics, ProfileResult };\n\nexport interface PerformanceMonitor {\n    readonly fps: number;\n    readonly frameTime: number;\n    readonly cpuTime: number;\n    readonly gpuTime: number;\n    readonly drawCalls: number;\n    readonly triangles: number;\n    readonly nodes: number;\n    readonly edges: number;"
         },
         {
           "name": "PerformanceConfig",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 46,
+          "line": 28,
           "signature": "export interface PerformanceConfig {",
           "grain": "}\n\nexport interface PerformanceConfig {\n    sampleSize?: number;\n    thresholds?: Record<string, number>;\n}\n\nexport function createPerformanceMonitor(config: PerformanceConfig = {}): PerformanceMonitor {\n    const limit = config.sampleSize ?? 60;\n    const frames: number[] = [];\n    const cpu: number[] = [];"
         },
@@ -12730,7 +12747,7 @@
           "name": "createPerformanceMonitor",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 51,
+          "line": 33,
           "signature": "export function createPerformanceMonitor(config: PerformanceConfig = {}): PerformanceMonitor {",
           "grain": "}\n\nexport function createPerformanceMonitor(config: PerformanceConfig = {}): PerformanceMonitor {\n    const limit = config.sampleSize ?? 60;\n    const frames: number[] = [];\n    const cpu: number[] = [];\n    const gpu: number[] = [];\n    const marks = new Map<string, number>();\n    const profiles = new Map<string, number[]>();\n    const thresholds = new Map(Object.entries(config.thresholds ?? {}));\n    const frameListeners = new Set<(m: FrameMetrics) => void>();"
         },
@@ -12738,7 +12755,7 @@
           "name": "GPUTimer",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 208,
+          "line": 190,
           "signature": "export interface GPUTimer {",
           "grain": "}\n\nexport interface GPUTimer {\n    readonly available: boolean;\n    beginQuery(name: string): void;\n    endQuery(name: string): void;\n    getResult(name: string): number | null;\n    getAll(): ReadonlyMap<string, number>;\n    clear(): void;\n}\n"
         },
@@ -12746,7 +12763,7 @@
           "name": "createGPUTimer",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 218,
+          "line": 200,
           "signature": "export function createGPUTimer(): GPUTimer {",
           "doc": "CPU-timed fallback; hosts with WebGL2/WebGPU can replace this.",
           "grain": "\n/** CPU-timed fallback; hosts with WebGL2/WebGPU can replace this. */\nexport function createGPUTimer(): GPUTimer {\n    const results = new Map<string, number>();\n    const active = new Map<string, number>();\n    return {\n        available: false,\n        beginQuery(name) {\n            active.set(name, performance.now());\n        },\n        endQuery(name) {"
@@ -12755,7 +12772,7 @@
           "name": "createWebGL2GPUTimer",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 243,
+          "line": 225,
           "signature": "export function createWebGL2GPUTimer(gl: WebGL2RenderingContext): GPUTimer | null {",
           "doc": "WebGL2-backed GPU timer using EXT_disjoint_timer_query.",
           "grain": "\n/** WebGL2-backed GPU timer using EXT_disjoint_timer_query. */\nexport function createWebGL2GPUTimer(gl: WebGL2RenderingContext): GPUTimer | null {\n    const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');\n    if (!ext) return null;\n\n    const results = new Map<string, number>();\n    const activeQueries = new Map<string, WebGLQuery>();\n\n    return {\n        available: true,"
@@ -12764,7 +12781,7 @@
           "name": "createWebGPUGPUTimer",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 293,
+          "line": 275,
           "signature": "export function createWebGPUGPUTimer(device: GPUDevice): GPUTimer | null {",
           "doc": "WebGPU-backed GPU timer using GPUComputePassEncoder.writeTimestamp.",
           "grain": "\n/** WebGPU-backed GPU timer using GPUComputePassEncoder.writeTimestamp. */\nexport function createWebGPUGPUTimer(device: GPUDevice): GPUTimer | null {\n    if (!device.features.has('timestamp-query')) return null;\n\n    const results = new Map<string, number>();\n    const querySets = new Map<string, GPUQuerySet>();\n    const activeQueries = new Map<string, number>(); // query index per name\n    let nextQueryIndex = 0;\n    let currentQuerySet: GPUQuerySet | null = null;\n    const maxQueriesPerSet = 256;"
@@ -12773,7 +12790,7 @@
           "name": "createAutoGPUTimer",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 346,
+          "line": 328,
           "signature": "export function createAutoGPUTimer(",
           "doc": "Auto-detect and create the best available GPU timer.",
           "grain": "\n/** Auto-detect and create the best available GPU timer. */\nexport function createAutoGPUTimer(\n    context: WebGL2RenderingContext | GPUDevice | HTMLCanvasElement,\n): GPUTimer {\n    if (context instanceof WebGL2RenderingContext) {\n        return createWebGL2GPUTimer(context) ?? createGPUTimer();\n    }\n    if (typeof GPUDevice !== 'undefined' && context instanceof GPUDevice) {\n        return createWebGPUGPUTimer(context) ?? createGPUTimer();\n    }"
@@ -12782,7 +12799,7 @@
           "name": "TimelineRecording",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 363,
+          "line": 345,
           "signature": "export interface TimelineRecording {",
           "grain": "}\n\nexport interface TimelineRecording {\n    name: string;\n    startTime: number;\n    events: Array<{ time: number; name: string; data?: unknown }>;\n}\n\nexport interface DevToolsIntegration {\n    readonly connected: boolean;\n    connect(port: { postMessage(message: unknown): void }): void;"
         },
@@ -12790,7 +12807,7 @@
           "name": "DevToolsIntegration",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 369,
+          "line": 351,
           "signature": "export interface DevToolsIntegration {",
           "grain": "}\n\nexport interface DevToolsIntegration {\n    readonly connected: boolean;\n    connect(port: { postMessage(message: unknown): void }): void;\n    disconnect(): void;\n    recordTimeline(name: string): TimelineRecording;\n    stopTimeline(recording: TimelineRecording): {\n        name: string;\n        duration: number;\n        events: TimelineRecording['events'];"
         },
@@ -12798,7 +12815,7 @@
           "name": "createDevToolsIntegration",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 382,
+          "line": 364,
           "signature": "export function createDevToolsIntegration(): DevToolsIntegration {",
           "grain": "}\n\nexport function createDevToolsIntegration(): DevToolsIntegration {\n    const recordings = new Map<string, TimelineRecording>();\n    let connected = false;\n    return {\n        get connected() {\n            return connected;\n        },\n        connect() {\n            connected = true;"
         },
@@ -12806,7 +12823,7 @@
           "name": "calculateFPS",
           "kind": "const",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 413,
+          "line": 395,
           "signature": "calculateFPS = (frameTimes: number[]): number =>",
           "grain": "}\n\nexport const calculateFPS = (frameTimes: number[]): number =>\n    frameTimes.length === 0\n        ? 0\n        : 1000 / (frameTimes.reduce((sum, value) => sum + value, 0) / frameTimes.length);\n\nexport function formatBytes(bytes: number): string {\n    if (bytes === 0) return '0 B';\n    const units = ['B', 'KB', 'MB', 'GB'];\n    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);"
         },
@@ -12814,7 +12831,7 @@
           "name": "formatBytes",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 418,
+          "line": 400,
           "signature": "export function formatBytes(bytes: number): string {",
           "grain": "        : 1000 / (frameTimes.reduce((sum, value) => sum + value, 0) / frameTimes.length);\n\nexport function formatBytes(bytes: number): string {\n    if (bytes === 0) return '0 B';\n    const units = ['B', 'KB', 'MB', 'GB'];\n    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);\n    return `${(bytes / 1024 ** index).toFixed(1)} ${units[index]}`;\n}\n\nexport function percentile(values: number[], p: number): number {\n    if (values.length === 0) return 0;"
         },
@@ -12822,13 +12839,13 @@
           "name": "percentile",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 425,
+          "line": 407,
           "signature": "export function percentile(values: number[], p: number): number {",
           "grain": "}\n\nexport function percentile(values: number[], p: number): number {\n    if (values.length === 0) return 0;\n    const sorted = [...values].sort((a, b) => a - b);\n    return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];\n}\n"
         }
       ],
       "imports": [],
-      "grain": "/** Frame metrics, GPU timing and DevTools hooks — absent from kernel/shared/core. */\n\nexport interface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: n"
+      "grain": "/** Frame metrics, GPU timing and DevTools hooks — absent from kernel/shared/core. */\nimport type { FrameMetrics, ProfileResult } from '@spacegraphjs/renderer';\n\nexport type { FrameMetrics, ProfileResult };\n\nexport interface PerformanceMoni"
     },
     {
       "id": "packages/spacegraph-composition/src/reactive",
@@ -12950,16 +12967,15 @@
           "name": "NodeData",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 3,
+          "line": 4,
           "signature": "export interface NodeData {",
-          "doc": "Typed node/edge schema registry — kernel has vocabulary but no schema validation layer.",
-          "grain": "/** Typed node/edge schema registry — kernel has vocabulary but no schema validation layer. */\n\nexport interface NodeData {\n    id: string;\n    label: string;\n    kind: string;\n    [key: string]: unknown;\n}\n\nexport interface EdgeData {\n    id: string;"
+          "grain": "import { isRecord } from '@spacegraphjs/renderer';\n\nexport interface NodeData {\n    id: string;\n    label: string;\n    kind: string;\n    [key: string]: unknown;\n}\n\nexport interface EdgeData {\n    id: string;"
         },
         {
           "name": "EdgeData",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 10,
+          "line": 11,
           "signature": "export interface EdgeData {",
           "grain": "}\n\nexport interface EdgeData {\n    id: string;\n    source: string;\n    target: string;\n    kind: string;\n    [key: string]: unknown;\n}\n\nexport interface Schema<T> {"
         },
@@ -12967,7 +12983,7 @@
           "name": "Schema",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 18,
+          "line": 19,
           "signature": "export interface Schema<T> {",
           "grain": "}\n\nexport interface Schema<T> {\n    readonly type: string;\n    readonly defaults: Partial<T>;\n    validate(value: unknown): value is T;\n}\n\nexport interface ValidationError {\n    path: string;\n    message: string;"
         },
@@ -12975,23 +12991,23 @@
           "name": "ValidationError",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 24,
+          "line": 25,
           "signature": "export interface ValidationError {",
-          "grain": "}\n\nexport interface ValidationError {\n    path: string;\n    message: string;\n}\n\nexport type ValidationResult<T> =\n    { success: true; data: T } | { success: false; errors: ValidationError[] };\n\nconst isRecord = (value: unknown): value is Record<string, unknown> =>"
+          "grain": "}\n\nexport interface ValidationError {\n    path: string;\n    message: string;\n}\n\nexport type ValidationResult<T> =\n    { success: true; data: T } | { success: false; errors: ValidationError[] };\n\nconst hasString = (value: Record<string, unknown>, key: string): boolean =>"
         },
         {
           "name": "ValidationResult",
           "kind": "type",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 29,
+          "line": 30,
           "signature": "export type ValidationResult<T> =",
-          "grain": "}\n\nexport type ValidationResult<T> =\n    { success: true; data: T } | { success: false; errors: ValidationError[] };\n\nconst isRecord = (value: unknown): value is Record<string, unknown> =>\n    typeof value === 'object' && value !== null && !Array.isArray(value);\n\nconst hasString = (value: Record<string, unknown>, key: string): boolean =>\n    typeof value[key] === 'string';\n"
+          "grain": "}\n\nexport type ValidationResult<T> =\n    { success: true; data: T } | { success: false; errors: ValidationError[] };\n\nconst hasString = (value: Record<string, unknown>, key: string): boolean =>\n    typeof value[key] === 'string';\n\n/** Define a node schema from a validator and defaults. */\nexport function defineNodeSchema<T extends NodeData>(\n    type: string,"
         },
         {
           "name": "defineNodeSchema",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 39,
+          "line": 37,
           "signature": "export function defineNodeSchema<T extends NodeData>(",
           "doc": "Define a node schema from a validator and defaults.",
           "grain": "\n/** Define a node schema from a validator and defaults. */\nexport function defineNodeSchema<T extends NodeData>(\n    type: string,\n    validate: (value: unknown) => value is T,\n    defaults: Partial<T> = {},\n): Schema<T> {\n    return {\n        type,\n        defaults,\n        validate: (value): value is T =>"
@@ -13000,7 +13016,7 @@
           "name": "defineEdgeSchema",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 57,
+          "line": 55,
           "signature": "export function defineEdgeSchema<T extends EdgeData>(",
           "doc": "Define an edge schema from a validator and defaults.",
           "grain": "\n/** Define an edge schema from a validator and defaults. */\nexport function defineEdgeSchema<T extends EdgeData>(\n    type: string,\n    validate: (value: unknown) => value is T,\n    defaults: Partial<T> = {},\n): Schema<T> {\n    return {\n        type,\n        defaults,\n        validate: (value): value is T =>"
@@ -13009,7 +13025,7 @@
           "name": "SchemaRegistry",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 75,
+          "line": 73,
           "signature": "export interface SchemaRegistry {",
           "grain": "}\n\nexport interface SchemaRegistry {\n    registerNode<T extends NodeData>(schema: Schema<T>): void;\n    registerEdge<T extends EdgeData>(schema: Schema<T>): void;\n    getNode(type: string): Schema<NodeData> | undefined;\n    getEdge(type: string): Schema<EdgeData> | undefined;\n    nodeTypes(): string[];\n    edgeTypes(): string[];\n    validateNode(value: unknown): ValidationResult<NodeData>;\n    validateEdge(value: unknown): ValidationResult<EdgeData>;"
         },
@@ -13017,13 +13033,13 @@
           "name": "createSchemaRegistry",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/schema",
-          "line": 88,
+          "line": 86,
           "signature": "export function createSchemaRegistry(): SchemaRegistry {",
           "grain": "}\n\nexport function createSchemaRegistry(): SchemaRegistry {\n    const nodes = new Map<string, Schema<NodeData>>();\n    const edges = new Map<string, Schema<EdgeData>>();\n\n    const validate = <T extends NodeData | EdgeData>(\n        value: unknown,\n        registry: Map<string, Schema<T>>,\n        kind: string,\n    ): ValidationResult<T> => {"
         }
       ],
       "imports": [],
-      "grain": "/** Typed node/edge schema registry — kernel has vocabulary but no schema validation layer. */\n\nexport interface NodeData {\n    id: string;\n    label: string;\n    kind: string;\n    [key: string]: unknown;\n}\n\nexport interface EdgeData {\n    "
+      "grain": "/** Typed node/edge schema registry — kernel has vocabulary but no schema validation layer. */\nimport { isRecord } from '@spacegraphjs/renderer';\n\nexport interface NodeData {\n    id: string;\n    label: string;\n    kind: string;\n    [key: st"
     },
     {
       "id": "packages/spacegraph-composition/src/serialization",
@@ -13034,38 +13050,37 @@
           "name": "GraphData",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/serialization",
-          "line": 3,
+          "line": 4,
           "signature": "export interface GraphData {",
-          "doc": "GraphML/GEXF/Cytoscape interchange — core already exports JSON and SVG.",
-          "grain": "/** GraphML/GEXF/Cytoscape interchange — core already exports JSON and SVG. */\n\nexport interface GraphData {\n    nodes: Array<Record<string, unknown> & { id: string }>;\n    edges: Array<Record<string, unknown> & { id: string; source: string; target: string }>;\n    metadata?: Record<string, unknown>;\n}\n\nexport type InterchangeFormat = 'graphml' | 'gexf' | 'cytoscape';\n\nconst escapeXml = (value: string): string =>"
+          "grain": "import { escapeXml } from '@spacegraphjs/renderer';\n\nexport interface GraphData {\n    nodes: Array<Record<string, unknown> & { id: string }>;\n    edges: Array<Record<string, unknown> & { id: string; source: string; target: string }>;\n    metadata?: Record<string, unknown>;\n}\n\nexport type InterchangeFormat = 'graphml' | 'gexf' | 'cytoscape';\n\nexport function serializeInterchange(graph: GraphData, format: InterchangeFormat): string {"
         },
         {
           "name": "InterchangeFormat",
           "kind": "type",
           "fileId": "packages/spacegraph-composition/src/serialization",
-          "line": 9,
+          "line": 10,
           "signature": "export type InterchangeFormat = 'graphml' | 'gexf' | 'cytoscape';",
-          "grain": "}\n\nexport type InterchangeFormat = 'graphml' | 'gexf' | 'cytoscape';\n\nconst escapeXml = (value: string): string =>\n    value.replace(\n        /[<>&\"']/g,\n        (char) =>\n            ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '\"': '&quot;', \"'\": '&apos;' })[char] ??\n            char,\n    );"
+          "grain": "}\n\nexport type InterchangeFormat = 'graphml' | 'gexf' | 'cytoscape';\n\nexport function serializeInterchange(graph: GraphData, format: InterchangeFormat): string {\n    if (format === 'cytoscape') {\n        return JSON.stringify([\n            ...graph.nodes.map((node) => ({\n                group: 'nodes',\n                data: { ...node, id: String(node.id) },\n            })),"
         },
         {
           "name": "serializeInterchange",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/serialization",
-          "line": 19,
+          "line": 12,
           "signature": "export function serializeInterchange(graph: GraphData, format: InterchangeFormat): string {",
-          "grain": "    );\n\nexport function serializeInterchange(graph: GraphData, format: InterchangeFormat): string {\n    if (format === 'cytoscape') {\n        return JSON.stringify([\n            ...graph.nodes.map((node) => ({\n                group: 'nodes',\n                data: { ...node, id: String(node.id) },\n            })),\n            ...graph.edges.map((edge) => ({\n                group: 'edges',"
+          "grain": "export type InterchangeFormat = 'graphml' | 'gexf' | 'cytoscape';\n\nexport function serializeInterchange(graph: GraphData, format: InterchangeFormat): string {\n    if (format === 'cytoscape') {\n        return JSON.stringify([\n            ...graph.nodes.map((node) => ({\n                group: 'nodes',\n                data: { ...node, id: String(node.id) },\n            })),\n            ...graph.edges.map((edge) => ({\n                group: 'edges',"
         },
         {
           "name": "deserializeInterchange",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/serialization",
-          "line": 69,
+          "line": 62,
           "signature": "export function deserializeInterchange(text: string, format: InterchangeFormat): GraphData {",
           "grain": "}\n\nexport function deserializeInterchange(text: string, format: InterchangeFormat): GraphData {\n    if (format === 'cytoscape') {\n        const elements = JSON.parse(text) as Array<{\n            group: string;\n            data: GraphData['nodes'][number] & { source?: string; target?: string };\n        }>;\n        return {\n            nodes: elements.filter((el) => el.group === 'nodes').map((el) => el.data),\n            edges: elements"
         }
       ],
       "imports": [],
-      "grain": "/** GraphML/GEXF/Cytoscape interchange — core already exports JSON and SVG. */\n\nexport interface GraphData {\n    nodes: Array<Record<string, unknown> & { id: string }>;\n    edges: Array<Record<string, unknown> & { id: string; source: string"
+      "grain": "/** GraphML/GEXF/Cytoscape interchange — core already exports JSON and SVG. */\nimport { escapeXml } from '@spacegraphjs/renderer';\n\nexport interface GraphData {\n    nodes: Array<Record<string, unknown> & { id: string }>;\n    edges: Array<Re"
     },
     {
       "id": "packages/spacegraph-renderer/src/index",
@@ -13208,7 +13223,7 @@
           "name": "SvgOptions",
           "kind": "type",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 22,
+          "line": 23,
           "signature": "export type SvgOptions = {",
           "grain": "// `SvgRenderer` implements the same `GraphRenderer` contract as the interactive adapters.\n\nexport type SvgOptions = {\n    theme?: Partial<RenderTheme>;\n    width?: number;\n    height?: number;\n    padding?: number;\n    /** Fill the host container with a viewBox-fitted graph instead of a fixed pixel canvas. */\n    responsive?: boolean;\n};\n"
         },
@@ -13216,7 +13231,7 @@
           "name": "DEFAULT_SVG_THEME",
           "kind": "const",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 31,
+          "line": 32,
           "signature": "DEFAULT_SVG_THEME: RenderTheme = {",
           "grain": "};\n\nexport const DEFAULT_SVG_THEME: RenderTheme = {\n    ...DEFAULT_THEME,\n    edgeMuted: '#4b5563',\n    fontFamily: 'ui-sans-serif, system-ui, sans-serif',\n};\n\nexport { statusColor };\n\n// SVG-only visual channel. It stays in `node.data` so the closed RenderNode['shape'] contract and"
         },
@@ -13224,7 +13239,7 @@
           "name": "VISUAL_SHAPE_IDS",
           "kind": "const",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 41,
+          "line": 42,
           "signature": "VISUAL_SHAPE_IDS = ['diamond', 'hexagon', 'pill', 'triangle', 'star'] as const",
           "grain": "// SVG-only visual channel. It stays in `node.data` so the closed RenderNode['shape'] contract and\n// the WebGL/Cytoscape mappings remain untouched.\nexport const VISUAL_SHAPE_IDS = ['diamond', 'hexagon', 'pill', 'triangle', 'star'] as const;\nexport type VisualShapeId = (typeof VISUAL_SHAPE_IDS)[number];\n\nconst VISUAL_SHAPES: ReadonlySet<string> = new Set(VISUAL_SHAPE_IDS);\n\nexport function visualShapeOf(node: RenderNode): VisualShapeId | undefined {\n    const shape = node.data?.visualShape;\n    return typeof shape === 'string' && VISUAL_SHAPES.has(shape)\n        ? (shape as VisualShapeId)"
         },
@@ -13232,7 +13247,7 @@
           "name": "VisualShapeId",
           "kind": "type",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 42,
+          "line": 43,
           "signature": "export type VisualShapeId = (typeof VISUAL_SHAPE_IDS)[number];",
           "grain": "// the WebGL/Cytoscape mappings remain untouched.\nexport const VISUAL_SHAPE_IDS = ['diamond', 'hexagon', 'pill', 'triangle', 'star'] as const;\nexport type VisualShapeId = (typeof VISUAL_SHAPE_IDS)[number];\n\nconst VISUAL_SHAPES: ReadonlySet<string> = new Set(VISUAL_SHAPE_IDS);\n\nexport function visualShapeOf(node: RenderNode): VisualShapeId | undefined {\n    const shape = node.data?.visualShape;\n    return typeof shape === 'string' && VISUAL_SHAPES.has(shape)\n        ? (shape as VisualShapeId)\n        : undefined;"
         },
@@ -13240,7 +13255,7 @@
           "name": "visualShapeOf",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 46,
+          "line": 47,
           "signature": "export function visualShapeOf(node: RenderNode): VisualShapeId | undefined {",
           "grain": "const VISUAL_SHAPES: ReadonlySet<string> = new Set(VISUAL_SHAPE_IDS);\n\nexport function visualShapeOf(node: RenderNode): VisualShapeId | undefined {\n    const shape = node.data?.visualShape;\n    return typeof shape === 'string' && VISUAL_SHAPES.has(shape)\n        ? (shape as VisualShapeId)\n        : undefined;\n}\n\nexport function visualShapePoints(shape: VisualShapeId, width: number, height: number): string {\n    const centerX = width / 2;"
         },
@@ -13248,7 +13263,7 @@
           "name": "visualShapePoints",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 53,
+          "line": 54,
           "signature": "export function visualShapePoints(shape: VisualShapeId, width: number, height: number): string {",
           "grain": "}\n\nexport function visualShapePoints(shape: VisualShapeId, width: number, height: number): string {\n    const centerX = width / 2;\n    const centerY = height / 2;\n    const points = (coords: readonly (readonly [number, number])[]) =>\n        coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');\n    switch (shape) {\n        case 'diamond':\n            return points([\n                [centerX, 0],"
         },
@@ -13256,7 +13271,7 @@
           "name": "renderToSVG",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 97,
+          "line": 98,
           "signature": "export function renderToSVG(model: RenderModel, options: SvgOptions = {}): string {",
           "grain": "}\n\nexport function renderToSVG(model: RenderModel, options: SvgOptions = {}): string {\n    const theme = { ...DEFAULT_SVG_THEME, ...options.theme };\n    const padding = options.padding ?? 24;\n    const visible = model.nodes.filter((node) => node.visible !== false);\n    const bounds = fitBounds(visible, padding);\n    const width = options.width ?? Math.ceil(bounds.width);\n    const height = options.height ?? Math.ceil(bounds.height);\n    const size = options.responsive ? '' : `width=\"${width}\" height=\"${height}\" `;\n    const boxWidth = options.responsive ? bounds.width : width;"
         },
@@ -13264,7 +13279,7 @@
           "name": "serializeRenderModel",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 133,
+          "line": 134,
           "signature": "export function serializeRenderModel(model: RenderModel): string {",
           "doc": "P8.3: a serializable snapshot of a `RenderModel` for shareable artifacts and static previews.",
           "grain": "\n/** P8.3: a serializable snapshot of a `RenderModel` for shareable artifacts and static previews. */\nexport function serializeRenderModel(model: RenderModel): string {\n    return JSON.stringify(model);\n}\n\n/**\n * P8.3: parses a serialized model, returning `undefined` rather than throwing on malformed input, so a\n * host can fall back instead of crashing on a stored or shared artifact.\n */\nexport function parseRenderModel(json: string): RenderModel | undefined {"
@@ -13273,7 +13288,7 @@
           "name": "parseRenderModel",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 141,
+          "line": 142,
           "signature": "export function parseRenderModel(json: string): RenderModel | undefined {",
           "doc": "P8.3: parses a serialized model, returning `undefined` rather than throwing on malformed input, so a",
           "grain": " * host can fall back instead of crashing on a stored or shared artifact.\n */\nexport function parseRenderModel(json: string): RenderModel | undefined {\n    try {\n        const value: unknown = JSON.parse(json);\n\n        return isRenderModel(value) ? value : undefined;\n    } catch {\n        return undefined;\n    }\n}"
@@ -13282,7 +13297,7 @@
           "name": "InlineGraph",
           "kind": "class",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 179,
+          "line": 177,
           "signature": "export class InlineGraph {",
           "grain": "    typeof value.target === 'string';\n\nexport class InlineGraph {\n    #container: HTMLElement;\n    #options: SvgOptions;\n    #model: RenderModel | null = null;\n\n    constructor(container: HTMLElement, options: SvgOptions = {}) {\n        this.#container = container;\n        this.#options = options;\n    }"
         },
@@ -13290,7 +13305,7 @@
           "name": "SvgRenderer",
           "kind": "class",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 214,
+          "line": 212,
           "signature": "export class SvgRenderer extends ModelRenderer implements GraphRenderer {",
           "doc": "The static SVG backend behind the shared renderer contract. Camera and selection calls no-op.",
           "grain": "\n/** The static SVG backend behind the shared renderer contract. Camera and selection calls no-op. */\nexport class SvgRenderer extends ModelRenderer implements GraphRenderer {\n    readonly capabilities = SVG_CAPABILITIES;\n\n    #container: HTMLElement | null = null;\n\n    constructor() {\n        super(DEFAULT_SVG_THEME);\n    }\n"
@@ -13299,14 +13314,14 @@
           "name": "nodeExtent",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 245,
+          "line": 243,
           "signature": "export function nodeExtent(node: RenderNode): readonly [number, number] {",
           "doc": "One size authority for drawing and framing, so no card is clipped by its own bounds.",
           "grain": "\n/** One size authority for drawing and framing, so no card is clipped by its own bounds. */\nexport function nodeExtent(node: RenderNode): readonly [number, number] {\n    if (node.size) return [node.size[0], node.size[1]];\n    if (node.data?.visualShape) return [200, 64];\n    if (node.shape === 'group') return [320, 220];\n    if (node.shape === 'dot') return [16, 16];\n    const card = isCardShape(node.shape);\n    const badge = node.shape === 'badge';\n    return [card ? 200 : badge ? 96 : 120, card ? 64 : badge ? 24 : 32];\n}"
         }
       ],
       "imports": [],
-      "grain": "import {\n    DEFAULT_THEME,\n    ModelRenderer,\n    edgeStyleFor,\n    escapeXml,\n    isCardShape,\n    statusColor,\n    type GraphRenderer,\n    type Projection,\n    type RendererCapabilities,\n    rendererCapabilities,\n    type RenderEdge,\n   "
+      "grain": "import {\n    DEFAULT_THEME,\n    ModelRenderer,\n    edgeStyleFor,\n    escapeXml,\n    isCardShape,\n    isRecord,\n    statusColor,\n    type GraphRenderer,\n    type Projection,\n    type RendererCapabilities,\n    rendererCapabilities,\n    type R"
     },
     {
       "id": "packages/toolbar/src/GraphDrawControl",
@@ -14211,7 +14226,7 @@
           "name": "Step",
           "kind": "type",
           "fileId": "packages/weave/src/index",
-          "line": 29,
+          "line": 30,
           "signature": "export type Step = {",
           "grain": "    (status && STATUS_TONE[status]) || KIND_TONE[kind] || 'muted';\n\nexport type Step = {\n    readonly id: string;\n    readonly kind: string;\n    readonly status: string;\n    readonly label: string;\n    readonly text: string;\n    readonly owner: string;\n    readonly at: number;\n    readonly tokens: number;"
         },
@@ -14219,7 +14234,7 @@
           "name": "Edge",
           "kind": "type",
           "fileId": "packages/weave/src/index",
-          "line": 41,
+          "line": 42,
           "signature": "export type Edge = { readonly source: string; readonly target: string; readonly kind: string };",
           "grain": "    readonly parent?: string;\n};\nexport type Edge = { readonly source: string; readonly target: string; readonly kind: string };\nexport type WeaveFacts = { readonly steps: readonly Step[]; readonly edges: readonly Edge[] };\nexport type Mode =\n    | 'line-rails'\n    | 'node-portals'\n    | 'weave'\n    | 'step-lanes'\n    | 'step-ledger'\n    | 'swimlane'"
         },
@@ -14227,7 +14242,7 @@
           "name": "WeaveFacts",
           "kind": "type",
           "fileId": "packages/weave/src/index",
-          "line": 42,
+          "line": 43,
           "signature": "export type WeaveFacts = { readonly steps: readonly Step[]; readonly edges: readonly Edge[] };",
           "grain": "};\nexport type Edge = { readonly source: string; readonly target: string; readonly kind: string };\nexport type WeaveFacts = { readonly steps: readonly Step[]; readonly edges: readonly Edge[] };\nexport type Mode =\n    | 'line-rails'\n    | 'node-portals'\n    | 'weave'\n    | 'step-lanes'\n    | 'step-ledger'\n    | 'swimlane'\n    | 'branch-tree'"
         },
@@ -14235,7 +14250,7 @@
           "name": "Mode",
           "kind": "type",
           "fileId": "packages/weave/src/index",
-          "line": 43,
+          "line": 44,
           "signature": "export type Mode =",
           "grain": "export type Edge = { readonly source: string; readonly target: string; readonly kind: string };\nexport type WeaveFacts = { readonly steps: readonly Step[]; readonly edges: readonly Edge[] };\nexport type Mode =\n    | 'line-rails'\n    | 'node-portals'\n    | 'weave'\n    | 'step-lanes'\n    | 'step-ledger'\n    | 'swimlane'\n    | 'branch-tree'\n    | 'notebook'"
         },
@@ -14243,7 +14258,7 @@
           "name": "MODES",
           "kind": "const",
           "fileId": "packages/weave/src/index",
-          "line": 58,
+          "line": 59,
           "signature": "MODES: readonly Mode[] = [",
           "grain": "    | 'fractal';\n\nexport const MODES: readonly Mode[] = [\n    'line-rails',\n    'node-portals',\n    'weave',\n    'step-lanes',\n    'step-ledger',\n    'swimlane',\n    'branch-tree',\n    'notebook',"
         },
@@ -14251,7 +14266,7 @@
           "name": "STEPS",
           "kind": "const",
           "fileId": "packages/weave/src/index",
-          "line": 100,
+          "line": 101,
           "signature": "STEPS: readonly Step[] = [",
           "grain": "const glyphs = { status: STATUS_GLYPH, kind: GLYPH };\n\nexport const STEPS: readonly Step[] = [\n    {\n        id: 'u1',\n        kind: 'user',\n        status: 'complete',\n        label: 'Operator',\n        text: 'Why did auth/session.ts change?',\n        owner: 'operator',\n        at: 0,"
         },
@@ -14259,7 +14274,7 @@
           "name": "EDGES",
           "kind": "const",
           "fileId": "packages/weave/src/index",
-          "line": 210,
+          "line": 211,
           "signature": "EDGES: readonly Edge[] = [",
           "grain": "];\n\nexport const EDGES: readonly Edge[] = [\n    { source: 'u1', target: 'a1', kind: 'orders' },\n    { source: 'a1', target: 'd1', kind: 'delegates' },\n    { source: 'd1', target: 't1', kind: 'orders' },\n    { source: 'd1', target: 'w1', kind: 'owns' },\n    { source: 't1', target: 'e1', kind: 'orders' },\n    { source: 'g1', target: 'w1', kind: 'sleeps-on' },\n    { source: 'e1', target: 'r1', kind: 'retry' },\n    { source: 'r1', target: 'w1', kind: 'orders' },"
         },
@@ -14267,7 +14282,7 @@
           "name": "DEFAULT_FACTS",
           "kind": "const",
           "fileId": "packages/weave/src/index",
-          "line": 222,
+          "line": 223,
           "signature": "DEFAULT_FACTS: WeaveFacts = { steps: STEPS, edges: EDGES }",
           "grain": "];\n\nexport const DEFAULT_FACTS: WeaveFacts = { steps: STEPS, edges: EDGES };\n\n/** Host facts become weave facts with stable ids; no new store or inferred relation. */\nexport const weaveFactsFrom = (\n    nodes: readonly {\n        readonly id: string;\n        readonly label: string;\n        readonly kind: string;\n        readonly status?: string;"
         },
@@ -14275,7 +14290,7 @@
           "name": "weaveFactsFrom",
           "kind": "const",
           "fileId": "packages/weave/src/index",
-          "line": 225,
+          "line": 226,
           "signature": "weaveFactsFrom = (",
           "grain": "\n/** Host facts become weave facts with stable ids; no new store or inferred relation. */\nexport const weaveFactsFrom = (\n    nodes: readonly {\n        readonly id: string;\n        readonly label: string;\n        readonly kind: string;\n        readonly status?: string;\n        readonly data?: Readonly<Record<string, unknown>>;\n    }[],\n    edges: readonly { readonly source: string; readonly target: string; readonly kind: string }[],"
         },
@@ -14283,7 +14298,7 @@
           "name": "WeaveMountOptions",
           "kind": "type",
           "fileId": "packages/weave/src/index",
-          "line": 722,
+          "line": 711,
           "signature": "export type WeaveMountOptions = {",
           "grain": "};\n\nexport type WeaveMountOptions = {\n    readonly statusID?: string;\n    readonly announcerID?: string;\n    readonly directionID?: string;\n    /** Demo owns the global digit shortcuts; a host panel keeps its own. */\n    readonly keyboard?: boolean;\n    readonly initial?: {\n        readonly mode?: Mode;\n        readonly selection?: string;"
         },
@@ -14291,7 +14306,7 @@
           "name": "Weave",
           "kind": "type",
           "fileId": "packages/weave/src/index",
-          "line": 736,
+          "line": 725,
           "signature": "export type Weave = ReturnType<typeof mountWeave>;",
           "grain": "};\n\nexport type Weave = ReturnType<typeof mountWeave>;\n\nexport const mountWeave = (\n    surface: HTMLElement,\n    facts: WeaveFacts = DEFAULT_FACTS,\n    options: WeaveMountOptions = {},\n) => {\n    let ctx = createContext(facts);\n    const statusID = options.statusID ?? 'status';"
         },
@@ -14299,7 +14314,7 @@
           "name": "mountWeave",
           "kind": "const",
           "fileId": "packages/weave/src/index",
-          "line": 738,
+          "line": 727,
           "signature": "mountWeave = (",
           "grain": "export type Weave = ReturnType<typeof mountWeave>;\n\nexport const mountWeave = (\n    surface: HTMLElement,\n    facts: WeaveFacts = DEFAULT_FACTS,\n    options: WeaveMountOptions = {},\n) => {\n    let ctx = createContext(facts);\n    const statusID = options.statusID ?? 'status';\n    const announcerID = options.announcerID ?? 'announcer';\n    const announce = (message: string): void => {"
         }
@@ -14323,7 +14338,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { Trail } from 'spacegraphjs/navigation';\nimport { terminalLineHTML, terminalTokens } from 'spacegraphjs/terminal';\n\ntype Tone = 'accent' | 'ok' | 'warn' | 'error' | 'muted';\nconst STATUS_TONE: Readonly<Record<string, Tone>> = {\n    "
+      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\nimport { Trail } from 'spacegraphjs/navigation';\nimport { terminalLineHTML, terminalTokens } from 'spacegraphjs/terminal';\n\ntype Tone = 'accent' | 'ok' | 'warn' | 'error' | 'muted';\nconst"
     },
     {
       "id": "packages/window-manager/src/WindowItem",
@@ -14440,15 +14455,15 @@
           "name": "GraphWindowBand",
           "kind": "type",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 1,
+          "line": 3,
           "signature": "export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';",
-          "grain": "export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWindowProps {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;"
+          "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWindowProps {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;"
         },
         {
           "name": "WINDOW_BANDS",
           "kind": "const",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 3,
+          "line": 5,
           "signature": "WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail']",
           "grain": "export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWindowProps {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;\n    readonly tabs: readonly string[];\n    readonly activeTab: string;"
         },
@@ -14456,7 +14471,7 @@
           "name": "GraphWindowProps",
           "kind": "interface",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 5,
+          "line": 7,
           "signature": "export interface GraphWindowProps {",
           "grain": "export const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWindowProps {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;\n    readonly tabs: readonly string[];\n    readonly activeTab: string;\n    readonly focused: boolean;\n    readonly band: GraphWindowBand;"
         },
@@ -14464,7 +14479,7 @@
           "name": "WindowCard",
           "kind": "interface",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 18,
+          "line": 20,
           "signature": "export interface WindowCard {",
           "grain": "}\n\nexport interface WindowCard {\n    readonly id: string;\n    readonly title: string;\n    readonly focused: boolean;\n    readonly hidden: boolean;\n}\n\nexport interface GraphWindowState {\n    readonly tab: string;"
         },
@@ -14472,7 +14487,7 @@
           "name": "GraphWindowState",
           "kind": "interface",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 25,
+          "line": 27,
           "signature": "export interface GraphWindowState {",
           "grain": "}\n\nexport interface GraphWindowState {\n    readonly tab: string;\n    readonly focused: boolean;\n    readonly hidden: boolean;\n}\n\nexport type GraphWindowEvent =\n    | { readonly type: 'tab'; readonly tab: string }\n    | { readonly type: 'focus' }"
         },
@@ -14480,7 +14495,7 @@
           "name": "GraphWindowEvent",
           "kind": "type",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 31,
+          "line": 33,
           "signature": "export type GraphWindowEvent =",
           "grain": "}\n\nexport type GraphWindowEvent =\n    | { readonly type: 'tab'; readonly tab: string }\n    | { readonly type: 'focus' }\n    | { readonly type: 'hide' };\n\nexport const reduceGraphWindow = (\n    state: GraphWindowState,\n    event: GraphWindowEvent,\n): GraphWindowState => {"
         },
@@ -14488,7 +14503,7 @@
           "name": "reduceGraphWindow",
           "kind": "const",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 36,
+          "line": 38,
           "signature": "reduceGraphWindow = (",
           "grain": "    | { readonly type: 'hide' };\n\nexport const reduceGraphWindow = (\n    state: GraphWindowState,\n    event: GraphWindowEvent,\n): GraphWindowState => {\n    switch (event.type) {\n        case 'tab':\n            return state.tab === event.tab ? state : { ...state, tab: event.tab };\n        case 'focus':\n            return state.focused && !state.hidden"
         },
@@ -14496,29 +14511,29 @@
           "name": "graphWindowAction",
           "kind": "const",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 59,
+          "line": 54,
           "signature": "graphWindowAction = (action: string, windowID: string, label: string) =>",
-          "grain": "        .replaceAll('\"', '&quot;');\n\nexport const graphWindowAction = (action: string, windowID: string, label: string) =>\n    `<button type=\"button\" data-sg-interactive=\"true\" data-gw-action=\"${esc(action)}\" data-gw-window=\"${esc(windowID)}\">${esc(label)}</button>`;\n\nexport const graphWindowHTML = (props: GraphWindowProps): string => {\n    const tone = props.tone ? ` style=\"--gw-tone:${esc(props.tone)}\"` : '';\n    if (props.band === 'dot' || props.band === 'glyph')\n        return `<div class=\"gw-compact\" data-gw-window=\"${esc(props.id)}\"${tone}><span class=\"gw-dot\"></span>${esc(props.title)}<"
+          "grain": "};\n\nexport const graphWindowAction = (action: string, windowID: string, label: string) =>\n    `<button type=\"button\" data-sg-interactive=\"true\" data-gw-action=\"${escapeHtml(action)}\" data-gw-window=\"${escapeHtml(windowID)}\">${escapeHtml(label)}</button>`;\n\nexport const graphWindowHTML = (props: GraphWindowProps): string => {\n    const tone = props.tone ? ` style=\"--gw-tone:${escapeHtml(props.tone)}\"` : '';\n    if (props.band === 'dot' || props.band === 'glyph')\n        return `<div class=\"gw-compact\" data-gw-window=\"${escapeHtml(props.id)}\"${tone}><span class=\"gw-dot\"></span>${escapeHtml(props"
         },
         {
           "name": "graphWindowHTML",
           "kind": "const",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 62,
+          "line": 57,
           "signature": "graphWindowHTML = (props: GraphWindowProps): string => {",
-          "grain": "    `<button type=\"button\" data-sg-interactive=\"true\" data-gw-action=\"${esc(action)}\" data-gw-window=\"${esc(windowID)}\">${esc(label)}</button>`;\n\nexport const graphWindowHTML = (props: GraphWindowProps): string => {\n    const tone = props.tone ? ` style=\"--gw-tone:${esc(props.tone)}\"` : '';\n    if (props.band === 'dot' || props.band === 'glyph')\n        return `<div class=\"gw-compact\" data-gw-window=\"${esc(props.id)}\"${tone}><span class=\"gw-dot\"></span>${esc(props.title)}</div>`;\n    const tabs = props.tabs\n        .map(\n            (tab) =>\n                `<button type=\"button\" data-sg-inter"
+          "grain": "    `<button type=\"button\" data-sg-interactive=\"true\" data-gw-action=\"${escapeHtml(action)}\" data-gw-window=\"${escapeHtml(windowID)}\">${escapeHtml(label)}</button>`;\n\nexport const graphWindowHTML = (props: GraphWindowProps): string => {\n    const tone = props.tone ? ` style=\"--gw-tone:${escapeHtml(props.tone)}\"` : '';\n    if (props.band === 'dot' || props.band === 'glyph')\n        return `<div class=\"gw-compact\" data-gw-window=\"${escapeHtml(props.id)}\"${tone}><span class=\"gw-dot\"></span>${escapeHtml(props.title)}</div>`;\n    const tabs = props.tabs\n        .map(\n            (tab) =>\n          "
         },
         {
           "name": "graphWindowTaskbarHTML",
           "kind": "const",
           "fileId": "packages/window-manager/src/graph-window",
-          "line": 79,
+          "line": 74,
           "signature": "graphWindowTaskbarHTML = (cards: readonly WindowCard[]): string =>",
-          "grain": "};\n\nexport const graphWindowTaskbarHTML = (cards: readonly WindowCard[]): string =>\n    cards\n        .map(\n            (card) =>\n                `<button type=\"button\" data-sg-interactive=\"true\" data-gw-focus=\"${esc(card.id)}\" data-active=\"${card.focused}\" data-hidden=\"${card.hidden}\">${esc(card.title)}</button>`,\n        )\n        .join('');\n"
+          "grain": "};\n\nexport const graphWindowTaskbarHTML = (cards: readonly WindowCard[]): string =>\n    cards\n        .map(\n            (card) =>\n                `<button type=\"button\" data-sg-interactive=\"true\" data-gw-focus=\"${escapeHtml(card.id)}\" data-active=\"${card.focused}\" data-hidden=\"${card.hidden}\">${escapeHtml(card.title)}</button>`,\n        )\n        .join('');\n"
         }
       ],
       "imports": [],
-      "grain": "export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWindowProps {\n    readonly id: string;\n    readonly title"
+      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWin"
     },
     {
       "id": "packages/window-manager/src/index",
@@ -23930,9 +23945,9 @@
           "name": "escapeHtml",
           "kind": "const",
           "fileId": "src/markup",
-          "line": 1,
+          "line": 9,
           "signature": "escapeHtml = (value: string): string =>",
-          "grain": "export const escapeHtml = (value: string): string =>\n    value.replace(\n        /[&<>\"']/g,\n        (char) =>\n            ({\n                '&': '&amp;',\n                '<': '&lt;',\n                '>': '&gt;',\n                '\"': '&quot;',",
+          "grain": "};\n\nexport const escapeHtml = (value: string): string =>\n    value.replace(/[&<>\"']/g, (char) => MARKUP_ESCAPES[char]!);\n\nexport const SAFE_HREF = /^(https?:\\/\\/|mailto:|#|\\/|\\.?\\/)/i;\nexport const SAFE_IMAGE =\n    /^(https?:\\/\\/[^\\s<>\"']+|\\/[\\w./-]*|\\.\\.?\\/[\\w./-]*|data:image\\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+)$/i;\n\n/** Escape first, then allow only known inline syntax. No raw HTML ever reaches the DOM. */\nexport const inlineHTML = (text: string): string =>",
           "references": [
             "packages/renderer/src/index:escapeHtml"
           ]
@@ -23941,15 +23956,15 @@
           "name": "SAFE_HREF",
           "kind": "const",
           "fileId": "src/markup",
-          "line": 14,
+          "line": 12,
           "signature": "SAFE_HREF = /^(https?:\\/\\/|mailto:|#|\\/|\\.?\\/)/i",
-          "grain": "    );\n\nexport const SAFE_HREF = /^(https?:\\/\\/|mailto:|#|\\/|\\.?\\/)/i;\nexport const SAFE_IMAGE =\n    /^(https?:\\/\\/[^\\s<>\"']+|\\/[\\w./-]*|\\.\\.?\\/[\\w./-]*|data:image\\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+)$/i;\n\n/** Escape first, then allow only known inline syntax. No raw HTML ever reaches the DOM. */\nexport const inlineHTML = (text: string): string =>\n    escapeHtml(text)\n        .replace(/`([^`]+)`/g, '<code>$1</code>')\n        .replace(/\\[([^\\]]+)\\]\\(([^)\\s]+)\\)/g, (_, label: string, href: string) =>"
+          "grain": "    value.replace(/[&<>\"']/g, (char) => MARKUP_ESCAPES[char]!);\n\nexport const SAFE_HREF = /^(https?:\\/\\/|mailto:|#|\\/|\\.?\\/)/i;\nexport const SAFE_IMAGE =\n    /^(https?:\\/\\/[^\\s<>\"']+|\\/[\\w./-]*|\\.\\.?\\/[\\w./-]*|data:image\\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+)$/i;\n\n/** Escape first, then allow only known inline syntax. No raw HTML ever reaches the DOM. */\nexport const inlineHTML = (text: string): string =>\n    escapeHtml(text)\n        .replace(/`([^`]+)`/g, '<code>$1</code>')\n        .replace(/\\[([^\\]]+)\\]\\(([^)\\s]+)\\)/g, (_, label: string, href: string) =>"
         },
         {
           "name": "SAFE_IMAGE",
           "kind": "const",
           "fileId": "src/markup",
-          "line": 15,
+          "line": 13,
           "signature": "SAFE_IMAGE =",
           "grain": "\nexport const SAFE_HREF = /^(https?:\\/\\/|mailto:|#|\\/|\\.?\\/)/i;\nexport const SAFE_IMAGE =\n    /^(https?:\\/\\/[^\\s<>\"']+|\\/[\\w./-]*|\\.\\.?\\/[\\w./-]*|data:image\\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+)$/i;\n\n/** Escape first, then allow only known inline syntax. No raw HTML ever reaches the DOM. */\nexport const inlineHTML = (text: string): string =>\n    escapeHtml(text)\n        .replace(/`([^`]+)`/g, '<code>$1</code>')\n        .replace(/\\[([^\\]]+)\\]\\(([^)\\s]+)\\)/g, (_, label: string, href: string) =>\n            SAFE_HREF.test(href) ? `<a href=\"${href}\">${label}</a>` : label,"
         },
@@ -23957,13 +23972,13 @@
           "name": "inlineHTML",
           "kind": "const",
           "fileId": "src/markup",
-          "line": 19,
+          "line": 17,
           "signature": "inlineHTML = (text: string): string =>",
           "grain": "\n/** Escape first, then allow only known inline syntax. No raw HTML ever reaches the DOM. */\nexport const inlineHTML = (text: string): string =>\n    escapeHtml(text)\n        .replace(/`([^`]+)`/g, '<code>$1</code>')\n        .replace(/\\[([^\\]]+)\\]\\(([^)\\s]+)\\)/g, (_, label: string, href: string) =>\n            SAFE_HREF.test(href) ? `<a href=\"${href}\">${label}</a>` : label,\n        )\n        .replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>')\n        .replace(/\\*([^*]+)\\*/g, '<em>$1</em>');\n"
         }
       ],
       "imports": [],
-      "grain": "export const escapeHtml = (value: string): string =>\n    value.replace(\n        /[&<>\"']/g,\n        (char) =>\n            ({\n                '&': '&amp;',\n                '<': '&lt;',\n                '>': '&gt;',\n                '\"': '&quot"
+      "grain": "const MARKUP_ESCAPES: Record<string, string> = {\n    '&': '&amp;',\n    '<': '&lt;',\n    '>': '&gt;',\n    '\"': '&quot;',\n    \"'\": '&#39;',\n};\n\nexport const escapeHtml = (value: string): string =>\n    value.replace(/[&<>\"']/g, (char) => MARKU"
     },
     {
       "id": "src/motion/camera-handlers",
@@ -37797,6 +37812,7 @@
           "fileId": "src/utils/record",
           "names": [
             "hasMethod",
+            "isRecord",
             "lookup"
           ],
           "kind": "export"
@@ -38245,10 +38261,22 @@
       "packageId": "spacegraphjs",
       "symbols": [
         {
+          "name": "isRecord",
+          "kind": "const",
+          "fileId": "src/utils/record",
+          "line": 2,
+          "signature": "isRecord = (value: unknown): value is Record<string, unknown> =>",
+          "grain": "/** Narrows an unknown value to a non-null, non-array object. */\nexport const isRecord = (value: unknown): value is Record<string, unknown> =>\n    typeof value === 'object' && value !== null && !Array.isArray(value);\n\n/**\n * A record's value for a key, or undefined when the record has no such key. The record keeps its\n * exact key type; the lookup itself is by string.\n */\nexport function lookup<Key extends string, Value>(\n    record: Readonly<Record<Key, Value>>,",
+          "references": [
+            "packages/kernel/src/record:isRecord",
+            "packages/renderer/src/index:isRecord"
+          ]
+        },
+        {
           "name": "lookup",
           "kind": "function",
           "fileId": "src/utils/record",
-          "line": 5,
+          "line": 9,
           "signature": "export function lookup<Key extends string, Value>(",
           "doc": "A record's value for a key, or undefined when the record has no such key. The record keeps its",
           "grain": " * exact key type; the lookup itself is by string.\n */\nexport function lookup<Key extends string, Value>(\n    record: Readonly<Record<Key, Value>>,\n    key: string,\n): Value | undefined {\n    return (record as Readonly<Record<string, Value | undefined>>)[key];\n}\n\n/** Narrows an unknown value to one exposing a callable property named `method`. */\nexport function hasMethod<T>("
@@ -38257,14 +38285,14 @@
           "name": "hasMethod",
           "kind": "function",
           "fileId": "src/utils/record",
-          "line": 13,
+          "line": 17,
           "signature": "export function hasMethod<T>(",
           "doc": "Narrows an unknown value to one exposing a callable property named `method`.",
           "grain": "\n/** Narrows an unknown value to one exposing a callable property named `method`. */\nexport function hasMethod<T>(\n    obj: T,\n    method: string,\n): obj is T & Record<string, (...args: unknown[]) => unknown> {\n    return (\n        !!obj &&\n        method in (obj as object) &&\n        typeof (obj as Record<string, unknown>)[method] === 'function'\n    );"
         }
       ],
       "imports": [],
-      "grain": "/**\n * A record's value for a key, or undefined when the record has no such key. The record keeps its\n * exact key type; the lookup itself is by string.\n */\nexport function lookup<Key extends string, Value>(\n    record: Readonly<Record<Key,"
+      "grain": "/** Narrows an unknown value to a non-null, non-array object. */\nexport const isRecord = (value: unknown): value is Record<string, unknown> =>\n    typeof value === 'object' && value !== null && !Array.isArray(value);\n\n/**\n * A record's valu"
     },
     {
       "id": "src/utils/ribbon",
@@ -38360,15 +38388,15 @@
           "name": "VIEW_STATE_VERSION",
           "kind": "const",
           "fileId": "src/view-state",
-          "line": 6,
+          "line": 7,
           "signature": "VIEW_STATE_VERSION = 1 as const",
-          "grain": " * shared-field validation and URL-safe framing. Host fields stay host-owned.\n */\nexport const VIEW_STATE_VERSION = 1 as const;\n\nexport type ViewState = {\n    readonly version?: typeof VIEW_STATE_VERSION;\n    readonly view?: string;\n    readonly band?: string;\n    readonly layout?: string;\n    readonly focus?: string;\n    readonly zoom?: number;"
+          "grain": " */\nimport { isRecord } from './utils/record';\nexport const VIEW_STATE_VERSION = 1 as const;\n\nexport type ViewState = {\n    readonly version?: typeof VIEW_STATE_VERSION;\n    readonly view?: string;\n    readonly band?: string;\n    readonly layout?: string;\n    readonly focus?: string;\n    readonly zoom?: number;"
         },
         {
           "name": "ViewState",
           "kind": "type",
           "fileId": "src/view-state",
-          "line": 8,
+          "line": 9,
           "signature": "export type ViewState = {",
           "grain": "export const VIEW_STATE_VERSION = 1 as const;\n\nexport type ViewState = {\n    readonly version?: typeof VIEW_STATE_VERSION;\n    readonly view?: string;\n    readonly band?: string;\n    readonly layout?: string;\n    readonly focus?: string;\n    readonly zoom?: number;\n    readonly asOf?: number;\n    /** Fractal camera zoom, distinct from the host graph `zoom`. */"
         },
@@ -38376,7 +38404,7 @@
           "name": "ViewStateRecord",
           "kind": "type",
           "fileId": "src/view-state",
-          "line": 22,
+          "line": 23,
           "signature": "export type ViewStateRecord = Readonly<Record<string, unknown>> & ViewState;",
           "grain": "};\n\nexport type ViewStateRecord = Readonly<Record<string, unknown>> & ViewState;\n\nexport interface ViewStateCodec<S> {\n    encode(state: S): string;\n    decode(raw: string | null | undefined): S | undefined;\n}\n\nexport interface ViewStateCodecOptions<S> {\n    readonly format: 'json' | 'compact';"
         },
@@ -38384,7 +38412,7 @@
           "name": "ViewStateCodec",
           "kind": "interface",
           "fileId": "src/view-state",
-          "line": 24,
+          "line": 25,
           "signature": "export interface ViewStateCodec<S> {",
           "grain": "export type ViewStateRecord = Readonly<Record<string, unknown>> & ViewState;\n\nexport interface ViewStateCodec<S> {\n    encode(state: S): string;\n    decode(raw: string | null | undefined): S | undefined;\n}\n\nexport interface ViewStateCodecOptions<S> {\n    readonly format: 'json' | 'compact';\n    /** Maps a validated shared record to the host's state type. */\n    readonly parse: (record: ViewStateRecord) => S | undefined;"
         },
@@ -38392,7 +38420,7 @@
           "name": "ViewStateCodecOptions",
           "kind": "interface",
           "fileId": "src/view-state",
-          "line": 29,
+          "line": 30,
           "signature": "export interface ViewStateCodecOptions<S> {",
           "grain": "}\n\nexport interface ViewStateCodecOptions<S> {\n    readonly format: 'json' | 'compact';\n    /** Maps a validated shared record to the host's state type. */\n    readonly parse: (record: ViewStateRecord) => S | undefined;\n    /** Maps host state to the shared record; shared aliases are optional. */\n    readonly flatten: (state: S) => ViewStateRecord;\n    /** Compact key order and allowlist. Unknown keys are rejected on decode. */\n    readonly keys?: readonly string[];\n}"
         },
@@ -38400,7 +38428,7 @@
           "name": "formatViewCenter",
           "kind": "const",
           "fileId": "src/view-state",
-          "line": 44,
+          "line": 45,
           "signature": "formatViewCenter = (center: readonly [number, number, number]): string =>",
           "grain": "\n/** The one URL encoding for a fractal camera centre; hosts do not re-parse ad-hoc strings. */\nexport const formatViewCenter = (center: readonly [number, number, number]): string =>\n    center.join(',');\n\nexport const parseViewCenter = (value: unknown): readonly [number, number, number] | undefined => {\n    if (typeof value !== 'string') return undefined;\n    const parts = value.split(',');\n    if (parts.length !== 3 || parts.some((part) => part.trim() === '')) return undefined;\n    const numbers = parts.map(Number);\n    return numbers.every(Number.isFinite) ? [numbers[0]!, numbers[1]!, numbe"
         },
@@ -38408,20 +38436,29 @@
           "name": "parseViewCenter",
           "kind": "const",
           "fileId": "src/view-state",
-          "line": 47,
+          "line": 48,
           "signature": "parseViewCenter = (value: unknown): readonly [number, number, number] | undefined => {",
-          "grain": "    center.join(',');\n\nexport const parseViewCenter = (value: unknown): readonly [number, number, number] | undefined => {\n    if (typeof value !== 'string') return undefined;\n    const parts = value.split(',');\n    if (parts.length !== 3 || parts.some((part) => part.trim() === '')) return undefined;\n    const numbers = parts.map(Number);\n    return numbers.every(Number.isFinite) ? [numbers[0]!, numbers[1]!, numbers[2]!] : undefined;\n};\n\nconst isRecord = (value: unknown): value is Record<string, unknown> =>"
+          "grain": "    center.join(',');\n\nexport const parseViewCenter = (value: unknown): readonly [number, number, number] | undefined => {\n    if (typeof value !== 'string') return undefined;\n    const parts = value.split(',');\n    if (parts.length !== 3 || parts.some((part) => part.trim() === '')) return undefined;\n    const numbers = parts.map(Number);\n    return numbers.every(Number.isFinite) ? [numbers[0]!, numbers[1]!, numbers[2]!] : undefined;\n};\n\nconst validCore = (record: ViewStateRecord): boolean => {"
         },
         {
           "name": "viewStateCodec",
           "kind": "const",
           "fileId": "src/view-state",
-          "line": 133,
+          "line": 131,
           "signature": "viewStateCodec = <S>(options: ViewStateCodecOptions<S>): ViewStateCodec<S> =>",
           "grain": "\n/** One codec for both deep-link formats: compact `?at=` addresses and readable `#s=` JSON. */\nexport const viewStateCodec = <S>(options: ViewStateCodecOptions<S>): ViewStateCodec<S> =>\n    options.format === 'compact' ? compactCodec(options) : jsonCodec(options);\n"
         }
       ],
-      "imports": [],
+      "imports": [
+        {
+          "specifier": "./utils/record",
+          "fileId": "src/utils/record",
+          "names": [
+            "isRecord"
+          ],
+          "kind": "import"
+        }
+      ],
       "grain": "/**\n * Versioned, host-extensible view state for deep links and navigation history.\n * A host maps its own state to the shared record; this module owns the version,\n * shared-field validation and URL-safe framing. Host fields stay host-owne"
     },
     {

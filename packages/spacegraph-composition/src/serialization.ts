@@ -1,4 +1,5 @@
 /** GraphML/GEXF/Cytoscape interchange — core already exports JSON and SVG. */
+import { escapeXml } from '@spacegraphjs/renderer';
 
 export interface GraphData {
     nodes: Array<Record<string, unknown> & { id: string }>;
@@ -7,14 +8,6 @@ export interface GraphData {
 }
 
 export type InterchangeFormat = 'graphml' | 'gexf' | 'cytoscape';
-
-const escapeXml = (value: string): string =>
-    value.replace(
-        /[<>&"']/g,
-        (char) =>
-            ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[char] ??
-            char,
-    );
 
 export function serializeInterchange(graph: GraphData, format: InterchangeFormat): string {
     if (format === 'cytoscape') {

@@ -1,3 +1,7 @@
+/** Narrows an unknown value to a non-null, non-array object. */
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /**
  * A record's value for a key, or undefined when the record has no such key. The record keeps its
  * exact key type; the lookup itself is by string.

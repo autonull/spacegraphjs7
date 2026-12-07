@@ -1,3 +1,5 @@
+import { escapeHtml } from '@spacegraphjs/renderer';
+
 export const TEAM_EDGE_KINDS = [
     'steer',
     'delegates',
@@ -88,13 +90,6 @@ export const teamScopeStats = (
     };
 };
 
-const esc = (value: string) =>
-    value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
-
 export interface TeamPanelProps {
     readonly model: TeamModel;
     readonly state: TeamState;
@@ -106,27 +101,27 @@ export const teamPanelHTML = ({ model, state, stats }: TeamPanelProps): string =
         .map(
             (
                 agent,
-            ) => `<li class="team-agent" data-team-agent="${esc(agent.id)}" data-active="${agent.id === state.active}">
-            <label><input type="checkbox" data-team-scope="${esc(agent.id)}" data-sg-interactive="true" ${state.scope.includes(agent.id) ? 'checked' : ''}/> ${esc(agent.label)}</label>
-            <span class="team-status">${esc(agent.status)}</span>
-            <span class="team-role">${esc(agent.role)} · ${esc(agent.tool)}</span>
+            ) => `<li class="team-agent" data-team-agent="${escapeHtml(agent.id)}" data-active="${agent.id === state.active}">
+            <label><input type="checkbox" data-team-scope="${escapeHtml(agent.id)}" data-sg-interactive="true" ${state.scope.includes(agent.id) ? 'checked' : ''}/> ${escapeHtml(agent.label)}</label>
+            <span class="team-status">${escapeHtml(agent.status)}</span>
+            <span class="team-role">${escapeHtml(agent.role)} · ${escapeHtml(agent.tool)}</span>
             <span class="team-tokens">${agent.tokens} tokens · ${agent.files.length} files</span>
-            <button type="button" data-sg-interactive="true" data-team-select="${esc(agent.id)}">FOCUS</button>
+            <button type="button" data-sg-interactive="true" data-team-select="${escapeHtml(agent.id)}">FOCUS</button>
         </li>`,
         )
         .join('');
     const links = model.links
         .map(
             (link) =>
-                `<li data-kind="${esc(link.kind)}">${esc(link.source)} → ${esc(link.target)} · ${esc(link.kind)}</li>`,
+                `<li data-kind="${escapeHtml(link.kind)}">${escapeHtml(link.source)} → ${escapeHtml(link.target)} · ${escapeHtml(link.kind)}</li>`,
         )
         .join('');
-    const log = state.log.map((line) => `<li>${esc(line)}</li>`).join('');
-    return `<div class="team-panel" data-operator="${esc(model.operator)}">
-        <div class="team-head">operator <b>${esc(model.operator)}</b> · ${model.agents.length} agents · ${model.links.length} links</div>
+    const log = state.log.map((line) => `<li>${escapeHtml(line)}</li>`).join('');
+    return `<div class="team-panel" data-operator="${escapeHtml(model.operator)}">
+        <div class="team-head">operator <b>${escapeHtml(model.operator)}</b> · ${model.agents.length} agents · ${model.links.length} links</div>
         <ul class="team-agents">${cards}</ul>
         <div class="team-links"><b>handoffs</b><ul>${links}</ul></div>
-        <div class="team-stats">${stats.count} scoped · ${stats.tokens} tokens · ${stats.blocked} blocked · ${esc(stats.labels.join(', '))}</div>
+        <div class="team-stats">${stats.count} scoped · ${stats.tokens} tokens · ${stats.blocked} blocked · ${escapeHtml(stats.labels.join(', '))}</div>
         <ul class="team-log">${log}</ul>
     </div>`;
 };

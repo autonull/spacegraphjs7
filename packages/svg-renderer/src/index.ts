@@ -4,6 +4,7 @@ import {
     edgeStyleFor,
     escapeXml,
     isCardShape,
+    isRecord,
     statusColor,
     type GraphRenderer,
     type Projection,
@@ -157,9 +158,6 @@ function isRenderModel(value: unknown): value is RenderModel {
         value.edges.every(isRenderEdge)
     );
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null;
 
 const isPosition = (value: unknown): value is [number, number, number] =>
     Array.isArray(value) && value.length === 3 && value.every((item) => typeof item === 'number');

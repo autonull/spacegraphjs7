@@ -3,6 +3,7 @@
  * A host maps its own state to the shared record; this module owns the version,
  * shared-field validation and URL-safe framing. Host fields stay host-owned.
  */
+import { isRecord } from './utils/record';
 export const VIEW_STATE_VERSION = 1 as const;
 
 export type ViewState = {
@@ -51,9 +52,6 @@ export const parseViewCenter = (value: unknown): readonly [number, number, numbe
     const numbers = parts.map(Number);
     return numbers.every(Number.isFinite) ? [numbers[0]!, numbers[1]!, numbers[2]!] : undefined;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const validCore = (record: ViewStateRecord): boolean => {
     if (record.version !== undefined && record.version !== VIEW_STATE_VERSION) return false;

@@ -20,12 +20,7 @@ export type Checkpoint = {
 
 export const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 
-export const esc = (value: string): string =>
-    value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+export { escapeHtml as esc } from '@spacegraphjs/renderer';
 
 export const dataOf = (node: Kernel['nodes'][number]): Readonly<Record<string, unknown>> =>
     (node.data ?? {}) as Readonly<Record<string, unknown>>;

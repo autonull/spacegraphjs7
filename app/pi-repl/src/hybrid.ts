@@ -1452,7 +1452,7 @@ const renderSelection = (kernel: Kernel): void => {
         el('sheet-body').innerHTML = `<dl>${[
             `<dt>id</dt><dd>${esc(node.id)}</dd>`,
             ...factsRows(node).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`),
-            ...(links.length ? [`<dt>links</dt><dd>${links.map(esc).join('<br>')}</dd>`] : []),
+            ...(links.length ? [`<dt>links</dt><dd>${links.map((link) => esc(link)).join('<br>')}</dd>`] : []),
         ].join('')}</dl>`;
     } else {
         sheet.hidden = true;

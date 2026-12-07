@@ -4,6 +4,7 @@ import {
     ModelRenderer,
     escapeHtml,
     escapeXml,
+    isRecord,
     supports,
     supportsMotionVerb,
     supportsSceneFeature,
@@ -33,6 +34,16 @@ describe('markup escaping', () => {
         expect(escapeHtml("'", '&#039;')).toBe('&#039;');
         expect(escapeXml("'")).toBe('&apos;');
         expect(escapeXml(`&<>"'`)).toBe('&amp;&lt;&gt;&quot;&apos;');
+    });
+});
+
+describe('isRecord', () => {
+    test('accepts plain objects and rejects arrays and primitives', () => {
+        expect(isRecord({})).toBe(true);
+        expect(isRecord([])).toBe(false);
+        expect(isRecord(null)).toBe(false);
+        expect(isRecord('x')).toBe(false);
+        expect(isRecord(undefined)).toBe(false);
     });
 });
 

@@ -28,6 +28,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@spacegraphjs/renderer": "workspace:*",
         "spacegraphjs": "workspace:*"
     },
     "devDependencies": {

@@ -24,7 +24,7 @@ export const solidSingleLibConfig = (name: string) =>
         build: {
             lib: { entry: './src/index.ts', name, fileName: 'index', formats: ['es'] },
             rollupOptions: {
-                external: ['solid-js'],
+                external: ['solid-js', /^@spacegraphjs\//, /^spacegraphjs(\/|$)/],
                 output: { globals: { 'solid-js': 'Solid' } },
             },
         },

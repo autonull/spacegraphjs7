@@ -1,3 +1,5 @@
+import { escapeHtml } from '@spacegraphjs/renderer';
+
 export interface DensityPoint {
     readonly x: number;
     readonly y: number;
@@ -203,13 +205,6 @@ export const reduceDensity = (state: DensityState, action: DensityAction): Densi
     }
 };
 
-const esc = (value: string) =>
-    value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
-
 export interface DensityPanelProps {
     readonly state: DensityState;
     readonly gathered: number;
@@ -228,12 +223,12 @@ export const densityPanelHTML = ({
     const buttons = tools
         .map(
             (tool) =>
-                `<button type="button" data-sg-interactive="true" data-density-tool="${tool}" data-on="${state.tool === tool}">${esc(tool.toUpperCase())}</button>`,
+                `<button type="button" data-sg-interactive="true" data-density-tool="${tool}" data-on="${state.tool === tool}">${escapeHtml(tool.toUpperCase())}</button>`,
         )
         .join('');
     return `<div class="density-panel" data-density-tool="${state.tool}">
-        <div class="density-head">density · ${esc(state.tool)} · zoom ${state.zoom.toFixed(2)}</div>
+        <div class="density-head">density · ${escapeHtml(state.tool)} · zoom ${state.zoom.toFixed(2)}</div>
         <div class="density-tools">${buttons}</div>
-        <div class="density-detail">${state.focus ? `focus ${esc(state.focus)}` : 'no focus'} · ${gathered} gathered · ${scoped} scoped · ${internal} internal edges · ${esc(state.layout)}</div>
+        <div class="density-detail">${state.focus ? `focus ${escapeHtml(state.focus)}` : 'no focus'} · ${gathered} gathered · ${scoped} scoped · ${internal} internal edges · ${escapeHtml(state.layout)}</div>
     </div>`;
 };

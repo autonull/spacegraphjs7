@@ -7,6 +7,9 @@
         "dev": "vite build --watch",
         "typecheck": "tsc --noEmit"
     },
+    "dependencies": {
+        "@spacegraphjs/renderer": "workspace:*"
+    },
     "devDependencies": {
         "@types/chrome": "^0.0.310",
         "vite": "^5.0.0",

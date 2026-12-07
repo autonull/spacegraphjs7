@@ -126,7 +126,7 @@ const factsHTML = (kernel: Kernel, node: Kernel['nodes'][number]): string => {
         .filter((edge) => edge.source === node.id || edge.target === node.id)
         .map((edge) => (edge.source === node.id ? `→ ${edge.target}` : `← ${edge.source}`));
     return `<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}${
-        links.length ? `<dt>links</dt><dd>${links.map(esc).join('<br>')}</dd>` : ''
+        links.length ? `<dt>links</dt><dd>${links.map((link) => esc(link)).join('<br>')}</dd>` : ''
     }</dl>`;
 };
 

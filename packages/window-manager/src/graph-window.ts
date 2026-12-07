@@ -1,3 +1,5 @@
+import { escapeHtml } from '@spacegraphjs/renderer';
+
 export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';
 
 export const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];
@@ -49,28 +51,21 @@ export const reduceGraphWindow = (
     }
 };
 
-const esc = (value: string) =>
-    value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
-
 export const graphWindowAction = (action: string, windowID: string, label: string) =>
-    `<button type="button" data-sg-interactive="true" data-gw-action="${esc(action)}" data-gw-window="${esc(windowID)}">${esc(label)}</button>`;
+    `<button type="button" data-sg-interactive="true" data-gw-action="${escapeHtml(action)}" data-gw-window="${escapeHtml(windowID)}">${escapeHtml(label)}</button>`;
 
 export const graphWindowHTML = (props: GraphWindowProps): string => {
-    const tone = props.tone ? ` style="--gw-tone:${esc(props.tone)}"` : '';
+    const tone = props.tone ? ` style="--gw-tone:${escapeHtml(props.tone)}"` : '';
     if (props.band === 'dot' || props.band === 'glyph')
-        return `<div class="gw-compact" data-gw-window="${esc(props.id)}"${tone}><span class="gw-dot"></span>${esc(props.title)}</div>`;
+        return `<div class="gw-compact" data-gw-window="${escapeHtml(props.id)}"${tone}><span class="gw-dot"></span>${escapeHtml(props.title)}</div>`;
     const tabs = props.tabs
         .map(
             (tab) =>
-                `<button type="button" data-sg-interactive="true" data-gw-action="tab:${esc(tab)}" data-gw-window="${esc(props.id)}" data-on="${tab === props.activeTab}">${esc(tab.toUpperCase())}</button>`,
+                `<button type="button" data-sg-interactive="true" data-gw-action="tab:${escapeHtml(tab)}" data-gw-window="${escapeHtml(props.id)}" data-on="${tab === props.activeTab}">${escapeHtml(tab.toUpperCase())}</button>`,
         )
         .join('');
-    return `<div class="gw-window" data-gw-window="${esc(props.id)}" data-focused="${props.focused}"${tone}>
-        <div class="gw-head"><span class="gw-dot"></span><span class="gw-name">${esc(props.title)}</span><span class="gw-status">${esc(props.status)}</span></div>
+    return `<div class="gw-window" data-gw-window="${escapeHtml(props.id)}" data-focused="${props.focused}"${tone}>
+        <div class="gw-head"><span class="gw-dot"></span><span class="gw-name">${escapeHtml(props.title)}</span><span class="gw-status">${escapeHtml(props.status)}</span></div>
         <div class="gw-tabs">${tabs}</div>
         <div class="gw-body">${props.body(props.activeTab)}</div>
     </div>`;
@@ -80,6 +75,6 @@ export const graphWindowTaskbarHTML = (cards: readonly WindowCard[]): string =>
     cards
         .map(
             (card) =>
-                `<button type="button" data-sg-interactive="true" data-gw-focus="${esc(card.id)}" data-active="${card.focused}" data-hidden="${card.hidden}">${esc(card.title)}</button>`,
+                `<button type="button" data-sg-interactive="true" data-gw-focus="${escapeHtml(card.id)}" data-active="${card.focused}" data-hidden="${card.hidden}">${escapeHtml(card.title)}</button>`,
         )
         .join('');

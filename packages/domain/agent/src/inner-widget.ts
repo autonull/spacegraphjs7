@@ -1,3 +1,5 @@
+import { escapeHtml } from '@spacegraphjs/renderer';
+
 export interface InnerWidgetItem {
     readonly id: string;
     readonly label: string;
@@ -117,15 +119,8 @@ export const foldPlacement = (
     };
 };
 
-const esc = (value: string) =>
-    value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
-
 const innerAction = (action: string, label: string) =>
-    `<button type="button" data-sg-interactive="true" data-inner-action="${esc(action)}">${esc(label)}</button>`;
+    `<button type="button" data-sg-interactive="true" data-inner-action="${escapeHtml(action)}">${escapeHtml(label)}</button>`;
 
 export interface InnerWidgetProps {
     readonly model: InnerWidgetModel;
@@ -139,13 +134,13 @@ export const innerWidgetHTML = ({ model, state, stats }: InnerWidgetProps): stri
         .map((item) => {
             const isDetached = detached.has(item.id);
             const action = isDetached ? 'reattach' : 'detach';
-            return `<div class="inner-widget" data-inner-item="${esc(item.id)}" data-kind="${esc(item.kind)}" data-detached="${isDetached}" style="left:${item.x}%;top:${item.y}%;width:${item.width}%;height:${item.height}%">
-                <b>${esc(item.label)}</b><span>${esc(item.detail)}</span>
+            return `<div class="inner-widget" data-inner-item="${escapeHtml(item.id)}" data-kind="${escapeHtml(item.kind)}" data-detached="${isDetached}" style="left:${item.x}%;top:${item.y}%;width:${item.width}%;height:${item.height}%">
+                <b>${escapeHtml(item.label)}</b><span>${escapeHtml(item.detail)}</span>
                 ${innerAction(`${action}:${item.id}`, isDetached ? 'REATTACH' : 'DETACH')}
             </div>`;
         })
         .join('');
-    return `<div class="inner-widgets" data-inner-container="${esc(model.container)}" data-folded="${state.folded}">
+    return `<div class="inner-widgets" data-inner-container="${escapeHtml(model.container)}" data-folded="${state.folded}">
         <div class="inner-controls">${innerAction(state.folded ? 'unfold' : 'fold', state.folded ? 'UNFOLD' : 'FOLD')}
             <span>${stats.shown}/${stats.total} inner · ${stats.detached} detached</span>
         </div>
@@ -158,7 +153,7 @@ export interface FoldableNodeProps extends InnerWidgetProps {
 }
 
 export const foldableNodeHTML = ({ label, ...props }: FoldableNodeProps): string =>
-    `<div class="foldable-node" data-foldable="${esc(props.model.container)}" data-folded="${props.state.folded}">
-        <div class="foldable-head">${esc(label)} · ${props.stats.shown}/${props.stats.total} inner</div>
+    `<div class="foldable-node" data-foldable="${escapeHtml(props.model.container)}" data-folded="${props.state.folded}">
+        <div class="foldable-head">${escapeHtml(label)} · ${props.stats.shown}/${props.stats.total} inner</div>
         ${innerWidgetHTML(props)}
     </div>`;

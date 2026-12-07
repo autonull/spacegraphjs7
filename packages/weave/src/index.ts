@@ -1,3 +1,4 @@
+import { escapeHtml } from '@spacegraphjs/renderer';
 import { Trail } from 'spacegraphjs/navigation';
 import { terminalLineHTML, terminalTokens } from 'spacegraphjs/terminal';
 
@@ -257,18 +258,6 @@ export const weaveFactsFrom = (
     };
 };
 
-const escape = (value: string): string =>
-    value.replace(
-        /[&<>"']/g,
-        (char) =>
-            ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;',
-            })[char]!,
-    );
 type Link = { readonly id: string; readonly kind: string; readonly direction: 'in' | 'out' };
 type Ctx = {
     readonly steps: readonly Step[];
@@ -296,7 +285,7 @@ const createContext = (facts: WeaveFacts): Ctx => {
             step.status !== 'complete' && STATUS_GLYPH[step.status]
                 ? STATUS_GLYPH[step.status]!
                 : (GLYPH[step.kind] ?? '·');
-        return `<span class="step-icon" data-tone="${escape(toneOf(step.kind, step.status))}" aria-hidden="true">${escape(glyph)}</span>`;
+        return `<span class="step-icon" data-tone="${escapeHtml(toneOf(step.kind, step.status))}" aria-hidden="true">${escapeHtml(glyph)}</span>`;
     };
     const line = (step: Step): string =>
         terminalLineHTML(step, glyphs, {
@@ -305,9 +294,9 @@ const createContext = (facts: WeaveFacts): Ctx => {
             band: 'detail',
         }).replace(
             '<span class="tg-gutter">',
-            `<span class="tg-gutter" data-tone="${escape(toneOf(step.kind, step.status))}">`,
+            `<span class="tg-gutter" data-tone="${escapeHtml(toneOf(step.kind, step.status))}">`,
         );
-    const edgeGlyph = (kind: string): string => escape(EDGE_GLYPH[kind] ?? '·');
+    const edgeGlyph = (kind: string): string => escapeHtml(EDGE_GLYPH[kind] ?? '·');
     const queryMatch = (step: Step, query: string): boolean => {
         const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
         if (!terms.length) return true;
@@ -351,7 +340,7 @@ const panesHTML = (panes: readonly Pane[]): string =>
     panes
         .map(
             (item) =>
-                `<section class="weave-pane" id="${item.id}"><div class="pane-head">${escape(item.title)}${item.hint ? ` <b>${escape(item.hint)}</b>` : ''}</div><div class="pane-body">${item.body}</div></section>`,
+                `<section class="weave-pane" id="${item.id}"><div class="pane-head">${escapeHtml(item.title)}${item.hint ? ` <b>${escapeHtml(item.hint)}</b>` : ''}</div><div class="pane-body">${item.body}</div></section>`,
         )
         .join('');
 
@@ -379,14 +368,14 @@ const lineRails = (ctx: Ctx, state: State): readonly Pane[] => {
         pane(
             'weave-rail',
             'Local graph of the selected step',
-            `<div class="rail"><div class="rail-head"><b>${escape(state.selection)}</b><span>${near.length} links</span></div>
+            `<div class="rail"><div class="rail-head"><b>${escapeHtml(state.selection)}</b><span>${near.length} links</span></div>
             <svg viewBox="0 0 100 ${Math.max(1, near.length) * 18}" preserveAspectRatio="none" aria-hidden="true">
-            ${near.map((link, index) => `<line x1="50" y1="4" x2="${index % 2 ? 18 : 82}" y2="${index * 18 + 14}" data-kind="${escape(link.kind)}" />`).join('')}</svg>
+            ${near.map((link, index) => `<line x1="50" y1="4" x2="${index % 2 ? 18 : 82}" y2="${index * 18 + 14}" data-kind="${escapeHtml(link.kind)}" />`).join('')}</svg>
             ${near
                 .map((link) => {
                     const step = ctx.byID.get(link.id)!;
                     return `<button type="button" class="chip" data-rail-id="${step.id}" data-selected="${step.id === state.selection}">
-                <span class="edge-glyph">${ctx.edgeGlyph(link.kind)} ${escape(link.kind)}</span>${ctx.icon(step)} <b>${escape(step.label)}</b><br /><small>${escape(step.text)}</small></button>`;
+                <span class="edge-glyph">${ctx.edgeGlyph(link.kind)} ${escapeHtml(link.kind)}</span>${ctx.icon(step)} <b>${escapeHtml(step.label)}</b><br /><small>${escapeHtml(step.text)}</small></button>`;
                 })
                 .join('')}</div>`,
             `${near.length} links`,
@@ -409,8 +398,8 @@ const nodePortals = (ctx: Ctx, state: State): readonly Pane[] => [
                     })
                     .join('');
                 return `<div class="node" data-node="${step.id}" aria-selected="${step.id === state.selection}" tabindex="0">
-        <div class="node-title">${ctx.icon(step)}<b>${escape(step.label)}</b><small>${escape(step.kind)}</small></div>
-        <div>${escape(step.text)}</div><div class="strip">${strip || '<small>no recorded neighbours</small>'}</div></div>`;
+        <div class="node-title">${ctx.icon(step)}<b>${escapeHtml(step.label)}</b><small>${escapeHtml(step.kind)}</small></div>
+        <div>${escapeHtml(step.text)}</div><div class="strip">${strip || '<small>no recorded neighbours</small>'}</div></div>`;
             })
             .join(''),
         `${ctx.steps.length} nodes`,
@@ -430,7 +419,7 @@ const stepLanes = (ctx: Ctx, state: State): readonly Pane[] => [
             .map((step) => {
                 const links = ctx
                     .neighbours(step.id)
-                    .map((link) => `${ctx.edgeGlyph(link.kind)}${escape(link.id)}`)
+                    .map((link) => `${ctx.edgeGlyph(link.kind)}${escapeHtml(link.id)}`)
                     .join(' ');
                 return `<div class="step-row" data-step="${step.id}" aria-selected="${step.id === state.selection}" tabindex="0">
         ${ctx.icon(step)}<span class="step-text">${ctx.line(step)}</span><span class="step-links">${links}</span></div>`;
@@ -460,9 +449,9 @@ const stepLedger = (ctx: Ctx, state: State): readonly Pane[] => {
                 (
                     step,
                 ) => `<tr data-ledger-row="${step.id}" aria-selected="${step.id === state.selection}">
-            <td data-col="at">${step.at}s</td><td data-col="status">${ctx.icon(step)} ${escape(step.status)}</td>
-            <td data-col="tokens">${step.tokens}</td><td>${escape(step.label)} · ${escape(step.text)}</td>
-            <td>${escape(step.owner)}</td><td>${ctx
+            <td data-col="at">${step.at}s</td><td data-col="status">${ctx.icon(step)} ${escapeHtml(step.status)}</td>
+            <td data-col="tokens">${step.tokens}</td><td>${escapeHtml(step.label)} · ${escapeHtml(step.text)}</td>
+            <td>${escapeHtml(step.owner)}</td><td>${ctx
                 .neighbours(step.id)
                 .map((link) => ctx.edgeGlyph(link.kind))
                 .join(' ')}</td></tr>`,
@@ -484,14 +473,14 @@ const swimlane = (ctx: Ctx, state: State): readonly Pane[] => {
             owners
                 .map(
                     (owner) =>
-                        `<div class="lane" data-owner="${escape(owner)}"><div class="lane-label">${escape(owner)}</div><div class="lane-track">
+                        `<div class="lane" data-owner="${escapeHtml(owner)}"><div class="lane-label">${escapeHtml(owner)}</div><div class="lane-track">
         ${ctx.steps
             .filter((step) => step.owner === owner)
             .map(
                 (
                     step,
                 ) => `<button type="button" class="lane-step" data-lane-step="${step.id}" aria-selected="${step.id === state.selection}" style="inset-inline-start:${(step.at / maxAt) * 100}%">
-            ${ctx.icon(step)} ${escape(step.label)}${step.status === 'sleeping' ? ' <small>◷ deadline</small>' : ''}</button>`,
+            ${ctx.icon(step)} ${escapeHtml(step.label)}${step.status === 'sleeping' ? ' <small>◷ deadline</small>' : ''}</button>`,
             )
             .join('')}</div></div>`,
                 )
@@ -513,14 +502,14 @@ const branchTree = (ctx: Ctx, state: State): readonly Pane[] => {
             branches
                 .map(
                     (branch) =>
-                        `<div class="tree-branch" data-branch="${escape(branch)}"><b>⑂ ${escape(branch)}</b>
+                        `<div class="tree-branch" data-branch="${escapeHtml(branch)}"><b>⑂ ${escapeHtml(branch)}</b>
             ${ctx.steps
                 .filter((step) => step.branch === branch)
                 .map(
                     (
                         step,
                     ) => `<button type="button" class="tree-node" data-branch-step="${step.id}" aria-selected="${step.id === state.selection}">
-                ${escape(step.parent ? '└─ ' : '● ')}${ctx.icon(step)} ${escape(step.label)} <small>${escape(step.text)}</small></button>`,
+                ${escapeHtml(step.parent ? '└─ ' : '● ')}${ctx.icon(step)} ${escapeHtml(step.label)} <small>${escapeHtml(step.text)}</small></button>`,
                 )
                 .join('')}</div>`,
                 )
@@ -545,9 +534,9 @@ const notebook = (ctx: Ctx, state: State): readonly Pane[] => [
             .map((step) => {
                 const near = ctx.neighbours(step.id);
                 return `<div class="cell" data-cell="${step.id}" aria-selected="${step.id === state.selection}" tabindex="0">
-        <div class="cell-head">${ctx.icon(step)} <b>${escape(step.label)}</b> <small>${escape(step.owner)} · ${step.tokens} tokens</small></div>
+        <div class="cell-head">${ctx.icon(step)} <b>${escapeHtml(step.label)}</b> <small>${escapeHtml(step.owner)} · ${step.tokens} tokens</small></div>
         <div class="cell-io" data-cell-io="${step.id}">${ctx.line(step)}</div>
-        <div class="cell-links">${near.map((link) => `<button type="button" class="cell-link" data-cell-link="${escape(link.id)}">${ctx.edgeGlyph(link.kind)} ${escape(ctx.byID.get(link.id)!.label)}</button>`).join('')}</div>
+        <div class="cell-links">${near.map((link) => `<button type="button" class="cell-link" data-cell-link="${escapeHtml(link.id)}">${ctx.edgeGlyph(link.kind)} ${escapeHtml(ctx.byID.get(link.id)!.label)}</button>`).join('')}</div>
     </div>`;
             })
             .join(''),
@@ -564,7 +553,7 @@ const circuit = (ctx: Ctx, state: State): readonly Pane[] => [
         .map((edge, index) => {
             const from = ctx.steps.findIndex((step) => step.id === edge.source);
             const to = ctx.steps.findIndex((step) => step.id === edge.target);
-            return `<line x1="${(from + 0.5) * 10}" y1="${edge.kind === 'retry' ? 92 : 8}" x2="${(to + 0.5) * 10}" y2="${edge.kind === 'retry' ? 8 : 92}" data-wire="${escape(edge.kind)}" style="--i:${index}" />`;
+            return `<line x1="${(from + 0.5) * 10}" y1="${edge.kind === 'retry' ? 92 : 8}" x2="${(to + 0.5) * 10}" y2="${edge.kind === 'retry' ? 8 : 92}" data-wire="${escapeHtml(edge.kind)}" style="--i:${index}" />`;
         })
         .join('')}</svg>
     ${ctx.steps
@@ -572,7 +561,7 @@ const circuit = (ctx: Ctx, state: State): readonly Pane[] => [
             (
                 step,
             ) => `<button type="button" class="circuit-node ${step.status === 'sleeping' ? 'switch' : ''}" data-circuit="${step.id}" aria-selected="${step.id === state.selection}" style="inset-inline-start:${(ctx.steps.indexOf(step) + 0.5) * 10}%">
-        ${step.status === 'sleeping' ? '<span class="switch-label">GATE</span>' : ''}${ctx.icon(step)} ${escape(step.label)}</button>`,
+        ${step.status === 'sleeping' ? '<span class="switch-label">GATE</span>' : ''}${ctx.icon(step)} ${escapeHtml(step.label)}</button>`,
         )
         .join('')}</div>`,
         `${ctx.edges.length} wires`,
@@ -591,10 +580,10 @@ const crew = (ctx: Ctx, state: State): readonly Pane[] => {
                     const current =
                         owned.find((step) => state.selection === step.id) ??
                         owned[owned.length - 1]!;
-                    return `<div class="crew-card" data-crew="${escape(owner)}">
-            <div class="crew-head">${ctx.icon(current)} <b>${escape(owner)}</b> <small>${owned.length} steps</small></div>
-            <div class="crew-status" data-crew-status="${current.id}">${escape(current.status)} · ${escape(current.text)}</div>
-            <button type="button" class="crew-steer" data-steer="${current.id}">↗ steer ${escape(current.label)}</button></div>`;
+                    return `<div class="crew-card" data-crew="${escapeHtml(owner)}">
+            <div class="crew-head">${ctx.icon(current)} <b>${escapeHtml(owner)}</b> <small>${owned.length} steps</small></div>
+            <div class="crew-status" data-crew-status="${current.id}">${escapeHtml(current.status)} · ${escapeHtml(current.text)}</div>
+            <button type="button" class="crew-steer" data-steer="${current.id}">↗ steer ${escapeHtml(current.label)}</button></div>`;
                 })
                 .join(''),
             `${owners.length} roles`,
@@ -610,8 +599,8 @@ const queryView = (ctx: Ctx, state: State): readonly Pane[] => {
             'weave-query',
             'Query as view — one selector drives text and graph',
             `<div class="query-bar">
-            <input id="query-input" type="search" value="${escape(state.query)}" placeholder="failed, owner:worker, kind:tool…" aria-label="Step query" />
-            ${saved.map((term) => `<button type="button" data-saved-query="${escape(term)}" aria-pressed="${state.query === term}">${escape(term)}</button>`).join('')}
+            <input id="query-input" type="search" value="${escapeHtml(state.query)}" placeholder="failed, owner:worker, kind:tool…" aria-label="Step query" />
+            ${saved.map((term) => `<button type="button" data-saved-query="${escapeHtml(term)}" aria-pressed="${state.query === term}">${escapeHtml(term)}</button>`).join('')}
             </div><div id="query-count">${hits.length}/${ctx.steps.length} steps</div>
             ${hits.map((step) => `<button type="button" class="query-hit" data-query-hit="${step.id}" aria-selected="${step.id === state.selection}">${ctx.icon(step)} ${ctx.line(step)}</button>`).join('')}`,
             `${hits.length} hits`,
@@ -622,7 +611,7 @@ const queryView = (ctx: Ctx, state: State): readonly Pane[] => {
             hits
                 .map(
                     (step) =>
-                        `<button type="button" class="chip" data-query-node="${step.id}" data-selected="${step.id === state.selection}">${ctx.icon(step)} <b>${escape(step.label)}</b> <small>${escape(step.owner)}</small></button>`,
+                        `<button type="button" class="chip" data-query-node="${step.id}" data-selected="${step.id === state.selection}">${ctx.icon(step)} <b>${escapeHtml(step.label)}</b> <small>${escapeHtml(step.owner)}</small></button>`,
                 )
                 .join(''),
             `${hits.length} nodes`,
@@ -653,15 +642,15 @@ const constellation = (ctx: Ctx, state: State): readonly Pane[] => {
                     y,
                     lx,
                     ly,
-                }) => `<line x1="50" y1="50" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" data-kind="${escape(link.kind)}" />
-            <text x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" data-kind="${escape(link.kind)}">${escape(link.kind)}</text>`,
+                }) => `<line x1="50" y1="50" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" data-kind="${escapeHtml(link.kind)}" />
+            <text x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" data-kind="${escapeHtml(link.kind)}">${escapeHtml(link.kind)}</text>`,
             )
             .join('')}</svg>
-        <div class="constellation-centre">${centre ? `${ctx.icon(centre)} <b>${escape(centre.label)}</b><small>${escape(centre.text)}</small>` : '<small>no selection</small>'}</div>
+        <div class="constellation-centre">${centre ? `${ctx.icon(centre)} <b>${escapeHtml(centre.label)}</b><small>${escapeHtml(centre.text)}</small>` : '<small>no selection</small>'}</div>
         ${points
             .map(({ link, x, y }) => {
                 const step = ctx.byID.get(link.id)!;
-                return `<button type="button" class="constellation-node" data-constellation="${step.id}" data-selected="${step.id === state.selection}" style="inset-inline-start:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="${escape(`${link.kind} ${step.label}`)}">${ctx.icon(step)} <b>${escape(step.label)}</b></button>`;
+                return `<button type="button" class="constellation-node" data-constellation="${step.id}" data-selected="${step.id === state.selection}" style="inset-inline-start:${x.toFixed(2)}%;top:${y.toFixed(2)}%" aria-label="${escapeHtml(`${link.kind} ${step.label}`)}">${ctx.icon(step)} <b>${escapeHtml(step.label)}</b></button>`;
             })
             .join('')}</div>`,
             `${links.length} neighbours`,
@@ -679,18 +668,18 @@ const fractal = (ctx: Ctx, state: State): readonly Pane[] => {
             owners
                 .map((owner) => {
                     const owned = ctx.steps.filter((step) => ownerOf(step) === owner);
-                    return `<div class="fractal-cluster" data-owner="${escape(owner)}"><div class="fractal-head">${escape(owner)} <small>${owned.length} steps</small></div>
+                    return `<div class="fractal-cluster" data-owner="${escapeHtml(owner)}"><div class="fractal-head">${escapeHtml(owner)} <small>${owned.length} steps</small></div>
         ${owned
             .map(
                 (
                     step,
-                ) => `<button type="button" class="fractal-step" data-fractal="${step.id}" aria-selected="${step.id === state.selection}">${ctx.icon(step)} <b>${escape(step.label)}</b>
+                ) => `<button type="button" class="fractal-step" data-fractal="${step.id}" aria-selected="${step.id === state.selection}">${ctx.icon(step)} <b>${escapeHtml(step.label)}</b>
             <small class="fractal-links">${
                 ctx
                     .neighbours(step.id)
                     .map(
                         (link) =>
-                            `<span class="fractal-neighbour" data-kind="${escape(link.kind)}" title="${escape(`${link.kind} ${ctx.byID.get(link.id)?.label ?? link.id}`)}">${ctx.edgeGlyph(link.kind)} ${escape(ctx.byID.get(link.id)?.label ?? link.id)}</span>`,
+                            `<span class="fractal-neighbour" data-kind="${escapeHtml(link.kind)}" title="${escapeHtml(`${link.kind} ${ctx.byID.get(link.id)?.label ?? link.id}`)}">${ctx.edgeGlyph(link.kind)} ${escapeHtml(ctx.byID.get(link.id)?.label ?? link.id)}</span>`,
                     )
                     .join('') || 'no recorded neighbours'
             }</small></button>`,

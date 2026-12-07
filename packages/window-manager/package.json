@@ -29,6 +29,9 @@
     "peerDependencies": {
         "solid-js": "^2.0.4"
     },
+    "dependencies": {
+        "@spacegraphjs/renderer": "workspace:*"
+    },
     "devDependencies": {
         "@solidjs/babel-plugin": "^2.0.4",
         "@solidjs/vite-plugin": "^3.0.1",

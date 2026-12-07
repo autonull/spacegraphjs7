@@ -1,3 +1,5 @@
+import { escapeHtml } from '@spacegraphjs/renderer';
+
 export interface AtlasEvent {
     readonly id: string;
     readonly kind: string;
@@ -155,13 +157,6 @@ export const atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasP
     return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
 };
 
-const esc = (value: string) =>
-    value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;');
-
 export interface ReplayScrubberProps {
     readonly prefix: number;
     readonly total: number;
@@ -187,33 +182,33 @@ export const sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): st
     const chapters = model.chapters
         .map(
             (chapter) =>
-                `<button type="button" data-sg-interactive="true" data-atlas-chapter="${esc(chapter.id)}" data-on="${chapter.ids.every((id) => visible.has(id))}">${esc(chapter.label)} <span>${chapter.ids.length}</span></button>`,
+                `<button type="button" data-sg-interactive="true" data-atlas-chapter="${escapeHtml(chapter.id)}" data-on="${chapter.ids.every((id) => visible.has(id))}">${escapeHtml(chapter.label)} <span>${chapter.ids.length}</span></button>`,
         )
         .join('');
     const events = model.events
         .map(
             (
                 event,
-            ) => `<li class="atlas-event" data-atlas-event="${esc(event.id)}" data-visible="${visible.has(event.id)}" data-selected="${state.selected === event.id}" data-kind="${esc(event.kind)}" data-status="${esc(event.status)}">
+            ) => `<li class="atlas-event" data-atlas-event="${escapeHtml(event.id)}" data-visible="${visible.has(event.id)}" data-selected="${state.selected === event.id}" data-kind="${escapeHtml(event.kind)}" data-status="${escapeHtml(event.status)}">
             <span class="atlas-turn">T${event.turn}</span>
-            <span class="atlas-text">${esc(event.label)}</span>
-            <button type="button" data-sg-interactive="true" data-atlas-action="select:${esc(event.id)}">FOCUS</button>
-            <button type="button" data-sg-interactive="true" data-atlas-action="window:${esc(event.id)}">WINDOW</button>
+            <span class="atlas-text">${escapeHtml(event.label)}</span>
+            <button type="button" data-sg-interactive="true" data-atlas-action="select:${escapeHtml(event.id)}">FOCUS</button>
+            <button type="button" data-sg-interactive="true" data-atlas-action="window:${escapeHtml(event.id)}">WINDOW</button>
         </li>`,
         )
         .join('');
     const edges = model.edges
         .map(
             (edge) =>
-                `<li data-atlas-edge="${esc(edge.id)}" data-kind="${esc(edge.kind)}" data-visible="${visible.has(edge.target)}">${esc(edge.source)} → ${esc(edge.target)} · ${esc(edge.kind)}<button type="button" data-sg-interactive="true" data-atlas-action="travel:${esc(edge.source)}|${esc(edge.target)}">TRAVEL</button></li>`,
+                `<li data-atlas-edge="${escapeHtml(edge.id)}" data-kind="${escapeHtml(edge.kind)}" data-visible="${visible.has(edge.target)}">${escapeHtml(edge.source)} → ${escapeHtml(edge.target)} · ${escapeHtml(edge.kind)}<button type="button" data-sg-interactive="true" data-atlas-action="travel:${escapeHtml(edge.source)}|${escapeHtml(edge.target)}">TRAVEL</button></li>`,
         )
         .join('');
     const selected = model.events.find((event) => event.id === state.selected);
     const inspector = selected
-        ? `<div class="atlas-inspector" data-atlas-inspector="${esc(selected.id)}"><b>${esc(selected.id)} · ${esc(selected.kind)}/${esc(selected.status)}</b><p>${esc(selected.text)}</p></div>`
+        ? `<div class="atlas-inspector" data-atlas-inspector="${escapeHtml(selected.id)}"><b>${escapeHtml(selected.id)} · ${escapeHtml(selected.kind)}/${escapeHtml(selected.status)}</b><p>${escapeHtml(selected.text)}</p></div>`
         : '<div class="atlas-inspector">Select an event.</div>';
     const window = state.window
-        ? `<div class="atlas-window" data-atlas-window="${esc(state.window)}"><b>${esc(state.window)}</b><button type="button" data-sg-interactive="true" data-atlas-action="close">CLOSE</button></div>`
+        ? `<div class="atlas-window" data-atlas-window="${escapeHtml(state.window)}"><b>${escapeHtml(state.window)}</b><button type="button" data-sg-interactive="true" data-atlas-action="close">CLOSE</button></div>`
         : '';
     return `<div class="atlas-panel" data-atlas="session">
         <div class="atlas-head">session · ${stats.shown}/${stats.total} committed · ${stats.chapters} chapters · ${stats.failed} failed</div>

@@ -1,25 +1,7 @@
 /** Wire protocol shared by the devtools panel, content script and background page. */
+import type { FrameMetrics, ProfileResult } from '@spacegraphjs/renderer';
 
-export interface FrameMetrics {
-    timestamp: number;
-    frameTime: number;
-    fps: number;
-    cpuTime: number;
-    gpuTime: number;
-    drawCalls: number;
-    triangles: number;
-    nodes: number;
-    edges: number;
-}
-
-export interface ProfileResult {
-    name: string;
-    duration: number;
-    samples: number;
-    average: number;
-    min: number;
-    max: number;
-}
+export type { FrameMetrics, ProfileResult };
 
 /** Messages the content script sends to the panel. */
 export type PanelMessage =
