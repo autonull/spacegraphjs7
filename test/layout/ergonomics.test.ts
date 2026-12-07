@@ -56,6 +56,33 @@ describe('ergonomic layout heuristics', () => {
         expect(refineBySwaps(order, graph.edges, 4, 0)).toEqual(order);
     });
 
+    it('keeps duplicate, weighted and self-loop edges exact through refinement', () => {
+        const nodes: ErgonomicsNode[] = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => ({
+            id,
+        }));
+        const edges: ErgonomicsEdge[] = [
+            { source: 'a', target: 'b' },
+            { source: 'a', target: 'b', weight: 3 },
+            { source: 'b', target: 'c' },
+            { source: 'c', target: 'c' },
+            { source: 'c', target: 'd', weight: 2 },
+            { source: 'd', target: 'e' },
+            { source: 'e', target: 'f' },
+            { source: 'f', target: 'g' },
+            { source: 'g', target: 'h' },
+            { source: 'h', target: 'a' },
+            { source: 'x', target: 'a' },
+            { source: 'b', target: 'h', weight: 0.5 },
+        ];
+        const order = orderByProximity(nodes, edges);
+        expect(order).toEqual(['b', 'a', 'h', 'c', 'd', 'e', 'f', 'g']);
+        expect(refineBySwaps(order, edges, 4, 2)).toEqual(['c', 'b', 'a', 'h', 'd', 'e', 'f', 'g']);
+        expect(refineBySwaps(order, edges, 2, 3)).toEqual(['b', 'a', 'c', 'h', 'd', 'g', 'e', 'f']);
+        const layout = solveErgonomicLayout(nodes, edges, wide)!;
+        expect(layout.columns).toBe(1);
+        expect([...layout.positions.keys()]).toEqual(['a', 'b', 'h', 'c', 'd', 'g', 'e', 'f']);
+    });
+
     it('fills the surface without overlap and respects the legibility floor', () => {
         const graph = chain(12);
         const layout = solveErgonomicLayout(graph.nodes, graph.edges, wide)!;

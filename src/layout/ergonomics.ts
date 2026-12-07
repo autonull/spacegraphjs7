@@ -80,15 +80,13 @@ export const orderByProximity = (
         }
     }
     const remaining = new Set(nodes.map((node) => node.id));
+    const ties = new Map<string, number>(nodes.map((node) => [node.id, 0]));
     const order: string[] = [];
     while (remaining.size) {
         let best: string | undefined;
         let bestScore = -Infinity;
         for (const id of remaining) {
-            let ties = 0;
-            for (const [other, weight] of neighbours.get(id)!)
-                if (!remaining.has(other)) ties += weight;
-            const score = ties * 100 + degree.get(id)!;
+            const score = ties.get(id)! * 100 + degree.get(id)!;
             if (score > bestScore || (score === bestScore && best !== undefined && id < best)) {
                 best = id;
                 bestScore = score;
@@ -96,6 +94,8 @@ export const orderByProximity = (
         }
         order.push(best!);
         remaining.delete(best!);
+        for (const [other, weight] of neighbours.get(best!)!)
+            if (remaining.has(other)) ties.set(other, ties.get(other)! + weight);
     }
     return order;
 };
@@ -110,17 +110,39 @@ export const refineBySwaps = (
     if (order.length < 3 || columns < 1) return order;
     const result = [...order];
     const loc = new Map(result.map((id, index) => [id, index] as const));
-    const cost = (): number => {
+    const adjacent = new Map<string, Array<{ other: string; weight: number }>>();
+    const link = (from: string, other: string, weight: number) => {
+        const list = adjacent.get(from);
+        if (list) list.push({ other, weight });
+        else adjacent.set(from, [{ other, weight }]);
+    };
+    for (const edge of edges) {
+        if (!loc.has(edge.source) || !loc.has(edge.target)) continue;
+        const weight = edge.weight ?? 1;
+        link(edge.source, edge.target, weight);
+        if (edge.source !== edge.target) link(edge.target, edge.source, weight);
+    }
+    if (adjacent.size === 0) return result;
+    const xs = result.map((_, index) => index % columns);
+    const ys = result.map((_, index) => Math.floor(index / columns));
+    const dist2 = (p: number, q: number): number => {
+        const dx = xs[p]! - xs[q]!;
+        const dy = ys[p]! - ys[q]!;
+        return dx * dx + dy * dy;
+    };
+    const delta = (i: number, j: number): number => {
+        const a = result[i]!;
+        const b = result[j]!;
         let total = 0;
-        for (const edge of edges) {
-            const from = loc.get(edge.source);
-            const to = loc.get(edge.target);
-            if (from === undefined || to === undefined) continue;
-            const ax = from % columns;
-            const ay = Math.floor(from / columns);
-            const bx = to % columns;
-            const by = Math.floor(to / columns);
-            total += (edge.weight ?? 1) * ((ax - bx) ** 2 + (ay - by) ** 2);
+        for (const { other, weight } of adjacent.get(a) ?? []) {
+            if (other === a) continue;
+            const at = loc.get(other)!;
+            total += weight * (dist2(j, other === b ? i : at) - dist2(i, at));
+        }
+        for (const { other, weight } of adjacent.get(b) ?? []) {
+            if (other === a || other === b) continue;
+            const at = loc.get(other)!;
+            total += weight * (dist2(i, at) - dist2(j, at));
         }
         return total;
     };
@@ -128,20 +150,14 @@ export const refineBySwaps = (
         let changed = false;
         for (let i = 0; i < result.length; i++) {
             for (let j = i + 1; j < result.length; j++) {
-                const before = cost();
+                if (delta(i, j) >= 0) continue;
                 const a = result[i]!;
                 const b = result[j]!;
                 result[i] = b;
                 result[j] = a;
                 loc.set(b, i);
                 loc.set(a, j);
-                if (cost() < before) changed = true;
-                else {
-                    result[i] = a;
-                    result[j] = b;
-                    loc.set(a, i);
-                    loc.set(b, j);
-                }
+                changed = true;
             }
         }
         if (!changed) break;
