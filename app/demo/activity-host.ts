@@ -58,7 +58,8 @@ export function activityHostFixture(): RenderModel {
                 label: 'expected 2 to equal 3',
                 shape: 'badge',
                 status: 'error',
-                position: [960, 56, 0],
+                // Clear of the test card above even when the LOD ladder draws this badge at card height.
+                position: [960, 112, 0],
             },
             {
                 id: 'retry:1',
