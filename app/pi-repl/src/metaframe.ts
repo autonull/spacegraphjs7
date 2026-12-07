@@ -67,7 +67,11 @@ const ownerOf = (el: HTMLElement): HTMLElement | null =>
 
 type Resolution = { affordance: Affordance; target: HTMLElement; owner: HTMLElement | null; nodeId: string | undefined; key: string };
 
-const resolve = (stage: HTMLElement, raw: EventTarget | null): Resolution | undefined => {
+const resolve = (
+    stage: HTMLElement,
+    raw: EventTarget | null,
+    affordancesForNode?: (nodeId: string) => readonly string[] | undefined,
+): Resolution | undefined => {
     let node = raw instanceof Element ? raw : null;
     while (node && stage.contains(node)) {
         const el = node as HTMLElement;
@@ -81,6 +85,18 @@ const resolve = (stage: HTMLElement, raw: EventTarget | null): Resolution | unde
         }
         if (el.closest('button, a[href], input, textarea, select, [role="button"]') === el) {
             return { affordance: 'activate', target: el, owner: ownerOf(el), nodeId: undefined, key: ownerOf(el)?.id ?? el.id };
+        }
+        const declaredForNode = el.dataset.nodeId
+            ? affordancesForNode?.(el.dataset.nodeId)?.[0]
+            : undefined;
+        if (declaredForNode && isAffordance(declaredForNode)) {
+            return {
+                affordance: declaredForNode,
+                target: el,
+                owner: ownerOf(el),
+                nodeId: el.dataset.nodeId,
+                key: el.dataset.nodeId ?? '',
+            };
         }
         const declared = el.getAttribute('data-metaframe');
         if (isAffordance(declared)) {
@@ -101,9 +117,14 @@ const resolve = (stage: HTMLElement, raw: EventTarget | null): Resolution | unde
 
 export const mountMetaframes = (
     stage: HTMLElement,
-    opts?: { readonly disabledAffordances?: ReadonlySet<Affordance> },
+    opts?: {
+        readonly disabledAffordances?: ReadonlySet<Affordance>;
+        /** Declared affordances per graph node id (library RenderNode.affordances). */
+        readonly affordancesForNode?: (nodeId: string) => readonly string[] | undefined;
+    },
 ): MetaframeHandle => {
     const disabled = opts?.disabledAffordances ?? new Set<Affordance>();
+    const affordancesForNode = opts?.affordancesForNode;
     const live = new Map<number, LiveFrame>();
     const free: HTMLElement[] = [];
 
@@ -203,7 +224,7 @@ export const mountMetaframes = (
         for (const [pointerId, point] of trackedMouse) {
             if (live.has(pointerId)) continue;
             const target = document.elementFromPoint(point.x, point.y);
-            const hit = target ? resolve(stage, target) : undefined;
+            const hit = target ? resolve(stage, target, affordancesForNode) : undefined;
             if (hit) show(pointerId, hit);
         }
         for (const [pointerId, frame] of [...live]) {
@@ -249,7 +270,7 @@ export const mountMetaframes = (
         }
         // Touch/pen pointers exist only while pressed; a mouse move is a
         // hover. Either way this pointer owns the frame it lights up.
-        const hit = resolve(stage, event.target);
+        const hit = resolve(stage, event.target, affordancesForNode);
         if (!hit) {
             release(event.pointerId);
             return;

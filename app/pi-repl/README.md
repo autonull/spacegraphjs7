@@ -75,6 +75,9 @@ Screenshots (Playwright captures, `SG_REPL_PROOF=1 pnpm -C app/pi-repl exec play
   header, 🤏 `resize` on a corner grip, 🔘 `activate` on a control. Frames
   are pooled per pointer, so simultaneous cursors (mouse, pen, each touch
   finger) each light their own target instead of stealing one highlight.
+  Graph nodes declare their affordances on the render model (`select` for
+  lines, `zoom` for plates) and the metaframe resolver reads them from
+  there — the same field the core `HoverMetaWidget` tints from.
   Floating panels (bottom sheet) share a generic **MetaWidget** frame —
   drag/resize/collapse with per-instance persisted geometry and font size.
   The transcript frame generalizes to **panes**: split the spine into

@@ -308,13 +308,20 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
             if (this.applyingSelection) return;
             this.emit('selectionChange', { ids: cy.$(':selected').map((element) => element.id()) });
         });
+        const pointerIdOf = (event: { originalEvent?: unknown }): number | undefined => {
+            const original = event.originalEvent as PointerEvent | undefined;
+            return original?.pointerId;
+        };
         cy.on('mouseover', 'node, edge', (event) =>
             this.emit('hoverChange', {
                 id: event.target.id(),
                 kind: event.target.isNode() ? 'node' : 'edge',
+                pointerId: pointerIdOf(event),
             }),
         );
-        cy.on('mouseout', 'node, edge', () => this.emit('hoverChange', { id: undefined }));
+        cy.on('mouseout', 'node, edge', (event) =>
+            this.emit('hoverChange', { id: undefined, pointerId: pointerIdOf(event) }),
+        );
         cy.on('zoom pan resize', () => {
             this.#renderOverlay();
             const viewport = this.readViewport();

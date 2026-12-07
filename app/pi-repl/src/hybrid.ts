@@ -244,6 +244,7 @@ if (!panes.length) {
     panes.push({ id: 'main', from: 0, to: null, x: 0, y: 0, scale: 1, font: 13 });
 }
 let paneLineIds = new Map<string, string[]>();
+let nodeAffordances = new Map<string, readonly string[]>();
 type UserGroup = { id: string; label: string; lineIds: string[]; x: number; y: number };
 let userGroups: UserGroup[] = loadJSON<UserGroup[]>('pi-repl:hybrid-user-groups', []);
 for (const grp of userGroups) {
@@ -1042,7 +1043,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
-            html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-metaframe="select" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
+            html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
                 [
                     focusedMembers && !focusedMembers.has(node.id)
                         ? 'opacity:0.15'
@@ -1064,6 +1065,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
             ...(parentByLine.get(node.id) ? { parent: parentByLine.get(node.id) } : {}),
             status: lineStatus(node),
             interactive: true,
+            affordances: ['select'],
             data: { useRawHtml: true, terminal: true },
         });
     });
@@ -1361,7 +1363,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     id: `${otherTab.id}:${lineNode.id}`,
                     kind: lineNode.kind,
                     label: lineNode.label ?? lineNode.id,
-                    html: `<div class="sg-terminal-line ghost-line" data-metaframe="select" data-kind="${esc(lineNode.kind)}" data-role="${esc(gLine.role ?? '')}">${esc(gLine.text)}</div>`,
+                    html: `<div class="sg-terminal-line ghost-line" data-kind="${esc(lineNode.kind)}" data-role="${esc(gLine.role ?? '')}">${esc(gLine.text)}</div>`,
                     position: [ghostX, ghostY - h / 2, 0],
                     size: [GRID.maxWidth, h, 1],
                     status: lineStatus(lineNode),
@@ -1448,11 +1450,12 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 id: gid,
                 kind: 'chapter',
                 label: chapter.label,
-                html: `<div class="group-plate" data-metaframe="zoom" data-node-id="${esc(gid)}" title="${esc(chapter.label)} · double-click to zoom in"></div>`,
+                html: `<div class="group-plate" data-node-id="${esc(gid)}" title="${esc(chapter.label)} · double-click to zoom in"></div>`,
                 position: [(minX + maxX) / 2, (minY + maxY) / 2, -1],
                 size: [maxX - minX + 48, maxY - minY + 48, 1],
                 status: 'neutral',
                 interactive: true,
+                affordances: ['zoom'],
                 data: { useRawHtml: true, members },
             });
         });
@@ -1485,11 +1488,12 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 id: gid,
                 kind: 'chapter',
                 label: grp.label,
-                html: `<div class="user-plate" data-metaframe="zoom" data-node-id="${esc(gid)}" title="${esc(grp.label)} · double-click to zoom"></div>`,
+                html: `<div class="user-plate" data-node-id="${esc(gid)}" title="${esc(grp.label)} · double-click to zoom"></div>`,
                 position: [(minX + maxX) / 2, (minY + maxY) / 2, -1],
                 size: [maxX - minX + 48, maxY - minY + 48, 1],
                 status: 'neutral',
                 interactive: true,
+                affordances: ['zoom'],
                 data: { useRawHtml: true, members },
             });
         }
@@ -1498,6 +1502,18 @@ const buildModel = (kernel: Kernel): RenderModel => {
     }
     lastPositions = new Map(
         model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as const]),
+    );
+    nodeAffordances = new Map(
+        model.nodes.map(
+            (node) =>
+                [
+                    node.id,
+                    node.affordances ??
+                        (node.id.startsWith('turn:') || node.id.startsWith('usergroup:')
+                            ? ['zoom']
+                            : ['select']),
+                ] as const,
+        ),
     );
     return model;
 };
@@ -2864,7 +2880,10 @@ const makeMetaframes = (): MetaframeHandle => {
     for (const affordance of ['select', 'zoom', 'move', 'resize', 'activate'] as const) {
         if (!feature(`affordance-${affordance}`)) disabled.add(affordance);
     }
-    return mountMetaframes(el('stage'), { disabledAffordances: disabled });
+    return mountMetaframes(el('stage'), {
+        disabledAffordances: disabled,
+        affordancesForNode: (id) => nodeAffordances.get(id),
+    });
 };
 let metaframes: MetaframeHandle = makeMetaframes();
 
