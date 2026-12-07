@@ -855,6 +855,12 @@ const cardTemplate = (
     return `<div class="durable-card ${node.importance} band-${band}" tabindex="-1" data-kind="${escapeHTML(node.kind)}" data-status="${escapeHTML(node.status)}" data-importance="${node.importance}" data-attention="${attention}" data-octave="${node.octave.toFixed(2)}" data-band="${band}" data-current="${current}"${node.data?.['muted'] ? ' data-muted="true"' : ''}${node.data?.['pulse'] ? ' data-pulse="true"' : ''} aria-label="${escapeHTML(name)}" title="${escapeHTML(name)}"${workshop ? ` data-workshop="${escapeHTML(workshop)}"` : ''}${diff ? ` data-diff="${diff}"` : ''}>${dot}${workshop ? `<span class="card-workshop">[${escapeHTML(workshop)}]</span>` : ''}<span class="card-short" aria-hidden="true">${escapeHTML(shortLabel)}</span>${current ? '<span class="card-current" aria-hidden="true">here</span>' : ''}<span class="card-label"><span class="card-glyph" aria-hidden="true">${glyph}</span>${escapeHTML(label)}${status}</span>${showSummary && summary ? `<span class="card-summary">${escapeHTML(summary)}</span>` : ''}${showRelations && relationText ? `<span class="card-relations">${escapeHTML(relationText)}</span>` : ''}${showDetail && detail ? `<span class="card-detail">${escapeHTML(detail)}</span>` : ''}${image}</div>`;
 };
 
+/**
+ * Band/overlay cards clip their label to the card box; the full label stays readable via title.
+ */
+const bandCardHtml = (className: string, kind: string, label: string, extra = ''): string =>
+    `<div class="durable-card band-card${className ? ` ${className}` : ''}" data-kind="${escapeHTML(kind)}"${extra} title="${escapeHTML(label)}">${escapeHTML(label)}</div>`;
+
 /** One committed kernel, different captions per landmark: zoom changes detail, never facts. */
 const detailFor = (
     rung: Rung,
@@ -8359,7 +8365,7 @@ export class DurableHost {
                         type: 'HtmlNode',
                         label: node.kind,
                         data: {
-                            html: `<div class="durable-card band-card subgraph-node" data-kind="${escapeHTML(node.kind)}" data-original="${escapeHTML(node.id)}">${escapeHTML(node.label ?? node.id)}</div>`,
+                            html: bandCardHtml('subgraph-node', node.kind, node.label ?? node.id, ` data-original="${escapeHTML(node.id)}"`),
                             width: 280,
                             height: 80,
                             fieldCount: 1,
@@ -8638,7 +8644,7 @@ export class DurableHost {
                     id: nodeId,
                     kind: node.kind,
                     label: node.label ?? graphId,
-                    html: `<div class="durable-card band-card" data-kind="${node.kind}">${node.label ?? graphId}</div>`,
+                    html: bandCardHtml('', node.kind, node.label ?? graphId),
                     position: [x, y, 0] as [number, number, number],
                     size: [200, 80, 0] as [number, number, number],
                     data: { graphNode: true, originalId: graphId },
@@ -8739,7 +8745,7 @@ export class DurableHost {
                         id: nodeId,
                         kind: node.kind,
                         label: node.label ?? node.id,
-                        html: `<div class="durable-card band-card overlay-node" data-kind="${escapeHTML(node.kind)}">${escapeHTML(node.label ?? node.id)}</div>`,
+                        html: bandCardHtml('overlay-node', node.kind, node.label ?? node.id),
                         position: [x, y, 0] as [number, number, number],
                         size: [200, 80, 0] as [number, number, number],
                         data: { overlayGraph: true, originalId: node.id },
@@ -8790,7 +8796,7 @@ export class DurableHost {
                 id: nodeId,
                 kind: 'task',
                 label: task.label ?? task.id,
-                html: `<div class="durable-card band-card overlay-node task-${statusClass}" data-kind="task" data-status="${escapeHTML(status)}">${escapeHTML(task.label ?? task.id)}</div>`,
+                html: bandCardHtml(`overlay-node task-${statusClass}`, 'task', task.label ?? task.id, ` data-status="${escapeHTML(status)}"`),
                 position: [cx, cy, 0] as [number, number, number],
                 size: [240, 90, 0] as [number, number, number],
                 data: { overlayTask: true, originalId: task.id },
@@ -8841,7 +8847,7 @@ export class DurableHost {
                 id: nodeId,
                 kind: entry.kind,
                 label: entry.label ?? entry.id,
-                html: `<div class="durable-card band-card overlay-node" data-kind="${escapeHTML(entry.kind)}">${escapeHTML(entry.label ?? entry.id)}</div>`,
+                html: bandCardHtml('overlay-node', entry.kind, entry.label ?? entry.id),
                 position: [cx, cy, 0] as [number, number, number],
                 size: [240, 70, 0] as [number, number, number],
                 data: { overlayTimeline: true, originalId: entry.id },
@@ -8896,7 +8902,7 @@ export class DurableHost {
                 id: nodeId,
                 kind: entry.kind,
                 label: entry.label ?? entry.id,
-                html: `<div class="durable-card band-card overlay-node diff-peer" data-kind="${escapeHTML(entry.kind)}">${escapeHTML(entry.label ?? entry.id)}</div>`,
+                html: bandCardHtml('overlay-node diff-peer', entry.kind, entry.label ?? entry.id),
                 position: [cx, cy, 0] as [number, number, number],
                 size: [280, 70, 0] as [number, number, number],
                 data: { overlayDiff: true, originalId: entry.id },
@@ -8945,7 +8951,7 @@ export class DurableHost {
                 id: nodeId,
                 kind: trace.kind,
                 label: trace.label ?? trace.id,
-                html: `<div class="durable-card band-card overlay-node trace-node" data-kind="${escapeHTML(trace.kind)}">${escapeHTML(trace.label ?? trace.id)}</div>`,
+                html: bandCardHtml('overlay-node trace-node', trace.kind, trace.label ?? trace.id),
                 position: [cx, cy, 0] as [number, number, number],
                 size: [240, 70, 0] as [number, number, number],
                 data: { overlayTrace: true, originalId: trace.id },
@@ -8994,7 +9000,7 @@ export class DurableHost {
                 id: nodeId,
                 kind: doc.kind,
                 label: doc.label ?? doc.id,
-                html: `<div class="durable-card band-card overlay-node doc-node" data-kind="${escapeHTML(doc.kind)}">${escapeHTML(doc.label ?? doc.id)}</div>`,
+                html: bandCardHtml('overlay-node doc-node', doc.kind, doc.label ?? doc.id),
                 position: [cx, cy, 0] as [number, number, number],
                 size: [280, 70, 0] as [number, number, number],
                 data: { overlayDoc: true, originalId: doc.id },
