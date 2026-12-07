@@ -144,6 +144,17 @@ the flag committed in the root tsconfig; root unit suite + demo tests green.
 
 From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are done):
 
+- [ ] **Per-package test-coverage baseline.** Nine packages have no test files of
+      their own (a11y, cli, compare, controls, devtools-host, diff, inspector,
+      performance-benchmark, weave); some are covered indirectly by the root suite,
+      others (notably the `sg` CLI in `@spacegraphjs/cli` — a single `bin/sg.ts` with
+      zero tests) are not covered at all. Decide per package: own vitest suite, root
+      suite coverage, or explicit no-test rationale. First step: a CLI smoke test
+      (`sg --help` / `sg fix` on a fixture repo).
+- [ ] **Knip config for dynamic entries:** the knip pass flags files that are loaded
+      dynamically (`script/publish-check/consumer/*` are read as text and executed via
+      tsx subprocess by `publish-check.ts`; Playwright specs likewise). Add a `knip.json`
+      declaring those entries so the pass stays signal-only.
 - [ ] **Dependency security cadence.** `pnpm audit --prod` currently reports 3
       vulnerabilities (1 high via `@anthropic-ai/sdk`→zod in app/pi, 1 moderate via
       standardwebhooks→@stablelib/ed25519, 1 low via pi-coding-agent→minimatch) despite
@@ -162,7 +173,7 @@ From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are d
       into `docs/CONTRIBUTING.md`, then migrate package by package. Do not churn types
       that are already consistent.
 - [ ] **Add missing JSDoc for public APIs.** Baseline measured 2026-12-07: `pnpm run
-    docs` emits ~62 warning lines, most from node_modules types; the actionable subset
+  docs` emits ~62 warning lines, most from node_modules types; the actionable subset
       is repo-owned "referenced by X but not included in the documentation" types
       (e.g. `ERGONOMIC_DELEGATES`, `PluginCtor`, `LadderEntry`, `MOTION_TARGETS`,
       `ArrowheadPair`, `ControlState`) — decide per type: document, export properly, or
@@ -217,7 +228,7 @@ box; the "Not Yet Right" list is the real remainder):
       boot (pins are session-state-only today).
 - [ ] **Story PNG recapture + visual review:** `docs/screenshots/pi-durable/stories/`
       reframed after the spine change — recapture via `pnpm --filter pi-durable
-  shots:stories` and review framing diffs before committing.
+shots:stories` and review framing diffs before committing.
 - [ ] **`Ctrl+L` per-line semantics:** today it clears the transcript view globally;
       decide per-line clear vs global and align with the "clean REPL escape" rule
       (document the decision in TODO74).
@@ -233,6 +244,13 @@ box; the "Not Yet Right" list is the real remainder):
       (docs/todo/TODO1.md, TODO2.md). Do not fabricate results.
 - [ ] **npm release:** `pnpm run test:publish` → build → publish workflow
       (docs/todo/TODO2.md). Distribution today is git-dependency only (TODO73 verified).
+- [ ] **Publish metadata completeness:** four packages lack a `files` allowlist
+      (devtools-host, performance-benchmark, react-spacegraph, solid-spacegraph) —
+      `npm pack` would ship sources/worktree junk. Add `files` (dist + README, matching
+      the other packages) before any registry publish. No package (root included)
+      declares `engines`; declare a Node range consistent with CI (22) and the vite
+      toolchain floor. Related doc fix: `docs/ROADMAP.md` still says version 8.5.0 —
+      update to 9.0.0 (already in `package.json`/`CHANGELOG.md`) during publish prep.
 - [ ] **Versioning strategy (decide before publishing):** root is 9.0.0, packages range
       0.1.0–1.0.0, apps 0.0.0. Choose fixed lockstep vs independent per-package versions
       and align `packages/*/package.json` accordingly (this repo deliberately does not
@@ -255,6 +273,11 @@ box; the "Not Yet Right" list is the real remainder):
       and skip when `record()` fails in headless runs. Diagnose (SwiftShader vs missing
       ONNX session) and either restore the gates or make the skip fail loudly in CI so
       coverage loss is visible.
+- [ ] **create-spacegraph template verification:** knip flags
+      `packages/create-spacegraph/templates/spine.ts` as unused and its
+      `templates/spine.test.ts` has an unresolved `../src/spine` import. Scaffold a
+      fresh project from the template end-to-end (generate → install → build → run its
+      test); fix or remove the stale template pieces so the generator's output works.
 - [ ] **Performance budget closure:** the <80ms flight-frame budget in
       `docs/performance.md` is still unverified on physical display hardware (Xvfb
       numbers isolate presentation cost, not app cost). `verification/flight-measure.mjs`
