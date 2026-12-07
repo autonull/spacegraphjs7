@@ -55,8 +55,9 @@ export function walk(kernel: Kernel, spec: WalkSpec): WalkResult {
         }
     }
 
-    while (queue.length > 0) {
-        const current = queue.shift()!;
+    let head = 0;
+    while (head < queue.length) {
+        const current = queue[head++]!;
         if (current.depth >= maxDepth) continue;
 
         const edges = adjacency.get(current.id);
@@ -99,8 +100,9 @@ export function pathsBetween(kernel: Kernel, from: NodeID, to: NodeID): NodeID[]
         { path: [from], visited: new Set([from]) },
     ];
 
-    while (queue.length > 0) {
-        const { path, visited } = queue.shift()!;
+    let head = 0;
+    while (head < queue.length) {
+        const { path, visited } = queue[head++]!;
         const current = path[path.length - 1];
 
         if (current === to) {

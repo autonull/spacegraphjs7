@@ -82,8 +82,9 @@ export function computeFocusOverlay(options: FocusOverlayOptions): FocusOverlay 
         incoming.get(edge.target)!.push(edge.source);
     }
 
-    while (queue.length > 0) {
-        const { id, dist } = queue.shift()!;
+    let head = 0;
+    while (head < queue.length) {
+        const { id, dist } = queue[head++]!;
         if (dist >= maxDistance) continue;
 
         const nextDist = dist + 1;

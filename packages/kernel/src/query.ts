@@ -44,8 +44,9 @@ const traverseFrom = (kernel: Kernel, start: NodeID, options: TraverseOptions): 
     const order: NodeID[] = [start];
     const queue: { id: NodeID; depth: number }[] = [{ id: start, depth: 0 }];
 
-    while (queue.length > 0) {
-        const current = queue.shift()!;
+    let head = 0;
+    while (head < queue.length) {
+        const current = queue[head++]!;
         if (current.depth >= maxDepth) continue;
         for (const next of links.get(current.id) ?? []) {
             if (seen.has(next)) continue;
@@ -93,8 +94,9 @@ export const query = (kernel: Kernel, options: GraphQueryOptions = {}): GraphQue
         const parent = new Map<NodeID, NodeID | undefined>([[from, undefined]]);
         const queue: { id: NodeID; depth: number }[] = [{ id: from, depth: 0 }];
 
-        while (queue.length > 0) {
-            const current = queue.shift()!;
+        let head = 0;
+        while (head < queue.length) {
+            const current = queue[head++]!;
             if (current.depth >= maxDepth) continue;
             for (const next of links.get(current.id) ?? []) {
                 if (parent.has(next)) continue;

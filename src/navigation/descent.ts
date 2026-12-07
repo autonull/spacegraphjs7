@@ -69,8 +69,9 @@ export class DescentRegistry {
         const queue: string[][] = [[from]];
         const seen = new Set([from]);
 
-        while (queue.length > 0) {
-            const path = queue.shift()!;
+        let head = 0;
+        while (head < queue.length) {
+            const path = queue[head++]!;
             const current = path[path.length - 1]!;
             if (current === to) return path;
             const node = context.nodes.get(current);
