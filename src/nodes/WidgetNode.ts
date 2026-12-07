@@ -118,9 +118,12 @@ export abstract class WidgetNode extends Node {
                 this.baseMaterial.opacity = this._disabled ? 0.5 : 1;
                 this.baseMaterial.transparent = this._disabled;
             }
+            this.applyData(data);
         }
         return this;
     }
+
+    protected applyData(_data: WidgetNodeData): void {}
 
     protected abstract getBaseColor(data: WidgetNodeData | undefined): number;
 

@@ -65,7 +65,7 @@ export type AtlasAction =
 
 /** Replay prefixes are slice bounds: truncate fractional values, never exceed total. */
 export const clampPrefix = (value: number, total: number): number =>
-    total < 1 ? 0 : Math.max(1, Math.min(total, Math.trunc(value)));
+    total < 1 ? 0 : clamp(Math.trunc(value), 1, total);
 
 export const reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState => {
     switch (action.type) {

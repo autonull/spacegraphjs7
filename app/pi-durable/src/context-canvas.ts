@@ -67,7 +67,7 @@ const BAND_BY_KIND: Readonly<Record<string, ContextCanvasKind>> = {
 const textValue = (value: unknown): string | undefined =>
     typeof value === 'string' && value ? value : undefined;
 
-const weightOf = (label: string): number => Math.max(1, Math.min(24, Math.ceil(label.length / 8)));
+const weightOf = (label: string): number => clamp(Math.ceil(label.length / 8), 1, 24);
 
 export const contextCanvasModel = (source: ContextCanvasSource): ContextCanvasModel => {
     const items = source.nodes.map((node): ContextCanvasItem => {

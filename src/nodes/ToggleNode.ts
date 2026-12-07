@@ -53,26 +53,18 @@ export class ToggleNode extends WidgetNode {
 
     onPointerUp(): void {}
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-        if (updates.data) {
-            const data = updates.data as ToggleNodeData;
-            if (data.value !== undefined) {
-                this.value = data.value;
-            }
-            if (data.onColor !== undefined) {
-                this._onColor = data.onColor;
-                if (this._value) this.syncColor();
-            }
-            if (data.offColor !== undefined) {
-                this._offColor = data.offColor;
-                if (!this._value) this.syncColor();
-            }
-            if (data.onToggle !== undefined) {
-                this._onToggle = data.onToggle;
-            }
+    protected applyData(data: WidgetNodeData): void {
+        const toggle = data as ToggleNodeData;
+        if (toggle.value !== undefined) this.value = toggle.value;
+        if (toggle.onColor !== undefined) {
+            this._onColor = toggle.onColor;
+            if (this._value) this.syncColor();
         }
-        return this;
+        if (toggle.offColor !== undefined) {
+            this._offColor = toggle.offColor;
+            if (!this._value) this.syncColor();
+        }
+        if (toggle.onToggle !== undefined) this._onToggle = toggle.onToggle;
     }
 
     private syncColor(): void {

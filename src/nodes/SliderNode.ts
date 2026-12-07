@@ -98,32 +98,26 @@ export class SliderNode extends WidgetNode {
         }
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-        if (updates.data) {
-            const data = updates.data as SliderNodeData;
-            if (data.value !== undefined) {
-                this.value = data.value;
-            }
-            if (data.min !== undefined) this._min = data.min;
-            if (data.max !== undefined) this._max = data.max;
-            if (data.width !== undefined || data.height !== undefined) {
-                this._thumbSize = this._height * 1.5;
-                this.track.geometry.dispose();
-                this.track.geometry = new BoxGeometry(this._width, this._height, 4);
-                this.thumb.geometry.dispose();
-                this.thumb.geometry = new BoxGeometry(this._thumbSize, this._height, 6);
-                this.updateThumbPosition();
-            }
-            if (data.showValue !== undefined) {
-                this._showValue = data.showValue;
-                if (this.labelMesh) this.labelMesh.visible = this._showValue;
-            }
-            if (data.trackColor !== undefined) this.trackMaterial.color.setHex(data.trackColor);
-            if (data.color !== undefined) this.thumbMaterial.color.setHex(data.color);
-            if (data.onChange !== undefined) this._onChange = data.onChange;
+    protected applyData(data: WidgetNodeData): void {
+        const slider = data as SliderNodeData;
+        if (slider.value !== undefined) this.value = slider.value;
+        if (slider.min !== undefined) this._min = slider.min;
+        if (slider.max !== undefined) this._max = slider.max;
+        if (slider.width !== undefined || slider.height !== undefined) {
+            this._thumbSize = this._height * 1.5;
+            this.track.geometry.dispose();
+            this.track.geometry = new BoxGeometry(this._width, this._height, 4);
+            this.thumb.geometry.dispose();
+            this.thumb.geometry = new BoxGeometry(this._thumbSize, this._height, 6);
+            this.updateThumbPosition();
         }
-        return this;
+        if (slider.showValue !== undefined) {
+            this._showValue = slider.showValue;
+            if (this.labelMesh) this.labelMesh.visible = this._showValue;
+        }
+        if (slider.trackColor !== undefined) this.trackMaterial.color.setHex(slider.trackColor);
+        if (slider.color !== undefined) this.thumbMaterial.color.setHex(slider.color);
+        if (slider.onChange !== undefined) this._onChange = slider.onChange;
     }
 
     dispose(): void {

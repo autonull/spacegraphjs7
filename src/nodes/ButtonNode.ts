@@ -40,29 +40,19 @@ export class ButtonNode extends WidgetNode {
         }
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-        if (updates.data) {
-            const data = updates.data as ButtonNodeData;
-            if (data.color !== undefined) {
-                this._color = data.color;
-                this.baseMaterial.color.setHex(this._color);
-            }
-            if (data.hoverColor !== undefined) {
-                this._hoverColor = data.hoverColor;
-            }
-            if (data.pressedColor !== undefined) {
-                this._pressedColor = data.pressedColor;
-            }
-            if (data.label !== undefined) {
-                this._label = data.label;
-                this.updateLabel();
-            }
-            if (data.onClick !== undefined) {
-                this._onClick = data.onClick;
-            }
+    protected applyData(data: WidgetNodeData): void {
+        const button = data as ButtonNodeData;
+        if (button.color !== undefined) {
+            this._color = button.color;
+            this.baseMaterial.color.setHex(this._color);
         }
-        return this;
+        if (button.hoverColor !== undefined) this._hoverColor = button.hoverColor;
+        if (button.pressedColor !== undefined) this._pressedColor = button.pressedColor;
+        if (button.label !== undefined) {
+            this._label = button.label;
+            this.updateLabel();
+        }
+        if (button.onClick !== undefined) this._onClick = button.onClick;
     }
 
     protected getBaseColor(_data: WidgetNodeData | undefined): number {
