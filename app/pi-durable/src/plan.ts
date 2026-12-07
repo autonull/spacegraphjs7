@@ -123,29 +123,50 @@ export const planTraceConfig = (view: WorkflowView): TraceConfig => {
         nodes: view.nodes as readonly TraceNode[],
         edges: view.edges as readonly TraceEdge[],
     };
+    // Indexes built once per config: classifyTrace calls ancestors/incoming once per answer id,
+    // and rebuilding these maps per call made a single classification O(answers x (nodes + edges)).
+    const nodesByID = indexOf(model.nodes);
+    const parents = containsParents(model.edges);
+    const incomingAdj = new Map<string, TraceEdge[]>();
+    const outgoingAdj = new Map<string, TraceEdge[]>();
+    const downstreamAdj = new Map<string, TraceEdge[]>();
+    const ordersNext = new Map<string, string>();
+    const ordersPrevious = new Map<string, string>();
+    for (const edge of model.edges) {
+        const incoming = incomingAdj.get(edge.target) ?? [];
+        incoming.push(edge);
+        incomingAdj.set(edge.target, incoming);
+        const outgoing = outgoingAdj.get(edge.source) ?? [];
+        outgoing.push(edge);
+        outgoingAdj.set(edge.source, outgoing);
+        if (DOWNSTREAM.has(edge.kind)) {
+            const down = downstreamAdj.get(edge.source) ?? [];
+            down.push(edge);
+            downstreamAdj.set(edge.source, down);
+        }
+        if (edge.kind === 'orders') {
+            if (!ordersNext.has(edge.source)) ordersNext.set(edge.source, edge.target);
+            if (!ordersPrevious.has(edge.target)) ordersPrevious.set(edge.target, edge.source);
+        }
+    }
+    const childrenIndex = new Map<string, readonly string[]>();
+    for (const [child, parent] of parents) {
+        const siblings = (childrenIndex.get(parent) as string[] | undefined) ?? [];
+        siblings.push(child);
+        childrenIndex.set(parent, siblings);
+    }
     const traversal: TraceTraversal = {
-        incoming: (source, id) => source.edges.filter((edge) => edge.target === id),
-        outgoing: (source, id) => source.edges.filter((edge) => edge.source === id),
-        ancestors: (source, id) => {
-            const parents = containsParents(source.edges);
-            return chain(id, parents, indexOf(source.nodes));
-        },
-        forwardChain: (source, id) => {
-            const next = new Map<string, string>();
-            for (const edge of source.edges)
-                if (edge.kind === 'orders' && !next.has(edge.source))
-                    next.set(edge.source, edge.target);
-            return chain(id, next, indexOf(source.nodes));
-        },
-        downstreamChain: (source, id) => {
-            const nodes = indexOf(source.nodes);
+        incoming: (_source, id) => incomingAdj.get(id) ?? [],
+        outgoing: (_source, id) => outgoingAdj.get(id) ?? [],
+        ancestors: (_source, id) => chain(id, parents, nodesByID),
+        forwardChain: (_source, id) => chain(id, ordersNext, nodesByID),
+        downstreamChain: (_source, id) => {
             const result: { node: TraceNode; edge: TraceEdge; confidence: string }[] = [];
             const seen = new Set([id]);
             const walk = (from: string): void => {
-                for (const edge of source.edges) {
-                    if (edge.source !== from || !DOWNSTREAM.has(edge.kind) || seen.has(edge.target))
-                        continue;
-                    const node = nodes.get(edge.target);
+                for (const edge of downstreamAdj.get(from) ?? []) {
+                    if (seen.has(edge.target)) continue;
+                    const node = nodesByID.get(edge.target);
                     if (!node) continue;
                     seen.add(edge.target);
                     result.push({
@@ -160,24 +181,10 @@ export const planTraceConfig = (view: WorkflowView): TraceConfig => {
             walk(id);
             return result;
         },
-        nodeIndex: (source) => indexOf(source.nodes),
-        parentIndex: (source) => containsParents(source.edges),
-        childIndex: (source) => {
-            const children = new Map<string, readonly string[]>();
-            for (const [child, parent] of containsParents(source.edges))
-                children.set(parent, [...(children.get(parent) ?? []), child]);
-            return children;
-        },
-        sequenceIndex: (source) => {
-            const next = new Map<string, string>();
-            const previous = new Map<string, string>();
-            for (const edge of source.edges) {
-                if (edge.kind !== 'orders') continue;
-                if (!next.has(edge.source)) next.set(edge.source, edge.target);
-                if (!previous.has(edge.target)) previous.set(edge.target, edge.source);
-            }
-            return { next, previous };
-        },
+        nodeIndex: () => nodesByID,
+        parentIndex: () => parents,
+        childIndex: () => childrenIndex,
+        sequenceIndex: () => ({ next: ordersNext, previous: ordersPrevious }),
     };
     return {
         model,
