@@ -1,5 +1,5 @@
 import { findShotByID } from 'spacegraphjs/experiments';
-import { CONSOLE_SHOT_META } from './console-shots';
+import { CONSOLE_SHOT_META, type ConsoleShotMeta } from './console-shots';
 import { SCENARIOS, type ScenarioTier, type ViewName } from 'pi-kit/durable';
 
 export type Shot = {
@@ -35,38 +35,7 @@ export const shotById = (id: string | null | undefined): Shot | undefined =>
     findShotByID(SHOTS, id);
 
 /** A console shot boots a normal scenario, then drives the console into a showcase state. */
-export type ConsoleShot = Shot & {
-    /** Scenario id passed to `?shot=`; the shot id itself is only a capture label. */
-    readonly source: string;
-    readonly palette?: string;
-    /** Indices of the first and last line to select, resolved from the rendered console. */
-    readonly selection?: readonly [number, number];
-    /** Zoom factor applied after boot; below 1 reveals the graph structure behind the text. */
-    readonly zoomOut?: number;
-    /** Detail modality revealed before capture. */
-    readonly detailMode?: 'inline' | 'popup' | 'rail';
-    readonly detailLine?: number;
-    /** Extra query parameters, e.g. `asOf=2`. */
-    readonly query?: string;
-    /** Mirror console text without moving the spine or gutter. */
-    readonly rtl?: boolean;
-    /** Reveal inferred region overlays before capture. */
-    readonly regions?: boolean;
-    /** Apply a named console profile before capture. */
-    readonly profile?: string;
-    /** Presentation key applied through the address codec. */
-    readonly chrome?: string;
-    /** Projection to capture; defaults to `transcript`. */
-    readonly view?: 'graph' | 'transcript';
-    /** Opt into the embedded transcript fragments before capture. */
-    readonly viewChapters?: readonly number[];
-    /** Focus this console line before applying a mode. */
-    readonly focusLine?: number;
-    /** Apply one catalogue mode before capture. */
-    readonly mode?: string;
-    /** Open the mode gallery, optionally filtered. */
-    readonly gallery?: boolean | string;
-};
+export type ConsoleShot = Shot & Omit<ConsoleShotMeta, 'id' | 'viewport'>;
 
 const consoleShot = (
     id: string,
