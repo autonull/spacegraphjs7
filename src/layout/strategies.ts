@@ -216,18 +216,6 @@ function bucketByTurn<Node extends LayoutNode, Edge extends LayoutEdge, Name ext
 }
 
 /**
- * The nodes of a model bucketed by the turn they belong to, in model order. A layout that filtered
- * the whole node list once per turn was quadratic, and a long session paid for it (T6.6): one pass
- * builds the buckets, and every turn reads its own.
- */
-function nodesByTurn<Node extends LayoutNode, Edge extends LayoutEdge, Name extends string>(
-    model: LayoutModel<Node, Edge>,
-    config: LayoutConfig<Node, Edge, Name>,
-): Map<string, Node[]> {
-    return bucketByTurn(model, config).byTurn;
-}
-
-/**
  * The members of a turn's column: the nodes the turn owns, in model order, with the turn node
  * itself included even when it does not name its own turn.
  */
@@ -251,29 +239,6 @@ function turnColumnNodes<Node extends LayoutNode>(
     merged.splice(at < 0 ? merged.length : at, 0, turnNode);
 
     return merged;
-}
-
-/**
- * The chronological blocks shared by the timeline and the hierarchy: the root group first (the
- * root and any node without an owning turn), then one block per turn with its header leading its
- * members in model order.
- */
-function turnBlocks<Node extends LayoutNode, Edge extends LayoutEdge, Name extends string>(
-    model: LayoutModel<Node, Edge>,
-    config: LayoutConfig<Node, Edge, Name>,
-): Node[][] {
-    const { global, byTurn } = bucketByTurn(model, config);
-    const blocks: Node[][] = [];
-
-    if (global.length > 0) blocks.push(global);
-
-    for (const turnID of model.turns) {
-        const nodes = byTurn.get(turnID);
-
-        if (nodes && nodes.length > 0) blocks.push(nodes);
-    }
-
-    return blocks;
 }
 
 /**
@@ -309,10 +274,15 @@ function lanesLayout<Node extends LayoutNode, Edge extends LayoutEdge, Name exte
     // (T6.6). A node that names both a turn and an owner belongs to the owner's column: it is
     // anchored there, so that is where it is drawn.
     const byTurn = new Map<string, Node[]>();
+    // The plain turn buckets turn bands span below, built in the same pass. Owner-routed nodes
+    // still belong to their named turn here; unplaced (filtered-out) members drop out later when
+    // their positions are read.
+    const allByTurn = new Map<string, Node[]>();
     const sessionColumn: Node[] = [];
 
     for (const node of nodes) {
         const turn = config.turnIdFn(node);
+        if (turn) appendTo(allByTurn, turn, node);
         const owner = config.ownerTurnFn?.(model, node);
         const column = node.id === model.root ? SESSION_COLUMN : (owner ?? turn ?? SESSION_COLUMN);
 
@@ -352,8 +322,6 @@ function lanesLayout<Node extends LayoutNode, Edge extends LayoutEdge, Name exte
     addDerivedClusters(model, config, positions, clusters);
 
     // Turn bands span all of a turn's members and the turn node itself.
-    const allByTurn = nodesByTurn(model, config);
-
     for (const turnID of model.turns) {
         const members = memberPositions(
             [turnID, ...(allByTurn.get(turnID) ?? []).map((node) => node.id)],
@@ -403,14 +371,15 @@ function timelineLayout<Node extends LayoutNode, Edge extends LayoutEdge, Name e
                 });
     };
 
-    // The leading block (the root group, or the first turn when the model has none) opens the timeline.
-    const [leading] = turnBlocks(model, config);
+    // One pass buckets every node by turn (T6.6); the leading block is the root group, or the
+    // first non-empty turn band when the model has no root group.
+    const { global, byTurn } = bucketByTurn(model, config);
+    const leading =
+        global.length > 0
+            ? global
+            : model.turns.map((turnID) => byTurn.get(turnID)).find((bucket) => bucket?.length);
 
     if (leading && leading.length > 0) pushRow(leading, SESSION_COLUMN);
-
-    // Each turn gets its own column band. The members come from one pass over the model, not one
-    // filter per turn (T6.6).
-    const byTurn = nodesByTurn(model, config);
     const order = new Map(model.nodes.map((node, index) => [node.id, index]));
     const columnsByTurn = new Map<string, Node[]>();
 
@@ -515,12 +484,7 @@ function hierarchyLayout<Node extends LayoutNode, Edge extends LayoutEdge, Name 
         }
     }
 
-    // Sort children by model order for deterministic output
-    const order = new Map(model.nodes.map((node, index) => [node.id, index]));
-    for (const bucket of children.values()) {
-        bucket.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-    }
-    roots.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+    // Buckets and roots were appended in model order above, so they are already deterministic.
 
     // Depth-first traversal to place nodes in indented outline
     function placeNode(node: Node, depth: number) {
