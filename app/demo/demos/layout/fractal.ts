@@ -85,12 +85,9 @@ export default async function fractalDemo(): Promise<SpaceGraph> {
                 size: 10,
             }),
         ],
-        [
-            edge('cluster-a', 'cluster-b'),
-            edge('node-a1', 'node-a2'),
-            edge('node-b1', 'node-b2'),
-            edge('node-a1', 'node-b1'),
-        ],
+        // No cluster-to-cluster edge: group panels fade out at this LOD, so an arc ending at
+        // their invisible centres reads as dangling. The a1-b1 edge below carries the link.
+        [edge('node-a1', 'node-a2'), edge('node-b1', 'node-b2'), edge('node-a1', 'node-b1')],
     );
 
     addOverlayPanel(
