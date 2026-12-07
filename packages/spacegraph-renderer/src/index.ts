@@ -73,8 +73,10 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
                 {
                     chrome: false,
                     doubleClickFocus: false,
-                    reducedMotion: options.reducedMotion,
-                    global: options.global,
+                    ...(options.reducedMotion !== undefined
+                        ? { reducedMotion: options.reducedMotion }
+                        : {}),
+                    ...(options.global !== undefined ? { global: options.global } : {}),
                     render: {
                         projection: ortho ? 'orthographic' : 'perspective',
                         transparent: true,
@@ -200,11 +202,12 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         const viewport = sg.viewport;
         const zoomBandsPlugin = sg.pluginManager.get('zoom-bands') as
             { bands: { band: string } } | undefined;
+        const band = zoomBandsPlugin?.bands.band ?? viewport.band;
         return {
             zoom: viewport.zoom,
             center: viewport.center,
-            extent: viewport.extent,
-            band: zoomBandsPlugin?.bands.band ?? viewport.band,
+            ...(viewport.extent !== undefined ? { extent: viewport.extent } : {}),
+            ...(band !== undefined ? { band } : {}),
         };
     }
 
@@ -230,15 +233,17 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
 
     protected applyFit(ids?: readonly string[], options?: FitOptions): void {
         this.#sg?.fitView(options?.padding ?? 100, 0, ids, {
-            minScale: options?.minScale,
-            insets: options?.insets
+            ...(options?.minScale !== undefined ? { minScale: options.minScale } : {}),
+            ...(options?.insets
                 ? {
-                      top: options.insets.top ?? 0,
-                      right: options.insets.right ?? 0,
-                      bottom: options.insets.bottom ?? 0,
-                      left: options.insets.left ?? 0,
+                      insets: {
+                          top: options.insets.top ?? 0,
+                          right: options.insets.right ?? 0,
+                          bottom: options.insets.bottom ?? 0,
+                          left: options.insets.left ?? 0,
+                      },
                   }
-                : undefined,
+                : {}),
         });
     }
 
@@ -284,16 +289,20 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         on('edge:click', (payload) => this.emit('edgeClick', { id: idOf(payload) }));
         on('background:click', () => this.emit('backgroundClick', undefined));
         on('node:dblclick', (payload) => this.emit('nodeDoubleClick', { id: idOf(payload) }));
-        on('node:pointerenter', (payload) =>
+        on('node:pointerenter', (payload) => {
+            const pointerId = pointerIdOf(payload);
             this.emit('hoverChange', {
                 id: nodeIdOf(payload),
                 kind: 'node',
-                pointerId: pointerIdOf(payload),
-            }),
-        );
-        on('node:pointerleave', (payload) =>
-            this.emit('hoverChange', { pointerId: pointerIdOf(payload) }),
-        );
+                ...(pointerId !== undefined ? { pointerId } : {}),
+            });
+        });
+        on('node:pointerleave', (payload) => {
+            const pointerId = pointerIdOf(payload);
+            this.emit('hoverChange', {
+                ...(pointerId !== undefined ? { pointerId } : {}),
+            });
+        });
         on('interaction:dragend', (payload) => {
             const moved = payload as {
                 nodes?: readonly { id: string; position: [number, number, number] }[];
@@ -330,8 +339,8 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         this.emit('viewportChange', {
             zoom: viewport.zoom,
             center: viewport.center,
-            extent: viewport.extent,
-            band,
+            ...(viewport.extent !== undefined ? { extent: viewport.extent } : {}),
+            ...(band !== undefined ? { band } : {}),
         });
         if (band && band !== this.#band) {
             this.#band = band;

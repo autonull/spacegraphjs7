@@ -103,7 +103,7 @@ export function buildAgentView(kernel: Kernel): AgentView {
         edges,
         turns: kernel.nodes.filter((node) => roleOf(node) === 'unit').map((node) => node.id),
         turnByMessageID: new Map<string, string>(),
-        activeTurn,
+        ...(activeTurn !== undefined ? { activeTurn } : {}),
     };
 }
 

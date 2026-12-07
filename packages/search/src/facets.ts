@@ -24,14 +24,17 @@ const SEMANTIC_ACCESSORS = {
 
 const semanticTokens = new Set<string>(SEMANTIC_FACETS);
 
-const filterByKept = (model: GraphViewData, kept: ReadonlySet<string>): GraphViewData => ({
-    ...model,
-    nodes: model.nodes.filter((node) => kept.has(node.id)),
-    edges: model.edges.filter((edge) => kept.has(edge.source) && kept.has(edge.target)),
-    turns: model.turns?.filter((turn) => kept.has(turn)) ?? [],
-    activeTurn:
-        model.activeTurn !== undefined && kept.has(model.activeTurn) ? model.activeTurn : undefined,
-});
+const filterByKept = (model: GraphViewData, kept: ReadonlySet<string>): GraphViewData => {
+    const activeTurn =
+        model.activeTurn !== undefined && kept.has(model.activeTurn) ? model.activeTurn : undefined;
+    return {
+        ...model,
+        nodes: model.nodes.filter((node) => kept.has(node.id)),
+        edges: model.edges.filter((edge) => kept.has(edge.source) && kept.has(edge.target)),
+        turns: model.turns?.filter((turn) => kept.has(turn)) ?? [],
+        ...(activeTurn !== undefined ? { activeTurn } : {}),
+    };
+};
 
 /** Accessors the host provides to extract facet values from nodes. */
 export interface FacetAccessors {

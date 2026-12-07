@@ -24,15 +24,17 @@ export function collapseGroups(
     }
     if (hidden.size === 0) return model;
 
+    const turns = model.turns?.filter((turn) => !hidden.has(turn));
+    const activeTurn =
+        model.activeTurn !== undefined && !hidden.has(model.activeTurn)
+            ? model.activeTurn
+            : undefined;
     return {
         ...model,
         nodes: model.nodes.filter((node) => !hidden.has(node.id)),
         edges: model.edges.filter((edge) => !hidden.has(edge.source) && !hidden.has(edge.target)),
-        turns: model.turns?.filter((turn) => !hidden.has(turn)),
-        activeTurn:
-            model.activeTurn !== undefined && !hidden.has(model.activeTurn)
-                ? model.activeTurn
-                : undefined,
+        ...(turns !== undefined ? { turns } : {}),
+        ...(activeTurn !== undefined ? { activeTurn } : {}),
     };
 }
 

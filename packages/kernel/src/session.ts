@@ -75,7 +75,7 @@ export class SessionKernel {
         this.entries = [...shape.entries];
         this.version = shape.version ?? this.entries.length;
         this.tags = new Map(Object.entries(shape.tags ?? {}));
-        this.forkedFrom = shape.forkedFrom;
+        if (shape.forkedFrom !== undefined) this.forkedFrom = shape.forkedFrom;
     }
 
     append(entry: SessionEntry): SessionKernel {
@@ -83,7 +83,7 @@ export class SessionKernel {
             entries: [...this.entries, entry],
             version: this.version + 1,
             tags: Object.fromEntries(this.tags),
-            forkedFrom: this.forkedFrom,
+            ...(this.forkedFrom !== undefined ? { forkedFrom: this.forkedFrom } : {}),
         });
     }
 
@@ -103,7 +103,7 @@ export class SessionKernel {
             entries: this.entries,
             version: this.version,
             tags: Object.fromEntries(tags),
-            forkedFrom: this.forkedFrom,
+            ...(this.forkedFrom !== undefined ? { forkedFrom: this.forkedFrom } : {}),
         });
     }
 
@@ -120,11 +120,12 @@ export class SessionKernel {
             throw new Error(`Session version ${version} is outside 0..${this.version}`);
         }
         const tags = Object.fromEntries([...this.tags].filter(([, at]) => at <= version));
+        const forked = forkedFrom ?? this.forkedFrom;
         return new SessionKernel({
             entries: this.entries.slice(0, version),
             version,
             tags,
-            forkedFrom: forkedFrom ?? this.forkedFrom,
+            ...(forked !== undefined ? { forkedFrom: forked } : {}),
         });
     }
 }

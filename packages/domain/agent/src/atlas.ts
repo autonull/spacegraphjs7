@@ -87,14 +87,20 @@ export const reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState 
             return state.window === action.id
                 ? state
                 : { ...state, window: action.id, selected: action.id };
-        case 'close':
-            return state.window === undefined ? state : { ...state, window: undefined };
+        case 'close': {
+            if (state.window === undefined) return state;
+            const { window: _closed, ...rest } = state;
+            return rest;
+        }
         case 'travel':
             return state.travel?.from === action.from && state.travel?.to === action.to
                 ? state
                 : { ...state, travel: { from: action.from, to: action.to } };
-        case 'arrive':
-            return state.travel === undefined ? state : { ...state, travel: undefined };
+        case 'arrive': {
+            if (state.travel === undefined) return state;
+            const { travel: _arrived, ...rest } = state;
+            return rest;
+        }
     }
 };
 

@@ -15,7 +15,8 @@
         "skipLibCheck": true,
         "resolveJsonModule": true,
         "isolatedModules": true,
-        "verbatimModuleSyntax": true
+        "verbatimModuleSyntax": true,
+        "exactOptionalPropertyTypes": true
     },
     "include": ["src/**/*"],
     "exclude": ["dist", "node_modules", "**/*.test.ts"]

@@ -31,6 +31,6 @@ export function buildTurnRenderModel(
         level,
         positions: layoutGraph(scoped, { level }).positions,
         edges: true,
-        renderCard: options.renderCard,
+        ...(options.renderCard !== undefined ? { renderCard: options.renderCard } : {}),
     });
 }

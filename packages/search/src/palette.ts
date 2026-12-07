@@ -104,9 +104,9 @@ export function paletteEntries(
                     id: node.id,
                     kind: 'node',
                     label: node.label,
-                    detail: node.summary,
                     score: 100 - index,
                     node,
+                    ...(node.summary !== undefined ? { detail: node.summary } : {}),
                 });
             });
     }
@@ -118,9 +118,9 @@ export function paletteEntries(
                 id: `action:${action.id}`,
                 kind: 'action',
                 label: action.label,
-                detail: action.detail,
                 score: match.score,
                 action,
+                ...(action.detail !== undefined ? { detail: action.detail } : {}),
             });
     }
 
@@ -141,16 +141,23 @@ export function paletteEntries(
 
     for (const lens of sources.lenses ?? []) {
         const match = needle
-            ? matchEntry(needle, { label: lens.label, detail: lens.description }, 40)
+            ? matchEntry(
+                  needle,
+                  {
+                      label: lens.label,
+                      ...(lens.description !== undefined ? { detail: lens.description } : {}),
+                  },
+                  40,
+              )
             : { score: 50 };
         if (match)
             entries.push({
                 id: `lens:${lens.id}`,
                 kind: 'lens',
                 label: lens.label,
-                detail: lens.description,
                 score: match.score,
                 lens,
+                ...(lens.description !== undefined ? { detail: lens.description } : {}),
             });
     }
 

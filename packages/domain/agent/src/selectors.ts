@@ -105,7 +105,9 @@ export const failureAttention = (
     const retryRoles = options.retryRoles ?? ['retry'];
     const found = failureDetails(view, {
         roles: [...(options.failureRoles ?? ['failure']), ...retryRoles],
-        includeFailedStatus: options.includeFailedStatus,
+        ...(options.includeFailedStatus !== undefined
+            ? { includeFailedStatus: options.includeFailedStatus }
+            : {}),
     });
     const roles = new Map(view.nodes.map((node) => [node.id, roleOf(node)]));
     let failureCount = 0;

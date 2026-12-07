@@ -2030,7 +2030,7 @@
           "name": "atlasChapters",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 101,
+          "line": 107,
           "signature": "atlasChapters = (events: readonly AtlasEvent[]): readonly AtlasChapter[] => {",
           "grain": "};\n\nexport const atlasChapters = (events: readonly AtlasEvent[]): readonly AtlasChapter[] => {\n    const groups = events.reduce<{ readonly turn: number; readonly ids: string[] }[]>(\n        (all, event) => {\n            const last = all.at(-1);\n            if (last && last.turn === event.turn) last.ids.push(event.id);\n            else all.push({ turn: event.turn, ids: [event.id] });\n            return all;\n        },\n        [],"
         },
@@ -2038,7 +2038,7 @@
           "name": "atlasEdges",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 119,
+          "line": 125,
           "signature": "atlasEdges = (events: readonly AtlasEvent[]): readonly AtlasEdge[] =>",
           "grain": "};\n\nexport const atlasEdges = (events: readonly AtlasEvent[]): readonly AtlasEdge[] =>\n    events.flatMap((event) =>\n        event.parent\n            ? [\n                  {\n                      id: `edge-${event.id}`,\n                      source: event.parent,\n                      target: event.id,\n                      kind: event.status === 'failed' ? ('failed' as const) : ('causal' as const),"
         },
@@ -2046,7 +2046,7 @@
           "name": "atlasModel",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 133,
+          "line": 139,
           "signature": "atlasModel = (events: readonly AtlasEvent[]): AtlasModel => ({",
           "grain": "    );\n\nexport const atlasModel = (events: readonly AtlasEvent[]): AtlasModel => ({\n    events,\n    chapters: atlasChapters(events),\n    edges: atlasEdges(events),\n});\n\nexport const atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>\n    events.slice(0, clamp(prefix, 0, events.length));\n"
         },
@@ -2054,7 +2054,7 @@
           "name": "atlasVisible",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 139,
+          "line": 145,
           "signature": "atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>",
           "grain": "});\n\nexport const atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>\n    events.slice(0, clamp(prefix, 0, events.length));\n\nexport const atlasStats = (\n    events: readonly AtlasEvent[],\n    chapters: readonly AtlasChapter[],\n    prefix: number,\n): AtlasStats => {\n    const shown = atlasVisible(events, prefix);"
         },
@@ -2062,7 +2062,7 @@
           "name": "atlasStats",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 142,
+          "line": 148,
           "signature": "atlasStats = (",
           "grain": "    events.slice(0, clamp(prefix, 0, events.length));\n\nexport const atlasStats = (\n    events: readonly AtlasEvent[],\n    chapters: readonly AtlasChapter[],\n    prefix: number,\n): AtlasStats => {\n    const shown = atlasVisible(events, prefix);\n    return {\n        shown: shown.length,\n        total: events.length,"
         },
@@ -2070,7 +2070,7 @@
           "name": "atlasTravel",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 156,
+          "line": 162,
           "signature": "atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasPoint => {",
           "grain": "};\n\nexport const atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasPoint => {\n    const k = clamp01(t);\n    return { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k) };\n};\n\nexport interface ReplayScrubberProps {\n    readonly prefix: number;\n    readonly total: number;\n    readonly playing: boolean;"
         },
@@ -2078,7 +2078,7 @@
           "name": "ReplayScrubberProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 161,
+          "line": 167,
           "signature": "export interface ReplayScrubberProps {",
           "grain": "};\n\nexport interface ReplayScrubberProps {\n    readonly prefix: number;\n    readonly total: number;\n    readonly playing: boolean;\n}\n\nexport const replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>\n    `<div class=\"atlas-scrubber\" role=\"group\" aria-label=\"Replay prefix\">\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"play\" data-on=\"${playing}\">${playing ? 'PAUSE' : 'REPLAY'}</button>"
         },
@@ -2086,7 +2086,7 @@
           "name": "replayScrubberHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 167,
+          "line": 173,
           "signature": "replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>",
           "grain": "}\n\nexport const replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>\n    `<div class=\"atlas-scrubber\" role=\"group\" aria-label=\"Replay prefix\">\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"play\" data-on=\"${playing}\">${playing ? 'PAUSE' : 'REPLAY'}</button>\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"stop\">STOP</button>\n        <input type=\"range\" min=\"1\" max=\"${Math.max(1, total)}\" value=\"${prefix}\" data-atlas-scrub aria-label=\"Replay prefix\" data-sg-interactive=\"true\" />\n        <output data-atlas-step "
         },
@@ -2094,7 +2094,7 @@
           "name": "SessionAtlasProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 175,
+          "line": 181,
           "signature": "export interface SessionAtlasProps {",
           "grain": "    </div>`;\n\nexport interface SessionAtlasProps {\n    readonly model: AtlasModel;\n    readonly state: AtlasState;\n    readonly stats: AtlasStats;\n}\n\nexport const sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {\n    const visible = new Set(atlasVisible(model.events, state.prefix).map((event) => event.id));\n    const chapters = model.chapters"
         },
@@ -2102,7 +2102,7 @@
           "name": "sessionAtlasHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 181,
+          "line": 187,
           "signature": "sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {",
           "grain": "}\n\nexport const sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {\n    const visible = new Set(atlasVisible(model.events, state.prefix).map((event) => event.id));\n    const chapters = model.chapters\n        .map(\n            (chapter) =>\n                `<button type=\"button\" data-sg-interactive=\"true\" data-atlas-chapter=\"${escapeHtml(chapter.id)}\" data-on=\"${chapter.ids.every((id) => visible.has(id))}\">${escapeHtml(chapter.label)} <span>${chapter.ids.length}</span></button>`,\n        )\n        .join('');\n    const events = model.events"
         }
@@ -2249,13 +2249,13 @@
           "fileId": "packages/domain/agent/src/density",
           "line": 186,
           "signature": "reduceDensity = (state: DensityState, action: DensityAction): DensityState => {",
-          "grain": "    | { readonly type: 'layout'; readonly id: string };\n\nexport const reduceDensity = (state: DensityState, action: DensityAction): DensityState => {\n    switch (action.type) {\n        case 'tool':\n            return state.tool === action.tool ? state : { ...state, tool: action.tool };\n        case 'focus':\n            return state.focus === action.id ? state : { ...state, focus: action.id };\n        case 'pin':\n            return state.pinned ? state : { ...state, pinned: true };\n        case 'release':"
+          "grain": "    | { readonly type: 'layout'; readonly id: string };\n\nexport const reduceDensity = (state: DensityState, action: DensityAction): DensityState => {\n    switch (action.type) {\n        case 'tool':\n            return state.tool === action.tool ? state : { ...state, tool: action.tool };\n        case 'focus': {\n            if (state.focus === action.id) return state;\n            if (action.id === undefined) {\n                const { focus: _cleared, ...rest } = state;\n                return rest;"
         },
         {
           "name": "DensityPanelProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 210,
+          "line": 219,
           "signature": "export interface DensityPanelProps {",
           "grain": "};\n\nexport interface DensityPanelProps {\n    readonly state: DensityState;\n    readonly gathered: number;\n    readonly scoped: number;\n    readonly internal: number;\n    readonly tools?: readonly DensityTool[];\n}\n\nexport const densityPanelHTML = ({"
         },
@@ -2263,7 +2263,7 @@
           "name": "densityPanelHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 218,
+          "line": 227,
           "signature": "densityPanelHTML = ({",
           "grain": "}\n\nexport const densityPanelHTML = ({\n    state,\n    gathered,\n    scoped,\n    internal,\n    tools = ['gather', 'lens', 'lasso', 'morph', 'off'],\n}: DensityPanelProps): string => {\n    const buttons = tools\n        .map("
         }
@@ -2629,7 +2629,7 @@
           "name": "AgentChangedFile",
           "kind": "type",
           "fileId": "packages/domain/agent/src/selectors",
-          "line": 128,
+          "line": 130,
           "signature": "export type AgentChangedFile = {",
           "grain": "};\n\nexport type AgentChangedFile = {\n    readonly id: string;\n    readonly path: string;\n    readonly writers: readonly string[];\n    readonly readers: readonly string[];\n};\n\n/** Changed artifacts carry first-write order, their writers and their readers. */\nexport const changedFiles = (view: AgentView): readonly AgentChangedFile[] =>"
         },
@@ -2637,7 +2637,7 @@
           "name": "changedFiles",
           "kind": "const",
           "fileId": "packages/domain/agent/src/selectors",
-          "line": 136,
+          "line": 138,
           "signature": "changedFiles = (view: AgentView): readonly AgentChangedFile[] =>",
           "grain": "\n/** Changed artifacts carry first-write order, their writers and their readers. */\nexport const changedFiles = (view: AgentView): readonly AgentChangedFile[] =>\n    groupEdgesByTarget(view.nodes, view.edges, {\n        isTarget: (node) => roleOf(node) === 'artifact',\n        writes: AGENT_RELATIONS.write,\n        reads: AGENT_RELATIONS.read,\n    });\n\nexport const changedArtifacts = (view: AgentView, source?: string): readonly string[] =>\n    changedFiles(view)"
         },
@@ -2645,7 +2645,7 @@
           "name": "changedArtifacts",
           "kind": "const",
           "fileId": "packages/domain/agent/src/selectors",
-          "line": 143,
+          "line": 145,
           "signature": "changedArtifacts = (view: AgentView, source?: string): readonly string[] =>",
           "grain": "    });\n\nexport const changedArtifacts = (view: AgentView, source?: string): readonly string[] =>\n    changedFiles(view)\n        .filter((file) => source === undefined || file.writers.includes(source))\n        .map((file) => file.id);\n\nexport const delegationContributions = (view: AgentView, actionID: string): readonly string[] => [\n    ...walk(view, actionID, 'out', ['delegates']).answerIds,\n];\n"
         },
@@ -2653,7 +2653,7 @@
           "name": "delegationContributions",
           "kind": "const",
           "fileId": "packages/domain/agent/src/selectors",
-          "line": 148,
+          "line": 150,
           "signature": "delegationContributions = (view: AgentView, actionID: string): readonly string[] => [",
           "grain": "        .map((file) => file.id);\n\nexport const delegationContributions = (view: AgentView, actionID: string): readonly string[] => [\n    ...walk(view, actionID, 'out', ['delegates']).answerIds,\n];\n"
         }
@@ -5831,7 +5831,7 @@
           "name": "isGroup",
           "kind": "function",
           "fileId": "packages/kernel/src/collapse",
-          "line": 42,
+          "line": 44,
           "signature": "export function isGroup(node: GraphNode): boolean {",
           "doc": "Check if a node is a group (has clusterOf members).",
           "grain": " * Check if a node is a group (has clusterOf members).\n */\nexport function isGroup(node: GraphNode): boolean {\n    return (node.clusterOf?.length ?? 0) > 0;\n}\n\n/**\n * Get all group node IDs from the model.\n */\nexport function getGroupIds(model: GraphViewData): readonly string[] {\n    return model.nodes.filter(isGroup).map((node) => node.id);"
@@ -5840,7 +5840,7 @@
           "name": "getGroupIds",
           "kind": "function",
           "fileId": "packages/kernel/src/collapse",
-          "line": 49,
+          "line": 51,
           "signature": "export function getGroupIds(model: GraphViewData): readonly string[] {",
           "doc": "Get all group node IDs from the model.",
           "grain": " * Get all group node IDs from the model.\n */\nexport function getGroupIds(model: GraphViewData): readonly string[] {\n    return model.nodes.filter(isGroup).map((node) => node.id);\n}\n"
@@ -6465,10 +6465,10 @@
           "name": "createGraphHistory",
           "kind": "function",
           "fileId": "packages/kernel/src/graph-history",
-          "line": 164,
+          "line": 168,
           "signature": "export function createGraphHistory(",
           "doc": "Create a GraphHistory from a SessionKernel with default configuration.",
-          "grain": " * Create a GraphHistory from a SessionKernel with default configuration.\n */\nexport function createGraphHistory(\n    sessionKernel: SessionKernel,\n    limit: number,\n    labeler?: (version: number, kernel: Kernel) => string,\n): GraphHistory {\n    return new GraphHistory(sessionKernel, { limit, labeler });\n}\n"
+          "grain": " * Create a GraphHistory from a SessionKernel with default configuration.\n */\nexport function createGraphHistory(\n    sessionKernel: SessionKernel,\n    limit: number,\n    labeler?: (version: number, kernel: Kernel) => string,\n): GraphHistory {\n    return new GraphHistory(sessionKernel, {\n        limit,\n        ...(labeler !== undefined ? { labeler } : {}),\n    });"
         }
       ],
       "imports": [
@@ -7189,7 +7189,7 @@
           "line": 120,
           "signature": "export function decodeSpatialMemory(raw: string): SpatialMemoryRecord | undefined {",
           "doc": "Decode a raw spatial memory string into a record.",
-          "grain": "\n/** Decode a raw spatial memory string into a record. */\nexport function decodeSpatialMemory(raw: string): SpatialMemoryRecord | undefined {\n    const value = parseRecord(raw);\n    if (!value) return undefined;\n\n    const positions = readPositions(value.positions);\n    if (!positions) return undefined;\n\n    return {\n        positions,"
+          "grain": "\n/** Decode a raw spatial memory string into a record. */\nexport function decodeSpatialMemory(raw: string): SpatialMemoryRecord | undefined {\n    const value = parseRecord(raw);\n    if (!value) return undefined;\n\n    const positions = readPositions(value.positions);\n    if (!positions) return undefined;\n\n    const selection = typeof value.selection === 'string' ? value.selection : undefined;\n    const camera = readCamera(value.camera);"
         }
       ],
       "imports": [
@@ -9950,7 +9950,7 @@
           "name": "FacetAccessors",
           "kind": "interface",
           "fileId": "packages/search/src/facets",
-          "line": 37,
+          "line": 40,
           "signature": "export interface FacetAccessors {",
           "doc": "Accessors the host provides to extract facet values from nodes.",
           "grain": "\n/** Accessors the host provides to extract facet values from nodes. */\nexport interface FacetAccessors {\n    /** Extract the kind from a node. */\n    kind: (node: GraphNode) => string;\n    /** Extract the status from a node. */\n    status: (node: GraphNode) => string;\n    /** Extract the domain from a node, or undefined if not applicable. */\n    domain?: (node: GraphNode) => string | undefined;\n    /** Get the root node ID. */\n    rootId: (model: GraphViewData) => string;"
@@ -9959,7 +9959,7 @@
           "name": "defaultFacetAccessors",
           "kind": "const",
           "fileId": "packages/search/src/facets",
-          "line": 61,
+          "line": 64,
           "signature": "defaultFacetAccessors: FacetAccessors = {",
           "grain": "\n/** Default accessors for shared GraphViewData nodes. */\nexport const defaultFacetAccessors: FacetAccessors = {\n    kind: (node) => node.kind,\n    status: (node) => node.status,\n    domain: (node) => node.data?.domain as string | undefined,\n    rootId: (model) => model.nodes[0]?.id ?? '',\n};\n\n/** Options for applying facets. */\nexport interface ApplyFacetsOptions {"
         },
@@ -9967,7 +9967,7 @@
           "name": "ApplyFacetsOptions",
           "kind": "interface",
           "fileId": "packages/search/src/facets",
-          "line": 69,
+          "line": 72,
           "signature": "export interface ApplyFacetsOptions {",
           "doc": "Options for applying facets.",
           "grain": "\n/** Options for applying facets. */\nexport interface ApplyFacetsOptions {\n    /** The graph model. */\n    model: GraphViewData;\n    /** The facets to apply. */\n    facets: GraphFacets;\n    /** Host-provided accessors. */\n    accessors: FacetAccessors;\n}\n"
@@ -9976,7 +9976,7 @@
           "name": "KeepOnlyOptions",
           "kind": "interface",
           "fileId": "packages/search/src/facets",
-          "line": 79,
+          "line": 82,
           "signature": "export interface KeepOnlyOptions {",
           "doc": "Options for keeping only specific node IDs.",
           "grain": "\n/** Options for keeping only specific node IDs. */\nexport interface KeepOnlyOptions {\n    /** The graph model. */\n    model: GraphViewData;\n    /** The node IDs to keep. */\n    ids: Iterable<string>;\n    /** Host-provided accessors (only rootId needed). */\n    accessors: Pick<FacetAccessors, 'rootId'>;\n}\n"
@@ -9985,7 +9985,7 @@
           "name": "ComposeScopesOptions",
           "kind": "interface",
           "fileId": "packages/search/src/facets",
-          "line": 89,
+          "line": 92,
           "signature": "export interface ComposeScopesOptions {",
           "doc": "Options for composing scopes.",
           "grain": "\n/** Options for composing scopes. */\nexport interface ComposeScopesOptions {\n    /** The graph model. */\n    model: GraphViewData;\n    /** The facets to apply. */\n    facets: GraphFacets;\n    /** Optional set of node IDs to keep (from \"keep only\" scope). */\n    keptIds: ReadonlySet<string> | null;\n    /** Set of collapsed group IDs. */\n    collapsedGroups: ReadonlySet<string>;"
@@ -9994,7 +9994,7 @@
           "name": "applyFacets",
           "kind": "function",
           "fileId": "packages/search/src/facets",
-          "line": 126,
+          "line": 129,
           "signature": "export function applyFacets({ model, facets, accessors }: ApplyFacetsOptions): GraphViewData {",
           "doc": "Apply facets to a model, returning a filtered model.",
           "grain": " * filter, every node is kept. The session root always stays so the answer keeps an address.\n */\nexport function applyFacets({ model, facets, accessors }: ApplyFacetsOptions): GraphViewData {\n    const { query, kinds, statuses, domains, composeMode } = facets;\n\n    const activeChecks = SEMANTIC_FACETS.filter((name) => facets[name]).map(\n        (name) => accessors[SEMANTIC_ACCESSORS[name]],\n    );\n    const requireAll = composeMode === 'and';\n\n    // Domain scoping first"
@@ -10003,7 +10003,7 @@
           "name": "keepOnly",
           "kind": "function",
           "fileId": "packages/search/src/facets",
-          "line": 171,
+          "line": 174,
           "signature": "export function keepOnly({ model, ids, accessors }: KeepOnlyOptions): GraphViewData {",
           "doc": "Keep only the specified node IDs (and the root).",
           "grain": " * Applied after facets so the two compose.\n */\nexport function keepOnly({ model, ids, accessors }: KeepOnlyOptions): GraphViewData {\n    const kept = new Set(ids);\n    kept.add(accessors.rootId(model));\n\n    return filterByKept(model, kept);\n}\n\n/**\n * Compose the scope pipeline: facets → keepOnly → collapseGroups."
@@ -10012,7 +10012,7 @@
           "name": "composeScopes",
           "kind": "function",
           "fileId": "packages/search/src/facets",
-          "line": 182,
+          "line": 185,
           "signature": "export function composeScopes({",
           "doc": "Compose the scope pipeline: facets → keepOnly → collapseGroups.",
           "grain": " * This is the single scope pipeline used by the host.\n */\nexport function composeScopes({\n    model,\n    facets,\n    keptIds,\n    collapsedGroups,\n    accessors,\n    collapseGroups,\n}: ComposeScopesOptions): GraphViewData {\n    let result = applyFacets({ model, facets, accessors });"
@@ -10021,7 +10021,7 @@
           "name": "facetCounts",
           "kind": "function",
           "fileId": "packages/search/src/facets",
-          "line": 204,
+          "line": 207,
           "signature": "export function facetCounts(",
           "doc": "Compute facet counts for display in filter UI.",
           "grain": " * Each facet's own group is excluded from its count so a chip says what it adds.\n */\nexport function facetCounts(\n    model: GraphViewData,\n    facets: GraphFacets,\n    accessors: FacetAccessors,\n    knownKinds: readonly string[],\n    knownStatuses: readonly string[],\n    knownDomains: readonly string[],\n): FacetCounts {\n    const scoped = applyFacets({ model, facets, accessors });"
@@ -10030,7 +10030,7 @@
           "name": "facetsToQuery",
           "kind": "function",
           "fileId": "packages/search/src/facets",
-          "line": 310,
+          "line": 313,
           "signature": "export function facetsToQuery(",
           "doc": "Serialize facets into the `q=` grammar: free text plus `kind:`/`status:`/`domain:` tokens.",
           "grain": " * P2.1: Also encodes semantic facets as boolean flags (e.g., `failedTools:`).\n */\nexport function facetsToQuery(\n    facets: GraphFacets,\n    knownKinds: readonly string[],\n    knownStatuses: readonly string[],\n    knownDomains: readonly string[],\n): string {\n    const ordered = <T extends string>(values: Iterable<T>, order: readonly T[]) => {\n        const set = new Set(values);\n        return order.filter((value) => set.has(value));"
@@ -10039,7 +10039,7 @@
           "name": "facetsFromQuery",
           "kind": "function",
           "fileId": "packages/search/src/facets",
-          "line": 346,
+          "line": 349,
           "signature": "export function facetsFromQuery(",
           "doc": "Parse the `q=` grammar back into facets.",
           "grain": " * P2.1: Also parses semantic facets as boolean flags (e.g., `failedTools:`).\n */\nexport function facetsFromQuery(\n    query: string,\n    knownKinds: readonly string[],\n    knownStatuses: readonly string[],\n    knownDomains: readonly string[],\n): GraphFacets {\n    const text: string[] = [];\n    const kinds = new Set<string>();\n    const statuses = new Set<string>();"
@@ -10048,7 +10048,7 @@
           "name": "hasFacets",
           "kind": "function",
           "fileId": "packages/search/src/facets",
-          "line": 419,
+          "line": 422,
           "signature": "export function hasFacets(facets: GraphFacets): boolean {",
           "doc": "Check if facets have any active filter (non-empty query, kinds, statuses, or semantic facets).",
           "grain": "\n/** Check if facets have any active filter (non-empty query, kinds, statuses, or semantic facets). */\nexport function hasFacets(facets: GraphFacets): boolean {\n    return (\n        facets.query.trim().length > 0 ||\n        facets.kinds.size > 0 ||\n        facets.statuses.size > 0 ||\n        SEMANTIC_FACETS.some((name) => facets[name] === true)\n    );\n}\n"
@@ -10497,7 +10497,7 @@
           "name": "paletteGroup",
           "kind": "function",
           "fileId": "packages/search/src/palette",
-          "line": 176,
+          "line": 183,
           "signature": "export function paletteGroup(",
           "doc": "The entries of one kind, in rank order; the palette renders one section per non-empty group.",
           "grain": "\n/** The entries of one kind, in rank order; the palette renders one section per non-empty group. */\nexport function paletteGroup(\n    entries: readonly PaletteEntry[],\n    kind: PaletteEntryKind,\n): PaletteEntry[] {\n    return entries.filter((entry) => entry.kind === kind);\n}\n"

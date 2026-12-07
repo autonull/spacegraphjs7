@@ -187,12 +187,21 @@ export const reduceDensity = (state: DensityState, action: DensityAction): Densi
     switch (action.type) {
         case 'tool':
             return state.tool === action.tool ? state : { ...state, tool: action.tool };
-        case 'focus':
-            return state.focus === action.id ? state : { ...state, focus: action.id };
+        case 'focus': {
+            if (state.focus === action.id) return state;
+            if (action.id === undefined) {
+                const { focus: _cleared, ...rest } = state;
+                return rest;
+            }
+            return { ...state, focus: action.id };
+        }
         case 'pin':
             return state.pinned ? state : { ...state, pinned: true };
-        case 'release':
-            return state.pinned ? { ...state, pinned: false, focus: undefined } : state;
+        case 'release': {
+            if (!state.pinned) return state;
+            const { focus: _released, ...rest } = state;
+            return { ...rest, pinned: false };
+        }
         case 'scope':
             return state.selection.length === action.ids.length &&
                 state.selection.every((id, index) => id === action.ids[index])

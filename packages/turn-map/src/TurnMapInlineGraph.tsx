@@ -44,7 +44,11 @@ export const TurnMapInlineGraph = (props: TurnMapInlineGraphProps): JSX.Element 
     createEffect(
         () => undefined,
         () => {
-            graph = new InlineGraph(host, { theme, width, height });
+            graph = new InlineGraph(host, {
+                ...(theme !== undefined ? { theme } : {}),
+                ...(width !== undefined ? { width } : {}),
+                ...(height !== undefined ? { height } : {}),
+            });
             graph.setModel(renderModel());
             onCleanup(() => {
                 graph?.dispose();

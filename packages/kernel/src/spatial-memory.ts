@@ -124,11 +124,13 @@ export function decodeSpatialMemory(raw: string): SpatialMemoryRecord | undefine
     const positions = readPositions(value.positions);
     if (!positions) return undefined;
 
+    const selection = typeof value.selection === 'string' ? value.selection : undefined;
+    const camera = readCamera(value.camera);
     return {
         positions,
-        selection: typeof value.selection === 'string' ? value.selection : undefined,
-        camera: readCamera(value.camera),
         collapsedGroups: readGroups(value.collapsedGroups),
+        ...(selection !== undefined ? { selection } : {}),
+        ...(camera !== undefined ? { camera } : {}),
     };
 }
 

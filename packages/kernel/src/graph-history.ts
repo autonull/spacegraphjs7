@@ -35,7 +35,7 @@ export class GraphHistory {
     constructor(sessionKernel: SessionKernel, config: GraphHistoryConfig) {
         this.sessionKernel = sessionKernel;
         this.limit = config.limit;
-        this.labeler = config.labeler;
+        if (config.labeler !== undefined) this.labeler = config.labeler;
     }
 
     /**
@@ -94,7 +94,11 @@ export class GraphHistory {
 
     private pushSnapshot(version: number, kernel: Kernel): GraphSnapshot {
         const label = this.labeler ? this.labeler(version, kernel) : undefined;
-        const snapshot: GraphSnapshot = { version, kernel, label };
+        const snapshot: GraphSnapshot = {
+            version,
+            kernel,
+            ...(label !== undefined ? { label } : {}),
+        };
         this.snapshots.push(snapshot);
         return snapshot;
     }
@@ -166,5 +170,8 @@ export function createGraphHistory(
     limit: number,
     labeler?: (version: number, kernel: Kernel) => string,
 ): GraphHistory {
-    return new GraphHistory(sessionKernel, { limit, labeler });
+    return new GraphHistory(sessionKernel, {
+        limit,
+        ...(labeler !== undefined ? { labeler } : {}),
+    });
 }

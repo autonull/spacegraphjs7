@@ -103,11 +103,12 @@ export const KernelCodec = {
     decodeSession(json: string): SessionKernel {
         const document = requireFormat(parse(json));
         requireKind(document, 'session');
+        const forkedFrom = document.forkedFrom as number | undefined;
         return new SessionKernel({
             entries: document.entries as readonly SessionEntry[],
             version: document.version as number,
             tags: document.tags as Readonly<Record<string, number>>,
-            forkedFrom: document.forkedFrom as number | undefined,
+            ...(forkedFrom !== undefined ? { forkedFrom } : {}),
         });
     },
 

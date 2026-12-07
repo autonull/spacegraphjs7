@@ -222,7 +222,7 @@ export class AgentEventMapper extends DomainEventMapper {
                     rootID: event.runId,
                     ownerID: id(event.runId, unitID),
                     data: { unitId: unitID },
-                    producerID: event.producerId && id(event.runId, event.producerId),
+                    ...(event.producerId ? { producerID: id(event.runId, event.producerId) } : {}),
                 });
             case 'state': {
                 const stateID = event.id ?? next();

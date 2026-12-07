@@ -108,7 +108,10 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
     const getNodeByID = customNodeByID ?? nodeByID;
     const turn = createMemo(() => getNodeByID(model, turnID));
     const renderModel = createMemo(() =>
-        buildTurnRenderModel(model, turnID, { limit: limit ?? 7, renderCard }),
+        buildTurnRenderModel(model, turnID, {
+            limit: limit ?? 7,
+            ...(renderCard !== undefined ? { renderCard } : {}),
+        }),
     );
     const selectedNode = () => {
         const id = selection()[0];
@@ -168,7 +171,7 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                         label={i18n.t('ui.sessionGraph.turnMap.close')}
                         icon="close"
                         onClick={() => onClose()}
-                        Icon={Icon}
+                        {...(Icon !== undefined ? { Icon } : {})}
                     />
                 </div>
                 <div class="relative flex min-h-0 flex-1">
@@ -178,11 +181,13 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                                 model: renderModel(),
                                 theme: themeValue(),
                                 selection: selection(),
-                                preferredRenderer,
-                                overrides: rendererOverrides,
                                 onSelect: (ids) => select(ids[0]),
                                 onBackgroundClick: () => select(undefined),
-                                reducedMotion,
+                                ...(preferredRenderer !== undefined ? { preferredRenderer } : {}),
+                                ...(rendererOverrides !== undefined
+                                    ? { overrides: rendererOverrides }
+                                    : {}),
+                                ...(reducedMotion !== undefined ? { reducedMotion } : {}),
                             })}
                         </Show>
                         <Show when={!renderCanvas} fallback={<></>}>
@@ -196,7 +201,7 @@ export const TurnMapOverlay = (props: TurnMapOverlayProps): JSX.Element => {
                                 node: selectedNode(),
                                 onSelect: select,
                                 i18n,
-                                Icon,
+                                ...(Icon !== undefined ? { Icon } : {}),
                             })}
                         </Show>
                         <Show when={!renderInspector} fallback={<></>}>

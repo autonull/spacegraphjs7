@@ -5,7 +5,8 @@
         "declarationMap": true,
         "outDir": "./dist",
         "rootDir": "./src",
-        "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo"
+        "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
+        "exactOptionalPropertyTypes": true
     },
     "include": ["src/**/*"],
     "exclude": ["dist", "node_modules", "**/*.test.ts", "**/*.stories.tsx"]

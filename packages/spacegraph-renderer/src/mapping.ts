@@ -153,7 +153,7 @@ export function edgeSpec(edge: RenderEdge, theme: RenderTheme): EdgeSpec {
             : {}),
         thickness,
         dashed: style.dashed,
-        label: edge.label,
+        ...(edge.label !== undefined ? { label: edge.label } : {}),
         labelColor: theme.textMuted,
         opacity: style.opacity,
         arrowhead:
