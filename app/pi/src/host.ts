@@ -1340,6 +1340,9 @@ export class PiHost {
         const cap = Number(values['emphasis.cap']);
         const trace = Number(values['emphasis.trace']);
         const positions: Record<string, [number, number, number]> = {};
+        const traceIndex = this.#traceIds.length
+            ? new Map(this.#traceIds.map((id, index) => [id, index]))
+            : undefined;
         for (const node of this.#model.nodes) {
             const position = this.#positions.get(node.id);
             if (position) {
@@ -1349,7 +1352,7 @@ export class PiHost {
             const activity = this.#activity.get(node.id) ?? 0;
             const base =
                 activity > 0 ? Math.min(cap, (node.emphasis ?? 0.3) + activity) : node.emphasis;
-            const index = this.#traceIds.indexOf(node.id);
+            const index = traceIndex?.get(node.id) ?? -1;
             node.emphasis = index >= 0 && index <= this.#traceProgress + 1 ? trace : base;
         }
         this.renderer.setPositions(positions);
@@ -2749,33 +2752,39 @@ export class PiHost {
     }
 
     private simulatedPositions(): Map<string, Position> {
-        const layout = this.simulation.view();
         const positions = new Map<string, Position>();
         const zoom = this.renderer.getViewport?.().zoom ?? 1;
         const distance = Math.max(400, 1200 / Math.max(0.2, zoom));
         const continuum = { mode: this.#depth, axis: this.#depthAxis, strength: 1, spread: 180 };
         const supports = supportsDepth(this.renderer.capabilities, this.#depth);
-        for (const [qualified, position] of layout.positions) {
+        // Resolve every node's depth-axis value once per frame, not with a scan per node.
+        const axisById = supports ? this.axisValues() : undefined;
+        for (const [qualified, position] of this.simulation.positionsSnapshot()) {
             const id = this.#nodeByQualified.get(qualified);
             if (!id) continue;
             const offset = supports
-                ? sampleDepth(continuum, this.axisValue(id), distance).offset
+                ? sampleDepth(continuum, axisById?.get(id) ?? 0, distance).offset
                 : 0;
             positions.set(id, { x: position.x, y: position.y, z: position.z + offset });
         }
         return positions;
     }
 
-    private axisValue(id: string): number {
-        const node = this.#view.nodes.find((candidate) => candidate.id === id);
-        if (!node) return 0;
-        if (this.#depthAxis === 'turn') {
-            const turns = [...(this.#view.turns ?? [])];
-            const unit = typeof node.data?.unitId === 'string' ? node.data.unitId : '';
-            const index = turns.indexOf(unit);
-            return turns.length > 1 ? (index < 0 ? 0 : index / (turns.length - 1)) : 0;
-        }
-        return (DEPTH[node.kind] ?? 2) / 4;
+    private axisValues(): ReadonlyMap<string, number> {
+        const turns = this.#view.turns ?? [];
+        const turnIndex = new Map(turns.map((turn, index) => [turn, index]));
+        return new Map(
+            this.#view.nodes.map((node) => {
+                if (this.#depthAxis === 'turn') {
+                    const unit = typeof node.data?.unitId === 'string' ? node.data.unitId : '';
+                    const index = turnIndex.get(unit);
+                    const value =
+                        turns.length > 1 && index !== undefined ? index / (turns.length - 1) : 0;
+                    return [node.id, value] as const;
+                }
+                return [node.id, (DEPTH[node.kind] ?? 2) / 4] as const;
+            }),
+        );
     }
 
     private registerMotion(): CameraMotionHandlers {

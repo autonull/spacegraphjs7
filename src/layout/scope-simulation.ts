@@ -205,6 +205,11 @@ export class ScopeSimulation {
         return this.#bodies.current;
     }
 
+    /** Snapshot of current body positions, without the locals/edges work view() also does per frame. */
+    positionsSnapshot(): ReadonlyMap<string, Position> {
+        return this.#bodies.snapshot();
+    }
+
     /** The solved layout the springs chase, including scope frames, for read-only overlay use. */
     get targets(): ScopeLayout | undefined {
         return this.#target;
@@ -422,7 +427,8 @@ export class ScopeSimulation {
         const mass = this.#options.mass ?? 1;
         const damping = 2 * Math.sqrt(stiffness * mass) * (this.#options.dampingRatio ?? 1);
         const maxAcceleration = this.#options.forces?.maxAcceleration ?? 1200;
-        const forces = this.#options.forces ? this.computeForces() : undefined;
+        // Heat scales every force in relax(), so a cold simulation pays nothing for them.
+        const forces = this.#options.forces && this.#heat > 0 ? this.computeForces() : undefined;
         this.relax(
             this.#bodies,
             this.#target.positions,
@@ -502,7 +508,7 @@ export class ScopeSimulation {
                     const dx = a.position.x - b.position.x;
                     const dy = a.position.y - b.position.y;
                     const dz = a.position.z - b.position.z;
-                    const distance = Math.hypot(dx, dy, dz) || 1e-3;
+                    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-3;
                     const force = repulsionForce(
                         distance * distance,
                         repulsion,
@@ -517,6 +523,7 @@ export class ScopeSimulation {
                 }
             }
 
+            if (!entry.edges.length) continue;
             const members = new Map(bodies.map((body) => [body.id, body]));
             for (const edge of entry.edges) {
                 const source = members.get(resolveScopeRef(this.#tree, path, edge.source));
@@ -552,41 +559,40 @@ export class ScopeSimulation {
             }
             if (bodies.sleeping.has(id)) continue;
 
-            const position = copy(bodies.current.get(id) ?? goal);
-            const speed = copy(bodies.velocity.get(id) ?? zero());
+            const start = bodies.current.get(id) ?? goal;
+            const startSpeed = bodies.velocity.get(id);
             const force = forces?.get(id);
-            const forceAcceleration: Position = {
-                x: (force?.x ?? 0) * this.#heat,
-                y: (force?.y ?? 0) * this.#heat,
-                z: (force?.z ?? 0) * this.#heat,
-            };
-            const magnitude = Math.hypot(
-                forceAcceleration.x,
-                forceAcceleration.y,
-                forceAcceleration.z,
-            );
+            const fx = (force?.x ?? 0) * this.#heat;
+            const fy = (force?.y ?? 0) * this.#heat;
+            const fz = (force?.z ?? 0) * this.#heat;
+            const magnitude = Math.sqrt(fx * fx + fy * fy + fz * fz);
             const scale = magnitude > maxAcceleration ? maxAcceleration / magnitude : 1;
 
-            let awake = false;
-            for (const axis of AXES) {
-                const acceleration =
-                    (stiffness * (goal[axis] - position[axis]) - damping * speed[axis]) / mass +
-                    forceAcceleration[axis] * scale;
-                speed[axis] += acceleration * dt;
-                position[axis] += speed[axis] * dt;
-                if (
-                    Math.abs(speed[axis]) > sleepSpeed ||
-                    Math.abs(goal[axis] - position[axis]) > sleepDistance
-                ) {
-                    awake = true;
-                }
-            }
-            if (awake) {
-                bodies.current.set(id, position);
-                bodies.velocity.set(id, speed);
-            } else {
+            let x = start.x;
+            let y = start.y;
+            let z = start.z;
+            let vx = startSpeed?.x ?? 0;
+            let vy = startSpeed?.y ?? 0;
+            let vz = startSpeed?.z ?? 0;
+            vx += ((stiffness * (goal.x - x) - damping * vx) / mass + fx * scale) * dt;
+            vy += ((stiffness * (goal.y - y) - damping * vy) / mass + fy * scale) * dt;
+            vz += ((stiffness * (goal.z - z) - damping * vz) / mass + fz * scale) * dt;
+            x += vx * dt;
+            y += vy * dt;
+            z += vz * dt;
+            if (
+                Math.abs(vx) <= sleepSpeed &&
+                Math.abs(vy) <= sleepSpeed &&
+                Math.abs(vz) <= sleepSpeed &&
+                Math.abs(goal.x - x) <= sleepDistance &&
+                Math.abs(goal.y - y) <= sleepDistance &&
+                Math.abs(goal.z - z) <= sleepDistance
+            ) {
                 bodies.pin(id, goal);
+                continue;
             }
+            bodies.current.set(id, { x, y, z });
+            bodies.velocity.set(id, { x: vx, y: vy, z: vz });
         }
     }
 }

@@ -138,3 +138,23 @@ host-specific renderer branch was added.
 **Open:** the 80 ms flight target is still unverified on real hardware. The residual cost in the Xvfb
 run is GPU presentation/camera motion under SwiftShader, not JS model rebuild. Run `strobe` with a
 physical display-backed GPU before changing the renderer further.
+
+## Follow-up — cold-simulation force skip and allocation-free spring step
+
+`ScopeSimulation.integrate()` computed pairwise forces on every step even after settling: heat had
+decayed to 0, and `relax()` multiplies every force by heat, so the work was pure waste on each
+animation frame at rest. Forces are now skipped entirely while heat is 0, and the relax loop runs
+on scalars instead of allocating a position, velocity and force object per body per step
+(`Math.hypot` also replaced with `sqrt` in the pairwise loop). The pi host's per-frame position
+pass no longer scans the node list, turns array and trace list once per node.
+
+Best-of-7 microbench (120 bodies, this host, before → after):
+
+| Scenario                                 | Before | After |
+| ---------------------------------------- | ------ | ----- |
+| Play session with forces (120 frames)    | 88 ms  | 42 ms |
+| Spring only (120 frames)                 | 17 ms  | 12 ms |
+| Settled advance with forces (120 frames) | 65 ms  | 10 ms |
+
+`pnpm --filter pi scale` after the change: `forceLayout60Turns` 232 ms (was ~560 ms under load),
+`playSession120Bodies` 0.32 ms/frame, all budgets met.
