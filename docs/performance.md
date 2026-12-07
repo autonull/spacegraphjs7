@@ -170,11 +170,11 @@ The flight budget above was previously only measurable under SwiftShader. This h
 but no display server, so Chromium was run headed under Xvfb; ANGLE selects the NVIDIA device
 (`NVIDIA GeForce RTX 3080/PCIe/SSE2, OpenGL 4.5.0`). Cockpit shot, `traverseEdge` flight, rAF deltas:
 
-| Viewport      | Rest p95 | Flight median |
-| ------------- | -------- | ------------- |
-| 1600x1000     | 16.8 ms  | ~100 ms       |
-| 800x500       | 16.7 ms  | 33.3 ms       |
-| 400x250       | 16.7 ms  | 16.7 ms       |
+| Viewport  | Rest p95 | Flight median |
+| --------- | -------- | ------------- |
+| 1600x1000 | 16.8 ms  | ~100 ms       |
+| 800x500   | 16.7 ms  | 33.3 ms       |
+| 400x250   | 16.7 ms  | 16.7 ms       |
 
 In-page costs on the same page: `advance(1/60)` 0.53 ms, full `paint()` 1.87 ms, and an
 `EXT_disjoint_timer_query_webgl2` window around `paint()` of 0.4 ms GPU time. The frame interval
@@ -182,3 +182,11 @@ scales exactly with pixel count while JS and GPU work stay sub-millisecond, so t
 frames are the Xvfb virtual-framebuffer presentation path saturating on full-screen damage, not
 application work. The <80 ms flight budget therefore remains unverified on a real display; the
 measurement needed is a headed run on physical display hardware. No code change follows from this.
+
+Physical-display attempt (same host): an HDMI display is connected (`card1-HDMI-A-1` reports
+`connected` with EDID modes up to 1920x1080, RTX 3080 at `09:00.0`), but this session has no
+logind seat, so it cannot drive it — `Xorg.wrap` refuses non-console users, the real Xorg binary
+fails to take `/dev/dri/card1` via logind (`Operation not permitted`) and cannot open `/dev/tty0`.
+`strobe status` agrees: no X11 display in this session. Closing the <80 ms flight budget therefore
+needs an interactive seat session at the console (or a display-attached run by the user); the
+Xvfb numbers above isolate the application side (JS 0.53 ms, GPU 0.4 ms) as not the bottleneck.
