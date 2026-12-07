@@ -126,9 +126,11 @@ export class GraphHistory {
      * Get the snapshot at or before the given version (for fallback to live scope).
      */
     getSnapshotAtOrBefore(version: number): GraphSnapshot | undefined {
-        const candidates = this.snapshots.filter((s) => s.version <= version);
-        if (candidates.length === 0) return undefined;
-        return candidates.reduce((latest, s) => (s.version > latest.version ? s : latest));
+        let latest: GraphSnapshot | undefined;
+        for (const snapshot of this.snapshots)
+            if (snapshot.version <= version && (!latest || snapshot.version > latest.version))
+                latest = snapshot;
+        return latest;
     }
 
     /**

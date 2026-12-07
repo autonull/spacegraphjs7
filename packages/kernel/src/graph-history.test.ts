@@ -220,6 +220,16 @@ describe('GraphHistory', () => {
             expect(history.getSnapshotAtOrBefore(3)?.version).toBe(3);
             expect(history.getSnapshotAtOrBefore(4)?.version).toBe(3);
         });
+
+        it('keeps the first capture when a version is captured twice', () => {
+            const session = createSessionWithNodes(5);
+            const history = createGraphHistory(session, 10);
+
+            const first = history.captureAt(2);
+            history.captureAt(2);
+
+            expect(history.getSnapshotAtOrBefore(2)).toBe(first);
+        });
     });
 
     describe('setSession', () => {
