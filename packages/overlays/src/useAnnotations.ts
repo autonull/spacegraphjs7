@@ -2,7 +2,13 @@
 // The host provides storage, i18n, and node lookup.
 
 import { createSignal, createStore } from 'solid-js';
-import type { Annotation, Annotations, AnnotationStore, NoteNodePolicy } from './annotations';
+import type {
+    Annotation,
+    Annotations,
+    AnnotationStore,
+    GraphViewDataLike,
+    NoteNodePolicy,
+} from './annotations';
 import { withAnnotations } from './annotations';
 
 /** Utility to produce a new object with a key removed. Replaces Solid's `produce` for store updates. */
@@ -171,7 +177,7 @@ export function useAnnotations<NodeID extends string>(
         nodes: ReadonlyArray<{ id: NodeID; kind: string; turnID?: string }>;
         edges: ReadonlyArray<unknown>;
     }) => {
-        const result = withAnnotations(model as any, annotations, policy);
+        const result = withAnnotations(model as GraphViewDataLike, annotations, policy);
         return {
             nodes: result.nodes,
             edges: result.edges,

@@ -215,7 +215,7 @@ export function facetCounts(
     const countGroup = <T extends string>(
         nodes: readonly GraphNode[],
         values: readonly T[],
-        valueOf: (node: GraphNode) => T | undefined,
+        valueOf: (node: GraphNode) => string | undefined,
         facets: GraphFacets,
         withoutFacet: (facets: GraphFacets) => GraphFacets,
     ) => {
@@ -263,21 +263,21 @@ export function facetCounts(
         kinds: countGroup(
             model.nodes,
             knownKinds,
-            (node) => accessors.kind(node) as any,
+            (node) => accessors.kind(node),
             facets,
             withoutKind,
         ),
         statuses: countGroup(
             model.nodes,
             knownStatuses,
-            (node) => accessors.status(node) as any,
+            (node) => accessors.status(node),
             facets,
             withoutStatus,
         ),
         domains: countGroup(
             model.nodes,
             knownDomains,
-            (node) => accessors.domain?.(node) as any,
+            (node) => accessors.domain?.(node),
             facets,
             withoutDomain,
         ),

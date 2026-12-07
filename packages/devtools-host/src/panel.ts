@@ -1,25 +1,6 @@
 export {}; // Make this a module to avoid global scope pollution
 
-interface FrameMetrics {
-    timestamp: number;
-    frameTime: number;
-    fps: number;
-    cpuTime: number;
-    gpuTime: number;
-    drawCalls: number;
-    triangles: number;
-    nodes: number;
-    edges: number;
-}
-
-interface ProfileResult {
-    name: string;
-    duration: number;
-    samples: number;
-    average: number;
-    min: number;
-    max: number;
-}
+import type { ContentMessage, FrameMetrics, PanelMessage, ProfileResult } from './protocol';
 
 interface ThresholdAlert {
     metric: string;
@@ -28,10 +9,17 @@ interface ThresholdAlert {
     time: number;
 }
 
-const METRIC_DEFINITIONS: Record<
-    string,
-    { label: string; unit: string; color: string; warnThreshold?: number; errorThreshold?: number }
-> = {
+type MetricKey = Exclude<keyof FrameMetrics, 'timestamp'>;
+
+interface MetricDefinition {
+    label: string;
+    unit: string;
+    color: string;
+    warnThreshold?: number;
+    errorThreshold?: number;
+}
+
+const METRIC_DEFINITIONS: Record<MetricKey, MetricDefinition> = {
     fps: { label: 'FPS', unit: '', color: '#4ec9b0', warnThreshold: 55, errorThreshold: 30 },
     frameTime: {
         label: 'Frame Time',
@@ -72,6 +60,10 @@ const METRIC_DEFINITIONS: Record<
     edges: { label: 'Edges', unit: '', color: '#4ec9b0' },
 };
 
+/** Definition entries with the metric key still attached, for the three metric loops below. */
+const metricEntries = (): [MetricKey, MetricDefinition][] =>
+    Object.entries(METRIC_DEFINITIONS) as [MetricKey, MetricDefinition][];
+
 const HISTORY_SIZE = 120;
 const metricsHistory: FrameMetrics[] = [];
 const alerts: ThresholdAlert[] = [];
@@ -107,7 +99,7 @@ window.addEventListener('resize', resizeCanvas);
 
 function initMetricsGrid() {
     metricsGrid.innerHTML = '';
-    for (const [key, def] of Object.entries(METRIC_DEFINITIONS)) {
+    for (const [key, def] of metricEntries()) {
         const card = document.createElement('div');
         card.className = 'metric-card';
         card.dataset.metric = key;
@@ -120,11 +112,11 @@ function initMetricsGrid() {
 }
 
 function updateMetricsGrid(metrics: FrameMetrics) {
-    for (const [key, def] of Object.entries(METRIC_DEFINITIONS)) {
+    for (const [key, def] of metricEntries()) {
         const valueEl = metricsGrid.querySelector(`[data-metric-value="${key}"]`) as HTMLElement;
         if (!valueEl) continue;
 
-        const numValue = (metrics as any)[key] as number;
+        const numValue = metrics[key];
         let value: string;
         if (key === 'triangles') value = (numValue / 1000).toFixed(1);
         else if (key === 'fps') value = Math.round(numValue).toString();
@@ -203,7 +195,13 @@ function renderAlerts() {
         .slice(-50)
         .reverse()
         .map((alert) => {
-            const def = METRIC_DEFINITIONS[alert.metric] || { label: alert.metric, unit: '' };
+            const def: MetricDefinition = metricEntries().find(
+                ([key]) => key === alert.metric,
+            )?.[1] ?? {
+                label: alert.metric,
+                unit: '',
+                color: '',
+            };
             const time = new Date(alert.time).toLocaleTimeString();
             const severity = alert.value >= (def.errorThreshold || Infinity) ? 'error' : 'warn';
             return `
@@ -275,7 +273,7 @@ function updateConnectionStatus(connected: boolean) {
     }
 }
 
-function handleMessage(message: any) {
+function handleMessage(message: PanelMessage) {
     switch (message.type) {
         case 'METRICS':
             metricsHistory.push(message.data);
@@ -301,9 +299,9 @@ function handleMessage(message: any) {
 }
 
 function checkThresholds(metrics: FrameMetrics) {
-    for (const [key, def] of Object.entries(METRIC_DEFINITIONS)) {
+    for (const [key, def] of metricEntries()) {
         if (def.warnThreshold === undefined) continue;
-        const value = (metrics as any)[key];
+        const value = metrics[key];
         if (value >= def.warnThreshold) {
             port?.postMessage({
                 type: 'THRESHOLD_EXCEEDED',
@@ -315,7 +313,7 @@ function checkThresholds(metrics: FrameMetrics) {
     }
 }
 
-function sendToPage(message: any) {
+function sendToPage(message: ContentMessage) {
     if (port) {
         port.postMessage(message);
     } else {

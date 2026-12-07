@@ -67,10 +67,10 @@ export class HoverManager {
         if (node.object) {
             this.sg.events.emit('node:pointerenter', {
                 node,
-                event: pointer?.event,
+                event: pointer?.event as MouseEvent,
                 pointerId,
                 timestamp: Date.now(),
-            } as any);
+            });
             if (refs === 1) {
                 if (node.scalesOnHover) {
                     node.object.scale.multiplyScalar(this.HOVER_SCALE);
@@ -88,10 +88,10 @@ export class HoverManager {
         if (node.object) {
             this.sg.events.emit('node:pointerleave', {
                 node,
-                event: pointer?.event,
+                event: pointer?.event as MouseEvent,
                 pointerId,
                 timestamp: Date.now(),
-            } as any);
+            });
             if (refs <= 0) {
                 if (node.scalesOnHover) {
                     node.object.scale.divideScalar(this.HOVER_SCALE);
@@ -157,10 +157,10 @@ export class HoverManager {
         this.edgeRefs.set(edge, (this.edgeRefs.get(edge) ?? 0) + 1);
         this.sg.events.emit('edge:pointerenter', {
             edge,
-            event: pointer?.event,
+            event: pointer?.event as MouseEvent,
             pointerId,
             timestamp: Date.now(),
-        } as any);
+        });
     }
 
     private leaveEdge(edge: Edge, pointerId: number, pointer?: HoverPointer): void {
@@ -169,9 +169,9 @@ export class HoverManager {
         else this.edgeRefs.set(edge, refs);
         this.sg.events.emit('edge:pointerleave', {
             edge,
-            event: pointer?.event,
+            event: pointer?.event as MouseEvent,
             pointerId,
             timestamp: Date.now(),
-        } as any);
+        });
     }
 }

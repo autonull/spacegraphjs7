@@ -119,7 +119,7 @@ export class LifecycleController {
         this.sg.cameraControls = new CameraControls(this.sg.renderer.camera, this.sg.container, {
             keyboard: this.sg.options.keyboard ?? 'container',
             ...this.sg.options.cameraControls,
-        } as any);
+        });
         this.sg.cameraControls.sg = this.sg;
         this.#setupKeyboard();
         this.sg.input = this.sg.inputManagerFactory({ sg: this.sg, events: this.sg.events });

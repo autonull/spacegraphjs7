@@ -7,6 +7,14 @@ import path from 'path';
 
 const program = new Command();
 
+/** One proposed fix in the vision autofix patch the CLI reviews. */
+interface VisionFix {
+    type: string;
+    message: string;
+    targetFile: string;
+    patch: { targetNodeId: string; position?: number[] };
+}
+
 class Spinner {
     private timer: NodeJS.Timeout | null = null;
     private frames = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
@@ -55,8 +63,8 @@ program
 
         try {
             const rawPatch = fs.readFileSync(patchPath, 'utf-8');
-            const patch = JSON.parse(rawPatch);
-            const fixes = patch.fixes || [];
+            const patch = JSON.parse(rawPatch) as { fixes?: VisionFix[] };
+            const fixes = patch.fixes ?? [];
 
             if (fixes.length === 0) {
                 spinner.stop('✓', chalk.green);
@@ -71,7 +79,7 @@ program
                 ),
             );
 
-            fixes.forEach((f: any, i: number) => {
+            fixes.forEach((f, i) => {
                 const color = f.type === 'overlap' ? chalk.red : chalk.magenta;
                 console.log(chalk.bold(`  ${i + 1}. [${color(f.type.toUpperCase())}]`));
                 console.log(`     ${chalk.white(f.message)}`);
@@ -82,7 +90,7 @@ program
 
                 if (f.patch.position && Array.isArray(f.patch.position)) {
                     console.log(
-                        `     ${chalk.gray('Proposed:')} Move to [${f.patch.position.map((p: any) => p.toFixed(1)).join(', ')}]`,
+                        `     ${chalk.gray('Proposed:')} Move to [${f.patch.position.map((p) => p.toFixed(1)).join(', ')}]`,
                     );
                 }
                 console.log('');
@@ -95,10 +103,10 @@ program
                 ),
             );
             console.log(chalk.gray(`Patch preserved at ${patchPath}`));
-        } catch (e: any) {
+        } catch (e) {
             spinner.stop('✖', chalk.red);
             console.error(chalk.red(`\nCritical Error: Failed to parse vision patch telemetry.`));
-            console.error(chalk.gray(e.message));
+            console.error(chalk.gray(e instanceof Error ? e.message : String(e)));
         }
     });
 

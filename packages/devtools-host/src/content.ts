@@ -1,19 +1,26 @@
 export {}; // Make this a module to avoid global scope pollution
 
-interface FrameMetrics {
-    timestamp: number;
-    frameTime: number;
-    fps: number;
-    cpuTime: number;
-    gpuTime: number;
-    drawCalls: number;
-    triangles: number;
-    nodes: number;
-    edges: number;
+import type { ContentMessage, FrameMetrics } from './protocol';
+
+/** The page-side monitor the host page exposes for the content script to drive. */
+interface DevToolsMonitor {
+    onFrame(callback: (metrics: FrameMetrics) => void): () => void;
+    onThresholdExceeded(
+        callback: (metric: string, value: number, threshold: number) => void,
+    ): () => void;
+    startProfile(name: string): void;
+    stopProfile(name: string): unknown;
+}
+
+declare global {
+    interface Window {
+        __spacegraphjsDevToolsMonitor?: DevToolsMonitor;
+        __spacegraphjsDevToolsPort?: { postMessage(message: unknown): void };
+    }
 }
 
 let devToolsPort: chrome.runtime.Port | null = null;
-let monitor: any = null;
+let monitor: DevToolsMonitor | null = null;
 let unsubscribeFrame: (() => void) | null = null;
 let unsubscribeThreshold: (() => void) | null = null;
 let profileRecording: { name: string; startTime: number; samples: number[] } | null = null;
@@ -35,7 +42,7 @@ function connectToDevTools() {
     devToolsPort.postMessage({ type: 'CONNECTED' });
 }
 
-function handleMessage(message: any) {
+function handleMessage(message: ContentMessage) {
     switch (message.type) {
         case 'PANEL_READY':
             initMonitor();
@@ -52,16 +59,16 @@ function handleMessage(message: any) {
 }
 
 function initMonitor() {
-    if ((window as any).__spacegraphjsDevToolsMonitor) {
-        monitor = (window as any).__spacegraphjsDevToolsMonitor;
+    if (window.__spacegraphjsDevToolsMonitor) {
+        monitor = window.__spacegraphjsDevToolsMonitor;
         attachListeners();
         return;
     }
 
     const checkForMonitor = setInterval(() => {
-        if ((window as any).__spacegraphjsDevToolsMonitor) {
+        if (window.__spacegraphjsDevToolsMonitor) {
             clearInterval(checkForMonitor);
-            monitor = (window as any).__spacegraphjsDevToolsMonitor;
+            monitor = window.__spacegraphjsDevToolsMonitor;
             attachListeners();
         }
     }, 100);
@@ -126,12 +133,12 @@ function cleanup() {
     }
 }
 
-if ((window as any).__spacegraphjsDevToolsPort) {
-    (window as any).__spacegraphjsDevToolsPort.postMessage({ type: 'CONTENT_SCRIPT_LOADED' });
+if (window.__spacegraphjsDevToolsPort) {
+    window.__spacegraphjsDevToolsPort.postMessage({ type: 'CONTENT_SCRIPT_LOADED' });
 }
 
-(window as any).__spacegraphjsDevToolsPort = {
-    postMessage: (msg: any) => {
+window.__spacegraphjsDevToolsPort = {
+    postMessage: (msg: unknown) => {
         if (devToolsPort) devToolsPort.postMessage(msg);
     },
 };
