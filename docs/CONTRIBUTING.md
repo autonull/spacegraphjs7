@@ -67,12 +67,19 @@ We maintain high quality standards. Before opening a PR, ensure you have:
     - If adding rendering logic, update `test/spacegraph.test.ts`.
     - If adding visual layout logic, add a focused invariant test using `visionAssert` from `spacegraphjs/quality`.
 3. **Run CI checks locally**.
+
     ```bash
     pnpm run lint
     pnpm run format:check
     pnpm run test
     pnpm run vision
     ```
+
+    `lint` is currently advisory: `typescript-eslint` 8.74 throws on load under
+    TypeScript 7 (`does not support TS 7.0`, upstream typescript-eslint#10940) and
+    no stable release supports TS 7 yet. Typecheck (`pnpm run check`) is the gate;
+    remove this note when `pnpm run lint` loads again.
+
 4. **Tested the build output**
     ```bash
     pnpm run build
