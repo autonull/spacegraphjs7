@@ -12630,7 +12630,7 @@
           "name": "GraphHostOptions",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/host",
-          "line": 20,
+          "line": 21,
           "signature": "export interface GraphHostOptions<",
           "doc": "The generic graph-host core: a domain model, its adapter and its controller, wired into",
           "grain": " * the intended second.\n */\nexport interface GraphHostOptions<\n    Domain extends AdapterModel<Node, Edge>,\n    Node extends AdapterNode = AdapterNode,\n    Edge extends AdapterEdge = AdapterEdge,\n    Level extends string = string,\n    View extends string = string,\n> {\n    /** The host's domain model; the same object the adapter builds from. */\n    readonly model: Domain;"
@@ -12639,15 +12639,15 @@
           "name": "GraphHost",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/host",
-          "line": 49,
+          "line": 53,
           "signature": "export interface GraphHost<",
-          "grain": "}\n\nexport interface GraphHost<\n    Domain extends AdapterModel<Node, Edge>,\n    Node extends AdapterNode = AdapterNode,\n    Edge extends AdapterEdge = AdapterEdge,\n    Level extends string = string,\n    View extends string = string,\n> {\n    readonly model: Domain;\n    readonly adapter: ModelAdapter<Node, Edge, Level, Domain>;"
+          "grain": "}\n\nexport interface GraphHost<\n    Domain extends AdapterModel<Node, Edge>,\n    Node extends AdapterNode = AdapterNode,\n    Edge extends AdapterEdge = AdapterEdge,\n    Level extends string = string,\n    View extends string = string,\n> {\n    /** The model currently installed; replaced by `setModel`. */\n    readonly model: Domain;"
         },
         {
           "name": "createGraphHost",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/host",
-          "line": 94,
+          "line": 105,
           "signature": "export function createGraphHost<",
           "grain": "}\n\nexport function createGraphHost<\n    Domain extends AdapterModel<Node, Edge>,\n    Node extends AdapterNode = AdapterNode,\n    Edge extends AdapterEdge = AdapterEdge,\n    Level extends string = string,\n    View extends string = string,\n>(\n    options: GraphHostOptions<Domain, Node, Edge, Level, View>,\n): GraphHost<Domain, Node, Edge, Level, View> {"
         }
@@ -12671,7 +12671,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type {\n    AdapterAxisLabel,\n    AdapterEdge,\n    AdapterLaneLabel,\n    AdapterModel,\n    AdapterNode,\n    ModelAdapter,\n} from '@spacegraphjs/adapter';\nimport type { RenderModel } from '@spacegraphjs/renderer';\nimport { GraphControl"
+      "grain": "import type {\n    AdapterAxisLabel,\n    AdapterEdge,\n    AdapterLaneLabel,\n    AdapterModel,\n    AdapterNode,\n    BuildOptions,\n    ModelAdapter,\n} from '@spacegraphjs/adapter';\nimport type { RenderModel } from '@spacegraphjs/renderer';\nimp"
     },
     {
       "id": "packages/spacegraph-composition/src/index",

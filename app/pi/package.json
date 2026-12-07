@@ -30,6 +30,7 @@
         "@earendil-works/pi-coding-agent": "1.8.0",
         "@spacegraphjs/adapter": "workspace:*",
         "@spacegraphjs/agent": "workspace:*",
+        "@spacegraphjs/composition": "workspace:*",
         "@spacegraphjs/config": "workspace:*",
         "@spacegraphjs/fractal-workspace": "workspace:*",
         "@spacegraphjs/kernel": "workspace:*",

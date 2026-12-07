@@ -353,6 +353,9 @@ importers:
       '@spacegraphjs/agent':
         specifier: workspace:*
         version: link:../../packages/domain/agent
+      '@spacegraphjs/composition':
+        specifier: workspace:*
+        version: link:../../packages/spacegraph-composition
       '@spacegraphjs/config':
         specifier: workspace:*
         version: link:../../packages/config

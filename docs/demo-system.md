@@ -149,8 +149,11 @@ laneLabels?, axisLabels? })` in `@spacegraphjs/composition` owns layout delegati
 render-model assembly and controller derivation/selection; `DemoHost` delegates to it
 (public API unchanged, index smoke baseline unmoved). Explorer reuses `DemoHost` (its second
 host is a renderer contract fixture, not a DemoHost copy), so no Slice-2 migration was
-needed. The pi-durable pilot (one surface: graph-view rendering/controller binding only)
-remains the second consumer that validates the seam — separate approval, see `TODO1.md` WS-F.
+needed. The pilot consumer is `app/pi`: `PiHost` paint assembly delegates to the core
+(ephemeral paint model + per-build `renderCard` override; its controller model stays the
+full view, synced on refresh). The pi-durable adoption is the remaining step — its
+per-render presented-model pipeline shares the ephemeral shape, and its two build sites
+already share one `#durableModel` path. See `TODO1.md` WS-F.
 
 ## Pi convergence (direction set)
 

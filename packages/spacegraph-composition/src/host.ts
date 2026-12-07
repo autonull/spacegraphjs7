@@ -4,6 +4,7 @@ import type {
     AdapterLaneLabel,
     AdapterModel,
     AdapterNode,
+    BuildOptions,
     ModelAdapter,
 } from '@spacegraphjs/adapter';
 import type { RenderModel } from '@spacegraphjs/renderer';
@@ -38,8 +39,11 @@ export interface GraphHostOptions<
     readonly view: () => View;
     /** The semantic level currently drawn. */
     readonly level: () => Level;
-    /** Whether band chrome draws for a view; defaults to drawn for every view. */
-    readonly bandsForView?: (view: View) => boolean;
+    /**
+     * Whether band chrome draws for a view. Return undefined (or omit) to leave the
+     * adapter's default band behavior untouched.
+     */
+    readonly bandsForView?: (view: View) => boolean | undefined;
     /** Lane-gutter captions for a layout; omitted means no lane labels. */
     readonly laneLabels?: (layout: GraphLayout) => readonly AdapterLaneLabel[] | undefined;
     /** Row/column captions for a layout; omitted means no axis labels. */
@@ -53,15 +57,22 @@ export interface GraphHost<
     Level extends string = string,
     View extends string = string,
 > {
+    /** The model currently installed; replaced by `setModel`. */
     readonly model: Domain;
     readonly adapter: ModelAdapter<Node, Edge, Level, Domain>;
     readonly controller: GraphController;
+    /** Install a new model: stores it and re-derives the controller model from it. */
+    setModel(model: Domain): void;
     /** The layout of the current view. */
     layout(): GraphLayout;
     /** The layout of any view, over the same model. */
     layoutOf(view: View): GraphLayout;
-    /** The render model of the current view at the current level. */
-    renderModel(): RenderModel;
+    /**
+     * The render model at the current level. An explicit `model` builds ephemeral
+     * (leaves the stored model and controller untouched); `overrides` patch individual
+     * build options (positions, renderCard, bands, focus, labels) for this build.
+     */
+    renderModel(model?: Domain, overrides?: Partial<BuildOptions<Node, Level>>): RenderModel;
     /** Replace the controller selection. */
     select(ids: readonly string[]): void;
 }
@@ -101,26 +112,39 @@ export function createGraphHost<
     options: GraphHostOptions<Domain, Node, Edge, Level, View>,
 ): GraphHost<Domain, Node, Edge, Level, View> {
     const controller = options.controller ?? new GraphController();
-    controller.setModel((options.controlModel ?? defaultControlModel)(options.model));
+    const derive = options.controlModel ?? defaultControlModel;
+    let current = options.model;
+    controller.setModel(derive(current));
 
     const layoutOf = (view: View): GraphLayout => options.layoutOf(view);
 
     return {
-        model: options.model,
+        get model() {
+            return current;
+        },
         adapter: options.adapter,
         controller,
+        setModel: (model) => {
+            current = model;
+            controller.setModel(derive(model));
+        },
         layout: () => layoutOf(options.view()),
         layoutOf,
-        renderModel: () => {
+        renderModel: (model, overrides) => {
             const layout = layoutOf(options.view());
-            return options.adapter.build(options.model, {
-                level: options.level(),
-                positions: layout.positions,
-                focus: controller.selection[0],
-                bands: options.bandsForView?.(options.view()) ?? true,
-                edges: true,
-                laneLabels: options.laneLabels?.(layout),
-                axisLabels: options.axisLabels?.(layout),
+            return options.adapter.build(model ?? current, {
+                level: overrides?.level ?? options.level(),
+                positions: overrides?.positions ?? layout.positions,
+                focus: overrides?.focus ?? controller.selection[0],
+                bands: overrides?.bands ?? options.bandsForView?.(options.view()),
+                edges: overrides?.edges ?? true,
+                cardBudget: overrides?.cardBudget,
+                bundle: overrides?.bundle,
+                neighborhoodOpacity: overrides?.neighborhoodOpacity,
+                renderCard: overrides?.renderCard,
+                renderBand: overrides?.renderBand,
+                laneLabels: overrides?.laneLabels ?? options.laneLabels?.(layout),
+                axisLabels: overrides?.axisLabels ?? options.axisLabels?.(layout),
             });
         },
         select: (ids) => controller.select(ids),

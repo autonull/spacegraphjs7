@@ -32,6 +32,7 @@ import {
     occupancySpacingFactor,
     scopeFieldRects,
     ScopeSimulation,
+    type GraphLayout,
     type ScopeSpec,
 } from 'spacegraphjs/layout';
 import {
@@ -60,8 +61,12 @@ import {
     nodeSize,
     portalPreview,
     toAdapterModel,
+    type AgentAdapterEdge,
+    type AgentAdapterModel,
+    type AgentAdapterNode,
     type AgentLevel,
 } from './adapter';
+import { createGraphHost, type GraphHost } from '@spacegraphjs/composition';
 import { anatomyChapter, derivePorts } from './anatomy';
 import { innerTree } from './inner';
 import {
@@ -273,6 +278,29 @@ export class PiHost {
     #qualifiedByNode: ReadonlyMap<string, string> = new Map();
     #portalByNode: ReadonlyMap<string, string> = new Map();
     #view = agentDomain.build(new Kernel());
+    // Paint-time assembly via the shared host core (Slice-3 pilot): the core owns the
+    // adapter.build wiring (level/focus/positions); the paint model stays ephemeral
+    // (windowed + enriched per paint) and the controller model stays the full #view,
+    // synced in refresh() — so paint passes its model explicitly to renderModel.
+    readonly #core: GraphHost<
+        AgentAdapterModel,
+        AgentAdapterNode,
+        AgentAdapterEdge,
+        AgentLevel,
+        string
+    > = createGraphHost({
+        model: toAdapterModel(this.#view),
+        adapter: this.#adapter,
+        controller: this.#controller,
+        layoutOf: (): GraphLayout => ({
+            positions: this.#positions,
+            clusters: new Map(),
+            bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
+            strategy: 'lanes',
+        }),
+        view: () => this.#graphLayout,
+        level: () => this.#level,
+    });
     #model?: RenderModel;
     #positions = new Map<string, Position>();
     #attention = { failures: 0, latest: '', changed: 0 };
@@ -1071,11 +1099,7 @@ export class PiHost {
                 (highest, position) => Math.max(highest, position.y),
                 0,
             ) + 240;
-        this.#model = this.#adapter.build(model, {
-            level: this.#level,
-            positions: this.#positions,
-            edges: true,
-            focus: this.#controller.selection[0],
+        this.#model = this.#core.renderModel(model, {
             renderCard: (node, level, context) => {
                 if (chapters && (node.kind === 'unit' || node.kind === 'run'))
                     return anatomyChapter(

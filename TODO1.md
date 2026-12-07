@@ -283,6 +283,7 @@ defaults, dirty-adjacent — check `git status` first), pi host (3,685), pi-dura
       `explorer.ts` is a contract-fixture renderer, not a DemoHost copy) — verify and
       migrate only if Slice 1 changed the seam; skip otherwise.
 - [x] **Slice 3 — pi slice pilot (separate approval):** adopt the core for ONE pi-durable
+      Pilot executed 2026-12-07 on `app/pi` (paint-time assembly via `createGraphHost`; core generalized with `setModel`, ephemeral `renderModel(model, overrides)`, bands passthrough — composition tests cover all three). Pi-durable adoption remains: its per-render presented-model pipeline (attention/lens/labels) needs the same ephemeral-build shape plus its two build sites now share `#durableModel`. User direction to converge all Pi apps into one (pi-durable base) recorded under WS-G.
       surface (e.g. graph view rendering/controller binding only). Pi data layers,
       commands, and chrome stay app-owned. Do not attempt whole-host migration.
 

@@ -124,6 +124,51 @@ describe('createGraphHost', () => {
         expect(options.focus).toBe('b');
     });
 
+    it('leaves bands to the adapter default when no bandsForView is given', () => {
+        const adapter = new RecordingAdapter();
+        const host = createGraphHost<FixtureModel, FixtureNode, FixtureEdge, string, string>({
+            model: MODEL,
+            adapter,
+            layoutOf: () => layoutAt(10, 0),
+            view: () => 'grid',
+            level: () => 'detail',
+        });
+        host.renderModel();
+        expect(adapter.builds[0]!.bands).toBeUndefined();
+    });
+
+    it('setModel replaces the stored model and re-derives the controller model', () => {
+        const { host } = fixture();
+        host.setModel({
+            nodes: [{ id: 'c', kind: 'step', label: 'C', status: 'passed' }],
+            edges: [],
+        });
+        expect(host.model.nodes.map((node) => node.id)).toEqual(['c']);
+        host.select(['c']);
+        expect(host.controller.selectedNode?.label).toBe('C');
+        expect(host.renderModel().nodes.map((node) => node.id)).toContain('c');
+    });
+
+    it('builds an ephemeral model with overrides without touching stored state', () => {
+        const { host, adapter } = fixture();
+        host.select(['a']);
+        const ephemeral: FixtureModel = {
+            nodes: [{ id: 'z', kind: 'step', label: 'Z', status: 'passed' }],
+            edges: [],
+        };
+        const positions = new Map([['z', { x: 5, y: 5, z: 0 }]]);
+        const rendered = host.renderModel(ephemeral, { positions, renderCard: () => 'X' });
+
+        expect(rendered.nodes.map((node) => node.id)).toContain('z');
+        const options = adapter.builds[0]!;
+        expect(options.positions).toBe(positions);
+        expect(options.renderCard).toBeDefined();
+        // Stored model and controller still describe the original exec model.
+        expect(host.model).toBe(MODEL);
+        expect(host.controller.selectedNode?.label).toBe('A');
+        expect(host.renderModel().nodes.map((node) => node.id)).toContain('b');
+    });
+
     it('installs the derived control model on a fresh controller', () => {
         const { host } = fixture();
         expect(host.controller.selectedNode).toBeUndefined();
