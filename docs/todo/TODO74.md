@@ -27,7 +27,7 @@ The **transcript/terminal/log** (built from SpaceGraphJS nodes) is the **REPL "h
 - Overlay pins are session state only — not yet in permalink/history (`?pins=graph,tasks`)
 - `Ctrl+L` still clears the transcript view globally (kept from the old console contract); it is not per-line
 - Story screenshot PNGs under `docs/screenshots/pi-durable/stories/` regenerate with slightly different framing after this change — re-capture and review visually before committing them
-- Pre-existing e2e failures on this branch (also fail without these changes): `detail.spec.ts` (2), `actions.spec.ts` prompt-cancel/online-cancel (2), `repl-fidelity.spec.ts` status-badge text (1), `time-travel.spec.ts` history-after-asOf (1), `user-journey.spec.ts` narrow viewport (1)
+- Former e2e failures listed here (`detail.spec.ts`, `actions.spec.ts`, `repl-fidelity.spec.ts`, `time-travel.spec.ts`, `user-journey.spec.ts`) were fixed by the spec-alignment commits; verified 2026-12-07: all 18 tests across those five specs pass, so none remain to disable or relax
 
 ---
 
