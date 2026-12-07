@@ -34,13 +34,17 @@ export const Inspector = (props: InspectorProps): JSX.Element => {
                         provenance={node.provenance}
                         now={now}
                         t={props.t}
-                        formatProvenance={props.formatProvenance}
+                        {...(props.formatProvenance !== undefined
+                            ? { formatProvenance: props.formatProvenance }
+                            : {})}
                     />
 
                     <OutputDisplay
                         output={node.data?.output as string | undefined}
                         t={props.t}
-                        formatOutput={props.formatOutput}
+                        {...(props.formatOutput !== undefined
+                            ? { formatOutput: props.formatOutput }
+                            : {})}
                     />
 
                     <Show when={!!props.onSelect} fallback={<></>}>

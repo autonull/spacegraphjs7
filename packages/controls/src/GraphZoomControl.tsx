@@ -13,7 +13,12 @@ export const GraphZoomControl = (props: GraphZoomControlProps): JSX.Element => {
     const renderIcon = createIconRenderer(Icon);
     return (
         <div class="flex items-center gap-1">
-            <ToolbarZoomControl {...rest} Icon={Icon} i18n={t} onFit={onFit} />
+            <ToolbarZoomControl
+                {...rest}
+                {...(Icon !== undefined ? { Icon } : {})}
+                i18n={t}
+                onFit={onFit}
+            />
             <button
                 type="button"
                 class="flex h-6 w-6 items-center justify-center rounded-sm text-text-base hover:bg-surface-base-hover"

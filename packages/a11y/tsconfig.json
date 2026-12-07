@@ -9,6 +9,7 @@
         "isolatedModules": true,
         "noEmit": false,
         "strict": true,
+        "exactOptionalPropertyTypes": true,
         "esModuleInterop": true,
         "allowSyntheticDefaultImports": true,
         "forceConsistentCasingInFileNames": true,

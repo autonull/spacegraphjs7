@@ -22,7 +22,7 @@ export const GraphQuestionsControl = (props: GraphQuestionsControlProps): JSX.El
         <ToolbarQuestionsControl
             {...rest}
             i18n={legacyI18n(i18n)}
-            Icon={Icon}
+            {...(Icon !== undefined ? { Icon } : {})}
             Popover={legacyPopover(Icon)}
         />
     );

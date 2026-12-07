@@ -45,6 +45,6 @@ export function MenuOption(props: MenuOptionProps): JSX.Element {
 export const menuOption = (input: MenuOptionProps, className?: string): JSX.Element =>
     MenuOption({
         ...input,
-        class: className ?? input.class,
+        ...((className ?? input.class) !== undefined ? { class: className ?? input.class } : {}),
         ariaLabel: input.ariaLabel ?? input.label,
     });

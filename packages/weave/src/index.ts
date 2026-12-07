@@ -345,7 +345,7 @@ const pane = (id: string, title: string, body: string, hint?: string): Pane => (
     id,
     title,
     body,
-    hint,
+    ...(hint !== undefined ? { hint } : {}),
 });
 const panesHTML = (panes: readonly Pane[]): string =>
     panes

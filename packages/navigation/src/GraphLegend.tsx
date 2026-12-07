@@ -59,11 +59,13 @@ export const GraphLegend = (props: GraphLegendProps): JSX.Element => {
 
             <GraphLegendBody
                 theme={props.theme}
-                layout={props.layout}
-                rules={props.rules}
-                snapshot={props.snapshot}
-                edgeKinds={props.edgeKinds}
-                onToggleEdgeKind={props.onToggleEdgeKind}
+                {...(props.layout !== undefined ? { layout: props.layout } : {})}
+                {...(props.rules !== undefined ? { rules: props.rules } : {})}
+                {...(props.snapshot !== undefined ? { snapshot: props.snapshot } : {})}
+                {...(props.edgeKinds !== undefined ? { edgeKinds: props.edgeKinds } : {})}
+                {...(props.onToggleEdgeKind !== undefined
+                    ? { onToggleEdgeKind: props.onToggleEdgeKind }
+                    : {})}
                 i18n={i18n}
                 Icon={Icon}
             />

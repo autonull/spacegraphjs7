@@ -351,10 +351,10 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
         const frame = frameInRegion({
             content: { x: box.x1, y: box.y1, width: box.w, height: box.h },
             surface: { width: surface?.clientWidth ?? 0, height: surface?.clientHeight ?? 0 },
-            insets,
-            padding,
             margin: FIT_MARGIN,
-            minScale: options?.minScale,
+            ...(insets !== undefined ? { insets } : {}),
+            ...(padding !== undefined ? { padding } : {}),
+            ...(options?.minScale !== undefined ? { minScale: options.minScale } : {}),
         });
         if (!frame) return;
 
@@ -398,16 +398,20 @@ export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {
             const original = event.originalEvent as PointerEvent | undefined;
             return original?.pointerId;
         };
-        cy.on('mouseover', 'node, edge', (event) =>
+        cy.on('mouseover', 'node, edge', (event) => {
+            const pointerId = pointerIdOf(event);
             this.emit('hoverChange', {
                 id: event.target.id(),
                 kind: event.target.isNode() ? 'node' : 'edge',
-                pointerId: pointerIdOf(event),
-            }),
-        );
-        cy.on('mouseout', 'node, edge', (event) =>
-            this.emit('hoverChange', { id: undefined, pointerId: pointerIdOf(event) }),
-        );
+                ...(pointerId !== undefined ? { pointerId } : {}),
+            });
+        });
+        cy.on('mouseout', 'node, edge', (event) => {
+            const pointerId = pointerIdOf(event);
+            this.emit('hoverChange', {
+                ...(pointerId !== undefined ? { pointerId } : {}),
+            });
+        });
         cy.on('zoom pan resize', () => {
             this.#renderOverlay();
             const viewport = this.readViewport();

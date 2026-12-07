@@ -537,14 +537,15 @@ export function buildRenderModel(
     return {
         nodes: model.nodes.map((node) => {
             const position = options.positions.get(node.id);
+            const status = node.status as RenderNode['status'] | undefined;
             return {
                 id: node.id,
                 kind: node.kind,
                 label: node.label,
-                summary: node.summary,
                 position: [position?.x ?? 0, position?.y ?? 0, 0] as [number, number, number],
-                status: node.status as RenderNode['status'],
                 shape: 'card' as const,
+                ...(node.summary !== undefined ? { summary: node.summary } : {}),
+                ...(status !== undefined ? { status } : {}),
             };
         }),
         edges: options.edges
@@ -553,8 +554,8 @@ export function buildRenderModel(
                   source: edge.source,
                   target: edge.target,
                   kind: edge.kind,
-                  label: edge.label,
-                  confidence: edge.confidence,
+                  ...(edge.label !== undefined ? { label: edge.label } : {}),
+                  ...(edge.confidence !== undefined ? { confidence: edge.confidence } : {}),
               }))
             : [],
         extent: { width: 1000, height: 1000 },

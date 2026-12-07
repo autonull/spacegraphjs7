@@ -1436,7 +1436,7 @@
           "fileId": "packages/controls/src/GraphQuestionsControl",
           "line": 19,
           "signature": "GraphQuestionsControl = (props: GraphQuestionsControlProps): JSX.Element => {",
-          "grain": "};\n\nexport const GraphQuestionsControl = (props: GraphQuestionsControlProps): JSX.Element => {\n    const { i18n, Icon, ...rest } = props;\n    return (\n        <ToolbarQuestionsControl\n            {...rest}\n            i18n={legacyI18n(i18n)}\n            Icon={Icon}\n            Popover={legacyPopover(Icon)}\n        />"
+          "grain": "};\n\nexport const GraphQuestionsControl = (props: GraphQuestionsControlProps): JSX.Element => {\n    const { i18n, Icon, ...rest } = props;\n    return (\n        <ToolbarQuestionsControl\n            {...rest}\n            i18n={legacyI18n(i18n)}\n            {...(Icon !== undefined ? { Icon } : {})}\n            Popover={legacyPopover(Icon)}\n        />"
         }
       ],
       "imports": [
@@ -1470,7 +1470,7 @@
           "fileId": "packages/controls/src/GraphShowControl",
           "line": 15,
           "signature": "GraphShowControl = (props: GraphShowControlProps): JSX.Element => {",
-          "grain": "    vocabularyKeys?: Partial<typeof VOCABULARY_KEYS>;\n};\nexport const GraphShowControl = (props: GraphShowControlProps): JSX.Element => {\n    const { i18n, vocabularyKeys, model, ...rest } = props;\n    return (\n        <ToolbarShowControl\n            {...rest}\n            model={model as GraphViewData | undefined}\n            i18n={legacyI18n(i18n, vocabularyKeys)}\n        />\n    );"
+          "grain": "    vocabularyKeys?: Partial<typeof VOCABULARY_KEYS>;\n};\nexport const GraphShowControl = (props: GraphShowControlProps): JSX.Element => {\n    const { i18n, vocabularyKeys, model, ...rest } = props;\n    return (\n        <ToolbarShowControl\n            {...rest}\n            {...(model !== undefined ? { model: model as GraphViewData } : {})}\n            i18n={legacyI18n(i18n, vocabularyKeys)}\n        />\n    );"
         }
       ],
       "imports": [
@@ -1512,7 +1512,7 @@
           "fileId": "packages/controls/src/GraphZoomControl",
           "line": 10,
           "signature": "GraphZoomControl = (props: GraphZoomControlProps): JSX.Element => {",
-          "grain": "    i18n: I18n;\n};\nexport const GraphZoomControl = (props: GraphZoomControlProps): JSX.Element => {\n    const { i18n, Icon, onFit, ...rest } = props;\n    const t = legacyI18n(i18n);\n    const renderIcon = createIconRenderer(Icon);\n    return (\n        <div class=\"flex items-center gap-1\">\n            <ToolbarZoomControl {...rest} Icon={Icon} i18n={t} onFit={onFit} />\n            <button\n                type=\"button\""
+          "grain": "    i18n: I18n;\n};\nexport const GraphZoomControl = (props: GraphZoomControlProps): JSX.Element => {\n    const { i18n, Icon, onFit, ...rest } = props;\n    const t = legacyI18n(i18n);\n    const renderIcon = createIconRenderer(Icon);\n    return (\n        <div class=\"flex items-center gap-1\">\n            <ToolbarZoomControl\n                {...rest}\n                {...(Icon !== undefined ? { Icon } : {})}"
         }
       ],
       "imports": [
@@ -5384,7 +5384,7 @@
           "fileId": "packages/fractal-workspace/src/surface",
           "line": 26,
           "signature": "mountFractalSurface = async (",
-          "grain": "};\n\nexport const mountFractalSurface = async (\n    container: HTMLElement,\n    options: MountFractalOptions,\n): Promise<FractalSurface> => {\n    const renderer = new SpaceGraphRenderer();\n    await renderer.mount(container, {\n        theme: options.theme,\n        projection: '2d',\n        reducedMotion: options.reducedMotion,"
+          "grain": "};\n\nexport const mountFractalSurface = async (\n    container: HTMLElement,\n    options: MountFractalOptions,\n): Promise<FractalSurface> => {\n    const renderer = new SpaceGraphRenderer();\n    await renderer.mount(container, {\n        theme: options.theme,\n        projection: '2d',\n        ...(options.reducedMotion !== undefined ? { reducedMotion: options.reducedMotion } : {}),"
         }
       ],
       "imports": [],
@@ -10996,7 +10996,7 @@
           "fileId": "packages/shared/src/domain",
           "line": 173,
           "signature": "export type ViewNode = {",
-          "grain": "};\n\nexport type ViewNode = {\n    id: string;\n    kind: string;\n    label: string;\n    summary: string | undefined;\n    status: string;\n    data: Record<string, unknown>;\n};\n"
+          "grain": "};\n\nexport type ViewNode = {\n    id: string;\n    kind: string;\n    label: string;\n    summary?: string;\n    status: string;\n    data: Record<string, unknown>;\n};\n"
         },
         {
           "name": "ViewEdge",
@@ -11012,21 +11012,21 @@
           "fileId": "packages/shared/src/domain",
           "line": 191,
           "signature": "mapViewNodes = (nodes: readonly ViewNodeSource[]): ViewNode[] =>",
-          "grain": "};\n\nexport const mapViewNodes = (nodes: readonly ViewNodeSource[]): ViewNode[] =>\n    nodes.map((node) => ({\n        id: node.id,\n        kind: node.kind,\n        label: node.label,\n        summary: dataString(node, 'summary'),\n        status: dataString(node, 'status') ?? (node.data?.isError === true ? 'failed' : 'complete'),\n        data: { ...node.data },\n    }));"
+          "grain": "};\n\nexport const mapViewNodes = (nodes: readonly ViewNodeSource[]): ViewNode[] =>\n    nodes.map((node) => {\n        const summary = dataString(node, 'summary');\n        return {\n            id: node.id,\n            kind: node.kind,\n            label: node.label,\n            status:\n                dataString(node, 'status') ?? (node.data?.isError === true ? 'failed' : 'complete'),"
         },
         {
           "name": "mapViewEdges",
           "kind": "const",
           "fileId": "packages/shared/src/domain",
-          "line": 201,
+          "line": 205,
           "signature": "mapViewEdges = (edges: readonly ViewEdgeSource[]): ViewEdge[] =>",
-          "grain": "    }));\n\nexport const mapViewEdges = (edges: readonly ViewEdgeSource[]): ViewEdge[] =>\n    edges.map((edge) => ({\n        id: edge.id,\n        source: edge.source,\n        target: edge.target,\n        kind: edge.kind,\n        confidence:\n            edge.data?.confidence === 'structural'\n                ? ('structural' as const)"
+          "grain": "    });\n\nexport const mapViewEdges = (edges: readonly ViewEdgeSource[]): ViewEdge[] =>\n    edges.map((edge) => ({\n        id: edge.id,\n        source: edge.source,\n        target: edge.target,\n        kind: edge.kind,\n        confidence:\n            edge.data?.confidence === 'structural'\n                ? ('structural' as const)"
         },
         {
           "name": "buildRunView",
           "kind": "const",
           "fileId": "packages/shared/src/domain",
-          "line": 215,
+          "line": 219,
           "signature": "buildRunView = (",
           "grain": "\n/** The shared turn/run view for domains that index runs by step. */\nexport const buildRunView = (\n    nodes: readonly ViewNodeSource[],\n    edges: readonly ViewEdgeSource[],\n    roleOf: (node: ViewNodeSource) => string,\n    rootRole: string,\n    turnRole: string,\n) => {\n    const root = nodes.find((node) => roleOf(node) === rootRole)?.id ?? nodes[0]?.id ?? '';\n    const activeRun = [...nodes]"
         },
@@ -11034,7 +11034,7 @@
           "name": "Trace",
           "kind": "type",
           "fileId": "packages/shared/src/domain",
-          "line": 250,
+          "line": 254,
           "signature": "export type Trace = {",
           "grain": "};\n\nexport type Trace = {\n    readonly answerIds: ReadonlySet<string>;\n    readonly contextIds: ReadonlySet<string>;\n    readonly answerEdgeIds: ReadonlySet<string>;\n};\n\n/** BFS over allowed edge kinds; context comes from `contains` parents of each reached node. */\nexport const walk = (\n    view: { readonly edges: readonly ViewEdgeSource[] },"
         },
@@ -11042,7 +11042,7 @@
           "name": "walk",
           "kind": "const",
           "fileId": "packages/shared/src/domain",
-          "line": 257,
+          "line": 261,
           "signature": "walk = (",
           "grain": "\n/** BFS over allowed edge kinds; context comes from `contains` parents of each reached node. */\nexport const walk = (\n    view: { readonly edges: readonly ViewEdgeSource[] },\n    start: string,\n    direction: 'in' | 'out',\n    kinds: readonly string[],\n): Trace => {\n    const allowed = new Set(kinds);\n    const answerIds = new Set<string>();\n    const contextIds = new Set<string>();",
           "references": [
@@ -11053,7 +11053,7 @@
           "name": "TraceSelectorName",
           "kind": "type",
           "fileId": "packages/shared/src/domain",
-          "line": 292,
+          "line": 296,
           "signature": "export type TraceSelectorName = 'why' | 'ledHere' | 'downstream' | 'upstream' | 'related';",
           "grain": "};\n\nexport type TraceSelectorName = 'why' | 'ledHere' | 'downstream' | 'upstream' | 'related';\n\n/** Binds a domain's edge-kind table to the five trace selectors. */\nexport const createTraceSelectors = <View extends { readonly edges: readonly ViewEdgeSource[] }>(\n    kinds: Readonly<Record<string, readonly string[]>>,\n): Record<TraceSelectorName, (view: View, id: string) => Trace> => ({\n    why: (view, id) => walk(view, id, 'in', kinds.why ?? []),\n    ledHere: (view, id) => walk(view, id, 'out', kinds['led-here'] ?? []),\n    downstream: (view, id) => walk(view, id, 'out', kinds.downstream ?? []"
         },
@@ -11061,7 +11061,7 @@
           "name": "createTraceSelectors",
           "kind": "const",
           "fileId": "packages/shared/src/domain",
-          "line": 295,
+          "line": 299,
           "signature": "createTraceSelectors = <View extends { readonly edges: readonly ViewEdgeSource[] }>(",
           "grain": "\n/** Binds a domain's edge-kind table to the five trace selectors. */\nexport const createTraceSelectors = <View extends { readonly edges: readonly ViewEdgeSource[] }>(\n    kinds: Readonly<Record<string, readonly string[]>>,\n): Record<TraceSelectorName, (view: View, id: string) => Trace> => ({\n    why: (view, id) => walk(view, id, 'in', kinds.why ?? []),\n    ledHere: (view, id) => walk(view, id, 'out', kinds['led-here'] ?? []),\n    downstream: (view, id) => walk(view, id, 'out', kinds.downstream ?? []),\n    upstream: (view, id) => walk(view, id, 'in', kinds.upstream ?? []),\n    related: (view, "
         }
@@ -11607,7 +11607,7 @@
           "fileId": "packages/shared/src/menu",
           "line": 45,
           "signature": "menuOption = (input: MenuOptionProps, className?: string): JSX.Element =>",
-          "grain": "\n/** A menu row whose accessible name falls back to its label. */\nexport const menuOption = (input: MenuOptionProps, className?: string): JSX.Element =>\n    MenuOption({\n        ...input,\n        class: className ?? input.class,\n        ariaLabel: input.ariaLabel ?? input.label,\n    });\n"
+          "grain": "\n/** A menu row whose accessible name falls back to its label. */\nexport const menuOption = (input: MenuOptionProps, className?: string): JSX.Element =>\n    MenuOption({\n        ...input,\n        ...((className ?? input.class) !== undefined ? { class: className ?? input.class } : {}),\n        ariaLabel: input.ariaLabel ?? input.label,\n    });\n"
         }
       ],
       "imports": [],
@@ -11680,7 +11680,7 @@
           "name": "Navigation",
           "kind": "const",
           "fileId": "packages/shared/src/navigation",
-          "line": 120,
+          "line": 126,
           "signature": "Navigation = { project }",
           "grain": "\n// Navigation namespace\nexport const Navigation = { project };\n",
           "references": [
@@ -12324,13 +12324,13 @@
           "line": 532,
           "signature": "export function buildRenderModel(",
           "doc": "Builds a RenderModel from GraphViewData. This is a minimal implementation;",
-          "grain": " * hosts should provide their own implementation via the adapter pattern.\n */\nexport function buildRenderModel(\n    model: GraphViewData,\n    options: BuildRenderModelOptions,\n): RenderModel {\n    // Minimal implementation - hosts should override with their adapter\n    return {\n        nodes: model.nodes.map((node) => {\n            const position = options.positions.get(node.id);\n            return {"
+          "grain": " * hosts should provide their own implementation via the adapter pattern.\n */\nexport function buildRenderModel(\n    model: GraphViewData,\n    options: BuildRenderModelOptions,\n): RenderModel {\n    // Minimal implementation - hosts should override with their adapter\n    return {\n        nodes: model.nodes.map((node) => {\n            const position = options.positions.get(node.id);\n            const status = node.status as RenderNode['status'] | undefined;"
         },
         {
           "name": "layoutGraph",
           "kind": "function",
           "fileId": "packages/shared/src/types",
-          "line": 565,
+          "line": 566,
           "signature": "export function layoutGraph(model: GraphViewData, options: { level: ZoomLevel }): LayoutResult {",
           "doc": "Deterministic layered layout: recorded edges set depth, model order breaks ties within a level.",
           "grain": "\n/** Deterministic layered layout: recorded edges set depth, model order breaks ties within a level. */\nexport function layoutGraph(model: GraphViewData, options: { level: ZoomLevel }): LayoutResult {\n    const positions = new Map<string, Position>();\n    if (!model.nodes.length) return { positions, bounds: { x: 0, y: 0, width: 0, height: 0 } };\n    const children = new Map<string, string[]>();\n    const parents = new Set<string>();\n    for (const node of model.nodes) children.set(node.id, []);\n    for (const edge of model.edges) {\n        children.get(edge.source)?.push(edge.target);\n        "
@@ -12339,7 +12339,7 @@
           "name": "turnSubgraph",
           "kind": "function",
           "fileId": "packages/shared/src/types",
-          "line": 622,
+          "line": 623,
           "signature": "export function turnSubgraph(",
           "doc": "Breadth-first turn neighbourhood: the turn, its recorded neighbours, up to `limit` nodes.",
           "grain": "\n/** Breadth-first turn neighbourhood: the turn, its recorded neighbours, up to `limit` nodes. */\nexport function turnSubgraph(\n    model: GraphViewData,\n    turnID: string,\n    limit: number,\n): TurnSubgraphResult {\n    const turnNode = model.nodes.find((node) => node.id === turnID);\n    if (!turnNode || limit < 1) return { nodes: [], edges: [] };\n    const ids = new Set(model.nodes.map((node) => node.id));\n    const neighbours = new Map<string, string[]>();"

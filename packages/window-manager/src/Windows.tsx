@@ -86,11 +86,15 @@ export const Windows = (props: WindowsProps): JSX.Element => {
                         placement={() => placement(window)}
                         title={props.title(window)}
                         onRaise={() => raise(window.id)}
-                        onClose={() => props.onClose?.(window.id)}
+                        onClose={() => {
+                            props.onClose?.(window.id);
+                        }}
                         onMove={(event) => beginDrag(event, window.id, 'move')}
                         onResize={(event) => beginDrag(event, window.id, 'resize')}
                         render={() => props.render(window)}
-                        closeLabel={props.emptyTitle}
+                        {...(props.emptyTitle !== undefined
+                            ? { closeLabel: props.emptyTitle }
+                            : {})}
                     />
                 )}
             </For>

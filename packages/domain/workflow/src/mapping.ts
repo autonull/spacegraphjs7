@@ -191,7 +191,9 @@ export class WorkflowEventMapper extends DomainEventMapper {
                     rootID: event.workflowId,
                     ownerID: id(event.workflowId, event.stepId ?? 'workflow'),
                     data: { stepId: event.stepId ?? null, runId: event.runId ?? null },
-                    producerID: event.producerId && id(event.workflowId, event.producerId),
+                    ...(event.producerId
+                        ? { producerID: id(event.workflowId, event.producerId) }
+                        : {}),
                 });
             case 'retry':
                 return steps.retry(

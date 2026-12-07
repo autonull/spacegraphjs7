@@ -31,7 +31,7 @@ export const mountFractalSurface = async (
     await renderer.mount(container, {
         theme: options.theme,
         projection: '2d',
-        reducedMotion: options.reducedMotion,
+        ...(options.reducedMotion !== undefined ? { reducedMotion: options.reducedMotion } : {}),
     });
 
     const listeners = [

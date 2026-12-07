@@ -141,7 +141,9 @@ export class FilesystemEventMapper extends DomainEventMapper {
                     rootKey: 'commitId',
                     rootID: event.commitId,
                     ownerID: root,
-                    producerID: event.producerId && id(event.commitId, event.producerId),
+                    ...(event.producerId
+                        ? { producerID: id(event.commitId, event.producerId) }
+                        : {}),
                 });
             case 'depends':
             case 'orders':

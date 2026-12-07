@@ -113,7 +113,13 @@ export function project(options: MinimapOptions): MinimapProjection {
           })()
         : undefined;
 
-    return { scale, bounds, project: projectPoint, unproject: unprojectPoint, viewRect };
+    return {
+        scale,
+        bounds,
+        project: projectPoint,
+        unproject: unprojectPoint,
+        ...(viewRect !== undefined ? { viewRect } : {}),
+    };
 }
 
 // Navigation namespace

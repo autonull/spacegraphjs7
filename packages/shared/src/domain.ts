@@ -174,7 +174,7 @@ export type ViewNode = {
     id: string;
     kind: string;
     label: string;
-    summary: string | undefined;
+    summary?: string;
     status: string;
     data: Record<string, unknown>;
 };
@@ -189,14 +189,18 @@ export type ViewEdge = {
 };
 
 export const mapViewNodes = (nodes: readonly ViewNodeSource[]): ViewNode[] =>
-    nodes.map((node) => ({
-        id: node.id,
-        kind: node.kind,
-        label: node.label,
-        summary: dataString(node, 'summary'),
-        status: dataString(node, 'status') ?? (node.data?.isError === true ? 'failed' : 'complete'),
-        data: { ...node.data },
-    }));
+    nodes.map((node) => {
+        const summary = dataString(node, 'summary');
+        return {
+            id: node.id,
+            kind: node.kind,
+            label: node.label,
+            status:
+                dataString(node, 'status') ?? (node.data?.isError === true ? 'failed' : 'complete'),
+            data: { ...node.data },
+            ...(summary !== undefined ? { summary } : {}),
+        };
+    });
 
 export const mapViewEdges = (edges: readonly ViewEdgeSource[]): ViewEdge[] =>
     edges.map((edge) => ({
@@ -242,8 +246,8 @@ export const buildRunView = (
         nodes: mapViewNodes(nodes),
         edges: mapViewEdges(edges),
         turns: nodes.filter((node) => roleOf(node) === turnRole).map((node) => node.id),
-        activeRun,
         runByStepID,
+        ...(activeRun !== undefined ? { activeRun } : {}),
     };
 };
 

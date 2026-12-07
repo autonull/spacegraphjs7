@@ -248,11 +248,16 @@ While touching all components, also:
 - [ ] Add missing JSDoc for public APIs (helps typedoc)
 - [ ] Consolidate duplicate utilities in `shared` vs individual packages
 - [x] Enable stricter TS flags: `noUncheckedIndexedAccess` (already on), `exactOptionalPropertyTypes`
-  - Pilot enabled 2026-12-07 in `packages/spacegraph-composition` + `packages/adapter`
-    tsconfigs (6 sites fixed with conditional spreads). The root program still reports
-    227 `exactOptionalPropertyTypes` errors across src/test/demo/packages — bounded next
-    steps by package: shared (4), kernel (10), then src/nodes+layout. Enable per-package
-    as each clears, not repo-wide in one churn.
+    - Enabled 2026-12-07 in `packages/spacegraph-composition` + `packages/adapter`, then
+      expanded same day to 16 more packages (export, a11y, diff, compare, trace,
+      svg-renderer, navigation, window-manager, fractal-workspace, weave, inspector,
+      controls, cytoscape-renderer, shared, domain/data, domain/source, domain/filesystem,
+      domain/workflow) — all error sites fixed with conditional spreads. Remaining by
+      package tsconfig: toolbar (32), solid-spacegraph (15), react-spacegraph (15),
+      kernel (10), domain/agent (9), spacegraph-renderer (7), turn-map (6), search (5).
+      The root program (src/test/demo) still reports 205 — largest clusters are
+      src/nodes, src/layout, src/terminal and demo sources. Enable per-package as each
+      clears, not repo-wide in one churn.
 
 ### 8. Benchmarking Harness
 

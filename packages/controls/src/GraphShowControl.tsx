@@ -17,7 +17,7 @@ export const GraphShowControl = (props: GraphShowControlProps): JSX.Element => {
     return (
         <ToolbarShowControl
             {...rest}
-            model={model as GraphViewData | undefined}
+            {...(model !== undefined ? { model: model as GraphViewData } : {})}
             i18n={legacyI18n(i18n, vocabularyKeys)}
         />
     );

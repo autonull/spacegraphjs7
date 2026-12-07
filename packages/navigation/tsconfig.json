@@ -1,6 +1,7 @@
 {
     "extends": "../../tsconfig.solid-package.json",
     "compilerOptions": {
+        "exactOptionalPropertyTypes": true,
         "declaration": true,
         "declarationMap": true,
         "outDir": "./dist",

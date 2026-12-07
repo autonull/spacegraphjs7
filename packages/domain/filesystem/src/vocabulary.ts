@@ -87,7 +87,7 @@ export function buildFileSystemView(kernel: Kernel): FileSystemView {
         edges,
         turns: kernel.nodes.filter((node) => roleOf(node) === 'change').map((node) => node.id),
         changeByFile,
-        activeChange,
+        ...(activeChange !== undefined ? { activeChange } : {}),
     };
 }
 
