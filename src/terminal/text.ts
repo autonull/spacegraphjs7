@@ -20,8 +20,11 @@ export const terminalGrid = (options: Partial<TerminalGrid> = {}): TerminalGrid 
 export type TerminalCharWidth = (character: string) => number;
 const unitWidth: TerminalCharWidth = () => 1;
 
-export const terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number =>
-    [...text].reduce((total, character) => total + Math.max(0, widthOf(character)), 0);
+export const terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number => {
+    let total = 0;
+    for (const character of text) total += Math.max(0, widthOf(character));
+    return total;
+};
 
 /** A wrapped row keeps its character offsets so text spans stay addressable. */
 export type TerminalWrapRow = {
@@ -44,23 +47,24 @@ export const terminalWrapRows = (
         return [{ text, start: 0, end: text.length, width: terminalTextWidth(text, widthOf) }];
     const limit = Math.max(1, Math.floor(columns));
     const rows: TerminalWrapRow[] = [];
-    let row = '';
     let start = 0;
     let index = 0;
     let width = 0;
+    let rowChars = 0;
     for (const character of text) {
         const measure = Math.max(0, widthOf(character));
-        if (row && width + measure > limit) {
-            rows.push({ text: row, start, end: index, width });
-            row = '';
+        if (rowChars > 0 && width + measure > limit) {
+            rows.push({ text: text.slice(start, index), start, end: index, width });
             start = index;
             width = 0;
+            rowChars = 0;
         }
-        row += character;
         width += measure;
+        rowChars++;
         index += character.length;
     }
-    if (row || !rows.length) rows.push({ text: row, start, end: index, width });
+    if (index > start || !rows.length)
+        rows.push({ text: text.slice(start, index), start, end: index, width });
     return rows;
 };
 
@@ -86,11 +90,14 @@ export const terminalLineSize = (
     const scale = 2 ** clamp(octave, -2, 0);
     const charWidth = grid.charWidth * scale;
     const lineHeight = grid.lineHeight * scale;
-    const rows = terminalWrapRows(text, terminalColumns(grid, octave), widthOf).length;
+    // One wrapping pass measures both the row count and the total text width (the rows
+    // partition the text, so their widths sum to the whole).
+    const wrapped = terminalWrapRows(text, terminalColumns(grid, octave), widthOf);
+    const textWidth = wrapped.reduce((total, row) => total + row.width, 0);
     const width = clamp(
-        terminalTextWidth(text, widthOf) * charWidth + grid.gutter,
+        textWidth * charWidth + grid.gutter,
         grid.minWidth * scale,
         grid.maxWidth * scale,
     );
-    return [width, Math.max(lineHeight, rows * lineHeight + grid.gutter * scale)];
+    return [width, Math.max(lineHeight, wrapped.length * lineHeight + grid.gutter * scale)];
 };

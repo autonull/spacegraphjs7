@@ -39,8 +39,11 @@ export function transcriptLane(
         children.set(parent, siblings);
     }
     const spine = lines.filter((line) => !parentOf.has(line.id));
-    const stepFor = (ids: readonly string[]): number =>
-        Math.max(1, ...ids.map((id) => byID.get(id)!.height)) + gutter;
+    const stepFor = (ids: readonly string[]): number => {
+        let max = 1;
+        for (const id of ids) max = Math.max(max, byID.get(id)!.height);
+        return max + gutter;
+    };
     const spineStep = options.spineStep ?? stepFor(spine.map((line) => line.id));
     const positions = new Map<string, Position>();
     const octaves = new Map<string, number>();
@@ -54,7 +57,8 @@ export function transcriptLane(
             const next = (children.get(parent) ?? []).filter((id) => !seen.has(id));
             if (!next.length) return;
             next.forEach((id) => seen.add(id));
-            cluster[depth] = [...(cluster[depth] ?? []), ...next];
+            const level = (cluster[depth] ??= []);
+            for (const id of next) level.push(id);
             next.forEach((id) => walk(id, depth + 1));
         };
         walk(line.id, 0);
@@ -68,21 +72,17 @@ export function transcriptLane(
             left[depth + 1] = left[depth]! + width + gutter;
         });
         const placed = new Set<string>();
+        const steps = cluster.map((level) => options.contextStep ?? stepFor(level));
         const place = (parent: string, depth: number, parentY: number): void => {
-            const step = options.contextStep ?? stepFor(cluster[depth] ?? []);
+            const step = steps[depth] ?? options.contextStep ?? stepFor([]);
             const siblings = (children.get(parent) ?? []).filter((id) => !placed.has(id));
-            siblings.forEach((id) => placed.add(id));
-            const yOf = new Map(
-                siblings.map((id, index) => [
-                    id,
-                    parentY + (index - (siblings.length - 1) / 2) * step,
-                ]),
-            );
-            siblings.forEach((id) => {
+            siblings.forEach((id, index) => {
+                placed.add(id);
                 const item = byID.get(id)!;
-                positions.set(id, { x: left[depth + 1]! + item.width / 2, y: yOf.get(id)!, z: 0 });
+                const y = parentY + (index - (siblings.length - 1) / 2) * step;
+                positions.set(id, { x: left[depth + 1]! + item.width / 2, y, z: 0 });
                 octaves.set(id, -(depth + 1));
-                place(id, depth + 1, yOf.get(id)!);
+                place(id, depth + 1, y);
             });
         };
         place(line.id, 0, centerY);
