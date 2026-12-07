@@ -8718,13 +8718,21 @@ export class DurableHost {
         });
     }
 
-    #addTasksOverlay(kernel: Kernel): void {
+    #overlayCards<E extends { id: string; kind: string; label?: string }>(
+        kernel: Kernel,
+        entries: readonly E[],
+        spec: {
+            readonly name: string;
+            readonly cssClass: (entry: E) => string;
+            readonly size: readonly [number, number];
+            readonly step: number;
+            readonly left?: boolean;
+            readonly flag: string;
+            readonly htmlExtra?: (entry: E) => string;
+        },
+    ): void {
         const currentModel = this.renderer.getModel?.();
         if (!currentModel) return;
-
-        const taskNodes = kernel.nodes.filter((n) => n.kind === 'task');
-        if (taskNodes.length === 0) return;
-
         const lines = this.#consoleView(kernel);
         const visible = lines.filter((line) => line.id.startsWith('d:'));
         const layout = terminalPlace(visible, this.#consoleGrid, {
@@ -8732,244 +8740,123 @@ export class DurableHost {
             rowGap: 4,
             trimGutter: true,
         });
-
         const overlayNodes: RenderNode[] = [];
         const overlayEdges: RenderEdge[] = [];
-
-        taskNodes.forEach((task, i) => {
+        entries.forEach((entry, i) => {
             const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
             if (!spinePlacement) return;
-            const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
-            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 100;
-            const nodeId = `overlay-task:${task.id}`;
-            const status = String(task.data?.['status'] ?? '');
-            const statusClass = status === 'sleeping' ? 'warning' : status === 'running' ? 'active' : 'neutral';
+            const cx =
+                spinePlacement.position[0] + (spec.left ? -300 : spinePlacement.size[0] + 40);
+            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * spec.step;
+            const nodeId = `overlay-${spec.name}:${entry.id}`;
+            const label = entry.label ?? entry.id;
             overlayNodes.push({
                 id: nodeId,
-                kind: 'task',
-                label: task.label ?? task.id,
-                html: bandCardHtml(`overlay-node task-${statusClass}`, 'task', task.label ?? task.id, ` data-status="${escapeHTML(status)}"`),
+                kind: entry.kind,
+                label,
+                html: bandCardHtml(
+                    spec.cssClass(entry),
+                    entry.kind,
+                    label,
+                    spec.htmlExtra?.(entry),
+                ),
                 position: [cx, cy, 0] as [number, number, number],
-                size: [240, 90, 0] as [number, number, number],
-                data: { overlayTask: true, originalId: task.id },
+                size: [spec.size[0], spec.size[1], 0] as [number, number, number],
+                data: { [spec.flag]: true, originalId: entry.id },
             });
-            // Connect to the first visible transcript line
             if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
                 overlayEdges.push({
-                    id: `overlay-task-edge:${visible[0].id}-${task.id}`,
+                    id: `overlay-${spec.name}-edge:${visible[0].id}-${entry.id}`,
                     source: visible[0].id,
                     target: nodeId,
                     kind: 'orders',
                 });
             }
         });
-
         this.renderer.setModel({
             nodes: [...currentModel.nodes, ...overlayNodes],
             edges: [...currentModel.edges, ...overlayEdges],
         });
     }
 
-    #addTimelineOverlay(kernel: Kernel): void {
-        const currentModel = this.renderer.getModel?.();
-        if (!currentModel) return;
+    #addTasksOverlay(kernel: Kernel): void {
+        const taskNodes = kernel.nodes.filter((n) => n.kind === 'task');
+        if (taskNodes.length === 0) return;
+        this.#overlayCards(kernel, taskNodes, {
+            name: 'task',
+            cssClass: (task) => {
+                const status = String(task.data?.['status'] ?? '');
+                const statusClass =
+                    status === 'sleeping'
+                        ? 'warning'
+                        : status === 'running'
+                          ? 'active'
+                          : 'neutral';
+                return `overlay-node task-${statusClass}`;
+            },
+            htmlExtra: (task) =>
+                ` data-status="${escapeHTML(String(task.data?.['status'] ?? ''))}"`,
+            size: [240, 90],
+            step: 100,
+            flag: 'overlayTask',
+        });
+    }
 
+    #addTimelineOverlay(kernel: Kernel): void {
         // Timeline shows entries in temporal order
         const entryNodes = kernel.nodes.filter((n) => n.kind.startsWith('pi.'));
         if (entryNodes.length === 0) return;
-
-        const lines = this.#consoleView(kernel);
-        const visible = lines.filter((line) => line.id.startsWith('d:'));
-        const layout = terminalPlace(visible, this.#consoleGrid, {
-            width: this.#consoleGrid.maxWidth,
-            rowGap: 4,
-            trimGutter: true,
-        });
-
-        const overlayNodes: RenderNode[] = [];
-        const overlayEdges: RenderEdge[] = [];
-
-        entryNodes.forEach((entry, i) => {
-            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
-            if (!spinePlacement) return;
-            const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
-            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 80;
-            const nodeId = `overlay-timeline:${entry.id}`;
-            overlayNodes.push({
-                id: nodeId,
-                kind: entry.kind,
-                label: entry.label ?? entry.id,
-                html: bandCardHtml('overlay-node', entry.kind, entry.label ?? entry.id),
-                position: [cx, cy, 0] as [number, number, number],
-                size: [240, 70, 0] as [number, number, number],
-                data: { overlayTimeline: true, originalId: entry.id },
-            });
-            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
-                overlayEdges.push({
-                    id: `overlay-timeline-edge:${visible[0].id}-${entry.id}`,
-                    source: visible[0].id,
-                    target: nodeId,
-                    kind: 'orders',
-                });
-            }
-        });
-
-        this.renderer.setModel({
-            nodes: [...currentModel.nodes, ...overlayNodes],
-            edges: [...currentModel.edges, ...overlayEdges],
+        this.#overlayCards(kernel, entryNodes, {
+            name: 'timeline',
+            cssClass: () => 'overlay-node',
+            size: [240, 70],
+            step: 80,
+            flag: 'overlayTimeline',
         });
     }
 
     #addDiffOverlay(kernel: Kernel): void {
         // Diff overlay shows comparison with pinned conversation
-        const currentModel = this.renderer.getModel?.();
-        if (!currentModel || !this.#pinnedID) return;
-
+        if (!this.#pinnedID) return;
         const peer = this.registry.get(this.#pinnedID);
         if (!peer) return;
-
-        const peerKernel = tabKernel(peer);
-        const peerLines = this.#consoleLines(peerKernel);
-        const peerVisible = peerLines.filter((line) => line.id.startsWith('d:'));
-
-        const lines = this.#consoleView(kernel);
-        const visible = lines.filter((line) => line.id.startsWith('d:'));
-
-        const layout = terminalPlace(visible, this.#consoleGrid, {
-            width: this.#consoleGrid.maxWidth,
-            rowGap: 4,
-            trimGutter: true,
-        });
-
-        const overlayNodes: RenderNode[] = [];
-        const overlayEdges: RenderEdge[] = [];
-
-        peerVisible.forEach((entry, i) => {
-            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
-            if (!spinePlacement) return;
-            const cx = spinePlacement.position[0] - 300; // To the left
-            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 80;
-            const nodeId = `overlay-diff:${entry.id}`;
-            overlayNodes.push({
-                id: nodeId,
-                kind: entry.kind,
-                label: entry.label ?? entry.id,
-                html: bandCardHtml('overlay-node diff-peer', entry.kind, entry.label ?? entry.id),
-                position: [cx, cy, 0] as [number, number, number],
-                size: [280, 70, 0] as [number, number, number],
-                data: { overlayDiff: true, originalId: entry.id },
-            });
-            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
-                overlayEdges.push({
-                    id: `overlay-diff-edge:${visible[0].id}-${entry.id}`,
-                    source: visible[0].id,
-                    target: nodeId,
-                    kind: 'orders',
-                });
-            }
-        });
-
-        this.renderer.setModel({
-            nodes: [...currentModel.nodes, ...overlayNodes],
-            edges: [...currentModel.edges, ...overlayEdges],
+        const peerVisible = this.#consoleLines(tabKernel(peer)).filter((line) =>
+            line.id.startsWith('d:'),
+        );
+        this.#overlayCards(kernel, peerVisible, {
+            name: 'diff',
+            cssClass: () => 'overlay-node diff-peer',
+            size: [280, 70],
+            step: 80,
+            left: true,
+            flag: 'overlayDiff',
         });
     }
 
     #addTraceOverlay(kernel: Kernel): void {
-        const currentModel = this.renderer.getModel?.();
-        if (!currentModel) return;
-
-        const traceNodes = kernel.nodes.filter((n) => n.kind === 'trace' || n.kind.startsWith('pi.trace'));
+        const traceNodes = kernel.nodes.filter(
+            (n) => n.kind === 'trace' || n.kind.startsWith('pi.trace'),
+        );
         if (traceNodes.length === 0) return;
-
-        const lines = this.#consoleView(kernel);
-        const visible = lines.filter((line) => line.id.startsWith('d:'));
-        const layout = terminalPlace(visible, this.#consoleGrid, {
-            width: this.#consoleGrid.maxWidth,
-            rowGap: 4,
-            trimGutter: true,
-        });
-
-        const overlayNodes: RenderNode[] = [];
-        const overlayEdges: RenderEdge[] = [];
-
-        traceNodes.forEach((trace, i) => {
-            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
-            if (!spinePlacement) return;
-            const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
-            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 80;
-            const nodeId = `overlay-trace:${trace.id}`;
-            overlayNodes.push({
-                id: nodeId,
-                kind: trace.kind,
-                label: trace.label ?? trace.id,
-                html: bandCardHtml('overlay-node trace-node', trace.kind, trace.label ?? trace.id),
-                position: [cx, cy, 0] as [number, number, number],
-                size: [240, 70, 0] as [number, number, number],
-                data: { overlayTrace: true, originalId: trace.id },
-            });
-            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
-                overlayEdges.push({
-                    id: `overlay-trace-edge:${visible[0].id}-${trace.id}`,
-                    source: visible[0].id,
-                    target: nodeId,
-                    kind: 'orders',
-                });
-            }
-        });
-
-        this.renderer.setModel({
-            nodes: [...currentModel.nodes, ...overlayNodes],
-            edges: [...currentModel.edges, ...overlayEdges],
+        this.#overlayCards(kernel, traceNodes, {
+            name: 'trace',
+            cssClass: () => 'overlay-node trace-node',
+            size: [240, 70],
+            step: 80,
+            flag: 'overlayTrace',
         });
     }
 
     #addDocsOverlay(kernel: Kernel): void {
-        const currentModel = this.renderer.getModel?.();
-        if (!currentModel) return;
-
         const docNodes = kernel.nodes.filter((n) => n.kind === 'doc' || n.kind === 'pi.doc');
         if (docNodes.length === 0) return;
-
-        const lines = this.#consoleView(kernel);
-        const visible = lines.filter((line) => line.id.startsWith('d:'));
-        const layout = terminalPlace(visible, this.#consoleGrid, {
-            width: this.#consoleGrid.maxWidth,
-            rowGap: 4,
-            trimGutter: true,
-        });
-
-        const overlayNodes: RenderNode[] = [];
-        const overlayEdges: RenderEdge[] = [];
-
-        docNodes.forEach((doc, i) => {
-            const spinePlacement = layout.placements.get(visible[0]?.id ?? '');
-            if (!spinePlacement) return;
-            const cx = spinePlacement.position[0] - 300; // To the left
-            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2 + i * 80;
-            const nodeId = `overlay-doc:${doc.id}`;
-            overlayNodes.push({
-                id: nodeId,
-                kind: doc.kind,
-                label: doc.label ?? doc.id,
-                html: bandCardHtml('overlay-node doc-node', doc.kind, doc.label ?? doc.id),
-                position: [cx, cy, 0] as [number, number, number],
-                size: [280, 70, 0] as [number, number, number],
-                data: { overlayDoc: true, originalId: doc.id },
-            });
-            if (visible[0] && currentModel.nodes.some((n) => n.id === visible[0]!.id)) {
-                overlayEdges.push({
-                    id: `overlay-doc-edge:${visible[0].id}-${doc.id}`,
-                    source: visible[0].id,
-                    target: nodeId,
-                    kind: 'orders',
-                });
-            }
-        });
-
-        this.renderer.setModel({
-            nodes: [...currentModel.nodes, ...overlayNodes],
-            edges: [...currentModel.edges, ...overlayEdges],
+        this.#overlayCards(kernel, docNodes, {
+            name: 'doc',
+            cssClass: () => 'overlay-node doc-node',
+            size: [280, 70],
+            step: 80,
+            left: true,
+            flag: 'overlayDoc',
         });
     }
 
