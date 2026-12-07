@@ -15,6 +15,16 @@ export const piAliases = (
         replacement: resolve(workspace, 'app/pi-kit/src/durable/index.ts'),
     },
     { find: /^pi-kit$/, replacement: resolve(workspace, 'app/pi-kit/src/index.ts') },
+    // Root src files import shared by bare specifier; resolution walks from the importer's
+    // location, so the app's own link is not consulted — alias it here for every pi app.
+    {
+        find: /^@spacegraphjs\/shared$/,
+        replacement: resolve(workspace, 'packages/shared/src/index.ts'),
+    },
+    {
+        find: /^@spacegraphjs\/shared\/(.+)$/,
+        replacement: resolve(workspace, 'packages/shared/src/$1'),
+    },
     ...packages.map(([name, dir]) => ({
         find: new RegExp(`^@spacegraphjs/${name}$`),
         replacement: resolve(workspace, 'packages', dir, 'src/index.ts'),

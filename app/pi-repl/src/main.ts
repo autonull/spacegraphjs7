@@ -24,48 +24,21 @@ import {
 import { localFeed } from 'pi-kit/durable';
 import { SCENARIOS, scenarioByID } from 'pi-kit/durable';
 import { forkOps } from 'pi-kit/durable';
+import { attachedOf, dataOf, esc, loadJSON, refold, saveJSON, str, toLine, transcriptLines, EXPANDED_KEY, STATE_KEY } from './transcript';
+import type { Checkpoint } from './transcript';
 
-const TRANSCRIPT_KINDS = new Set(['message', 'state', 'action', 'boundary']);
-const EXPANDED_KEY = 'pi-repl:expanded-lines';
-const STATE_KEY = 'pi-repl:state-v1';
 const HISTORY_KEY = 'pi-repl:prompt-history';
 
 type Tab = { readonly id: string; label?: string; ops: KernelOp[]; kernel: Kernel };
 type SavedTab = { readonly id: string; readonly ops: KernelOp[] };
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 const num = (value: unknown): string =>
     typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';
-const dataOf = (node: Kernel['nodes'][number]): Readonly<Record<string, unknown>> =>
-    (node.data ?? {}) as Readonly<Record<string, unknown>>;
 const scalar = (value: unknown): string => str(value) || num(value);
-const esc = (value: string): string =>
-    value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-
 const params = new URLSearchParams(location.search);
 const serverMode = params.get('server') === '1';
 const glyphs = terminalPalette('classic').glyphs;
-
-const loadJSON = <T>(key: string, fallback: T): T => {
-    try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-        return parsed === null ? fallback : (parsed as T);
-    } catch {
-        return fallback;
-    }
-};
-const saveJSON = (key: string, value: unknown): void => {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Persistence is a convenience; the session still works without it.
-    }
-};
 
 const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
 const promptHistory: string[] = loadJSON<string[]>(HISTORY_KEY, []).filter(
@@ -101,13 +74,6 @@ const guard = (action: string, planAllowed = false): boolean => {
 let healthWindow: number | undefined;
 let redoStack: KernelOp[][] = [];
 
-type Checkpoint = {
-    readonly id: string;
-    readonly label: string;
-    readonly tabId: string;
-    readonly seq: number;
-    readonly at: number;
-};
 const checkpoints: Checkpoint[] = loadJSON<Checkpoint[]>('pi-repl:checkpoints-v1', []);
 const saveCheckpoints = (): void => saveJSON('pi-repl:checkpoints-v1', checkpoints);
 
@@ -121,9 +87,6 @@ type ServerSession = {
 };
 let serverSessions: ServerSession[] = [];
 
-const refold = (tab: Tab): void => {
-    tab.kernel = foldKernelOps(tab.ops);
-};
 const ensureTab = (id: string, label?: string): Tab => {
     const existing = tabs.get(id);
     if (existing) {
@@ -147,54 +110,6 @@ const persistState = (): void => {
         tabs: [...tabs.values()].map((tab) => ({ id: tab.id, ops: tab.ops })),
         activeID,
     });
-};
-
-const transcriptLines = (kernel: Kernel): Kernel['nodes'] => {
-    const lines = kernel.nodes.filter((node) => TRANSCRIPT_KINDS.has(node.kind));
-    const next = new Map<string, string>();
-    for (const edge of kernel.edges)
-        if (edge.kind === 'orders' && !next.has(edge.source)) next.set(edge.source, edge.target);
-    const byID = new Map(lines.map((node) => [node.id, node] as const));
-    const head = kernel.nodes.find((node) => node.kind === 'conversation');
-    const ordered: Array<Kernel['nodes'][number]> = [];
-    const seen = new Set<string>();
-    let cursor = head ? next.get(head.id) : undefined;
-    while (cursor && byID.has(cursor) && !seen.has(cursor)) {
-        ordered.push(byID.get(cursor)!);
-        seen.add(cursor);
-        cursor = next.get(cursor);
-    }
-    for (const line of lines) if (!seen.has(line.id)) ordered.push(line);
-    return ordered;
-};
-
-const toLine = (node: Kernel['nodes'][number]): TerminalLine => {
-    const data = dataOf(node);
-    return {
-        id: node.id,
-        kind: node.kind,
-        status: str(data['status']) || 'complete',
-        label: node.label ?? node.id,
-        text: str(data['text']) || node.label || node.id,
-        role: str(data['role']) || undefined,
-    };
-};
-
-const attachedOf = (kernel: Kernel, id: string): Kernel['nodes'] => {
-    const byID = new Map(kernel.nodes.map((node) => [node.id, node] as const));
-    const out: Array<Kernel['nodes'][number]> = [];
-    const seen = new Set<string>([id]);
-    for (const edge of kernel.edges) {
-        const otherID =
-            edge.source === id ? edge.target : edge.target === id ? edge.source : undefined;
-        if (!otherID || seen.has(otherID)) continue;
-        const other = byID.get(otherID);
-        if (!other || other.kind === 'conversation' || other.kind === 'run') continue;
-        if (edge.kind === 'orders' && other.kind !== 'action') continue;
-        seen.add(otherID);
-        out.push(other);
-    }
-    return out;
 };
 
 const factsHTML = (kernel: Kernel, node: Kernel['nodes'][number]): string => {

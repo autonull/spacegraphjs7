@@ -33,10 +33,9 @@ import { mountFind } from './ui/find';
 import { mountPanes, type Pane } from './ui/panes';
 import { SCENARIOS, scenarioByID } from 'pi-kit/durable';
 import { forkOps } from 'pi-kit/durable';
+import { attachedOf, dataOf, esc, loadJSON, refold, saveJSON, str, toLine, transcriptLines, TRANSCRIPT_KINDS, EXPANDED_KEY, STATE_KEY } from './transcript';
+import type { Checkpoint } from './transcript';
 
-const TRANSCRIPT_KINDS = new Set(['message', 'state', 'action', 'boundary']);
-const EXPANDED_KEY = 'pi-repl:expanded-lines';
-const STATE_KEY = 'pi-repl:state-v1';
 const GRID = terminalGrid({ charWidth: 7.4, lineHeight: 18, gutter: 0, minWidth: 260, maxWidth: 680 });
 
 type Tab = {
@@ -46,47 +45,15 @@ type Tab = {
     ops: KernelOp[];
     kernel: Kernel;
 };
-type Checkpoint = {
-    readonly id: string;
-    readonly label: string;
-    readonly tabId: string;
-    readonly seq: number;
-    readonly at: number;
-};
 type ZoomBand = 'dot' | 'chip' | 'card' | 'panel';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 mountMenubar(el('menubar'));
 mountDisplaySection(el('features-panel'));
-const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 const scalar = (value: unknown): string =>
     typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
         ? String(value)
         : '';
-const dataOf = (node: Kernel['nodes'][number]): Readonly<Record<string, unknown>> =>
-    (node.data ?? {}) as Readonly<Record<string, unknown>>;
-const esc = (value: string): string =>
-    value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-const loadJSON = <T>(key: string, fallback: T): T => {
-    try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-        return parsed === null ? fallback : (parsed as T);
-    } catch {
-        return fallback;
-    }
-};
-const saveJSON = (key: string, value: unknown): void => {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Session-only then; the fold still applies.
-    }
-};
-
 const params = new URLSearchParams(location.search);
 const glyphs = terminalPalette('classic').glyphs;
 
@@ -290,9 +257,6 @@ let themeMode: ThemeMode = loadJSON<ThemeMode>('pi-repl:hybrid-theme', 'midnight
 const chipTargets = new Map<string, string>();
 let expandStyle: ExpandStyle = loadJSON<ExpandStyle>('pi-repl:hybrid-expand-style', 'inline');
 
-const refold = (tab: Tab): void => {
-    tab.kernel = foldKernelOps(tab.ops);
-};
 const active = (): Tab => tabs.get(activeID)!;
 const viewKernel = (tab: Tab): Kernel =>
     seq === undefined || seq >= tab.ops.length ? tab.kernel : foldKernelOps(tab.ops.slice(0, seq));
@@ -316,54 +280,6 @@ const setStatus = (message: string, sticky = false): void => {
     if (sticky) statusLockedUntil = Date.now() + 2500;
     else if (Date.now() < statusLockedUntil) return;
     el('status').textContent = message;
-};
-
-const transcriptLines = (kernel: Kernel): Kernel['nodes'] => {
-    const lines = kernel.nodes.filter((node) => TRANSCRIPT_KINDS.has(node.kind));
-    const next = new Map<string, string>();
-    for (const edge of kernel.edges)
-        if (edge.kind === 'orders' && !next.has(edge.source)) next.set(edge.source, edge.target);
-    const byID = new Map(lines.map((node) => [node.id, node] as const));
-    const head = kernel.nodes.find((node) => node.kind === 'conversation');
-    const ordered: Array<Kernel['nodes'][number]> = [];
-    const seen = new Set<string>();
-    let cursor = head ? next.get(head.id) : undefined;
-    while (cursor && byID.has(cursor) && !seen.has(cursor)) {
-        ordered.push(byID.get(cursor)!);
-        seen.add(cursor);
-        cursor = next.get(cursor);
-    }
-    for (const line of lines) if (!seen.has(line.id)) ordered.push(line);
-    return ordered;
-};
-
-const toLine = (node: Kernel['nodes'][number]): TerminalLine => {
-    const data = dataOf(node);
-    return {
-        id: node.id,
-        kind: node.kind,
-        status: str(data['status']) || 'complete',
-        label: node.label ?? node.id,
-        text: str(data['text']) || node.label || node.id,
-        role: str(data['role']) || undefined,
-    };
-};
-
-const attachedOf = (kernel: Kernel, id: string): Kernel['nodes'] => {
-    const byID = new Map(kernel.nodes.map((node) => [node.id, node] as const));
-    const out: Array<Kernel['nodes'][number]> = [];
-    const seen = new Set<string>([id]);
-    for (const edge of kernel.edges) {
-        const otherID =
-            edge.source === id ? edge.target : edge.target === id ? edge.source : undefined;
-        if (!otherID || seen.has(otherID)) continue;
-        const other = byID.get(otherID);
-        if (!other || other.kind === 'conversation' || other.kind === 'run') continue;
-        if (edge.kind === 'orders' && other.kind !== 'action') continue;
-        seen.add(otherID);
-        out.push(other);
-    }
-    return out;
 };
 
 const lineStatus = (node: Kernel['nodes'][number]): RenderNode['status'] => {
