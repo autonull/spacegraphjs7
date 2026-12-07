@@ -34,7 +34,7 @@ export const DIMENSIONS: readonly DimensionDef[] = [
         ariaLabel: 'Transcript layout',
         featurePrefix: 'layout',
         fallback: 'spine',
-        values: ['spine', 'segments', 'organic', 'focus', 'lanes', 'radial', 'composite', 'stream', 'swim'],
+        values: ['spine', 'segments', 'organic', 'focus', 'lanes', 'radial', 'composite'],
         valueLabels: {
             spine: 'Spine',
             segments: 'Segments',
@@ -43,8 +43,6 @@ export const DIMENSIONS: readonly DimensionDef[] = [
             lanes: 'Lanes',
             radial: 'Radial',
             composite: 'Composite',
-            stream: 'Stream',
-            swim: 'Swimlanes',
         },
         storageKey: 'pi-repl:hybrid-layout',
         setter: 'setLayout',

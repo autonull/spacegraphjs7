@@ -440,37 +440,6 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.screenshot({ path: `${OUT}/35-hybrid-find.png` });
     await page.keyboard.press('Escape');
 
-    // Stream layout: the spine meanders downstream like a river.
-    await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
-        api.setLayout('stream');
-    });
-    await page.keyboard.press('0');
-    await page.waitForTimeout(1600);
-    await page.screenshot({ path: `${OUT}/36-hybrid-stream.png` });
-
-    // Swimlanes: time flows left-to-right inside kind lanes.
-    await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
-        api.setLayout('swim');
-    });
-    await page.keyboard.press('0');
-    await page.waitForTimeout(1600);
-    const swimAnswer = await screenOf('d:1:entry:1-answer');
-    await page.mouse.dblclick(swimAnswer.x, swimAnswer.y);
-    await page.waitForTimeout(1200);
-    await page.screenshot({ path: `${OUT}/37-hybrid-swim.png` });
-    await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
-        api.setLayout('spine');
-    });
-
     // Orbit: neighbours arc around the selected line.
     await page.evaluate(() => {
         const api = (

@@ -185,9 +185,7 @@ type LayoutMode =
     | 'focus'
     | 'lanes'
     | 'radial'
-    | 'composite'
-    | 'stream'
-    | 'swim';
+    | 'composite';
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
 type Density = 'auto' | 'compact' | 'comfortable' | 'roomy';
 let density: Density = loadJSON<Density>('pi-repl:hybrid-density', 'comfortable');
@@ -800,35 +798,6 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     dist += h / 2 + DENSITY_GAP[effDensity];
                 }
             });
-        } else if (layoutMode === 'stream') {
-            // River flow: the spine meanders downstream, role currents push
-            // user lines one bank, tool lines the other.
-            termLines.forEach((line, idx) => {
-                const h = slotHeights.get(line.id) ?? 24;
-                const wave =
-                    Math.sin(idx * 0.85) * 130 +
-                    (line.role === 'user' ? -70 : line.kind === 'action' ? 70 : 0);
-                slotCenters.set(line.id, {
-                    x: GRID.maxWidth / 2 + wave,
-                    y: cursorY - h / 2,
-                });
-                cursorY -= h + DENSITY_GAP[effDensity];
-            });
-        } else if (layoutMode === 'swim') {
-            // Swimlanes: time flows left→right inside kind lanes stacked
-            // top-to-bottom (user, assistant, action, boundary).
-            const laneOf = (line: TerminalLine): number =>
-                line.kind === 'boundary' ? 3 : line.kind === 'action' ? 2 : line.role === 'user' ? 0 : 1;
-            const laneX = [0, 0, 0, 0];
-            for (const line of termLines) {
-                const lane = laneOf(line);
-                const h = slotHeights.get(line.id) ?? 24;
-                slotCenters.set(line.id, {
-                    x: laneX[lane]! + GRID.maxWidth / 2,
-                    y: -lane * 150 - h / 2,
-                });
-                laneX[lane]! += GRID.maxWidth + 90;
-            }
         } else {
             const selIdx = Math.max(
                 0,

@@ -119,14 +119,6 @@ test('demo tour: spine, expand, lens, prompt, fork, approve, rewind, server', as
     await page.uncheck('#ghost-toggle');
     await page.waitForTimeout(800);
 
-    // Stream + swimlanes: river flow, then time-as-chart lanes.
-    await page.selectOption('#layout-mode', 'stream');
-    await page.waitForTimeout(1800);
-    await page.selectOption('#layout-mode', 'swim');
-    await page.waitForTimeout(1800);
-    await page.selectOption('#layout-mode', 'spine');
-    await page.waitForTimeout(1000);
-
     // Right-click context menu on a line node.
     {
         const box = await page.locator('#graph canvas').boundingBox();
