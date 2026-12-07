@@ -234,7 +234,7 @@
         "source:snapshot": "tsx script/source-snapshot.ts",
         "format:check": "prettier --check .",
         "lint": "eslint 'src/**/*.{ts,js}' --ignore-pattern 'dist'",
-        "prepare": "pnpm --filter @spacegraphjs/renderer build && pnpm --filter @spacegraphjs/shared build && pnpm run build:lib",
+        "prepare": "pnpm run build:lib",
         "prepublishOnly": "pnpm run clean && pnpm run build && pnpm run test",
         "test": "vitest run",
         "typecheck:root": "tsc --noEmit -p tsconfig.json",
@@ -337,7 +337,6 @@
     ],
     "dependencies": {
         "@monaco-editor/loader": "^1.7.0",
-        "@spacegraphjs/shared": "file:packages/shared",
         "gsap": "^3.15.1",
         "mitt": "^3.0.1",
         "onnxruntime-web": "^1.31.1",

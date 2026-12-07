@@ -166,9 +166,6 @@ importers:
       '@monaco-editor/loader':
         specifier: ^1.7.0
         version: 1.7.0
-      '@spacegraphjs/shared':
-        specifier: file:packages/shared
-        version: file:packages/shared(solid-js@2.0.5)
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
@@ -2446,14 +2443,6 @@ packages:
     engines: {node: '>=22.12.0'}
     peerDependencies:
       solid-js: ^2.0.5
-
-  '@spacegraphjs/renderer@file:packages/renderer':
-    resolution: {directory: packages/renderer, type: directory}
-
-  '@spacegraphjs/shared@file:packages/shared':
-    resolution: {directory: packages/shared, type: directory}
-    peerDependencies:
-      solid-js: ^2.0.4
 
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
@@ -5944,13 +5933,6 @@ snapshots:
       csstype: 3.2.4
       seroval: 1.8.5
       seroval-plugins: 1.8.1(seroval@1.8.5)
-      solid-js: 2.0.5
-
-  '@spacegraphjs/renderer@file:packages/renderer': {}
-
-  '@spacegraphjs/shared@file:packages/shared(solid-js@2.0.5)':
-    dependencies:
-      '@spacegraphjs/renderer': file:packages/renderer
       solid-js: 2.0.5
 
   '@stablelib/base64@1.0.1': {}
