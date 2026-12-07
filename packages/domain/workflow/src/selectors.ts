@@ -9,11 +9,11 @@ import { WORKFLOW_RELATIONS, dataString, roleOf, type WorkflowView } from './voc
 export type WorkflowTrace = Trace;
 
 const TRACE_KINDS: Readonly<Record<string, readonly string[]>> = {
-    why: ['writes', 'delegates', 'contains'],
+    why: ['writes', 'produces', 'delegates', 'contains'],
     'led-here': ['orders'],
-    downstream: ['orders', 'writes', 'delegates', 'retries'],
+    downstream: ['orders', 'writes', 'produces', 'delegates', 'retries'],
     upstream: ['contains', 'orders', 'retries'],
-    related: ['contains', 'writes', 'delegates', 'orders', 'retries'],
+    related: ['contains', 'writes', 'produces', 'delegates', 'orders', 'retries'],
 };
 
 export const { why, ledHere, downstream, upstream, related } =

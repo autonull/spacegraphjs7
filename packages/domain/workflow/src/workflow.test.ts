@@ -30,7 +30,7 @@ describe('event mapping', () => {
 
         for (const kind of WORKFLOW_KINDS) expect(kinds.has(kind)).toBe(true);
         expect(edgeKinds.has('contains')).toBe(true);
-        expect(edgeKinds.has('writes')).toBe(true);
+        expect(edgeKinds.has('produces')).toBe(true);
         expect(edgeKinds.has('retries')).toBe(true);
         expect(edgeKinds.has('delegates')).toBe(true);
         expect(edgeKinds.has('inferred-cause')).toBe(false);

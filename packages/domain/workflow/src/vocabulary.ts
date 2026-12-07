@@ -20,7 +20,7 @@ export const WORKFLOW_KINDS = [
 ] as const;
 export type WorkflowKind = (typeof WORKFLOW_KINDS)[number];
 
-export const EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'retries'] as const;
+export const EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'produces', 'retries'] as const;
 export type WorkflowEdgeKind = (typeof EDGE_KINDS)[number];
 
 export const WORKFLOW_ROLES = [
