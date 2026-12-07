@@ -248,12 +248,20 @@ export class InputManager {
         }
     }
 
+    // Input sources name their events dynamically (`input:<source>:<type>`), so the name and
+    // payload cross this bridge untyped; typed listeners still receive their declared payload.
     emit(eventType: string, data: unknown): void {
-        this.events.emit(eventType, data);
+        this.events.emit(
+            eventType as keyof SpaceGraphEvents,
+            data as SpaceGraphEvents[keyof SpaceGraphEvents],
+        );
     }
 
     emitBatched(eventType: string, data: unknown): void {
-        this.events.emitBatched(eventType, data);
+        this.events.emitBatched(
+            eventType as keyof SpaceGraphEvents,
+            data as SpaceGraphEvents[keyof SpaceGraphEvents],
+        );
     }
 
     setEnabled(enabled: boolean): void {

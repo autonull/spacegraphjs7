@@ -5,6 +5,7 @@ import { HUDPlugin } from '../src/plugins/HUDPlugin';
 import { MinimapPlugin } from '../src/plugins/MinimapPlugin';
 import { ZoomBandsPlugin } from '../src/plugins/ZoomBandsPlugin';
 import { ZoomUIPlugin } from '../src/plugins/ZoomUIPlugin';
+import type { SpaceGraphEvents } from '../src/types/events';
 
 interface FakeRenderer {
     domElement: HTMLCanvasElement;
@@ -50,7 +51,7 @@ function fakeSg() {
             enabled: true,
             setTarget: (_x: number, _y: number, _z: number) => {},
         },
-        events: new EventEmitter(),
+        events: new EventEmitter<SpaceGraphEvents>(),
         graph: { nodes: new Map<string, unknown>(), edges: new Map<string, unknown>() },
         requestFrame: () => {},
     };
@@ -122,7 +123,12 @@ describe('L1.27 ZoomUIPlugin embedding', () => {
         plugin.dispose();
         expect(sg.container.querySelector('.fractal-level-indicator')).toBeNull();
         expect(() =>
-            sg.events.emit('fractal:level-change', { to: 2, label: 'Detail' }),
+            sg.events.emit('fractal:level-change', {
+                from: 0,
+                to: 2,
+                label: 'Detail',
+                timestamp: 0,
+            }),
         ).not.toThrow();
     });
 });

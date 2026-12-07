@@ -62,13 +62,18 @@ export abstract class BaseSystemPlugin implements Plugin {
         return node.isPinned?.() ?? node.data?.pinned === true;
     }
 
-    protected on(eventName: string, callback: (...args: any[]) => void): void {
-        const sub = this.events.on(eventName as any, callback);
-        this.subscriptions.push(sub);
+    protected on<K extends keyof SpaceGraphEvents>(
+        eventName: K,
+        callback: (event: SpaceGraphEvents[K]) => void,
+    ): void {
+        this.subscriptions.push(this.events.on(eventName, callback));
     }
 
-    protected emit(eventName: string, data?: any): void {
-        this.events.emit(eventName as any, data);
+    protected emit<K extends keyof SpaceGraphEvents>(
+        eventName: K,
+        data: SpaceGraphEvents[K],
+    ): void {
+        this.events.emit(eventName, data);
     }
 
     protected disposeSubscriptions(): void {

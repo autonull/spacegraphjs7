@@ -381,7 +381,7 @@ export class HUDPlugin extends BaseSystemPlugin {
     private updateFractalLevel(data: SpaceGraphEvents['fractal:level-change']): void {
         const indicator = document.getElementById('level-text');
         if (indicator) {
-            indicator.textContent = data.label;
+            indicator.textContent = data.label ?? '';
             indicator.style.color = HUD_COLORS.primary;
             this.after(500, () => {
                 indicator.style.color = '#fff';

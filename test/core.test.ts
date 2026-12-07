@@ -116,7 +116,9 @@ describe('Graph', () => {
     describe('EventEmitter', () => {
         it('should subscribe and emit events', async () => {
             return new Promise<void>((resolve) => {
-                const events = new EventEmitter();
+                const events = new EventEmitter<{
+                    'node:added': { node: string; timestamp: number };
+                }>();
 
                 events.on('node:added', (event) => {
                     expect(event.node).toBe('test-node');
@@ -142,7 +144,13 @@ describe('Graph', () => {
 
         it('should batch events', async () => {
             return new Promise<void>((resolve) => {
-                const events = new EventEmitter();
+                const events = new EventEmitter<{
+                    'interaction:drag': {
+                        node: object;
+                        position: [number, number, number];
+                        timestamp: number;
+                    };
+                }>();
                 const received: number[] = [];
 
                 events.on('interaction:drag', (event) => {

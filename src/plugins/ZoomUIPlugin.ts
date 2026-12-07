@@ -112,7 +112,7 @@ export class ZoomUIPlugin extends BaseSystemPlugin {
         this.sg.container.appendChild(el);
     }
 
-    private updateLevelIndicator(level: number, label: string): void {
+    private updateLevelIndicator(level: number, label: string | undefined): void {
         if (!this.levelIndicator) return;
         const levelText = this.levelIndicator.querySelector('#level-text') as HTMLElement | null;
         if (!levelText) return;
@@ -127,7 +127,7 @@ export class ZoomUIPlugin extends BaseSystemPlugin {
             { scale: 1.1 },
             { scale: 1, duration: 0.4, ease: 'elastic.out(1, 0.3)' },
         );
-        levelText.textContent = label;
+        levelText.textContent = label ?? '';
     }
 
     private updateCursor(level: number): void {

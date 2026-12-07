@@ -46,7 +46,7 @@ export class LifecycleController {
 
     #subscribeToGraphEvents(): void {
         const schedule = () => this.sg.requestFrame();
-        for (const event of [...GRAPH_EVENT_NAMES, 'selection:changed']) {
+        for (const event of [...GRAPH_EVENT_NAMES, 'selection:changed'] as const) {
             this.sg.events.on(event, schedule);
         }
     }

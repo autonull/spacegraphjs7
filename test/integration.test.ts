@@ -18,6 +18,7 @@ import { Edge } from '../src/edges/Edge';
 import { Node } from '../src/nodes/Node';
 import type { SpaceGraph } from '../src/SpaceGraph';
 import type { NodeSpec } from '../src/types';
+import type { SpaceGraphEvents } from '../src/types/events';
 
 type TestMesh = THREE.Mesh & { material: THREE.MeshBasicMaterial };
 
@@ -107,7 +108,7 @@ class TestEdge extends Edge {
 describe('SpaceGraphJS v7.0 Integration', () => {
     let graph: Graph;
     let mockSg: SpaceGraph;
-    let events: EventEmitter;
+    let events: EventEmitter<SpaceGraphEvents>;
     let registry: TypeRegistry;
 
     beforeEach(() => {
@@ -115,7 +116,7 @@ describe('SpaceGraphJS v7.0 Integration', () => {
         mockSg = {
             graph: null as any,
             renderer: { scene: new THREE.Scene() } as any,
-            events: new EventEmitter(),
+            events: new EventEmitter<SpaceGraphEvents>(),
         } as any;
 
         graph = new Graph(mockSg);

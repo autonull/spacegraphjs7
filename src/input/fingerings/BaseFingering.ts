@@ -1,5 +1,6 @@
 import type { InteractionRaycaster } from '../../plugins/interaction/RaycasterHelper';
 import type { SpaceGraph } from '../../SpaceGraph';
+import type { SpaceGraphEvents } from '../../types';
 import type { Finger, Fingering } from '../Fingering';
 
 export abstract class BaseFingering implements Fingering {
@@ -32,7 +33,7 @@ export abstract class BaseFingering implements Fingering {
         return this.active;
     }
 
-    protected emit<K extends string>(event: K, data: Record<string, unknown>): void {
+    protected emit<K extends keyof SpaceGraphEvents>(event: K, data: SpaceGraphEvents[K]): void {
         this.sg.events.emit(event, data);
     }
 }

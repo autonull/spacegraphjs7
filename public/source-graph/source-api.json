@@ -13091,7 +13091,7 @@
           "name": "SpaceGraphRenderer",
           "kind": "class",
           "fileId": "packages/spacegraph-renderer/src/index",
-          "line": 48,
+          "line": 49,
           "signature": "export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {",
           "grain": "// Wraps the lean SpaceGraphJS core behind the dependency-free contract. It is the only package that\n// imports both the core and the contract; the core never imports the contract.\nexport class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {\n    readonly capabilities = CAPABILITIES;\n\n    #sg: SpaceGraph | null = null;\n    #nodeTypes = new Map<string, string>();\n    #band: string | undefined;\n\n    async mount(\n        container: HTMLElement,"
         }
@@ -13122,6 +13122,14 @@
           "fileId": "src/motion/index",
           "names": [
             "CAMERA_MOTION_VERBS"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "spacegraphjs/types",
+          "fileId": "src/types/index",
+          "names": [
+            "SpaceGraphEvents"
           ],
           "kind": "import"
         },
@@ -16623,17 +16631,17 @@
           "name": "Disposable",
           "kind": "interface",
           "fileId": "src/core/EventEmitter",
-          "line": 6,
+          "line": 8,
           "signature": "export interface Disposable {",
-          "grain": "const NO_HANDLERS: ReadonlySet<(event: any) => void> = new Set();\n\nexport interface Disposable {\n    dispose(): void;\n}\n\nexport class EventEmitter<T extends Record<string, any> = any> {\n    private handlers = new Map<keyof T, Set<(event: any) => void>>();\n    private batched = new Map<keyof T, any[]>();\n    private cancelBatch: (() => void) | null = null;\n"
+          "grain": "const NO_HANDLERS: ReadonlySet<AnyHandler> = new Set();\n\nexport interface Disposable {\n    dispose(): void;\n}\n\nexport class EventEmitter<T extends Record<keyof T, unknown> = Record<string, unknown>> {\n    private handlers = new Map<keyof T, Set<AnyHandler>>();\n    private batched = new Map<keyof T, unknown[]>();\n    private cancelBatch: (() => void) | null = null;\n"
         },
         {
           "name": "EventEmitter",
           "kind": "class",
           "fileId": "src/core/EventEmitter",
-          "line": 10,
-          "signature": "export class EventEmitter<T extends Record<string, any> = any> {",
-          "grain": "}\n\nexport class EventEmitter<T extends Record<string, any> = any> {\n    private handlers = new Map<keyof T, Set<(event: any) => void>>();\n    private batched = new Map<keyof T, any[]>();\n    private cancelBatch: (() => void) | null = null;\n\n    on<K extends keyof T>(event: K, handler: (event: T[K]) => void): Disposable {\n        const set = this.handlers.get(event) ?? new Set();\n        this.handlers.set(event, set);\n        set.add(handler);"
+          "line": 12,
+          "signature": "export class EventEmitter<T extends Record<keyof T, unknown> = Record<string, unknown>> {",
+          "grain": "}\n\nexport class EventEmitter<T extends Record<keyof T, unknown> = Record<string, unknown>> {\n    private handlers = new Map<keyof T, Set<AnyHandler>>();\n    private batched = new Map<keyof T, unknown[]>();\n    private cancelBatch: (() => void) | null = null;\n\n    on<K extends keyof T>(event: K, handler: (event: T[K]) => void): Disposable {\n        const set = this.handlers.get(event) ?? new Set<AnyHandler>();\n        this.handlers.set(event, set);\n        set.add(handler as AnyHandler);"
         }
       ],
       "imports": [
@@ -16646,7 +16654,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { createLogger } from '../utils/logger';\n\nconst logger = createLogger('EventEmitter');\nconst NO_HANDLERS: ReadonlySet<(event: any) => void> = new Set();\n\nexport interface Disposable {\n    dispose(): void;\n}\n\nexport class EventEmitter"
+      "grain": "import { createLogger } from '../utils/logger';\n\nconst logger = createLogger('EventEmitter');\n/** Handlers are stored payload-erased; the cast happens where a typed handler is registered. */\ntype AnyHandler = (event: never) => void;\nconst N"
     },
     {
       "id": "src/core/Graph",
@@ -18088,7 +18096,7 @@
           "name": "GRAPH_EVENT_NAMES",
           "kind": "const",
           "fileId": "src/core/forwardEvents",
-          "line": 6,
+          "line": 7,
           "signature": "GRAPH_EVENT_NAMES = [",
           "grain": "// Graph mutations are owned by the Graph's own emitter. Mirror them onto the\n// SpaceGraph event system so host subscriptions (sg.watch, plugins, HUD) see them.\nexport const GRAPH_EVENT_NAMES = [\n    'node:added',\n    'node:removed',\n    'node:updated',\n    'edge:added',\n    'edge:removed',\n    'edge:updated',\n    'graph:cleared',\n] as const;"
         },
@@ -18096,12 +18104,20 @@
           "name": "forwardGraphEvents",
           "kind": "function",
           "fileId": "src/core/forwardEvents",
-          "line": 16,
-          "signature": "export function forwardGraphEvents(graph: Graph, events: EventEmitter): void {",
-          "grain": "] as const;\n\nexport function forwardGraphEvents(graph: Graph, events: EventEmitter): void {\n    for (const name of GRAPH_EVENT_NAMES) {\n        graph.on(name, (payload) => events.emit(name, payload));\n    }\n}\n"
+          "line": 17,
+          "signature": "export function forwardGraphEvents(graph: Graph, events: EventEmitter<SpaceGraphEvents>): void {",
+          "grain": "] as const;\n\nexport function forwardGraphEvents(graph: Graph, events: EventEmitter<SpaceGraphEvents>): void {\n    for (const name of GRAPH_EVENT_NAMES) {\n        graph.on(name, (payload) => events.emit(name, payload));\n    }\n}\n"
         }
       ],
       "imports": [
+        {
+          "specifier": "../types",
+          "fileId": "src/types",
+          "names": [
+            "SpaceGraphEvents"
+          ],
+          "kind": "import"
+        },
         {
           "specifier": "./EventEmitter",
           "fileId": "src/core/EventEmitter",
@@ -18119,7 +18135,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Graph } from './Graph';\nimport type { EventEmitter } from './EventEmitter';\n\n// Graph mutations are owned by the Graph's own emitter. Mirror them onto the\n// SpaceGraph event system so host subscriptions (sg.watch, plugins, HU"
+      "grain": "import type { Graph } from './Graph';\nimport type { EventEmitter } from './EventEmitter';\nimport type { SpaceGraphEvents } from '../types';\n\n// Graph mutations are owned by the Graph's own emitter. Mirror them onto the\n// SpaceGraph event s"
     },
     {
       "id": "src/core/index",
@@ -21365,7 +21381,7 @@
           "name": "InputSource",
           "kind": "class",
           "fileId": "src/input/InputManager",
-          "line": 383,
+          "line": 391,
           "signature": "export class InputSource {",
           "grain": "}\n\nexport class InputSource {\n    readonly id: string;\n    private element: HTMLElement;\n    private manager: InputManager;\n    private enabled = true;\n    private boundHandlers: Array<{\n        type: string;\n        original: (e: unknown) => void;\n        handler: (e: unknown) => void;"
         }
@@ -21492,7 +21508,7 @@
           "name": "BaseFingering",
           "kind": "class",
           "fileId": "src/input/fingerings/BaseFingering",
-          "line": 5,
+          "line": 6,
           "signature": "export abstract class BaseFingering implements Fingering {",
           "grain": "import type { Finger, Fingering } from '../Fingering';\n\nexport abstract class BaseFingering implements Fingering {\n    protected sg: SpaceGraph;\n    protected raycaster: InteractionRaycaster;\n    protected active = false;\n\n    constructor(sg: SpaceGraph, raycaster: InteractionRaycaster) {\n        this.sg = sg;\n        this.raycaster = raycaster;\n    }"
         }
@@ -21515,6 +21531,14 @@
           "kind": "import"
         },
         {
+          "specifier": "../../types",
+          "fileId": "src/types",
+          "names": [
+            "SpaceGraphEvents"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "../Fingering",
           "fileId": "src/input/Fingering",
           "names": [
@@ -21524,7 +21548,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { InteractionRaycaster } from '../../plugins/interaction/RaycasterHelper';\nimport type { SpaceGraph } from '../../SpaceGraph';\nimport type { Finger, Fingering } from '../Fingering';\n\nexport abstract class BaseFingering implement"
+      "grain": "import type { InteractionRaycaster } from '../../plugins/interaction/RaycasterHelper';\nimport type { SpaceGraph } from '../../SpaceGraph';\nimport type { SpaceGraphEvents } from '../../types';\nimport type { Finger, Fingering } from '../Finge"
     },
     {
       "id": "src/input/fingerings/CameraFingerings",
@@ -30288,10 +30312,10 @@
           "name": "nodeDragPayload",
           "kind": "function",
           "fileId": "src/plugins/interaction/nodeDragPayload",
-          "line": 6,
-          "signature": "export function nodeDragPayload(",
+          "line": 5,
+          "signature": "export function nodeDragPayload(node: Node, nodes?: Iterable<Node>): NodeDragPayload {",
           "doc": "The payload of a drag event: the node being dragged and where it is.",
-          "grain": "\n/** The payload of a drag event: the node being dragged and where it is. */\nexport function nodeDragPayload(\n    node: Node,\n    nodes?: Iterable<Node>,\n): {\n    node: Node;\n    position: [number, number, number];\n    nodes: NodeDragPosition[];\n} {\n    const moved = nodes ? [...nodes] : [node];"
+          "grain": "\n/** The payload of a drag event: the node being dragged and where it is. */\nexport function nodeDragPayload(node: Node, nodes?: Iterable<Node>): NodeDragPayload {\n    const moved = nodes ? [...nodes] : [node];\n\n    return {\n        node,\n        position: [node.position.x, node.position.y, node.position.z],\n        nodes: moved.map((item) => ({\n            id: item.id,\n            position: [item.position.x, item.position.y, item.position.z],"
         }
       ],
       "imports": [
@@ -30302,9 +30326,17 @@
             "Node"
           ],
           "kind": "import"
+        },
+        {
+          "specifier": "../../types/events",
+          "fileId": "src/types/events",
+          "names": [
+            "NodeDragPayload"
+          ],
+          "kind": "import"
         }
       ],
-      "grain": "import type { Node } from '../../nodes/Node';\n\ntype NodeDragPosition = { id: string; position: [number, number, number] };\n\n/** The payload of a drag event: the node being dragged and where it is. */\nexport function nodeDragPayload(\n    nod"
+      "grain": "import type { Node } from '../../nodes/Node';\nimport type { NodeDragPayload } from '../../types/events';\n\n/** The payload of a drag event: the node being dragged and where it is. */\nexport function nodeDragPayload(node: Node, nodes?: Iterab"
     },
     {
       "id": "src/plugins/layouts/BaseLayout",
@@ -35822,15 +35854,15 @@
           "name": "GraphEvent",
           "kind": "type",
           "fileId": "src/types/events",
-          "line": 7,
+          "line": 11,
           "signature": "export type GraphEvent =",
-          "grain": "import type { CameraViewport, Projection, DepthMode } from './core';\n\nexport type GraphEvent =\n    'node:added' | 'node:removed' | 'node:updated' | 'edge:added' | 'edge:removed' | 'edge:updated';\nexport type NodeEvent = 'node:updated' | 'node:destroying';\nexport type EdgeEvent = 'edge:updated' | 'edge:destroying';\n\n/**\n * The payload of a `selection:changed` event. The ids are the selection; the node and edge sets\n * split it, so a consumer can count either without walking the ids.\n */"
+          "grain": "import type { GraphSpec } from './spec';\n\nexport type GraphEvent =\n    'node:added' | 'node:removed' | 'node:updated' | 'edge:added' | 'edge:removed' | 'edge:updated';\nexport type NodeEvent = 'node:updated' | 'node:destroying';\nexport type EdgeEvent = 'edge:updated' | 'edge:destroying';\n\n/**\n * The payload of a `selection:changed` event. The ids are the selection; the node and edge sets\n * split it, so a consumer can count either without walking the ids.\n */"
         },
         {
           "name": "NodeEvent",
           "kind": "type",
           "fileId": "src/types/events",
-          "line": 9,
+          "line": 13,
           "signature": "export type NodeEvent = 'node:updated' | 'node:destroying';",
           "grain": "export type GraphEvent =\n    'node:added' | 'node:removed' | 'node:updated' | 'edge:added' | 'edge:removed' | 'edge:updated';\nexport type NodeEvent = 'node:updated' | 'node:destroying';\nexport type EdgeEvent = 'edge:updated' | 'edge:destroying';\n\n/**\n * The payload of a `selection:changed` event. The ids are the selection; the node and edge sets\n * split it, so a consumer can count either without walking the ids.\n */\nexport interface SelectionChangedPayload {\n    /** Every selected id, nodes and edges together. */"
         },
@@ -35838,7 +35870,7 @@
           "name": "EdgeEvent",
           "kind": "type",
           "fileId": "src/types/events",
-          "line": 10,
+          "line": 14,
           "signature": "export type EdgeEvent = 'edge:updated' | 'edge:destroying';",
           "grain": "    'node:added' | 'node:removed' | 'node:updated' | 'edge:added' | 'edge:removed' | 'edge:updated';\nexport type NodeEvent = 'node:updated' | 'node:destroying';\nexport type EdgeEvent = 'edge:updated' | 'edge:destroying';\n\n/**\n * The payload of a `selection:changed` event. The ids are the selection; the node and edge sets\n * split it, so a consumer can count either without walking the ids.\n */\nexport interface SelectionChangedPayload {\n    /** Every selected id, nodes and edges together. */\n    ids: string[];"
         },
@@ -35846,7 +35878,7 @@
           "name": "SelectionChangedPayload",
           "kind": "interface",
           "fileId": "src/types/events",
-          "line": 16,
+          "line": 20,
           "signature": "export interface SelectionChangedPayload {",
           "doc": "The payload of a `selection:changed` event. The ids are the selection; the node and edge sets",
           "grain": " * split it, so a consumer can count either without walking the ids.\n */\nexport interface SelectionChangedPayload {\n    /** Every selected id, nodes and edges together. */\n    ids: string[];\n    /** The ids of the selected nodes. */\n    nodes: Set<string>;\n    /** The ids of the selected edges. */\n    edges: Set<string>;\n    timestamp: number;\n}"
@@ -35855,9 +35887,18 @@
           "name": "SpaceGraphEvents",
           "kind": "interface",
           "fileId": "src/types/events",
-          "line": 26,
+          "line": 30,
           "signature": "export interface SpaceGraphEvents {",
           "grain": "}\n\nexport interface SpaceGraphEvents {\n    'node:added': { node: Node; timestamp: number };\n    'node:removed': { id: string; timestamp: number };\n    'node:updated': { node: Node; changes: Partial<import('./spec').NodeSpec>; timestamp: number };\n    'edge:added': { edge: Edge; timestamp: number };\n    'edge:removed': { id: string; timestamp: number };\n    'edge:updated': { edge: Edge; changes: Partial<import('./spec').EdgeSpec>; timestamp: number };\n    'graph:cleared': { timestamp: number };\n    'selection:changed': SelectionChangedPayload;"
+        },
+        {
+          "name": "NodeDragPayload",
+          "kind": "interface",
+          "fileId": "src/types/events",
+          "line": 132,
+          "signature": "export interface NodeDragPayload {",
+          "doc": "The payload of a node drag event: the node being dragged, its position, and every moved node.",
+          "grain": "\n/** The payload of a node drag event: the node being dragged, its position, and every moved node. */\nexport interface NodeDragPayload {\n    node: Node;\n    position: [number, number, number];\n    nodes: { id: string; position: [number, number, number] }[];\n}\n"
         }
       ],
       "imports": [
@@ -35870,10 +35911,35 @@
           "kind": "import"
         },
         {
+          "specifier": "../input/InputManager",
+          "fileId": "src/input/InputManager",
+          "names": [
+            "KeyEventData",
+            "PointerEventData"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "../nodes/Node",
           "fileId": "src/nodes/Node",
           "names": [
             "Node"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../plugins/ErgonomicsPlugin",
+          "fileId": "src/plugins/ErgonomicsPlugin",
+          "names": [
+            "ErgonomicsConfig"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../vision/types",
+          "fileId": "src/vision/types",
+          "names": [
+            "VisionReport"
           ],
           "kind": "import"
         },
@@ -35886,9 +35952,17 @@
             "DepthMode"
           ],
           "kind": "import"
+        },
+        {
+          "specifier": "./spec",
+          "fileId": "src/types/spec",
+          "names": [
+            "GraphSpec"
+          ],
+          "kind": "import"
         }
       ],
-      "grain": "// Event types - all event payloads and event maps\n\nimport type { Node } from '../nodes/Node';\nimport type { Edge } from '../edges/Edge';\nimport type { CameraViewport, Projection, DepthMode } from './core';\n\nexport type GraphEvent =\n    'no"
+      "grain": "// Event types - all event payloads and event maps\n\nimport type { Node } from '../nodes/Node';\nimport type { Edge } from '../edges/Edge';\nimport type { KeyEventData, PointerEventData } from '../input/InputManager';\nimport type { ErgonomicsC"
     },
     {
       "id": "src/types/factory",

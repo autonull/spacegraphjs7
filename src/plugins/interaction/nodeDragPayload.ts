@@ -1,16 +1,8 @@
 import type { Node } from '../../nodes/Node';
-
-type NodeDragPosition = { id: string; position: [number, number, number] };
+import type { NodeDragPayload } from '../../types/events';
 
 /** The payload of a drag event: the node being dragged and where it is. */
-export function nodeDragPayload(
-    node: Node,
-    nodes?: Iterable<Node>,
-): {
-    node: Node;
-    position: [number, number, number];
-    nodes: NodeDragPosition[];
-} {
+export function nodeDragPayload(node: Node, nodes?: Iterable<Node>): NodeDragPayload {
     const moved = nodes ? [...nodes] : [node];
 
     return {

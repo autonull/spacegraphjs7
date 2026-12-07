@@ -18,6 +18,7 @@ import {
     idsOf,
 } from '@spacegraphjs/renderer';
 import type { GraphSpec, NodeSpec, SpaceGraph } from 'spacegraphjs/activity';
+import type { SpaceGraphEvents } from 'spacegraphjs/types';
 import { Vector3 } from 'three';
 import { worldToScreen } from 'spacegraphjs/utils';
 import { WIDGET_SLOTS } from 'spacegraphjs/widgets';
@@ -272,7 +273,10 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
 
     #bind(): void {
         const sg = this.#sg!;
-        const on = (type: string, handler: (payload: unknown) => void) => {
+        const on = <K extends keyof SpaceGraphEvents>(
+            type: K,
+            handler: (payload: SpaceGraphEvents[K]) => void,
+        ) => {
             sg.events.on(type, handler);
             this.registerListener(() => sg.events.off(type, handler));
         };

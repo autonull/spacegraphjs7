@@ -5,9 +5,10 @@ import type { Edge } from '../src/edges/Edge';
 import type { Node } from '../src/nodes/Node';
 import { KeyboardShortcuts } from '../src/plugins/interaction/KeyboardShortcuts';
 import type { SpaceGraph } from '../src/SpaceGraph';
+import type { SpaceGraphEvents } from '../src/types/events';
 
 function fixture() {
-    const events = new EventEmitter();
+    const events = new EventEmitter<SpaceGraphEvents>();
     const removedEdges: string[] = [];
     const deletedNodes: string[] = [];
     let request: { message: string; onConfirm: () => void } | undefined;

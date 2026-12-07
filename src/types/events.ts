@@ -2,7 +2,11 @@
 
 import type { Node } from '../nodes/Node';
 import type { Edge } from '../edges/Edge';
+import type { KeyEventData, PointerEventData } from '../input/InputManager';
+import type { ErgonomicsConfig } from '../plugins/ErgonomicsPlugin';
+import type { VisionReport } from '../vision/types';
 import type { CameraViewport, Projection, DepthMode } from './core';
+import type { GraphSpec } from './spec';
 
 export type GraphEvent =
     'node:added' | 'node:removed' | 'node:updated' | 'edge:added' | 'edge:removed' | 'edge:updated';
@@ -47,7 +51,7 @@ export interface SpaceGraphEvents {
         label?: string;
         timestamp: number;
     };
-    'fractal:level-change': { from: number; to: number; label: string; timestamp: number };
+    'fractal:level-change': { from: number; to: number; label?: string; timestamp: number };
     'projection:change': { projection: Projection };
     'depth:change': { depth: DepthMode; previous: DepthMode };
     // Additional events used by plugins and core
@@ -76,6 +80,57 @@ export interface SpaceGraphEvents {
     'node:pointerleave': { node: Node; event: MouseEvent; pointerId: number; timestamp: number };
     'edge:pointerenter': { edge: Edge; event: MouseEvent; pointerId: number; timestamp: number };
     'edge:pointerleave': { edge: Edge; event: MouseEvent; pointerId: number; timestamp: number };
-    // Allow arbitrary string events for extensibility
-    [key: string]: any;
+    'camera:fly:progress': number;
+    'camera:fly:end': Record<string, never>;
+    'connection:start': { node: Node };
+    'connection:drag': {
+        source: Node;
+        target: Node | null;
+        position: { x: number; y: number; z: number };
+    };
+    'connection:complete': { source: Node; target: Node };
+    'connection:cancelled': Record<string, never>;
+    'ergonomics:calibrated': {
+        winner: Partial<ErgonomicsConfig>;
+        scores: {
+            A: { efficiency: number; jitter: number };
+            B: { efficiency: number; jitter: number };
+        };
+    };
+    'fractal:transition-progress': number;
+    'history:undo': { state?: GraphSpec };
+    'history:redo': { state?: GraphSpec };
+    'input:interaction:pointerdown': PointerEventData & { originalEvent?: PointerEvent };
+    'input:interaction:pointermove': PointerEventData & { originalEvent?: PointerEvent };
+    'input:interaction:pointerup': PointerEventData & { originalEvent?: PointerEvent };
+    'input:interaction:dblclick': PointerEventData & { originalEvent?: MouseEvent };
+    'input:interaction:contextmenu': PointerEventData & { originalEvent?: MouseEvent };
+    'input:interaction:keydown': KeyEventData & { originalEvent?: KeyboardEvent };
+    'input:interaction:keyup': KeyEventData & { originalEvent?: KeyboardEvent };
+    'interaction:dragstart': NodeDragPayload;
+    'interaction:drag': NodeDragPayload;
+    'interaction:dragend': NodeDragPayload;
+    'layout:applied': { layout: string; duration: number; timestamp: number };
+    'node:delete': { node: Node };
+    'node:loaded': { id: string };
+    'node:metaaction': { node: Node; action: string };
+    'node:pressed': { node: Node };
+    'node:released': { node: Node | null };
+    'node:resizestart': { node: Node };
+    'node:resized': { node: Node; size: { width: number; height: number } };
+    'node:resizeend': { node: Node; finalSize: { width: number; height: number } };
+    'node:dataChanged': { node: Node; property: string; value: unknown };
+    'resize:start': { node: Node };
+    'resize:update': { node: Node | null; width: number; height: number };
+    'resize:end': { node: Node };
+    'slider:change': { node: Node; value: number };
+    'ui:request:confirm': { message: string; onConfirm: () => void };
+    'vision:analysis-complete': VisionReport;
+}
+
+/** The payload of a node drag event: the node being dragged, its position, and every moved node. */
+export interface NodeDragPayload {
+    node: Node;
+    position: [number, number, number];
+    nodes: { id: string; position: [number, number, number] }[];
 }

@@ -1,22 +1,24 @@
 import { createLogger } from '../utils/logger';
 
 const logger = createLogger('EventEmitter');
-const NO_HANDLERS: ReadonlySet<(event: any) => void> = new Set();
+/** Handlers are stored payload-erased; the cast happens where a typed handler is registered. */
+type AnyHandler = (event: never) => void;
+const NO_HANDLERS: ReadonlySet<AnyHandler> = new Set();
 
 export interface Disposable {
     dispose(): void;
 }
 
-export class EventEmitter<T extends Record<string, any> = any> {
-    private handlers = new Map<keyof T, Set<(event: any) => void>>();
-    private batched = new Map<keyof T, any[]>();
+export class EventEmitter<T extends Record<keyof T, unknown> = Record<string, unknown>> {
+    private handlers = new Map<keyof T, Set<AnyHandler>>();
+    private batched = new Map<keyof T, unknown[]>();
     private cancelBatch: (() => void) | null = null;
 
     on<K extends keyof T>(event: K, handler: (event: T[K]) => void): Disposable {
-        const set = this.handlers.get(event) ?? new Set();
+        const set = this.handlers.get(event) ?? new Set<AnyHandler>();
         this.handlers.set(event, set);
-        set.add(handler);
-        return { dispose: () => set.delete(handler) };
+        set.add(handler as AnyHandler);
+        return { dispose: () => set.delete(handler as AnyHandler) };
     }
 
     off<K extends keyof T>(event: K, handler?: (event: T[K]) => void): void {
@@ -24,7 +26,7 @@ export class EventEmitter<T extends Record<string, any> = any> {
             this.handlers.delete(event);
             return;
         }
-        this.handlers.get(event)?.delete(handler);
+        this.handlers.get(event)?.delete(handler as AnyHandler);
     }
 
     emit<K extends keyof T>(event: K, data: T[K], options?: { batch?: boolean }): void {
@@ -87,10 +89,10 @@ export class EventEmitter<T extends Record<string, any> = any> {
     }
 
     // Helper to safely invoke handlers
-    private invokeHandlers(handlers: ReadonlySet<(event: any) => void>, data: any): void {
+    private invokeHandlers(handlers: ReadonlySet<AnyHandler>, data: unknown): void {
         for (const h of handlers) {
             try {
-                h(data);
+                h(data as never);
             } catch (e) {
                 logger.error('Event handler failed:', e);
             }

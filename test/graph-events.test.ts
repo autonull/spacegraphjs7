@@ -5,6 +5,7 @@ import { EventEmitter } from '../src/core/EventEmitter';
 import { forwardGraphEvents } from '../src/core/forwardEvents';
 import { Graph } from '../src/core/Graph';
 import { Node } from '../src/nodes/Node';
+import type { SpaceGraphEvents } from '../src/types/events';
 
 class TestNode extends Node {
     readonly object = new THREE.Object3D();
@@ -16,7 +17,7 @@ const makeNode = (id: string) => new TestNode({ id, type: 'TestNode' } as any);
 describe('graph event forwarding', () => {
     it('mirrors graph mutations onto the event system', () => {
         const graph = makeGraph();
-        const events = new EventEmitter();
+        const events = new EventEmitter<SpaceGraphEvents>();
         forwardGraphEvents(graph, events);
 
         const seen: string[] = [];
