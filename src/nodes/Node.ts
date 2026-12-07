@@ -133,9 +133,10 @@ export abstract class Node extends Surface {
             if (!obj || typeof obj.traverse !== 'function') return undefined;
             try {
                 const box = this.bounds3D;
-                const size = box.max.clone().sub(box.min);
-                if (size.x > 0 && size.y > 0)
-                    return { width: size.x, height: size.y, depth: size.z || 1 };
+                const width = box.max.x - box.min.x;
+                const height = box.max.y - box.min.y;
+                if (width > 0 && height > 0)
+                    return { width, height, depth: box.max.z - box.min.z || 1 };
             } catch {
                 // bounds3D may fail if the object is not ready
             }

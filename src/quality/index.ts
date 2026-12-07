@@ -118,7 +118,15 @@ export function checkQuality(model: QualityModel, options: QualityOptions = {}):
         for (let second = first + 1; second < nodes.length; second += 1) {
             const a = points[first]!;
             const b = points[second]!;
-            if (Math.hypot(a[0] - b[0], a[1] - b[1]) < overlapDistance) {
+            const dx = a[0] - b[0];
+            const dy = a[1] - b[1];
+            if (
+                dx < overlapDistance &&
+                dx > -overlapDistance &&
+                dy < overlapDistance &&
+                dy > -overlapDistance &&
+                Math.hypot(dx, dy) < overlapDistance
+            ) {
                 const from = nodes[first]!.id;
                 const to = nodes[second]!.id;
                 issue('overlap', [from, to], `${from} and ${to} overlap at this zoom`, true);

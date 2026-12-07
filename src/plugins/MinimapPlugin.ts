@@ -1,4 +1,4 @@
-import { Box3, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
+import { OrthographicCamera, PerspectiveCamera } from 'three';
 import { DOMUtils } from '../utils/DOMUtils';
 import { visibleWorldExtent } from '../utils/CameraUtils';
 import { BaseSystemPlugin } from './BaseSystemPlugin';
@@ -39,6 +39,7 @@ export class MinimapPlugin extends BaseSystemPlugin {
     private indicator?: HTMLElement;
     private halfSize = 1500;
     private elapsed = 0;
+    private overlayKey: readonly number[] | undefined;
     private readonly indicatorColor = 'rgba(139, 92, 246, 0.8)';
     private readonly borderColor = 'rgba(255, 255, 255, 0.1)';
 
@@ -86,6 +87,7 @@ export class MinimapPlugin extends BaseSystemPlugin {
         this.container?.remove();
         this.container = undefined;
         this.indicator = undefined;
+        this.overlayKey = undefined;
         super.dispose();
     }
 
@@ -178,18 +180,28 @@ export class MinimapPlugin extends BaseSystemPlugin {
         const pr = renderer.getPixelRatio();
         const { left, bottom, size, cw, ch } = this._getBounds();
 
-        const nodes = Array.from(this.sg.graph.nodes.values());
         let half = this.settings.zoom;
-        if (nodes.length) {
-            const box = new Box3();
-            for (const node of nodes) if (node?.position) box.expandByPoint(node.position);
-            const center = new Vector3();
-            const dimensions = new Vector3();
-            box.getCenter(center);
-            box.getSize(dimensions);
-            half = Math.max(this.settings.zoom, Math.max(dimensions.x, dimensions.y) * 0.6 + 40);
-            this.orthoCamera.position.set(center.x, center.y, 1000);
-            this.orthoCamera.lookAt(center.x, center.y, 0);
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const node of this.sg.graph.nodes.values()) {
+            const p = node?.position;
+            if (!p) continue;
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+        }
+        if (minX <= maxX) {
+            half = Math.max(this.settings.zoom, Math.max(maxX - minX, maxY - minY) * 0.6 + 40);
+            const cx = (minX + maxX) / 2;
+            const cy = (minY + maxY) / 2;
+            this.orthoCamera.position.set(cx, cy, 1000);
+            this.orthoCamera.lookAt(cx, cy, 0);
+        } else if (this.sg.graph.nodes.size > 0) {
+            this.orthoCamera.position.set(0, 0, 1000);
+            this.orthoCamera.lookAt(0, 0, 0);
         }
         this.halfSize = half;
         this.orthoCamera.left = -half;
@@ -238,13 +250,6 @@ export class MinimapPlugin extends BaseSystemPlugin {
             this.sg.renderer.container.appendChild(this.container);
         }
 
-        Object.assign(this.container.style, {
-            left: `${left}px`,
-            top: `${top}px`,
-            width: `${size}px`,
-            height: `${size}px`,
-        });
-
         const world = this._visibleWorldSize();
         const target = this.sg.cameraControls.target;
         const span = this.halfSize * 2;
@@ -252,6 +257,17 @@ export class MinimapPlugin extends BaseSystemPlugin {
         const mapY = -((target.y - this.orthoCamera.position.y) / span) * size + size / 2;
         const mapW = (world.width / span) * size;
         const mapH = (world.height / span) * size;
+
+        const key = [left, top, size, mapX, mapY, mapW, mapH];
+        if (this.overlayKey?.every((value, index) => value === key[index])) return;
+        this.overlayKey = key;
+
+        Object.assign(this.container.style, {
+            left: `${left}px`,
+            top: `${top}px`,
+            width: `${size}px`,
+            height: `${size}px`,
+        });
 
         if (this.indicator) {
             Object.assign(this.indicator.style, {
