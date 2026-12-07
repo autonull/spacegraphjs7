@@ -3366,6 +3366,11 @@
                 footer {
                     flex-wrap: wrap;
                 }
+                /* Without wrap on the form itself, the textarea's 100% basis just shrinks it
+                   into a narrow tall box beside Undo/Redo. */
+                #prompt-form {
+                    flex-wrap: wrap;
+                }
                 #prompt-input {
                     flex: 1 1 100%;
                 }
