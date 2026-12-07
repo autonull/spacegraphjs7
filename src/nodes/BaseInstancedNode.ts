@@ -21,13 +21,11 @@ export abstract class BaseInstancedNode extends Object3DNode {
         return this;
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data?.color) {
             this.colorHex = new Color(updates.data.color as ColorRepresentation).getHex();
             this.updateInstanceTransform();
         }
-        return this;
     }
 
     protected abstract registerInstance(): void;

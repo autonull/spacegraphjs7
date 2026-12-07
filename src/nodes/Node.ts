@@ -324,8 +324,12 @@ export abstract class Node extends Surface {
         if (this.applySpecVector(this.scale, updates.scale)) changes.scale = updates.scale;
 
         this.commitSpecChanges(changes);
+        this.applyNodeSpec(updates);
         return this;
     }
+
+    /** Subclass spec handling, run after the base merge commits. */
+    protected applyNodeSpec(_updates: Partial<NodeSpec>): void {}
 
     // Ergonomic data accessors
     getData<K extends keyof NodeData>(key: K): NodeData[K] {

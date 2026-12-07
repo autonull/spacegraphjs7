@@ -81,38 +81,27 @@ export class ShapeNode extends Node {
         return this._object;
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
+    protected applyNodeSpec(updates: Partial<NodeSpec>): void {
         if (updates.data) {
             const data = updates.data as ShapeNodeData;
-
             if (data.color !== undefined) {
                 this.meshMaterial.color.set(data.color);
             }
-
             if (data.shape && data.shape !== this.shapeType) {
                 this.shapeType = data.shape as ShapeType;
-                this.disposeGeometry();
-                this.meshGeometry = this.createGeometry(this.shapeType, this.nodeSize);
-                this.mesh.geometry = this.meshGeometry;
+                this.rebuildGeometry();
             }
-
             if (data.size && data.size !== this.nodeSize) {
                 this.nodeSize = data.size;
-                this.disposeGeometry();
-                this.meshGeometry = this.createGeometry(this.shapeType, this.nodeSize);
-                this.mesh.geometry = this.meshGeometry;
+                this.rebuildGeometry();
                 if (this.labelSprite) {
                     this.labelSprite.position.y = -this.nodeSize * 0.8;
                 }
             }
-
             if (data.opacity !== undefined || data.transparent !== undefined) {
                 this.applyOpacity();
             }
         }
-
         if (updates.label !== undefined) {
             if (this.labelSprite) {
                 this.labelSprite.material.map?.dispose();
@@ -120,14 +109,18 @@ export class ShapeNode extends Node {
                 this.object.remove(this.labelSprite);
                 this.labelSprite = undefined;
             }
-
             if (updates.label) {
                 this.labelSprite = this.createLabel(updates.label);
                 this.labelSprite.position.y = -this.nodeSize * 0.8;
                 this.object.add(this.labelSprite);
             }
         }
-        return this;
+    }
+
+    private rebuildGeometry(): void {
+        this.disposeGeometry();
+        this.meshGeometry = this.createGeometry(this.shapeType, this.nodeSize);
+        this.mesh.geometry = this.meshGeometry;
     }
 
     getBoundingSphereRadius(): number {

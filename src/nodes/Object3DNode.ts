@@ -1,4 +1,5 @@
 import { Object3D } from 'three';
+import type { NodeSpec } from '../types';
 import { Node } from './Node';
 
 /**
@@ -11,4 +12,12 @@ export abstract class Object3DNode extends Node {
     get object(): Object3D {
         return this._object;
     }
+
+    updateSpec(updates: Partial<NodeSpec>): this {
+        super.updateSpec(updates);
+        this.updateFromSpec(updates);
+        return this;
+    }
+
+    protected updateFromSpec(_updates: Partial<NodeSpec>): void {}
 }

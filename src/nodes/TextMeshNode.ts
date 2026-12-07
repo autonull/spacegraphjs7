@@ -22,8 +22,7 @@ export class TextMeshNode extends Object3DNode {
         this.syncSpecTransform();
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         const newText = (updates.data?.text as string) ?? updates.label ?? null;
         if (newText !== null && newText !== this.currentText) {
             this.currentText = newText;
@@ -38,7 +37,6 @@ export class TextMeshNode extends Object3DNode {
             this.spriteMat = this.sprite.material as SpriteMaterial;
             this._object.add(this.sprite);
         }
-        return this;
     }
 
     private _buildSprite(spec: Partial<NodeSpec>): Sprite {

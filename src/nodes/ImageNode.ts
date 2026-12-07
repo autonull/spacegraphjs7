@@ -16,12 +16,10 @@ export class ImageNode extends TexturedMeshNode {
         }
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data?.url) {
             this.loadTexture(updates.data.url as string);
         }
-        return this;
     }
 
     private loadTexture(url: string): void {

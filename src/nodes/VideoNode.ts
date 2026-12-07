@@ -50,14 +50,12 @@ export class VideoNode extends TexturedMeshNode {
         this.videoEl.pause();
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data?.src && (updates.data.src as string) !== this.videoEl.src) {
             this.videoEl.src = updates.data.src as string;
             this.videoEl.load();
             if (updates.data?.autoplay !== false) this.videoEl.play();
         }
-        return this;
     }
 
     dispose(): void {

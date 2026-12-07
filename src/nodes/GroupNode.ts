@@ -48,9 +48,7 @@ export class GroupNode extends Object3DNode {
         this.syncSpecTransform();
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data?.color) {
             this.meshMaterial.color.setHex(updates.data.color as number);
         }
@@ -77,7 +75,6 @@ export class GroupNode extends Object3DNode {
 
             this.meshGeometry = newGeometry;
         }
-        return this;
     }
 
     updateLod(distance: number): void {

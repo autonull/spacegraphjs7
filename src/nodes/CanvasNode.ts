@@ -52,13 +52,11 @@ export class CanvasNode extends TexturedMeshNode {
         this.canvasTexture.needsUpdate = true;
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data?.draw) {
             this.drawFn = updates.data.draw as DrawFn | undefined;
             this.redraw();
         }
-        return this;
     }
 
     private _draw() {

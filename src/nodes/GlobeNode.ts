@@ -86,10 +86,8 @@ export class GlobeNode extends Node {
         return this._object;
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
-        if (!updates.data) return this;
+    protected applyNodeSpec(updates: Partial<NodeSpec>): void {
+        if (!updates.data) return;
 
         const r = (this.data?.radius as number) ?? 50;
 
@@ -120,8 +118,6 @@ export class GlobeNode extends Node {
         if (updates.data.markers !== undefined) {
             this._renderMarkers(updates.data.markers as GlobeNodeData['markers'], r);
         }
-
-        return this;
     }
 
     private _renderMarkers(markers: GlobeNodeData['markers'], radius: number) {

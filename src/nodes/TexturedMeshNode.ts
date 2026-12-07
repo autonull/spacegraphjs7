@@ -45,6 +45,14 @@ export abstract class TexturedMeshNode extends Node {
         return this._object;
     }
 
+    updateSpec(updates: Partial<NodeSpec>): this {
+        super.updateSpec(updates);
+        this.updateFromSpec(updates);
+        return this;
+    }
+
+    protected updateFromSpec(_updates: Partial<NodeSpec>): void {}
+
     protected setTexture(texture: Texture): void {
         this.texture?.dispose();
         this.texture = texture;

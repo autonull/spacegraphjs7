@@ -44,8 +44,7 @@ export class SceneNode extends Object3DNode {
         }
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data?.url && (updates.data.url as string) !== this.data.url) {
             if (this.modelRoot && this.modelRoot.parent) {
                 this.modelRoot.parent.remove(this.modelRoot);
@@ -60,7 +59,6 @@ export class SceneNode extends Object3DNode {
         if (updates.data?.rotationSpeed !== undefined) {
             this.rotationSpeed = updates.data.rotationSpeed as number;
         }
-        return this;
     }
 
     dispose(): void {
