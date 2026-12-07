@@ -1,6 +1,5 @@
 import { groupBy } from './internal';
 import type { TerminalLensTarget } from './console';
-import { terminalSpec } from './mount';
 import type { TerminalController } from './mount';
 import { terminalGrid, terminalLineSize } from './text';
 import type { TerminalGrid } from './text';

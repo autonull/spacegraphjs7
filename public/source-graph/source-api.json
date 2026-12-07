@@ -19888,8 +19888,7 @@
           "specifier": "../types",
           "fileId": "src/types",
           "names": [
-            "EdgeData",
-            "EdgeSpec"
+            "EdgeData"
           ],
           "kind": "import"
         },
@@ -19927,7 +19926,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import * as THREE from 'three';\nimport { MathPool, withPooledVectors } from '../core/pooling/ObjectPool';\nimport type { EdgeData, EdgeSpec } from '../types';\nimport { ribbonWidth } from '../utils/ribbon';\nimport { ThreeDisposer } from '../u"
+      "grain": "import * as THREE from 'three';\nimport { MathPool, withPooledVectors } from '../core/pooling/ObjectPool';\nimport type { EdgeData } from '../types';\nimport { ribbonWidth } from '../utils/ribbon';\nimport { ThreeDisposer } from '../utils';\nimp"
     },
     {
       "id": "src/edges/TaperedEdge",
@@ -34199,8 +34198,7 @@
           "specifier": "./render",
           "fileId": "src/terminal/render",
           "names": [
-            "lineGlyph",
-            "lineHTML"
+            "lineGlyph"
           ],
           "kind": "import"
         },
@@ -34295,7 +34293,7 @@
           "name": "TerminalPlacement",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 13,
+          "line": 12,
           "signature": "export type TerminalPlacement = {",
           "grain": "import { clamp } from '../utils/math';\n\nexport type TerminalPlacement = {\n    readonly id: string;\n    readonly position: readonly [number, number, number];\n    readonly octave: number;\n    readonly size: readonly [number, number];\n};\n\nexport type TerminalLayout = {\n    readonly placements: ReadonlyMap<string, TerminalPlacement>;"
         },
@@ -34303,7 +34301,7 @@
           "name": "TerminalLayout",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 20,
+          "line": 19,
           "signature": "export type TerminalLayout = {",
           "grain": "};\n\nexport type TerminalLayout = {\n    readonly placements: ReadonlyMap<string, TerminalPlacement>;\n    readonly spine: readonly string[];\n};\n\n/** One placement contract for every console builder: the lane uses text widths, a fixed-width host\n * uses an even column, and a tight-text host drops the gutter and opens a row gap. */\nexport type TerminalPlacementRule = TranscriptLaneOptions & {\n    readonly width?: number;"
         },
@@ -34311,7 +34309,7 @@
           "name": "TerminalPlacementRule",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 27,
+          "line": 26,
           "signature": "export type TerminalPlacementRule = TranscriptLaneOptions & {",
           "doc": "One placement contract for every console builder: the lane uses text widths, a fixed-width host",
           "grain": "/** One placement contract for every console builder: the lane uses text widths, a fixed-width host\n * uses an even column, and a tight-text host drops the gutter and opens a row gap. */\nexport type TerminalPlacementRule = TranscriptLaneOptions & {\n    readonly width?: number;\n    readonly rowGap?: number;\n    readonly trimGutter?: boolean;\n    readonly sizeOf?: (line: TerminalLine, octave: number) => readonly [number, number];\n};\n\n/** Place lines and their context; both `terminalSpec` and host projections consume this result. */\nexport const terminalPlace = ("
@@ -34320,7 +34318,7 @@
           "name": "terminalPlace",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 35,
+          "line": 34,
           "signature": "terminalPlace = (",
           "grain": "\n/** Place lines and their context; both `terminalSpec` and host projections consume this result. */\nexport const terminalPlace = (\n    lines: readonly TerminalLine[],\n    grid: TerminalGrid = terminalGrid(),\n    rule: TerminalPlacementRule = {},\n): TerminalLayout => {\n    const ids = new Set(lines.map((line) => line.id));\n    const parentOf = new Map(\n        lines\n            .filter((line) => line.parent && line.parent !== line.id && ids.has(line.parent))"
         },
@@ -34328,7 +34326,7 @@
           "name": "terminalLayout",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 118,
+          "line": 117,
           "signature": "terminalLayout = (",
           "grain": "\n/** Default contract: append-only spine with attached context in halving columns. */\nexport const terminalLayout = (\n    lines: readonly TerminalLine[],\n    grid: TerminalGrid = terminalGrid(),\n    options: TranscriptLaneOptions = {},\n): TerminalLayout => terminalPlace(lines, grid, options);\n\nexport type TerminalGap = { readonly after: string; readonly lines: number };\n\n/** Every visible gap overlay opens a fixed number of line units after its anchor. */"
         },
@@ -34336,7 +34334,7 @@
           "name": "TerminalGap",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 124,
+          "line": 123,
           "signature": "export type TerminalGap = { readonly after: string; readonly lines: number };",
           "grain": "): TerminalLayout => terminalPlace(lines, grid, options);\n\nexport type TerminalGap = { readonly after: string; readonly lines: number };\n\n/** Every visible gap overlay opens a fixed number of line units after its anchor. */\nexport const terminalOverlayGaps = (\n    overlays: readonly TerminalOverlay[],\n    lineUnits = 2,\n): readonly TerminalGap[] =>\n    [\n        ...groupBy("
         },
@@ -34344,7 +34342,7 @@
           "name": "terminalOverlayGaps",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 127,
+          "line": 126,
           "signature": "terminalOverlayGaps = (",
           "grain": "\n/** Every visible gap overlay opens a fixed number of line units after its anchor. */\nexport const terminalOverlayGaps = (\n    overlays: readonly TerminalOverlay[],\n    lineUnits = 2,\n): readonly TerminalGap[] =>\n    [\n        ...groupBy(\n            overlays.filter((overlay) => overlay.slot === 'gap'),\n            (overlay) => overlay.lineID,\n        ),"
         },
@@ -34352,7 +34350,7 @@
           "name": "terminalSlots",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 139,
+          "line": 138,
           "signature": "terminalSlots = (",
           "grain": "\n/** Gutter and margin overlays grouped by the line they annotate, in declaration order. */\nexport const terminalSlots = (\n    overlays: readonly TerminalOverlay[],\n    slot: Exclude<TerminalSlot, 'gap'>,\n): ReadonlyMap<string, readonly TerminalOverlay[]> =>\n    groupBy(\n        overlays.filter((overlay) => overlay.slot === slot),\n        (overlay) => overlay.lineID,\n    );\n"
         },
@@ -34360,7 +34358,7 @@
           "name": "terminalGaps",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 149,
+          "line": 148,
           "signature": "terminalGaps = (",
           "grain": "\n/** Cumulative world-y shift per id: a gap opens after its anchor and moves only later lines. */\nexport const terminalGaps = (\n    order: readonly string[],\n    gaps: readonly TerminalGap[],\n    lineHeight: number,\n): ReadonlyMap<string, number> => {\n    const byAfter = new Map(gaps.map((gap) => [gap.after, gap.lines]));\n    const offsets = new Map<string, number>();\n    let offset = 0;\n    order.forEach((id) => {"
         },
@@ -34368,7 +34366,7 @@
           "name": "TerminalWindowConfig",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 164,
+          "line": 163,
           "signature": "export type TerminalWindowConfig = {",
           "grain": "};\n\nexport type TerminalWindowConfig = {\n    readonly size?: number;\n    readonly margin?: number;\n    readonly hysteresis?: number;\n};\n\n/** Slide a window only when the focus leaves its stable core; prefetch `margin` rows on each side. */\nexport const terminalWindow = (\n    ids: readonly string[],"
         },
@@ -34376,7 +34374,7 @@
           "name": "terminalWindow",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 171,
+          "line": 170,
           "signature": "terminalWindow = (",
           "grain": "\n/** Slide a window only when the focus leaves its stable core; prefetch `margin` rows on each side. */\nexport const terminalWindow = (\n    ids: readonly string[],\n    focusID: string,\n    config: TerminalWindowConfig = {},\n    previous?: TerminalWindow,\n): TerminalWindow => {\n    if (!ids.length) return { start: '', end: '' };\n    const size = Math.max(1, config.size ?? 40);\n    const margin = Math.max(0, config.margin ?? 8);"
         },
@@ -34384,7 +34382,7 @@
           "name": "TerminalLineDiff",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 196,
+          "line": 195,
           "signature": "export type TerminalLineDiff = {",
           "grain": "};\n\nexport type TerminalLineDiff = {\n    readonly added: readonly string[];\n    readonly removed: readonly string[];\n    readonly changed: readonly string[];\n};\n\n/** Compare two projections of one kernel without inventing or dropping committed ids. */\nexport const terminalDiff = (\n    left: readonly TerminalLine[],"
         },
@@ -34392,7 +34390,7 @@
           "name": "terminalDiff",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 203,
+          "line": 202,
           "signature": "terminalDiff = (",
           "grain": "\n/** Compare two projections of one kernel without inventing or dropping committed ids. */\nexport const terminalDiff = (\n    left: readonly TerminalLine[],\n    right: readonly TerminalLine[],\n): TerminalLineDiff => {\n    const byID = new Map(left.map((line) => [line.id, line] as const));\n    const nextIDs = new Set(right.map((line) => line.id));\n    return {\n        added: right.filter((line) => !byID.has(line.id)).map((line) => line.id),\n        removed: left.filter((line) => !nextIDs.has(line.id)).map((line) => line.id),"
         },
@@ -34400,7 +34398,7 @@
           "name": "terminalLink",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 219,
+          "line": 218,
           "signature": "terminalLink = (controllers: readonly TerminalController[]): { sync(): void } => ({",
           "grain": "\n/** Copy selection and followed tail from the first controller that has them to its peers. */\nexport const terminalLink = (controllers: readonly TerminalController[]): { sync(): void } => ({\n    sync: () => {\n        const leader = controllers.find(\n            (controller) => controller.selection() || controller.tail(),\n        );\n        if (!leader) return;\n        const range = leader.selection();\n        const tail = leader.tail();\n        controllers.forEach((controller) => {"
         },
@@ -34408,7 +34406,7 @@
           "name": "terminalVisibleAt",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 236,
+          "line": 235,
           "signature": "terminalVisibleAt = (",
           "grain": "\n/** Lines committed at or before `asOf`; undated lines always remain visible. */\nexport const terminalVisibleAt = (\n    lines: readonly TerminalLine[],\n    asOf: number | undefined,\n): readonly TerminalLine[] =>\n    asOf === undefined ? lines : lines.filter((line) => line.at === undefined || line.at <= asOf);\n\nexport type TerminalChapter = {\n    readonly id: string;\n    readonly label: string;"
         },
@@ -34416,7 +34414,7 @@
           "name": "TerminalChapter",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 242,
+          "line": 241,
           "signature": "export type TerminalChapter = {",
           "grain": "    asOf === undefined ? lines : lines.filter((line) => line.at === undefined || line.at <= asOf);\n\nexport type TerminalChapter = {\n    readonly id: string;\n    readonly label: string;\n    readonly startID: string;\n    readonly endID: string;\n    readonly turn?: number;\n    readonly at?: number;\n};\n"
         },
@@ -34424,7 +34422,7 @@
           "name": "terminalChapters",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 252,
+          "line": 251,
           "signature": "terminalChapters = (lines: readonly TerminalLine[]): readonly TerminalChapter[] => {",
           "grain": "\n/** Consecutive lines sharing a turn form one chapter; ids and offsets stay addressable. */\nexport const terminalChapters = (lines: readonly TerminalLine[]): readonly TerminalChapter[] => {\n    const groups: { readonly turn?: number; readonly lines: TerminalLine[] }[] = [];\n    lines.forEach((line, index) => {\n        const last = groups.at(-1);\n        const startsChapter =\n            !last ||\n            (line.turn !== undefined\n                ? last.turn !== line.turn\n                : last.turn !== undefined || (line.role === 'user' && index > 0));"
         },
@@ -34432,7 +34430,7 @@
           "name": "terminalChapterTargets",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 283,
+          "line": 282,
           "signature": "terminalChapterTargets = (",
           "grain": "\n/** Chapters become shareable window lens targets, never a second scope store. */\nexport const terminalChapterTargets = (\n    chapters: readonly TerminalChapter[],\n): readonly TerminalLensTarget[] =>\n    chapters.map((chapter) => ({\n        kind: 'window',\n        window: { start: chapter.startID, end: chapter.endID },\n    }));\n\n/** Progressive prefixes for replay-as-typing; each step keeps the same committed ids. */"
         },
@@ -34440,7 +34438,7 @@
           "name": "terminalReplaySteps",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 292,
+          "line": 291,
           "signature": "terminalReplaySteps = (",
           "grain": "\n/** Progressive prefixes for replay-as-typing; each step keeps the same committed ids. */\nexport const terminalReplaySteps = (\n    lines: readonly TerminalLine[],\n): readonly (readonly TerminalLine[])[] => lines.map((_, index) => lines.slice(0, index + 1));\n\nexport type TerminalReplayOptions = {\n    readonly intervalMs?: number;\n    readonly reducedMotion?: boolean;\n    readonly onStep?: (step: number, total: number) => void;\n};"
         },
@@ -34448,7 +34446,7 @@
           "name": "TerminalReplayOptions",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 296,
+          "line": 295,
           "signature": "export type TerminalReplayOptions = {",
           "grain": "): readonly (readonly TerminalLine[])[] => lines.map((_, index) => lines.slice(0, index + 1));\n\nexport type TerminalReplayOptions = {\n    readonly intervalMs?: number;\n    readonly reducedMotion?: boolean;\n    readonly onStep?: (step: number, total: number) => void;\n};\n\nexport type TerminalReplayHandle = {\n    cancel(): void;\n    finished(): Promise<void>;"
         },
@@ -34456,7 +34454,7 @@
           "name": "TerminalReplayHandle",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 302,
+          "line": 301,
           "signature": "export type TerminalReplayHandle = {",
           "grain": "};\n\nexport type TerminalReplayHandle = {\n    cancel(): void;\n    finished(): Promise<void>;\n};\n\n/** Reveals replay prefixes in order; reduced motion jumps straight to the final prefix. */\nexport const playTerminalReplay = (\n    steps: readonly (readonly TerminalLine[])[],\n    render: (lines: readonly TerminalLine[]) => void,"
         },
@@ -34464,7 +34462,7 @@
           "name": "playTerminalReplay",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 308,
+          "line": 307,
           "signature": "playTerminalReplay = (",
           "grain": "\n/** Reveals replay prefixes in order; reduced motion jumps straight to the final prefix. */\nexport const playTerminalReplay = (\n    steps: readonly (readonly TerminalLine[])[],\n    render: (lines: readonly TerminalLine[]) => void,\n    options: TerminalReplayOptions = {},\n): TerminalReplayHandle => {\n    let index = 0;\n    let timer: ReturnType<typeof setTimeout> | undefined;\n    let cancelled = false;\n    let complete!: () => void;"
         }
@@ -34514,14 +34512,6 @@
           "specifier": "./mount",
           "fileId": "src/terminal/mount",
           "names": [
-            "terminalSpec"
-          ],
-          "kind": "import"
-        },
-        {
-          "specifier": "./mount",
-          "fileId": "src/terminal/mount",
-          "names": [
             "TerminalController"
           ],
           "kind": "import"
@@ -34555,7 +34545,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { groupBy } from './internal';\nimport type { TerminalLensTarget } from './console';\nimport { terminalSpec } from './mount';\nimport type { TerminalController } from './mount';\nimport { terminalGrid, terminalLineSize } from './text';\ni"
+      "grain": "import { groupBy } from './internal';\nimport type { TerminalLensTarget } from './console';\nimport type { TerminalController } from './mount';\nimport { terminalGrid, terminalLineSize } from './text';\nimport type { TerminalGrid } from './text"
     },
     {
       "id": "src/terminal/mount",
@@ -34566,7 +34556,7 @@
           "name": "TerminalRevealState",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 32,
+          "line": 31,
           "signature": "export type TerminalRevealState = {",
           "grain": "import { DEFAULT_RUNG_IDS } from '../representations/ladder';\n\nexport type TerminalRevealState = {\n    readonly band?: string;\n    readonly hovered?: string;\n    readonly selected?: ReadonlySet<string>;\n};\n\nexport const terminalVisible = (\n    overlay: TerminalOverlay,\n    state: TerminalRevealState = {},"
         },
@@ -34574,7 +34564,7 @@
           "name": "terminalVisible",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 38,
+          "line": 37,
           "signature": "terminalVisible = (",
           "grain": "};\n\nexport const terminalVisible = (\n    overlay: TerminalOverlay,\n    state: TerminalRevealState = {},\n    ladder: readonly string[] = DEFAULT_RUNG_IDS,\n): boolean => {\n    switch (overlay.reveal) {\n        case 'always':\n            return true;\n        case 'hover':"
         },
@@ -34582,7 +34572,7 @@
           "name": "terminalOverlays",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 59,
+          "line": 58,
           "signature": "terminalOverlays = (",
           "grain": "};\n\nexport const terminalOverlays = (\n    overlays: readonly TerminalOverlay[],\n    state: TerminalRevealState = {},\n    ladder: readonly string[] = DEFAULT_RUNG_IDS,\n): readonly TerminalOverlay[] =>\n    overlays.filter((overlay) => terminalVisible(overlay, state, ladder));\n\n/** Structural spine/parent/overlay edges, deduped and restricted to visible endpoints. */\nexport const terminalEdges = ("
         },
@@ -34590,7 +34580,7 @@
           "name": "terminalEdges",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 67,
+          "line": 66,
           "signature": "terminalEdges = (",
           "grain": "\n/** Structural spine/parent/overlay edges, deduped and restricted to visible endpoints. */\nexport const terminalEdges = (\n    lines: readonly TerminalLine[],\n    visible: readonly TerminalLine[],\n    layout: TerminalLayout,\n    overlays: readonly TerminalOverlay[] = [],\n): readonly EdgeSpec[] => {\n    const visibleIDs = new Set(visible.map((line) => line.id));\n    const edges = new Map<string, EdgeSpec>();\n    const add = (edge: EdgeSpec): void => {"
         },
@@ -34598,7 +34588,7 @@
           "name": "TerminalGroupNode",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 99,
+          "line": 98,
           "signature": "export type TerminalGroupNode = {",
           "doc": "A structural group frame around the line nodes addressed by a lens target.",
           "grain": "\n/** A structural group frame around the line nodes addressed by a lens target. */\nexport type TerminalGroupNode = {\n    readonly id: string;\n    readonly position: readonly [number, number, number];\n    readonly size?: readonly [number, number, number];\n};\n\nexport type TerminalGroup = {\n    readonly id: string;\n    readonly members: readonly string[];"
@@ -34607,7 +34597,7 @@
           "name": "TerminalGroup",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 105,
+          "line": 104,
           "signature": "export type TerminalGroup = {",
           "grain": "};\n\nexport type TerminalGroup = {\n    readonly id: string;\n    readonly members: readonly string[];\n    readonly position: readonly [number, number, number];\n    readonly size: readonly [number, number];\n};\n\nexport const terminalGroup = (\n    target: TerminalLensTarget,"
         },
@@ -34615,7 +34605,7 @@
           "name": "terminalGroup",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 112,
+          "line": 111,
           "signature": "terminalGroup = (",
           "grain": "};\n\nexport const terminalGroup = (\n    target: TerminalLensTarget,\n    nodes: readonly TerminalGroupNode[],\n): TerminalGroup | undefined => {\n    const ids = new Set(\n        terminalLensIDs(\n            target,\n            nodes.map((node) => node.id),\n        ),"
         },
@@ -34623,7 +34613,7 @@
           "name": "TerminalSpecOptions",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 135,
+          "line": 134,
           "signature": "export type TerminalSpecOptions = {",
           "grain": "};\n\nexport type TerminalSpecOptions = {\n    readonly grid?: TerminalGrid;\n    readonly lane?: TranscriptLaneOptions;\n    readonly window?: TerminalWindowConfig;\n    /** Explicit bounds; wins over the hysteresis-based window derived from `focusID`. */\n    readonly range?: TerminalWindow;\n    readonly gaps?: readonly TerminalGap[];\n    readonly overlays?: readonly TerminalOverlay[];\n    readonly reveal?: TerminalRevealState;"
         },
@@ -34631,7 +34621,7 @@
           "name": "terminalSpec",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 154,
+          "line": 153,
           "signature": "terminalSpec = (",
           "grain": "};\n\nexport const terminalSpec = (\n    lines: readonly TerminalLine[],\n    options: TerminalSpecOptions = {},\n): {\n    readonly spec: GraphSpec;\n    readonly window: TerminalWindow;\n    readonly layout: TerminalLayout;\n} => {\n    const grid = options.grid ?? terminalGrid();"
         },
@@ -34639,7 +34629,7 @@
           "name": "TerminalGraph",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 215,
+          "line": 214,
           "signature": "export type TerminalGraph = {",
           "doc": "The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime.",
           "grain": "\n/** The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime. */\nexport type TerminalGraph = {\n    addNode(spec: NodeSpec): unknown;\n    addEdge(spec: EdgeSpec): unknown;\n    removeNode(id: string): void;\n    removeEdge(id: string): void;\n    setPositions(positions: Record<string, [number, number, number]>): unknown;\n    show(id: string, visible?: boolean): unknown;\n    select(target: string | readonly string[] | null): unknown;\n    onNodeClick(callback: (id: string) => void): () => void;"
@@ -34648,7 +34638,7 @@
           "name": "TerminalChurn",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 228,
+          "line": 227,
           "signature": "export type TerminalChurn = {",
           "doc": "Cumulative window activity; hosts use it to tune mount/unmount hysteresis.",
           "grain": "\n/** Cumulative window activity; hosts use it to tune mount/unmount hysteresis. */\nexport type TerminalChurn = {\n    readonly mounted: number;\n    readonly unmounted: number;\n    readonly slides: number;\n};\n\n/** A host-owned model sink. `project` may return any model the host can render. */\nexport type TerminalSink<Model = GraphSpec> = {\n    render(model: Model): void;"
@@ -34657,7 +34647,7 @@
           "name": "TerminalSink",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 235,
+          "line": 234,
           "signature": "export type TerminalSink<Model = GraphSpec> = {",
           "doc": "A host-owned model sink. `project` may return any model the host can render.",
           "grain": "\n/** A host-owned model sink. `project` may return any model the host can render. */\nexport type TerminalSink<Model = GraphSpec> = {\n    render(model: Model): void;\n    show(id: string, visible: boolean): void;\n    select(target: string | readonly string[] | null): void;\n    onNodeClick(callback: (id: string) => void): () => void;\n    onZoomBand(callback: (band: string) => void): () => void;\n    /** Reports per-render node diffs when the sink performs incremental diffing. */\n    readonly onChurn?: (\n        listener: (stats: { readonly mounted: number; readonly unmounted: number }) => void,"
@@ -34666,7 +34656,7 @@
           "name": "TerminalProjectionContext",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 248,
+          "line": 247,
           "signature": "export type TerminalProjectionContext = {",
           "grain": "};\n\nexport type TerminalProjectionContext = {\n    readonly lines: readonly TerminalLine[];\n    readonly visible: readonly TerminalLine[];\n    readonly order: readonly string[];\n    /** Cached id-to-index map; hosts use it instead of rebuilding `terminalOrder`. */\n    readonly index: ReadonlyMap<string, number>;\n    readonly window: TerminalWindow;\n    readonly gaps: readonly TerminalGap[];\n    readonly overlays: readonly TerminalOverlay[];"
         },
@@ -34674,7 +34664,7 @@
           "name": "TerminalHooks",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 265,
+          "line": 264,
           "signature": "export type TerminalHooks<Model = GraphSpec> = {",
           "grain": "};\n\nexport type TerminalHooks<Model = GraphSpec> = {\n    /** Host projection; defaults to `terminalSpec` driven by the controller's state. */\n    readonly project?: (context: TerminalProjectionContext) => Model;\n    /** Host visibility predicate, re-evaluated by `refresh()`. */\n    readonly filter?: (line: TerminalLine) => boolean;\n    readonly grid?: TerminalGrid;\n    readonly lane?: TranscriptLaneOptions;\n    readonly windowConfig?: TerminalWindowConfig;\n    readonly gaps?: readonly TerminalGap[];"
         },
@@ -34682,7 +34672,7 @@
           "name": "TerminalController",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 292,
+          "line": 291,
           "signature": "export type TerminalController = {",
           "grain": "};\n\nexport type TerminalController = {\n    append(lines: readonly TerminalLine[]): void;\n    /** Replace the whole line set and re-anchor the window at the tail. */\n    setLines(lines: readonly TerminalLine[]): void;\n    setWindow(startID: string, endID: string): void;\n    select(range?: TerminalRange): void;\n    selection(): TerminalRange | undefined;\n    /** Currently focused or followed line id. */\n    tail(): string | undefined;"
         },
@@ -34690,7 +34680,7 @@
           "name": "mountTerminalSink",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 326,
+          "line": 325,
           "signature": "mountTerminalSink = <Model = GraphSpec>(",
           "grain": "\n/** Drives a windowed line projection through a host-owned model sink. */\nexport const mountTerminalSink = <Model = GraphSpec>(\n    sink: TerminalSink<Model>,\n    hooks: TerminalHooks<Model> = {},\n): TerminalController => {\n    let lines: TerminalLine[] = [];\n    let windowState: TerminalWindow = { start: '', end: '' };\n    let focusID = '';\n    let range: TerminalRange | undefined;\n    let overlays: readonly TerminalOverlay[] = hooks.overlays ?? [];"
         },
@@ -34698,7 +34688,7 @@
           "name": "mountTerminal",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 543,
+          "line": 542,
           "signature": "mountTerminal = (",
           "grain": "\n/** Adapts SpaceGraph-style methods into a sink with incremental node and edge diffing. */\nexport const mountTerminal = (\n    graph: TerminalGraph,\n    hooks: TerminalHooks<GraphSpec> = {},\n): TerminalController => {\n    let nodeIDs: readonly string[] = [];\n    let edgeIDs: readonly string[] = [];\n    const churnListeners: ((stats: {\n        readonly mounted: number;\n        readonly unmounted: number;"
         }
@@ -34781,7 +34771,6 @@
           "names": [
             "terminalFlatten",
             "terminalOrder",
-            "terminalPointAtIndex",
             "terminalRangeIDs",
             "terminalRangeText",
             "terminalSelect"
@@ -35883,13 +35872,13 @@
           "fileId": "src/terminal/tui",
           "line": 496,
           "signature": "terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiImage[] => {",
-          "grain": " * snapshot's graphic runs. Placement and delete commands carry no pixels.\n */\nexport const terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiImage[] => {\n    const drain = app.graphics?.() ?? '';\n    const images: { id: number; width: number; height: number; parts: string[] }[] = [];\n    const byID = new Map<number, (typeof images)[number]>();\n    for (const match of drain.matchAll(/\\x1b_G([^\\x1b;]*);([^\\x1b]*?)(?=\\x1b\\\\|\\x1b_G|$)/g)) {\n        const keys = Object.fromEntries(match[1]!.split(',').map((pair) => pair.split('=')));\n        if (keys['a'] === 't' && keys['f'] === '3"
+          "grain": " * snapshot's graphic runs. Placement and delete commands carry no pixels.\n */\nexport const terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiImage[] => {\n    const drain = app.graphics?.() ?? '';\n    const images: { id: number; width: number; height: number; parts: string[] }[] = [];\n    const byID = new Map<number, (typeof images)[number]>();\n    // eslint-disable-next-line no-control-regex -- Kitty graphics escape sequences are ESC-prefixed by protocol.\n    for (const match of drain.matchAll(/\\x1b_G([^\\x1b;]*);([^\\x1b]*?)(?=\\x1b\\\\|\\x1b_G|$)/g)) {\n        const keys = Object.f"
         },
         {
           "name": "terminalTuiCellAt",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 528,
+          "line": 529,
           "signature": "terminalTuiCellAt = (",
           "grain": "\n/** The cell under a pixel offset inside a laid-out grid, or `undefined` outside it. */\nexport const terminalTuiCellAt = (\n    offsetX: number,\n    offsetY: number,\n    cellWidth: number,\n    cellHeight: number,\n    columns: number,\n    rows: number,\n): { readonly x: number; readonly y: number } | undefined => {\n    if (cellWidth <= 0 || cellHeight <= 0) return undefined;"
         },
@@ -35897,7 +35886,7 @@
           "name": "TerminalTuiSessionEvent",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 547,
+          "line": 548,
           "signature": "export type TerminalTuiSessionEvent =",
           "doc": "One recorded interaction with a terminal app, at the app-call level, so a",
           "grain": " * events record as the terminal input they were translated to.\n */\nexport type TerminalTuiSessionEvent =\n    | { readonly type: 'press'; readonly shortcut: string }\n    | { readonly type: 'type'; readonly text: string }\n    | { readonly type: 'input'; readonly data: string }\n    | { readonly type: 'click'; readonly x: number; readonly y: number }\n    | {\n          readonly type: 'wheel';\n          readonly x: number;\n          readonly y: number;"
@@ -35906,7 +35895,7 @@
           "name": "TerminalTuiSessionSink",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 565,
+          "line": 566,
           "signature": "export type TerminalTuiSessionSink = {",
           "doc": "Durable-session seam (stub): sinks receive every interaction in order. Today",
           "grain": " * replay as kernel ops are future work behind this same interface.\n */\nexport type TerminalTuiSessionSink = {\n    record(event: TerminalTuiSessionEvent): void;\n};\n\n/** In-memory session sink for captures and tests; nothing persists yet. */\nexport const terminalTuiSessionStub = (): TerminalTuiSessionSink & {\n    readonly events: readonly TerminalTuiSessionEvent[];\n} => {\n    const events: TerminalTuiSessionEvent[] = [];"
@@ -35915,7 +35904,7 @@
           "name": "terminalTuiSessionStub",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 570,
+          "line": 571,
           "signature": "terminalTuiSessionStub = (): TerminalTuiSessionSink & {",
           "grain": "\n/** In-memory session sink for captures and tests; nothing persists yet. */\nexport const terminalTuiSessionStub = (): TerminalTuiSessionSink & {\n    readonly events: readonly TerminalTuiSessionEvent[];\n} => {\n    const events: TerminalTuiSessionEvent[] = [];\n    return {\n        events,\n        record: (event) => {\n            events.push(event);\n        },"
         },
@@ -35923,7 +35912,7 @@
           "name": "terminalTuiReplay",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 583,
+          "line": 584,
           "signature": "terminalTuiReplay = (",
           "grain": "\n/** Replays recorded session events onto an app, in order. */\nexport const terminalTuiReplay = (\n    app: TerminalTuiApp,\n    events: readonly TerminalTuiSessionEvent[],\n): void => {\n    for (const event of events) {\n        switch (event.type) {\n            case 'press':\n                app.press(event.shortcut);\n                break;"
         },
@@ -35931,7 +35920,7 @@
           "name": "terminalTuiGraphicOverlays",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 616,
+          "line": 617,
           "signature": "terminalTuiGraphicOverlays = (",
           "grain": " * order). Placement comes from the layout's per-line placements.\n */\nexport const terminalTuiGraphicOverlays = (\n    snapshot: TerminalTuiSnapshot,\n    images: ReadonlyMap<number, string> | readonly string[],\n    layout: TerminalLayout,\n    prefix = 'tui',\n): readonly NodeSpec[] => {\n    const urls: readonly string[] =\n        images instanceof Map ? [...images.values()] : (images as readonly string[]);\n    if (!urls.length) return [];"
         },
@@ -35939,7 +35928,7 @@
           "name": "TerminalTuiHooks",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 666,
+          "line": 667,
           "signature": "export type TerminalTuiHooks<Model = GraphSpec> = TerminalHooks<Model> & {",
           "grain": "};\n\nexport type TerminalTuiHooks<Model = GraphSpec> = TerminalHooks<Model> & {\n    readonly snapshot?: TerminalTuiSnapshotOptions;\n    readonly grid?: TerminalGrid;\n    /** Optional session recorder; see `TerminalTuiSessionSink` (stub). */\n    readonly session?: TerminalTuiSessionSink;\n    /**\n     * Resolves a decoded graphics image to a displayable URL. When given, the\n     * controller drains graphics transmissions and overlays them on the\n     * placeholder rows in its default projection."
         },
@@ -35947,7 +35936,7 @@
           "name": "TerminalTuiController",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 697,
+          "line": 698,
           "signature": "export type TerminalTuiController = TerminalController & {",
           "grain": "};\n\nexport type TerminalTuiController = TerminalController & {\n    /** The app being projected. */\n    readonly app: TerminalTuiApp;\n    /** The latest snapshot taken from the app. */\n    snapshot(): TerminalTuiSnapshot;\n    /**\n     * Re-reads the app's screen and re-projects it. An unchanged screen (same text,\n     * styles and cursor) skips the projection, so animation ticks stay cheap;\n     * pass `true` to force one."
         },
@@ -35955,7 +35944,7 @@
           "name": "mountTerminalTui",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 735,
+          "line": 736,
           "signature": "mountTerminalTui = <Model = GraphSpec>(",
           "grain": " * `project` hook still wins when given, so hosts keep full layout control.\n */\nexport const mountTerminalTui = <Model = GraphSpec>(\n    app: TerminalTuiApp,\n    sink: TerminalSink<Model>,\n    hooks: TerminalTuiHooks<Model> = {},\n): TerminalTuiController => {\n    let snapshot = terminalTuiSnapshot(app, hooks.snapshot);\n    const imageUrls = new Map<number, string>();\n    const palette: TerminalPalette =\n        typeof hooks.palette === 'string'"
         },
@@ -35963,7 +35952,7 @@
           "name": "TerminalTuiSpaceTerminal",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 858,
+          "line": 859,
           "signature": "export type TerminalTuiSpaceTerminal = {",
           "grain": "};\n\nexport type TerminalTuiSpaceTerminal = {\n    readonly key: string;\n    readonly app: TerminalTuiApp;\n    /** World offset added to every row node of this terminal. */\n    readonly offset?: readonly [number, number];\n    readonly snapshot?: TerminalTuiSnapshotOptions;\n    readonly grid?: TerminalGrid;\n    readonly fitWidth?: boolean;\n    readonly imageUrl?: (image: TerminalTuiImage) => string | undefined;"
         },
@@ -35971,7 +35960,7 @@
           "name": "TerminalTuiSpaceOptions",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 874,
+          "line": 875,
           "signature": "export type TerminalTuiSpaceOptions<Model = GraphSpec> = {",
           "grain": "};\n\nexport type TerminalTuiSpaceOptions<Model = GraphSpec> = {\n    /** Static graph merged into every combined model, after the terminal rows. */\n    readonly graph?: GraphSpec;\n    /** Combines per-terminal specs into the sink model; defaults to concatenating nodes and edges. */\n    readonly project?: (specs: readonly GraphSpec[]) => Model;\n    /** Shared bridge hooks for every terminal (per-terminal fields above win). */\n    readonly shared?: Omit<TerminalTuiHooks<Model>, 'project'>;\n    /** Called when a terminal becomes active by click routing. */\n    readonly onFocus?: (key: string, id: s"
         },
@@ -35979,7 +35968,7 @@
           "name": "TerminalTuiSpaceController",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 885,
+          "line": 886,
           "signature": "export type TerminalTuiSpaceController = {",
           "grain": "};\n\nexport type TerminalTuiSpaceController = {\n    readonly terminals: ReadonlyMap<string, TerminalTuiController>;\n    /** Key of the terminal that keyboard/pointer helpers route to. */\n    active(): string;\n    controller(key: string): TerminalTuiController | undefined;\n    /** Makes a terminal active; false when the key is unknown. */\n    focusTerminal(key: string): boolean;\n    resize(key: string, columns: number, rows: number): void;\n    /** Mounts another terminal into the space; false when its key is already present. */"
         },
@@ -35987,7 +35976,7 @@
           "name": "mountTerminalTuiSpace",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 910,
+          "line": 911,
           "signature": "mountTerminalTuiSpace = <Model = GraphSpec>(",
           "grain": " * tracks the active terminal for hosts that forward raw keyboard input.\n */\nexport const mountTerminalTuiSpace = <Model = GraphSpec>(\n    terminals: readonly TerminalTuiSpaceTerminal[],\n    sink: TerminalSink<Model>,\n    options: TerminalTuiSpaceOptions<Model> = {},\n): TerminalTuiSpaceController => {\n    const fragments = new Map<string, GraphSpec>();\n    const controllers = new Map<string, TerminalTuiController>();\n    const clickHandlers = new Map<string, (id: string) => void>();\n    const bandHandlers = new Set<(band: string) => void>();"
         }

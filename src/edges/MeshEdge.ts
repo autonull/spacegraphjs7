@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MathPool, withPooledVectors } from '../core/pooling/ObjectPool';
-import type { EdgeData, EdgeSpec } from '../types';
+import type { EdgeData } from '../types';
 import { ribbonWidth } from '../utils/ribbon';
 import { ThreeDisposer } from '../utils';
 import { directionBetween, midpoint } from '../utils/vector';

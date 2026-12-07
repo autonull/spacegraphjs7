@@ -90,10 +90,12 @@ We maintain high quality standards. Before opening a PR, ensure you have:
     pnpm run vision
     ```
 
-    `lint` is currently advisory: `typescript-eslint` 8.74 throws on load under
-    TypeScript 7 (`does not support TS 7.0`, upstream typescript-eslint#10940) and
-    no stable release supports TS 7 yet. Typecheck (`pnpm run check`) is the gate;
-    remove this note when `pnpm run lint` loads again.
+    `lint` runs against TypeScript 6: `typescript-eslint` throws on load under
+    TypeScript 7 (`does not support TS 7.0`, upstream typescript-eslint#10940), so
+    the root `typescript` devDependency is pinned to 6.x — the side-by-side setup
+    the TypeScript 7 announcement recommends — until typescript-eslint supports
+    TS 7. Typecheck (`pnpm run check`) is the stronger gate either way; bump
+    `typescript` back to 7.x when upstream ships support.
 
 4. **Tested the build output**
     ```bash

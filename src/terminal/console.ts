@@ -17,7 +17,7 @@ import type {
     TerminalSelector,
     TerminalSpan,
 } from './query';
-import { lineGlyph, lineHTML } from './render';
+import { lineGlyph } from './render';
 import { terminalGrid } from './text';
 import type { TerminalGrid } from './text';
 import { terminalRangeFromKey, terminalRangeKey } from './types';

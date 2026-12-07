@@ -146,7 +146,7 @@ export class MinimapPlugin extends BaseSystemPlugin {
         const pt = this._pointerToWorld(clamp(x, left, left + size), clamp(y, top, top + size));
         this.sg.cameraControls?.setTarget?.(pt.x, pt.y, 0);
         this._updateOverlay();
-        e instanceof PointerEvent && e.stopPropagation();
+        if (e instanceof PointerEvent) e.stopPropagation();
     }
 
     private _onPointerDown = (e: PointerEvent) => {

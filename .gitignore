@@ -6,6 +6,7 @@ dist/
 playwright-report
 test-results/*
 !test-results/baselines/
+app/demo/test-results/
 coverage
 docs/api
 dist-demo

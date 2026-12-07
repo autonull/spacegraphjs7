@@ -497,6 +497,7 @@ export const terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiIm
     const drain = app.graphics?.() ?? '';
     const images: { id: number; width: number; height: number; parts: string[] }[] = [];
     const byID = new Map<number, (typeof images)[number]>();
+    // eslint-disable-next-line no-control-regex -- Kitty graphics escape sequences are ESC-prefixed by protocol.
     for (const match of drain.matchAll(/\x1b_G([^\x1b;]*);([^\x1b]*?)(?=\x1b\\|\x1b_G|$)/g)) {
         const keys = Object.fromEntries(match[1]!.split(',').map((pair) => pair.split('=')));
         if (keys['a'] === 't' && keys['f'] === '32') {
@@ -939,7 +940,6 @@ export const mountTerminalTuiSpace = <Model = GraphSpec>(
         terminal.snapshot?.idPrefix ?? terminal.key;
 
     const mountOne = (terminal: TerminalTuiSpaceTerminal): void => {
-        const prefix = prefixOf(terminal);
         const shim: TerminalSink<GraphSpec> = {
             render: (spec) => {
                 const [ox, oy] = terminal.offset ?? [0, 0];

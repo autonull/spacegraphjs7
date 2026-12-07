@@ -1,4 +1,5 @@
-// Advisory until typescript-eslint supports TypeScript 7 (upstream #10940); see docs/CONTRIBUTING.md.
+// typescript-eslint throws on load under TypeScript 7 (upstream #10940), so the
+// root `typescript` devDependency is pinned to 6.x; see docs/CONTRIBUTING.md.
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 

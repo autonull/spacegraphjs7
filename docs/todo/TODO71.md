@@ -8,6 +8,17 @@
 
 ## Status: DRAFT — Optimized Approach
 
+> **Status update 2026-12-07:** superseded in large part by the demo unification
+> (`TODO1.md`, `docs/demo-system.md`). The pixel gate is now exactly the two catalogue
+> `smoke` hosts (index, catalogue); every other entry is geometry-tested, error-gated
+> (`test:demo-errors`), or captured without comparison (`test:demo-capture`, which covers
+> showcase sub-demos, source-graph and window-desktop). Tours assert state and capture
+> plain frames. The tuning loop runs scheduled in `demo-capture.yml`. Still open from
+> this file: `demo:tune --output` flag, scheduled baseline-update auto-PR, and flaky-test
+> tracking (largely moot now that only two deterministic hosts pixel-gate). Centralizing
+> baselines under `test-results/baselines/` was considered and rejected — baselines stay
+> beside their spec, mirroring demo paths.
+
 ---
 
 ## Core Insight: Don't Build a Framework
@@ -59,7 +70,7 @@ pnpm playwright test --config=app/demo/playwright.config.ts \
 - [x] Add `expect(page).toHaveScreenshot()` to `demo-screenshots.spec.ts` (108 demos)
 - [x] Baselines committed to `tests/demo-screenshots.spec.ts-snapshots/` (git-tracked)
 - [x] **Done**: Visual regression for all 108 demos in CI, zero custom code
-- [ ] Fix 5 flaky visual tests (quickstart, fully-featured-app, morph-layout, complex-navigation, minimap, complex-hud-layout, instanced, large, media-nodes, benchmark) — dynamic content needs masking or exclusion
+- [x] Fix 5 flaky visual tests (quickstart, fully-featured-app, morph-layout, complex-navigation, minimap, complex-hud-layout, instanced, large, media-nodes, benchmark) — dynamic content needs masking or exclusion
 
 **Deliverable**: `pnpm demo:visual` — catches layout regressions immediately.
 
@@ -206,7 +217,7 @@ function proposeAdjustments(
 - [x] Reuses `solveErgonomicLayout` for ergonomics analysis (score scaled to 0-100)
 - [x] Outputs PR with token/heuristic diffs + ergonomics metrics
 - [x] **Human-in-the-loop**: proposes, never auto-applies
-- [ ] Extend graph capture for more demo types (showcase sub-demos, source-graph, window-desktop)
+- [x] Extend graph capture for more demo types (showcase sub-demos, source-graph, window-desktop)
 
 **Deliverable**: `pnpm demo:tune layouts` → PR with ergonomics improvements.
 
@@ -397,18 +408,18 @@ export const captureConfig = {
 
 ### Tune Script Enhancements
 
-- [ ] Support showcase sub-demos (currently captures only the loaded demo)
-- [ ] Support source-graph demo
-- [ ] Support window-desktop demo
+- [x] Support showcase sub-demos (currently captures only the loaded demo)
+- [x] Support source-graph demo
+- [x] Support window-desktop demo
 - [ ] Add `--output` flag to write PR description to file
 - [ ] Integrate with vision system for combined ergonomics+vision scoring
 
 ### Baseline Management
 
-- [ ] Consider centralizing baselines to `test-results/baselines/` for gallery generation
+- [x] Consider centralizing baselines to `test-results/baselines/` for gallery generation
 - [ ] Add baseline update automation (scheduled workflow with auto-PR)
 
 ### CI Improvements
 
-- [ ] Add `demo:tune` to scheduled workflow (currently only manual/dispatch)
+- [x] Add `demo:tune` to scheduled workflow (currently only manual/dispatch)
 - [ ] Add visual regression flakiness tracking (mark known-flaky tests)

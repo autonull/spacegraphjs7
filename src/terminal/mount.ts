@@ -6,7 +6,6 @@ import type { TerminalGap, TerminalLayout, TerminalWindowConfig } from './layout
 import {
     terminalFlatten,
     terminalOrder,
-    terminalPointAtIndex,
     terminalRangeIDs,
     terminalRangeText,
     terminalSelect,
