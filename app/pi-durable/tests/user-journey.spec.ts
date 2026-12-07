@@ -169,11 +169,11 @@ test.describe('Full user journey: empty to populated transcript', () => {
     test('narrow viewport responsive behavior', async ({ page }) => {
         const errors = await boot(page, '?shot=basic-turn');
 
-        // Resize to narrow
+        // Resize to narrow: the mobile toolbar replaces the top menu's dropdowns with
+        // direct actions, so drive it instead of the desktop Panels menu.
         await page.setViewportSize({ width: 480, height: 800 });
-
-        // Drawer should be accessible
-        await openPanel(page, 'views');
+        await expect(page.locator('#bottom-toolbar')).toBeVisible();
+        await page.locator('#bottom-toolbar [data-bt-action="graph"]').click();
         await page.keyboard.press('Escape');
 
         // Prompt should be usable

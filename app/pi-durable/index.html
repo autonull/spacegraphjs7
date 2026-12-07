@@ -662,7 +662,9 @@
                     justify-content: space-around;
                     align-items: center;
                 }
-                footer {
+                /* Specificity beats the later `footer { padding: … }` shorthand, which would
+                   otherwise reset this clearance and let the fixed toolbar cover Send. */
+                #app footer {
                     padding-bottom: 72px;
                 }
                 #toolbar .toolbar-btn span {
