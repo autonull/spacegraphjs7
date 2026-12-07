@@ -44,9 +44,23 @@ pnpm run test             # root unit suite
 pnpm --filter demo test && pnpm --filter pi test && pnpm --filter pi-durable test
 ```
 
+## Sequencing and dependencies
+
+Effort tags: S ≈ hours, M ≈ a day or two of focused edits, L ≈ multi-day.
+
+- **Start anytime, parallel-safe:** WS-B (mechanical, cluster by cluster), WS-C surveys
+  and close-outs, WS-D/E/G small items. These do not depend on each other or on WS-A.
+- **WS-A inventory (A1) can start now** — it only reads code. A2 (pi-repl fold-in) is
+  gated on the pi-repl WIP landing (user-owned, dirty tree today); A3's catalogue
+  collapse is gated on A2. Do not stall A1/A3-parity work waiting for A2.
+- **WS-F is a parallel external track** — versioning decision (below) unblocks both the
+  npm release and any sub-package publishing; the study and flagship hosting need humans.
+- **WS-G vision-gate diagnosis** informs WS-D's combined-scoring item; do G's diagnostic
+  before D's scoring work.
+
 ---
 
-## WS-A — Pi convergence completion: one app
+## WS-A — Pi convergence completion: one app (effort L; A2 gated on pi-repl WIP landing)
 
 **Direction (recorded 2026-12-07):** combine all Pi apps into one app on the pi-durable
 base. `app/pi` is the reference generation, `app/pi-durable` the durable workspace,
@@ -69,7 +83,7 @@ commit; fold concepts in by reading, never by staging its files).
       shared: `sendJSON`/`readRawBody`). Extract only genuinely duplicated mechanics
       into pi-kit; the durable session layer has no pi counterpart — do not force it.
 
-### A2. pi-repl fold-in (gated on the WIP landing)
+### A2. pi-repl fold-in (gated on the WIP landing — everything else in WS-A is not)
 
 - [ ] When the pi-repl WIP is committed by its owner: inventory its concepts against
       pi-durable (hybrid terminal, metaframes, TUI surface) and fold in as pi-durable
@@ -101,7 +115,7 @@ imports remain anywhere (`grep -rn "app/pi'" app packages src script test` revie
 
 ---
 
-## WS-B — Root-program `exactOptionalPropertyTypes` (164 errors)
+## WS-B — Root-program `exactOptionalPropertyTypes` (164 errors; effort M, mechanical)
 
 Every package tsconfig already carries the flag at 0 errors. The root tsconfig
 (src + test + app/demo subset) still reports **164** with the flag forced on. Largest
@@ -115,6 +129,9 @@ clusters (measured 2026-12-07): `test` 24 (+3 in test/e2e, +2 test/layout),
       props, destructure-omit for clearing optional state.
 - [ ] Watch for `in`-operator and serialization readers when converting
       `prop: undefined` to absent keys (JSON drops both; `in` checks differ).
+- [ ] Test-cluster caveat: many spec sites use `as any` window casts; converting those
+      to typed `__sgDemo` accessors while fixing exactOptional errors in the same files
+      avoids doing the same lines twice. Coordinate with any spec-helper work in WS-G.
 - [ ] When the forced-flag count reaches 0: add `"exactOptionalPropertyTypes": true` to
       the root `tsconfig.json`, re-run `typecheck:root`, and tick the TODO70 box fully.
 
@@ -123,18 +140,34 @@ the flag committed in the root tsconfig; root unit suite + demo tests green.
 
 ---
 
-## WS-C — TODO70 remainders (cleanup backlog)
+## WS-C — TODO70 remainders (cleanup backlog; effort S–M per item)
 
 From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are done):
 
+- [ ] **Dependency security cadence.** `pnpm audit --prod` currently reports 3
+      vulnerabilities (1 high via `@anthropic-ai/sdk`→zod in app/pi, 1 moderate via
+      standardwebhooks→@stablelib/ed25519, 1 low via pi-coding-agent→minimatch) despite
+      the large overrides list in `pnpm-workspace.yaml`. Decide: bump/patch the three
+      chains or extend overrides, and whether `pnpm audit` joins CI (and whether
+      dependabot covers npm + github-actions). No audit/codeql/dependabot config exists
+      in `.github/` today.
+- [ ] **Close out TODO53 (producerKind unification).** The outcome already holds: the
+      kernel default in `createArtifactOps` is `'produces'` for all three domain
+      mappers (verified 2026-12-07; filesystem test asserts the kind). Remaining: run
+      the three domain test suites, confirm workflow/agent artifact edges are
+      `'produces'`, then mark TODO53 closed with that evidence.
 - [ ] **Standardize component prop interfaces across packages.** Survey first: list every
       exported Props type in packages/*/src and group by shape convention (required vs
       optional-with-undefined, `Icon`/`i18n` naming, children types). Write the convention
       into `docs/CONTRIBUTING.md`, then migrate package by package. Do not churn types
       that are already consistent.
-- [ ] **Add missing JSDoc for public APIs.** Measure first (`pnpm run docs` / typedoc
-      warnings count), then fill gaps starting with the root `src/index.ts` export
-      surface. Typedoc config exists (`typedoc.json`).
+- [ ] **Add missing JSDoc for public APIs.** Baseline measured 2026-12-07: `pnpm run
+    docs` emits ~62 warning lines, most from node_modules types; the actionable subset
+      is repo-owned "referenced by X but not included in the documentation" types
+      (e.g. `ERGONOMIC_DELEGATES`, `PluginCtor`, `LadderEntry`, `MOTION_TARGETS`,
+      `ArrowheadPair`, `ControlState`) — decide per type: document, export properly, or
+      unexport. Then fill JSDoc gaps starting with the root `src/index.ts` surface.
+      Typedoc config exists (`typedoc.json`).
 - [ ] **Consolidate duplicate utilities in `shared` vs individual packages.** Survey for
       same-named helpers (clamp/escape/link were consolidated earlier — look for the
       next tier: formatting, id generation, debounce/throttle, path helpers). Extract
@@ -153,7 +186,7 @@ From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are d
 
 ---
 
-## WS-D — TODO71 remainders (demo capture & tuning)
+## WS-D — TODO71 remainders (demo capture & tuning; effort S–M)
 
 From `docs/todo/TODO71.md` (most of the file is superseded by TODO1; this is what is left):
 
@@ -175,7 +208,7 @@ From `docs/todo/TODO71.md` (most of the file is superseded by TODO1; this is wha
 
 ---
 
-## WS-E — TODO74 remainders (pi-durable REPL spine)
+## WS-E — TODO74 remainders (pi-durable REPL spine; effort S–M per item)
 
 From `docs/todo/TODO74.md` (the five former e2e failures are verified fixed — tick that
 box; the "Not Yet Right" list is the real remainder):
@@ -184,7 +217,7 @@ box; the "Not Yet Right" list is the real remainder):
       boot (pins are session-state-only today).
 - [ ] **Story PNG recapture + visual review:** `docs/screenshots/pi-durable/stories/`
       reframed after the spine change — recapture via `pnpm --filter pi-durable
-    shots:stories` and review framing diffs before committing.
+  shots:stories` and review framing diffs before committing.
 - [ ] **`Ctrl+L` per-line semantics:** today it clears the transcript view globally;
       decide per-line clear vs global and align with the "clean REPL escape" rule
       (document the decision in TODO74).
@@ -193,20 +226,25 @@ box; the "Not Yet Right" list is the real remainder):
 
 ---
 
-## WS-F — External / human-gated (cannot be completed in-repo)
+## WS-F — External / human-gated (cannot be completed in-repo; versioning item is S and unblocks the rest)
 
 - [ ] **Five-task participant study** (`docs/pi-study.md`, `app/pi/src/study.ts`):
       protocol and harness are done; needs n ≥ 5 counterbalanced participants
       (docs/todo/TODO1.md, TODO2.md). Do not fabricate results.
 - [ ] **npm release:** `pnpm run test:publish` → build → publish workflow
       (docs/todo/TODO2.md). Distribution today is git-dependency only (TODO73 verified).
+- [ ] **Versioning strategy (decide before publishing):** root is 9.0.0, packages range
+      0.1.0–1.0.0, apps 0.0.0. Choose fixed lockstep vs independent per-package versions
+      and align `packages/*/package.json` accordingly (this repo deliberately does not
+      use Changesets — see AGENTS.md). The git-dependency path (TODO73) is unaffected
+      either way; this gates only registry publishing of sub-packages if ever wanted.
 - [ ] **Dedicated flagship URL:** host `flagship.html` somewhere stable (GitHub Pages
       currently deploys the demo bundle); the shareable-delivery remainder from
       docs/todo/TODO1.md.
 
 ---
 
-## WS-G — Demo-system loose ends
+## WS-G — Demo-system loose ends (effort S–M per item)
 
 - [ ] **Promote catalogue stubs when the library grows the missing kinds:** the two
       particle module stubs (`particle-flow`, `webgl-particle-system` — no particle node
@@ -217,6 +255,17 @@ box; the "Not Yet Right" list is the real remainder):
       and skip when `record()` fails in headless runs. Diagnose (SwiftShader vs missing
       ONNX session) and either restore the gates or make the skip fail loudly in CI so
       coverage loss is visible.
+- [ ] **Performance budget closure:** the <80ms flight-frame budget in
+      `docs/performance.md` is still unverified on physical display hardware (Xvfb
+      numbers isolate presentation cost, not app cost). `verification/flight-measure.mjs`
+      is wired into `benchmark.yml` behind `SG_PHYSICAL_DISPLAY` — run it from an
+      interactive seat session when hardware is available and record the result in
+      `docs/performance.md`. Also decide whether `packages/performance-benchmark`
+      joins scheduled CI or stays manual.
+- [ ] **Accessibility audit pass:** stub-panel focus and catalogue aria-live landed in
+      TODO1; systematic keyboard/screen-reader pass across demo hosts (explorer axes,
+      terminal surfaces) and pi app chrome is still outstanding. Use the existing
+      pi-durable a11y spec as the pattern; fix findings per surface, not in bulk.
 - [ ] **`docs/todo/TODO23.survey.md`** (249 unchecked survey boxes): archive decision —
       it is a research dump, not a plan. Move under `docs/todo/archive/` (create it) or
       delete, and note the decision here.
