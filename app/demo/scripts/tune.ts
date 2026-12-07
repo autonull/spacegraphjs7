@@ -5,6 +5,7 @@ import {
     solveErgonomicLayout,
     type ErgonomicsNode,
     type ErgonomicsEdge,
+    type ErgonomicsOptions,
     type ErgonomicsViewport,
     type ErgonomicLayout,
 } from 'spacegraphjs/layout/ergonomics';
@@ -139,7 +140,7 @@ function runErgonomics(
     viewport: ErgonomicsViewport,
     config: TuningConfig,
 ): ErgonomicLayout | null {
-    const options: any = {
+    const options: ErgonomicsOptions = {
         targetOccupancy: config.ergonomics.targetOccupancy,
         minCard: [config.ergonomics.minCardSize, 72],
         maxCard: [viewport.width, viewport.height],

@@ -3,6 +3,13 @@ import { SpaceGraph } from 'spacegraphjs';
 
 export { SpaceGraph };
 
+declare global {
+    interface Window {
+        /** The demo host's live graph, published for tuning scripts and debugging. */
+        _sg?: SpaceGraph;
+    }
+}
+
 export async function createDemo(
     spec: GraphSpec,
     options?: Record<string, unknown>,
@@ -15,7 +22,7 @@ export async function createDemo(
         console.error("Could not find container 'app' or 'container'");
     }
     const sg = await SpaceGraph.create(container!, spec, options);
-    (window as any)._sg = sg;
+    window._sg = sg;
     return sg;
 }
 
