@@ -1772,8 +1772,18 @@
       "path": "packages/devtools-host/src/content.ts",
       "packageId": "@spacegraphjs/devtools-host",
       "symbols": [],
-      "imports": [],
-      "grain": "export {}; // Make this a module to avoid global scope pollution\n\ninterface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: number;\n    triangles: number"
+      "imports": [
+        {
+          "specifier": "./protocol",
+          "fileId": "packages/devtools-host/src/protocol",
+          "names": [
+            "ContentMessage",
+            "FrameMetrics"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "export {}; // Make this a module to avoid global scope pollution\n\nimport type { ContentMessage, FrameMetrics } from './protocol';\n\n/** The page-side monitor the host page exposes for the content script to drive. */\ninterface DevToolsMonitor"
     },
     {
       "id": "packages/devtools-host/src/devtools",
@@ -1781,15 +1791,71 @@
       "packageId": "@spacegraphjs/devtools-host",
       "symbols": [],
       "imports": [],
-      "grain": "export {}; // Make this a module to avoid global scope pollution\n\nchrome.devtools.panels.create('SpaceGraphJS', 'icons/icon16.png', 'panel.html', (panel) => {\n    console.log('[SpaceGraphJS DevTools] Panel created');\n    panel.onShown.addLi"
+      "grain": "export {}; // Make this a module to avoid global scope pollution\n\nchrome.devtools.panels.create('SpaceGraphJS', 'icons/icon16.png', 'panel.html', (panel) => {\n    console.log('[SpaceGraphJS DevTools] Panel created');\n    let panelWindow: Wi"
     },
     {
       "id": "packages/devtools-host/src/panel",
       "path": "packages/devtools-host/src/panel.ts",
       "packageId": "@spacegraphjs/devtools-host",
       "symbols": [],
+      "imports": [
+        {
+          "specifier": "./protocol",
+          "fileId": "packages/devtools-host/src/protocol",
+          "names": [
+            "ContentMessage",
+            "FrameMetrics",
+            "PanelMessage",
+            "ProfileResult"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "export {}; // Make this a module to avoid global scope pollution\n\nimport type { ContentMessage, FrameMetrics, PanelMessage, ProfileResult } from './protocol';\n\ninterface ThresholdAlert {\n    metric: string;\n    value: number;\n    threshold:"
+    },
+    {
+      "id": "packages/devtools-host/src/protocol",
+      "path": "packages/devtools-host/src/protocol.ts",
+      "packageId": "@spacegraphjs/devtools-host",
+      "symbols": [
+        {
+          "name": "FrameMetrics",
+          "kind": "interface",
+          "fileId": "packages/devtools-host/src/protocol",
+          "line": 3,
+          "signature": "export interface FrameMetrics {",
+          "doc": "Wire protocol shared by the devtools panel, content script and background page.",
+          "grain": "/** Wire protocol shared by the devtools panel, content script and background page. */\n\nexport interface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: number;\n    triangles: number;\n    nodes: number;"
+        },
+        {
+          "name": "ProfileResult",
+          "kind": "interface",
+          "fileId": "packages/devtools-host/src/protocol",
+          "line": 15,
+          "signature": "export interface ProfileResult {",
+          "grain": "}\n\nexport interface ProfileResult {\n    name: string;\n    duration: number;\n    samples: number;\n    average: number;\n    min: number;\n    max: number;\n}\n"
+        },
+        {
+          "name": "PanelMessage",
+          "kind": "type",
+          "fileId": "packages/devtools-host/src/protocol",
+          "line": 25,
+          "signature": "export type PanelMessage =",
+          "doc": "Messages the content script sends to the panel.",
+          "grain": "\n/** Messages the content script sends to the panel. */\nexport type PanelMessage =\n    | { type: 'METRICS'; data: FrameMetrics }\n    | { type: 'PROFILE_RESULT'; data: ProfileResult }\n    | { type: 'THRESHOLD_EXCEEDED'; metric: string; value: number; threshold: number };\n\n/** Messages the panel sends to the content script. */\nexport type ContentMessage =\n    | { type: 'PANEL_READY' }\n    | { type: 'START_PROFILE'; name: string }"
+        },
+        {
+          "name": "ContentMessage",
+          "kind": "type",
+          "fileId": "packages/devtools-host/src/protocol",
+          "line": 31,
+          "signature": "export type ContentMessage =",
+          "doc": "Messages the panel sends to the content script.",
+          "grain": "\n/** Messages the panel sends to the content script. */\nexport type ContentMessage =\n    | { type: 'PANEL_READY' }\n    | { type: 'START_PROFILE'; name: string }\n    | { type: 'STOP_PROFILE' }\n    | { type: 'CLEAR_PROFILES' };\n"
+        }
+      ],
       "imports": [],
-      "grain": "export {}; // Make this a module to avoid global scope pollution\n\ninterface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: number;\n    triangles: number"
+      "grain": "/** Wire protocol shared by the devtools panel, content script and background page. */\n\nexport interface FrameMetrics {\n    timestamp: number;\n    frameTime: number;\n    fps: number;\n    cpuTime: number;\n    gpuTime: number;\n    drawCalls: "
     },
     {
       "id": "packages/diff/src/GraphDiffView",
@@ -8628,7 +8694,7 @@
           "name": "UseAnnotationsOptions",
           "kind": "interface",
           "fileId": "packages/overlays/src/useAnnotations",
-          "line": 17,
+          "line": 23,
           "signature": "export interface UseAnnotationsOptions<NodeID extends string = string> {",
           "grain": "}\n\nexport interface UseAnnotationsOptions<NodeID extends string = string> {\n    /** The annotation store (can be in-memory or persisted). */\n    store: AnnotationStore;\n    /** Get the current selection (node IDs). */\n    selection: () => readonly NodeID[];\n    /** Look up a node by ID. */\n    nodeLookup: (id: NodeID) => { id: NodeID; kind: string; turnID?: string } | undefined;\n    /** Announce a message to the user (e.g., via toast/screen reader). */\n    onAnnounce: (message: string) => void;"
         },
@@ -8636,7 +8702,7 @@
           "name": "UseAnnotationsReturn",
           "kind": "interface",
           "fileId": "packages/overlays/src/useAnnotations",
-          "line": 32,
+          "line": 38,
           "signature": "export interface UseAnnotationsReturn<NodeID extends string = string> {",
           "grain": "}\n\nexport interface UseAnnotationsReturn<NodeID extends string = string> {\n    /** All annotations. */\n    annotations: Annotations;\n    /** Get annotations for the current target. */\n    targetAnnotations: () => Annotation[];\n    /** The current target node ID (for composing a new note). */\n    noteTarget: () => NodeID | undefined;\n    /** The annotation being edited (if any). */\n    editingNote: () => string | undefined;"
         },
@@ -8644,7 +8710,7 @@
           "name": "useAnnotations",
           "kind": "function",
           "fileId": "packages/overlays/src/useAnnotations",
-          "line": 63,
+          "line": 69,
           "signature": "export function useAnnotations<NodeID extends string>(",
           "grain": "}\n\nexport function useAnnotations<NodeID extends string>(\n    options: UseAnnotationsOptions<NodeID>,\n): UseAnnotationsReturn<NodeID> {\n    const { store, selection, nodeLookup, onAnnounce, policy } = options;\n    const [noteTarget, setNoteTarget] = createSignal<NodeID | undefined>();\n    const [editingNote, setEditingNote] = createSignal<string>();\n    const [annotations, setAnnotations] = createStore<Annotations>(store.annotations);\n\n    const openNoteComposer = () => {"
         }
@@ -8657,6 +8723,7 @@
             "Annotation",
             "Annotations",
             "AnnotationStore",
+            "GraphViewDataLike",
             "NoteNodePolicy"
           ],
           "kind": "import"
@@ -8670,7 +8737,7 @@
           "kind": "import"
         }
       ],
-      "grain": "// SolidJS hook for managing annotations in SpaceGraphJS.\n// The host provides storage, i18n, and node lookup.\n\nimport { createSignal, createStore } from 'solid-js';\nimport type { Annotation, Annotations, AnnotationStore, NoteNodePolicy } f"
+      "grain": "// SolidJS hook for managing annotations in SpaceGraphJS.\n// The host provides storage, i18n, and node lookup.\n\nimport { createSignal, createStore } from 'solid-js';\nimport type {\n    Annotation,\n    Annotations,\n    AnnotationStore,\n    Gr"
     },
     {
       "id": "packages/overlays/src/useFocusOverlay",
@@ -31530,9 +31597,9 @@
           "name": "JSONDiagramParser",
           "kind": "class",
           "fileId": "src/plugins/mermaid/parsers/json",
-          "line": 4,
+          "line": 66,
           "signature": "export class JSONDiagramParser {",
-          "grain": "import type { DiagramCluster, DiagramEdge, DiagramNode, DiagramParseResult } from '../types';\n\nexport class JSONDiagramParser {\n    parse(jsonCode: string): DiagramParseResult {\n        try {\n            const data = JSON.parse(jsonCode);\n\n            const nodes: DiagramNode[] = (data.nodes || data.vertices || []).map(\n                (n: any, i: number) => ({\n                    id: n.id || `node-${i}`,\n                    label: n.label || n.text || n.name || n.id || `Node ${i}`,"
+          "grain": "}\n\nexport class JSONDiagramParser {\n    parse(jsonCode: string): DiagramParseResult {\n        try {\n            const data = JSON.parse(jsonCode) as RawDiagram;\n\n            const nodes: DiagramNode[] = (data.nodes || data.vertices || []).map((n, i) => ({\n                id: n.id || `node-${i}`,\n                label: n.label || n.text || n.name || n.id || `Node ${i}`,\n                shape: n.shape || n.type || 'rect',"
         }
       ],
       "imports": [
@@ -31552,12 +31619,13 @@
             "DiagramCluster",
             "DiagramEdge",
             "DiagramNode",
-            "DiagramParseResult"
+            "DiagramParseResult",
+            "EdgeStyle"
           ],
           "kind": "import"
         }
       ],
-      "grain": "import { emptyResult, result } from '../helpers';\nimport type { DiagramCluster, DiagramEdge, DiagramNode, DiagramParseResult } from '../types';\n\nexport class JSONDiagramParser {\n    parse(jsonCode: string): DiagramParseResult {\n        try "
+      "grain": "import { emptyResult, result } from '../helpers';\nimport type {\n    DiagramCluster,\n    DiagramEdge,\n    DiagramNode,\n    DiagramParseResult,\n    EdgeStyle,\n} from '../types';\n\n/** Raw JSON shapes the parser accepts; alternate key spellings"
     },
     {
       "id": "src/plugins/mermaid/parsers/mermaid",
