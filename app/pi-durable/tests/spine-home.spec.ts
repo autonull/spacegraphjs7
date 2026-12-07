@@ -37,7 +37,7 @@ test('transcript boots as home with per-line progressive disclosure', async ({ p
     expect(errors).toEqual([]);
 });
 
-test('overlay band cards keep the full label in title when the card clips it', async ({ page }) => {
+test('overlay band cards keep the full label in the hover tooltip when the card clips it', async ({ page }) => {
     const errors = await bootConsole(page);
     await call(page, 'toggleOverlayPin', 'tasks');
     await expect.poll(() => call<readonly string[]>(page, 'overlayPins')).toEqual(['tasks']);
@@ -47,13 +47,13 @@ test('overlay band cards keep the full label in title when the card clips it', a
     const pairs = await cards.evaluateAll((nodes) =>
         nodes.map((node) => ({
             text: (node.textContent ?? '').trim(),
-            title: (node as HTMLElement).title,
+            tip: (node as HTMLElement).dataset['tip'],
         })),
     );
     expect(pairs.length).toBeGreaterThan(0);
-    for (const { text, title } of pairs) {
+    for (const { text, tip } of pairs) {
         expect(text.length).toBeGreaterThan(0);
-        expect(title).toBe(text);
+        expect(tip).toBe(text);
     }
     await expect(
         page.locator('#canvas .durable-card.band-card[data-status]').first(),

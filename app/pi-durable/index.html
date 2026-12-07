@@ -2362,6 +2362,29 @@
                 padding: var(--band-card-padding);
                 font-size: var(--band-card-font-size);
             }
+            .durable-card.band-card[data-tip]::after {
+                content: attr(data-tip);
+                position: absolute;
+                inset: 4px;
+                display: flex;
+                align-items: center;
+                padding: 4px 6px;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+                background: var(--panel);
+                color: var(--text);
+                font-size: 12px;
+                line-height: 1.3;
+                overflow-wrap: anywhere;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.12s ease;
+                z-index: 2;
+            }
+            .durable-card.band-card[data-tip]:hover::after,
+            .durable-card.band-card[data-tip]:focus-visible::after {
+                opacity: 1;
+            }
             .durable-card.band-panel {
                 padding: var(--band-panel-padding);
                 font-size: var(--band-panel-font-size);

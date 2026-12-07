@@ -856,10 +856,11 @@ const cardTemplate = (
 };
 
 /**
- * Band/overlay cards clip their label to the card box; the full label stays readable via title.
+ * Band/overlay cards clip their label to the card box; the CSS tooltip (data-tip) keeps the
+ * full label readable on hover, where a native title would neither style nor screenshot.
  */
 const bandCardHtml = (className: string, kind: string, label: string, extra = ''): string =>
-    `<div class="durable-card band-card${className ? ` ${className}` : ''}" data-kind="${escapeHTML(kind)}"${extra} title="${escapeHTML(label)}">${escapeHTML(label)}</div>`;
+    `<div class="durable-card band-card${className ? ` ${className}` : ''}" data-kind="${escapeHTML(kind)}"${extra} data-tip="${escapeHTML(label)}">${escapeHTML(label)}</div>`;
 
 /** One committed kernel, different captions per landmark: zoom changes detail, never facts. */
 const detailFor = (
