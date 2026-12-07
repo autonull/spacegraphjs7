@@ -1,12 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 export default async function performanceDemo(): Promise<SpaceGraph> {
     const nodes: any[] = [];

@@ -1,4 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 interface NeuralNode {
     id: string;
@@ -42,14 +42,6 @@ const LAYER_COLORS = {
 };
 
 const LAYER_NAMES = ['input', 'conv', 'pool', 'hidden', 'attention', 'output'];
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
 
 function createLayer(
     layerIndex: number,

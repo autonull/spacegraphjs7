@@ -1,4 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 interface MassiveNode {
     id: string;
@@ -30,14 +30,6 @@ const CLUSTER_COLORS = [
     0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181, 0xaa96da, 0xfcbad3, 0xa8d0e6, 0xffd3b6,
     0xffaaa5, 0x87ceeb, 0xdda0dd, 0x98fb98, 0xf0e68c, 0xffa07a,
 ];
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
 
 function createClusteredGraph(
     nodeCount: number,

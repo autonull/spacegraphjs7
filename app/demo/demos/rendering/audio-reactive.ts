@@ -1,4 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 interface AudioNode {
     id: string;
@@ -40,14 +40,6 @@ const BAND_COLORS = [
 
 const VISUALIZER_MODES = ['bars', 'wave', 'circle', 'particle-field', '3d-landscape'] as const;
 type VisualizerMode = (typeof VISUALIZER_MODES)[number];
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
 
 function generateAudioData(bandCount: number, time: number): Float32Array {
     const data = new Float32Array(bandCount);

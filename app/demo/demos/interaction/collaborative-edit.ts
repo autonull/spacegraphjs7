@@ -1,4 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 interface CollabNode {
     id: string;
@@ -78,14 +78,6 @@ const NODE_TEMPLATES = [
         content: 'test("processes data", () => {\n  expect(process(input)).toEqual(output);\n});',
     },
 ];
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
 
 function createCollaborativeGraph(rand: () => number): {
     nodes: CollabNode[];

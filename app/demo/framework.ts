@@ -3,6 +3,15 @@ import { SpaceGraph } from 'spacegraphjs';
 
 export { SpaceGraph };
 
+/** Deterministic LCG shared by the demo scenes; one implementation so every scene keeps its layout. */
+export function seededRandom(seed: number): () => number {
+    let x = seed;
+    return () => {
+        x = (x * 1664525 + 1013904223) >>> 0;
+        return x / 0x100000000;
+    };
+}
+
 declare global {
     interface Window {
         /** The demo host's live graph, published for tuning scripts and debugging; set by createDemo. */

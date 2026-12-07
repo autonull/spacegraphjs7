@@ -1,4 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 interface ParticleSystemNode {
     id: string;
@@ -25,14 +25,6 @@ interface ParticleSystemNode {
         blendMode: 'additive' | 'alpha' | 'multiply' | 'screen';
         sorting: 'none' | 'front-to-back' | 'back-to-front';
         metadata?: Record<string, unknown>;
-    };
-}
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
     };
 }
 

@@ -1,4 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 interface FlowNode {
     id: string;
@@ -44,14 +44,6 @@ const NODE_TYPE_CONFIG: Record<string, { color: number; shape: string; baseSize:
     transform: { color: 0xf38181, shape: 'torus', baseSize: 16 },
     monitor: { color: 0x95e1d3, shape: 'octahedron', baseSize: 14 },
 };
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
 
 function createDataFlowTopology(rand: () => number): { nodes: FlowNode[]; edges: FlowEdge[] } {
     const nodes: FlowNode[] = [];

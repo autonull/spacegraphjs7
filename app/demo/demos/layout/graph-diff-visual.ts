@@ -1,4 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 interface DiffNode {
     id: string;
@@ -40,14 +40,6 @@ const DIFF_COLORS = {
     unchanged: 0x666666,
     moved: 0xaa96da,
 };
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
 
 function createGraphDiff(rand: () => number): { nodes: DiffNode[]; edges: DiffEdge[] } {
     const nodes: DiffNode[] = [];

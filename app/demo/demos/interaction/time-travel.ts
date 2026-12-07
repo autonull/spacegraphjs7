@@ -1,4 +1,4 @@
-import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
 
 interface TimeNode {
     id: string;
@@ -38,14 +38,6 @@ const TIME_COLORS = {
     future: 0xff6b6b,
     branch: 0xaa96da,
 };
-
-function seededRandom(seed: number) {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
 
 function createTimeTravelGraph(rand: () => number): { nodes: TimeNode[]; edges: TimeEdge[] } {
     const nodes: TimeNode[] = [];
