@@ -359,6 +359,7 @@ export class HtmlNode extends BaseContentNode {
             this.setupEditableContent(contentWrapper, data, spec.label);
         } else {
             contentWrapper.innerHTML = contentOf(data, spec.label);
+            this.padPlainText(contentWrapper, contentOf(data, spec.label));
         }
 
         wrapper.appendChild(contentWrapper);
@@ -439,6 +440,13 @@ export class HtmlNode extends BaseContentNode {
         });
     }
 
+    /** Bare label text sits flush in the border box and clips its ascenders; host markup keeps its own spacing. */
+    private padPlainText(contentWrapper: HTMLElement, raw: string): void {
+        if (raw.includes('<')) return;
+        contentWrapper.style.padding = '0.4em 0.6em';
+        contentWrapper.style.lineHeight = '1.25';
+    }
+
     private setupEditableContent(
         contentWrapper: HTMLElement,
         data: SpaceGraphNodeData,
@@ -448,6 +456,7 @@ export class HtmlNode extends BaseContentNode {
         contentWrapper.spellcheck = false;
         contentWrapper.dataset.sgInteractive = 'true';
         contentWrapper.innerHTML = contentOf(data, label);
+        this.padPlainText(contentWrapper, contentOf(data, label));
 
         let debounceTimer: ReturnType<typeof setTimeout>;
         contentWrapper.addEventListener('input', () => {

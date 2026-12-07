@@ -232,8 +232,9 @@
                 await forceLayout.apply();
 
                 // The guide panel overlays the lower left, so keep framed content clear of it.
+                // Small padding and a short settle: the graph should fill the free canvas at once.
                 const fitGraph = () =>
-                    sg.fitView(150, 2.0, undefined, {
+                    sg.fitView(56, 0.6, undefined, {
                         insets: { top: 0, right: 0, bottom: 0, left: 400 },
                     });
                 setTimeout(fitGraph, 100);
