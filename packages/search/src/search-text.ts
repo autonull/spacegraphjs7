@@ -9,7 +9,7 @@ export type SearchTextFn = (node: GraphNode) => string[];
 const inputTextCache = new WeakMap<object, string>();
 
 /** The stringified `data.input` of a node, cached by input identity; undefined when there is none. */
-export const stringifiedInput = (node: GraphNode): string | undefined => {
+const stringifiedInput = (node: GraphNode): string | undefined => {
     const input = node.data?.input;
     if (!input) return undefined;
     if (typeof input !== 'object') return JSON.stringify(input);

@@ -1,3 +1,4 @@
+import { clamp } from '@spacegraphjs/renderer';
 import type { UsageSummary } from 'spacegraphjs/a11y';
 
 export const CONTEXT_CANVAS_BANDS = [
@@ -171,8 +172,6 @@ export type ContextCanvasHandle = {
 
 const ZOOM_MIN = 0.2;
 const ZOOM_MAX = 4;
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(max, Math.max(min, value));
 
 /** One mount for the zoomable context map: DOM zoom surface, keyboard pan and a11y live region. */
 export const mountContextCanvas = (

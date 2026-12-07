@@ -3,6 +3,7 @@
  * host state. Encoding is URI-safe JSON so a link is readable, round-trips exactly and needs no
  * runtime dependency.
  */
+import { isRecord } from '@spacegraphjs/renderer';
 import {
     formatViewCenter,
     parseViewCenter,
@@ -44,9 +45,6 @@ export type PermalinkState = {
 };
 
 export const PERMALINK_PREFIX = 's=';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isViewport = (value: unknown): value is PermalinkViewport => {
     if (!isRecord(value) || typeof value.zoom !== 'number' || !Array.isArray(value.center))
