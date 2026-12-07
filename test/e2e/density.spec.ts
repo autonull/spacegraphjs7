@@ -7,12 +7,16 @@ test('zoom morph layout uses the shared density panel', async ({ page }) => {
     const panel = page.locator('#density .density-panel');
     await expect(panel).toBeVisible();
     await page.evaluate(() => {
-        (window as unknown as { _sg: { setZoom(zoom: number): void } })._sg.setZoom(0.2);
+        (
+            window as unknown as { __sgDemo: { sg: { setZoom(zoom: number): void } } }
+        ).__sgDemo.sg.setZoom(0.2);
     });
     await expect(page.locator('#layout-name')).toHaveText('Ring');
 
     await page.evaluate(() => {
-        (window as unknown as { _sg: { setZoom(zoom: number): void } })._sg.setZoom(0.5);
+        (
+            window as unknown as { __sgDemo: { sg: { setZoom(zoom: number): void } } }
+        ).__sgDemo.sg.setZoom(0.5);
     });
     await expect(page.locator('#layout-name')).toHaveText('Two columns');
     await expect(panel.locator('[data-density-tool="morph"][data-on="true"]')).toHaveCount(1);
@@ -35,7 +39,12 @@ test('vector lens scopes, pins and releases by keyboard', async ({ page }) => {
     await page.locator('#app').click({ position: { x: 8, y: 8 } });
     expect(
         await page.evaluate(
-            () => (window as unknown as { _density: () => { pinned: boolean } })._density().pinned,
+            () =>
+                (
+                    window as unknown as {
+                        __sgDemo: { api: { density: () => { pinned: boolean } } };
+                    }
+                ).__sgDemo.api.density().pinned,
         ),
     ).toBe(true);
 
@@ -70,8 +79,10 @@ test('lasso scope frames a brushed region and clears it', async ({ page }) => {
         .poll(() =>
             page.evaluate(() =>
                 (
-                    window as unknown as { _sg: { graph: { nodes: Map<string, unknown> } } }
-                )._sg.graph.nodes.has('lasso-frame'),
+                    window as unknown as {
+                        __sgDemo: { sg: { graph: { nodes: Map<string, unknown> } } };
+                    }
+                ).__sgDemo.sg.graph.nodes.has('lasso-frame'),
             ),
         )
         .toBe(true);
@@ -81,8 +92,10 @@ test('lasso scope frames a brushed region and clears it', async ({ page }) => {
     expect(
         await page.evaluate(() =>
             (
-                window as unknown as { _sg: { graph: { nodes: Map<string, unknown> } } }
-            )._sg.graph.nodes.has('lasso-frame'),
+                window as unknown as {
+                    __sgDemo: { sg: { graph: { nodes: Map<string, unknown> } } };
+                }
+            ).__sgDemo.sg.graph.nodes.has('lasso-frame'),
         ),
     ).toBe(false);
     expect(errors).toEqual([]);

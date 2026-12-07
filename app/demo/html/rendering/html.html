@@ -316,7 +316,7 @@
                     ],
                 });
 
-                window._sg = graph;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = graph;
                 graph.fitView(150);
                 window.addEventListener('beforeunload', () => graph.dispose());
             } catch (error) {

@@ -314,7 +314,7 @@
                     },
                 },
             );
-            window._sg = sg;
+            (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
             frames.forEach((frame) => sg.hide(frame.id));
@@ -327,7 +327,7 @@
             };
             let handle;
             let playback;
-            window._atlas = () => atlas;
+            (window.__sgDemo ??= { ready: false, api: {} }).api.atlas = () => atlas;
 
             const render = () => {
                 el('atlas').innerHTML = sessionAtlasHTML({

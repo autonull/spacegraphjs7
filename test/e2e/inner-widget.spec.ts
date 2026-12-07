@@ -8,8 +8,10 @@ const edgeIDs = (page: import('@playwright/test').Page) =>
     page.evaluate(() =>
         [
             ...(
-                window as unknown as { _sg: { graph: { edges: Map<string, unknown> } } }
-            )._sg.graph.edges.keys(),
+                window as unknown as {
+                    __sgDemo: { sg: { graph: { edges: Map<string, unknown> } } };
+                }
+            ).__sgDemo.sg.graph.edges.keys(),
         ].filter((id) => id.startsWith('outer-')),
     );
 
@@ -26,9 +28,11 @@ test('foldable node unfolds and refolds while keeping outer edges', async ({ pag
         .poll(() =>
             page.evaluate(
                 () =>
-                    (window as unknown as { _fold: () => Record<string, FoldState> })._fold()[
-                        'cluster-0'
-                    ]?.folded,
+                    (
+                        window as unknown as {
+                            __sgDemo: { api: { fold: () => Record<string, FoldState> } };
+                        }
+                    ).__sgDemo.api.fold()['cluster-0']?.folded,
             ),
         )
         .toBe(false);
@@ -40,9 +44,11 @@ test('foldable node unfolds and refolds while keeping outer edges', async ({ pag
         .poll(() =>
             page.evaluate(
                 () =>
-                    (window as unknown as { _fold: () => Record<string, FoldState> })._fold()[
-                        'cluster-0'
-                    ]?.folded,
+                    (
+                        window as unknown as {
+                            __sgDemo: { api: { fold: () => Record<string, FoldState> } };
+                        }
+                    ).__sgDemo.api.fold()['cluster-0']?.folded,
             ),
         )
         .toBe(true);
@@ -64,7 +70,9 @@ test('inner widget detaches and reattaches with its contains edge', async ({ pag
     const node = page.locator('#app [data-node-id^="inner:dashboard:"]');
     await expect(node).toHaveCount(1);
     const contains = await page.evaluate(() => {
-        const sg = (window as unknown as { _sg: { graph: { edges: Map<string, unknown> } } })._sg;
+        const sg = (
+            window as unknown as { __sgDemo: { sg: { graph: { edges: Map<string, unknown> } } } }
+        ).__sgDemo.sg;
         return [...sg.graph.edges.keys()].find((id) => id.startsWith('contains:dashboard:'));
     });
     expect(contains).toBeDefined();
@@ -75,8 +83,11 @@ test('inner widget detaches and reattaches with its contains edge', async ({ pag
     await expect(page.locator('#app [data-node-id^="inner:dashboard:"]')).toHaveCount(0);
     expect(
         await page.evaluate((id) => {
-            const sg = (window as unknown as { _sg: { graph: { edges: Map<string, unknown> } } })
-                ._sg;
+            const sg = (
+                window as unknown as {
+                    __sgDemo: { sg: { graph: { edges: Map<string, unknown> } } };
+                }
+            ).__sgDemo.sg;
             return sg.graph.edges.has(id);
         }, contains!),
     ).toBe(false);

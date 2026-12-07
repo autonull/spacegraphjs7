@@ -12,8 +12,11 @@ test('agent team forks, diffs and replays a conversation branch without a pointe
     const edges = () =>
         page.evaluate(
             () =>
-                (window as unknown as { _sg: { graph: { edges: Map<string, unknown> } } })._sg.graph
-                    .edges.size,
+                (
+                    window as unknown as {
+                        __sgDemo: { sg: { graph: { edges: Map<string, unknown> } } };
+                    }
+                ).__sgDemo.sg.graph.edges.size,
         );
     const before = await edges();
     await page.keyboard.press('f');

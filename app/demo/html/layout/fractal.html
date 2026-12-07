@@ -69,7 +69,7 @@
             async function init() {
                 try {
                     const sg = await fractalDemo();
-                    window._sg = sg;
+                    (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
 
                     // Remove loading indicator once ready
                     sg.events.on('fractal:level-change', () => {

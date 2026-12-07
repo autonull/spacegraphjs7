@@ -32,8 +32,12 @@ test('dev session atlas reuses the scrubber for replay, travel and event windows
         await page.evaluate(
             () =>
                 (
-                    window as unknown as { _atlas: () => { travel?: { from: string; to: string } } }
-                )._atlas().travel,
+                    window as unknown as {
+                        __sgDemo: {
+                            api: { atlas: () => { travel?: { from: string; to: string } } };
+                        };
+                    }
+                ).__sgDemo.api.atlas().travel,
         ),
     ).toEqual({ from: 'event-01', to: 'event-02' });
     await expect
@@ -41,8 +45,11 @@ test('dev session atlas reuses the scrubber for replay, travel and event windows
             () =>
                 page.evaluate(
                     () =>
-                        (window as unknown as { _atlas: () => { travel?: unknown } })._atlas()
-                            .travel === undefined,
+                        (
+                            window as unknown as {
+                                __sgDemo: { api: { atlas: () => { travel?: unknown } } };
+                            }
+                        ).__sgDemo.api.atlas().travel === undefined,
                 ),
             { timeout: 3_000 },
         )

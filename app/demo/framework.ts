@@ -10,8 +10,6 @@ export { seededRandom };
 
 declare global {
     interface Window {
-        /** The demo host's live graph, published for tuning scripts and debugging; set by createDemo. */
-        _sg: SpaceGraph;
         /** Set once the demo host has mounted and run its first capability. */
         __ready?: boolean;
     }
@@ -36,7 +34,6 @@ export async function createDemo(
         console.error("Could not find container 'app' or 'container'");
     }
     const sg = await SpaceGraph.create(container!, spec, options);
-    window._sg = sg;
     publishDemo(sg);
     return sg;
 }

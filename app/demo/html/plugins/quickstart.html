@@ -196,7 +196,7 @@
             async function init() {
                 // Create SpaceGraph instance
                 const sg = await SpaceGraph.create('#container', sampleData);
-                window._sg = sg;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
 
                 // 1. Register History Plugin (for undo/redo)
                 const history = new HistoryPlugin({ maxHistorySize: 50 });
@@ -247,7 +247,6 @@
 
                 // Expose for debugging
                 window.sg = sg;
-                window._historyPlugin = history;
 
                 console.log('[quickstart] Graph created:', {
                     nodes: sg.graph.nodes.size,

@@ -206,8 +206,7 @@
                     },
                 },
             );
-            window._sg = sg;
-            window._lens = lens;
+            (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
             sg.render();
             lens.render();
             sg.frame(null, { duration: 0.01 });
@@ -215,7 +214,11 @@
             let hovered;
             let pinned;
             let pending;
-            window._density = () => ({ ...density, hovered, pinned: Boolean(pinned) });
+            (window.__sgDemo ??= { ready: false, api: {} }).api.density = () => ({
+                ...density,
+                hovered,
+                pinned: Boolean(pinned),
+            });
             let density = {
                 tool: 'lens',
                 pinned: false,

@@ -54,7 +54,7 @@
 
                 graph.fitView(200, 1.5);
 
-                window._sg = graph;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = graph;
                 const report = spacegraphVision(spec);
                 const panel = document.createElement('pre');
                 panel.id = 'quality-report';

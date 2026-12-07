@@ -59,7 +59,7 @@ async function captureDemoGraph(page: Page): Promise<{
             // function) keeps the serialized callback free of transpiler __name helpers.
             const instances = (window as any).SpaceGraph?.instances;
             const candidates = [
-                (window as any)._sg,
+                (window as any).__sgDemo?.sg,
                 ...(instances && instances.size > 0 ? [Array.from(instances)[0]] : []),
             ];
             for (const sg of candidates) {

@@ -71,7 +71,7 @@
                 statusEl.textContent = `Instantiating graph...`;
 
                 const graph = await SpaceGraph.create('#container', { nodes, edges });
-                window._sg = graph;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = graph;
 
                 // Update status with FPS loop
                 let frames = 0;

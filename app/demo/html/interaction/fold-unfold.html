@@ -196,7 +196,7 @@
                     },
                 },
             );
-            window._sg = sg;
+            (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
 
@@ -205,7 +205,8 @@
             );
             let focused = clusters[0].id;
             let playback;
-            window._fold = () => Object.fromEntries(states);
+            (window.__sgDemo ??= { ready: false, api: {} }).api.fold = () =>
+                Object.fromEntries(states);
 
             const renderFoldPanel = () => {
                 const cluster = clusters.find((entry) => entry.id === focused);

@@ -64,7 +64,7 @@
             async function init() {
                 try {
                     const sg = await physicsDemo();
-                    window._sg = sg;
+                    (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
 
                     sg.events.on('physics:tick', () => {
                         const loading = document.querySelector('.loading');

@@ -166,7 +166,7 @@
                     },
                 },
             );
-            window._sg = sg;
+            (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
             sg.render();
             sg.frame(null, { duration: 0.01 });
 

@@ -23,7 +23,7 @@
                     nodes: [{ id: 'a', type: 'ShapeNode', label: 'Single', position: [0, 0, 0] }],
                     edges: [],
                 });
-                window._sg = graph;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = graph;
                 console.log('✓ Single node works');
                 window.addEventListener('beforeunload', () => graph.dispose());
             } catch (e) {

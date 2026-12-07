@@ -336,7 +336,7 @@
             const label = document.getElementById('health-label');
 
             setInterval(async () => {
-                const sg = window._sg || currentDemo?.sg;
+                const sg = window.__sgDemo?.sg || currentDemo?.sg;
                 if (!sg || !sg.vision) return;
 
                 if (!sg.vision.modelsLoaded) {

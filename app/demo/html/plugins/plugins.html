@@ -280,7 +280,7 @@
 
             async function init() {
                 sg = await SpaceGraph.create('#container', { nodes, edges });
-                window._sg = sg;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
 
                 // Initialize History Plugin
                 historyPlugin = new HistoryPlugin({ maxHistorySize: 50 });

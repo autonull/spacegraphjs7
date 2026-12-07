@@ -148,17 +148,12 @@
 
                 graph.events.on('node:pointerenter', ({ node }) => {
                     addLog(`hover → ${node.label ?? node.id}`, 'hover');
-                    // Expose for tests
-                    window._lastHoverNodeId = node.id;
                 });
 
-                graph.events.on('node:pointerleave', () => {
-                    window._lastHoverNodeId = null;
-                });
+                graph.events.on('node:pointerleave', () => {});
 
                 graph.events.on('node:metaaction', ({ node, action }) => {
                     addLog(`action [${action}] on ${node.label ?? node.id}`, 'action');
-                    window._lastMetaAction = { nodeId: node.id, action };
 
                     if (action === 'pin') {
                         node.data.pinned = !node.data.pinned;
@@ -171,7 +166,7 @@
                 });
 
                 // Expose for Playwright tests
-                window._sg = graph;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = graph;
 
                 window.addEventListener('beforeunload', () => graph.dispose());
             } catch (error) {

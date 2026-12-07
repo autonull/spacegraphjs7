@@ -64,7 +64,7 @@
             async function init() {
                 try {
                     const sg = await edgeFlowDemo();
-                    window._sg = sg;
+                    (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
 
                     setTimeout(() => {
                         const loading = document.querySelector('.loading');

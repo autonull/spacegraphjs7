@@ -24,7 +24,9 @@ test('window desktop uses the shared shell for tabs, focus and compact band', as
     );
 
     await page.evaluate(() => {
-        (window as unknown as { _sg: { setZoom(zoom: number): void } })._sg.setZoom(0.02);
+        (
+            window as unknown as { __sgDemo: { sg: { setZoom(zoom: number): void } } }
+        ).__sgDemo.sg.setZoom(0.02);
     });
     await expect(page.locator('#app .gw-compact').first()).toBeVisible();
     await expect(page.locator('#app .gw-tabs')).toHaveCount(0);

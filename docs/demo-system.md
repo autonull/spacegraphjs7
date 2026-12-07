@@ -41,8 +41,8 @@ Window protocol: every standalone demo page publishes `window.__sgDemo` —
 (`publishApi` / `framework.publishDemo`). Tests and capture read `__sgDemo.api.<name>` for a
 page's test surface and `__sgDemo.sg` for the live graph; `ready` is the boot flag the
 catalogue `ready` field names (`__DEMO_READY` remains showcase-owned, `__ready` is the
-legacy alias boot flips alongside). Single-underscore debug hooks (`_sg`, `_atlas`, `_fold`,
-…) stay page-private and are not part of the protocol. Pi apps keep their own page globals
+legacy alias boot flips alongside). There are no other demo window globals — page debug
+state publishes through `__sgDemo.sg` / `__sgDemo.api.*`. Pi apps keep their own page globals
 (`__pi`, `__durable`) — out of scope here.
 
 ## Surfaces (all read the catalogue)

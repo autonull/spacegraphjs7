@@ -57,7 +57,7 @@
                 sync();
                 graph.events.on('node:added', sync);
                 graph.events.on('node:removed', sync);
-                window._sg = graph;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = graph;
                 console.log('✓ Empty graph works');
                 window.addEventListener('beforeunload', () => graph.dispose());
             } catch (e) {

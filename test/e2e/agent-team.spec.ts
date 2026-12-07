@@ -14,8 +14,11 @@ test('agent team reuses the team model for steering, scope and keyboard paths', 
     const edges = () =>
         page.evaluate(
             () =>
-                (window as unknown as { _sg: { graph: { edges: Map<string, unknown> } } })._sg.graph
-                    .edges.size,
+                (
+                    window as unknown as {
+                        __sgDemo: { sg: { graph: { edges: Map<string, unknown> } } };
+                    }
+                ).__sgDemo.sg.graph.edges.size,
         );
     const before = await edges();
     await page.fill('#steer-input', 'review the projection');

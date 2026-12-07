@@ -387,7 +387,7 @@ graph TD
 
             async function init() {
                 sg = await SpaceGraph.create('#container', { nodes: [], edges: [] });
-                window._sg = sg;
+                (window.__sgDemo ??= { ready: false, api: {} }).sg = sg;
 
                 mermaidPlugin = new MermaidPlugin({
                     defaultLayout: 'hierarchical',
