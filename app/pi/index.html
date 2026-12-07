@@ -275,6 +275,9 @@
             #status-strip #attention {
                 margin-inline-start: 0;
                 font-size: var(--sg-font-sizes-sm);
+                /* The base chip never shrinks; inside the contested strip it must, or it
+                   overflows over the evidence text at narrow widths. */
+                flex-shrink: 1;
                 min-width: 0;
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -320,6 +323,7 @@
                 gap: var(--sg-spacing-sm);
                 margin: 0;
                 min-height: 0;
+                min-width: 0;
                 overflow: hidden;
                 white-space: nowrap;
             }
@@ -2447,7 +2451,7 @@
             }
             @media (max-width: 1000px) {
                 #command-bar {
-                    flex-wrap: nowrap;
+                    flex-wrap: wrap;
                     gap: var(--sg-spacing-xs);
                 }
                 #command-bar h1,
@@ -2486,6 +2490,11 @@
                     inset-block-end: 0;
                     block-size: 40%;
                     z-index: 6;
+                }
+                /* The transcript leaves the grid at this width (absolute above), so the side
+                   arrangement's fixed transcript column would squeeze the graph to a strip. */
+                #surface[data-arrangement='side'] {
+                    grid-template-columns: minmax(0, 1fr);
                 }
             }
             @media (prefers-reduced-motion: reduce) {
