@@ -91,7 +91,7 @@ describe('event mapping', () => {
         expect(kinds.has('retry')).toBe(true);
         expect(edgeKinds.has('contains')).toBe(true);
         expect(edgeKinds.has('delegates')).toBe(true);
-        expect(edgeKinds.has('writes')).toBe(true);
+        expect(edgeKinds.has('produces')).toBe(true);
         expect(edgeKinds.has('inferred-cause')).toBe(false);
         expect(kernel.diagnostics().danglingEdges).toEqual([]);
     });
