@@ -113,12 +113,10 @@ export class HtmlNode extends BaseContentNode {
         this._applyNodeBgColor(useRawHtml ? 'transparent' : bgColor);
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         const data = updates.data as SpaceGraphNodeData | undefined;
         if (data) this.applyDataUpdates(data);
         this.applyContentUpdates(updates, data);
-        return this;
     }
 
     private applyDataUpdates(data: SpaceGraphNodeData): void {

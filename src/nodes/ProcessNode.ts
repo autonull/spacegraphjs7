@@ -69,8 +69,7 @@ export class ProcessNode extends BaseContentNode {
         this.updateBars(cpu, mem);
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data) {
             const cpu =
                 (updates.data.cpu as number) ?? Number.parseFloat(this.cpuText.textContent ?? '0');
@@ -79,7 +78,6 @@ export class ProcessNode extends BaseContentNode {
                 Number.parseFloat(this.memText.textContent ?? '0');
             this.updateBars(cpu, mem);
         }
-        return this;
     }
 
     private createStatRow(label: string) {

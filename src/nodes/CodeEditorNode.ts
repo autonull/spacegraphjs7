@@ -59,9 +59,7 @@ export class CodeEditorNode extends BaseContentNode {
         this.initEditor(spec);
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data) {
             if (updates.data.width || updates.data.height) {
                 const w = this.dimension(updates.data, 'width', 600);
@@ -94,8 +92,6 @@ export class CodeEditorNode extends BaseContentNode {
         }
 
         this.syncTitleLabel(updates);
-
-        return this;
     }
 
     dispose(): void {

@@ -45,12 +45,9 @@ export class AudioNode extends BaseContentNode {
         this.titleElement = titleEl;
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         this.syncTitleLabel(updates);
         this.syncDataColor(updates);
-
         if (updates.data) {
             if (updates.data.src && updates.data.src !== this.audioElement.src) {
                 this.audioElement.src = updates.data.src as string;
@@ -60,8 +57,6 @@ export class AudioNode extends BaseContentNode {
             if (updates.data.loop !== undefined)
                 this.audioElement.loop = updates.data.loop as boolean;
         }
-
-        return this;
     }
 
     dispose(): void {

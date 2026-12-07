@@ -73,9 +73,7 @@ export class MarkdownNode extends BaseContentNode {
         afterRender?.();
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data) {
             if (updates.data.width !== undefined) {
                 this.domElement.style.width = `${updates.data.width}px`;
@@ -90,7 +88,6 @@ export class MarkdownNode extends BaseContentNode {
             const md = (updates.data?.markdown as string) ?? updates.label ?? '';
             this._renderMarkdown(md, () => this._syncGeometryToContent());
         }
-        return this;
     }
 
     // Always trigger geometry update after markdown content changes

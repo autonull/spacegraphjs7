@@ -61,11 +61,8 @@ export class ChartNode extends BaseContentNode {
         this._renderChart(spec);
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         this.syncTitleLabel(updates);
-
         if (updates.data) {
             if (updates.data.width || updates.data.height) {
                 const w = this.dimension(updates.data, 'width', 300);
@@ -86,8 +83,6 @@ export class ChartNode extends BaseContentNode {
                 this._renderChart({ data: { ...this.data, ...updates.data } });
             }
         }
-
-        return this;
     }
 
     dispose(): void {

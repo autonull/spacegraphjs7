@@ -35,17 +35,14 @@ export class IFrameNode extends BaseContentNode {
         this.iframeEl.src = url;
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         if (updates.data?.src) this.navigate(updates.data.src as string);
-
         if (updates.data?.width || updates.data?.height) {
             this.applySize(
                 this.dimension(updates.data, 'width', 480),
                 this.dimension(updates.data, 'height', 320),
             );
         }
-        return this;
     }
 
     dispose(): void {

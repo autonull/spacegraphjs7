@@ -54,13 +54,9 @@ export class MathNode extends BaseContentNode {
         this.renderMath();
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         let needsRender = false;
-
         this.syncDataColor(updates);
-
         if (updates.data) {
             if (updates.data.fontSize) {
                 this.domElement.style.fontSize = `${updates.data.fontSize as number}px`;
@@ -70,11 +66,9 @@ export class MathNode extends BaseContentNode {
                 needsRender = true;
             }
         }
-
         if (needsRender) {
             this.renderMath();
         }
-        return this;
     }
 
     private async renderMath() {

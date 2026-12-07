@@ -56,11 +56,8 @@ export class DataNode extends BaseContentNode {
         );
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
-
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         this.syncTitleLabel(updates);
-
         if (updates.data) {
             const theme = (updates.data.theme as string) ?? (this.data?.theme as string) ?? 'dark';
 
@@ -92,8 +89,6 @@ export class DataNode extends BaseContentNode {
                 );
             }
         }
-
-        return this;
     }
 
     private _renderData(data: unknown, expandTopLevel: boolean, theme: string) {

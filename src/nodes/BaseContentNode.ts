@@ -73,4 +73,12 @@ export abstract class BaseContentNode extends DOMNode {
         if (updates.data?.color)
             this.domElement.style.backgroundColor = updates.data.color as string;
     }
+
+    updateSpec(updates: Partial<NodeSpec>): this {
+        super.updateSpec(updates);
+        this.updateFromSpec(updates);
+        return this;
+    }
+
+    protected updateFromSpec(_updates: Partial<NodeSpec>): void {}
 }

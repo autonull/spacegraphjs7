@@ -71,14 +71,12 @@ export class NoteNode extends BaseContentNode {
         this.bodyElement = bodyEl;
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected updateFromSpec(updates: Partial<NodeSpec>): void {
         this.syncTitleLabel(updates);
         if (updates.data?.text !== undefined && this.bodyElement) {
             this.bodyElement.textContent = updates.data.text as string;
         }
         this.syncDataColor(updates);
-        return this;
     }
 
     /** Programmatically read the current note body text (may have been edited inline). */
