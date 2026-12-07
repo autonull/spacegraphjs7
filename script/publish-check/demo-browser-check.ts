@@ -3,6 +3,11 @@
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+interface DemoWindow {
+    __ready?: boolean;
+    __demo?: { capabilities(): string[]; evidence(): string[] };
+}
+
 const consumer = process.env.CONSUMER_ROOT;
 if (!consumer) throw new Error('CONSUMER_ROOT is not set');
 
@@ -28,9 +33,11 @@ try {
     page.on('request', (request) => requests.push(request.url()));
 
     await page.goto(`${url}demo.html`, { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => (window as any).__ready === true, undefined, {
-        timeout: 30_000,
-    });
+    await page.waitForFunction(
+        () => (window as unknown as DemoWindow).__ready === true,
+        undefined,
+        { timeout: 30_000 },
+    );
     await page.evaluate(() => document.fonts.ready);
 
     const failures: string[] = [];
@@ -40,7 +47,7 @@ try {
     };
 
     const capabilities = await page.evaluate(
-        () => (window as any).__demo.capabilities() as string[],
+        () => (window as unknown as DemoWindow).__demo?.capabilities() ?? [],
     );
     check(
         'the demo host mounted from the consumer',
@@ -53,7 +60,9 @@ try {
 
     for (const id of capabilities) {
         await page.locator(`[data-capability="${id}"]`).click();
-        const evidence = await page.evaluate(() => (window as any).__demo.evidence() as string[]);
+        const evidence = await page.evaluate(
+            () => (window as unknown as DemoWindow).__demo?.evidence() ?? [],
+        );
         check(`capability ${id} produced evidence`, evidence.length > 0);
     }
 

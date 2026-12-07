@@ -5,8 +5,16 @@ export { SpaceGraph };
 
 declare global {
     interface Window {
-        /** The demo host's live graph, published for tuning scripts and debugging. */
-        _sg?: SpaceGraph;
+        /** The demo host's live graph, published for tuning scripts and debugging; set by createDemo. */
+        _sg: SpaceGraph;
+        /** Set once the demo host has mounted and run its first capability. */
+        __ready?: boolean;
+        /** The demo host's test/debug surface, published for browser checks. */
+        __demo?: {
+            capabilities(): string[];
+            evidence(): string[];
+            [key: string]: unknown;
+        };
     }
 }
 

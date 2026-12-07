@@ -7,17 +7,14 @@ import { expect, test } from '@playwright/test';
  * The demo pages are served from the `demo` root, so their path carries no `demo/` prefix.
  */
 
-declare global {
-    interface Window {
-        _sg: any;
-    }
-}
-
 const camera = (page: import('@playwright/test').Page) =>
-    page.evaluate(() => ({
-        target: window._sg.cameraControls.target.toArray(),
-        zoom: window._sg.cameraControls.camera.zoom ?? 0,
-    }));
+    page.evaluate(() => {
+        const controls = window._sg.cameraControls;
+        return {
+            target: controls.target.toArray(),
+            zoom: 'zoom' in controls.camera ? controls.camera.zoom : 0,
+        };
+    });
 
 /**
  * The demo frames the graph with an animation, and a card on the screen changes size while the
@@ -151,11 +148,11 @@ test.describe('The card and the pointer', () => {
         // The card is hovered: it draws the hover around itself, and it does not grow.
         await expect
             .poll(() =>
-                page.evaluate(() => window._sg.graph.nodes.get('control-center').controlState),
+                page.evaluate(() => window._sg.graph.nodes.get('control-center')!.controlState),
             )
             .toBe('hovered');
         expect(
-            await page.evaluate(() => window._sg.graph.nodes.get('control-center').object.scale.x),
+            await page.evaluate(() => window._sg.graph.nodes.get('control-center')!.object.scale.x),
         ).toBe(1);
 
         const after = await card.boundingBox();
@@ -169,7 +166,7 @@ test.describe('The card and the pointer', () => {
         await waitForSettledCamera(page);
         const position = () =>
             page.evaluate(() => {
-                const node = window._sg.graph.nodes.get('control-center');
+                const node = window._sg.graph.nodes.get('control-center')!;
                 return [node.position.x, node.position.y];
             });
 
@@ -209,7 +206,7 @@ test.describe('The card and the pointer', () => {
         const card = page.locator('#node-html-control-center');
         const before = (await card.boundingBox())!;
         const width = () =>
-            page.evaluate(() => window._sg.graph.nodes.get('control-center').data.width);
+            page.evaluate(() => window._sg.graph.nodes.get('control-center')!.data.width);
 
         await page.mouse.move(before.x + before.width - 2, before.y + before.height - 2);
         await page.mouse.down();
@@ -234,7 +231,7 @@ test.describe('The outline of a dragged node', () => {
         await page.waitForFunction(() => Boolean(window._sg));
 
         const at = await page.evaluate(() => {
-            const node = window._sg.graph.nodes.get('n4');
+            const node = window._sg.graph.nodes.get('n4')!;
             const projected = node.position.clone().project(window._sg.renderer.camera);
             const rect = window._sg.renderer.renderer.domElement.getBoundingClientRect();
             return {
@@ -253,8 +250,8 @@ test.describe('The outline of a dragged node', () => {
 
         // The outline is a box around the node: it sits where the node is.
         const centres = await page.evaluate(() => {
-            const node = window._sg.graph.nodes.get('n4');
-            const attribute = node.outlineObject.geometry.getAttribute('position');
+            const node = window._sg.graph.nodes.get('n4')!;
+            const attribute = node.outlineObject!.geometry.getAttribute('position');
             let minX = Infinity;
             let maxX = -Infinity;
             let minY = Infinity;

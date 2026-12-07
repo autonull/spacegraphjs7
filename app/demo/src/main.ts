@@ -636,7 +636,7 @@ async function main(): Promise<void> {
     const requested = new URLSearchParams(location.search).get('capability');
     runCapability(CAPABILITIES.find((entry) => entry.id === requested) ?? CAPABILITIES[0]!);
 
-    (window as unknown as { __demo: unknown; __ready: boolean }).__demo = {
+    window.__demo = {
         capabilities: () => CAPABILITIES.map((capability) => capability.id),
         run: (id: string) => {
             const capability = CAPABILITIES.find((entry) => entry.id === id);
@@ -657,7 +657,7 @@ async function main(): Promise<void> {
             Navigation.search(host.model, query, searchableFields).map((hit) => hit.id),
         viewport: () => renderer?.getViewport?.(),
     };
-    (window as unknown as { __ready: boolean }).__ready = true;
+    window.__ready = true;
 }
 
 void main();
