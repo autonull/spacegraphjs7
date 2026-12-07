@@ -101,8 +101,7 @@ export abstract class WidgetNode extends Node {
         this.mesh.position.z = -2;
     }
 
-    updateSpec(updates: Partial<NodeSpec>): this {
-        super.updateSpec(updates);
+    protected applyNodeSpec(updates: Partial<NodeSpec>): void {
         if (updates.data) {
             const data = updates.data as WidgetNodeData;
             if (data.width !== undefined || data.height !== undefined || data.depth !== undefined) {
@@ -120,7 +119,6 @@ export abstract class WidgetNode extends Node {
             }
             this.applyData(data);
         }
-        return this;
     }
 
     protected applyData(_data: WidgetNodeData): void {}
