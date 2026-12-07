@@ -1,10 +1,10 @@
 import type { FitInsets } from '@spacegraphjs/renderer';
 
 /** The content's box in Cytoscape's world units: the top-left corner plus a size. */
-export type FitContent = { x: number; y: number; width: number; height: number };
+type FitContent = { x: number; y: number; width: number; height: number };
 
 /** What a frame needs to know to place the content inside a region of the surface. */
-export type FitRequest = {
+type FitRequest = {
     content: FitContent;
     /** The surface, in CSS pixels. */
     surface: { width: number; height: number };
@@ -19,7 +19,7 @@ export type FitRequest = {
 };
 
 /** The frame: a zoom in pixels per world unit, and the pan in CSS pixels. */
-export type FitFrame = { zoom: number; pan: { x: number; y: number } };
+type FitFrame = { zoom: number; pan: { x: number; y: number } };
 
 /**
  * Frames the content inside the region the insets leave free.

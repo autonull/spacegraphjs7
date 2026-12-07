@@ -1604,33 +1604,6 @@
       "packageId": "@spacegraphjs/cytoscape-renderer",
       "symbols": [
         {
-          "name": "FitContent",
-          "kind": "type",
-          "fileId": "packages/cytoscape-renderer/src/fit",
-          "line": 4,
-          "signature": "export type FitContent = { x: number; y: number; width: number; height: number };",
-          "doc": "The content's box in Cytoscape's world units: the top-left corner plus a size.",
-          "grain": "\n/** The content's box in Cytoscape's world units: the top-left corner plus a size. */\nexport type FitContent = { x: number; y: number; width: number; height: number };\n\n/** What a frame needs to know to place the content inside a region of the surface. */\nexport type FitRequest = {\n    content: FitContent;\n    /** The surface, in CSS pixels. */\n    surface: { width: number; height: number };\n    /** Screen-space margins the content must stay clear of, in CSS pixels. */\n    insets?: FitInsets;"
-        },
-        {
-          "name": "FitRequest",
-          "kind": "type",
-          "fileId": "packages/cytoscape-renderer/src/fit",
-          "line": 7,
-          "signature": "export type FitRequest = {",
-          "doc": "What a frame needs to know to place the content inside a region of the surface.",
-          "grain": "\n/** What a frame needs to know to place the content inside a region of the surface. */\nexport type FitRequest = {\n    content: FitContent;\n    /** The surface, in CSS pixels. */\n    surface: { width: number; height: number };\n    /** Screen-space margins the content must stay clear of, in CSS pixels. */\n    insets?: FitInsets;\n    /** The margin around the content, in world units. */\n    padding?: number;\n    /** The renderer's own margin, in CSS pixels, for a fit that asks for none. */"
-        },
-        {
-          "name": "FitFrame",
-          "kind": "type",
-          "fileId": "packages/cytoscape-renderer/src/fit",
-          "line": 22,
-          "signature": "export type FitFrame = { zoom: number; pan: { x: number; y: number } };",
-          "doc": "The frame: a zoom in pixels per world unit, and the pan in CSS pixels.",
-          "grain": "\n/** The frame: a zoom in pixels per world unit, and the pan in CSS pixels. */\nexport type FitFrame = { zoom: number; pan: { x: number; y: number } };\n\n/**\n * Frames the content inside the region the insets leave free.\n *\n * Cytoscape's zoom is a linear scale in pixels per world unit, so the margin around the content is\n * a world-unit distance that scales with it, and the pan that puts the content in the middle of the\n * region is a screen-space distance.\n */"
-        },
-        {
           "name": "frameInRegion",
           "kind": "function",
           "fileId": "packages/cytoscape-renderer/src/fit",
@@ -1641,7 +1614,7 @@
         }
       ],
       "imports": [],
-      "grain": "import type { FitInsets } from '@spacegraphjs/renderer';\n\n/** The content's box in Cytoscape's world units: the top-left corner plus a size. */\nexport type FitContent = { x: number; y: number; width: number; height: number };\n\n/** What a fr"
+      "grain": "import type { FitInsets } from '@spacegraphjs/renderer';\n\n/** The content's box in Cytoscape's world units: the top-left corner plus a size. */\ntype FitContent = { x: number; y: number; width: number; height: number };\n\n/** What a frame nee"
     },
     {
       "id": "packages/cytoscape-renderer/src/index",
@@ -10642,20 +10615,12 @@
       "packageId": "@spacegraphjs/search",
       "symbols": [
         {
-          "name": "MockModel",
-          "kind": "type",
-          "fileId": "packages/search/src/test-fixtures",
-          "line": 3,
-          "signature": "export type MockModel = GraphViewData & { facets: GraphFacets };",
-          "grain": "import type { GraphFacets, GraphNode, GraphViewData } from '@spacegraphjs/shared';\n\nexport type MockModel = GraphViewData & { facets: GraphFacets };\n\nexport function createMockFacets(overrides: Partial<GraphFacets> = {}): GraphFacets {\n    return {\n        query: '',\n        kinds: new Set(),\n        statuses: new Set(),\n        domains: new Set(),\n        ...overrides,"
-        },
-        {
           "name": "createMockFacets",
           "kind": "function",
           "fileId": "packages/search/src/test-fixtures",
           "line": 5,
           "signature": "export function createMockFacets(overrides: Partial<GraphFacets> = {}): GraphFacets {",
-          "grain": "export type MockModel = GraphViewData & { facets: GraphFacets };\n\nexport function createMockFacets(overrides: Partial<GraphFacets> = {}): GraphFacets {\n    return {\n        query: '',\n        kinds: new Set(),\n        statuses: new Set(),\n        domains: new Set(),\n        ...overrides,\n    };\n}"
+          "grain": "type MockModel = GraphViewData & { facets: GraphFacets };\n\nexport function createMockFacets(overrides: Partial<GraphFacets> = {}): GraphFacets {\n    return {\n        query: '',\n        kinds: new Set(),\n        statuses: new Set(),\n        domains: new Set(),\n        ...overrides,\n    };\n}"
         },
         {
           "name": "createMockNode",
@@ -10675,7 +10640,7 @@
         }
       ],
       "imports": [],
-      "grain": "import type { GraphFacets, GraphNode, GraphViewData } from '@spacegraphjs/shared';\n\nexport type MockModel = GraphViewData & { facets: GraphFacets };\n\nexport function createMockFacets(overrides: Partial<GraphFacets> = {}): GraphFacets {\n    "
+      "grain": "import type { GraphFacets, GraphNode, GraphViewData } from '@spacegraphjs/shared';\n\ntype MockModel = GraphViewData & { facets: GraphFacets };\n\nexport function createMockFacets(overrides: Partial<GraphFacets> = {}): GraphFacets {\n    return "
     },
     {
       "id": "packages/shared/src/animations",

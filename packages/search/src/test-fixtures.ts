@@ -1,6 +1,6 @@
 import type { GraphFacets, GraphNode, GraphViewData } from '@spacegraphjs/shared';
 
-export type MockModel = GraphViewData & { facets: GraphFacets };
+type MockModel = GraphViewData & { facets: GraphFacets };
 
 export function createMockFacets(overrides: Partial<GraphFacets> = {}): GraphFacets {
     return {
