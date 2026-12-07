@@ -560,6 +560,7 @@ const sessionInfos = async (): Promise<readonly SessionInfo[]> => {
                 },
             );
             const named = entries.filter((entry) => NameEntry.is(entry)).at(-1);
+            const archiveData = entries.filter((entry) => entry.kind === 'archive').at(-1)?.data;
             const name = named && named.data.name.trim() ? named.data.name.trim() : undefined;
             const asked = messages.find((entry) => entry.kind === 'pi.user');
             const answered = [...messages].reverse().find((entry) => entry.kind === 'pi.assistant');
@@ -578,7 +579,11 @@ const sessionInfos = async (): Promise<readonly SessionInfo[]> => {
                 messages: messages.length,
                 updatedAt: entries.reduce((latest, entry) => Math.max(latest, stampOf(entry)), 0),
                 watched: conversations.has(id),
-                archived: false, // TODO: derive from archive entry
+                archived:
+                    typeof archiveData === 'object' &&
+                    archiveData !== null &&
+                    'archived' in archiveData &&
+                    archiveData.archived === true,
                 parentID: record.parent ? String(record.parent.conversationId) : undefined,
             };
         }),
