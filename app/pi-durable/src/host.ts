@@ -2977,15 +2977,17 @@ export class DurableHost {
         );
     }
 
-    async openSession(id: string): Promise<boolean> {
-        if (!this.onOpenSession) {
-            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
-            return false;
-        }
+    async #sessionAction(
+        action: () => Promise<boolean> | undefined,
+        failure: string,
+    ): Promise<boolean> {
         try {
-            const ok = await this.onOpenSession(id);
-            if (!ok)
-                this.announce(`Could not open session ${id}`, { key: 'session', tone: 'error' });
+            const ok = await action();
+            if (ok === undefined) {
+                this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
+                return false;
+            }
+            if (!ok) this.announce(failure, { key: 'session', tone: 'error' });
             return ok;
         } catch (error) {
             this.announce(error instanceof Error ? error.message : String(error), {
@@ -2994,88 +2996,41 @@ export class DurableHost {
             });
             return false;
         }
+    }
+
+    async openSession(id: string): Promise<boolean> {
+        return this.#sessionAction(
+            () => this.onOpenSession?.(id),
+            `Could not open session ${id}`,
+        );
     }
 
     async renameSession(id: string, name: string): Promise<boolean> {
-        if (!this.onRenameSession) {
-            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
-            return false;
-        }
-        try {
-            const ok = await this.onRenameSession(id, name);
-            if (!ok)
-                this.announce(`Could not rename session ${id}`, { key: 'session', tone: 'error' });
-            return ok;
-        } catch (error) {
-            this.announce(error instanceof Error ? error.message : String(error), {
-                key: 'session',
-                tone: 'error',
-            });
-            return false;
-        }
+        return this.#sessionAction(
+            () => this.onRenameSession?.(id, name),
+            `Could not rename session ${id}`,
+        );
     }
 
     async archiveSession(id: string, archive: boolean): Promise<boolean> {
-        if (!this.onArchiveSession) {
-            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
-            return false;
-        }
-        try {
-            const ok = await this.onArchiveSession(id, archive);
-            if (!ok)
-                this.announce(`Could not ${archive ? 'archive' : 'unarchive'} session ${id}`, {
-                    key: 'session',
-                    tone: 'error',
-                });
-            return ok;
-        } catch (error) {
-            this.announce(error instanceof Error ? error.message : String(error), {
-                key: 'session',
-                tone: 'error',
-            });
-            return false;
-        }
+        return this.#sessionAction(
+            () => this.onArchiveSession?.(id, archive),
+            `Could not ${archive ? 'archive' : 'unarchive'} session ${id}`,
+        );
     }
 
     async deleteSession(id: string): Promise<boolean> {
-        if (!this.onDeleteSession) {
-            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
-            return false;
-        }
-        try {
-            const ok = await this.onDeleteSession(id);
-            if (!ok)
-                this.announce(`Could not delete session ${id}`, { key: 'session', tone: 'error' });
-            return ok;
-        } catch (error) {
-            this.announce(error instanceof Error ? error.message : String(error), {
-                key: 'session',
-                tone: 'error',
-            });
-            return false;
-        }
+        return this.#sessionAction(
+            () => this.onDeleteSession?.(id),
+            `Could not delete session ${id}`,
+        );
     }
 
     async toggleSessionWatched(id: string, watched: boolean): Promise<boolean> {
-        if (!this.onToggleWatched) {
-            this.announce('Sessions are read-only here', { key: 'session', tone: 'warn' });
-            return false;
-        }
-        try {
-            const ok = await this.onToggleWatched(id, watched);
-            if (!ok)
-                this.announce(`Could not ${watched ? 'watch' : 'unwatch'} session ${id}`, {
-                    key: 'session',
-                    tone: 'error',
-                });
-            return ok;
-        } catch (error) {
-            this.announce(error instanceof Error ? error.message : String(error), {
-                key: 'session',
-                tone: 'error',
-            });
-            return false;
-        }
+        return this.#sessionAction(
+            () => this.onToggleWatched?.(id, watched),
+            `Could not ${watched ? 'watch' : 'unwatch'} session ${id}`,
+        );
     }
 
     usage(): UsageSummary {
