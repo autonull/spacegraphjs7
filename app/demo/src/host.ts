@@ -4,7 +4,14 @@
 
 import type { AdapterAxisLabel, AdapterLaneLabel } from '@spacegraphjs/adapter';
 import type { RenderModel, RenderTheme } from '@spacegraphjs/composition';
-import { control, layout, levels, representations } from '@spacegraphjs/composition';
+import {
+    control,
+    createGraphHost,
+    layout,
+    levels,
+    representations,
+    type GraphHost,
+} from '@spacegraphjs/composition';
 import type { DepthMode } from '@spacegraphjs/composition';
 import { extractSubgraph, type CodeDiff, type ScopedSubgraph } from 'spacegraphjs/overlays';
 import type { CapabilityContext, MirrorState } from './gallery';
@@ -83,29 +90,26 @@ export class DemoHost {
     /** The scope the pipeline draws; undefined means "whatever the current view places". */
     #scope: ReadonlySet<string> | undefined;
 
+    /** The generic host core (layout → render-model pipeline); locate/labels/scope stay domain. */
+    readonly #core: GraphHost<BuildModel, BuildNode, BuildEdge, BuildLevel, HostView>;
+
     constructor() {
-        this.controller.setModel({
-            nodes: this.model.nodes.map((node) => ({
-                id: node.id,
-                label: node.label,
-                kind: node.kind,
-                summary: node.summary,
-                status: node.status,
-            })),
-            edges: this.model.edges.map((edge) => ({
-                id: edge.id,
-                source: edge.source,
-                target: edge.target,
-                kind: edge.kind,
-                label: edge.label,
-                confidence: edge.confidence,
-            })),
+        this.#core = createGraphHost({
+            model: this.model,
+            adapter: this.adapter,
+            controller: this.controller,
+            layoutOf: (view) => this.layoutOf(view),
+            view: () => this.view,
+            level: () => this.level,
+            bandsForView: (view) => view !== 'ribbon' && view !== 'matrix',
+            laneLabels: (layout) => this.laneLabels(layout),
+            axisLabels: (layout) => this.axisLabels(layout),
         });
     }
 
     /** The layout of the current view, produced by the library's strategies or representations. */
     layout(): layout.GraphLayout {
-        return this.layoutOf(this.view);
+        return this.#core.layout();
     }
 
     /** The layout of any view, over the same model. */
@@ -220,21 +224,11 @@ export class DemoHost {
     }
 
     renderModel(): RenderModel {
-        const layout = this.layout();
-
-        return this.adapter.build(this.model, {
-            level: this.level,
-            positions: layout.positions,
-            focus: this.controller.selection[0],
-            bands: this.view !== 'ribbon' && this.view !== 'matrix',
-            edges: true,
-            laneLabels: this.laneLabels(layout),
-            axisLabels: this.axisLabels(layout),
-        });
+        return this.#core.renderModel();
     }
 
     select(ids: readonly string[]) {
-        this.controller.select(ids);
+        this.#core.select(ids);
     }
 
     /** The render model of another model, for a host that wants to draw something else. */

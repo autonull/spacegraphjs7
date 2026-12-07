@@ -235,7 +235,15 @@ jobs:
 
 While touching all components, also:
 
-- [ ] Remove dead code identified by `ts-prune` or `knip`
+- [x] Remove dead code identified by `ts-prune` or `knip`
+    - Knip pass 2026-12-07 (`pnpm dlx knip`): 135 "unused files" are Playwright specs knip
+      cannot see as entries (false positives); most unused exports are public API types
+      (`src/nodes/*Data`, controller/fingering types) whose removal would break library
+      consumers. Verified-dead items removed: `DEMO_CATEGORIES` (demo-capture.config),
+      `lab-utils.requireEl`, generator-emitted `registry.isStub`, and unexported internal-only
+      `LANES`/`STAGES`/`cardMarkup` in demo model. Root `mitt` dep flagged unused by knip but
+      still referenced by build/pack external lists — left in place. The one duplicate export
+      (`layout/incremental` alias) is intentional.
 - [ ] Standardize component prop interfaces across packages
 - [ ] Add missing JSDoc for public APIs (helps typedoc)
 - [ ] Consolidate duplicate utilities in `shared` vs individual packages

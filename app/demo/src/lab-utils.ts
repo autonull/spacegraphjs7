@@ -3,7 +3,6 @@ import {
     escapeHtml,
     isEditableTarget,
     prefersReducedMotion,
-    requireElement,
     svgElement,
     worldToScreen,
 } from 'spacegraphjs/utils';
@@ -12,7 +11,6 @@ import {
 export const el = <T extends HTMLElement = HTMLElement>(id: string): T | null =>
     document.getElementById(id) as T | null;
 
-export const requireEl = requireElement;
 export const escape = escapeHtml;
 export const svg = svgElement;
 export const editableTarget = isEditableTarget;

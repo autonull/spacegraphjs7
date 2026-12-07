@@ -243,7 +243,6 @@ export const demoPath = (id: string) => '/' + (byId.get(id)?.path ?? id + '.html
 /** Where a menu should send a click: modules run inside the showcase host, apps are external. */
 export const demoHref = (entry: DemoEntry) =>
     entry.kind === 'module' ? '/showcase.html?demo=' + entry.id : '/' + entry.path;
-export const isStub = (entry: DemoEntry) => entry.status === 'stub';
 `;
 
 const outIndex = process.argv.indexOf('--out');

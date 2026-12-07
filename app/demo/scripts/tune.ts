@@ -1,5 +1,8 @@
 #!/usr/bin/env tsx
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { chromium, type Page, type Browser } from '@playwright/test';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
 import { demoHref, DEMOS } from '../src/registry';
 import {
     solveErgonomicLayout,
@@ -52,8 +55,15 @@ async function captureDemoGraph(page: Page): Promise<{
     try {
         const result = await page.evaluate(() => {
             // Strategies 1-2 read the graph through the public export() spec (string endpoints,
-            // serializable data) instead of sg.graph internals.
-            const fromSg = (sg: any) => {
+            // serializable data) instead of sg.graph internals. A loop (not an inner named
+            // function) keeps the serialized callback free of transpiler __name helpers.
+            const instances = (window as any).SpaceGraph?.instances;
+            const candidates = [
+                (window as any)._sg,
+                ...(instances && instances.size > 0 ? [Array.from(instances)[0]] : []),
+            ];
+            for (const sg of candidates) {
+                if (!sg) continue;
                 try {
                     const spec = sg.export();
                     const rect = sg.container?.getBoundingClientRect?.() ?? {
@@ -74,15 +84,8 @@ async function captureDemoGraph(page: Page): Promise<{
                         viewport: { width: rect.width, height: rect.height },
                     };
                 } catch {
-                    return null;
+                    continue;
                 }
-            };
-            const primary = fromSg((window as any)._sg);
-            if (primary) return primary;
-            const instances = (window as any).SpaceGraph?.instances;
-            if (instances && instances.size > 0) {
-                const fallback = fromSg(Array.from(instances)[0]);
-                if (fallback) return fallback;
             }
             // Strategy 3: Explorer demo via __sgDemo.api.explorer.model()
             const explorer = (window as any).__sgDemo?.api?.explorer;
@@ -225,7 +228,7 @@ Human review required before applying.`;
 
 let viewport: ErgonomicsViewport = { width: 1280, height: 720 };
 
-async function tuneDemo(demoId: string, iterations = 3): Promise<void> {
+async function tuneDemo(demoId: string, iterations = 3): Promise<string | null> {
     const demo = DEMOS.find((d) => d.id === demoId);
     if (!demo) {
         console.error(`Demo not found: ${demoId}`);
@@ -250,13 +253,7 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<void> {
         console.log(`\n--- Iteration ${i + 1}/${iterations} ---`);
         console.log(`Config: ${configToString(bestConfig)}`);
 
-        await page.goto(fullURL, { waitUntil: 'networkidle' });
-        if (demo.ready !== 'dom')
-            await page
-                .waitForFunction((flag) => Boolean((window as any)[flag]), demo.ready, {
-                    timeout: 10_000,
-                })
-                .catch(() => {});
+        await bootEntry(page, demo, { viewport: false, baseURL });
         await page.waitForTimeout(1500); // Give time for SpaceGraph to initialize
 
         const graphData = await captureDemoGraph(page);
@@ -307,17 +304,39 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<void> {
     await browser.close();
 
     if (baselineMetrics && bestLayout) {
+        const description = generatePRDescription(
+            demoId,
+            bestConfig,
+            bestLayout.metrics,
+            baselineMetrics,
+        );
         console.log('\n' + '='.repeat(60));
-        console.log(generatePRDescription(demoId, bestConfig, bestLayout.metrics, baselineMetrics));
+        console.log(description);
         console.log('='.repeat(60));
-    } else {
-        console.log('\n❌ No baseline metrics captured');
+        return description;
     }
+    console.log('\n❌ No baseline metrics captured');
+    return null;
 }
 
-async function tuneAll(iterations = 3): Promise<void> {
+function writeDescription(path: string, content: string): void {
+    mkdirSync(dirname(resolve(path)), { recursive: true });
+    writeFileSync(path, content.endsWith('\n') ? content : `${content}\n`);
+    console.log(`\nWrote tuning description to ${path}`);
+}
+
+async function tuneAll(iterations = 3, outputPath?: string): Promise<void> {
+    const descriptions = new Map<string, string>();
     for (const demoId of TARGET_DEMOS_FOR_TUNING) {
-        await tuneDemo(demoId, iterations);
+        const description = await tuneDemo(demoId, iterations);
+        if (description) descriptions.set(demoId, description);
+    }
+    if (!outputPath || descriptions.size === 0) return;
+    if (outputPath.includes('{demo}')) {
+        for (const [demoId, description] of descriptions)
+            writeDescription(outputPath.replaceAll('{demo}', demoId), description);
+    } else {
+        writeDescription(outputPath, [...descriptions.values()].join('\n\n---\n\n'));
     }
 }
 
@@ -325,15 +344,21 @@ const args = process.argv.slice(2);
 const demoArg = args.find((a) => !a.startsWith('--'));
 const iterationsArg = args.find((a) => a.startsWith('--iterations='));
 const iterations = iterationsArg ? parseInt(iterationsArg.split('=')[1], 10) : 3;
+const outputArg = args.find((a) => a.startsWith('--output='));
+const outputPath = outputArg?.slice('--output='.length) || undefined;
 
 if (demoArg === 'all') {
-    await tuneAll(iterations);
+    await tuneAll(iterations, outputPath);
 } else if (demoArg) {
-    await tuneDemo(demoArg, iterations);
+    const description = await tuneDemo(demoArg, iterations);
+    if (outputPath && description) writeDescription(outputPath, description);
 } else {
     console.log(`
-Usage: pnpm demo:tune <demo-id> [--iterations=N]
-       pnpm demo:tune all [--iterations=N]
+Usage: pnpm demo:tune <demo-id> [--iterations=N] [--output=path.md]
+       pnpm demo:tune all [--iterations=N] [--output=path.md]
+
+--output writes the PR description to a file instead of only printing it; with
+"all", a {demo} placeholder in the path writes one file per demo.
 
 Available demos: ${DEMOS.map((d) => d.id).join(', ')}
 `);

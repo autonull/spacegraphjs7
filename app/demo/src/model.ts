@@ -75,14 +75,7 @@ export interface BuildModel {
     turns: readonly string[];
 }
 
-export const LANES: readonly BuildLane[] = [
-    'plan',
-    'fetch',
-    'compile',
-    'test',
-    'package',
-    'publish',
-];
+const LANES: readonly BuildLane[] = ['plan', 'fetch', 'compile', 'test', 'package', 'publish'];
 
 /** The zoom bands the host declares; the controller and the zoom module both read this table. */
 export const BANDS = [
@@ -91,12 +84,7 @@ export const BANDS = [
     { id: 'detail', min: 0.8, max: 1, label: 'Detail' },
 ] as const;
 
-export const STAGES: readonly string[] = [
-    'stage:plan',
-    'stage:build',
-    'stage:verify',
-    'stage:ship',
-];
+const STAGES: readonly string[] = ['stage:plan', 'stage:build', 'stage:verify', 'stage:ship'];
 
 /** The host's name for each stage; the summary representations caption their rows with it. */
 export const STAGE_LABELS: Readonly<Record<string, string>> = {
@@ -487,7 +475,7 @@ const STATUS: Record<BuildStatus, NodeStatus> = {
 };
 
 /** The host's card markup. The library escapes the text that reaches it. */
-export function cardMarkup(node: BuildNode): string {
+function cardMarkup(node: BuildNode): string {
     const body = node.summary ?? node.outcome;
 
     return (

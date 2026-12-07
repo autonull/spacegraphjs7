@@ -207,7 +207,7 @@ Mitigate by running each migrated page's spec immediately after its migration.
 `learn.html` (tutorial), `docs/demo-system.md` (architecture). Delete the fourth.
 
 - [x] Sweep references first: `grep -rn "vitepress\|demo-gallery" package.json
-  app/demo/package.json .github/workflows/demo-capture.yml README.md docs/*.md`
+app/demo/package.json .github/workflows/demo-capture.yml README.md docs/*.md`
       (known today: `demo:gallery` script + `vitepress` devDep in `app/demo/package.json`;
       gallery build/upload/deploy steps in `.github/workflows/demo-capture.yml` ~line 338+).
 - [x] **Decision gate:** the workflow deploys the gallery to gh-pages on `main`.
@@ -274,6 +274,7 @@ defaults, dirty-adjacent — check `git status` first), pi host (3,685), pi-dura
       new `createGraphHost` in `packages/spacegraph-composition/src/host.ts`. Record the
       decision + API sketch here before coding.
 - [x] **Slice 1 — DemoHost onto the core:** refactor `DemoHost` to delegate generic parts
+      Executed 2026-12-07 via `createGraphHost` (see spike update below); oracle suites green, index baseline unchanged.
       (layout dispatch, render-model build, controller lifecycle); domain parts stay
       (`summaryModel`, ribbon/matrix, lane/axis labels — `app/demo/src/host.ts` +
       `model.ts`). Oracle: `host.test.ts`, `demo-geometry.test.ts`, host.spec,
@@ -293,12 +294,16 @@ context, controller-binding, mount or lifecycle surface. DemoHost's generic part
 library calls (`layout.Strategies`, `Representations`, `ModelAdapter`, `GraphController`);
 the rest is build-pipeline domain (summaryModel, ribbon/matrix labels). API sketch if pursued:
 `createGraphHost({ model, layoutOf(view), adapter, controller, level })` →
-`{ renderModel(), select(), context() }` in the composition package. Decision: **defer Slice 1**
-— its only consumer would be DemoHost itself (single-use indirection); the seam needs the
-Slice-3 pi pilot as second consumer. Slice 2 verified: explorer reuses `DemoHost` (its second
-host is the renderer contract fixture), so nothing to migrate. Slice 3 remains
-separate-approval. Slices 1 and 3 are descoped here pending that approval, per the plan's
-rollback note; the spike box above is the deliverable.
+`{ renderModel(), select(), context() }` in the composition package. Decision at spike time: defer Slice 1 pending a second consumer. **Update 2026-12-07
+(follow-up session): Slice 1 executed** — `createGraphHost` landed in
+`packages/spacegraph-composition/src/host.ts` (layout delegation, render-model assembly,
+controller derivation/selection; domain keeps layoutOf semantics, labels, scope, context)
+and `DemoHost` delegates to it with its public API unchanged. Oracle: composition host
+tests (new), `host.test.ts` capability loop, `host.spec` browser suite, and the index
+smoke baseline (no drift) all green. Slice 2 verified: explorer reuses `DemoHost` (its
+second host is the renderer contract fixture), so nothing to migrate. Slice 3 (pi pilot)
+remains separate-approval — it is now the second consumer that validates the seam, per
+the original rationale.
 
 **Acceptance per slice:** that slice's existing suite green (above); no behavior change
 in captures (demo-capture capabilities group JSON identical modulo timing fields);
@@ -424,7 +429,7 @@ Status: left untouched — gated on the WS-G pick above.
 - [x] `docs/CONTRIBUTING.md`: add a short “Demos” pointer (registry regen command,
       `check:demos`, `docs/demo-system.md`) if no demo guidance exists there today.
 - [x] `verification/capture.ts` default id set (`verification, single-node, html,
-  instanced, large` — mostly `live` entries): align defaults with the smoke hosts
+instanced, large` — mostly `live` entries): align defaults with the smoke hosts
       (`index`, `catalogue`) since those are the frames anyone re-captures by default.
 
 ## Global final verification

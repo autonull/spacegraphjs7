@@ -1192,6 +1192,9 @@ importers:
 
   packages/spacegraph-composition:
     dependencies:
+      '@spacegraphjs/adapter':
+        specifier: workspace:*
+        version: link:../adapter
       '@spacegraphjs/kernel':
         specifier: workspace:*
         version: link:../kernel

@@ -24,9 +24,10 @@
         "test": "vitest run"
     },
     "dependencies": {
+        "@spacegraphjs/adapter": "workspace:*",
         "@spacegraphjs/kernel": "workspace:*",
-        "@spacegraphjs/shared": "workspace:*",
         "@spacegraphjs/renderer": "workspace:*",
+        "@spacegraphjs/shared": "workspace:*",
         "spacegraphjs": "workspace:*"
     },
     "license": "MIT"

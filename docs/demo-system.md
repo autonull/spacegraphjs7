@@ -142,15 +142,15 @@ layout, render-model, controller-binding, mount or lifecycle surface beyond name
 
 The generic parts `DemoHost` uses are already library calls (`layout.Strategies`,
 `Representations`, `ModelAdapter`, `GraphController`); what remains DemoHost-owned is the
-build-pipeline domain (summary model, ribbon/matrix rows and columns, lane/axis labels). A
-shared `createGraphHost` in the composition package would wrap
-`{ model, layoutOf(view), adapter, controller, level }` into
-`{ renderModel(), select(), context() }` — but today its only consumer would be `DemoHost`
-itself (explorer reuses `DemoHost`; its second host is a renderer contract fixture, not a
-DemoHost copy). Extracting before a second consumer exists is single-use indirection, so the
-extraction is deferred until the pi-durable pilot (one surface: graph-view
-rendering/controller binding only, separate approval) proves the seam. Decision recorded in
-`TODO1.md` WS-F.
+build-pipeline domain (summary model, ribbon/matrix rows and columns, lane/axis labels,
+scoping, capability context). The shared core now exists:
+`createGraphHost({ model, adapter, controller?, layoutOf, view, level, bandsForView?,
+laneLabels?, axisLabels? })` in `@spacegraphjs/composition` owns layout delegation,
+render-model assembly and controller derivation/selection; `DemoHost` delegates to it
+(public API unchanged, index smoke baseline unmoved). Explorer reuses `DemoHost` (its second
+host is a renderer contract fixture, not a DemoHost copy), so no Slice-2 migration was
+needed. The pi-durable pilot (one surface: graph-view rendering/controller binding only)
+remains the second consumer that validates the seam — separate approval, see `TODO1.md` WS-F.
 
 ## Pi convergence (decision pending)
 
