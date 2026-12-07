@@ -106,16 +106,31 @@ export function renderToSVG(model: RenderModel, options: SvgOptions = {}): strin
     const boxWidth = options.responsive ? bounds.width : width;
     const boxHeight = options.responsive ? bounds.height : height;
     const index = new Map(visible.map((node) => [node.id, node]));
+    // Theme colours repeat on every element; escape each field once instead of per node/edge.
+    // Status and edge colours read only these roles (see statusColor/edgeStyleFor).
+    const escapedTheme: RenderTheme = {
+        ...theme,
+        surface: escapeXml(theme.surface),
+        border: escapeXml(theme.border),
+        text: escapeXml(theme.text),
+        edge: escapeXml(theme.edge),
+        edgeMuted: escapeXml(theme.edgeMuted),
+        success: escapeXml(theme.success),
+        warning: escapeXml(theme.warning),
+        error: escapeXml(theme.error),
+        accent: escapeXml(theme.accent),
+        surfaceMuted: escapeXml(theme.surfaceMuted),
+    };
 
     const edges = model.edges
         .filter(
             (edge) => edge.visible !== false && index.has(edge.source) && index.has(edge.target),
         )
         .map((edge) =>
-            edgeSVG(edge, index.get(edge.source)!, index.get(edge.target)!, theme, bounds),
+            edgeSVG(edge, index.get(edge.source)!, index.get(edge.target)!, escapedTheme, bounds),
         )
         .join('');
-    const nodes = visible.map((node) => nodeSVG(node, theme, bounds)).join('');
+    const nodes = visible.map((node) => nodeSVG(node, escapedTheme, bounds)).join('');
 
     return [
         `<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 ${boxWidth} ${boxHeight}"`,
@@ -254,17 +269,19 @@ function fitBounds(nodes: readonly RenderNode[], padding: number): Bounds {
     if (nodes.length === 0) {
         return { width: padding * 2, height: padding * 2, offsetX: padding, offsetY: padding };
     }
-    const xs: number[] = [];
-    const ys: number[] = [];
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
     for (const node of nodes) {
         const [width, height] = nodeExtent(node);
-        xs.push(node.position[0] - width / 2, node.position[0] + width / 2);
-        ys.push(node.position[1] - height / 2, node.position[1] + height / 2);
+        const x = node.position[0];
+        const y = node.position[1];
+        minX = Math.min(minX, x - width / 2);
+        maxX = Math.max(maxX, x + width / 2);
+        minY = Math.min(minY, y - height / 2);
+        maxY = Math.max(maxY, y + height / 2);
     }
-    const minX = Math.min(...xs);
-    const maxX = Math.max(...xs);
-    const minY = Math.min(...ys);
-    const maxY = Math.max(...ys);
     return {
         width: maxX - minX + padding * 2,
         height: maxY - minY + padding * 2,
@@ -283,8 +300,8 @@ function nodeSVG(node: RenderNode, theme: RenderTheme, bounds: Bounds): string {
 
     if (visual) {
         const [width, height] = nodeExtent(node);
-        const fill = escapeXml(isCardShape(node.shape) ? theme.surface : color);
-        const stroke = escapeXml(theme.border);
+        const fill = isCardShape(node.shape) ? theme.surface : color;
+        const stroke = theme.border;
         const geometry =
             visual === 'pill'
                 ? `<rect x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}" rx="${height / 2}" fill="${fill}" stroke="${stroke}"/>`
@@ -292,7 +309,7 @@ function nodeSVG(node: RenderNode, theme: RenderTheme, bounds: Bounds): string {
         return [
             `<g data-node-id="${escapeXml(node.id)}" data-visual-shape="${visual}">${title}`,
             geometry,
-            `<text x="${x}" y="${y}" fill="${escapeXml(theme.text)}" font-size="${theme.fontSize}"`,
+            `<text x="${x}" y="${y}" fill="${theme.text}" font-size="${theme.fontSize}"`,
             ` text-anchor="middle" dominant-baseline="middle">${label}</text></g>`,
         ].join('');
     }
@@ -304,15 +321,15 @@ function nodeSVG(node: RenderNode, theme: RenderTheme, bounds: Bounds): string {
         return [
             `<g data-node-id="${escapeXml(node.id)}">${title}`,
             `<rect x="${left}" y="${top}" width="${width}" height="${height}" rx="14"`,
-            ` fill="${escapeXml(color)}" fill-opacity="0.12" stroke="${escapeXml(color)}"/>`,
-            `<text x="${left + 12}" y="${top + 20}" fill="${escapeXml(theme.text)}" font-size="11"`,
+            ` fill="${color}" fill-opacity="0.12" stroke="${color}"/>`,
+            `<text x="${left + 12}" y="${top + 20}" fill="${theme.text}" font-size="11"`,
             ` font-weight="600" text-anchor="start">${label}</text></g>`,
         ].join('');
     }
 
     if (node.shape === 'dot') {
         const radius = nodeExtent(node)[0] / 2;
-        return `<g data-node-id="${escapeXml(node.id)}"><circle cx="${x}" cy="${y}" r="${radius}" fill="${escapeXml(color)}" stroke="${escapeXml(theme.border)}"/>${title}</g>`;
+        return `<g data-node-id="${escapeXml(node.id)}"><circle cx="${x}" cy="${y}" r="${radius}" fill="${color}" stroke="${theme.border}"/>${title}</g>`;
     }
 
     const card = isCardShape(node.shape);
@@ -320,8 +337,8 @@ function nodeSVG(node: RenderNode, theme: RenderTheme, bounds: Bounds): string {
     return [
         `<g data-node-id="${escapeXml(node.id)}">${title}`,
         `<rect x="${x - width / 2}" y="${y - height / 2}" width="${width}" height="${height}" rx="${card ? 8 : 4}"`,
-        ` fill="${escapeXml(card ? theme.surface : color)}" stroke="${escapeXml(theme.border)}"/>`,
-        `<text x="${x}" y="${y}" fill="${escapeXml(theme.text)}" font-size="${theme.fontSize}"`,
+        ` fill="${card ? theme.surface : color}" stroke="${theme.border}"/>`,
+        `<text x="${x}" y="${y}" fill="${theme.text}" font-size="${theme.fontSize}"`,
         ` text-anchor="middle" dominant-baseline="middle">${label}</text></g>`,
     ].join('');
 }
@@ -339,7 +356,7 @@ function edgeSVG(
     const x2 = target.position[0] + bounds.offsetX;
     const y2 = target.position[1] + bounds.offsetY;
     const marker = edge.directed ? ' marker-end="url(#sgs-arrow)"' : '';
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${escapeXml(style.color)}" stroke-width="${style.width}"${style.dashed ? ' stroke-dasharray="5 4"' : ''}${marker}/>`;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${style.color}" stroke-width="${style.width}"${style.dashed ? ' stroke-dasharray="5 4"' : ''}${marker}/>`;
 }
 
 function truncate(value: string, max: number): string {
