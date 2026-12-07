@@ -66,6 +66,9 @@
             .line {
                 padding: 4px 8px; margin: 0 0 2px; border-left: 3px solid transparent;
                 border-radius: 3px; cursor: pointer; overflow-wrap: anywhere;
+                /* Programmatic scrolls stop clear of the Time bar, leaving room to snap the
+                   first visible line whole without cutting the selected one. */
+                scroll-margin-bottom: 48px;
             }
             .line:hover { background: var(--panel); }
             .line[data-selected='true'] { background: var(--panel2); border-left-color: var(--accent); }

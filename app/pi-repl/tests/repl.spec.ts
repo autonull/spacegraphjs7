@@ -6,6 +6,34 @@ test('boots into the transcript spine and appends a prompt answer inline', async
     await expect(page.locator('.line[data-node-id="d:1:entry:1-user"]')).toContainText(
         'Capital of France?',
     );
+    // The initial bottom-anchored scroll must not half-cut the first visible line...
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const spine = document.querySelector<HTMLElement>('#spine')!;
+                const viewTop = spine.getBoundingClientRect().top;
+                for (const el of spine.querySelectorAll<HTMLElement>('.line')) {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.bottom <= viewTop) continue;
+                    return rect.top >= viewTop - 1;
+                }
+                return true;
+            }),
+        )
+        .toBe(true);
+    // ...and snapping that line whole must not cut the selected (last) line at the bottom.
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const spine = document.querySelector<HTMLElement>('#spine')!;
+                const selected = spine.querySelector<HTMLElement>('[data-selected="true"]');
+                if (!selected) return true;
+                const srect = spine.getBoundingClientRect();
+                const rrect = selected.getBoundingClientRect();
+                return rrect.top >= srect.top - 1 && rrect.bottom <= srect.bottom + 1;
+            }),
+        )
+        .toBe(true);
     await page.fill('#prompt-input', 'Reply with exactly: ready.');
     await page.click('#send');
     await expect(page.locator('.line[data-node-id="d:1:entry:local-1-assistant"]')).toContainText(

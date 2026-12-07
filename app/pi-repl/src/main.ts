@@ -322,6 +322,15 @@ const renderSpine = (kernel: Kernel): void => {
     const selectedEl = spine.querySelector<HTMLElement>('[data-selected="true"]');
     if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' });
     else spine.scrollTop = spine.scrollHeight;
+    // A bottom-anchored scroll can land mid-line, half-cutting the first visible line; snap it whole.
+    // The clip edge is the spine's border-box top (its padding scrolls away with the content).
+    const viewTop = spine.getBoundingClientRect().top;
+    for (const el of spine.querySelectorAll<HTMLElement>('.line')) {
+        const rect = el.getBoundingClientRect();
+        if (rect.bottom <= viewTop) continue;
+        if (rect.top < viewTop) spine.scrollTop -= viewTop - rect.top;
+        break;
+    }
 };
 
 const toggleExpanded = (id: string): void => {
