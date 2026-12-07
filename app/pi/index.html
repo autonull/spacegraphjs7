@@ -275,6 +275,10 @@
             #status-strip #attention {
                 margin-inline-start: 0;
                 font-size: var(--sg-font-sizes-sm);
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
             }
             #status-strip [data-role='status-event'],
             #status-strip [data-role='status-counters'],
@@ -343,6 +347,11 @@
             }
             #status-strip .status-outcome[data-tone='ok'] {
                 border-inline-start-color: var(--sg-colors-success);
+            }
+            #status-strip .status-message {
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
             #status-strip .status-count {
                 color: var(--sg-colors-muted-foreground);

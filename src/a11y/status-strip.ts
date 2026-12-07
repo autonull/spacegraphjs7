@@ -52,6 +52,8 @@ export const createStatusStrip = (region: HTMLElement): StatusStrip => {
             count.textContent = `×${total}`;
             count.hidden = total < 2;
             row.querySelector<HTMLElement>('.status-message')!.textContent = message;
+            // The strip clips long messages to one line; the full text stays one hover away.
+            row.title = message;
             row.querySelector('[data-status-actions]')?.remove();
             const actions = document.createElement('span');
             actions.className = 'status-actions';

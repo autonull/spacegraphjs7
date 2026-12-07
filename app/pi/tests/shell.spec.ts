@@ -39,6 +39,21 @@ test.describe('the one-surface shell', () => {
         const errors = await boot(page);
         await expect(page.locator('#command-bar > #proof-menu')).toBeVisible();
         await expect(page.locator('#status-strip > #attention')).toBeVisible();
+        // Clipped one-line status segments keep their full text in the title tooltip.
+        await expect
+            .poll(() =>
+                page.evaluate(() => {
+                    const attention = document.querySelector<HTMLElement>('#attention')!;
+                    const outcome = document.querySelector<HTMLElement>('.status-outcome');
+                    const message = outcome?.querySelector('.status-message')?.textContent;
+                    return (
+                        attention.title === attention.textContent &&
+                        attention.textContent.length > 0 &&
+                        (!outcome || (outcome.title === message && message.length > 0))
+                    );
+                }),
+            )
+            .toBe(true);
 
         await page.locator('#proof-line').click();
         await expect(page.locator('#proof-menu > div')).toBeVisible();

@@ -39,6 +39,8 @@ describe('visible status strip', () => {
         strip.outcome('Prompt accepted', { key: 'prompt', tone: 'ok' });
         expect(region.children).toHaveLength(1);
         expect(region.querySelector('.status-message')?.textContent).toBe('Prompt accepted');
+        // Clipped rows expose the full message as a tooltip, kept in step with keyed updates.
+        expect(region.querySelector<HTMLElement>('.status-outcome')!.title).toBe('Prompt accepted');
         strip.clear('prompt');
         expect(region.children).toHaveLength(0);
     });

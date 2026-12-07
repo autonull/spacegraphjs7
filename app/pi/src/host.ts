@@ -3536,6 +3536,7 @@ export class PiHost {
         attention.textContent = failures
             ? `${count(failures, 'failure')} · ${count(changed, 'file')} changed · latest: ${latest}`
             : `${count(changed, 'file')} changed`;
+        attention.title = attention.textContent;
     }
 
     private renderFollow(): void {
@@ -3577,11 +3578,16 @@ export class PiHost {
 
     private renderStatusline(): void {
         if (document.body.dataset.uiStatusline !== 'true') return;
-        el('status-event').textContent = this.#evidence[0] ?? 'no events';
-        el('status-counters').textContent =
-            `${this.#view.nodes.length} nodes · ${this.#view.edges.length} edges`;
-        el('status-view').textContent =
-            `${this.#surface}/${this.#arrangement} · ${this.#graphLayout}`;
+        // Each span ellipsizes to one line; mirror the text into title like the HUD does.
+        const event = el('status-event');
+        event.textContent = this.#evidence[0] ?? 'no events';
+        event.title = event.textContent;
+        const counters = el('status-counters');
+        counters.textContent = `${this.#view.nodes.length} nodes · ${this.#view.edges.length} edges`;
+        counters.title = counters.textContent;
+        const view = el('status-view');
+        view.textContent = `${this.#surface}/${this.#arrangement} · ${this.#graphLayout}`;
+        view.title = view.textContent;
     }
 
     private syncDepthSelect(): void {
