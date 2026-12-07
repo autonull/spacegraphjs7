@@ -1,5 +1,4 @@
 import { Vector3 } from 'three';
-import type { SpaceGraphEvents } from '../types';
 import { BaseSystemPlugin } from './BaseSystemPlugin';
 
 const ERGONOMICS_CONFIG = {
@@ -174,10 +173,7 @@ export class ErgonomicsPlugin extends BaseSystemPlugin {
                     const winner = scoreA >= scoreB ? configA : configB;
 
                     this.updateConfig({ ...baselineConfig, ...winner });
-                    (this.sg.events as any).emit(
-                        'ergonomics:calibrated' as keyof SpaceGraphEvents,
-                        { winner, scores },
-                    );
+                    this.sg.events.emit('ergonomics:calibrated', { winner, scores });
                 }
             }
         }, ERGONOMICS_CONFIG.CALIBRATION_CHECK_INTERVAL_MS);

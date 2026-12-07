@@ -2,18 +2,13 @@ import { Vector3 } from 'three';
 import { resolveNodeBounds, type NodeBounds } from '../../layout/node-bounds';
 import type { Node } from '../../nodes/Node';
 import { appendTo } from '../../utils/collection';
+import { hasMethod } from '../../utils/record';
 import { BaseLayout, type LayoutOptions } from './BaseLayout';
 
-type BoundsCarrier = {
-    data?: unknown;
-    size?: unknown;
-    getLayoutBounds?: () => NodeBounds;
-};
-
-/** Declared bounds, then a Node's own resolution, then the documented default. */
-const getNodeBounds = (node: BoundsCarrier): NodeBounds =>
+/** Declared bounds, then the node's own measurement when it provides one, then the default. */
+const getNodeBounds = (node: Node): NodeBounds =>
     resolveNodeBounds(node, () =>
-        typeof node.getLayoutBounds === 'function' ? node.getLayoutBounds() : undefined,
+        hasMethod(node, 'getLayoutBounds') ? node.getLayoutBounds() : undefined,
     );
 
 export interface HierarchicalLayoutOptions extends LayoutOptions {

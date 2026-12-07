@@ -1,4 +1,4 @@
-import type { SelectionChangedPayload } from '../types';
+import type { SelectionChangedPayload, SpaceGraphEvents } from '../types';
 import { trapTabKey } from '../utils/DOMUtils';
 import { BaseSystemPlugin } from './BaseSystemPlugin';
 import { type AlertOptions, HUDAlerts } from './hud/HUDAlerts';
@@ -359,7 +359,7 @@ export class HUDPlugin extends BaseSystemPlugin {
         this.on('edge:removed', () => this.updateNodeCount());
         this.on('selection:changed', (e) => this.updateSelection(e));
         this.on('projection:change', () => this.updateCamera());
-        this.on('fractal:level-change', (e: any) => this.updateFractalLevel(e));
+        this.on('fractal:level-change', (e) => this.updateFractalLevel(e));
         this.on('fractal:transition-progress', (p: number) => this.updateFractalProgress(p));
     }
 
@@ -378,7 +378,7 @@ export class HUDPlugin extends BaseSystemPlugin {
         this.statusBar?.updateCamera(is3D);
     }
 
-    private updateFractalLevel(data: any): void {
+    private updateFractalLevel(data: SpaceGraphEvents['fractal:level-change']): void {
         const indicator = document.getElementById('level-text');
         if (indicator) {
             indicator.textContent = data.label;

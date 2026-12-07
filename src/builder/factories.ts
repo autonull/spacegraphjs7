@@ -144,7 +144,7 @@ export const NodeFactory = Object.freeze({
 
     // Utilities
     fromSpec(spec: NodeSpec): NodeBuilder {
-        return new NodeBuilder(spec.id, spec.type).position(spec.position).data(spec.data as any);
+        return new NodeBuilder(spec.id, spec.type).position(spec.position).data(spec.data ?? {});
     },
     batch(specs: NodeSpec[]): NodeBuilder[] {
         return specs.map((spec) => NodeFactory.fromSpec(spec));
@@ -272,7 +272,7 @@ export const Batch = Object.freeze({
         return specs.map((spec) =>
             new NodeBuilder(spec.id, spec.type ?? 'ShapeNode')
                 .position(spec.position)
-                .data(spec.data as any),
+                .data(spec.data ?? {}),
         );
     },
     createEdges(connections: Array<{ source: string; target: string }>): EdgeSpec[] {

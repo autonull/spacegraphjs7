@@ -66,7 +66,7 @@ export class VisionManager {
                 report.overall.score,
                 report.overlap.overlapCount,
             );
-            this.sg.events.emit('vision:analysis-complete' as any, report);
+            this.sg.events.emit('vision:analysis-complete', report);
             return report;
         } finally {
             this.isAnalyzing = false;

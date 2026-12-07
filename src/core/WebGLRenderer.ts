@@ -11,6 +11,7 @@ import {
     Vector3,
     WebGLRenderer as ThreeWebGLRenderer,
 } from 'three';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { Node } from '../nodes/Node';
@@ -450,8 +451,8 @@ export class WebGLRenderer {
 
         const resolution = new Vector2(w, h);
         for (const edge of this.sg.graph.edges.values()) {
-            if (edge.line?.material && (edge.line.material as any).isLineMaterial) {
-                (edge.line.material as any).resolution.copy(resolution);
+            if (edge.line?.material instanceof LineMaterial) {
+                edge.line.material.resolution.copy(resolution);
             }
         }
         this.sg.requestFrame?.();

@@ -20,8 +20,12 @@ export class AutoColorPlugin extends BaseSystemPlugin {
         logger.info('Received %d color vision issues to auto-fix.', issues.length);
 
         const colorIssues = issues.filter(
-            (i: any) => i.type === 'color' || i.type === 'legibility',
-        ) as Array<{ type: string; nodeId?: string; suggestedColor?: number }>;
+            (i): i is { type: string; nodeId?: string; suggestedColor?: number } =>
+                typeof i === 'object' &&
+                i !== null &&
+                'type' in i &&
+                (i.type === 'color' || i.type === 'legibility'),
+        );
 
         if (colorIssues.length > 0) {
             logger.info('Auto-fixing %d color/legibility issues...', colorIssues.length);

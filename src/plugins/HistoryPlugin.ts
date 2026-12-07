@@ -1,6 +1,9 @@
+import type { KeyEventData } from '../input/InputManager';
 import type { GraphSpec } from '../types';
 import { isEditableTarget } from '../utils/DOMUtils';
 import { BaseSystemPlugin } from './BaseSystemPlugin';
+
+type KeyPayload = KeyEventData & { originalEvent?: KeyboardEvent };
 
 export interface HistoryPluginOptions {
     maxHistorySize?: number;
@@ -18,7 +21,7 @@ export class HistoryPlugin extends BaseSystemPlugin {
     readonly isEnabled: boolean;
 
     private snapshotDebounce = 500;
-    private debounceTimer: any = null;
+    private debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(options: HistoryPluginOptions = {}) {
         super();
@@ -38,17 +41,7 @@ export class HistoryPlugin extends BaseSystemPlugin {
         this.on('edge:added', () => this.debouncedSnapshot());
         this.on('edge:removed', () => this.debouncedSnapshot());
 
-        this.on('input:interaction:keydown', (e: unknown) =>
-            this.handleKeydown(
-                e as {
-                    key: string;
-                    ctrlKey: boolean;
-                    metaKey: boolean;
-                    shiftKey: boolean;
-                    originalEvent?: { target?: { tagName?: string }; preventDefault?: () => void };
-                },
-            ),
-        );
+        this.on('input:interaction:keydown', (e: KeyPayload) => this.handleKeydown(e));
     }
 
     public pushSnapshot() {
@@ -113,10 +106,10 @@ export class HistoryPlugin extends BaseSystemPlugin {
         super.dispose();
     }
 
-    private handleKeydown(e: any): void {
+    private handleKeydown(e: KeyPayload): void {
         if (!this.isEnabled) return;
 
-        if (isEditableTarget(e.originalEvent?.target)) return;
+        if (isEditableTarget(e.originalEvent?.target ?? null)) return;
 
         if (e.ctrlKey || e.metaKey) {
             if (e.key === 'z') {

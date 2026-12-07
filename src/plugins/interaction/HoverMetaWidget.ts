@@ -1,4 +1,5 @@
 import type { Node } from '../../nodes/Node';
+import type { SpaceGraphEvents } from '../../types';
 import { worldToClient } from '../../utils/projection';
 import { BaseSystemPlugin } from '../BaseSystemPlugin';
 
@@ -122,15 +123,18 @@ export class HoverMetaWidget extends BaseSystemPlugin {
     }
 
     protected onInit(): void {
-        this.on('node:pointerenter', ({ node, pointerId }: any) => {
-            if (!this.opts.enabled) return;
-            const nodeData = node.data as Record<string, unknown>;
-            if (nodeData?.metaWidget === false) return;
-            this.showForNode(node, pointerId ?? 0);
-        });
+        this.on(
+            'node:pointerenter',
+            ({ node, pointerId }: SpaceGraphEvents['node:pointerenter']) => {
+                if (!this.opts.enabled) return;
+                const nodeData = node.data as Record<string, unknown>;
+                if (nodeData?.metaWidget === false) return;
+                this.showForNode(node, pointerId);
+            },
+        );
 
-        this.on('node:pointerleave', ({ pointerId }: any) => {
-            const entry = this.entries.get(pointerId ?? 0);
+        this.on('node:pointerleave', ({ pointerId }: SpaceGraphEvents['node:pointerleave']) => {
+            const entry = this.entries.get(pointerId);
             if (entry) this.scheduleHide(entry);
         });
     }

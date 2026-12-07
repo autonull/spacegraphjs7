@@ -1,6 +1,6 @@
 // builder/node.ts - Unified node builder for all node types
 import type { NodeSpec } from '../types';
-import { BaseBuilder } from './base';
+import { BaseBuilder, type DataSpec } from './base';
 
 export class NodeBuilder extends BaseBuilder<NodeSpec> {
     constructor(id: string, type = 'ShapeNode') {
@@ -226,12 +226,12 @@ export class NodeBuilder extends BaseBuilder<NodeSpec> {
 
     /** Get data value */
     gets(key: string): unknown {
-        return (this.spec as any).data?.[key];
+        return (this.spec as DataSpec).data?.[key];
     }
 
     /** Check if data key exists */
     has(key: string): boolean {
-        return key in ((this.spec as any).data ?? {});
+        return key in ((this.spec as DataSpec).data ?? {});
     }
 
     /** Set draggable flag */

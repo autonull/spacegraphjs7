@@ -66,8 +66,7 @@ export function setupInteractionHandlers(app: SpaceGraphApp): () => void {
         }
     });
 
-    on('edge:dblclick', (data: any) => {
-        const { edge } = data;
+    on('edge:dblclick', ({ edge }) => {
         if (app.options.onEdgeDblClick) {
             app.options.onEdgeDblClick(edge);
         }
@@ -79,8 +78,7 @@ export function setupInteractionHandlers(app: SpaceGraphApp): () => void {
         }
     });
 
-    on('edge:contextmenu', (data: any) => {
-        const { edge, event } = data;
+    on('edge:contextmenu', ({ edge, event }) => {
         if (app.options.edgeContextMenu) {
             showContextMenu(app, event, app.options.edgeContextMenu(edge));
         }

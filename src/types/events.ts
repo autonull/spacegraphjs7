@@ -47,6 +47,7 @@ export interface SpaceGraphEvents {
         label?: string;
         timestamp: number;
     };
+    'fractal:level-change': { from: number; to: number; label: string; timestamp: number };
     'projection:change': { projection: Projection };
     'depth:change': { depth: DepthMode; previous: DepthMode };
     // Additional events used by plugins and core

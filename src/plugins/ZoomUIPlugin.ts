@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import type { SpaceGraphEvents } from '../types';
 import { BaseSystemPlugin } from './BaseSystemPlugin';
 
 export interface ZoomUIConfig {
@@ -68,7 +69,7 @@ export class ZoomUIPlugin extends BaseSystemPlugin {
     }
 
     protected onInit(): void {
-        this.on('fractal:level-change', (e: any) => {
+        this.on('fractal:level-change', (e: SpaceGraphEvents['fractal:level-change']) => {
             this.updateLevelIndicator(e.to, e.label);
             this.updateCursor(e.to);
         });

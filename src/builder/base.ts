@@ -1,4 +1,7 @@
 // builder/base.ts - Base builder with fluent API
+/** The spec slice every builder merges data into. */
+export type DataSpec = { data?: Record<string, unknown> };
+
 export abstract class BaseBuilder<T> {
     protected spec: T;
 
@@ -30,7 +33,8 @@ export abstract class BaseBuilder<T> {
     }
 
     protected mergeData(updates: Record<string, unknown>): void {
-        (this.spec as any).data = { ...((this.spec as any).data ?? {}), ...updates };
+        const spec = this.spec as DataSpec;
+        spec.data = { ...spec.data, ...updates };
     }
 }
 

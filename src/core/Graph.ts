@@ -102,8 +102,7 @@ export class Graph extends EventEmitter<GraphEventMap> {
     updateNode(id: string, updates: Partial<NodeSpec>): Node | null {
         const node = this.nodes.get(id);
         if (!node) return null;
-        if (node.updateSpec) node.updateSpec(updates);
-        else Object.assign(node, { data: { ...node.data, ...updates.data } });
+        node.updateSpec(updates);
         this.emitWithTimestamp('node:updated', { node, changes: updates });
         return node;
     }
@@ -111,8 +110,7 @@ export class Graph extends EventEmitter<GraphEventMap> {
     updateEdge(id: string, updates: Partial<EdgeSpec>): Edge | null {
         const edge = this.edges.get(id);
         if (!edge) return null;
-        if (typeof edge.updateSpec === 'function') edge.updateSpec(updates);
-        else if (updates.data) edge.data = { ...edge.data, ...updates.data };
+        edge.updateSpec(updates);
         if (updates.source || updates.target) {
             const source = this.nodes.get(updates.source ?? edge.source.id);
             const target = this.nodes.get(updates.target ?? edge.target.id);
