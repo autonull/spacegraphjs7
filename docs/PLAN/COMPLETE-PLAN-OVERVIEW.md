@@ -211,7 +211,7 @@ The plan is structured:
 | **High (R6-R10)**    | 5 risks          | Prevention + Detection + Recovery |
 | **Medium (R11-R15)** | 5 risks          | Prevention + Simple recovery      |
 
-**See [CONTINGENCY-PLAN.md](./CONTINGENCY-PLAN.md) for full details.**
+**See [RISKS.md](./RISKS.md) for full details.**
 
 ---
 
@@ -221,10 +221,10 @@ The plan is structured:
 | ------------------------------------------------------ | ---------------------- | ---------- | --------- |
 | **[README-PLAN.md](./README-PLAN.md)**                 | One-page summary       | Read first | 2 min     |
 | **[ENHANCED-BUILD-PLAN.md](./ENHANCED-BUILD-PLAN.md)** | Day-by-day build guide | Days 0-14  | Execute   |
-| **[CONTINGENCY-PLAN.md](./CONTINGENCY-PLAN.md)**       | Risk mitigation        | Reference  | Keep open |
+| **[RISKS.md](./RISKS.md)**       | Risk mitigation        | Reference  | Keep open |
 | **[PLAN-ANALYSIS.md](./PLAN-ANALYSIS.md)**             | Why each component     | Optional   | 10 min    |
 | **[LAUNCH-SEQUENCED.md](./LAUNCH-SEQUENCED.md)**       | Launch checklist       | Days 15-17 | Execute   |
-| **[PACKAGE-TEMPLATE.md](./PACKAGE-TEMPLATE.md)**       | Config templates       | Day 1      | Copy      |
+| **[TEMPLATES.md](./TEMPLATES.md)**       | Config templates       | Day 1      | Copy      |
 
 ---
 
@@ -285,7 +285,7 @@ cat PLAN/README-PLAN.md
 cat PLAN/PLAN-ANALYSIS.md
 
 # Step 3: Review contingencies (optional, keep open)
-cat PLAN/CONTINGENCY-PLAN.md
+cat PLAN/RISKS.md
 
 # Step 4: Execute the build plan
 cat PLAN/ENHANCED-BUILD-PLAN.md
@@ -329,7 +329,7 @@ git init
 | How long?                | 66 hours over 16-17 days (part-time)            |
 | What do I need?          | Node.js 18+, pnpm 9+, git 2+, text editor       |
 | Where do I start?        | README-PLAN.md → ENHANCED-BUILD-PLAN.md         |
-| What if things go wrong? | CONTINGENCY-PLAN.md has recovery procedures     |
+| What if things go wrong? | RISKS.md has recovery procedures     |
 | Will this succeed?       | Yes — if you follow the plan and pass all gates |
 
 ---

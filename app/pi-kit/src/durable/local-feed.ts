@@ -1,4 +1,4 @@
-import type { KernelOp } from 'pi-kit';
+import type { KernelOp } from '../ops';
 import { scenarioByID, scenarioOps } from './scenarios';
 import { forkOps, translateTasks, type DurableView } from './translator';
 

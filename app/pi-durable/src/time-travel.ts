@@ -1,9 +1,9 @@
 import { SessionKernel, type KernelOp } from '@spacegraphjs/kernel';
 import { opID } from 'pi-kit';
-import type { Feed } from './local-feed';
+import type { Feed } from 'pi-kit/durable';
 import { opTrace } from './op-trace';
-import { scenarioByID, scenarioOps, type Scenario } from './scenarios';
-import type { DurableView } from './translator';
+import { scenarioByID, scenarioOps, type Scenario } from 'pi-kit/durable';
+import type { DurableView } from 'pi-kit/durable';
 
 export type Snapshot = {
     readonly seq: number;

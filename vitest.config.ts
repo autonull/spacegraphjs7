@@ -25,6 +25,14 @@ export default defineConfig({
                 replacement: resolve(import.meta.dirname, 'packages/renderer/src/index.ts'),
             },
             {
+                find: /^@spacegraphjs\/shared$/,
+                replacement: resolve(import.meta.dirname, 'packages/shared/src/index.ts'),
+            },
+            {
+                find: /^@spacegraphjs\/shared\/(.+)$/,
+                replacement: resolve(import.meta.dirname, 'packages/shared/src/$1'),
+            },
+            {
                 find: /^@spacegraphjs\/adapter$/,
                 replacement: resolve(import.meta.dirname, 'packages/adapter/src/index.ts'),
             },
@@ -76,6 +84,10 @@ export default defineConfig({
                     import.meta.dirname,
                     'packages/spacegraph-composition/src/index.ts',
                 ),
+            },
+            {
+                find: /^pi-kit\/durable$/,
+                replacement: resolve(import.meta.dirname, 'app/pi-kit/src/durable/index.ts'),
             },
             {
                 find: /^pi-kit$/,

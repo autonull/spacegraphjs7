@@ -7,9 +7,9 @@ import {
 } from 'spacegraphjs/terminal';
 import { parseViewCenter, viewStateCodec, type ViewStateRecord } from 'spacegraphjs/view-state';
 import { LAYOUT_NAMES, type LayoutName } from './lens';
-import { PROFILES } from './profile';
-import { isRung, type Rung } from './rungs';
-import { VIEW_NAMES, type ViewName } from './scenarios';
+import { PROFILES } from 'pi-kit/durable';
+import { isRung, type Rung } from 'pi-kit/durable';
+import { VIEW_NAMES, type ViewName } from 'pi-kit/durable';
 
 export type Address = {
     readonly s?: string;

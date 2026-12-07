@@ -83,7 +83,19 @@ export function createPackedConsumer(
             cwd: pkg.dir,
             encoding: 'utf8',
         });
-        const parsed = JSON.parse(output);
+        // `npm pack` runs `prepare`, whose lifecycle output precedes the JSON report on stdout;
+        // the report is the last line-start bracketed block, so try candidates from the end.
+        const starts = [...output.matchAll(/\n(?=[[{])/g)].map((match) => match.index + 1);
+        const parsed = [...starts.reverse(), 0]
+            .map((start) => {
+                try {
+                    return JSON.parse(output.slice(start)) as unknown;
+                } catch {
+                    return undefined;
+                }
+            })
+            .find((value) => value !== undefined) as
+            { filename?: string }[] | Record<string, { filename?: string }> | undefined;
         // npm 11 reports an object keyed by package name; older versions report an array.
         const packed = Array.isArray(parsed) ? parsed[0] : parsed[pkg.name];
         if (!packed?.filename) throw new Error(`npm pack reported no tarball for ${pkg.name}`);

@@ -1,9 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CORE_COVERAGE, SCENARIOS, scenarioOps } from '../src/scenarios';
+import { CORE_COVERAGE, SCENARIOS, scenarioOps } from 'pi-kit/durable';
 import { SHOTS } from '../src/shots';
-import { forkOps } from '../src/translator';
+import { forkOps } from 'pi-kit/durable';
 
 const ALLOWED_EDGES = new Set([
     'orders',

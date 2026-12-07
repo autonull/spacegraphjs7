@@ -1,7 +1,7 @@
 import { opID } from 'pi-kit';
 import { describe, expect, it } from 'vitest';
 import { replayEvents, replayFeed, replayOps } from '../src/replay';
-import { scenarioByID, scenarioOps } from '../src/scenarios';
+import { scenarioByID, scenarioOps } from 'pi-kit/durable';
 
 const scenario = scenarioByID('replay')!;
 

@@ -1,7 +1,7 @@
 import type { ScopeNode } from 'pi-kit';
 import { clamp01 } from 'spacegraphjs/utils';
 import { ScaleDomain, type ScaleSample } from 'spacegraphjs/zoom';
-import { RUNGS, type Rung } from './rungs';
+import { RUNGS, type Rung } from 'pi-kit/durable';
 
 export const ZOOM_RANGE = { min: 0.25, max: 4, closerIsLarger: true } as const;
 

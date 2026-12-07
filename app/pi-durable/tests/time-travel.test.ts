@@ -1,6 +1,6 @@
 import { opID } from 'pi-kit';
 import { describe, expect, it } from 'vitest';
-import { scenarioByID } from '../src/scenarios';
+import { scenarioByID } from 'pi-kit/durable';
 import { asOfFeed, snapshotsOf } from '../src/time-travel';
 
 const scenario = scenarioByID('time-travel')!;

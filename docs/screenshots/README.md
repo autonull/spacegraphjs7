@@ -68,7 +68,7 @@ same state in a browser; no screenshot script encodes a special camera path.
 
 ## Curated Pi Durable shots
 
-`app/pi-durable/src/shots.ts` derives its URL catalog from `src/scenarios.ts`. Each `?shot=<id>` boots
+`app/pi-durable/src/shots.ts` derives its URL catalog from `scenarios.ts` in `app/pi-kit/src/durable/`. Each `?shot=<id>` boots
 the same deterministic local feed, so no capture script carries a private camera path. Six
 heroes stay at full resolution; `src/stories.ts` defines seven composites that show a sequence of
 motion instead of one near-duplicate frame per scenario. `SG_DURABLE_SHOTS` redirects output,

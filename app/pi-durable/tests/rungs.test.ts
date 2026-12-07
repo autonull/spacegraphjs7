@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rungEmphasis } from '../src/rungs';
+import { rungEmphasis } from 'pi-kit/durable';
 
 describe('rung emphasis', () => {
     it('mutes kinds and edges outside the landmark without removing them', () => {

@@ -1,6 +1,6 @@
 import type { AgentEvent } from '@spacegraphjs/agent';
 import { addEdge, addNode, type JsonValue, type KernelOp } from '@spacegraphjs/kernel';
-import { opID } from 'pi-kit';
+import { opID } from '../ops';
 
 export type DurableEntry = {
     readonly id: string | number;

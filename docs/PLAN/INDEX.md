@@ -115,9 +115,6 @@ These 17 documents were consolidated into the 10 core documents above. They rema
 | ENHANCED-BUILD-PLAN.md, LAUNCH-SEQUENCED.md                                                                     | → [BUILD.md](./BUILD.md)         |
 | OUTCOMES-TRACKING.md, RESILIENT-EXECUTION.md                                                                    | → [EXECUTION.md](./EXECUTION.md) |
 | ACADEMIC-RESEARCH.md                                                                                            | → [RESEARCH.md](./RESEARCH.md)   |
-| ENHANCEMENT-PLAN.md                                                                                             | → [GROWTH.md](./GROWTH.md)       |
-| CONTINGENCY-PLAN.md                                                                                             | → [RISKS.md](./RISKS.md)         |
-| PACKAGE-TEMPLATE.md                                                                                             | → [TEMPLATES.md](./TEMPLATES.md) |
 | PHASE-2-USABILITY.md, PHASE-3-DISTRIBUTION.md, PHASE-4-EXPOSURE.md, PHASE-5-SUSTAINABILITY.md, PLAN-ANALYSIS.md | → [STRATEGY.md](./STRATEGY.md)   |
 | LAUNCH-8HOURS.md, WEEK-1-CHECKLIST.md                                                                           | → Superseded (skip)              |
 | GITHUB-ACTIONS.md, CONTENT-TEMPLATES.md, RELEASE-CHECKLIST.md                                                   | → Month 2+ (deferred)            |

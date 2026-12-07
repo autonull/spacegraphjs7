@@ -40,7 +40,7 @@ import {
     STEER_KEY,
     Steer,
 } from './orchestration';
-import { SCENARIOS } from './scenarios';
+import { SCENARIOS } from 'pi-kit/durable';
 import {
     forkOps,
     translateTasks,
@@ -48,7 +48,7 @@ import {
     type DurableTask,
     type DurableTaskState,
     type DurableView,
-} from './translator';
+} from 'pi-kit/durable';
 
 const PORT = Number(process.env.PI_DURABLE_SERVER_PORT ?? 8788);
 const STORAGE = process.env.PI_DURABLE_STORAGE ?? 'jsonl';

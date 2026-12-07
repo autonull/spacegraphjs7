@@ -1,8 +1,8 @@
 import { parseNavigation } from '@spacegraphjs/search';
 import { CommandRegistry, type Command } from 'spacegraphjs/commands';
-import { PROFILES, type ProfileID } from './profile';
-import { isRung, RUNG_IDS, type Rung } from './rungs';
-import { VIEW_NAMES, type ViewName } from './scenarios';
+import { PROFILES, type ProfileID } from 'pi-kit/durable';
+import { isRung, RUNG_IDS, type Rung } from 'pi-kit/durable';
+import { VIEW_NAMES, type ViewName } from 'pi-kit/durable';
 
 export type LayoutName = 'grid' | 'radial' | 'timeline' | 'column' | 'lanes';
 export type LensCommand =

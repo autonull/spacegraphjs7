@@ -1,7 +1,7 @@
 import { MODES as WEAVE_MODES } from '@spacegraphjs/weave';
 import { TERMINAL_LOD_BANDS, TERMINAL_PROFILES } from 'spacegraphjs/terminal';
 import { LAYOUT_NAMES } from './lens';
-import { VIEW_NAMES, type ViewName } from './scenarios';
+import { VIEW_NAMES, type ViewName } from 'pi-kit/durable';
 
 export type ViewModeScope =
     'view' | 'layout' | 'part' | 'scope' | 'focus' | 'profile' | 'lod' | 'weave';

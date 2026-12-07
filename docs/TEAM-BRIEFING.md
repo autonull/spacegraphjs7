@@ -170,16 +170,16 @@ Human specifies → AI builds → Vision verifies → AI self-corrects → Done
 | ---------------------------------------------------------- | ------------------------ | --------- | ----------- |
 | [PLAN/AMBITIOUS-SUCCESS.md](./PLAN/AMBITIOUS-SUCCESS.md)   | 10x targets              | 10 min    | Recommended |
 | [PLAN/ACADEMIC-RESEARCH.md](./PLAN/ACADEMIC-RESEARCH.md)   | Research program         | 15 min    | Recommended |
-| [PLAN/CONTINGENCY-PLAN.md](./PLAN/CONTINGENCY-PLAN.md)     | Risk mitigation          | 10 min    | Recommended |
+| [PLAN/RISKS.md](./PLAN/RISKS.md)     | Risk mitigation          | 10 min    | Recommended |
 | [PLAN/PRODUCT-EXCELLENCE.md](./PLAN/PRODUCT-EXCELLENCE.md) | Product-first philosophy | 10 min    | Recommended |
 
 ### Reference (As Needed)
 
 | Document                                               | Purpose             | When          |
 | ------------------------------------------------------ | ------------------- | ------------- |
-| [PLAN/ENHANCEMENT-PLAN.md](./PLAN/ENHANCEMENT-PLAN.md) | Growth strategy     | Months 2-6    |
+| [PLAN/GROWTH.md](./PLAN/GROWTH.md) | Growth strategy     | Months 2-6    |
 | [PLAN/PLAN-ANALYSIS.md](./PLAN/PLAN-ANALYSIS.md)       | Why each component  | Understanding |
-| [PLAN/PACKAGE-TEMPLATE.md](./PLAN/PACKAGE-TEMPLATE.md) | Config templates    | Day 1         |
+| [PLAN/TEMPLATES.md](./PLAN/TEMPLATES.md) | Config templates    | Day 1         |
 | [PLAN/PHASE-1-5/\*.md](./PLAN/)                        | Strategic reference | As needed     |
 
 ---
@@ -318,10 +318,10 @@ Human specifies → AI builds → Vision verifies → AI self-corrects → Done
 | [AMBITIOUS-SUCCESS.md](./PLAN/AMBITIOUS-SUCCESS.md)           | 10x industry-defining targets | ✅ Complete |
 | [PRODUCT-EXCELLENCE.md](./PLAN/PRODUCT-EXCELLENCE.md)         | Product-first philosophy      | ✅ Complete |
 | [ACADEMIC-RESEARCH.md](./PLAN/ACADEMIC-RESEARCH.md)           | Research program (4+ papers)  | ✅ Complete |
-| [CONTINGENCY-PLAN.md](./PLAN/CONTINGENCY-PLAN.md)             | Risk mitigation (15 risks)    | ✅ Complete |
-| [ENHANCEMENT-PLAN.md](./PLAN/ENHANCEMENT-PLAN.md)             | Growth strategy (Months 2-6)  | ✅ Complete |
+| [RISKS.md](./PLAN/RISKS.md)             | Risk mitigation (15 risks)    | ✅ Complete |
+| [GROWTH.md](./PLAN/GROWTH.md)             | Growth strategy (Months 2-6)  | ✅ Complete |
 | [PLAN-ANALYSIS.md](./PLAN/PLAN-ANALYSIS.md)                   | Justification for components  | ✅ Complete |
-| [PACKAGE-TEMPLATE.md](./PLAN/PACKAGE-TEMPLATE.md)             | Config templates              | ✅ Complete |
+| [TEMPLATES.md](./PLAN/TEMPLATES.md)             | Config templates              | ✅ Complete |
 | [INDEX.md](./PLAN/INDEX.md)                                   | Plan index                    | ✅ Complete |
 | [INDEX-README.md](./PLAN/INDEX-README.md)                     | Document navigation           | ✅ Complete |
 | [COMPLETE-PLAN-OVERVIEW.md](./PLAN/COMPLETE-PLAN-OVERVIEW.md) | 30,000-foot view              | ✅ Complete |

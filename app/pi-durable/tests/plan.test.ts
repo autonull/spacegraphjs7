@@ -1,7 +1,7 @@
 import { foldKernelOps } from '@spacegraphjs/kernel';
 import { describe, expect, it } from 'vitest';
 import { planDiff, planExplanation, planOps, planView } from '../src/plan';
-import { scenarioByID, scenarioOps } from '../src/scenarios';
+import { scenarioByID, scenarioOps } from 'pi-kit/durable';
 
 const fixture = scenarioByID('orchestration')!;
 const kernel = foldKernelOps(scenarioOps(fixture));

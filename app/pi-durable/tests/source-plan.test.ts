@@ -1,6 +1,6 @@
 import { foldKernelOps } from '@spacegraphjs/kernel';
 import { describe, expect, it } from 'vitest';
-import { scenarioByID, scenarioOps } from '../src/scenarios';
+import { scenarioByID, scenarioOps } from 'pi-kit/durable';
 import {
     sourceAt,
     sourceExplain,
@@ -8,7 +8,7 @@ import {
     sourceOps,
     sourceText,
     sourceView,
-} from '../src/source-plan';
+} from 'pi-kit/durable';
 import { buildSourceView } from '@spacegraphjs/source';
 
 const scenario = scenarioByID('source')!;

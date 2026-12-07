@@ -3,6 +3,12 @@
     "version": "0.0.0",
     "private": true,
     "type": "module",
+    "exports": {
+        ".": "./src/index.ts",
+        "./durable": "./src/durable/index.ts",
+        "./durable/*": "./src/durable/*.ts",
+        "./*": "./src/*.ts"
+    },
     "scripts": {
         "typecheck": "tsc --noEmit"
     },
@@ -11,6 +17,7 @@
         "@spacegraphjs/fractal-workspace": "workspace:*",
         "@spacegraphjs/kernel": "workspace:*",
         "@spacegraphjs/renderer": "workspace:*",
+        "@spacegraphjs/source": "workspace:*",
         "@types/node": "^26.6.11",
         "typescript": "^7.0.2"
     }

@@ -25,15 +25,15 @@ import { getJSON, postJSON, parse, type Health, type Scenario, type SessionInfo 
 import { decodeAddress } from './address';
 import { DurableHost } from './host';
 import { lensCompletions } from './lens';
-import { localFeed } from './local-feed';
+import { localFeed } from 'pi-kit/durable';
 import { modeCompletions } from './modes';
 import { replayFeed } from './replay';
 import { provenanceFor } from './provenance';
-import { isRung } from './rungs';
-import { SCENARIOS, type ViewName } from './scenarios';
+import { isRung } from 'pi-kit/durable';
+import { SCENARIOS, type ViewName } from 'pi-kit/durable';
 import { STORIES } from './stories';
 import { asOfFeed } from './time-travel';
-import { forkOps } from './translator';
+import { forkOps } from 'pi-kit/durable';
 import { version } from '../../../package.json';
 
 const params = new URLSearchParams(location.search);

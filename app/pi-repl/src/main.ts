@@ -21,9 +21,9 @@ import {
     terminalPalette,
     type TerminalLine,
 } from 'spacegraphjs/terminal';
-import { localFeed } from './data/local-feed';
-import { SCENARIOS, scenarioByID } from './data/scenarios';
-import { forkOps } from './data/translator';
+import { localFeed } from 'pi-kit/durable';
+import { SCENARIOS, scenarioByID } from 'pi-kit/durable';
+import { forkOps } from 'pi-kit/durable';
 
 const TRANSCRIPT_KINDS = new Set(['message', 'state', 'action', 'boundary']);
 const EXPANDED_KEY = 'pi-repl:expanded-lines';

@@ -7,8 +7,8 @@ import {
     entryText,
     type DurableTask,
     type DurableView,
-} from '../src/translator';
-import { feedTasks, localFeed } from '../src/local-feed';
+} from 'pi-kit/durable';
+import { feedTasks, localFeed } from 'pi-kit/durable';
 
 const view: DurableView = {
     conversation: { id: 1 },

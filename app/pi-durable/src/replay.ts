@@ -1,9 +1,9 @@
 import { addEdge, addNode, type KernelOp } from '@spacegraphjs/kernel';
 import { opID } from 'pi-kit';
-import type { Feed } from './local-feed';
-import { localFeed } from './local-feed';
-import { scenarioByID, type Scenario } from './scenarios';
-import { forkOps } from './translator';
+import type { Feed } from 'pi-kit/durable';
+import { localFeed } from 'pi-kit/durable';
+import { scenarioByID, type Scenario } from 'pi-kit/durable';
+import { forkOps } from 'pi-kit/durable';
 
 export type ReplayAction =
     | { readonly kind: 'prompt'; readonly text: string; readonly mode?: 'steer' | 'followUp' }

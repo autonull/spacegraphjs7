@@ -8,13 +8,13 @@
 | ------- | -------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | §1      | Session lifecycle                | partial     | `app/pi-durable/src/session-browser.ts` — tabs, fork, recovery, browser, naming, full-text search and recap; remote handoff and sharing stay gated |
 | §2      | Composer and commands            | covered     | `src/commands/index.ts:42` — one slash/Lens catalog, one graph palette; no second grammar                                                          |
-| §3      | Transcript                       | covered     | `app/pi/src/compact-turns.ts`; `app/pi-durable/src/translator.ts` — focus rows, thinking/tool facts, child attribution and copyable code blocks    |
+| §3      | Transcript                       | covered     | `app/pi/src/compact-turns.ts`; `app/pi-kit/src/durable/translator.ts` — focus rows, thinking/tool facts, child attribution and copyable code blocks    |
 | §4      | Context and memory               | partial     | `app/pi-durable/src/context-model.ts` — V3 turn inspector; editable memory stays host policy                                                       |
 | §5      | Execution control                | covered     | `app/pi-durable/src/orchestration.ts:36` — gate, worker, retry and approval                                                                        |
 | §6      | History and time travel          | covered     | `app/pi-durable/src/time-travel.ts:58` — read-only snapshots and V4 replay step/branch                                                             |
 | §7      | Permissions and safety           | partial     | `app/pi-durable/src/server.ts:490` — capability negotiation; user auth is out of scope                                                             |
 | §8      | Tools and environment            | partial     | `app/pi-durable/src/host.ts:2082` — window verbs; MCP and shell need a consumer                                                                    |
-| §9      | Model and agent config           | host-policy | `app/pi-durable/src/translator.ts:180` — config facts are committed, not edited in-app                                                             |
+| §9      | Model and agent config           | host-policy | `app/pi-kit/src/durable/translator.ts:180` — config facts are committed, not edited in-app                                                             |
 | §10     | Multi-agent orchestration        | covered     | `app/pi-durable/src/orchestration.ts:36` — gate/worker/team facts and delegate graph                                                               |
 | §11     | Visual workflow builder          | non-goal    | `TODO23.md` §14.5 — a second editor and DSL is rejected                                                                                            |
 | §12     | Debugging and evaluation         | partial     | `app/pi-durable/src/op-trace.ts:50` — golden op streams; the lab catalogue owns evals                                                              |

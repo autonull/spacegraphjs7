@@ -721,7 +721,7 @@ pnpm publish --tag alpha
 
 ```bash
 # Read this contingency plan (done)
-cat PLAN/CONTINGENCY-PLAN.md
+cat PLAN/RISKS.md
 
 # Review before launch day
 # Keep open during Phase A and Phase B

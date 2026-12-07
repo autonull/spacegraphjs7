@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-24
-- Source: `app/pi-durable/src/translator.ts`, `TODO12.md` §2 and §4
+- Source: `app/pi-kit/src/durable/translator.ts`, `TODO12.md` §2 and §4
 
 ## Context
 

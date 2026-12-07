@@ -1,6 +1,6 @@
 import { findShotByID } from 'spacegraphjs/experiments';
 import { CONSOLE_SHOT_META } from './console-shots';
-import { SCENARIOS, type ScenarioTier, type ViewName } from './scenarios';
+import { SCENARIOS, type ScenarioTier, type ViewName } from 'pi-kit/durable';
 
 export type Shot = {
     readonly id: string;

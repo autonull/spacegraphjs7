@@ -22,7 +22,7 @@ import {
     terminalPalette,
     type TerminalLine,
 } from 'spacegraphjs/terminal';
-import { localFeed } from './data/local-feed';
+import { localFeed } from 'pi-kit/durable';
 import { mountMetaWidget } from './meta-widget';
 import { mountMetaframes, type Affordance, type MetaframeHandle } from './metaframe';
 import { loadFeatures, saveFeatures, type FeatureState } from './features';
@@ -31,8 +31,8 @@ import { mountDisplaySection, mountFeaturePanel } from './feature-panel';
 import { mountMenubar } from './ui/menubar';
 import { mountFind } from './ui/find';
 import { mountPanes, type Pane } from './ui/panes';
-import { SCENARIOS, scenarioByID } from './data/scenarios';
-import { forkOps } from './data/translator';
+import { SCENARIOS, scenarioByID } from 'pi-kit/durable';
+import { forkOps } from 'pi-kit/durable';
 
 const TRANSCRIPT_KINDS = new Set(['message', 'state', 'action', 'boundary']);
 const EXPANDED_KEY = 'pi-repl:expanded-lines';

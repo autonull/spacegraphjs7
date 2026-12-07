@@ -1,4 +1,4 @@
-import type { ViewName } from './scenarios';
+import type { ViewName } from 'pi-kit/durable';
 
 export type Callout = {
     readonly id: string;

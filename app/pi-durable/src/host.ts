@@ -253,7 +253,7 @@ import {
     type Capabilities,
     type Profile as SurfaceProfile,
     type ProfileID,
-} from './profile';
+} from 'pi-kit/durable';
 import { provenanceFor } from './provenance';
 import { sessionBrowser, type SessionSort } from './session-browser';
 import { turnContext } from './context-model';
@@ -265,7 +265,7 @@ import {
 import type { Health } from './api';
 import { doctorModel } from './doctor';
 import { opSummary, opTrace } from './op-trace';
-import { sourceAt, sourceExplain, sourceText, sourceView } from './source-plan';
+import { sourceAt, sourceExplain, sourceText, sourceView } from 'pi-kit/durable';
 import {
     button,
     buildScopes,
@@ -285,11 +285,11 @@ import {
     type ScopeNode,
     type ViewState,
 } from 'pi-kit';
-import type { Feed } from './local-feed';
-import { localFeed } from './local-feed';
+import type { Feed } from 'pi-kit/durable';
+import { localFeed } from 'pi-kit/durable';
 import { replayFeed } from './replay';
-import { isRung, RUNGS, rungEmphasis, type Rung, type RungSpec } from './rungs';
-import { scenarioByID, scenarioOps, VIEW_NAMES, type ViewName } from './scenarios';
+import { isRung, RUNGS, rungEmphasis, type Rung, type RungSpec } from 'pi-kit/durable';
+import { scenarioByID, scenarioOps, VIEW_NAMES, type ViewName } from 'pi-kit/durable';
 import { buildScopeForest } from './scopes';
 
 interface TrailEntry {

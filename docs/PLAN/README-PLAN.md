@@ -73,7 +73,7 @@ The plan is restructured:
 | ------------------------------------------------------ | ----------------------------------- | ----------------- |
 | **[ENHANCED-BUILD-PLAN.md](./ENHANCED-BUILD-PLAN.md)** | ★ Start here — Validated build plan | Day 0             |
 | [LAUNCH-SEQUENCED.md](./LAUNCH-SEQUENCED.md)           | Launch checklist                    | Phase B (Day 15+) |
-| [PACKAGE-TEMPLATE.md](./PACKAGE-TEMPLATE.md)           | package.json, vite.config, tsconfig | Day 1             |
+| [TEMPLATES.md](./TEMPLATES.md)           | package.json, vite.config, tsconfig | Day 1             |
 | [QUICKSTART.md](../QUICKSTART.md)                      | 5-minute getting started            | Verify Day 14     |
 
 ---

@@ -76,7 +76,7 @@
         "dist"
     ],
     "scripts": {
-        "build": "tsc && vite build",
+        "build": "vite build",
         "typecheck": "tsc --noEmit",
         "test": "vitest run"
     },

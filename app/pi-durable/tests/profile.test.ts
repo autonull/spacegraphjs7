@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandsAt, modulesAt, profileByID, PROFILES, scaleAt, supports } from '../src/profile';
+import { commandsAt, modulesAt, profileByID, PROFILES, scaleAt, supports } from 'pi-kit/durable';
 
 describe('surface profiles', () => {
     it('declares one continuum of presets with no second renderer', () => {

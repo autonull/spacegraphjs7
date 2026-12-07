@@ -1,6 +1,6 @@
 import { TabRegistry } from 'pi-kit';
 import { describe, expect, it } from 'vitest';
-import { scenarioByID, scenarioOps } from '../src/scenarios';
+import { scenarioByID, scenarioOps } from 'pi-kit/durable';
 
 const ids = (registry: TabRegistry): readonly string[] =>
     registry

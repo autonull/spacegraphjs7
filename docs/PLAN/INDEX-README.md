@@ -13,9 +13,9 @@
 | **Understand the full plan** | [COMPLETE-PLAN-OVERVIEW.md](./COMPLETE-PLAN-OVERVIEW.md) | 5 min     |
 | **Get a one-page summary**   | [README-PLAN.md](./README-PLAN.md)                       | 2 min     |
 | **Start building (Day 0)**   | [ENHANCED-BUILD-PLAN.md](./ENHANCED-BUILD-PLAN.md)       | Execute   |
-| **Handle problems**          | [CONTINGENCY-PLAN.md](./CONTINGENCY-PLAN.md)             | Reference |
+| **Handle problems**          | [RISKS.md](./RISKS.md)             | Reference |
 | **Launch (Day 15)**          | [LAUNCH-SEQUENCED.md](./LAUNCH-SEQUENCED.md)             | Execute   |
-| **Grow (Month 2+)**          | [ENHANCEMENT-PLAN.md](./ENHANCEMENT-PLAN.md)             | Reference |
+| **Grow (Month 2+)**          | [GROWTH.md](./GROWTH.md)             | Reference |
 | **Understand why**           | [PLAN-ANALYSIS.md](./PLAN-ANALYSIS.md)                   | 10 min    |
 
 ---
@@ -30,14 +30,14 @@
 | [README-PLAN.md](./README-PLAN.md)                       | One-page summary                      | Day 0      | Essential    |
 | [ENHANCED-BUILD-PLAN.md](./ENHANCED-BUILD-PLAN.md)       | Day-by-day build guide (Days 0-14)    | Days 0-14  | ★ Execute    |
 | [LAUNCH-SEQUENCED.md](./LAUNCH-SEQUENCED.md)             | Launch checklist (Days 15-17)         | Days 15-17 | ★ Execute    |
-| [ENHANCEMENT-PLAN.md](./ENHANCEMENT-PLAN.md)             | Growth strategy (Months 2-6)          | Month 2+   | Reference    |
+| [GROWTH.md](./GROWTH.md)             | Growth strategy (Months 2-6)          | Month 2+   | Reference    |
 
 ### Safety & Reference Documents (Keep Open)
 
 | Document                                     | Purpose                               | When      | Priority  |
 | -------------------------------------------- | ------------------------------------- | --------- | --------- |
-| [CONTINGENCY-PLAN.md](./CONTINGENCY-PLAN.md) | Risk mitigation & recovery (15 risks) | Days 0-17 | Keep Open |
-| [PACKAGE-TEMPLATE.md](./PACKAGE-TEMPLATE.md) | Config templates (package.json, etc.) | Day 1     | Reference |
+| [RISKS.md](./RISKS.md) | Risk mitigation & recovery (15 risks) | Days 0-17 | Keep Open |
+| [TEMPLATES.md](./TEMPLATES.md) | Config templates (package.json, etc.) | Day 1     | Reference |
 | [PLAN-ANALYSIS.md](./PLAN-ANALYSIS.md)       | Justification for every component     | Optional  | Read      |
 
 ### Strategic Reference (Phase 1-5 Audits)
@@ -134,7 +134,7 @@
 | External contributors       | 2    | 5      | 8       | 10      | 15      |
 | Monthly revenue             | $200 | $2,300 | $15,500 | $30,800 | $42,200 |
 
-**See:** [ENHANCEMENT-PLAN.md](./ENHANCEMENT-PLAN.md) for full details.
+**See:** [GROWTH.md](./GROWTH.md) for full details.
 
 ---
 
@@ -142,11 +142,11 @@
 
 | Risk Category        | Risks                                                                               | Document                                     |
 | -------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Critical (R1-R5)** | Three.js incompatibility, pnpm name taken, TypeScript exports, WebGL, Memory leak   | [CONTINGENCY-PLAN.md](./CONTINGENCY-PLAN.md) |
-| **High (R6-R10)**    | ESM resolution, Camera controls, Build size, Browser compatibility, Node.js version | [CONTINGENCY-PLAN.md](./CONTINGENCY-PLAN.md) |
-| **Medium (R11-R15)** | pnpm login, Git conflicts, Documentation typos, Matrix spam, Low adoption           | [CONTINGENCY-PLAN.md](./CONTINGENCY-PLAN.md) |
-| **Post-Launch**      | Low adoption, Critical bugs, No contributors, Negative feedback                     | [ENHANCEMENT-PLAN.md](./ENHANCEMENT-PLAN.md) |
-| **Growth**           | Hardware delays, Workshop no-shows, Burnout, Revenue plateau                        | [ENHANCEMENT-PLAN.md](./ENHANCEMENT-PLAN.md) |
+| **Critical (R1-R5)** | Three.js incompatibility, pnpm name taken, TypeScript exports, WebGL, Memory leak   | [RISKS.md](./RISKS.md) |
+| **High (R6-R10)**    | ESM resolution, Camera controls, Build size, Browser compatibility, Node.js version | [RISKS.md](./RISKS.md) |
+| **Medium (R11-R15)** | pnpm login, Git conflicts, Documentation typos, Matrix spam, Low adoption           | [RISKS.md](./RISKS.md) |
+| **Post-Launch**      | Low adoption, Critical bugs, No contributors, Negative feedback                     | [GROWTH.md](./GROWTH.md) |
+| **Growth**           | Hardware delays, Workshop no-shows, Burnout, Revenue plateau                        | [GROWTH.md](./GROWTH.md) |
 
 **Every risk has:** Prevention + Detection + Recovery
 
@@ -159,7 +159,7 @@
 ```
 1. COMPLETE-PLAN-OVERVIEW.md (5 min)
 2. ENHANCED-BUILD-PLAN.md (execute day by day)
-3. CONTINGENCY-PLAN.md (keep open for reference)
+3. RISKS.md (keep open for reference)
 4. LAUNCH-SEQUENCED.md (execute Days 15-17)
 ```
 
@@ -176,7 +176,7 @@
 
 ```
 1. COMPLETE-PLAN-OVERVIEW.md (5 min)
-2. ENHANCEMENT-PLAN.md (Months 2-6 strategy)
+2. GROWTH.md (Months 2-6 strategy)
 3. PHASE-5-SUSTAINABILITY.md (Licensing, Revenue)
 4. ENHANCED-BUILD-PLAN.md (execute Days 0-14)
 ```

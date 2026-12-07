@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_SPEC = '^8.5.0';
+const DEFAULT_SPEC = '^9.0.0';
 
 function dependencySpec() {
     if (process.env.SPACEGRAPHJS_SPEC) return process.env.SPACEGRAPHJS_SPEC;

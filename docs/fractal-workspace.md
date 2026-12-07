@@ -30,7 +30,7 @@ a pure model, one renderer adapter and one mount path in `@spacegraphjs/fractal-
 - WebGL: `src/core/WebGLRenderer.ts`, `src/nodes/InstancedShapeNode.ts`,
   `packages/spacegraph-renderer/src/index.ts:52-117`. No custom shaders or GLSL today.
 - Zoom policy: `src/zoom/ScaleDomain.ts`, `src/plugins/ZoomBandsPlugin.ts`,
-  `app/pi-durable/src/rungs.ts`, `octaves.ts`, `profile.ts`.
+  `app/pi-kit/src/durable/rungs.ts`, `octaves.ts`, `profile.ts`.
 - Nested levels: `app/demo/demos/layout/fractal.ts` builds five `parent`/`lodThreshold` levels.
 - Two entries: `app/pi/src/fractal.ts` and `app/pi-durable/src/fractal.ts` are thin configurations of
   `mountFractalApp`. Both keep their own client, server and scenario catalogue.

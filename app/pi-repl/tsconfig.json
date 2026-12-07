@@ -19,7 +19,8 @@
             "@spacegraphjs/renderer": ["../../packages/renderer/src/index.ts"],
             "@spacegraphjs/spacegraph-renderer": ["../../packages/spacegraph-renderer/src/index.ts"],
             "@spacegraphjs/shared/tokens": ["../../packages/shared/src/tokens.ts"],
-            "pi-kit": ["../pi-kit/src/index.ts"]
+            "pi-kit": ["../pi-kit/src/index.ts"],
+        "pi-kit/durable": ["../pi-kit/src/durable/index.ts"]
         }
     },
     "include": ["src", "scripts", "tests", "vite.config.ts", "playwright.config.ts"]

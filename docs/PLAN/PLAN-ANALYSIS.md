@@ -206,7 +206,7 @@ Let me verify each success factor is adequately covered:
 | ------------------------------ | --------------------------- |
 | Day 1: package.json            | Correct structure for pnpm  |
 | Days 11-12: Fresh install test | Verifies pnpm install works |
-| PACKAGE-TEMPLATE.md            | Copy-paste config           |
+| TEMPLATES.md            | Copy-paste config           |
 
 **Coverage:** ✅ **COMPLETE.** Installation verified in clean environment.
 

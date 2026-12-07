@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { opID } from 'pi-kit';
 import { agentIdentity } from '../src/agent-status';
-import { SCENARIOS } from '../src/scenarios';
+import { SCENARIOS } from 'pi-kit/durable';
 import {
     attributionOf,
     entryNodeID,
@@ -10,7 +10,7 @@ import {
     translateView,
     type DurableEntry,
     type DurableView,
-} from '../src/translator';
+} from 'pi-kit/durable';
 
 const scenario = SCENARIOS.find((entry) => entry.id === 'tool-call')!;
 const nodeData = (entry: DurableEntry): Record<string, unknown> | undefined => {

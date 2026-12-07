@@ -11,6 +11,10 @@ export default defineConfig({
         alias: [
             { find: /^spacegraphjs$/, replacement: resolve(workspace, 'src/index.ts') },
             { find: /^spacegraphjs\/(.+)$/, replacement: resolve(workspace, 'src/$1') },
+            {
+                find: /^pi-kit\/durable$/,
+                replacement: resolve(root, '../pi-kit/src/durable/index.ts'),
+            },
             { find: /^pi-kit$/, replacement: resolve(root, '../pi-kit/src/index.ts') },
             {
                 find: /^@spacegraphjs\/kernel$/,

@@ -345,8 +345,8 @@
 | **[PLAN/OUTCOMES-TRACKING.md](./PLAN/OUTCOMES-TRACKING.md)**     | Metrics & accountability | Ongoing     |
 | **[PLAN/RESILIENT-EXECUTION.md](./PLAN/RESILIENT-EXECUTION.md)** | Buffers & motivation     | Ongoing     |
 | **[PLAN/ACADEMIC-RESEARCH.md](./PLAN/ACADEMIC-RESEARCH.md)**     | Research program         | Months 6-36 |
-| **[PLAN/ENHANCEMENT-PLAN.md](./PLAN/ENHANCEMENT-PLAN.md)**       | Growth strategy          | Months 2-6  |
-| **[PLAN/CONTINGENCY-PLAN.md](./PLAN/CONTINGENCY-PLAN.md)**       | Risk mitigation          | As needed   |
+| **[PLAN/GROWTH.md](./PLAN/GROWTH.md)**       | Growth strategy          | Months 2-6  |
+| **[PLAN/RISKS.md](./PLAN/RISKS.md)**       | Risk mitigation          | As needed   |
 
 ---
 

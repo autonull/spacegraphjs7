@@ -16,6 +16,10 @@ export default defineConfig({
                 replacement: resolve(workspace, 'src/core/layout-registry.ts'),
             },
             { find: /^spacegraphjs\/(.+)$/, replacement: resolve(workspace, 'src/$1') },
+            {
+                find: /^pi-kit\/durable$/,
+                replacement: resolve(root, '../pi-kit/src/durable/index.ts'),
+            },
             { find: /^pi-kit$/, replacement: resolve(root, '../pi-kit/src/index.ts') },
             {
                 find: /^@spacegraphjs\/config\/library$/,
