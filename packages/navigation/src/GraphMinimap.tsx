@@ -57,19 +57,31 @@ export const GraphMinimap = (props: GraphMinimapProps): JSX.Element => {
             ),
     );
 
+    // The projection depends only on placed positions; the viewport report changes every pan/zoom
+    // frame and must not recompute it (or re-run every dot) — it only moves the view rectangle.
     const projection = createMemo(() =>
         Navigation.project({
             positions: new Map(placed().map((entry) => [entry.node.id, entry.position])),
             box: { width: BOX_W, height: BOX_H },
             padding: PAD,
-            viewport: props.viewport?.extent
-                ? {
-                      center: [props.viewport.center[0], props.viewport.center[1]],
-                      extent: props.viewport.extent,
-                  }
-                : undefined,
         }),
     );
+
+    const viewRect = createMemo(() => {
+        const viewport = props.viewport;
+        if (!viewport?.extent) return undefined;
+        const proj = projection();
+        const topLeft = proj.project({
+            x: viewport.center[0] - viewport.extent.width / 2,
+            y: viewport.center[1] + viewport.extent.height / 2,
+        });
+        return {
+            x: topLeft.x,
+            y: topLeft.y,
+            width: viewport.extent.width * proj.scale,
+            height: viewport.extent.height * proj.scale,
+        };
+    });
 
     // A neutral node has no outcome to show, so it keeps a muted mark: the dot is all the minimap
     // draws, and a border-coloured one would disappear into the surface.
@@ -130,7 +142,7 @@ export const GraphMinimap = (props: GraphMinimapProps): JSX.Element => {
                     );
                 }}
             </For>
-            <Show when={projection().viewRect} fallback={<></>}>
+            <Show when={viewRect()} fallback={<></>}>
                 {(rect) => (
                     <rect
                         x={rect().x}

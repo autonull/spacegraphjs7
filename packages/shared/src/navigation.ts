@@ -60,15 +60,20 @@ export interface MinimapOptions {
  * because the offsets use the raw span while the scale clamps a zero span to one pixel.
  */
 export function project(options: MinimapOptions): MinimapProjection {
-    const points = [...options.positions.values()];
-    const bounds: MinimapBounds = points.length
-        ? {
-              minX: Math.min(...points.map((point) => point.x)),
-              maxX: Math.max(...points.map((point) => point.x)),
-              minY: Math.min(...points.map((point) => point.y)),
-              maxY: Math.max(...points.map((point) => point.y)),
-          }
-        : { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+    // Scalar fold: hosts recompute this per viewport frame over every placed node, so no
+    // intermediate arrays (and no 20k-argument spreads) on the way to the bounds.
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const point of options.positions.values()) {
+        if (point.x < minX) minX = point.x;
+        if (point.x > maxX) maxX = point.x;
+        if (point.y < minY) minY = point.y;
+        if (point.y > maxY) maxY = point.y;
+    }
+    const bounds: MinimapBounds =
+        minX === Infinity ? { minX: 0, maxX: 0, minY: 0, maxY: 0 } : { minX, maxX, minY, maxY };
 
     const padding = options.padding ?? 0;
     const spanX = bounds.maxX - bounds.minX;
