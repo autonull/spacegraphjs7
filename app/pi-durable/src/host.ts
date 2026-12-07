@@ -3953,15 +3953,15 @@ export class DurableHost {
         )}`;
     }
 
+    #windowStateFor(id: string): GraphWindowState {
+        return this.#windowState.get(id) ?? { tab: 'detail', focused: false, hidden: false };
+    }
+
     #embedLabWindow(model: RenderModel, kernel: Kernel, tabID: string): RenderModel {
         const parent = model.nodes.find((node) => node.kind === 'conversation');
         if (!parent) return model;
         const id = `lab-window:${tabID}`;
-        const state = this.#windowState.get(id) ?? {
-            tab: 'detail',
-            focused: false,
-            hidden: false,
-        };
+        const state = this.#windowStateFor(id);
         this.#windowState.set(id, state);
         if (state.hidden) return model;
         const node: RenderNode = {
@@ -4040,11 +4040,7 @@ export class DurableHost {
 
     #windowAction(action: string, windowID: string): void {
         const id = windowID.startsWith('lab-window:') ? windowID : `lab-window:${windowID}`;
-        const state = this.#windowState.get(id) ?? {
-            tab: 'detail',
-            focused: false,
-            hidden: false,
-        };
+        const state = this.#windowStateFor(id);
         const parentID = id.slice('lab-window:'.length);
         if (action.startsWith('tab:')) {
             const tab = action.slice(4);
@@ -4074,11 +4070,7 @@ export class DurableHost {
     openInnerTab(): boolean {
         if (!this.#labs) return false;
         const id = `lab-window:${this.registry.activeID()}`;
-        const state = this.#windowState.get(id) ?? {
-            tab: 'detail',
-            focused: false,
-            hidden: false,
-        };
+        const state = this.#windowStateFor(id);
         const tab = state.tab === 'inner' ? 'detail' : 'inner';
         this.#windowState.set(id, reduceGraphWindow(state, { type: 'tab', tab }));
         this.announce(tab === 'inner' ? 'Inner widgets shown' : 'Inner widgets hidden');
