@@ -13,7 +13,7 @@ export class ToggleNode extends WidgetNode {
     static readonly typeName: string = 'ToggleNode';
     private _onColor = 0x44ff88;
     private _offColor = 0x666666;
-    private _onToggle?: (value: boolean) => void;
+    private _onToggle: ((value: boolean) => void) | undefined = undefined;
 
     constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {
         const data = spec.data as ToggleNodeData;

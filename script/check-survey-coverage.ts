@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const survey = readFileSync(resolve(root, 'docs/todo/TODO23.survey.md'), 'utf8');
+const survey = readFileSync(resolve(root, 'docs/todo/archive/TODO23.survey.md'), 'utf8');
 const map = readFileSync(resolve(root, 'docs/capability-map.md'), 'utf8');
 const sections = [...survey.matchAll(/^## (\d+)\. /gm)].map((match) => match[1]!);
 

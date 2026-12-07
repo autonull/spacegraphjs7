@@ -159,7 +159,7 @@ export const createInstrumentKit = (
         registry,
         slots: ['attached'],
         representationOf: () => 'detail',
-        sizing,
+        ...(sizing !== undefined ? { sizing } : {}),
     });
     return { layer, refresh: (nodes) => layer.refresh(nodes) };
 };

@@ -154,10 +154,35 @@ needed. Both pi consumers now delegate paint/model assembly to the core: `PiHost
 full view, synced on refresh) and `DurableHost` (ephemeral presented models with
 position/focus/label overrides through its single `#durableModel` path). See `TODO1.md` WS-F.
 
+### Host surface inventory (TODO2 WS-A1, 2026-12-07)
+
+Beyond model assembly, the remaining host surface splits as follows (`createGraphHost`
+today: layout delegation, render-model assembly, controller derivation/selection,
+ephemeral `setModel`/`renderModel`):
+
+| Surface                   | PiHost (3,709 lines)                                                                         | DurableHost (9,090 lines)                          | Decision                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Renderer mount            | `renderer.mount` then vision/depth setup, then `controller.bind`                             | `renderer.mount`, badge/LOD, then event wiring     | Candidate seam (below); ordering differs, so extraction needs the shot oracle                                 |
+| Controller binding        | `bind` at mount; full-view `setModel` synced in `refresh()` (paint model ≠ controller model) | Controller model via `#durableModel` path          | The divergence is pi-owned semantics; core gains an explicit controller-model override only if pi survives A3 |
+| Resize                    | `window` resize listener → `onResize`                                                        | Renderer-driven viewport events                    | Stays app-owned (different triggers)                                                                          |
+| Dispose                   | Partial (panels/motion)                                                                      | Partial (overlays, mixed renderer, context canvas) | Stays app-owned until a shared dispose order exists                                                           |
+| Terminal/transcript sinks | Own terminal surfaces                                                                        | `TerminalController`/console kit, spine home       | Stays app-owned; no shared shape to extract                                                                   |
+| Morph/emphasis pipeline   | —                                                                                            | `#setModel` morph + emphasis/regrade               | Stays DurableHost-owned                                                                                       |
+
+Next core slice (specified, not yet migrated): an optional renderer-binding seam on
+`createGraphHost` — `mountRenderer(container, options)` + controller bind + a returned
+unbind — adopted per app only with that app's unit + shot suites as oracle. This pass
+migrated the one genuinely duplicated client mechanic instead: the fractal window-toggle
+snippet, identical in both pi clients, now lives in pi-kit (`toggleFractalSurface`,
+`fractalWindowHandle`). Client/server assessment: server helpers (`sendJSON`/`readRawBody`)
+are already pi-kit-shared; the `EventSource` boot differs (pi: plain, durable: backoff) and
+extraction is deferred to A3 — pi retires, so the durable backoff shape is the survivor and
+there is nothing to converge yet. The durable session layer has no pi counterpart.
+
 ## Pi convergence (direction set)
 
-Three apps, one domain. Host sizes today: `app/pi` `PiHost` 3,685 lines (reference),
-`app/pi-durable` `DurableHost` 9,059 lines (durable workspace; console/session shots guarded by
+Three apps, one domain. Host sizes today: `app/pi` `PiHost` 3,709 lines (reference),
+`app/pi-durable` `DurableHost` 9,090 lines (durable workspace; console/session shots guarded by
 `check:console-shots`/`check:session-shots`), `app/pi-repl` `main.ts`+`hybrid.ts` ≈5,266 lines
 (rethink prototype, active WIP — untouched by the demo unification). Shared layer `app/pi-kit`
 (dom, download, error, fractal, keyboard, ops, scopes, server, `durable/`) serves pi and
@@ -195,7 +220,9 @@ always has a handler.
 
 `pnpm demo:tune <demo|all>` (`app/demo/scripts/tune.ts`) loads a `tune: true` catalogue entry,
 extracts its graph through the public spec, runs `solveErgonomicLayout`, and proposes parameter
-adjustments from the measured metrics (overlaps, score, occupancy, mean edge length). It never
+adjustments from the measured metrics (overlaps, score, occupancy, mean edge length, plus the
+vision grade from `createVisionAssert`'s record — strategy, score, overlaps and legibility
+failures, baseline vs best iteration; `unavailable` when the record fails). It never
 applies changes — output is a PR-ready diff for human review. Tuned parameters:
 
 | Parameter                     | Range    | Effect                   |
@@ -213,7 +240,9 @@ applies changes — output is a PR-ready diff for human review. Tuned parameters
 `pnpm demo:matrix` (`app/demo/tests/tours/explorer.matrix.spec.ts`) captures the explorer host
 over the cartesian product of layout (6: freeform, timeline, timeline-rows, lanes, tree, force) ×
 LOD (3) × projection (2) = 36 cells. Cells assert ergonomics gates (overlaps 0, score ≥ 75,
-occupancy ≥ 40%) rather than pixels; per-cell metrics land in the run report.
+occupancy ≥ 40%) rather than pixels; per-cell metrics land in the run report. Vision gates
+fail loudly in CI when the vision record is unavailable (`failVisionSkipInCI`); outside CI
+the skip is logged with its reason and annotated on the test.
 
 ## Apps
 

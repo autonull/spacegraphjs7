@@ -26,5 +26,8 @@
     "devDependencies": {
         "@spacegraphjs/renderer": "workspace:*"
     },
-    "license": "MIT"
+    "license": "MIT",
+    "engines": {
+        "node": ">=22"
+    }
 }

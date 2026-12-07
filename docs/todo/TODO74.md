@@ -1,6 +1,7 @@
 # TODO74 — Pi Durable: REPL Spine as Home (Core UX Direction)
 
 ## Core Insight
+
 The **transcript/terminal/log** (built from SpaceGraphJS nodes) is the **REPL "home"**. Everything else — graph, tasks, timeline, diff, trace, docs — attaches to or surrounds this spine via **progressive disclosure**. The spine can be vertical (default) or horizontal.
 
 **Rule**: Anything that interrupts the clean REPL interface is a confusion risk. The user must **always be able to return to the clean REPL "home"** instantly.
@@ -10,6 +11,7 @@ The **transcript/terminal/log** (built from SpaceGraphJS nodes) is the **REPL "h
 ## Current State (Session Summary)
 
 ### ✅ Implemented
+
 - **Spine view** (`?view=spine` / `view spine` / `g` cycle) — transcript column with radial graph branches
 - **Transcript as SpaceGraphJS nodes** — each line is a `sg-terminal-line` node, selectable, focusable, addressable
 - **Parameterized proof test** (`proof-utils.ts`) with `timeStretch` config
@@ -24,8 +26,9 @@ The **transcript/terminal/log** (built from SpaceGraphJS nodes) is the **REPL "h
 - **Drag handle** — `⠿` handle on foldable lines; dropping it on the canvas grows the tethered subgraph (`consoleGrow`)
 
 ### ⚠️ Not Yet Right / Remaining
-- Overlay pins are session state only — not yet in permalink/history (`?pins=graph,tasks`)
-- `Ctrl+L` still clears the transcript view globally (kept from the old console contract); it is not per-line
+
+- Overlay pins land in the compact permalink (`?at=…` `pins` field), the long permalink (`?pins=graph,tasks`), history (toggle/cycle record an entry), and boot restore — 2026-12-07
+- `Ctrl+L` DECIDED 2026-12-07: stays global clear-view. Terminal convention (`clear`) is global, and the per-line action already exists as `e` (focus lens pins that line's subgraph); making `Ctrl+L` per-line would duplicate `e` and remove the only whole-view clear
 - Story screenshot PNGs under `docs/screenshots/pi-durable/stories/` regenerate with slightly different framing after this change — re-capture and review visually before committing them
 - Former e2e failures listed here (`detail.spec.ts`, `actions.spec.ts`, `repl-fidelity.spec.ts`, `time-travel.spec.ts`, `user-journey.spec.ts`) were fixed by the spec-alignment commits; verified 2026-12-07: all 18 tests across those five specs pass, so none remain to disable or relax
 
@@ -34,34 +37,40 @@ The **transcript/terminal/log** (built from SpaceGraphJS nodes) is the **REPL "h
 ## Next Session: Ground Everything in the REPL Spine
 
 ### 1. Make Transcript the Default Home
+
 - **Boot into transcript view** (`#viewName = 'transcript'` by default)
 - Graph/spine/tasks/timeline become **overlays/pins** from the transcript, not separate views
 - `g` key cycles overlays, not views; `Esc` always returns to clean transcript
 
 ### 2. Progressive Disclosure from Transcript Lines
+
 Each transcript line (SpaceGraphJS node) gets:
+
 - **Inline expand** (`▸` / click) → reveals attached graph nodes (tools, tasks, children)
 - **Focus lens** (`e` / `Ctrl+L`) → pins a contextual graph around that line
 - **Drag handle** → pull a subgraph out into the canvas, tethered to its line
 - **Fold state** persisted per-line (not global view state)
 
 ### 3. Subgraph Attachment Semantics
-| Transcript Line Type | Attached Subgraph (progressive disclosure) |
-|----------------------|--------------------------------------------|
-| User message | Fork point, child conversations |
-| Assistant answer | Tool calls, citations, generated artifacts |
-| Tool call | Input/output, file writes, error paths |
-| Task | Task graph (owner, delegates, waits, signals) |
-| Boundary (compaction/reset) | Historical context, prior spine segments |
+
+| Transcript Line Type        | Attached Subgraph (progressive disclosure)    |
+| --------------------------- | --------------------------------------------- |
+| User message                | Fork point, child conversations               |
+| Assistant answer            | Tool calls, citations, generated artifacts    |
+| Tool call                   | Input/output, file writes, error paths        |
+| Task                        | Task graph (owner, delegates, waits, signals) |
+| Boundary (compaction/reset) | Historical context, prior spine segments      |
 
 ### 4. Clean REPL Escape Hatches
+
 - **`Esc`** — close all overlays, return to clean transcript
 - **`Ctrl+L`** — clear transcript view (not data), keep spine
 - **`Ctrl+U`** — clear prompt line
-- **`g`** — cycle *overlay pins* (graph, tasks, timeline, diff), not views
+- **`g`** — cycle _overlay pins_ (graph, tasks, timeline, diff), not views
 - **`f`** — focus selection (works in transcript and overlays)
 
 ### 5. Visual Language: Terminal-First
+
 - Transcript uses `terminalPlace` — exact same layout as `spacegraphjs/terminal`
 - Graph nodes render as **cards branching from their parent line** (not separate canvas)
 - Bands/zoom still work: zoom out on transcript → reveals more graph context
@@ -72,18 +81,21 @@ Each transcript line (SpaceGraphJS node) gets:
 ## Implementation Notes
 
 ### Key Files
+
 - `app/pi-durable/src/host.ts` — `DurableHost`, `#renderConsole`, `#renderSpine`, `setView`
 - `app/pi-durable/src/console-model.ts` — `consoleModel` (terminal projection)
 - `app/pi-durable/src/client.ts` — key bindings, prompt form, composer
 - `app/pi-durable/index.html` — transcript DOM structure, `#prompt-form`, `#canvas`
 
 ### SpaceGraphJS Leverage Points
+
 - **`terminalPlace`** — already places transcript lines vertically with gaps for expansions
 - **`terminalLineHTML` / `terminalOverlays`** — already handles detail/grow expansions
 - **`mountTerminalSink`** — already drives renderer from terminal lines
 - **`DurableAdapter`** — already renders nodes/cards with bands, lanes, groups
 
 ### Don't Build New Rendering
+
 - Reuse `terminalPlace` for spine layout
 - Reuse `terminalOverlays` for progressive disclosure
 - Reuse `DurableAdapter` card templates for branch cards
@@ -104,14 +116,16 @@ Each transcript line (SpaceGraphJS node) gets:
 - [x] Covered by `tests/spine-home.spec.ts` (boot home, fold toggle + persistence, `g` pin, `Esc` clear)
 
 ### Remaining work
-- [ ] Add overlay pins to permalink/history (`?pins=…`) and restore on boot
+
+- [x] Add overlay pins to permalink/history (`?pins=…`) and restore on boot (compact `pins` codec field + long-form param + history entries on toggle/cycle)
 - [ ] Re-capture story PNGs (`docs/screenshots/pi-durable/stories/`) and review framing diffs
-- [ ] Fix pre-existing e2e failures listed under Current State (separate session)
-- [ ] Horizontal spine variant (`?spine=horizontal`) — see Future
+- [x] Fix pre-existing e2e failures listed under Current State — verified fixed 2026-12-07 (all 18 tests across the five specs pass; see Current State)
+- [ ] Horizontal spine variant (`?spine=horizontal`) — deferred: only if the vertical spine proves limiting in real use (no such evidence yet)
 
 ---
 
 ## Future (After Spine is Solid)
+
 - Horizontal spine variant (`?spine=horizontal`)
 - Multi-spine (split view: two conversations side-by-side)
 - Spine as shared context for multi-agent orchestration
@@ -120,6 +134,7 @@ Each transcript line (SpaceGraphJS node) gets:
 ---
 
 ## Run Commands
+
 ```bash
 # Dev (boots into transcript by default after changes)
 pnpm -C app/pi-durable dev

@@ -58,7 +58,7 @@ export class SpaceGraphApp {
     public currentSelectedEdges = new Set<Edge>();
     public buttons: AppButtonConfig[] = [];
     public toolbarActions: AppButtonConfig[] = [];
-    public _zoomSliderHandler?: () => void;
+    public _zoomSliderHandler: (() => void) | undefined = undefined;
     readonly #disposers: (() => void)[] = [];
     private originalColors = new Map<Node | Edge, number>();
 
@@ -165,8 +165,8 @@ export class SpaceGraphApp {
         onClose?: () => void;
     }) {
         this.hud.showModal(options.title, options.html, {
-            width: options.width,
-            onClose: options.onClose,
+            ...(options.width !== undefined ? { width: options.width } : {}),
+            ...(options.onClose !== undefined ? { onClose: options.onClose } : {}),
         });
     }
 
@@ -293,6 +293,7 @@ export class SpaceGraphApp {
     /** Put a surface's own colour back. */
     private _restoreColor(surface: Node | Edge): void {
         if (!this.originalColors.has(surface)) return;
-        surface.updateSpec({ data: { color: this.originalColors.get(surface) } });
+        const color = this.originalColors.get(surface);
+        surface.updateSpec({ data: color !== undefined ? { color } : {} });
     }
 }

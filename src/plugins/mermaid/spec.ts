@@ -44,11 +44,11 @@ export function edgeToSpec(edge: DiagramEdge, index: number, theme: DiagramTheme
         target: edge.target,
         type,
         data: {
-            label: edge.label,
+            ...(edge.label !== undefined ? { label: edge.label } : {}),
             color: edge.color ? parseColor(edge.color) : theme.edgeColor,
             arrowhead: edge.arrowhead !== 'none',
             dashed: edge.style === 'dashed',
-            style: edge.style,
+            ...(edge.style !== undefined ? { style: edge.style } : {}),
         },
     };
 }

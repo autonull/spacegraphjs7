@@ -61,6 +61,27 @@ export type Address = {
     readonly modules?: string;
     /** Named console policy preset, from `terminal/TERMINAL_PROFILES`. */
     readonly policy?: string;
+    /** Comma-joined transcript overlay pins, from `OVERLAY_PIN_NAMES`. */
+    readonly pins?: string;
+};
+
+/** Overlay surfaces pinnable from the transcript home (`g` cycles these). */
+export const OVERLAY_PIN_NAMES = [
+    'graph',
+    'tasks',
+    'timeline',
+    'diff',
+    'trace',
+    'docs',
+    'spine',
+] as const;
+
+/** Parse a comma-joined pin list; undefined for empty or unknown entries. */
+export const parsePins = (value: string | undefined): readonly string[] | undefined => {
+    if (value === undefined || value === '') return undefined;
+    const names = value.split(',');
+    const known: ReadonlySet<string> = new Set(OVERLAY_PIN_NAMES);
+    return names.every((name) => known.has(name)) ? [...new Set(names)] : undefined;
 };
 
 const PROFILE_IDS: ReadonlySet<string> = new Set(PROFILES.map((profile) => profile.id));
@@ -123,6 +144,7 @@ const flatten = (address: Address): ViewStateRecord => ({
     profile: address.profile,
     modules: address.modules,
     policy: address.policy,
+    pins: address.pins,
 });
 
 const parse = (record: ViewStateRecord): Address | undefined => {
@@ -155,6 +177,7 @@ const parse = (record: ViewStateRecord): Address | undefined => {
         profile,
         modules,
         policy,
+        pins,
     } = record;
     if (fractal !== undefined && fractal !== 'on') return undefined;
     if (fzoom !== undefined && (typeof fzoom !== 'number' || !Number.isFinite(fzoom) || fzoom <= 0))
@@ -203,6 +226,8 @@ const parse = (record: ViewStateRecord): Address | undefined => {
     if (modules !== undefined && !parseModuleIDs(modules)) return undefined;
     if (policy !== undefined && (typeof policy !== 'string' || !POLICY_IDS.has(policy)))
         return undefined;
+    if (pins !== undefined && (typeof pins !== 'string' || parsePins(pins) === undefined))
+        return undefined;
     return Object.fromEntries(
         Object.entries({
             s,
@@ -234,6 +259,7 @@ const parse = (record: ViewStateRecord): Address | undefined => {
             profile,
             modules,
             policy,
+            pins,
         }).filter(([, value]) => value !== undefined),
     ) as Address;
 };
@@ -271,6 +297,7 @@ const codec = viewStateCodec<Address>({
         'profile',
         'modules',
         'policy',
+        'pins',
         'version',
     ],
     flatten,

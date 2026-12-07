@@ -95,11 +95,12 @@ let minimapProjection: ReturnType<typeof Navigation.project> | undefined;
 function renderMinimap() {
     const svg = svgEl('minimap');
     const layout = host.layout();
+    const viewport = viewportOf();
     const projection = Navigation.project({
         positions: layout.positions,
         box: MINIMAP,
         padding: 8,
-        viewport: viewportOf(),
+        ...(viewport !== undefined ? { viewport } : {}),
     });
     minimapProjection = projection;
 
@@ -238,9 +239,10 @@ function openDiff() {
         fileClass: 'diff-file',
     });
     diffScope?.dispose();
+    const initialFocus = dialog.querySelector<HTMLElement>('button');
     diffScope = new ScopedOverlay({
         container: dialog,
-        initialFocus: dialog.querySelector<HTMLElement>('button') ?? undefined,
+        ...(initialFocus !== null ? { initialFocus } : {}),
         onClose: () => closeDiff(),
     });
 }
@@ -454,7 +456,7 @@ function runCapability(capability: Capability) {
 
     const context = host.context(readTheme(), {
         rendererName: rendererName(),
-        capabilities: renderer?.capabilities,
+        ...(renderer?.capabilities !== undefined ? { capabilities: renderer.capabilities } : {}),
     });
 
     if (capability.id === 'focus') {

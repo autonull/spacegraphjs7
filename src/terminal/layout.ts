@@ -78,7 +78,12 @@ export const terminalPlace = (
             ? transcriptLane(
                   lines.map((line) => {
                       const [lineWidth, height] = sizes.get(line.id)!;
-                      return { id: line.id, parent: line.parent, width: lineWidth, height };
+                      return {
+                          id: line.id,
+                          ...(line.parent !== undefined ? { parent: line.parent } : {}),
+                          width: lineWidth,
+                          height,
+                      };
                   }),
                   lane,
               )
@@ -257,7 +262,11 @@ export const terminalChapters = (lines: readonly TerminalLine[]): readonly Termi
             (line.turn !== undefined
                 ? last.turn !== line.turn
                 : last.turn !== undefined || (line.role === 'user' && index > 0));
-        if (!last || startsChapter) groups.push({ turn: line.turn, lines: [line] });
+        if (!last || startsChapter)
+            groups.push({
+                ...(line.turn !== undefined ? { turn: line.turn } : {}),
+                lines: [line],
+            });
         else last.lines.push(line);
     });
     return groups.map((group, index) => {
@@ -272,8 +281,10 @@ export const terminalChapters = (lines: readonly TerminalLine[]): readonly Termi
                     : `Turn ${group.turn}`,
             startID: first.id,
             endID: group.lines.at(-1)!.id,
-            turn: group.turn,
-            at: group.lines.find((line) => line.at !== undefined)?.at,
+            ...(group.turn !== undefined ? { turn: group.turn } : {}),
+            ...(group.lines.find((line) => line.at !== undefined)?.at !== undefined
+                ? { at: group.lines.find((line) => line.at !== undefined)!.at }
+                : {}),
         };
     });
 };

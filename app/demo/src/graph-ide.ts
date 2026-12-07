@@ -32,12 +32,15 @@ export function graphIdePanels(view: FileSystemView): IdePanels {
     return {
         files: view.nodes
             .filter((node) => roleOf(node) === 'file')
-            .map((node) => ({
-                id: node.id,
-                label: node.label,
-                path: dataString(node, 'path') ?? node.label,
-                change: view.changeByFile?.get(node.id),
-            })),
+            .map((node) => {
+                const change = view.changeByFile?.get(node.id);
+                return {
+                    id: node.id,
+                    label: node.label,
+                    path: dataString(node, 'path') ?? node.label,
+                    ...(change !== undefined ? { change } : {}),
+                };
+            }),
         changes: changeOrigins(view).map((origin) => ({
             id: origin.id,
             path: origin.path,

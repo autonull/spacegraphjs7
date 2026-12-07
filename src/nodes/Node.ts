@@ -70,7 +70,7 @@ export abstract class Node extends Surface {
     public readonly isDOMNode: boolean = false;
     public readonly resolvedTheme: ResolvedTheme;
     /** Box outline drawn around a mesh node for focus/selection/hover. Undefined until shown. */
-    public outlineObject?: THREE.BoxHelper;
+    public outlineObject: THREE.BoxHelper | undefined = undefined;
     protected lastVisualState?: ControlState;
     abstract readonly object: THREE.Object3D;
     callbacks?: {
@@ -86,11 +86,11 @@ export abstract class Node extends Surface {
     constructor(sgOrSpec?: SpaceGraph | NodeSpec, maybeSpec?: NodeSpec) {
         super();
         const isSpecOnly = !!(sgOrSpec && 'id' in sgOrSpec);
-        this.sg = isSpecOnly ? undefined : (sgOrSpec as SpaceGraph);
+        if (!isSpecOnly) this.sg = sgOrSpec as SpaceGraph;
         const spec = isSpecOnly ? (sgOrSpec as NodeSpec) : maybeSpec;
         this.id = spec?.id ?? '';
         this.type = spec?.type ?? '';
-        this.label = spec?.label;
+        if (spec?.label !== undefined) this.label = spec.label;
         this.data = applyNodeTheme(spec?.data ?? {}, this.sg?.options?.theme);
         this.resolvedTheme = resolveTheme(this.sg?.options?.theme);
         // A node that is not interactive is a backdrop: it does not answer the pointer.
@@ -177,13 +177,17 @@ export abstract class Node extends Surface {
             point: hit.point,
             localPoint: this.object.worldToLocal(hit.point.clone()),
             distance: hit.distance,
-            normal: normal
-                ? hit.face?.normal
-                      ?.clone()
-                      .applyMatrix4(new THREE.Matrix4().extractRotation(this.object.matrixWorld))
-                : undefined,
-            uv: hit.uv,
-            face: hit.face ?? undefined,
+            ...(normal && hit.face?.normal
+                ? {
+                      normal: hit.face.normal
+                          .clone()
+                          .applyMatrix4(
+                              new THREE.Matrix4().extractRotation(this.object.matrixWorld),
+                          ),
+                  }
+                : {}),
+            ...(hit.uv !== undefined ? { uv: hit.uv } : {}),
+            ...(hit.face !== undefined && hit.face !== null ? { face: hit.face } : {}),
         };
     }
 
@@ -318,10 +322,10 @@ export abstract class Node extends Surface {
         }
 
         if (this.applySpecVector(this.position, updates.position))
-            changes.position = updates.position;
+            changes.position = updates.position!;
         if (this.applySpecVector(this.rotation, updates.rotation))
-            changes.rotation = updates.rotation;
-        if (this.applySpecVector(this.scale, updates.scale)) changes.scale = updates.scale;
+            changes.rotation = updates.rotation!;
+        if (this.applySpecVector(this.scale, updates.scale)) changes.scale = updates.scale!;
 
         this.commitSpecChanges(changes);
         this.applyNodeSpec(updates);
@@ -531,9 +535,9 @@ export abstract class Node extends Surface {
                 x: scale,
                 y: scale,
                 z: scale,
-                duration: props.duration,
-                ease: props.ease,
-                delay: props.delay,
+                ...(props.duration !== undefined ? { duration: props.duration } : {}),
+                ...(props.ease !== undefined ? { ease: props.ease } : {}),
+                ...(props.delay !== undefined ? { delay: props.delay } : {}),
             });
         }
 
@@ -545,7 +549,13 @@ export abstract class Node extends Surface {
         options: { duration?: number; ease?: string; delay?: number; onComplete?: () => void } = {},
     ): this {
         const { duration = 0.5, ease = 'power2.out', delay = 0, onComplete } = options;
-        this.tweenPosition({ ...targets, duration, ease, delay, onComplete });
+        this.tweenPosition({
+            ...targets,
+            duration,
+            ease,
+            delay,
+            ...(onComplete !== undefined ? { onComplete } : {}),
+        });
         return this;
     }
 
@@ -765,8 +775,12 @@ export abstract class Node extends Surface {
         return {
             id: this.id,
             type: this.type,
-            label: this.label,
-            position: [this.position.x, this.position.y, this.position.z],
+            ...(this.label !== undefined ? { label: this.label } : {}),
+            position: [this.position.x, this.position.y, this.position.z] as [
+                number,
+                number,
+                number,
+            ],
             data: { ...this.data },
             ...overrides,
         };

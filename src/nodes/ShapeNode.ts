@@ -40,7 +40,7 @@ export class ShapeNode extends Node {
     readonly mesh: Mesh;
     private meshGeometry: BufferGeometry;
     readonly meshMaterial: MeshStandardMaterial;
-    private labelSprite?: Sprite;
+    private labelSprite: Sprite | undefined = undefined;
     private shapeType: ShapeType = 'sphere';
     private nodeSize = 40;
     readonly _object: Group;

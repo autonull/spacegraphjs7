@@ -68,33 +68,41 @@ export class JSONDiagramParser {
         try {
             const data = JSON.parse(jsonCode) as RawDiagram;
 
-            const nodes: DiagramNode[] = (data.nodes || data.vertices || []).map((n, i) => ({
-                id: n.id || `node-${i}`,
-                label: n.label || n.text || n.name || n.id || `Node ${i}`,
-                shape: n.shape || n.type || 'rect',
-                cluster: n.cluster || n.group || n.parent,
-                color: n.color || n.fill,
-                width: n.width,
-                height: n.height,
-            }));
+            const nodes: DiagramNode[] = (data.nodes || data.vertices || []).map((n, i) => {
+                const cluster = n.cluster || n.group || n.parent;
+                const color = n.color || n.fill;
+                return {
+                    id: n.id || `node-${i}`,
+                    label: n.label || n.text || n.name || n.id || `Node ${i}`,
+                    shape: n.shape || n.type || 'rect',
+                    ...(cluster !== undefined ? { cluster } : {}),
+                    ...(color !== undefined ? { color } : {}),
+                    ...(n.width !== undefined ? { width: n.width } : {}),
+                    ...(n.height !== undefined ? { height: n.height } : {}),
+                };
+            });
 
             const edges: DiagramEdge[] = (data.edges || data.links || data.connections || []).map(
-                (e, i) => ({
-                    id: e.id || `edge-${i}`,
-                    source: e.source || e.from || e.src || '',
-                    target: e.target || e.to || e.dst || '',
-                    label: e.label || e.text,
-                    style: e.style || (e.dashed ? 'dashed' : e.dotted ? 'dotted' : 'solid'),
-                    color: e.color || e.stroke,
-                    arrowhead: e.arrow !== false ? 'normal' : 'none',
-                }),
+                (e, i) => {
+                    const label = e.label || e.text;
+                    const color = e.color || e.stroke;
+                    return {
+                        id: e.id || `edge-${i}`,
+                        source: e.source || e.from || e.src || '',
+                        target: e.target || e.to || e.dst || '',
+                        ...(label !== undefined ? { label } : {}),
+                        style: e.style || (e.dashed ? 'dashed' : e.dotted ? 'dotted' : 'solid'),
+                        ...(color !== undefined ? { color } : {}),
+                        arrowhead: e.arrow !== false ? 'normal' : 'none',
+                    } as DiagramEdge;
+                },
             );
 
             const clusters: DiagramCluster[] = (data.clusters || data.groups || []).map((c) => ({
                 id: c.id || c.name || '',
                 label: c.label || c.name || c.id || '',
-                color: c.color,
-                style: c.style,
+                ...(c.color !== undefined ? { color: c.color } : {}),
+                ...(c.style !== undefined ? { style: c.style } : {}),
             }));
 
             return result(

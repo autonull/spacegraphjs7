@@ -72,12 +72,15 @@ export const createWorldHost = (
     const links = options.links ?? [];
     const worldDomains: readonly WorldDomain[] = domains.map((domain) => ({
         id: domain.id,
-        nodes: domain.nodes.map((node) => ({ id: node.id, size: node.size })),
+        nodes: domain.nodes.map((node) => ({
+            id: node.id,
+            ...(node.size !== undefined ? { size: node.size } : {}),
+        })),
         edges: (domain.edges ?? []).map((edge) => ({
             id: edge.id,
             source: edge.source,
             target: edge.target,
-            kind: edge.kind,
+            ...(edge.kind !== undefined ? { kind: edge.kind } : {}),
         })),
     }));
     const world = worldScopes(worldDomains);
@@ -137,7 +140,15 @@ export const createWorldHost = (
                             ? (node.label ?? node.id)
                             : `${domain.id} · ${node.label ?? node.id}`,
                     position: position(nodePosition),
-                    size: node.size ? [node.size[0], node.size[1], depthStep] : undefined,
+                    ...(node.size
+                        ? {
+                              size: [node.size[0], node.size[1], depthStep] as [
+                                  number,
+                                  number,
+                                  number,
+                              ],
+                          }
+                        : {}),
                     status: node.status ?? 'neutral',
                     parent: portal,
                     data: { domain: domain.id, sourceId: node.id, ...node.data },
@@ -152,7 +163,7 @@ export const createWorldHost = (
                     source,
                     target,
                     kind: edge.kind ?? 'related',
-                    label: edge.label,
+                    ...(edge.label !== undefined ? { label: edge.label } : {}),
                     directed: true,
                 });
             }

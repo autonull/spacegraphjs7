@@ -59,12 +59,12 @@ export class GridPlacement implements Placement<GridMeta> {
 
             this.#layout.place({
                 id: item.id,
-                lane: item.meta?.lane,
-                row: item.meta?.row,
-                group,
+                ...(item.meta?.lane !== undefined ? { lane: item.meta.lane } : {}),
+                ...(item.meta?.row !== undefined ? { row: item.meta.row } : {}),
+                ...(group !== undefined ? { group } : {}),
                 width: item.width,
-                indent: item.meta?.indent,
-                depth: item.depth,
+                ...(item.meta?.indent !== undefined ? { indent: item.meta.indent } : {}),
+                depth: item.depth ?? 0,
             });
         }
 

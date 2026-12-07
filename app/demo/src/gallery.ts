@@ -916,12 +916,15 @@ export const CAPABILITIES: readonly Capability[] = [
             const hashableModel = {
                 root: model.nodes[0]?.id ?? 'root',
                 turns: model.turns ?? [],
-                nodes: model.nodes.map((n) => ({
-                    id: n.id,
-                    kind: n.kind,
-                    turnID: n.data?.turnID as string | undefined,
-                    clusterOf: n.clusterOf ? [...n.clusterOf] : undefined,
-                })),
+                nodes: model.nodes.map((n) => {
+                    const turnID = n.data?.turnID as string | undefined;
+                    return {
+                        id: n.id,
+                        kind: n.kind,
+                        ...(turnID !== undefined ? { turnID } : {}),
+                        ...(n.clusterOf ? { clusterOf: [...n.clusterOf] } : {}),
+                    };
+                }),
             };
 
             const hash = graphContentHash(hashableModel);

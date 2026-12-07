@@ -76,7 +76,7 @@ export function hexToRgb(
                 r: clamp(Number.parseInt(match[1], 10), 0, 255),
                 g: clamp(Number.parseInt(match[2], 10), 0, 255),
                 b: clamp(Number.parseInt(match[3], 10), 0, 255),
-                a: match[4] ? Number.parseFloat(match[4]) : undefined,
+                ...(match[4] ? { a: Number.parseFloat(match[4]) } : {}),
             };
         }
     }
@@ -90,7 +90,7 @@ export function hexToRgb(
             r: Number.parseInt(result[1], 16),
             g: Number.parseInt(result[2], 16),
             b: Number.parseInt(result[3], 16),
-            a: result[4] ? Number.parseInt(result[4], 16) / 255 : undefined,
+            ...(result[4] ? { a: Number.parseInt(result[4], 16) / 255 } : {}),
         };
     }
     return null;

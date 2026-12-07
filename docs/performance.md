@@ -190,3 +190,9 @@ fails to take `/dev/dri/card1` via logind (`Operation not permitted`) and cannot
 `strobe status` agrees: no X11 display in this session. Closing the <80 ms flight budget therefore
 needs an interactive seat session at the console (or a display-attached run by the user); the
 Xvfb numbers above isolate the application side (JS 0.53 ms, GPU 0.4 ms) as not the bottleneck.
+
+Decision (2026-12-07, TODO2 WS-G): `verification/flight-measure.mjs` stays manual/seat-gated
+(`benchmark.yml` runs it only when `SG_PHYSICAL_DISPLAY` is set on a self-hosted runner);
+`@spacegraphjs/performance-benchmark` likewise stays manual (`bench:ci` on demand) and does
+not join scheduled CI. The <80 ms flight budget remains unverified until an interactive
+seat-session run above is recorded here.

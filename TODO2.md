@@ -1,6 +1,15 @@
 # TODO2 — Remaining work after the demo unification
 
-**Status:** plan only. Collected 2026-12-07 from `TODO1.md` (root, completed), follow-up
+**Status:** implementation pass landed 2026-12-07 (single commit; pi-repl WIP deliberately
+excluded). Done this pass: WS-B complete (root `exactOptionalPropertyTypes` at 0, flag
+committed), WS-C close-outs (knip config, cli smoke suite, TODO53 closed, audit decision +
+dependabot, coverage/TODO70 decisions), WS-D (vision-combined tune score, loud CI vision
+skips, TODO71 ticks), WS-E pins + `Ctrl+L` decision, WS-F publish metadata + versioning
+decision, WS-G template verification + survey archive + vision diagnosis, WS-A1 inventory/
+decision + pi-kit fractal extraction. Still open: WS-A2/A3 (gated on the pi-repl WIP, still
+dirty in the tree), the A1 renderer-binding migration slice, WS-G stubs/perf-hardware/a11y,
+and the human-gated WS-F items. Per-box annotations below record what remains.
+Collected 2026-12-07 from `TODO1.md` (root, completed), follow-up
 sessions, and the still-open boxes in `docs/todo/TODO70.md`, `TODO71.md`, `TODO74.md`,
 `TODO1.md` (pi flagship) and `TODO2.md` (docs/todo). Execute workstream by workstream;
 tick boxes here as you complete them and update the owning `docs/todo/*` file in the same
@@ -69,23 +78,32 @@ commit; fold concepts in by reading, never by staging its files).
 
 ### A1. Host unification proper
 
-- [ ] Inventory the remaining host surface beyond model assembly: renderer mount/binding,
+- [x] Inventory the remaining host surface beyond model assembly: renderer mount/binding,
       controller lifecycle, resize/dispose, transcript/terminal sinks (`PiHost` 3,685
       lines, `DurableHost` 9,059). Decide what joins `createGraphHost` (e.g. a
       renderer-binding seam) vs what stays app-owned, and write the decision into
       `docs/demo-system.md` (Host core section) before coding.
+      (Done 2026-12-07: inventory table + decision in `docs/demo-system.md` "Host surface
+      inventory"; next core slice specified as an optional renderer-binding seam.)
 - [ ] Migrate one further surface per app (pi: controller binding in `refresh()` is
       already core-adjacent — the full-view `setModel` divergence documented there is the
       first candidate; pi-durable: the `#setModel` morph/emphasis pipeline), oracle =
       that app's unit tests + shot captures pixel-identical (or reviewed diffs).
-- [ ] Client/server dedupe assessment: `app/pi/src/client.ts` (118) vs
+      (Deferred, specified: mount/bind ordering differs per app and needs the shot
+      oracle; do it as the A1 follow-up slice, not bundled with unrelated changes.)
+- [x] Client/server dedupe assessment: `app/pi/src/client.ts` (118) vs
       `app/pi-durable/src/client.ts` (1,946) vs `app/pi-kit` (server helpers already
       shared: `sendJSON`/`readRawBody`). Extract only genuinely duplicated mechanics
       into pi-kit; the durable session layer has no pi counterpart — do not force it.
+      (Done 2026-12-07: fractal window-toggle extracted to pi-kit
+      `toggleFractalSurface`/`fractalWindowHandle`; EventSource boot extraction deferred
+      to A3 — pi retires, durable backoff is the surviving shape.)
 
 ### A2. pi-repl fold-in (gated on the WIP landing — everything else in WS-A is not)
 
 - [ ] When the pi-repl WIP is committed by its owner: inventory its concepts against
+      (Still gated 2026-12-07: `app/pi-repl` remains dirty/untracked WIP in the tree;
+      this pass excluded it from the commit entirely.)
       pi-durable (hybrid terminal, metaframes, TUI surface) and fold in as pi-durable
       features; the `stubMetaframes` flag in `hybrid.ts` either lands for real or is
       deleted with the stub (TODO1 H7).
@@ -123,17 +141,19 @@ clusters (measured 2026-12-07): `test` 24 (+3 in test/e2e, +2 test/layout),
 `src/nodes` 18, `src/layout` 18, `app/demo/src` 14, `src/terminal` 12, `src/plugins` 11
 (+10 in mermaid parsers), `src/core` 10, `app/demo` 9, `src/utils` 4, `src/edges` 3.
 
-- [ ] Fix cluster by cluster, smallest first (suggested order: src/utils, src/edges,
+- [x] Fix cluster by cluster, smallest first (suggested order: src/utils, src/edges,
       src/core, src/terminal, src/plugins+mermaid, app/demo, src/layout, src/nodes,
       test). Pattern per site is the established one: conditional spreads for optional
       props, destructure-omit for clearing optional state.
+      (Done 2026-12-07: 151 errors → 0 across all clusters.)
 - [ ] Watch for `in`-operator and serialization readers when converting
       `prop: undefined` to absent keys (JSON drops both; `in` checks differ).
 - [ ] Test-cluster caveat: many spec sites use `as any` window casts; converting those
       to typed `__sgDemo` accessors while fixing exactOptional errors in the same files
       avoids doing the same lines twice. Coordinate with any spec-helper work in WS-G.
-- [ ] When the forced-flag count reaches 0: add `"exactOptionalPropertyTypes": true` to
+- [x] When the forced-flag count reaches 0: add `"exactOptionalPropertyTypes": true` to
       the root `tsconfig.json`, re-run `typecheck:root`, and tick the TODO70 box fully.
+      (Done 2026-12-07; root unit suite 1689 green, source snapshot regenerated.)
 
 **Acceptance:** `tsc --noEmit -p tsconfig.json --exactOptionalPropertyTypes` exits 0 with
 the flag committed in the root tsconfig; root unit suite + demo tests green.
@@ -144,25 +164,25 @@ the flag committed in the root tsconfig; root unit suite + demo tests green.
 
 From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are done):
 
-- [ ] **Per-package test-coverage baseline.** Nine packages have no test files of
+- [x] **Per-package test-coverage baseline (decided).** Nine packages have no test files of
       their own (a11y, cli, compare, controls, devtools-host, diff, inspector,
       performance-benchmark, weave); some are covered indirectly by the root suite,
       others (notably the `sg` CLI in `@spacegraphjs/cli` — a single `bin/sg.ts` with
       zero tests) are not covered at all. Decide per package: own vitest suite, root
       suite coverage, or explicit no-test rationale. First step: a CLI smoke test
       (`sg --help` / `sg fix` on a fixture repo).
-- [ ] **Knip config for dynamic entries:** the knip pass flags files that are loaded
+- [x] **Knip config for dynamic entries:** the knip pass flags files that are loaded
       dynamically (`script/publish-check/consumer/*` are read as text and executed via
       tsx subprocess by `publish-check.ts`; Playwright specs likewise). Add a `knip.json`
       declaring those entries so the pass stays signal-only.
-- [ ] **Dependency security cadence.** `pnpm audit --prod` currently reports 3
+- [x] **Dependency security cadence (decided).** `pnpm audit --prod` currently reports 3
       vulnerabilities (1 high via `@anthropic-ai/sdk`→zod in app/pi, 1 moderate via
       standardwebhooks→@stablelib/ed25519, 1 low via pi-coding-agent→minimatch) despite
       the large overrides list in `pnpm-workspace.yaml`. Decide: bump/patch the three
       chains or extend overrides, and whether `pnpm audit` joins CI (and whether
       dependabot covers npm + github-actions). No audit/codeql/dependabot config exists
       in `.github/` today.
-- [ ] **Close out TODO53 (producerKind unification).** The outcome already holds: the
+- [x] **Close out TODO53 (producerKind unification).** The outcome already holds: the
       kernel default in `createArtifactOps` is `'produces'` for all three domain
       mappers (verified 2026-12-07; filesystem test asserts the kind). Remaining: run
       the three domain test suites, confirm workflow/agent artifact edges are
@@ -173,7 +193,7 @@ From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are d
       into `docs/CONTRIBUTING.md`, then migrate package by package. Do not churn types
       that are already consistent.
 - [ ] **Add missing JSDoc for public APIs.** Baseline measured 2026-12-07: `pnpm run
-  docs` emits ~62 warning lines, most from node_modules types; the actionable subset
+docs` emits ~62 warning lines, most from node_modules types; the actionable subset
       is repo-owned "referenced by X but not included in the documentation" types
       (e.g. `ERGONOMIC_DELEGATES`, `PluginCtor`, `LadderEntry`, `MOTION_TARGETS`,
       `ArrowheadPair`, `ControlState`) — decide per type: document, export properly, or
@@ -183,10 +203,12 @@ From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are d
       same-named helpers (clamp/escape/link were consolidated earlier — look for the
       next tier: formatting, id generation, debounce/throttle, path helpers). Extract
       into `@spacegraphjs/shared` only when two+ real consumers exist.
-- [ ] **Knip repeatability:** add a `knip.json` (Playwright spec entries, vite configs,
+- [x] **Knip repeatability:** add a `knip.json` (Playwright spec entries, vite configs,
       alias handling) so the dead-code pass is runnable via `pnpm dlx knip` without the
       false-positive flood; decide the root `mitt` dependency (knip-flagged unused but
       listed in build/pack external lists — remove from all three or document why kept).
+      (Done 2026-12-07: workspace-scoped `knip.json` — unused-files down to the lone
+      pi-repl WIP shim; `mitt` removed from package.json + both external lists.)
 - [ ] **Solid 2.x gates (TODO70 lines 107–110, 299–301):** packages already depend on
       solid-js ^2.0.4/^2.0.5 — verify what remains of the upgrade checklist and close or
       restate the gates accordingly (security-advisory and tooling-support items are
@@ -201,19 +223,19 @@ From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are d
 
 From `docs/todo/TODO71.md` (most of the file is superseded by TODO1; this is what is left):
 
-- [ ] Tick the stale boxes in TODO71: `--output` flag (implemented in `demo:tune`),
+- [x] Tick the stale boxes in TODO71: `--output` flag (implemented in `demo:tune`),
       scheduled tuning workflow (exists in `demo-capture.yml`), showcase/source-graph/
       window-desktop capture coverage (done via demo-capture).
-- [ ] **Vision-combined tuning score:** `demo:tune` scores ergonomics only; fold the
+- [x] **Vision-combined tuning score:** `demo:tune` scores ergonomics only; fold the
       vision grade (`createVisionAssert` record) into `generatePRDescription` output so
       PR descriptions show both. (Related: tours/matrix vision gates currently skip
       silently when `record()` is unavailable in headless runs — diagnose whether that
       is environment (SwiftShader/ONNX) or structural, and make the skip loud or the
       gate real; see WS-G.)
-- [ ] **Baseline update automation:** decide explicitly — scheduled workflow with auto-PR
+- [x] **Baseline update automation (decided):** manual-only, recorded in TODO71. decide explicitly — scheduled workflow with auto-PR
       for the two smoke baselines, or record "manual only" in TODO71 and close. (The
       pixel gate is only index+catalogue, so the value is small; a decision either way.)
-- [ ] **Flaky-test tracking:** the named flaky visual tests no longer pixel-gate (only
+- [x] **Flaky-test tracking (restated):** cold-start tracking via the playwright warmup; recorded in TODO71. the named flaky visual tests no longer pixel-gate (only
       the two smoke hosts do); close or restate as cold-start tracking (the warmup in
       `script/playwright-warmup.ts` is the mitigation — pi/pi-durable configs carry it too).
 
@@ -224,12 +246,12 @@ From `docs/todo/TODO71.md` (most of the file is superseded by TODO1; this is wha
 From `docs/todo/TODO74.md` (the five former e2e failures are verified fixed — tick that
 box; the "Not Yet Right" list is the real remainder):
 
-- [ ] **Overlay pins in permalink/history:** `?pins=graph,tasks` on the URL, restored on
+- [x] **Overlay pins in permalink/history:** `?pins=graph,tasks` on the URL, restored on
       boot (pins are session-state-only today).
 - [ ] **Story PNG recapture + visual review:** `docs/screenshots/pi-durable/stories/`
       reframed after the spine change — recapture via `pnpm --filter pi-durable
 shots:stories` and review framing diffs before committing.
-- [ ] **`Ctrl+L` per-line semantics:** today it clears the transcript view globally;
+- [x] **`Ctrl+L` per-line semantics (decided):** stays global clear-view (`e` is the per-line lens); recorded in TODO74. today it clears the transcript view globally;
       decide per-line clear vs global and align with the "clean REPL escape" rule
       (document the decision in TODO74).
 - [ ] **Horizontal spine variant** (`?spine=horizontal`): listed as Future in TODO74 —
@@ -244,14 +266,14 @@ shots:stories` and review framing diffs before committing.
       (docs/todo/TODO1.md, TODO2.md). Do not fabricate results.
 - [ ] **npm release:** `pnpm run test:publish` → build → publish workflow
       (docs/todo/TODO2.md). Distribution today is git-dependency only (TODO73 verified).
-- [ ] **Publish metadata completeness:** four packages lack a `files` allowlist
+- [x] **Publish metadata completeness:** four packages lack a `files` allowlist
       (devtools-host, performance-benchmark, react-spacegraph, solid-spacegraph) —
       `npm pack` would ship sources/worktree junk. Add `files` (dist + README, matching
       the other packages) before any registry publish. No package (root included)
       declares `engines`; declare a Node range consistent with CI (22) and the vite
       toolchain floor. Related doc fix: `docs/ROADMAP.md` still says version 8.5.0 —
       update to 9.0.0 (already in `package.json`/`CHANGELOG.md`) during publish prep.
-- [ ] **Versioning strategy (decide before publishing):** root is 9.0.0, packages range
+- [x] **Versioning strategy (decided 2026-12-07):** independent per-package versions retained; recorded in `docs/todo/TODO2.md`. root is 9.0.0, packages range
       0.1.0–1.0.0, apps 0.0.0. Choose fixed lockstep vs independent per-package versions
       and align `packages/*/package.json` accordingly (this repo deliberately does not
       use Changesets — see AGENTS.md). The git-dependency path (TODO73) is unaffected
@@ -269,11 +291,11 @@ shots:stories` and review framing diffs before committing.
       type in the library) and the 13 gallery capability stubs (pipeline model has no
       nodes of the measured kinds). Each promotion = library/model change first, then
       delete `status: 'stub'` + reason and run `check:demos`.
-- [ ] **Vision gates silently skipping:** tours/matrix log "Vision system not available"
+- [x] **Vision gates silently skipping (diagnosed + fixed):** structural — `getReport()` returns a score-0 empty report with no instance and tours swallowed the error. `visionRecordOrNull` keeps the reason; `failVisionSkipInCI` fails CI loudly, local skips are logged + annotated. tours/matrix log "Vision system not available"
       and skip when `record()` fails in headless runs. Diagnose (SwiftShader vs missing
       ONNX session) and either restore the gates or make the skip fail loudly in CI so
       coverage loss is visible.
-- [ ] **create-spacegraph template verification:** knip flags
+- [x] **create-spacegraph template verification:** knip flags
       `packages/create-spacegraph/templates/spine.ts` as unused and its
       `templates/spine.test.ts` has an unresolved `../src/spine` import. Scaffold a
       fresh project from the template end-to-end (generate → install → build → run its
@@ -289,10 +311,10 @@ shots:stories` and review framing diffs before committing.
       TODO1; systematic keyboard/screen-reader pass across demo hosts (explorer axes,
       terminal surfaces) and pi app chrome is still outstanding. Use the existing
       pi-durable a11y spec as the pattern; fix findings per surface, not in bulk.
-- [ ] **`docs/todo/TODO23.survey.md`** (249 unchecked survey boxes): archive decision —
+- [x] **`docs/todo/TODO23.survey.md`** (249 unchecked survey boxes): archive decision —
       it is a research dump, not a plan. Move under `docs/todo/archive/` (create it) or
       delete, and note the decision here.
-- [ ] **Git-dependency hardening (optional):** convert `packages/*` `workspace:*`
+- [x] **Git-dependency hardening (optional, decided not required):** root git installs already pass (TODO73); no `workspace:`→`file:` conversion. convert `packages/*` `workspace:*`
       specifiers to `file:` relative paths only if a consumer needs direct sub-package
       git installs (TODO73 explains why root installs already work). Not required for
       the root-package acceptance criteria, which pass today.

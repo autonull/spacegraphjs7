@@ -30,15 +30,16 @@ export class DOTParser {
             /(\w+)\s*(?:->|--)\s*(\w+)(?:\s*\[[\s\S]*?\])?/g,
             (statement, source: string, target: string) => {
                 const attrs = this.parseAttributes(statement);
+                const arrowhead = (attrs.arrowhead ||
+                    (isDirected ? 'normal' : 'none')) as DiagramEdge['arrowhead'];
                 edges.push({
                     id: `edge-${edges.length}`,
                     source,
                     target,
-                    label: attrs.label,
+                    ...(attrs.label !== undefined ? { label: attrs.label } : {}),
                     style: mapStyle(attrs.style),
-                    color: attrs.color,
-                    arrowhead: (attrs.arrowhead ||
-                        (isDirected ? 'normal' : 'none')) as DiagramEdge['arrowhead'],
+                    ...(attrs.color !== undefined ? { color: attrs.color } : {}),
+                    ...(arrowhead !== undefined ? { arrowhead } : {}),
                 });
                 return ' '.repeat(statement.length);
             },

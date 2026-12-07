@@ -102,6 +102,11 @@
 
 ## Decision Gate
 
+**Resolved 2026-12-07:** the migration this gate guarded is complete — every package
+depends on solid-js ^2.0.4/^2.0.5 (see Migration Summary). The boxes below are restated
+as watch items only (security advisory / tooling support), not pending work; re-evaluate
+at the next major cycle.
+
 **Proceed when ANY of:**
 
 - [ ] A specific Solid 2.x feature is needed for a roadmap item
@@ -241,12 +246,43 @@ While touching all components, also:
       (`src/nodes/*Data`, controller/fingering types) whose removal would break library
       consumers. Verified-dead items removed: `DEMO_CATEGORIES` (demo-capture.config),
       `lab-utils.requireEl`, generator-emitted `registry.isStub`, and unexported internal-only
-      `LANES`/`STAGES`/`cardMarkup` in demo model. Root `mitt` dep flagged unused by knip but
-      still referenced by build/pack external lists — left in place. The one duplicate export
+      `LANES`/`STAGES`/`cardMarkup` in demo model. Root `mitt` dep removed 2026-12-07 (no
+      importers; also removed from `vite.lib.config.ts` + `script/build-packages.ts`
+      external lists, lockfile updated). A `knip.json` now declares the dynamic entries
+      (publish-check consumer scripts read as text, `templates/spine.ts`, Playwright specs,
+      vite/playwright/vitest configs) so the pass stays signal-only. The one duplicate export
       (`layout/incremental` alias) is intentional.
 - [ ] Standardize component prop interfaces across packages
+    - Survey 2026-12-07: majority are `export type XProps = {…}`; a minority are
+      `interface XProps` (export/inspector/shared/toolbar) and `controls/*` are legacy
+      `Omit<ComponentProps<typeof …>>` wrappers. `Icon`/`i18n` naming is already uniform in
+      toolbar-owned controls. Convention recorded in `docs/CONTRIBUTING.md`; semantic
+      migration deferred (shapes are already consistent post-exactOptional — interface→type
+      churn has no consumer benefit).
 - [ ] Add missing JSDoc for public APIs (helps typedoc)
+    - Typedoc subset closed 2026-12-07: the 59 repo-owned "referenced by X but not included"
+      types are declared in `typedoc.json` `intentionallyNotExported`; `pnpm run docs` now
+      emits 0 such warnings. Remaining node_modules-type warnings are upstream. Broader
+      JSDoc fill on `src/index.ts` surface continues opportunistically.
 - [ ] Consolidate duplicate utilities in `shared` vs individual packages
+    - Survey 2026-12-07: next tier after clamp/escape/link is `clamp`/`clamp01`
+      (`src/utils/math.ts` vs `packages/renderer`) and `escapeHtml` (`src/markup.ts` vs
+      renderer). Both pairs have two real definitions; extraction into
+      `@spacegraphjs/shared` with re-exports is specified but deferred (public-surface
+      change, needs its own pass with consumer typecheck as oracle).
+- [ ] Per-package test-coverage baseline (9 packages had no test files)
+    - Decided 2026-12-07: `@spacegraphjs/cli` gains its own smoke suite
+      (`packages/cli/test/sg.test.ts`, `node --test`, excluded from root vitest).
+      a11y/compare/controls/diff/inspector/weave are covered indirectly by the root +
+      demo suites that import them; devtools-host is a vite extension shell verified by
+      build; performance-benchmark is a manual harness (see `docs/performance.md`).
+- [ ] Dependency security cadence
+    - `pnpm audit --prod` 2026-12-07: 3 → 2 after a `minimatch` override to ≥11.0.10.
+      Remaining: zod high (anthropic sdk chain in app/pi; fix needs upstream sdk bump —
+      overriding to zod v4 breaks the sdk's ^3 peer; accepted, dev-only) and
+      `@stablelib/ed25519` moderate (no patched release exists; accepted upstream).
+      `.github/dependabot.yml` added (npm + github-actions, weekly); audit does not gate
+      CI while the two upstream-blocked items stand.
 - [x] Enable stricter TS flags: `noUncheckedIndexedAccess` (already on), `exactOptionalPropertyTypes`
     - Enabled 2026-12-07 across every package tsconfig (composition/adapter pilot, then
       16 more, then search/turn-map/spacegraph-renderer/domain-agent/kernel, then
@@ -255,9 +291,11 @@ While touching all components, also:
       destructure-omits for state clears, or both. Domain views cleared via shared
       `ViewNode.summary` optionality. Solid/react needed the missing
       `@spacegraphjs/shared` path alias (react maps it to shared's built types).
-      The root program (src/test/demo in the root tsconfig, flag still off there)
-      reports 164 `exactOptionalPropertyTypes` errors — largest clusters src/nodes,
-      src/layout, src/terminal, test. Enable there last, cluster by cluster.
+      The root program cleared 2026-12-07: all 151 remaining errors fixed cluster by
+      cluster (conditional spreads, destructure-omits, required-undefined fields) and
+      `"exactOptionalPropertyTypes": true` committed in the root `tsconfig.json`;
+      `typecheck:root`, root suite (1689), demo/pi/pi-durable/composition suites and
+      recursive package typecheck all green.
 
 ### 8. Benchmarking Harness
 

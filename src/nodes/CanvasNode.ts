@@ -20,7 +20,7 @@ export class CanvasNode extends TexturedMeshNode {
     readonly canvas: HTMLCanvasElement;
     readonly ctx: CanvasRenderingContext2D;
     readonly canvasTexture!: CanvasTexture;
-    private drawFn?: DrawFn;
+    private drawFn: DrawFn | undefined = undefined;
 
     constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {
         const w = (spec.data?.width ?? 256) as number;

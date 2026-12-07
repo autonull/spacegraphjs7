@@ -79,19 +79,23 @@ const statusOf = (status: string): WorldHostNode['status'] =>
 
 const describe = (id: string, view: WorldFixtureDomain['view']): WorldHostDomain => ({
     id,
-    nodes: view.nodes.map((node) => ({
-        id: node.id,
-        label: node.label,
-        kind: node.kind,
-        status: statusOf(node.status),
-        data: (node as AdapterNode & { data?: Record<string, unknown> }).data,
-    })),
+    nodes: view.nodes.map((node) => {
+        const status = statusOf(node.status);
+        const data = (node as AdapterNode & { data?: Record<string, unknown> }).data;
+        return {
+            id: node.id,
+            label: node.label,
+            kind: node.kind,
+            ...(status !== undefined ? { status } : {}),
+            ...(data !== undefined ? { data } : {}),
+        };
+    }),
     edges: view.edges.map((edge) => ({
         id: edge.id,
         source: edge.source,
         target: edge.target,
         kind: edge.kind,
-        label: edge.label,
+        ...(edge.label !== undefined ? { label: edge.label } : {}),
     })),
 });
 

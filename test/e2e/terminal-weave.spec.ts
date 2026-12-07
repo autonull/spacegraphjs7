@@ -74,7 +74,7 @@ const mountProbe = (page: Page, initial: Initial): Promise<void> =>
                 statusID: 'probe-status',
                 announcerID: 'probe-announcer',
                 directionID: 'probe-direction',
-                initial,
+                ...(initial !== undefined ? { initial } : {}),
                 onSelect: (id) => probeWindow.__selects!.push(id),
             });
         },

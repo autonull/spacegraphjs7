@@ -13,6 +13,14 @@ import {
     type ErgonomicLayout,
 } from 'spacegraphjs/layout/ergonomics';
 import { TARGET_DEMOS_FOR_TUNING } from '../demo-capture.config';
+import { visionRecordOrNull } from '../../../src/vision/assert';
+
+interface VisionGrade {
+    score: number;
+    overlaps: number;
+    failures: number;
+    strategy: string;
+}
 
 interface ErgonomicsMetrics {
     occupancy: number;
@@ -203,12 +211,18 @@ function generatePRDescription(
     config: TuningConfig,
     metrics: ErgonomicsMetrics,
     baselineMetrics: ErgonomicsMetrics,
+    baselineVision: VisionGrade | null,
+    vision: VisionGrade | null,
 ): string {
     const scoreImprovement =
         baselineMetrics.score > 0
             ? (((metrics.score - baselineMetrics.score) / baselineMetrics.score) * 100).toFixed(1)
             : 'N/A';
     const overlapChange = metrics.overlaps - baselineMetrics.overlaps;
+    const visionLine =
+        baselineVision && vision
+            ? `**Vision Score**: ${baselineVision.score.toFixed(1)} → ${vision.score.toFixed(1)} (strategy: ${vision.strategy})\n**Vision Overlaps / Legibility Failures**: ${baselineVision.overlaps}/${baselineVision.failures} → ${vision.overlaps}/${vision.failures}`
+            : '**Vision Score**: unavailable in this run (vision record failed; ergonomics only)';
 
     return `## Demo Tuning: ${demo}
 
@@ -216,6 +230,7 @@ function generatePRDescription(
 **Overlaps**: ${baselineMetrics.overlaps} → ${metrics.overlaps} (${overlapChange > 0 ? '+' : ''}${overlapChange})
 **Mean Edge Length**: ${baselineMetrics.meanEdgeLength.toFixed(1)} → ${metrics.meanEdgeLength.toFixed(1)}
 **Occupancy**: ${(baselineMetrics.occupancy * 100).toFixed(1)}% → ${(metrics.occupancy * 100).toFixed(1)}%
+${visionLine}
 
 **Proposed Configuration**:
 \`\`\`json
@@ -248,6 +263,8 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<string | null> 
     let bestConfig = { ...DEFAULT_CONFIG };
     let baselineMetrics: ErgonomicsMetrics | null = null;
     let bestLayout: ErgonomicLayout | null = null;
+    let baselineVision: VisionGrade | null = null;
+    let bestVision: VisionGrade | null = null;
 
     for (let i = 0; i < iterations; i++) {
         console.log(`\n--- Iteration ${i + 1}/${iterations} ---`);
@@ -283,11 +300,28 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<string | null> 
         );
         console.log(`Columns: ${metrics.columns}, Rows: ${metrics.rows}`);
 
+        const { report: visionReport, reason: visionReason } = await visionRecordOrNull(page);
+        const visionGrade: VisionGrade | null = visionReport
+            ? {
+                  score: visionReport.gate.score,
+                  overlaps: visionReport.gate.overlaps,
+                  failures: visionReport.gate.failures,
+                  strategy: visionReport.strategy,
+              }
+            : null;
+        if (visionGrade)
+            console.log(
+                `Vision Score: ${visionGrade.score.toFixed(1)} (overlaps ${visionGrade.overlaps}, failures ${visionGrade.failures}, ${visionGrade.strategy})`,
+            );
+        else console.log(`Vision unavailable this iteration: ${visionReason}`);
+        if (i === 0) baselineVision = visionGrade;
+
         if (i === 0) baselineMetrics = metrics;
 
         if (metrics.score > bestScore) {
             bestScore = metrics.score;
             bestLayout = layout;
+            bestVision = visionGrade;
             console.log(`✅ New best score: ${bestScore.toFixed(1)}`);
         }
 
@@ -309,6 +343,8 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<string | null> 
             bestConfig,
             bestLayout.metrics,
             baselineMetrics,
+            baselineVision,
+            bestVision,
         );
         console.log('\n' + '='.repeat(60));
         console.log(description);

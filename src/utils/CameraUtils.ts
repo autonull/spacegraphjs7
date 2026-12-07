@@ -322,10 +322,10 @@ export function calculateFitView(
         size,
         padding,
         minDistance,
-        minZoom,
-        surface,
-        usable: usableRegion(surface, resolvedInsets),
-        insets: resolvedInsets,
+        ...(minZoom !== undefined ? { minZoom } : {}),
+        ...(surface !== undefined ? { surface } : {}),
+        usable: usableRegion(surface, resolvedInsets)!,
+        ...(resolvedInsets !== undefined ? { insets: resolvedInsets } : {}),
     };
 
     const ortho = camera as OrthographicCamera;

@@ -124,7 +124,7 @@ export default defineConfig({
             'packages/domain/*/test/**/*.test.ts',
             'app/*/tests/**/*.test.ts',
         ],
-        exclude: [...configDefaults.exclude],
+        exclude: [...configDefaults.exclude, 'packages/cli/test/**'],
         globals: false,
         // Provides node-canvas and DOM shims for jsdom. jest-dom matchers are registered by vite-plugin-solid.
         setupFiles: ['test/setupTests.ts'],

@@ -1,6 +1,11 @@
 # TODO53 — Unify artifact producerKind across domains
 
-> Status: opened (2026-11-30) — from `TODO23.md` §14.3 C1. The kernel provides a shared
+> Status: **closed** (2026-12-07). Kernel default `producerKind ?? 'produces'`
+> (`packages/kernel/src/domain.ts:176`); filesystem/workflow/agent suites green
+> (18/18, 18/18, 35/35). Note: the kernel package's own suite has one pre-existing
+> failure at HEAD (`collapse.test.ts` activeTurn) unrelated to this slice.
+
+> Opened (2026-11-30) — from `TODO23.md` §14.3 C1. The kernel provides a shared
 > `createArtifactOps()` used by filesystem, workflow, and agent mappers. Filesystem explicitly
 > passes `producerKind: 'produces'`; workflow and agent rely on the default `'writes'`. This
 > slice standardizes the terminology. No new node kind, renderer contract, codec field, command,

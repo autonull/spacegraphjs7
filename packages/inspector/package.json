@@ -40,5 +40,8 @@
     "dependencies": {
         "@spacegraphjs/shared": "workspace:*"
     },
-    "license": "MIT"
+    "license": "MIT",
+    "engines": {
+        "node": ">=22"
+    }
 }

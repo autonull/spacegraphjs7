@@ -26,5 +26,8 @@
         "@spacegraphjs/renderer": "workspace:*",
         "@spacegraphjs/kernel": "workspace:*"
     },
-    "license": "MIT"
+    "license": "MIT",
+    "engines": {
+        "node": ">=22"
+    }
 }

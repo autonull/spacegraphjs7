@@ -220,9 +220,9 @@ function clone(model: QualityModel): QualityModel {
         nodes: model.nodes.map((node) => ({
             ...node,
             position: point(node.position),
-            visible: node.visible,
+            ...(node.visible !== undefined ? { visible: node.visible } : {}),
         })),
-        edges: model.edges?.map((edge) => ({ ...edge })),
+        ...(model.edges !== undefined ? { edges: model.edges.map((edge) => ({ ...edge })) } : {}),
     };
 }
 

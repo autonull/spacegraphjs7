@@ -222,9 +222,9 @@ function solveScopes(state: ScopeLayoutState, entry: ScopeEntry): void {
             : [declaredWidth, declaredHeight];
         items.push(
             makeItem(node.id, width, height, links.get(node.id) ?? [], node.depth ?? 0, {
-                lane: node.lane,
-                row: node.row,
-                parent: node.parent,
+                ...(node.lane !== undefined ? { lane: node.lane } : {}),
+                ...(node.row !== undefined ? { row: node.row } : {}),
+                ...(node.parent !== undefined ? { parent: node.parent } : {}),
             }),
         );
     }
@@ -274,7 +274,7 @@ function placeFrames(state: ScopeLayoutState, entry: ScopeEntry, parent?: ScopeF
 
     const frame: ScopeFrame = {
         id: entry.path,
-        parent: parent?.id,
+        ...(parent?.id !== undefined ? { parent: parent.id } : {}),
         depth: entry.depth,
         origin,
         scale,
@@ -449,7 +449,7 @@ export class ScopeHost {
         const layout = layoutScopes(tree, {
             ...this.#options,
             ...overrides,
-            previous: this.#previous,
+            ...(this.#previous !== undefined ? { previous: this.#previous } : {}),
             active: activeScopePaths(tree, signals),
         });
         this.#previous = localState(tree, layout);

@@ -5,7 +5,11 @@ import type { PlacementItem } from '../../src/layout';
 
 type Meta = { parent?: string; links?: readonly string[]; radius?: number };
 
-const item = (id: string, meta?: Meta, width = 200): PlacementItem<Meta> => ({ id, width, meta });
+const item = (id: string, meta?: Meta, width = 200): PlacementItem<Meta> => ({
+    id,
+    width,
+    ...(meta !== undefined ? { meta } : {}),
+});
 
 describe('the placement seam', () => {
     it('lets an engine place boxes without the grid', () => {

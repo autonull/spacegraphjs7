@@ -95,7 +95,16 @@ We maintain high quality standards. Before opening a PR, ensure you have:
     the root `typescript` devDependency is pinned to 6.x — the side-by-side setup
     the TypeScript 7 announcement recommends — until typescript-eslint supports
     TS 7. Typecheck (`pnpm run check`) is the stronger gate either way; bump
-    `typescript` back to 7.x when upstream ships support.
+    `typescript` back to 7.x when upstream ships support. (Still blocked at
+    typescript-eslint 8.74: its peer range is `typescript <6.1.0`.)
+
+### Component props convention
+
+Export props as `export type <Component>Props = { … }` (not `interface`), name the icon
+prop `Icon` and the i18n prop `i18n`, and keep optional props absent rather than
+`undefined`-valued — the repo compiles under `exactOptionalPropertyTypes`, so pass
+optionals with conditional spreads (`...(x !== undefined ? { x } : {})`). Legacy
+`controls/*` wrappers keep their `Omit<ComponentProps<…>>` shape until migrated.
 
 4. **Tested the build output**
     ```bash

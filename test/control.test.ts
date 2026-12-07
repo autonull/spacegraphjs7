@@ -46,12 +46,15 @@ function fakeRenderer(capabilities?: ControlRenderer['capabilities']) {
         emit: <K extends keyof ControlEventMap>(event: K, payload: ControlEventMap[K]) => void;
         calls: typeof calls;
     } = {
-        capabilities,
+        ...(capabilities !== undefined ? { capabilities } : {}),
         setSelection(ids) {
             calls.selection.push(ids);
         },
         fit(ids, options) {
-            calls.fits.push({ ids, options });
+            calls.fits.push({
+                ...(ids !== undefined ? { ids } : {}),
+                ...(options !== undefined ? { options } : {}),
+            });
         },
         focus(id) {
             calls.focused.push(id);

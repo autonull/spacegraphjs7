@@ -84,12 +84,16 @@ export class ForceLayout extends BaseLayout<ForceLayoutConfig> {
             maxDistance: config.maxDistance ?? DEFAULT_FORCE_LAYOUT.maxDistance,
             temperature: config.temperature ?? DEFAULT_FORCE_LAYOUT.temperature,
             randomize: config.randomize ?? false,
-            onProgress: config.onProgress,
-            useBarnesHut: config.useBarnesHut,
+            ...(config.onProgress !== undefined ? { onProgress: config.onProgress } : {}),
+            ...(config.useBarnesHut !== undefined ? { useBarnesHut: config.useBarnesHut } : {}),
             barnesHut: {
-                theta: config.barnesHutTheta,
-                maxDepth: config.barnesHutMaxDepth,
-                minCellSize: config.barnesHutMinCellSize,
+                ...(config.barnesHutTheta !== undefined ? { theta: config.barnesHutTheta } : {}),
+                ...(config.barnesHutMaxDepth !== undefined
+                    ? { maxDepth: config.barnesHutMaxDepth }
+                    : {}),
+                ...(config.barnesHutMinCellSize !== undefined
+                    ? { minCellSize: config.barnesHutMinCellSize }
+                    : {}),
             },
         };
     }

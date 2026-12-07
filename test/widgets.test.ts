@@ -29,7 +29,7 @@ const descriptor = (
     id,
     label: id,
     slots,
-    representations,
+    ...(representations !== undefined ? { representations } : {}),
     mount: () => ({}),
     ...extra,
 });

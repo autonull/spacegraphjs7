@@ -132,7 +132,12 @@ export class MermaidParser {
     }
     private registerNode(id: string, label: string, shape: string): void {
         if (!this.nodes.has(id)) {
-            this.nodes.set(id, { id, label, shape, cluster: this.currentCluster || undefined });
+            this.nodes.set(id, {
+                id,
+                label,
+                shape,
+                ...(this.currentCluster ? { cluster: this.currentCluster } : {}),
+            });
         }
     }
     private buildResult(): DiagramParseResult {

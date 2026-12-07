@@ -15292,7 +15292,7 @@
           "name": "usageFromNodes",
           "kind": "const",
           "fileId": "src/a11y/usage",
-          "line": 79,
+          "line": 84,
           "signature": "usageFromNodes = (nodes: readonly UsageNode[]): UsageSummary =>",
           "grain": "\n/** Reads both hosts' committed shapes: a JSON `data.usage` string or numeric `data` fields. */\nexport const usageFromNodes = (nodes: readonly UsageNode[]): UsageSummary =>\n    usageSummary(\n        nodes.flatMap((node) => {\n            const sample = sampleOf(node.data);\n            return Object.values(sample).some((value) => value !== undefined) ? [sample] : [];\n        }),\n    );\n"
         }
@@ -15660,13 +15660,13 @@
           "fileId": "src/builder/factories",
           "line": 155,
           "signature": "EdgeFactory = Object.freeze({",
-          "grain": "\n// Edge factory - quick creation of common edge types\nexport const EdgeFactory = Object.freeze({\n    simple(source: string, target: string): EdgeSpec {\n        return { id: `e-${source}-${target}`, source, target };\n    },\n    directional(source: string, target: string, label?: string): EdgeSpec {\n        return { id: `e-${source}-${target}`, source, target, data: { arrowhead: true, label } };\n    },\n    dashed(source: string, target: string): EdgeSpec {\n        return { id: `e-${source}-${target}`, source, target, data: { dashed: true } };"
+          "grain": "\n// Edge factory - quick creation of common edge types\nexport const EdgeFactory = Object.freeze({\n    simple(source: string, target: string): EdgeSpec {\n        return { id: `e-${source}-${target}`, source, target };\n    },\n    directional(source: string, target: string, label?: string): EdgeSpec {\n        return {\n            id: `e-${source}-${target}`,\n            source,\n            target,"
         },
         {
           "name": "Layout",
           "kind": "const",
           "fileId": "src/builder/factories",
-          "line": 187,
+          "line": 192,
           "signature": "Layout = Object.freeze({",
           "grain": "        Layout.apply(sg, pluginName, options);\n\nexport const Layout = Object.freeze({\n    async apply(\n        sg: SpaceGraph,\n        layoutName: string,\n        options?: Record<string, unknown>,\n    ): Promise<void> {\n        const plugin = sg.pluginManager.get(layoutName);\n        if (!plugin) throw new Error(`Layout \"${layoutName}\" not found`);\n        if ('applyLayout' in plugin)",
           "references": [
@@ -15677,7 +15677,7 @@
           "name": "Presets",
           "kind": "const",
           "fileId": "src/builder/factories",
-          "line": 211,
+          "line": 216,
           "signature": "Presets = Object.freeze({",
           "grain": "\n// Preset configurations - quick starting points for common node types\nexport const Presets = Object.freeze({\n    minimal(id: string): NodeBuilder {\n        return new NodeBuilder(id, 'ShapeNode').size(50);\n    },\n    card(id: string, title?: string): NodeBuilder {\n        return NodeFactory.card(id, title, { padding: '10px' });\n    },\n    buttonPrimary(id: string, label = 'Click'): NodeBuilder {\n        return new NodeBuilder(id, 'ButtonNode').data({ label, variant: 'primary' }).size(120, 40);"
         },
@@ -15685,7 +15685,7 @@
           "name": "DataUtils",
           "kind": "const",
           "fileId": "src/builder/factories",
-          "line": 235,
+          "line": 240,
           "signature": "DataUtils = Object.freeze({",
           "grain": "\n// Data utilities for node specs - fluent data manipulation\nexport const DataUtils = Object.freeze({\n    setDefault(node: NodeBuilder, key: string, value: unknown): NodeBuilder {\n        return node.data({ [key]: value });\n    },\n    setDefaults(node: NodeBuilder, defaults: Record<string, unknown>): NodeBuilder {\n        return node.data(defaults);\n    },\n    addClass(node: NodeBuilder, className: string): NodeBuilder {\n        return node.data({ class: className });"
         },
@@ -15693,7 +15693,7 @@
           "name": "Batch",
           "kind": "const",
           "fileId": "src/builder/factories",
-          "line": 263,
+          "line": 268,
           "signature": "Batch = Object.freeze({",
           "grain": "\n// Batch operations - efficient bulk creation\nexport const Batch = Object.freeze({\n    createNodes(\n        specs: Array<{\n            id: string;\n            type?: string;\n            position?: [number, number, number];\n            data?: Record<string, unknown>;\n        }>,\n    ): NodeBuilder[] {"
         }
@@ -16800,7 +16800,7 @@
           "fileId": "src/core/GraphAlgorithms",
           "line": 4,
           "signature": "export class GraphAlgorithms {",
-          "grain": "import type { Edge } from '../edges/Edge';\n\nexport class GraphAlgorithms {\n    #linkIndexCache?: Map<string, Node[]>;\n\n    constructor(\n        private readonly nodes: Map<string, Node>,\n        private readonly edges: Map<string, Edge>,\n    ) {}\n\n    invalidateLinkIndex(): void {"
+          "grain": "import type { Edge } from '../edges/Edge';\n\nexport class GraphAlgorithms {\n    #linkIndexCache: Map<string, Node[]> | undefined;\n\n    constructor(\n        private readonly nodes: Map<string, Node>,\n        private readonly edges: Map<string, Edge>,\n    ) {}\n\n    invalidateLinkIndex(): void {"
         }
       ],
       "imports": [
@@ -16821,7 +16821,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Node } from '../nodes/Node';\nimport type { Edge } from '../edges/Edge';\n\nexport class GraphAlgorithms {\n    #linkIndexCache?: Map<string, Node[]>;\n\n    constructor(\n        private readonly nodes: Map<string, Node>,\n        pr"
+      "grain": "import type { Node } from '../nodes/Node';\nimport type { Edge } from '../edges/Edge';\n\nexport class GraphAlgorithms {\n    #linkIndexCache: Map<string, Node[]> | undefined;\n\n    constructor(\n        private readonly nodes: Map<string, Node>,"
     },
     {
       "id": "src/core/GraphQuery",
@@ -17139,7 +17139,7 @@
           "fileId": "src/core/SpaceGraphApp",
           "line": 53,
           "signature": "export class SpaceGraphApp {",
-          "grain": "}\n\nexport class SpaceGraphApp {\n    public readonly sg: SpaceGraph;\n    public readonly options: SpaceGraphAppOptions;\n    public hud!: HUDPlugin;\n    public currentSelected = new Set<Node>();\n    public currentSelectedEdges = new Set<Edge>();\n    public buttons: AppButtonConfig[] = [];\n    public toolbarActions: AppButtonConfig[] = [];\n    public _zoomSliderHandler?: () => void;"
+          "grain": "}\n\nexport class SpaceGraphApp {\n    public readonly sg: SpaceGraph;\n    public readonly options: SpaceGraphAppOptions;\n    public hud!: HUDPlugin;\n    public currentSelected = new Set<Node>();\n    public currentSelectedEdges = new Set<Edge>();\n    public buttons: AppButtonConfig[] = [];\n    public toolbarActions: AppButtonConfig[] = [];\n    public _zoomSliderHandler: (() => void) | undefined = undefined;"
         }
       ],
       "imports": [
@@ -18689,7 +18689,7 @@
           "fileId": "src/core/theme",
           "line": 23,
           "signature": "export function resolveTheme(theme?: SpaceGraphTheme): ResolvedTheme {",
-          "grain": "} as const;\n\nexport function resolveTheme(theme?: SpaceGraphTheme): ResolvedTheme {\n    return {\n        nodeFill: theme?.node?.fill,\n        nodeStroke: theme?.node?.stroke,\n        label: theme?.label,\n        edgeColor: theme?.edge?.color,\n        edgeLabelColor: theme?.edge?.labelColor,\n        selection: theme?.selection ?? FALLBACK.selection,\n        hover: theme?.hover ?? FALLBACK.hover,"
+          "grain": "} as const;\n\nexport function resolveTheme(theme?: SpaceGraphTheme): ResolvedTheme {\n    return {\n        ...(theme?.node?.fill !== undefined ? { nodeFill: theme.node.fill } : {}),\n        ...(theme?.node?.stroke !== undefined ? { nodeStroke: theme.node.stroke } : {}),\n        ...(theme?.label !== undefined ? { label: theme.label } : {}),\n        ...(theme?.edge?.color !== undefined ? { edgeColor: theme.edge.color } : {}),\n        ...(theme?.edge?.labelColor !== undefined ? { edgeLabelColor: theme.edge.labelColor } : {}),\n        selection: theme?.selection ?? FALLBACK.selection,\n        hover:"
         },
         {
           "name": "applyNodeTheme",
@@ -23620,7 +23620,7 @@
           "fileId": "src/layout/scope-simulation",
           "line": 162,
           "signature": "export class ScopeSimulation {",
-          "grain": "}\n\nexport class ScopeSimulation {\n    #options: ScopeSimulationOptions;\n    #host: ScopeHost;\n    #specs?: readonly ScopeSpec[];\n    #signals: ScopeSignals = {};\n    #target?: ScopeLayout;\n    #frameTargets = new Map<string, Position>();\n    #tree?: ScopeTree;\n"
+          "grain": "}\n\nexport class ScopeSimulation {\n    #options: ScopeSimulationOptions;\n    #host: ScopeHost;\n    #specs: readonly ScopeSpec[] | undefined = undefined;\n    #signals: ScopeSignals = {};\n    #target: ScopeLayout | undefined = undefined;\n    #frameTargets = new Map<string, Position>();\n    #tree: ScopeTree | undefined = undefined;\n"
         }
       ],
       "imports": [
@@ -23846,7 +23846,7 @@
           "name": "Strategies",
           "kind": "const",
           "fileId": "src/layout/strategies",
-          "line": 622,
+          "line": 627,
           "signature": "Strategies = {",
           "grain": "\n/** The layout strategy API. A host calls it with its own node vocabulary. */\nexport const Strategies = {\n    LANE_LAYOUT_STRATEGIES,\n    layoutGraph,\n    laneAnchors,\n};\n\nexport type {\n    GraphLayout,\n    LayoutBounds,"
         }
@@ -25106,7 +25106,7 @@
           "fileId": "src/nodes/ButtonNode",
           "line": 13,
           "signature": "export class ButtonNode extends WidgetNode {",
-          "grain": "}\n\nexport class ButtonNode extends WidgetNode {\n    static readonly typeName: string = 'ButtonNode';\n    private _label = '';\n    private _color = 0x4488ff;\n    private _hoverColor = 0x66aaff;\n    private _pressedColor = 0x2266dd;\n    private _onClick?: () => void;\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {"
+          "grain": "}\n\nexport class ButtonNode extends WidgetNode {\n    static readonly typeName: string = 'ButtonNode';\n    private _label = '';\n    private _color = 0x4488ff;\n    private _hoverColor = 0x66aaff;\n    private _pressedColor = 0x2266dd;\n    private _onClick: (() => void) | undefined = undefined;\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {"
         }
       ],
       "imports": [
@@ -25150,7 +25150,7 @@
           "line": 18,
           "signature": "export class CanvasNode extends TexturedMeshNode {",
           "doc": "CanvasNode — A node backed by a 2D <canvas> rendered as a Three.js texture.",
-          "grain": " *            Custom draw function called on construction and on redraw().\n */\nexport class CanvasNode extends TexturedMeshNode {\n    static readonly typeName: string = 'CanvasNode';\n    readonly canvas: HTMLCanvasElement;\n    readonly ctx: CanvasRenderingContext2D;\n    readonly canvasTexture!: CanvasTexture;\n    private drawFn?: DrawFn;\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {\n        const w = (spec.data?.width ?? 256) as number;"
+          "grain": " *            Custom draw function called on construction and on redraw().\n */\nexport class CanvasNode extends TexturedMeshNode {\n    static readonly typeName: string = 'CanvasNode';\n    readonly canvas: HTMLCanvasElement;\n    readonly ctx: CanvasRenderingContext2D;\n    readonly canvasTexture!: CanvasTexture;\n    private drawFn: DrawFn | undefined = undefined;\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {\n        const w = (spec.data?.width ?? 256) as number;"
         }
       ],
       "imports": [
@@ -26878,7 +26878,7 @@
           "fileId": "src/nodes/ShapeNode",
           "line": 38,
           "signature": "export class ShapeNode extends Node {",
-          "grain": "};\n\nexport class ShapeNode extends Node {\n    static readonly typeName: string = 'ShapeNode';\n    readonly mesh: Mesh;\n    private meshGeometry: BufferGeometry;\n    readonly meshMaterial: MeshStandardMaterial;\n    private labelSprite?: Sprite;\n    private shapeType: ShapeType = 'sphere';\n    private nodeSize = 40;\n    readonly _object: Group;"
+          "grain": "};\n\nexport class ShapeNode extends Node {\n    static readonly typeName: string = 'ShapeNode';\n    readonly mesh: Mesh;\n    private meshGeometry: BufferGeometry;\n    readonly meshMaterial: MeshStandardMaterial;\n    private labelSprite: Sprite | undefined = undefined;\n    private shapeType: ShapeType = 'sphere';\n    private nodeSize = 40;\n    readonly _object: Group;"
         }
       ],
       "imports": [
@@ -27293,7 +27293,7 @@
           "fileId": "src/nodes/ToggleNode",
           "line": 12,
           "signature": "export class ToggleNode extends WidgetNode {",
-          "grain": "}\n\nexport class ToggleNode extends WidgetNode {\n    static readonly typeName: string = 'ToggleNode';\n    private _onColor = 0x44ff88;\n    private _offColor = 0x666666;\n    private _onToggle?: (value: boolean) => void;\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {\n        const data = spec.data as ToggleNodeData;\n        super(sg, spec, data);"
+          "grain": "}\n\nexport class ToggleNode extends WidgetNode {\n    static readonly typeName: string = 'ToggleNode';\n    private _onColor = 0x44ff88;\n    private _offColor = 0x666666;\n    private _onToggle: ((value: boolean) => void) | undefined = undefined;\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {\n        const data = spec.data as ToggleNodeData;\n        super(sg, spec, data);"
         }
       ],
       "imports": [
@@ -29272,7 +29272,7 @@
           "line": 9,
           "signature": "export class HUDDOMFactory {",
           "doc": "HUD DOM Factory",
-          "grain": " * Centralized DOM creation utilities for HUD components\n */\nexport class HUDDOMFactory {\n    static applyStyles(element: HTMLElement, styles: Partial<CSSStyleDeclaration>): void {\n        Object.assign(element.style, styles);\n    }\n\n    static createContainer(id?: string, className?: string): HTMLElement {\n        return DOMUtils.createElement('div', {\n            className,\n            id,"
+          "grain": " * Centralized DOM creation utilities for HUD components\n */\nexport class HUDDOMFactory {\n    static applyStyles(element: HTMLElement, styles: Partial<CSSStyleDeclaration>): void {\n        Object.assign(element.style, styles);\n    }\n\n    static createContainer(id?: string, className?: string): HTMLElement {\n        return DOMUtils.createElement('div', {\n            ...(className !== undefined ? { className } : {}),\n            ...(id !== undefined ? { id } : {}),"
         }
       ],
       "imports": [
@@ -31423,7 +31423,7 @@
           "name": "injectMermaidStyles",
           "kind": "function",
           "fileId": "src/plugins/mermaid/MermaidPlugin",
-          "line": 454,
+          "line": 458,
           "signature": "export function injectMermaidStyles(): void {",
           "grain": "let stylesInjected = false;\n\nexport function injectMermaidStyles(): void {\n    if (stylesInjected || typeof document === 'undefined') return;\n\n    const style = document.createElement('style');\n    style.textContent = MermaidPlugin.HUD_STYLES;\n    document.head.appendChild(style);\n    stylesInjected = true;\n}\n"
         }
@@ -31832,7 +31832,7 @@
           "fileId": "src/plugins/mermaid/parsers/json",
           "line": 66,
           "signature": "export class JSONDiagramParser {",
-          "grain": "}\n\nexport class JSONDiagramParser {\n    parse(jsonCode: string): DiagramParseResult {\n        try {\n            const data = JSON.parse(jsonCode) as RawDiagram;\n\n            const nodes: DiagramNode[] = (data.nodes || data.vertices || []).map((n, i) => ({\n                id: n.id || `node-${i}`,\n                label: n.label || n.text || n.name || n.id || `Node ${i}`,\n                shape: n.shape || n.type || 'rect',"
+          "grain": "}\n\nexport class JSONDiagramParser {\n    parse(jsonCode: string): DiagramParseResult {\n        try {\n            const data = JSON.parse(jsonCode) as RawDiagram;\n\n            const nodes: DiagramNode[] = (data.nodes || data.vertices || []).map((n, i) => {\n                const cluster = n.cluster || n.group || n.parent;\n                const color = n.color || n.fill;\n                return {"
         }
       ],
       "imports": [
@@ -33484,7 +33484,7 @@
           "fileId": "src/spacegraph/AnimationController",
           "line": 4,
           "signature": "export class AnimationController {",
-          "grain": "import { Performance } from '../core/constants';\n\nexport class AnimationController {\n    #animationFrameId?: number;\n    #lastTimestamp = 0;\n    #animating = false;\n    #scheduled = false;\n    #continuousMode = false;\n\n    constructor(readonly sg: SpaceGraph) {}\n"
+          "grain": "import { Performance } from '../core/constants';\n\nexport class AnimationController {\n    #animationFrameId: number | undefined = undefined;\n    #lastTimestamp = 0;\n    #animating = false;\n    #scheduled = false;\n    #continuousMode = false;\n\n    constructor(readonly sg: SpaceGraph) {}\n"
         }
       ],
       "imports": [
@@ -33505,7 +33505,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { SpaceGraph } from '../SpaceGraph';\nimport { Performance } from '../core/constants';\n\nexport class AnimationController {\n    #animationFrameId?: number;\n    #lastTimestamp = 0;\n    #animating = false;\n    #scheduled = false;\n  "
+      "grain": "import type { SpaceGraph } from '../SpaceGraph';\nimport { Performance } from '../core/constants';\n\nexport class AnimationController {\n    #animationFrameId: number | undefined = undefined;\n    #lastTimestamp = 0;\n    #animating = false;\n   "
     },
     {
       "id": "src/spacegraph/CameraController",
@@ -34388,7 +34388,7 @@
           "name": "terminalLayout",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 117,
+          "line": 122,
           "signature": "terminalLayout = (",
           "grain": "\n/** Default contract: append-only spine with attached context in halving columns. */\nexport const terminalLayout = (\n    lines: readonly TerminalLine[],\n    grid: TerminalGrid = terminalGrid(),\n    options: TranscriptLaneOptions = {},\n): TerminalLayout => terminalPlace(lines, grid, options);\n\nexport type TerminalGap = { readonly after: string; readonly lines: number };\n\n/** Every visible gap overlay opens a fixed number of line units after its anchor. */"
         },
@@ -34396,7 +34396,7 @@
           "name": "TerminalGap",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 123,
+          "line": 128,
           "signature": "export type TerminalGap = { readonly after: string; readonly lines: number };",
           "grain": "): TerminalLayout => terminalPlace(lines, grid, options);\n\nexport type TerminalGap = { readonly after: string; readonly lines: number };\n\n/** Every visible gap overlay opens a fixed number of line units after its anchor. */\nexport const terminalOverlayGaps = (\n    overlays: readonly TerminalOverlay[],\n    lineUnits = 2,\n): readonly TerminalGap[] =>\n    [\n        ...groupBy("
         },
@@ -34404,7 +34404,7 @@
           "name": "terminalOverlayGaps",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 126,
+          "line": 131,
           "signature": "terminalOverlayGaps = (",
           "grain": "\n/** Every visible gap overlay opens a fixed number of line units after its anchor. */\nexport const terminalOverlayGaps = (\n    overlays: readonly TerminalOverlay[],\n    lineUnits = 2,\n): readonly TerminalGap[] =>\n    [\n        ...groupBy(\n            overlays.filter((overlay) => overlay.slot === 'gap'),\n            (overlay) => overlay.lineID,\n        ),"
         },
@@ -34412,7 +34412,7 @@
           "name": "terminalSlots",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 138,
+          "line": 143,
           "signature": "terminalSlots = (",
           "grain": "\n/** Gutter and margin overlays grouped by the line they annotate, in declaration order. */\nexport const terminalSlots = (\n    overlays: readonly TerminalOverlay[],\n    slot: Exclude<TerminalSlot, 'gap'>,\n): ReadonlyMap<string, readonly TerminalOverlay[]> =>\n    groupBy(\n        overlays.filter((overlay) => overlay.slot === slot),\n        (overlay) => overlay.lineID,\n    );\n"
         },
@@ -34420,7 +34420,7 @@
           "name": "terminalGaps",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 148,
+          "line": 153,
           "signature": "terminalGaps = (",
           "grain": "\n/** Cumulative world-y shift per id: a gap opens after its anchor and moves only later lines. */\nexport const terminalGaps = (\n    order: readonly string[],\n    gaps: readonly TerminalGap[],\n    lineHeight: number,\n): ReadonlyMap<string, number> => {\n    const byAfter = new Map(gaps.map((gap) => [gap.after, gap.lines]));\n    const offsets = new Map<string, number>();\n    let offset = 0;\n    order.forEach((id) => {"
         },
@@ -34428,7 +34428,7 @@
           "name": "TerminalWindowConfig",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 163,
+          "line": 168,
           "signature": "export type TerminalWindowConfig = {",
           "grain": "};\n\nexport type TerminalWindowConfig = {\n    readonly size?: number;\n    readonly margin?: number;\n    readonly hysteresis?: number;\n};\n\n/** Slide a window only when the focus leaves its stable core; prefetch `margin` rows on each side. */\nexport const terminalWindow = (\n    ids: readonly string[],"
         },
@@ -34436,7 +34436,7 @@
           "name": "terminalWindow",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 170,
+          "line": 175,
           "signature": "terminalWindow = (",
           "grain": "\n/** Slide a window only when the focus leaves its stable core; prefetch `margin` rows on each side. */\nexport const terminalWindow = (\n    ids: readonly string[],\n    focusID: string,\n    config: TerminalWindowConfig = {},\n    previous?: TerminalWindow,\n): TerminalWindow => {\n    if (!ids.length) return { start: '', end: '' };\n    const size = Math.max(1, config.size ?? 40);\n    const margin = Math.max(0, config.margin ?? 8);"
         },
@@ -34444,7 +34444,7 @@
           "name": "TerminalLineDiff",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 195,
+          "line": 200,
           "signature": "export type TerminalLineDiff = {",
           "grain": "};\n\nexport type TerminalLineDiff = {\n    readonly added: readonly string[];\n    readonly removed: readonly string[];\n    readonly changed: readonly string[];\n};\n\n/** Compare two projections of one kernel without inventing or dropping committed ids. */\nexport const terminalDiff = (\n    left: readonly TerminalLine[],"
         },
@@ -34452,7 +34452,7 @@
           "name": "terminalDiff",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 202,
+          "line": 207,
           "signature": "terminalDiff = (",
           "grain": "\n/** Compare two projections of one kernel without inventing or dropping committed ids. */\nexport const terminalDiff = (\n    left: readonly TerminalLine[],\n    right: readonly TerminalLine[],\n): TerminalLineDiff => {\n    const byID = new Map(left.map((line) => [line.id, line] as const));\n    const nextIDs = new Set(right.map((line) => line.id));\n    return {\n        added: right.filter((line) => !byID.has(line.id)).map((line) => line.id),\n        removed: left.filter((line) => !nextIDs.has(line.id)).map((line) => line.id),"
         },
@@ -34460,7 +34460,7 @@
           "name": "terminalLink",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 218,
+          "line": 223,
           "signature": "terminalLink = (controllers: readonly TerminalController[]): { sync(): void } => ({",
           "grain": "\n/** Copy selection and followed tail from the first controller that has them to its peers. */\nexport const terminalLink = (controllers: readonly TerminalController[]): { sync(): void } => ({\n    sync: () => {\n        const leader = controllers.find(\n            (controller) => controller.selection() || controller.tail(),\n        );\n        if (!leader) return;\n        const range = leader.selection();\n        const tail = leader.tail();\n        controllers.forEach((controller) => {"
         },
@@ -34468,7 +34468,7 @@
           "name": "terminalVisibleAt",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 235,
+          "line": 240,
           "signature": "terminalVisibleAt = (",
           "grain": "\n/** Lines committed at or before `asOf`; undated lines always remain visible. */\nexport const terminalVisibleAt = (\n    lines: readonly TerminalLine[],\n    asOf: number | undefined,\n): readonly TerminalLine[] =>\n    asOf === undefined ? lines : lines.filter((line) => line.at === undefined || line.at <= asOf);\n\nexport type TerminalChapter = {\n    readonly id: string;\n    readonly label: string;"
         },
@@ -34476,7 +34476,7 @@
           "name": "TerminalChapter",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 241,
+          "line": 246,
           "signature": "export type TerminalChapter = {",
           "grain": "    asOf === undefined ? lines : lines.filter((line) => line.at === undefined || line.at <= asOf);\n\nexport type TerminalChapter = {\n    readonly id: string;\n    readonly label: string;\n    readonly startID: string;\n    readonly endID: string;\n    readonly turn?: number;\n    readonly at?: number;\n};\n"
         },
@@ -34484,7 +34484,7 @@
           "name": "terminalChapters",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 251,
+          "line": 256,
           "signature": "terminalChapters = (lines: readonly TerminalLine[]): readonly TerminalChapter[] => {",
           "grain": "\n/** Consecutive lines sharing a turn form one chapter; ids and offsets stay addressable. */\nexport const terminalChapters = (lines: readonly TerminalLine[]): readonly TerminalChapter[] => {\n    const groups: { readonly turn?: number; readonly lines: TerminalLine[] }[] = [];\n    lines.forEach((line, index) => {\n        const last = groups.at(-1);\n        const startsChapter =\n            !last ||\n            (line.turn !== undefined\n                ? last.turn !== line.turn\n                : last.turn !== undefined || (line.role === 'user' && index > 0));"
         },
@@ -34492,7 +34492,7 @@
           "name": "terminalChapterTargets",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 282,
+          "line": 293,
           "signature": "terminalChapterTargets = (",
           "grain": "\n/** Chapters become shareable window lens targets, never a second scope store. */\nexport const terminalChapterTargets = (\n    chapters: readonly TerminalChapter[],\n): readonly TerminalLensTarget[] =>\n    chapters.map((chapter) => ({\n        kind: 'window',\n        window: { start: chapter.startID, end: chapter.endID },\n    }));\n\n/** Progressive prefixes for replay-as-typing; each step keeps the same committed ids. */"
         },
@@ -34500,7 +34500,7 @@
           "name": "terminalReplaySteps",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 291,
+          "line": 302,
           "signature": "terminalReplaySteps = (",
           "grain": "\n/** Progressive prefixes for replay-as-typing; each step keeps the same committed ids. */\nexport const terminalReplaySteps = (\n    lines: readonly TerminalLine[],\n): readonly (readonly TerminalLine[])[] => lines.map((_, index) => lines.slice(0, index + 1));\n\nexport type TerminalReplayOptions = {\n    readonly intervalMs?: number;\n    readonly reducedMotion?: boolean;\n    readonly onStep?: (step: number, total: number) => void;\n};"
         },
@@ -34508,7 +34508,7 @@
           "name": "TerminalReplayOptions",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 295,
+          "line": 306,
           "signature": "export type TerminalReplayOptions = {",
           "grain": "): readonly (readonly TerminalLine[])[] => lines.map((_, index) => lines.slice(0, index + 1));\n\nexport type TerminalReplayOptions = {\n    readonly intervalMs?: number;\n    readonly reducedMotion?: boolean;\n    readonly onStep?: (step: number, total: number) => void;\n};\n\nexport type TerminalReplayHandle = {\n    cancel(): void;\n    finished(): Promise<void>;"
         },
@@ -34516,7 +34516,7 @@
           "name": "TerminalReplayHandle",
           "kind": "type",
           "fileId": "src/terminal/layout",
-          "line": 301,
+          "line": 312,
           "signature": "export type TerminalReplayHandle = {",
           "grain": "};\n\nexport type TerminalReplayHandle = {\n    cancel(): void;\n    finished(): Promise<void>;\n};\n\n/** Reveals replay prefixes in order; reduced motion jumps straight to the final prefix. */\nexport const playTerminalReplay = (\n    steps: readonly (readonly TerminalLine[])[],\n    render: (lines: readonly TerminalLine[]) => void,"
         },
@@ -34524,7 +34524,7 @@
           "name": "playTerminalReplay",
           "kind": "const",
           "fileId": "src/terminal/layout",
-          "line": 307,
+          "line": 318,
           "signature": "playTerminalReplay = (",
           "grain": "\n/** Reveals replay prefixes in order; reduced motion jumps straight to the final prefix. */\nexport const playTerminalReplay = (\n    steps: readonly (readonly TerminalLine[])[],\n    render: (lines: readonly TerminalLine[]) => void,\n    options: TerminalReplayOptions = {},\n): TerminalReplayHandle => {\n    let index = 0;\n    let timer: ReturnType<typeof setTimeout> | undefined;\n    let cancelled = false;\n    let complete!: () => void;"
         }
@@ -34691,7 +34691,7 @@
           "name": "TerminalGraph",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 214,
+          "line": 217,
           "signature": "export type TerminalGraph = {",
           "doc": "The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime.",
           "grain": "\n/** The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime. */\nexport type TerminalGraph = {\n    addNode(spec: NodeSpec): unknown;\n    addEdge(spec: EdgeSpec): unknown;\n    removeNode(id: string): void;\n    removeEdge(id: string): void;\n    setPositions(positions: Record<string, [number, number, number]>): unknown;\n    show(id: string, visible?: boolean): unknown;\n    select(target: string | readonly string[] | null): unknown;\n    onNodeClick(callback: (id: string) => void): () => void;"
@@ -34700,7 +34700,7 @@
           "name": "TerminalChurn",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 227,
+          "line": 230,
           "signature": "export type TerminalChurn = {",
           "doc": "Cumulative window activity; hosts use it to tune mount/unmount hysteresis.",
           "grain": "\n/** Cumulative window activity; hosts use it to tune mount/unmount hysteresis. */\nexport type TerminalChurn = {\n    readonly mounted: number;\n    readonly unmounted: number;\n    readonly slides: number;\n};\n\n/** A host-owned model sink. `project` may return any model the host can render. */\nexport type TerminalSink<Model = GraphSpec> = {\n    render(model: Model): void;"
@@ -34709,7 +34709,7 @@
           "name": "TerminalSink",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 234,
+          "line": 237,
           "signature": "export type TerminalSink<Model = GraphSpec> = {",
           "doc": "A host-owned model sink. `project` may return any model the host can render.",
           "grain": "\n/** A host-owned model sink. `project` may return any model the host can render. */\nexport type TerminalSink<Model = GraphSpec> = {\n    render(model: Model): void;\n    show(id: string, visible: boolean): void;\n    select(target: string | readonly string[] | null): void;\n    onNodeClick(callback: (id: string) => void): () => void;\n    onZoomBand(callback: (band: string) => void): () => void;\n    /** Reports per-render node diffs when the sink performs incremental diffing. */\n    readonly onChurn?: (\n        listener: (stats: { readonly mounted: number; readonly unmounted: number }) => void,"
@@ -34718,7 +34718,7 @@
           "name": "TerminalProjectionContext",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 247,
+          "line": 250,
           "signature": "export type TerminalProjectionContext = {",
           "grain": "};\n\nexport type TerminalProjectionContext = {\n    readonly lines: readonly TerminalLine[];\n    readonly visible: readonly TerminalLine[];\n    readonly order: readonly string[];\n    /** Cached id-to-index map; hosts use it instead of rebuilding `terminalOrder`. */\n    readonly index: ReadonlyMap<string, number>;\n    readonly window: TerminalWindow;\n    readonly gaps: readonly TerminalGap[];\n    readonly overlays: readonly TerminalOverlay[];"
         },
@@ -34726,7 +34726,7 @@
           "name": "TerminalHooks",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 264,
+          "line": 267,
           "signature": "export type TerminalHooks<Model = GraphSpec> = {",
           "grain": "};\n\nexport type TerminalHooks<Model = GraphSpec> = {\n    /** Host projection; defaults to `terminalSpec` driven by the controller's state. */\n    readonly project?: (context: TerminalProjectionContext) => Model;\n    /** Host visibility predicate, re-evaluated by `refresh()`. */\n    readonly filter?: (line: TerminalLine) => boolean;\n    readonly grid?: TerminalGrid;\n    readonly lane?: TranscriptLaneOptions;\n    readonly windowConfig?: TerminalWindowConfig;\n    readonly gaps?: readonly TerminalGap[];"
         },
@@ -34734,7 +34734,7 @@
           "name": "TerminalController",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 291,
+          "line": 294,
           "signature": "export type TerminalController = {",
           "grain": "};\n\nexport type TerminalController = {\n    append(lines: readonly TerminalLine[]): void;\n    /** Replace the whole line set and re-anchor the window at the tail. */\n    setLines(lines: readonly TerminalLine[]): void;\n    setWindow(startID: string, endID: string): void;\n    select(range?: TerminalRange): void;\n    selection(): TerminalRange | undefined;\n    /** Currently focused or followed line id. */\n    tail(): string | undefined;"
         },
@@ -34742,7 +34742,7 @@
           "name": "mountTerminalSink",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 325,
+          "line": 328,
           "signature": "mountTerminalSink = <Model = GraphSpec>(",
           "grain": "\n/** Drives a windowed line projection through a host-owned model sink. */\nexport const mountTerminalSink = <Model = GraphSpec>(\n    sink: TerminalSink<Model>,\n    hooks: TerminalHooks<Model> = {},\n): TerminalController => {\n    let lines: TerminalLine[] = [];\n    let windowState: TerminalWindow = { start: '', end: '' };\n    let focusID = '';\n    let range: TerminalRange | undefined;\n    let overlays: readonly TerminalOverlay[] = hooks.overlays ?? [];"
         },
@@ -34750,7 +34750,7 @@
           "name": "mountTerminal",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 542,
+          "line": 545,
           "signature": "mountTerminal = (",
           "grain": "\n/** Adapts SpaceGraph-style methods into a sink with incremental node and edge diffing. */\nexport const mountTerminal = (\n    graph: TerminalGraph,\n    hooks: TerminalHooks<GraphSpec> = {},\n): TerminalController => {\n    let nodeIDs: readonly string[] = [];\n    let edgeIDs: readonly string[] = [];\n    const churnListeners: ((stats: {\n        readonly mounted: number;\n        readonly unmounted: number;"
         }
@@ -35866,7 +35866,7 @@
           "name": "TerminalTuiKeyInput",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 339,
+          "line": 345,
           "signature": "export type TerminalTuiKeyInput = {",
           "doc": "Keyboard-event-shaped input; structural so hosts and tests need no DOM event.",
           "grain": "\n/** Keyboard-event-shaped input; structural so hosts and tests need no DOM event. */\nexport type TerminalTuiKeyInput = {\n    readonly key: string;\n    readonly ctrlKey?: boolean;\n    readonly altKey?: boolean;\n    readonly metaKey?: boolean;\n    readonly shiftKey?: boolean;\n};\n\nconst KEY_ESCAPES: Readonly<Record<string, string>> = {"
@@ -35875,7 +35875,7 @@
           "name": "terminalTuiKeyEscape",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 386,
+          "line": 392,
           "signature": "terminalTuiKeyEscape = (input: TerminalTuiKeyInput): string | undefined => {",
           "grain": "\n/** The terminal input for a key event, or `undefined` when the host should keep its default. */\nexport const terminalTuiKeyEscape = (input: TerminalTuiKeyInput): string | undefined => {\n    if (IGNORED_KEYS.has(input.key) || input.metaKey) return undefined;\n    const escape = input.key === 'Tab' && input.shiftKey ? '\\x1b[Z' : KEY_ESCAPES[input.key];\n    if (escape) return input.altKey && !input.ctrlKey ? `\\x1b${escape}` : escape;\n    if (input.key.length !== 1) return undefined;\n    if (input.ctrlKey) {\n        const code = input.key.toLowerCase().charCodeAt(0);\n        if (code >= 97 && cod"
         },
@@ -35883,7 +35883,7 @@
           "name": "terminalTuiPaste",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 409,
+          "line": 415,
           "signature": "terminalTuiPaste = (text: string): string => `\\x1b[200~${text}\\x1b[201~`",
           "grain": "\n/** Bracketed-paste framing a key reader can take as one paste, not as keystrokes. */\nexport const terminalTuiPaste = (text: string): string => `\\x1b[200~${text}\\x1b[201~`;\n\n/**\n * The key release for a key event (kitty `CSI code ; modifiers : 3 u` form), for apps\n * created with held-key tracking. `undefined` when the host should keep its default.\n */\nexport const terminalTuiKeyReleaseEscape = (input: TerminalTuiKeyInput): string | undefined => {\n    if (IGNORED_KEYS.has(input.key) || input.metaKey) return undefined;\n    const modifiers ="
         },
@@ -35891,7 +35891,7 @@
           "name": "terminalTuiKeyReleaseEscape",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 415,
+          "line": 421,
           "signature": "terminalTuiKeyReleaseEscape = (input: TerminalTuiKeyInput): string | undefined => {",
           "grain": " * created with held-key tracking. `undefined` when the host should keep its default.\n */\nexport const terminalTuiKeyReleaseEscape = (input: TerminalTuiKeyInput): string | undefined => {\n    if (IGNORED_KEYS.has(input.key) || input.metaKey) return undefined;\n    const modifiers =\n        1 + (input.shiftKey ? 1 : 0) + (input.altKey ? 2 : 0) + (input.ctrlKey ? 4 : 0);\n    const csi = (params: string, final: string): string => `\\x1b[${params};${modifiers}:3${final}`;\n    const named: Readonly<Record<string, string>> = {\n        Enter: csi('13', 'u'),\n        Tab: csi('9', 'u'),\n        Escape: c"
         },
@@ -35899,7 +35899,7 @@
           "name": "TerminalTuiMouseButton",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 453,
+          "line": 459,
           "signature": "export type TerminalTuiMouseButton = 'left' | 'middle' | 'right' | 'none';",
           "grain": "};\n\nexport type TerminalTuiMouseButton = 'left' | 'middle' | 'right' | 'none';\nexport type TerminalTuiMouseAction =\n    | 'press'\n    | 'release'\n    | 'move'\n    | 'drag'\n    | 'wheel-up'\n    | 'wheel-down'\n    | 'wheel-left'"
         },
@@ -35907,7 +35907,7 @@
           "name": "TerminalTuiMouseAction",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 454,
+          "line": 460,
           "signature": "export type TerminalTuiMouseAction =",
           "grain": "\nexport type TerminalTuiMouseButton = 'left' | 'middle' | 'right' | 'none';\nexport type TerminalTuiMouseAction =\n    | 'press'\n    | 'release'\n    | 'move'\n    | 'drag'\n    | 'wheel-up'\n    | 'wheel-down'\n    | 'wheel-left'\n    | 'wheel-right';"
         },
@@ -35915,7 +35915,7 @@
           "name": "terminalTuiMouseEscape",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 465,
+          "line": 471,
           "signature": "terminalTuiMouseEscape = (",
           "grain": "\n/** An SGR mouse report for a cell counted from 0, as a terminal would send it. */\nexport const terminalTuiMouseEscape = (\n    x: number,\n    y: number,\n    button: TerminalTuiMouseButton = 'left',\n    action: TerminalTuiMouseAction = 'press',\n): string => {\n    const base = { left: 0, middle: 1, right: 2, none: 3 }[button];\n    const wheels: Partial<Record<TerminalTuiMouseAction, number>> = {\n        'wheel-up': 64,"
         },
@@ -35923,7 +35923,7 @@
           "name": "TerminalTuiImage",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 484,
+          "line": 490,
           "signature": "export type TerminalTuiImage = {",
           "doc": "One decoded kitty-graphics image: raw RGBA pixels, row by row from the top left.",
           "grain": "\n/** One decoded kitty-graphics image: raw RGBA pixels, row by row from the top left. */\nexport type TerminalTuiImage = {\n    readonly id: number;\n    readonly width: number;\n    readonly height: number;\n    readonly rgba: Uint8Array;\n};\n\n/**\n * Drains and decodes the app's pending graphics transmissions (raw RGBA, `f=32`)."
@@ -35932,7 +35932,7 @@
           "name": "terminalTuiGraphics",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 496,
+          "line": 502,
           "signature": "terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiImage[] => {",
           "grain": " * snapshot's graphic runs. Placement and delete commands carry no pixels.\n */\nexport const terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiImage[] => {\n    const drain = app.graphics?.() ?? '';\n    const images: { id: number; width: number; height: number; parts: string[] }[] = [];\n    const byID = new Map<number, (typeof images)[number]>();\n    // eslint-disable-next-line no-control-regex -- Kitty graphics escape sequences are ESC-prefixed by protocol.\n    for (const match of drain.matchAll(/\\x1b_G([^\\x1b;]*);([^\\x1b]*?)(?=\\x1b\\\\|\\x1b_G|$)/g)) {\n        const keys = Object.f"
         },
@@ -35940,7 +35940,7 @@
           "name": "terminalTuiCellAt",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 529,
+          "line": 535,
           "signature": "terminalTuiCellAt = (",
           "grain": "\n/** The cell under a pixel offset inside a laid-out grid, or `undefined` outside it. */\nexport const terminalTuiCellAt = (\n    offsetX: number,\n    offsetY: number,\n    cellWidth: number,\n    cellHeight: number,\n    columns: number,\n    rows: number,\n): { readonly x: number; readonly y: number } | undefined => {\n    if (cellWidth <= 0 || cellHeight <= 0) return undefined;"
         },
@@ -35948,7 +35948,7 @@
           "name": "TerminalTuiSessionEvent",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 548,
+          "line": 554,
           "signature": "export type TerminalTuiSessionEvent =",
           "doc": "One recorded interaction with a terminal app, at the app-call level, so a",
           "grain": " * events record as the terminal input they were translated to.\n */\nexport type TerminalTuiSessionEvent =\n    | { readonly type: 'press'; readonly shortcut: string }\n    | { readonly type: 'type'; readonly text: string }\n    | { readonly type: 'input'; readonly data: string }\n    | { readonly type: 'click'; readonly x: number; readonly y: number }\n    | {\n          readonly type: 'wheel';\n          readonly x: number;\n          readonly y: number;"
@@ -35957,7 +35957,7 @@
           "name": "TerminalTuiSessionSink",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 566,
+          "line": 572,
           "signature": "export type TerminalTuiSessionSink = {",
           "doc": "Durable-session seam (stub): sinks receive every interaction in order. Today",
           "grain": " * replay as kernel ops are future work behind this same interface.\n */\nexport type TerminalTuiSessionSink = {\n    record(event: TerminalTuiSessionEvent): void;\n};\n\n/** In-memory session sink for captures and tests; nothing persists yet. */\nexport const terminalTuiSessionStub = (): TerminalTuiSessionSink & {\n    readonly events: readonly TerminalTuiSessionEvent[];\n} => {\n    const events: TerminalTuiSessionEvent[] = [];"
@@ -35966,7 +35966,7 @@
           "name": "terminalTuiSessionStub",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 571,
+          "line": 577,
           "signature": "terminalTuiSessionStub = (): TerminalTuiSessionSink & {",
           "grain": "\n/** In-memory session sink for captures and tests; nothing persists yet. */\nexport const terminalTuiSessionStub = (): TerminalTuiSessionSink & {\n    readonly events: readonly TerminalTuiSessionEvent[];\n} => {\n    const events: TerminalTuiSessionEvent[] = [];\n    return {\n        events,\n        record: (event) => {\n            events.push(event);\n        },"
         },
@@ -35974,7 +35974,7 @@
           "name": "terminalTuiReplay",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 584,
+          "line": 590,
           "signature": "terminalTuiReplay = (",
           "grain": "\n/** Replays recorded session events onto an app, in order. */\nexport const terminalTuiReplay = (\n    app: TerminalTuiApp,\n    events: readonly TerminalTuiSessionEvent[],\n): void => {\n    for (const event of events) {\n        switch (event.type) {\n            case 'press':\n                app.press(event.shortcut);\n                break;"
         },
@@ -35982,7 +35982,7 @@
           "name": "terminalTuiGraphicOverlays",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 617,
+          "line": 623,
           "signature": "terminalTuiGraphicOverlays = (",
           "grain": " * order). Placement comes from the layout's per-line placements.\n */\nexport const terminalTuiGraphicOverlays = (\n    snapshot: TerminalTuiSnapshot,\n    images: ReadonlyMap<number, string> | readonly string[],\n    layout: TerminalLayout,\n    prefix = 'tui',\n): readonly NodeSpec[] => {\n    const urls: readonly string[] =\n        images instanceof Map ? [...images.values()] : (images as readonly string[]);\n    if (!urls.length) return [];"
         },
@@ -35990,7 +35990,7 @@
           "name": "TerminalTuiHooks",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 667,
+          "line": 673,
           "signature": "export type TerminalTuiHooks<Model = GraphSpec> = TerminalHooks<Model> & {",
           "grain": "};\n\nexport type TerminalTuiHooks<Model = GraphSpec> = TerminalHooks<Model> & {\n    readonly snapshot?: TerminalTuiSnapshotOptions;\n    readonly grid?: TerminalGrid;\n    /** Optional session recorder; see `TerminalTuiSessionSink` (stub). */\n    readonly session?: TerminalTuiSessionSink;\n    /**\n     * Resolves a decoded graphics image to a displayable URL. When given, the\n     * controller drains graphics transmissions and overlays them on the\n     * placeholder rows in its default projection."
         },
@@ -35998,7 +35998,7 @@
           "name": "TerminalTuiController",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 698,
+          "line": 704,
           "signature": "export type TerminalTuiController = TerminalController & {",
           "grain": "};\n\nexport type TerminalTuiController = TerminalController & {\n    /** The app being projected. */\n    readonly app: TerminalTuiApp;\n    /** The latest snapshot taken from the app. */\n    snapshot(): TerminalTuiSnapshot;\n    /**\n     * Re-reads the app's screen and re-projects it. An unchanged screen (same text,\n     * styles and cursor) skips the projection, so animation ticks stay cheap;\n     * pass `true` to force one."
         },
@@ -36006,7 +36006,7 @@
           "name": "mountTerminalTui",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 736,
+          "line": 742,
           "signature": "mountTerminalTui = <Model = GraphSpec>(",
           "grain": " * `project` hook still wins when given, so hosts keep full layout control.\n */\nexport const mountTerminalTui = <Model = GraphSpec>(\n    app: TerminalTuiApp,\n    sink: TerminalSink<Model>,\n    hooks: TerminalTuiHooks<Model> = {},\n): TerminalTuiController => {\n    let snapshot = terminalTuiSnapshot(app, hooks.snapshot);\n    const imageUrls = new Map<number, string>();\n    const palette: TerminalPalette =\n        typeof hooks.palette === 'string'"
         },
@@ -36014,7 +36014,7 @@
           "name": "TerminalTuiSpaceTerminal",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 859,
+          "line": 865,
           "signature": "export type TerminalTuiSpaceTerminal = {",
           "grain": "};\n\nexport type TerminalTuiSpaceTerminal = {\n    readonly key: string;\n    readonly app: TerminalTuiApp;\n    /** World offset added to every row node of this terminal. */\n    readonly offset?: readonly [number, number];\n    readonly snapshot?: TerminalTuiSnapshotOptions;\n    readonly grid?: TerminalGrid;\n    readonly fitWidth?: boolean;\n    readonly imageUrl?: (image: TerminalTuiImage) => string | undefined;"
         },
@@ -36022,7 +36022,7 @@
           "name": "TerminalTuiSpaceOptions",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 875,
+          "line": 881,
           "signature": "export type TerminalTuiSpaceOptions<Model = GraphSpec> = {",
           "grain": "};\n\nexport type TerminalTuiSpaceOptions<Model = GraphSpec> = {\n    /** Static graph merged into every combined model, after the terminal rows. */\n    readonly graph?: GraphSpec;\n    /** Combines per-terminal specs into the sink model; defaults to concatenating nodes and edges. */\n    readonly project?: (specs: readonly GraphSpec[]) => Model;\n    /** Shared bridge hooks for every terminal (per-terminal fields above win). */\n    readonly shared?: Omit<TerminalTuiHooks<Model>, 'project'>;\n    /** Called when a terminal becomes active by click routing. */\n    readonly onFocus?: (key: string, id: s"
         },
@@ -36030,7 +36030,7 @@
           "name": "TerminalTuiSpaceController",
           "kind": "type",
           "fileId": "src/terminal/tui",
-          "line": 886,
+          "line": 892,
           "signature": "export type TerminalTuiSpaceController = {",
           "grain": "};\n\nexport type TerminalTuiSpaceController = {\n    readonly terminals: ReadonlyMap<string, TerminalTuiController>;\n    /** Key of the terminal that keyboard/pointer helpers route to. */\n    active(): string;\n    controller(key: string): TerminalTuiController | undefined;\n    /** Makes a terminal active; false when the key is unknown. */\n    focusTerminal(key: string): boolean;\n    resize(key: string, columns: number, rows: number): void;\n    /** Mounts another terminal into the space; false when its key is already present. */"
         },
@@ -36038,7 +36038,7 @@
           "name": "mountTerminalTuiSpace",
           "kind": "const",
           "fileId": "src/terminal/tui",
-          "line": 911,
+          "line": 917,
           "signature": "mountTerminalTuiSpace = <Model = GraphSpec>(",
           "grain": " * tracks the active terminal for hosts that forward raw keyboard input.\n */\nexport const mountTerminalTuiSpace = <Model = GraphSpec>(\n    terminals: readonly TerminalTuiSpaceTerminal[],\n    sink: TerminalSink<Model>,\n    options: TerminalTuiSpaceOptions<Model> = {},\n): TerminalTuiSpaceController => {\n    const fragments = new Map<string, GraphSpec>();\n    const controllers = new Map<string, TerminalTuiController>();\n    const clickHandlers = new Map<string, (id: string) => void>();\n    const bandHandlers = new Set<(band: string) => void>();"
         }
@@ -38652,7 +38652,7 @@
           "line": 13,
           "signature": "export function parentIdOf(node: Node | undefined): string | undefined {",
           "doc": "The id of a node's parent, as the node declares it: in its data, in its parameters, or on the",
-          "grain": " * node itself.\n */\nexport function parentIdOf(node: Node | undefined): string | undefined {\n    if (!node) return undefined;\n    const source = node as NodeParentSource;\n    const declared = source.data?.parent ?? source.parameters?.parent ?? source.parent;\n    return typeof declared === 'string' ? declared : undefined;\n}\n"
+          "grain": " * node itself.\n */\nexport function parentIdOf(node: Node | undefined): string | undefined {\n    if (!node) return undefined;\n    const source = node as unknown as NodeParentSource;\n    const declared = source.data?.parent ?? source.parameters?.parent ?? source.parent;\n    return typeof declared === 'string' ? declared : undefined;\n}\n"
         }
       ],
       "imports": [
@@ -39473,7 +39473,25 @@
           "fileId": "src/vision/assert",
           "line": 170,
           "signature": "export function createVisionAssert(page: Page) {",
-          "grain": "}\n\nexport function createVisionAssert(page: Page) {\n    return new VisionAssert(page);\n}\n"
+          "grain": "}\n\nexport function createVisionAssert(page: Page) {\n    return new VisionAssert(page);\n}\n\n/** Capture a vision record without throwing; the reason is kept for loud skips. */\nexport async function visionRecordOrNull(\n    page: Page,\n): Promise<{ report: Awaited<ReturnType<VisionAssert['record']>> | null; reason: string }> {\n    try {"
+        },
+        {
+          "name": "visionRecordOrNull",
+          "kind": "function",
+          "fileId": "src/vision/assert",
+          "line": 175,
+          "signature": "export async function visionRecordOrNull(",
+          "doc": "Capture a vision record without throwing; the reason is kept for loud skips.",
+          "grain": "\n/** Capture a vision record without throwing; the reason is kept for loud skips. */\nexport async function visionRecordOrNull(\n    page: Page,\n): Promise<{ report: Awaited<ReturnType<VisionAssert['record']>> | null; reason: string }> {\n    try {\n        return { report: await createVisionAssert(page).record(), reason: '' };\n    } catch (error) {\n        return { report: null, reason: error instanceof Error ? error.message : String(error) };\n    }\n}"
+        },
+        {
+          "name": "failVisionSkipInCI",
+          "kind": "function",
+          "fileId": "src/vision/assert",
+          "line": 186,
+          "signature": "export function failVisionSkipInCI(reason: string): void {",
+          "doc": "Fail when a vision gate is unavailable in CI; locally the caller logs the skip.",
+          "grain": "\n/** Fail when a vision gate is unavailable in CI; locally the caller logs the skip. */\nexport function failVisionSkipInCI(reason: string): void {\n    if (process.env.CI) throw new Error(`Vision gates unavailable: ${reason}`);\n}\n"
         }
       ],
       "imports": [

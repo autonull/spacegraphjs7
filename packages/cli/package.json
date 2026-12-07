@@ -11,7 +11,8 @@
     ],
     "scripts": {
         "build": "tsc",
-        "prepack": "pnpm run build"
+        "prepack": "pnpm run build",
+        "test": "pnpm run build && node --test test/"
     },
     "dependencies": {
         "chalk": "^6.0.1",
@@ -21,5 +22,8 @@
         "@types/node": "^26.6.11",
         "typescript": "^7.0.2"
     },
-    "sideEffects": false
+    "sideEffects": false,
+    "engines": {
+        "node": ">=22"
+    }
 }

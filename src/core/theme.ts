@@ -22,11 +22,11 @@ const FALLBACK = {
 
 export function resolveTheme(theme?: SpaceGraphTheme): ResolvedTheme {
     return {
-        nodeFill: theme?.node?.fill,
-        nodeStroke: theme?.node?.stroke,
-        label: theme?.label,
-        edgeColor: theme?.edge?.color,
-        edgeLabelColor: theme?.edge?.labelColor,
+        ...(theme?.node?.fill !== undefined ? { nodeFill: theme.node.fill } : {}),
+        ...(theme?.node?.stroke !== undefined ? { nodeStroke: theme.node.stroke } : {}),
+        ...(theme?.label !== undefined ? { label: theme.label } : {}),
+        ...(theme?.edge?.color !== undefined ? { edgeColor: theme.edge.color } : {}),
+        ...(theme?.edge?.labelColor !== undefined ? { edgeLabelColor: theme.edge.labelColor } : {}),
         selection: theme?.selection ?? FALLBACK.selection,
         hover: theme?.hover ?? FALLBACK.hover,
         focus: theme?.focus ?? FALLBACK.focus,

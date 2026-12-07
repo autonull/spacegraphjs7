@@ -77,8 +77,8 @@ describe('transcript workspace', () => {
             ...item,
             id,
             spine,
-            parent,
-            position: [0, 0, 0],
+            ...(parent !== undefined ? { parent } : {}),
+            position: [0, 0, 0] as [number, number, number],
         });
         const leftEdges = (entries: readonly TranscriptEvent[]) =>
             entries

@@ -108,10 +108,11 @@ export class LifecycleController {
         this.sg.events = new EventEmitter<SpaceGraphEvents>();
         this.sg.vision = new VisionManager(this.sg);
         this.sg.pluginManager = new PluginManager(this.sg);
+        const backgroundColor =
+            this.sg.options.theme?.background ?? this.sg.options.render?.backgroundColor;
         this.sg.renderer = new WebGLRenderer(this.sg, this.sg.container, {
             ...this.sg.options.render,
-            backgroundColor:
-                this.sg.options.theme?.background ?? this.sg.options.render?.backgroundColor,
+            ...(backgroundColor !== undefined ? { backgroundColor } : {}),
         });
         this.sg.graph = new Graph(this.sg);
         this.sg.selection = new Selection(this.sg);

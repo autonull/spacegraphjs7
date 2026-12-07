@@ -4,7 +4,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { demoEntry } from '../../src/registry';
 import { bootEntry } from '../../../../test/e2e/demo-harness.js';
-import { createVisionAssert } from 'spacegraphjs/vision/assert';
+import {
+    createVisionAssert,
+    failVisionSkipInCI,
+    visionRecordOrNull,
+} from 'spacegraphjs/vision/assert';
 
 const OUT = resolve(
     dirname(fileURLToPath(import.meta.url)),
@@ -32,14 +36,17 @@ test.describe('showcase tour', () => {
             await shot(page, 'showcase-layout-1.png');
         }
 
-        // Vision gate (optional - only if vision system is available)
+        // Vision gate: loud skip outside CI, hard failure in CI (see visionRecordOrNull).
         const vision = createVisionAssert(page);
-        const report = await vision.record().catch(() => null);
+        const { report, reason } = await visionRecordOrNull(page);
         if (report && report.gate.score > 0) {
             await vision.noOverlap();
             await vision.expectedLayoutScore(80);
         } else {
-            console.log('Vision system not available for this demo, skipping vision gates');
+            const why = report ? 'zero gate score' : reason;
+            failVisionSkipInCI(why);
+            console.log(`Vision gates skipped (non-CI): ${why}`);
+            test.info().annotations.push({ type: 'vision-skip', description: why });
         }
     });
 });

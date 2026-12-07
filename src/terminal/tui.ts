@@ -331,8 +331,14 @@ export const terminalTuiLineHTML =
             return `<span class="tg-glyph-only" aria-label="${escaped}" title="${escaped}">${escapeHtml(glyph)}</span>`;
         }
         const changed = changedRows?.has(row.y);
-        if (at === 1) return terminalTuiRowHTML(row, undefined, { maxChars: 20, changed });
-        return terminalTuiRowHTML(row, matches?.get(line.id), { changed });
+        if (at === 1)
+            return terminalTuiRowHTML(row, undefined, {
+                maxChars: 20,
+                ...(changed !== undefined ? { changed } : {}),
+            });
+        return terminalTuiRowHTML(row, matches?.get(line.id), {
+            ...(changed !== undefined ? { changed } : {}),
+        });
     };
 
 /** Keyboard-event-shaped input; structural so hosts and tests need no DOM event. */
@@ -756,7 +762,7 @@ export const mountTerminalTui = <Model = GraphSpec>(
                     hooks.fitWidth === false ? base : { ...base, minWidth: width, maxWidth: width };
                 const projected = terminalSpec(context.lines, {
                     grid,
-                    lane: hooks.lane,
+                    ...(hooks.lane !== undefined ? { lane: hooks.lane } : {}),
                     range: context.window,
                     gaps: context.gaps,
                     // The sink controller owns range selection; the projection context
@@ -773,7 +779,7 @@ export const mountTerminalTui = <Model = GraphSpec>(
                         hooks.lod ? context.band : undefined,
                         hooks.changedRows?.(snapshot),
                     ),
-                    selection: context.selection,
+                    ...(context.selection !== undefined ? { selection: context.selection } : {}),
                 });
                 if (imageUrls.size)
                     projected.spec.nodes?.push(
@@ -950,13 +956,15 @@ export const mountTerminalTuiSpace = <Model = GraphSpec>(
                               ...spec,
                               nodes: (spec.nodes ?? []).map((node) => ({
                                   ...node,
-                                  position: node.position
-                                      ? ([
-                                            node.position[0] + ox,
-                                            node.position[1] + oy,
-                                            node.position[2],
-                                        ] as const)
-                                      : node.position,
+                                  ...(node.position
+                                      ? {
+                                            position: [
+                                                node.position[0] + ox,
+                                                node.position[1] + oy,
+                                                node.position[2],
+                                            ] as const,
+                                        }
+                                      : {}),
                               })),
                           }
                         : spec,
@@ -990,17 +998,23 @@ export const mountTerminalTuiSpace = <Model = GraphSpec>(
                 };
             },
         };
+        const tuiGrid = terminal.grid ?? options.shared?.grid;
+        const tuiFitWidth = terminal.fitWidth ?? options.shared?.fitWidth;
+        const tuiImageUrl = terminal.imageUrl ?? options.shared?.imageUrl;
+        const tuiSession = terminal.session ?? options.shared?.session;
+        const tuiMatches = terminal.matches ?? options.shared?.matches;
+        const tuiChangedRows = terminal.changedRows ?? options.shared?.changedRows;
         controllers.set(
             terminal.key,
             mountTerminalTui<GraphSpec>(terminal.app, shim, {
                 ...options.shared,
-                grid: terminal.grid ?? options.shared?.grid,
-                fitWidth: terminal.fitWidth ?? options.shared?.fitWidth,
+                ...(tuiGrid !== undefined ? { grid: tuiGrid } : {}),
+                ...(tuiFitWidth !== undefined ? { fitWidth: tuiFitWidth } : {}),
                 snapshot: { idPrefix: terminal.key, ...terminal.snapshot },
-                imageUrl: terminal.imageUrl ?? options.shared?.imageUrl,
-                session: terminal.session ?? options.shared?.session,
-                matches: terminal.matches ?? options.shared?.matches,
-                changedRows: terminal.changedRows ?? options.shared?.changedRows,
+                ...(tuiImageUrl !== undefined ? { imageUrl: tuiImageUrl } : {}),
+                ...(tuiSession !== undefined ? { session: tuiSession } : {}),
+                ...(tuiMatches !== undefined ? { matches: tuiMatches } : {}),
+                ...(tuiChangedRows !== undefined ? { changedRows: tuiChangedRows } : {}),
                 onReveal: (id) => {
                     activeKey = terminal.key;
                     options.shared?.onReveal?.(id);

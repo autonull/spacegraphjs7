@@ -227,8 +227,8 @@ export class SpaceGraph {
             options.duration ?? CameraDefaults.FRAME_DURATION,
             ids,
             {
-                minScale: options.minScale,
-                insets: options.insets,
+                ...(options.minScale !== undefined ? { minScale: options.minScale } : {}),
+                ...(options.insets !== undefined ? { insets: options.insets } : {}),
             },
         );
     }

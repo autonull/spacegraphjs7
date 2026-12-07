@@ -12,7 +12,7 @@ type NodeParentSource = {
  */
 export function parentIdOf(node: Node | undefined): string | undefined {
     if (!node) return undefined;
-    const source = node as NodeParentSource;
+    const source = node as unknown as NodeParentSource;
     const declared = source.data?.parent ?? source.parameters?.parent ?? source.parent;
     return typeof declared === 'string' ? declared : undefined;
 }

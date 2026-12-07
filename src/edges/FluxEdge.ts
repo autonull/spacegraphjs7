@@ -81,7 +81,7 @@ export class FluxEdge extends Edge {
     readonly #point = new THREE.Vector3();
     readonly #tangent = new THREE.Vector3();
     readonly #side = new THREE.Vector3();
-    #bundle?: THREE.CatmullRomCurve3;
+    #bundle: THREE.CatmullRomCurve3 | undefined;
     #bundleSource?: unknown;
     _initialized = false;
 

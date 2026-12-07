@@ -74,7 +74,7 @@ const event = (
     status,
     turn,
     spine: parent === undefined,
-    parent,
+    ...(parent !== undefined ? { parent } : {}),
     octave: 0,
 });
 type EventSeed = Omit<TranscriptEvent, 'position'>;
@@ -103,7 +103,12 @@ export function layoutEvents(items: readonly EventSeed[]): TranscriptEvent[] {
     const solved = transcriptLane(
         items.map((item) => {
             const [width, height] = sized.get(item.id)!.size;
-            return { id: item.id, parent: item.parent, width, height };
+            return {
+                id: item.id,
+                ...(item.parent !== undefined ? { parent: item.parent } : {}),
+                width,
+                height,
+            };
         }),
         { gutter: GUTTER, spineStep: SPINE_STEP, contextStep: CONTEXT_STEP },
     );
@@ -259,7 +264,7 @@ export async function boot(): Promise<void> {
         label: item.label,
         text: item.text,
         turn: item.turn,
-        parent: item.parent,
+        ...(item.parent !== undefined ? { parent: item.parent } : {}),
         octave: item.octave,
     });
     let terminal: TerminalController;
@@ -411,7 +416,7 @@ export async function boot(): Promise<void> {
                 text: entry.text,
                 status: entry.status as EventStatus,
                 turn: entry.turn ?? 1,
-                parent: entry.parent,
+                ...(entry.parent !== undefined ? { parent: entry.parent } : {}),
                 spine: entry.parent === undefined,
                 octave: 0,
             }));

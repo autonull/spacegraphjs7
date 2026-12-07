@@ -411,15 +411,15 @@ export const captureConfig = {
 - [x] Support showcase sub-demos (currently captures only the loaded demo)
 - [x] Support source-graph demo
 - [x] Support window-desktop demo
-- [ ] Add `--output` flag to write PR description to file
-- [ ] Integrate with vision system for combined ergonomics+vision scoring
+- [x] Add `--output` flag to write PR description to file (implemented in `demo:tune`; `{demo}` placeholder writes per-demo files)
+- [x] Integrate with vision system for combined ergonomics+vision scoring (`visionRecordOrNull` grade in the PR description, baseline vs best)
 
 ### Baseline Management
 
 - [x] Consider centralizing baselines to `test-results/baselines/` for gallery generation
-- [ ] Add baseline update automation (scheduled workflow with auto-PR)
+- [x] Add baseline update automation — decided 2026-12-07: manual only. The pixel gate covers only index+catalogue smoke hosts, so scheduled auto-PR baseline churn is not worth its review cost; record result here and close
 
 ### CI Improvements
 
 - [x] Add `demo:tune` to scheduled workflow (currently only manual/dispatch)
-- [ ] Add visual regression flakiness tracking (mark known-flaky tests)
+- [x] Add visual regression flakiness tracking — restated 2026-12-07 as cold-start tracking: only the two smoke hosts pixel-gate, and `script/playwright-warmup.ts` (also in pi/pi-durable configs) is the mitigation; no known-flaky list is maintained

@@ -13,16 +13,16 @@ export class HUDDOMFactory {
 
     static createContainer(id?: string, className?: string): HTMLElement {
         return DOMUtils.createElement('div', {
-            className,
-            id,
+            ...(className !== undefined ? { className } : {}),
+            ...(id !== undefined ? { id } : {}),
             style: { ...HUD_STYLES.base, ...HUD_STYLES.container },
         });
     }
 
     static createInteractiveContainer(id?: string, className?: string): HTMLElement {
         return DOMUtils.createElement('div', {
-            className,
-            id,
+            ...(className !== undefined ? { className } : {}),
+            ...(id !== undefined ? { id } : {}),
             style: { ...HUD_STYLES.base, ...HUD_STYLES.interactive },
         });
     }

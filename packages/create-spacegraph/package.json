@@ -16,5 +16,8 @@
     ],
     "author": "SpaceGraphJS Team",
     "license": "MIT",
-    "sideEffects": false
+    "sideEffects": false,
+    "engines": {
+        "node": ">=22"
+    }
 }

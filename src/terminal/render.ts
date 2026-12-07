@@ -487,10 +487,10 @@ export const mountTerminalPrompt = (
         composer?.destroy();
         composer = mountComposer(field, {
             onSubmit: options.onSubmit,
-            history: options.history,
-            commands: options.commands,
-            onCommand: options.onCommand,
-            onComplete: options.onComplete,
+            ...(options.history !== undefined ? { history: options.history } : {}),
+            ...(options.commands !== undefined ? { commands: options.commands } : {}),
+            ...(options.onCommand !== undefined ? { onCommand: options.onCommand } : {}),
+            ...(options.onComplete !== undefined ? { onComplete: options.onComplete } : {}),
         });
         return true;
     };

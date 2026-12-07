@@ -25,7 +25,7 @@ function makeContext(cameraPosition = new THREE.Vector3(0, 0, 0)): VisibilityCon
 }
 
 function fakeSg(zoom: number | undefined) {
-    return { renderer: { getZoom: () => zoom } } as unknown as Node['sg'];
+    return { renderer: { getZoom: () => zoom } } as unknown as NonNullable<Node['sg']>;
 }
 
 describe('L1.14 per-node LOD', () => {

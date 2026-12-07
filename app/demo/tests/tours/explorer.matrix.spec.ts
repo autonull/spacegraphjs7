@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoEntry } from '../../src/registry';
 import { bootEntry } from '../../../../test/e2e/demo-harness.js';
-import { createVisionAssert } from 'spacegraphjs/vision/assert';
+import { failVisionSkipInCI, visionRecordOrNull } from 'spacegraphjs/vision/assert';
 
 const LAYOUTS = ['freeform', 'timeline', 'timeline-rows', 'lanes', 'tree', 'force'];
 const LODS = [0, 1, 2];
@@ -22,15 +22,17 @@ for (const layout of LAYOUTS) {
                 );
                 await page.waitForTimeout(300);
 
-                const vision = createVisionAssert(page);
-                const report = await vision.record().catch(() => null);
+                const { report, reason } = await visionRecordOrNull(page);
 
-                // Vision gates (optional - only if vision system is available)
+                // Vision gates: loud skip outside CI, hard failure in CI.
                 if (report && report.gate.score > 0) {
                     expect(report.gate.overlaps).toBe(0);
                     expect(report.gate.score).toBeGreaterThanOrEqual(75);
                 } else {
-                    console.log('Vision system not available, skipping vision gates');
+                    const why = report ? 'zero gate score' : reason;
+                    failVisionSkipInCI(why);
+                    console.log(`Vision gates skipped (non-CI): ${why}`);
+                    test.info().annotations.push({ type: 'vision-skip', description: why });
                     // Use basic checks instead
                     await expect(page.locator('#left-graph svg')).toBeVisible();
                 }

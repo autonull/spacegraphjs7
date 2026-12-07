@@ -157,7 +157,12 @@ export const EdgeFactory = Object.freeze({
         return { id: `e-${source}-${target}`, source, target };
     },
     directional(source: string, target: string, label?: string): EdgeSpec {
-        return { id: `e-${source}-${target}`, source, target, data: { arrowhead: true, label } };
+        return {
+            id: `e-${source}-${target}`,
+            source,
+            target,
+            data: { arrowhead: true, ...(label !== undefined ? { label } : {}) },
+        };
     },
     dashed(source: string, target: string): EdgeSpec {
         return { id: `e-${source}-${target}`, source, target, data: { dashed: true } };

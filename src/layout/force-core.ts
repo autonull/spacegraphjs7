@@ -91,7 +91,7 @@ export class ForceCore {
     readonly #gravity: number;
     readonly #minDistance: number;
     readonly #randomize: boolean;
-    readonly #onProgress?: (iteration: number, total: number) => void;
+    readonly #onProgress: ((iteration: number, total: number) => void) | undefined;
     readonly #useBarnesHut: boolean;
     readonly #barnesHutTheta: number;
     readonly #barnesHutMaxDepth: number;

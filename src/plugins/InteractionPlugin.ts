@@ -309,14 +309,22 @@ export class InteractionPlugin extends BaseSystemPlugin {
         const edge = this.pointerDownEdge;
         if (node) {
             if (!e.shiftKey && !e.ctrlKey && !e.metaKey) this.sg.selection.select(node.id);
-            this.sg.events.emit('node:click', { id: node.id, originalEvent: e.originalEvent });
+            this.sg.events.emit('node:click', {
+                id: node.id,
+                ...(e.originalEvent !== undefined ? { originalEvent: e.originalEvent } : {}),
+            });
             return;
         }
         if (edge) {
-            this.sg.events.emit('edge:click', { id: edge.id, originalEvent: e.originalEvent });
+            this.sg.events.emit('edge:click', {
+                id: edge.id,
+                ...(e.originalEvent !== undefined ? { originalEvent: e.originalEvent } : {}),
+            });
             return;
         }
-        this.sg.events.emit('background:click', { originalEvent: e.originalEvent });
+        this.sg.events.emit('background:click', {
+            ...(e.originalEvent !== undefined ? { originalEvent: e.originalEvent } : {}),
+        });
     }
 
     private handleKeyDown(e: KeyPayload): void {

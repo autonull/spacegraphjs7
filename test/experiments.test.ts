@@ -79,10 +79,11 @@ describe('metrics, templates and reporting (P5.3-P5.5)', () => {
 
     it('states matrix, sampling and negative results in the report', () => {
         const matrix = cartesianMatrix(axes, { seed: 41, maxCells: 8 });
+        const template = templateById('ab-config');
         const report = reportMarkdown({
             title: 'Depth experiment',
             matrix,
-            template: templateById('ab-config'),
+            ...(template !== undefined ? { template } : {}),
             results: [
                 { name: 'orbit flights helped', value: '2 of 5', negative: true },
                 { name: 'flat maps were faster' },

@@ -103,7 +103,7 @@ const line = (id: string, text: string, parent?: string): TerminalLine => ({
     status: 'complete',
     label: id.toUpperCase(),
     text,
-    parent,
+    ...(parent !== undefined ? { parent } : {}),
 });
 
 const overlay = (
@@ -115,7 +115,7 @@ const overlay = (
     lineID,
     slot: 'gap',
     reveal,
-    band,
+    ...(band !== undefined ? { band } : {}),
     node: { id: `o-${reveal}`, type: 'HtmlNode' },
 });
 
@@ -1767,10 +1767,14 @@ describe('selector invariants (fixed seed)', () => {
             const lines = Array.from({ length: count }, (_, index) =>
                 line(`l${index}`, `text ${index} ERROR`),
             );
+            const filter = next() > 0.5 ? (entry: TerminalLine) => entry.id !== 'l0' : undefined;
+            const facet =
+                next() > 0.5 ? (next() > 0.5 ? 'kind:user' : 'status:complete') : undefined;
+            const search = next() > 0.5 ? 'error' : undefined;
             const selector: TerminalSelector = {
-                filter: next() > 0.5 ? (entry) => entry.id !== 'l0' : undefined,
-                facet: next() > 0.5 ? (next() > 0.5 ? 'kind:user' : 'status:complete') : undefined,
-                search: next() > 0.5 ? 'error' : undefined,
+                ...(filter !== undefined ? { filter } : {}),
+                ...(facet !== undefined ? { facet } : {}),
+                ...(search !== undefined ? { search } : {}),
                 maxLines: 1 + Math.floor(next() * count),
                 follow: next() > 0.5,
             };

@@ -29,9 +29,10 @@ export class TextMeshNode extends Object3DNode {
             this._object.remove(this.sprite);
             this.spriteMat.map?.dispose();
             this.spriteMat.dispose();
+            const label = updates.label ?? this.label;
             const merged = {
                 data: { ...this.data, ...updates.data },
-                label: updates.label ?? this.label,
+                ...(label !== undefined ? { label } : {}),
             };
             this.sprite = this._buildSprite(merged);
             this.spriteMat = this.sprite.material as SpriteMaterial;

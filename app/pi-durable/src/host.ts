@@ -216,6 +216,7 @@ import {
     isPolicyID,
     isProfileID,
     parseDetailKey,
+    parsePins,
     type Address,
     type ConsoleDetailMode,
 } from './address';
@@ -2097,6 +2098,7 @@ export class DurableHost {
             this.clearOverlayPins();
         }
         this.refresh();
+        this.#recordHistory();
     }
 
     clearOverlayPins(): void {
@@ -2186,6 +2188,7 @@ export class DurableHost {
             this.announce(`Overlay: ${name}`);
         }
         this.refresh();
+        this.#recordHistory();
     }
 
     hasOverlayPin(name: Exclude<ViewName, 'transcript'>): boolean {
@@ -3200,6 +3203,8 @@ export class DurableHost {
         if (this.#profile.id !== 'studio') params.set('profile', this.#profile.id);
         if (this.#modules.length) params.set('modules', this.#modules.join(','));
         if (this.#consolePolicyID !== 'logs') params.set('policy', this.#consolePolicyID);
+        if (this.#viewName === 'transcript' && this.#overlayPins.size > 0)
+            params.set('pins', [...this.#overlayPins].join(','));
         if (this.#asOf !== undefined) params.set('asOf', String(this.#asOf));
         if (this.#seed !== 'fixed') params.set('seed', this.#seed);
         if (tab?.view.focus) params.set('focus', tab.view.focus);
@@ -3273,6 +3278,7 @@ export class DurableHost {
             profile: params.get('profile') ?? undefined,
             modules: params.get('modules') ?? undefined,
             policy: params.get('policy') ?? undefined,
+            pins: params.get('pins') ?? undefined,
         });
     }
 
@@ -3314,6 +3320,10 @@ export class DurableHost {
             profile: this.#profile.id,
             modules: this.#modules.join(',') || undefined,
             policy: this.#consolePolicyID === 'logs' ? undefined : this.#consolePolicyID,
+            pins:
+                this.#viewName === 'transcript' && this.#overlayPins.size > 0
+                    ? [...this.#overlayPins].join(',')
+                    : undefined,
         };
     }
 
@@ -6331,6 +6341,12 @@ export class DurableHost {
         const tabID = address.s;
         const tabApplied =
             tabID !== undefined && this.registry.get(tabID) !== undefined && this.setTab(tabID);
+        if (address.pins !== undefined) {
+            const pins = parsePins(address.pins);
+            this.#overlayPins.clear();
+            for (const pin of pins ?? [])
+                this.#overlayPins.add(pin as Exclude<ViewName, 'transcript'>);
+        }
         if (address.focus) this.reveal(address.focus);
         else {
             this.patchView({ focus: undefined, selection: undefined });

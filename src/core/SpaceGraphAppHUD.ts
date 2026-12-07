@@ -40,7 +40,7 @@ function hudControl<T extends HTMLElement>(element: T): T {
 /** The glass a host's chrome sits on: the theme's surface, blurred, with a hairline edge. */
 function glassPanel(theme: HudTheme = {}): Partial<CSSStyleDeclaration> {
     return {
-        background: theme.backgroundColor,
+        ...(theme.backgroundColor !== undefined ? { background: theme.backgroundColor } : {}),
         backdropFilter: 'blur(8px)',
         border: BORDER_GLASS,
     };
@@ -270,7 +270,7 @@ export function createZoomControls(app: SpaceGraphApp, theme: HudTheme = {}): HT
             width: '112px',
             margin: '0 8px',
             cursor: 'pointer',
-            accentColor: theme.primaryColor,
+            ...(theme.primaryColor !== undefined ? { accentColor: theme.primaryColor } : {}),
         },
     });
 

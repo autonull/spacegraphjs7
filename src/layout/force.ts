@@ -32,9 +32,9 @@ export class ForcePlacement implements Placement<ForceMeta> {
             id: item.id,
             position: { x: 0, y: 0, z: 0 },
             width: item.width,
-            height: item.height,
-            meta: item.meta,
-            depth: item.depth,
+            ...(item.height !== undefined ? { height: item.height } : {}),
+            ...(item.meta !== undefined ? { meta: item.meta } : {}),
+            depth: item.depth ?? 0,
         }));
 
         const previousMap = previous ? new Map(previous.entries()) : undefined;

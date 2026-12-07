@@ -12,6 +12,8 @@ import {
     dispatchKeys,
     el,
     errorMessage,
+    fractalWindowHandle,
+    toggleFractalSurface,
     plainKey,
     renderShortcuts as renderShortcutList,
     shiftedKey,
@@ -72,21 +74,9 @@ const syncLabsButton = (): void => {
         btn.setAttribute('aria-pressed', pressed);
     }
 };
-type FractalHandle = {
-    readonly toggle: () => Promise<boolean>;
-    readonly isActive: () => boolean;
-    readonly camera: () =>
-        { readonly zoom: number; readonly center: readonly [number, number, number] } | undefined;
-};
-const fractal = (): FractalHandle | undefined =>
-    (window as unknown as { __fractal?: FractalHandle }).__fractal;
-const toggleFractal = (): void => {
-    const api = fractal();
-    if (api) void api.toggle();
-    else void import('./fractal').then((module) => void module.toggle());
-};
+const toggleFractal = (): void => toggleFractalSurface(() => import('./fractal'));
 host.onFractalExit = () => {
-    const api = fractal();
+    const api = fractalWindowHandle();
     if (api?.isActive()) void api.toggle();
 };
 const readOnly = (action: string): boolean => {
@@ -1797,7 +1787,7 @@ const bindChrome = (): void => {
     });
     el('permalink-button').addEventListener('click', async () => {
         const link = new URL(host.permalink(), location.href);
-        const api = fractal();
+        const api = fractalWindowHandle();
         const { writeFractalURL } = await import('@spacegraphjs/fractal-workspace');
         writeFractalURL(link, Boolean(api?.isActive()), api?.camera());
         history.replaceState(null, '', link.href);
@@ -1930,7 +1920,7 @@ const boot = async (): Promise<void> => {
     host.markReady();
     await connect();
     if (story) host.setStory(story);
-    if (['s', 'view', 'rung', 'layout', 'asOf', 'zoom'].some((key) => params.has(key)))
+    if (['s', 'view', 'rung', 'layout', 'asOf', 'zoom', 'pins'].some((key) => params.has(key)))
         host.applyPermalink(location.href);
     if (compact) host.applyAddress(compact);
     if (!host.registry.active() && offline) host.loadFeed(localFeed(shot, seed));

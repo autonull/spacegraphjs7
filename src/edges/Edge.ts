@@ -90,7 +90,7 @@ export class Edge extends Surface {
     ) {
         super();
         const isSpecFirst = sgOrSpec && typeof sgOrSpec === 'object' && 'source' in sgOrSpec;
-        this.sg = isSpecFirst ? undefined : (sgOrSpec as SpaceGraph);
+        if (!isSpecFirst) this.sg = sgOrSpec as SpaceGraph;
         const spec = isSpecFirst ? (sgOrSpec as EdgeSpec) : (specOrSource as EdgeSpec);
         const source = isSpecFirst ? (specOrSource as Node) : (sourceOrTarget as Node);
         const target = isSpecFirst ? (sourceOrTarget as Node) : (targetOrNothing as Node);
@@ -105,7 +105,7 @@ export class Edge extends Surface {
         };
 
         if (!this.data.gradientColors?.length && this.data.color === undefined)
-            this.data.color = DEFAULT_EDGE_DATA.color;
+            this.data.color = EdgeColors.DEFAULT;
 
         this.geometry = new LineGeometry();
         this.geometry.setPositions([0, 0, 0, 0, 0, 0.001]);

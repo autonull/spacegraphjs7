@@ -12,6 +12,9 @@
             "require": "./dist/index.cjs"
         }
     },
+    "files": [
+        "dist"
+    ],
     "peerDependencies": {
         "react": ">=18",
         "react-dom": ">=18",
@@ -29,5 +32,8 @@
     "scripts": {
         "build": "vite build"
     },
-    "sideEffects": false
+    "sideEffects": false,
+    "engines": {
+        "node": ">=22"
+    }
 }

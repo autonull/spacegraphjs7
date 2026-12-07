@@ -66,12 +66,17 @@ const sampleOf = (data: Readonly<Record<string, unknown>> | undefined): UsageSam
     if (!data) return {};
     const nested = parseUsage(data['usage']);
     const read = (key: string): number | undefined => number(nested?.[key]) ?? number(data[key]);
+    const input = read('input') ?? read('inputTokens');
+    const output = read('output') ?? read('outputTokens');
+    const totalTokens = read('totalTokens');
+    const cost = read('cost');
+    const durationMs = read('durationMs');
     return {
-        input: read('input') ?? read('inputTokens'),
-        output: read('output') ?? read('outputTokens'),
-        totalTokens: read('totalTokens'),
-        cost: read('cost'),
-        durationMs: read('durationMs'),
+        ...(input !== undefined ? { input } : {}),
+        ...(output !== undefined ? { output } : {}),
+        ...(totalTokens !== undefined ? { totalTokens } : {}),
+        ...(cost !== undefined ? { cost } : {}),
+        ...(durationMs !== undefined ? { durationMs } : {}),
     };
 };
 

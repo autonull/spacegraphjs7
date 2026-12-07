@@ -157,7 +157,7 @@ export function buildScopeTree(specs: readonly ScopeSpec[]): ScopeTree {
             spec,
             path,
             depth: parent ? parent.depth + 1 : 0,
-            parent,
+            ...(parent !== undefined ? { parent } : {}),
             children: [],
             nodes: [...spec.nodes],
             edges: spec.edges ?? [],

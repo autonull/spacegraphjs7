@@ -7,7 +7,11 @@ import type { NodeSpec } from '../src/types';
 const fakeSg = () => ({ options: {} }) as unknown as SpaceGraph;
 
 const shapeNode = (data: NodeSpec['data']) =>
-    new ShapeNode(fakeSg(), { id: 'a', type: 'ShapeNode', data });
+    new ShapeNode(fakeSg(), {
+        id: 'a',
+        type: 'ShapeNode',
+        ...(data !== undefined ? { data } : {}),
+    });
 
 describe('node opacity', () => {
     it('applies data.opacity to the mesh material', () => {

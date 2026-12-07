@@ -62,8 +62,8 @@ export class EdgeBuilder extends BaseBuilder<EdgeSpec> {
             id: `reverse-${this.spec.source}-${this.spec.target}`,
             source: this.spec.target,
             target: this.spec.source,
-            type: this.spec.type,
-            data: this.spec.data,
+            ...(this.spec.type !== undefined ? { type: this.spec.type } : {}),
+            ...(this.spec.data !== undefined ? { data: this.spec.data } : {}),
         });
         return builder;
     }

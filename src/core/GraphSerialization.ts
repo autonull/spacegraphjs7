@@ -20,7 +20,7 @@ export class GraphSerialization {
             nodes: [...this.nodes.values()].map((node) => ({
                 id: node.id,
                 type: typeOf(node),
-                label: node.label,
+                ...(node.label !== undefined ? { label: node.label } : {}),
                 position: [node.position.x, node.position.y, node.position.z] as [
                     number,
                     number,

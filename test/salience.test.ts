@@ -118,6 +118,7 @@ describe('emphasis channels (P2.2/P2.3)', () => {
     it('gates channels through the renderer capability flag', () => {
         expect(supportsEmphasis(capabilities, 'size')).toBe(true);
         expect(supportsEmphasis(capabilities, 'glow')).toBe(false);
-        expect(supportsEmphasis({ ...capabilities, emphasis: undefined }, 'size')).toBe(false);
+        const { emphasis: _omitted, ...noEmphasis } = capabilities;
+        expect(supportsEmphasis(noEmphasis, 'size')).toBe(false);
     });
 });

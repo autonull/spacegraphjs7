@@ -185,7 +185,7 @@ export class MermaidPlugin extends BaseSystemPlugin {
         hud?.showAlert({
             message: options.message,
             variant: options.type,
-            duration: options.duration,
+            ...(options.duration !== undefined ? { duration: options.duration } : {}),
         });
     }
 
@@ -215,7 +215,11 @@ export class MermaidPlugin extends BaseSystemPlugin {
             const config = configs[name];
             const instance = config.create();
             instance.init(this.sg, this.graph, this.events);
-            this.layouts.set(name, { name, instance, direction: config.direction });
+            this.layouts.set(name, {
+                name,
+                instance,
+                ...(config.direction !== undefined ? { direction: config.direction } : {}),
+            });
         }
     }
 

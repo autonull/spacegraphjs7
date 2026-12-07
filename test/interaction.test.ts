@@ -14,6 +14,7 @@ import { LayoutContainer } from 'spacegraphjs/plugins';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { type Bounds3D, type HitResult, type Rect, Surface } from '../src/core/Surface';
+import type { SpaceGraph } from '../src/SpaceGraph';
 import { Edge } from '../src/edges/Edge';
 import { Wire } from '../src/edges/Wire';
 import { Node } from '../src/nodes/Node';
@@ -63,7 +64,7 @@ class TestNode extends Node {
 class TestSurface extends Surface {
     readonly id = 'test-surface';
     readonly type = 'TestSurface';
-    readonly sg = undefined;
+    sg?: SpaceGraph;
     bounds: Rect = { x: 0, y: 0, width: 100, height: 100 };
 
     get bounds3D(): Bounds3D {

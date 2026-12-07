@@ -32,7 +32,7 @@ describe('ForcePlacement', () => {
 
     it('pulls linked nodes closer than the same graph without links', () => {
         const items = (links?: readonly string[]): PlacementItem<ForceMeta>[] => [
-            { id: 'a', width: 100, depth: 0, meta: { links } },
+            { id: 'a', width: 100, depth: 0, meta: { ...(links !== undefined ? { links } : {}) } },
             { id: 'b', width: 100, depth: 0, meta: {} },
             { id: 'c', width: 100, depth: 0, meta: {} },
         ];

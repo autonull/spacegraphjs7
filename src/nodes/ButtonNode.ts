@@ -16,7 +16,7 @@ export class ButtonNode extends WidgetNode {
     private _color = 0x4488ff;
     private _hoverColor = 0x66aaff;
     private _pressedColor = 0x2266dd;
-    private _onClick?: () => void;
+    private _onClick: (() => void) | undefined = undefined;
 
     constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {
         const data = spec.data as ButtonNodeData;

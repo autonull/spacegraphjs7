@@ -39,9 +39,9 @@ export class MinimapPlugin extends BaseSystemPlugin {
     };
     private orthoCamera!: OrthographicCamera;
     private isDragging = false;
-    private container?: HTMLElement;
-    private indicator?: HTMLElement;
-    private chip?: HTMLButtonElement;
+    private container: HTMLElement | undefined = undefined;
+    private indicator: HTMLElement | undefined = undefined;
+    private chip: HTMLButtonElement | undefined = undefined;
     private collapsed = false;
     private halfSize = 1500;
     private elapsed = 0;

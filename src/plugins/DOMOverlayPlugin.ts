@@ -28,8 +28,8 @@ export abstract class DOMOverlayPlugin extends BaseSystemPlugin {
     protected createOverlay(): void {
         const options = this.getOverlayOptions();
         this.container = DOMUtils.createElement('div', {
-            className: options.className,
-            style: options.style,
+            ...(options.className !== undefined ? { className: options.className } : {}),
+            ...(options.style !== undefined ? { style: options.style } : {}),
         });
     }
 

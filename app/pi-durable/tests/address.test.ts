@@ -33,6 +33,7 @@ const address: Address = {
     profile: 'operator',
     modules: 'console,gateCard,survey',
     policy: 'high-contrast',
+    pins: 'graph,tasks',
 };
 
 describe('deep-link codec', () => {
@@ -75,6 +76,8 @@ describe('deep-link codec', () => {
         expect(decodeAddress(btoa('modules=console,unknown'))).toBeUndefined();
         expect(decodeAddress(btoa('modules=console,,lens'))).toBeUndefined();
         expect(decodeAddress(btoa('policy=nowhere'))).toBeUndefined();
+        expect(decodeAddress(btoa('pins=graph,nowhere'))).toBeUndefined();
+        expect(decodeAddress(btoa('pins='))).toBeUndefined();
     });
 
     it('round-trips the shareable surface axes independently', () => {

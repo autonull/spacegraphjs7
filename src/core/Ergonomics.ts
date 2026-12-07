@@ -171,7 +171,12 @@ export class ErgonomicsAPI {
             .filter(Boolean) as Node[];
     }
     connect(source: string, target: string, data?: Record<string, unknown>): Edge | null {
-        return this.sg.graph.addEdge({ id: `edge-${source}-${target}`, source, target, data });
+        return this.sg.graph.addEdge({
+            id: `edge-${source}-${target}`,
+            source,
+            target,
+            ...(data !== undefined ? { data } : {}),
+        });
     }
 
     connectTo(source: string, to: string | string[], data?: Record<string, unknown>): Edge[] {
@@ -531,6 +536,11 @@ export class ErgonomicsAPI {
         data?: Record<string, unknown>,
         position?: [number, number, number],
     ): Node | null {
-        return this.sg.graph.addNode({ id, type, position, data });
+        return this.sg.graph.addNode({
+            id,
+            type,
+            ...(position !== undefined ? { position } : {}),
+            ...(data !== undefined ? { data } : {}),
+        });
     }
 }

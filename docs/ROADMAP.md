@@ -8,7 +8,7 @@
 
 ## Current Status (2026-11-21)
 
-Version `8.5.0`, alpha — not yet released to npm. The **mechanism layer is complete and verified**.
+Version `9.0.0`, alpha — not yet released to npm. The **mechanism layer is complete and verified**.
 Workstreams A–F of `TODO3.md` are implemented, plus the code-side proof surface of G:
 
 | Workstream                               | State     | What landed                                                                                                            |

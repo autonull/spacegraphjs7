@@ -213,7 +213,11 @@ export class SecondHost {
         },
         previous?: ReadonlyMap<string, Position>,
     ): ReadonlyMap<string, Position> {
-        return chapterPacking(ids, { card: [360, 200], viewport, previous });
+        return chapterPacking(ids, {
+            card: [360, 200],
+            viewport,
+            ...(previous !== undefined ? { previous } : {}),
+        });
     }
 
     /** Named views use this host's domain/layout words; the library only reads `id`. */

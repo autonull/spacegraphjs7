@@ -137,7 +137,18 @@ function node(
 ): BuildNode {
     const size = kind === 'failure' || kind === 'retry' ? BADGE : CARD;
 
-    return { id, kind, label, lane, stage, outcome, status, summary, size, clusterOf };
+    return {
+        id,
+        kind,
+        label,
+        lane,
+        ...(stage !== undefined ? { stage } : {}),
+        outcome,
+        status,
+        ...(summary !== undefined ? { summary } : {}),
+        size,
+        ...(clusterOf !== undefined ? { clusterOf } : {}),
+    };
 }
 
 function edge(
@@ -147,7 +158,14 @@ function edge(
     confidence: BuildEdge['confidence'],
     label?: string,
 ): BuildEdge {
-    return { id: `${source}->${target}:${kind}`, source, target, kind, confidence, label };
+    return {
+        id: `${source}->${target}:${kind}`,
+        source,
+        target,
+        kind,
+        confidence,
+        ...(label !== undefined ? { label } : {}),
+    };
 }
 
 /** The pipeline this host draws: scope, build, verify, ship — with one failure and one retry. */
@@ -510,7 +528,7 @@ export class BuildAdapter extends ModelAdapter<BuildNode, BuildEdge, BuildLevel,
             source: edge.source,
             target: edge.target,
             kind: edge.kind,
-            label: edge.label,
+            ...(edge.label !== undefined ? { label: edge.label } : {}),
             confidence: edge.confidence,
             directed: true,
         };

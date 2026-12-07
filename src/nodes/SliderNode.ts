@@ -26,7 +26,7 @@ export class SliderNode extends WidgetNode {
     readonly thumb!: Mesh;
     readonly trackMaterial!: MeshStandardMaterial;
     readonly thumbMaterial!: MeshStandardMaterial;
-    private _onChange?: (value: number) => void;
+    private _onChange: ((value: number) => void) | undefined = undefined;
 
     constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {
         const data = spec.data as SliderNodeData;

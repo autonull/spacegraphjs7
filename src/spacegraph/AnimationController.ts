@@ -2,7 +2,7 @@ import type { SpaceGraph } from '../SpaceGraph';
 import { Performance } from '../core/constants';
 
 export class AnimationController {
-    #animationFrameId?: number;
+    #animationFrameId: number | undefined = undefined;
     #lastTimestamp = 0;
     #animating = false;
     #scheduled = false;

@@ -29,5 +29,8 @@
     "devDependencies": {
         "typescript": "^7.0.2"
     },
-    "license": "MIT"
+    "license": "MIT",
+    "engines": {
+        "node": ">=22"
+    }
 }

@@ -31,5 +31,8 @@
     "devDependencies": {
         "cytoscape": "^3.35.0"
     },
-    "license": "MIT"
+    "license": "MIT",
+    "engines": {
+        "node": ">=22"
+    }
 }

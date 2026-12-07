@@ -150,10 +150,11 @@ function shapeShots(values: readonly string[]): Shot[] {
         id: `shape-${value}`,
         title: `Shape: ${value}${value === 'by-kind' ? ' (heterogeneous by node kind)' : ''}`,
         set: { shape: value },
-        note:
-            value === 'by-kind'
-                ? 'One graph, several shapes: stages are pills, tools hexagons, failures stars.'
-                : undefined,
+        ...(value === 'by-kind'
+            ? {
+                  note: 'One graph, several shapes: stages are pills, tools hexagons, failures stars.',
+              }
+            : {}),
     }));
 }
 

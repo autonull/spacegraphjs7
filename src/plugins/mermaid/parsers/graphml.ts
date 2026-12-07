@@ -40,7 +40,7 @@ export class GraphMLParser {
             const shapeEl = nodeEl.querySelector('shape, polygon');
             const shape = mapShape(shapeEl?.getAttribute('type') || undefined);
 
-            nodes.set(id, { id, label, shape, cluster });
+            nodes.set(id, { id, label, shape, ...(cluster !== undefined ? { cluster } : {}) });
         });
 
         const edgeEls = doc.querySelectorAll('edge');
@@ -59,8 +59,8 @@ export class GraphMLParser {
                 id: `edge-${index}`,
                 source,
                 target,
-                label,
-                color,
+                ...(label !== undefined ? { label } : {}),
+                ...(color !== undefined ? { color } : {}),
                 arrowhead: edgedefault === 'directed' ? 'normal' : 'none',
             });
         });

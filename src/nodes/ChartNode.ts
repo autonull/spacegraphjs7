@@ -41,7 +41,7 @@ export class ChartNode extends BaseContentNode {
             defaultTheme: theme as 'dark' | 'light',
             materialParams: { opacity: 0.1 },
             className: `spacegraph-chart-node theme-${theme}`,
-            createTitleBar: title || undefined,
+            ...(title ? { createTitleBar: title } : {}),
         });
 
         const canvasContainer = DOMUtils.createElement('div');

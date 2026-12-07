@@ -456,7 +456,11 @@ function graphModel(state: ConfigState): BuiltGraph {
     const source = state.get('source');
     const model = source === 'demo' ? hostModel(state) : activityHostFixture();
     const selected = selectedNode ? new Set([selectedNode]) : undefined;
-    lastSalience = createSalience(signalsFor(state))({ model, now: NOW, selected });
+    lastSalience = createSalience(signalsFor(state))({
+        model,
+        now: NOW,
+        ...(selected !== undefined ? { selected } : {}),
+    });
     const built = withDepth(
         withRepresentation(
             withEdgeLadder(model, state.get('edgeLod') ?? 'arrow'),
@@ -510,7 +514,7 @@ function withEdgeLadder(model: RenderModel, lod: string): RenderModel {
                 confidence:
                     thickness === 1 ? 'inferred' : thickness === 4 ? 'explicit' : 'structural',
                 style: dashed ? ('dashed' as const) : ('solid' as const),
-                label: labelLod ? (edge.label ?? edge.kind) : edge.label,
+                ...(labelLod ? { label: edge.label ?? edge.kind } : {}),
             };
         }),
     };
@@ -532,10 +536,11 @@ function withRepresentation(model: RenderModel, lod: string, shape: string): Bui
         const selection = ladder.select({ id: node.id, kind: node.kind }, sample);
         if (!selection) return node;
         rungs.set(node.id, selection.rung.id);
-        const { visualShape, ...appearance } = selection.value;
+        const { visualShape, shape, ...appearance } = selection.value;
         return {
             ...node,
             ...appearance,
+            ...(shape !== undefined ? { shape } : {}),
             ...(visualShape ? { data: { ...node.data, visualShape } } : {}),
         };
     });
@@ -805,11 +810,11 @@ function applyCamera(state: ConfigState): void {
     if (!verb) return;
     const command: CameraCommand = {
         verb: verb as CameraCommand['verb'],
-        ids: selectedNode ? [selectedNode] : undefined,
-        position: [0, 0, 12],
-        target: [0, 0, 0],
+        ...(selectedNode ? { ids: [selectedNode] } : {}),
+        position: [0, 0, 12] as [number, number, number],
+        target: [0, 0, 0] as [number, number, number],
         amount: 0.3,
-        duration: state.get('motion') === 'reduced' ? 0 : undefined,
+        ...(state.get('motion') === 'reduced' ? { duration: 0 } : {}),
     };
     lastCameraCommand = command;
     cameraRegistry.run(command, RECORDING_CAMERA_ADAPTER);

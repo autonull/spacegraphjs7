@@ -162,11 +162,11 @@ class BodySet<T> {
 export class ScopeSimulation {
     #options: ScopeSimulationOptions;
     #host: ScopeHost;
-    #specs?: readonly ScopeSpec[];
+    #specs: readonly ScopeSpec[] | undefined = undefined;
     #signals: ScopeSignals = {};
-    #target?: ScopeLayout;
+    #target: ScopeLayout | undefined = undefined;
     #frameTargets = new Map<string, Position>();
-    #tree?: ScopeTree;
+    #tree: ScopeTree | undefined = undefined;
 
     #bodies = new BodySet<Position>();
     #frames = new BodySet<ScopeFrame>();
@@ -174,7 +174,7 @@ export class ScopeSimulation {
     #policyPinned = new Set<string>();
     #layoutOverride: ScopeLayoutOptions = {};
     /** Externally solved world-space targets by qualified id; the springs chase these when set. */
-    #targets?: ReadonlyMap<string, Position>;
+    #targets: ReadonlyMap<string, Position> | undefined = undefined;
     #heat = 0;
     #accumulator = 0;
     #steps = 0;
@@ -305,9 +305,9 @@ export class ScopeSimulation {
         const policy = scopePolicy(this.#tree, input, this.#options.layout);
         this.#layoutOverride = policy.layout;
         this.setSpecs(this.#specs, {
-            band: input.band,
-            focus: input.focus,
-            maxDepth: input.maxDepth,
+            ...(input.band !== undefined ? { band: input.band } : {}),
+            ...(input.focus !== undefined ? { focus: input.focus } : {}),
+            ...(input.maxDepth !== undefined ? { maxDepth: input.maxDepth } : {}),
         });
         for (const id of this.#policyPinned) this.unpin([id]);
         this.#policyPinned = new Set(policy.pinned);

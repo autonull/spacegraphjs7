@@ -2,7 +2,7 @@ import type { Node } from '../nodes/Node';
 import type { Edge } from '../edges/Edge';
 
 export class GraphAlgorithms {
-    #linkIndexCache?: Map<string, Node[]>;
+    #linkIndexCache: Map<string, Node[]> | undefined;
 
     constructor(
         private readonly nodes: Map<string, Node>,

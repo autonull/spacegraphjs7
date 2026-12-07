@@ -1,0 +1,48 @@
+{
+    "$schema": "https://knip.dev/schema.json",
+    "workspaces": {
+        ".": {
+            "entry": [
+                "script/publish-check/**/*.ts",
+                "packages/create-spacegraph/templates/spine.ts",
+                "packages/create-spacegraph/templates/spine.test.ts",
+                "test/**/*.spec.ts",
+                "vite.*.config.ts",
+                "playwright.*.config.ts",
+                "vitest*.config.ts",
+                "src/**/*.test.ts"
+            ]
+        },
+        "app/demo": {
+            "entry": [
+                "tests/**/*.spec.ts",
+                "*.config.ts"
+            ]
+        },
+        "app/pi": {
+            "entry": [
+                "tests/**/*.spec.ts",
+                "*.config.ts",
+                "scripts/**/*.ts"
+            ]
+        },
+        "app/pi-durable": {
+            "entry": [
+                "tests/**/*.spec.ts",
+                "*.config.ts"
+            ]
+        },
+        "app/pi-repl": {
+            "entry": [
+                "tests/**/*.spec.ts",
+                "*.config.ts"
+            ]
+        },
+        "packages/create-spacegraph": {
+            "entry": [
+                "templates/spine.ts",
+                "templates/spine.test.ts"
+            ]
+        }
+    }
+}

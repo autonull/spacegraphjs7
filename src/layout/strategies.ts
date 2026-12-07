@@ -543,15 +543,18 @@ function treeLayout<Node extends LayoutNode, Edge extends LayoutEdge, Name exten
         columnPitch: config.geometry.standardSize[0] + (options.gap ?? 24),
         rowPitch: config.geometry.standardSize[1] + (options.rowGap ?? 24),
         depthStep: options.depthStep ?? 64,
-        columns: options.treeColumns,
+        ...(options.treeColumns !== undefined ? { columns: options.treeColumns } : {}),
     });
 
-    const items: PlacementItem<TreeMeta>[] = model.nodes.map((node) => ({
-        id: node.id,
-        width: config.nodeSizeFn(node)[0],
-        depth: depthOf(config.depthMap, node.kind),
-        meta: { parent: config.parentOfFn?.(model, node) },
-    }));
+    const items: PlacementItem<TreeMeta>[] = model.nodes.map((node) => {
+        const parent = config.parentOfFn?.(model, node);
+        return {
+            id: node.id,
+            width: config.nodeSizeFn(node)[0],
+            depth: depthOf(config.depthMap, node.kind),
+            meta: { ...(parent !== undefined ? { parent } : {}) },
+        };
+    });
 
     return finishLayout(placedPositions(layout.place(items, options.previous)), 'tree');
 }
@@ -580,7 +583,9 @@ function forceLayout<Node extends LayoutNode, Edge extends LayoutEdge, Name exte
         width: config.nodeSizeFn(node)[0],
         depth: depthOf(config.depthMap, node.kind),
         meta: {
-            links: config.forceLinksFn?.(model, node),
+            ...(config.forceLinksFn?.(model, node) !== undefined
+                ? { links: config.forceLinksFn(model, node)! }
+                : {}),
             radius: config.nodeSizeFn(node)[0] / 2,
         },
     }));

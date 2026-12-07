@@ -21,7 +21,7 @@ export class ZoomBandsPlugin extends BaseSystemPlugin {
         super();
         this.bands = new ZoomBands({
             bands: config.bands ?? DEFAULT_BANDS,
-            hysteresis: config.hysteresis,
+            ...(config.hysteresis !== undefined ? { hysteresis: config.hysteresis } : {}),
         });
     }
 
@@ -45,7 +45,7 @@ export class ZoomBandsPlugin extends BaseSystemPlugin {
         this.emit('fractal:level-change', {
             from: this.bands.indexOf(from),
             to: this.bands.indexOf(snapshot.band),
-            label: snapshot.label,
+            ...(snapshot.label !== undefined ? { label: snapshot.label } : {}),
             timestamp: snapshot.timestamp,
         });
     }

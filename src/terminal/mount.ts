@@ -167,7 +167,10 @@ export const terminalSpec = (
     const offsets = terminalGaps(ids, options.gaps ?? [], grid.lineHeight);
     const render =
         options.render ??
-        ((line: TerminalLine) => terminalLineHTML(line, options.glyphs, { band: options.band }));
+        ((line: TerminalLine) =>
+            terminalLineHTML(line, options.glyphs, {
+                ...(options.band !== undefined ? { band: options.band } : {}),
+            }));
     const selected = options.selection?.lines;
     const selectedIDs = selected ? new Set(selected.map((line) => line.id)) : undefined;
     const startIndex = ids.indexOf(window.start);
@@ -390,13 +393,13 @@ export const mountTerminalSink = <Model = GraphSpec>(
             selector,
             selection,
             matches: selection.matches,
-            presentation: hooks.presentation,
+            ...(hooks.presentation !== undefined ? { presentation: hooks.presentation } : {}),
         };
         if (hooks.project) return hooks.project(context);
         return terminalSpec(lines, {
             grid: grid(),
-            lane: hooks.lane,
-            window: hooks.windowConfig,
+            ...(hooks.lane !== undefined ? { lane: hooks.lane } : {}),
+            ...(hooks.windowConfig !== undefined ? { window: hooks.windowConfig } : {}),
             range: windowState,
             gaps,
             overlays: terminalOverlays(overlays, { band, selected: new Set(selectedIDs()) }),

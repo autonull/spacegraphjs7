@@ -75,10 +75,11 @@ export class ScopesPlugin extends BaseSystemPlugin {
     constructor(readonly options: ScopesPluginOptions = {}) {
         super();
         this.#specs = options.specs ?? [];
+        const forces = options.forces ?? options.simulation?.forces;
         this.#simulation = new ScopeSimulation({
             ...options.simulation,
-            forces: options.forces ?? options.simulation?.forces,
-            layout: options.layout,
+            ...(forces !== undefined ? { forces } : {}),
+            ...(options.layout !== undefined ? { layout: options.layout } : {}),
         });
     }
 
@@ -152,7 +153,11 @@ export class ScopesPlugin extends BaseSystemPlugin {
                 : undefined);
         const vision =
             explicit.vision ?? (this.options.followVision ? this.#lastVision : undefined);
-        return { band, focus, vision };
+        return {
+            ...(band !== undefined ? { band } : {}),
+            ...(focus !== undefined ? { focus } : {}),
+            ...(vision !== undefined ? { vision } : {}),
+        };
     }
 
     #bandOf(zoom: number): number {

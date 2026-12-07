@@ -170,3 +170,19 @@ class VisionAssert {
 export function createVisionAssert(page: Page) {
     return new VisionAssert(page);
 }
+
+/** Capture a vision record without throwing; the reason is kept for loud skips. */
+export async function visionRecordOrNull(
+    page: Page,
+): Promise<{ report: Awaited<ReturnType<VisionAssert['record']>> | null; reason: string }> {
+    try {
+        return { report: await createVisionAssert(page).record(), reason: '' };
+    } catch (error) {
+        return { report: null, reason: error instanceof Error ? error.message : String(error) };
+    }
+}
+
+/** Fail when a vision gate is unavailable in CI; locally the caller logs the skip. */
+export function failVisionSkipInCI(reason: string): void {
+    if (process.env.CI) throw new Error(`Vision gates unavailable: ${reason}`);
+}

@@ -178,7 +178,11 @@ const EXPERIMENTS: readonly Omit<LabExperiment, 'status' | 'reason'>[] = [
 
 export const LAB_EXPERIMENTS: readonly LabExperiment[] = EXPERIMENTS.map((experiment) => {
     const entry = demoEntry(experiment.id);
-    return { ...experiment, status: entry?.status ?? 'implemented', reason: entry?.reason };
+    return {
+        ...experiment,
+        status: entry?.status ?? 'implemented',
+        ...(entry?.reason !== undefined ? { reason: entry.reason } : {}),
+    };
 });
 
 export const LAB_APPLICATIONS: readonly string[] = [

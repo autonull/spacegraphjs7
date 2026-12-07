@@ -73,10 +73,10 @@ const chipOf = (
     id: node.id,
     label: node.label,
     kind: node.kind,
-    status: node.status,
-    data: node.data,
+    ...(node.status !== undefined ? { status: node.status } : {}),
+    ...(node.data !== undefined ? { data: node.data } : {}),
     role: typeof node.data?.role === 'string' ? node.data.role : node.kind,
-    scope: typeof node.data?.scope === 'string' ? node.data.scope : undefined,
+    ...(typeof node.data?.scope === 'string' ? { scope: node.data.scope } : {}),
     children:
         depth <= 0
             ? []

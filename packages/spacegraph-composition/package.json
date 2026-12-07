@@ -30,5 +30,8 @@
         "@spacegraphjs/shared": "workspace:*",
         "spacegraphjs": "workspace:*"
     },
-    "license": "MIT"
+    "license": "MIT",
+    "engines": {
+        "node": ">=22"
+    }
 }

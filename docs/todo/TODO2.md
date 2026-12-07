@@ -666,3 +666,14 @@ it to ~3.1 s).
 Phase F has its own gate in §4 and must stay green before Phase G starts. The two Phase A follow-ups
 are closed and recorded above; they belonged to the flagship, not to a new phase. Baseline TODO1
 evidence is in `TODO1.md:383-395`.
+
+## Versioning decision (2026-12-07, TODO2 WS-F)
+
+Independent per-package versions are retained — no lockstep alignment. The root package
+carries the library version (9.0.0); packages keep their own lines (cli 7.0.0, bindings
+1.0.0, composition 1.0.0, core packages 0.1.0–0.3.x) because their release cadences are
+genuinely independent, and `workspace:*` specifiers keep the git-dependency path
+(TODO73) unaffected either way. Registry publishing, if pursued, goes package by package
+through `pnpm run test:publish`; no Changesets (see AGENTS.md). Publish metadata now
+declares a `files` allowlist on every package and `engines.node >=22` (matching CI)
+on root + all packages.
