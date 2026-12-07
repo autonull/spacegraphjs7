@@ -163,3 +163,22 @@ The scale harness's lazy-chunk budget previously measured the 78-byte `activity-
 (93 gzip bytes — and 0 when no pi build existed, as in CI), so it could never fail. It now follows
 the stub's re-export to the chunk holding the SpaceGraph code (234,359 gzip bytes on the build
 above) and fails when the chunk or its target is missing; the CI scale job builds the pi app first.
+
+## Flight rAF on a real GPU (Xvfb, RTX 3080) — presentation-bound, not app-bound
+
+The flight budget above was previously only measurable under SwiftShader. This host has an RTX 3080
+but no display server, so Chromium was run headed under Xvfb; ANGLE selects the NVIDIA device
+(`NVIDIA GeForce RTX 3080/PCIe/SSE2, OpenGL 4.5.0`). Cockpit shot, `traverseEdge` flight, rAF deltas:
+
+| Viewport      | Rest p95 | Flight median |
+| ------------- | -------- | ------------- |
+| 1600x1000     | 16.8 ms  | ~100 ms       |
+| 800x500       | 16.7 ms  | 33.3 ms       |
+| 400x250       | 16.7 ms  | 16.7 ms       |
+
+In-page costs on the same page: `advance(1/60)` 0.53 ms, full `paint()` 1.87 ms, and an
+`EXT_disjoint_timer_query_webgl2` window around `paint()` of 0.4 ms GPU time. The frame interval
+scales exactly with pixel count while JS and GPU work stay sub-millisecond, so the ~100 ms flight
+frames are the Xvfb virtual-framebuffer presentation path saturating on full-screen damage, not
+application work. The <80 ms flight budget therefore remains unverified on a real display; the
+measurement needed is a headed run on physical display hardware. No code change follows from this.
