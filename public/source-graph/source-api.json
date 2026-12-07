@@ -12838,7 +12838,7 @@
           "name": "createPollingSource",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/reactive",
-          "line": 151,
+          "line": 162,
           "signature": "export function createPollingSource<T>(",
           "doc": "Polling source — works in Node and the browser.",
           "grain": "\n/** Polling source — works in Node and the browser. */\nexport function createPollingSource<T>(\n    url: string,\n    intervalMs: number,\n    parse: (response: Response) => Promise<T[]> = (response) => response.json() as Promise<T[]>,\n): DataSource<T> {\n    const load = async (): Promise<T[]> => {\n        const response = await fetch(url);\n        if (!response.ok) throw new Error(`Fetch failed: ${response.status}`);\n        return parse(response);"
@@ -12847,7 +12847,7 @@
           "name": "createMessageChannelSource",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/reactive",
-          "line": 177,
+          "line": 188,
           "signature": "export function createMessageChannelSource<T>(port: {",
           "doc": "MessageChannel source — isolates work in a worker.",
           "grain": "\n/** MessageChannel source — isolates work in a worker. */\nexport function createMessageChannelSource<T>(port: {\n    onmessage: ((event: { data: T[] }) => void) | null;\n}): DataSource<T> {\n    return {\n        id: 'channel',\n        subscribe(cb) {\n            const handler = (event: { data: T[] }) => cb(event.data);\n            port.onmessage = handler;\n            return createSubscription(() => {"
@@ -12856,7 +12856,7 @@
           "name": "createWebSocketSource",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/reactive",
-          "line": 193,
+          "line": 204,
           "signature": "export function createWebSocketSource<T>(",
           "doc": "WebSocket source — real-time streaming with auto-reconnect.",
           "grain": "\n/** WebSocket source — real-time streaming with auto-reconnect. */\nexport function createWebSocketSource<T>(\n    url: string,\n    options: {\n        protocols?: string | string[];\n        reconnect?: boolean;\n        reconnectInterval?: number;\n        parse?: (data: string) => T[];\n    } = {},\n): DataSource<T> {"
@@ -12865,7 +12865,7 @@
           "name": "createSSESource",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/reactive",
-          "line": 252,
+          "line": 263,
           "signature": "export function createSSESource<T>(",
           "doc": "SSE (Server-Sent Events) source — unidirectional streaming from server.",
           "grain": "\n/** SSE (Server-Sent Events) source — unidirectional streaming from server. */\nexport function createSSESource<T>(\n    url: string,\n    options: {\n        withCredentials?: boolean;\n        reconnect?: boolean;\n        reconnectInterval?: number;\n        parse?: (data: string) => T[];\n    } = {},\n): DataSource<T> {"
@@ -15474,24 +15474,33 @@
       "packageId": "spacegraphjs",
       "symbols": [
         {
+          "name": "DataSpec",
+          "kind": "type",
+          "fileId": "src/builder/base",
+          "line": 3,
+          "signature": "export type DataSpec = { data?: Record<string, unknown> };",
+          "doc": "The spec slice every builder merges data into.",
+          "grain": "// builder/base.ts - Base builder with fluent API\n/** The spec slice every builder merges data into. */\nexport type DataSpec = { data?: Record<string, unknown> };\n\nexport abstract class BaseBuilder<T> {\n    protected spec: T;\n\n    protected constructor(spec: T) {\n        this.spec = spec;\n    }\n"
+        },
+        {
           "name": "BaseBuilder",
           "kind": "class",
           "fileId": "src/builder/base",
-          "line": 2,
+          "line": 5,
           "signature": "export abstract class BaseBuilder<T> {",
-          "grain": "// builder/base.ts - Base builder with fluent API\nexport abstract class BaseBuilder<T> {\n    protected spec: T;\n\n    protected constructor(spec: T) {\n        this.spec = spec;\n    }\n\n    data(data: Record<string, unknown>): this {\n        this.mergeData(data);"
+          "grain": "export type DataSpec = { data?: Record<string, unknown> };\n\nexport abstract class BaseBuilder<T> {\n    protected spec: T;\n\n    protected constructor(spec: T) {\n        this.spec = spec;\n    }\n\n    data(data: Record<string, unknown>): this {\n        this.mergeData(data);"
         },
         {
           "name": "GenericBuilder",
           "kind": "type",
           "fileId": "src/builder/base",
-          "line": 37,
+          "line": 41,
           "signature": "export type GenericBuilder<T> = new (...args: unknown[]) => BaseBuilder<T> & { build(): T };",
           "grain": "}\n\nexport type GenericBuilder<T> = new (...args: unknown[]) => BaseBuilder<T> & { build(): T };\n"
         }
       ],
       "imports": [],
-      "grain": "// builder/base.ts - Base builder with fluent API\nexport abstract class BaseBuilder<T> {\n    protected spec: T;\n\n    protected constructor(spec: T) {\n        this.spec = spec;\n    }\n\n    data(data: Record<string, unknown>): this {\n        t"
+      "grain": "// builder/base.ts - Base builder with fluent API\n/** The spec slice every builder merges data into. */\nexport type DataSpec = { data?: Record<string, unknown> };\n\nexport abstract class BaseBuilder<T> {\n    protected spec: T;\n\n    protected"
     },
     {
       "id": "src/builder/edge",
@@ -15914,7 +15923,7 @@
           "fileId": "src/builder/node",
           "line": 5,
           "signature": "export class NodeBuilder extends BaseBuilder<NodeSpec> {",
-          "grain": "import { BaseBuilder } from './base';\n\nexport class NodeBuilder extends BaseBuilder<NodeSpec> {\n    constructor(id: string, type = 'ShapeNode') {\n        super({ id, type });\n    }\n\n    /** Set the node label (alias: text, title) */\n    label(label: string): this {\n        this.spec.label = label;\n        return this;"
+          "grain": "import { BaseBuilder, type DataSpec } from './base';\n\nexport class NodeBuilder extends BaseBuilder<NodeSpec> {\n    constructor(id: string, type = 'ShapeNode') {\n        super({ id, type });\n    }\n\n    /** Set the node label (alias: text, title) */\n    label(label: string): this {\n        this.spec.label = label;\n        return this;"
         },
         {
           "name": "WidgetBuilder",
@@ -15938,12 +15947,13 @@
           "specifier": "./base",
           "fileId": "src/builder/base",
           "names": [
-            "BaseBuilder"
+            "BaseBuilder",
+            "DataSpec"
           ],
           "kind": "import"
         }
       ],
-      "grain": "// builder/node.ts - Unified node builder for all node types\nimport type { NodeSpec } from '../types';\nimport { BaseBuilder } from './base';\n\nexport class NodeBuilder extends BaseBuilder<NodeSpec> {\n    constructor(id: string, type = 'Shape"
+      "grain": "// builder/node.ts - Unified node builder for all node types\nimport type { NodeSpec } from '../types';\nimport { BaseBuilder, type DataSpec } from './base';\n\nexport class NodeBuilder extends BaseBuilder<NodeSpec> {\n    constructor(id: string"
     },
     {
       "id": "src/builder/patterns",
@@ -17049,8 +17059,11 @@
           "fileId": "src/types",
           "names": [
             "Edge",
+            "EdgeSpec",
+            "GraphImportData",
             "GraphSpec",
-            "Node"
+            "Node",
+            "NodeSpec"
           ],
           "kind": "import"
         },
@@ -17085,7 +17098,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { MinimapPlugin, type InteractionPlugin } from '../plugins';\nimport { HUDPlugin } from '../plugins/HUDPlugin';\nimport { SpaceGraph } from '../SpaceGraph';\nimport type { Edge, GraphSpec, Node } from '../types';\nimport {\n    addGrid,\n "
+      "grain": "import { MinimapPlugin, type InteractionPlugin } from '../plugins';\nimport { HUDPlugin } from '../plugins/HUDPlugin';\nimport { SpaceGraph } from '../SpaceGraph';\nimport type { Edge, EdgeSpec, GraphImportData, GraphSpec, Node, NodeSpec } fro"
     },
     {
       "id": "src/core/SpaceGraphAppHUD",
@@ -17229,7 +17242,7 @@
           "name": "setupHotkeys",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppInteraction",
-          "line": 152,
+          "line": 150,
           "signature": "export function setupHotkeys(app: SpaceGraphApp): () => void {",
           "grain": "};\n\nexport function setupHotkeys(app: SpaceGraphApp): () => void {\n    if (typeof document === 'undefined') return () => undefined;\n\n    const onKeyDown = (e: KeyboardEvent) => {\n        if (isEditableTarget(e.target)) return;\n\n        if (e.key === 'Escape') {\n            app.hideModal();\n            app.hud.hideContextMenu();"
         }
@@ -17532,7 +17545,7 @@
           "name": "WebGLRenderer",
           "kind": "class",
           "fileId": "src/core/WebGLRenderer",
-          "line": 44,
+          "line": 45,
           "signature": "export class WebGLRenderer {",
           "grain": "const ORTHO_ZOOM: ZoomRange = { min: 0.01, max: 100, closerIsLarger: true };\n\nexport class WebGLRenderer {\n    public scene: Scene;\n    public perspectiveCamera: PerspectiveCamera;\n    public orthographicCamera: OrthographicCamera;\n    public renderer: ThreeWebGLRenderer;\n    public cssRenderer: CSS3DRenderer;\n    public css2dRenderer: CSS2DRenderer;\n    public instancedRenderer: InstancedNodeRenderer;\n    public renderContext: RenderContext;"
         }
@@ -17628,7 +17641,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import {\n    AmbientLight,\n    Color,\n    DirectionalLight,\n    FogExp2,\n    Matrix4,\n    OrthographicCamera,\n    PerspectiveCamera,\n    Scene,\n    Vector2,\n    Vector3,\n    WebGLRenderer as ThreeWebGLRenderer,\n} from 'three';\nimport { CSS2"
+      "grain": "import {\n    AmbientLight,\n    Color,\n    DirectionalLight,\n    FogExp2,\n    Matrix4,\n    OrthographicCamera,\n    PerspectiveCamera,\n    Scene,\n    Vector2,\n    Vector3,\n    WebGLRenderer as ThreeWebGLRenderer,\n} from 'three';\nimport { Line"
     },
     {
       "id": "src/core/bvh",
@@ -17779,15 +17792,15 @@
           "fileId": "src/core/defaults",
           "line": 79,
           "signature": "export type PluginCtor = new () => Plugin;",
-          "grain": "import type { EdgeSpec, GraphSpec, NodeSpec } from '../types';\n\nexport type PluginCtor = new () => Plugin;\n\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES = [\n    AudioNode,\n    BorderNode,\n    CanvasNode,\n    ChartNode,\n    CodeEditorNode,"
+          "grain": "import type { EdgeSpec, GraphSpec, NodeConstructor, NodeSpec } from '../types';\n\nexport type PluginCtor = new () => Plugin;\n\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES: NodeConstructor[] = [\n    AudioNode,\n    BorderNode,\n    CanvasNode,\n    ChartNode,\n    CodeEditorNode,"
         },
         {
           "name": "DEFAULT_NODE_TYPES",
           "kind": "const",
           "fileId": "src/core/defaults",
           "line": 82,
-          "signature": "DEFAULT_NODE_TYPES = [",
-          "grain": "\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES = [\n    AudioNode,\n    BorderNode,\n    CanvasNode,\n    ChartNode,\n    CodeEditorNode,\n    ColorPickerNode,\n    DataNode,\n    DOMNode,"
+          "signature": "DEFAULT_NODE_TYPES: NodeConstructor[] = [",
+          "grain": "\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES: NodeConstructor[] = [\n    AudioNode,\n    BorderNode,\n    CanvasNode,\n    ChartNode,\n    CodeEditorNode,\n    ColorPickerNode,\n    DataNode,\n    DOMNode,"
         },
         {
           "name": "nodeTypeName",
@@ -17965,6 +17978,7 @@
           "names": [
             "EdgeSpec",
             "GraphSpec",
+            "NodeConstructor",
             "NodeSpec"
           ],
           "kind": "import"
@@ -21183,13 +21197,13 @@
           "fileId": "src/input/InputManager",
           "line": 45,
           "signature": "export interface PointerEventData {",
-          "grain": "}\n\nexport interface PointerEventData {\n    x: number;\n    y: number;\n    button?: number;\n    buttons?: number;\n    ctrlKey: boolean;\n    shiftKey: boolean;\n    altKey: boolean;\n    target: HTMLElement | null;"
+          "grain": "}\n\nexport interface PointerEventData {\n    x: number;\n    y: number;\n    button?: number;\n    buttons?: number;\n    ctrlKey: boolean;\n    shiftKey: boolean;\n    altKey: boolean;\n    metaKey: boolean;"
         },
         {
           "name": "WheelEventData",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 56,
+          "line": 57,
           "signature": "export interface WheelEventData {",
           "grain": "}\n\nexport interface WheelEventData {\n    x: number;\n    y: number;\n    deltaX: number;\n    deltaY: number;\n    deltaZ: number;\n    /** The wheel's unit: 0 is pixels, 1 is lines, 2 is pages. */\n    deltaMode: number;\n}"
         },
@@ -21197,7 +21211,7 @@
           "name": "TouchEventData",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 66,
+          "line": 67,
           "signature": "export interface TouchEventData {",
           "grain": "}\n\nexport interface TouchEventData {\n    touches: Array<{ identifier: number; x: number; y: number }>;\n    changedTouches: Array<{ identifier: number; x: number; y: number }>;\n}\n\nexport type InputActionHandler = (event: InputEvent, context: InputContext) => void;\n\nexport interface InputAction {\n    id: string;"
         },
@@ -21205,7 +21219,7 @@
           "name": "InputActionHandler",
           "kind": "type",
           "fileId": "src/input/InputManager",
-          "line": 71,
+          "line": 72,
           "signature": "export type InputActionHandler = (event: InputEvent, context: InputContext) => void;",
           "grain": "}\n\nexport type InputActionHandler = (event: InputEvent, context: InputContext) => void;\n\nexport interface InputAction {\n    id: string;\n    label: string;\n    handler: InputActionHandler;\n    enabled?: () => boolean;\n}\n"
         },
@@ -21213,7 +21227,7 @@
           "name": "InputAction",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 73,
+          "line": 74,
           "signature": "export interface InputAction {",
           "grain": "export type InputActionHandler = (event: InputEvent, context: InputContext) => void;\n\nexport interface InputAction {\n    id: string;\n    label: string;\n    handler: InputActionHandler;\n    enabled?: () => boolean;\n}\n\nexport interface InputBinding {\n    id: string;"
         },
@@ -21221,7 +21235,7 @@
           "name": "InputBinding",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 80,
+          "line": 81,
           "signature": "export interface InputBinding {",
           "grain": "}\n\nexport interface InputBinding {\n    id: string;\n    action: string;\n    sources: string[];\n    eventType: InputEventType;\n    predicate?: (event: InputEvent) => boolean;\n    priority?: number;\n}\n"
         },
@@ -21229,7 +21243,7 @@
           "name": "InputContext",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 89,
+          "line": 90,
           "signature": "export interface InputContext {",
           "grain": "}\n\nexport interface InputContext {\n    sg: SpaceGraph;\n    events: EventEmitter<SpaceGraphEvents>;\n    getState: () => InputState;\n    setActiveInput: (source: string) => void;\n    disableInput: (source: string) => void;\n    enableInput: (source: string) => void;\n    isInputEnabled: (source: string) => boolean;\n    updateState: (partial: Partial<InputState>) => void;"
         },
@@ -21237,7 +21251,7 @@
           "name": "InputState",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 102,
+          "line": 103,
           "signature": "export interface InputState {",
           "grain": "}\n\nexport interface InputState {\n    activeInput: string | null;\n    disabledInputs: Set<string>;\n    pointerPosition: { x: number; y: number };\n    pointerDown: boolean;\n    keysPressed: Set<string>;\n    touchCount: number;\n}\n"
         },
@@ -21245,7 +21259,7 @@
           "name": "InputSourceConfig",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 111,
+          "line": 112,
           "signature": "export interface InputSourceConfig {",
           "grain": "}\n\nexport interface InputSourceConfig {\n    id: string;\n    element: HTMLElement;\n    enabled?: boolean;\n    capture?: boolean;\n}\n\nexport interface InputManagerOptions {\n    sg: SpaceGraph;"
         },
@@ -21253,7 +21267,7 @@
           "name": "InputManagerOptions",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 118,
+          "line": 119,
           "signature": "export interface InputManagerOptions {",
           "grain": "}\n\nexport interface InputManagerOptions {\n    sg: SpaceGraph;\n    events: EventEmitter<SpaceGraphEvents>;\n    sources?: InputSourceConfig[];\n}\n\nexport class InputManager {\n    readonly sg: SpaceGraph;\n    readonly events: EventEmitter<SpaceGraphEvents>;"
         },
@@ -21261,7 +21275,7 @@
           "name": "InputManager",
           "kind": "class",
           "fileId": "src/input/InputManager",
-          "line": 124,
+          "line": 125,
           "signature": "export class InputManager {",
           "grain": "}\n\nexport class InputManager {\n    readonly sg: SpaceGraph;\n    readonly events: EventEmitter<SpaceGraphEvents>;\n    readonly state: InputState;\n    private sources: Map<string, InputSource> = new Map();\n    private actions: Map<string, InputAction> = new Map();\n    private bindings: InputBinding[] = [];\n    private enabled = true;\n    readonly fingerManager: FingerManager;"
         },
@@ -21269,7 +21283,7 @@
           "name": "InputSource",
           "kind": "class",
           "fileId": "src/input/InputManager",
-          "line": 382,
+          "line": 383,
           "signature": "export class InputSource {",
           "grain": "}\n\nexport class InputSource {\n    readonly id: string;\n    private element: HTMLElement;\n    private manager: InputManager;\n    private enabled = true;\n    private boundHandlers: Array<{\n        type: string;\n        original: (e: unknown) => void;\n        handler: (e: unknown) => void;"
         }
@@ -21594,9 +21608,9 @@
           "name": "WidgetFingering",
           "kind": "class",
           "fileId": "src/input/fingerings/WidgetFingering",
-          "line": 5,
+          "line": 15,
           "signature": "export class WidgetFingering extends BaseFingering {",
-          "grain": "import { BaseFingering } from './BaseFingering';\n\nexport class WidgetFingering extends BaseFingering {\n    private widgetNode: Node | null = null;\n    private isButtonDown = false;\n\n    defer(_finger: Finger): boolean {\n        return true;\n    }\n\n    start(finger: Finger): boolean {"
+          "grain": "const isWidgetSurface = (node: Node): node is WidgetSurface => hasMethod(node, 'onPointerDown');\n\nexport class WidgetFingering extends BaseFingering {\n    private widgetNode: WidgetSurface | null = null;\n    private isButtonDown = false;\n\n    defer(_finger: Finger): boolean {\n        return true;\n    }\n\n    start(finger: Finger): boolean {"
         }
       ],
       "imports": [
@@ -21605,6 +21619,14 @@
           "fileId": "src/nodes/Node",
           "names": [
             "Node"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../../utils/record",
+          "fileId": "src/utils/record",
+          "names": [
+            "hasMethod"
           ],
           "kind": "import"
         },
@@ -21625,7 +21647,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Node } from '../../nodes/Node';\nimport type { Finger } from '../Fingering';\nimport { BaseFingering } from './BaseFingering';\n\nexport class WidgetFingering extends BaseFingering {\n    private widgetNode: Node | null = null;\n   "
+      "grain": "import type { Node } from '../../nodes/Node';\nimport { hasMethod } from '../../utils/record';\nimport type { Finger } from '../Fingering';\nimport { BaseFingering } from './BaseFingering';\n\n/** The widget surface a fingering drives; widget no"
     },
     {
       "id": "src/input/fingerings/index",
@@ -26341,7 +26363,7 @@
           "kind": "import"
         }
       ],
-      "grain": "// SpaceGraphJS - PortNode\n// Typed connectable data ports for visual programming\n\nimport type { Wire } from '../edges/Wire';\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { NodeSpec } from '../types';\nimport { ShapeNode } fr"
+      "grain": "// SpaceGraphJS - PortNode\n// Typed connectable data ports for visual programming\n\nimport { Wire } from '../edges/Wire';\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { NodeSpec } from '../types';\nimport { ShapeNode } from '."
     },
     {
       "id": "src/nodes/ProcessNode",
@@ -28110,7 +28132,7 @@
           "name": "ErgonomicsConfig",
           "kind": "interface",
           "fileId": "src/plugins/ErgonomicsPlugin",
-          "line": 69,
+          "line": 68,
           "signature": "export interface ErgonomicsConfig {",
           "grain": "}\n\nexport interface ErgonomicsConfig {\n    targetNodeSizePx: number;\n    dampingFactor: number;\n    panSpeed: number;\n    zoomSpeed: number;\n}\n\n/**\n * ErgonomicsPlugin — Tracks user interaction quality and adapts camera feel."
         },
@@ -28118,21 +28140,13 @@
           "name": "ErgonomicsPlugin",
           "kind": "class",
           "fileId": "src/plugins/ErgonomicsPlugin",
-          "line": 87,
+          "line": 86,
           "signature": "export class ErgonomicsPlugin extends BaseSystemPlugin {",
           "doc": "ErgonomicsPlugin — Tracks user interaction quality and adapts camera feel.",
           "grain": " *   avgJitter          : direction reversals per second\n */\nexport class ErgonomicsPlugin extends BaseSystemPlugin {\n    readonly id = 'ergonomics';\n    readonly name = 'Ergonomics';\n\n    public config: ErgonomicsConfig = {\n        targetNodeSizePx: 40,\n        dampingFactor: 0.12,\n        panSpeed: 1.0,\n        zoomSpeed: 1.0,"
         }
       ],
       "imports": [
-        {
-          "specifier": "../types",
-          "fileId": "src/types",
-          "names": [
-            "SpaceGraphEvents"
-          ],
-          "kind": "import"
-        },
         {
           "specifier": "./BaseSystemPlugin",
           "fileId": "src/plugins/BaseSystemPlugin",
@@ -28142,7 +28156,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { Vector3 } from 'three';\nimport type { SpaceGraphEvents } from '../types';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\n\nconst ERGONOMICS_CONFIG = {\n    JITTER_DOT_PRODUCT_THRESHOLD: -0.2,\n    SESSION_TIMEOUT_MS: 500,\n    "
+      "grain": "import { Vector3 } from 'three';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\n\nconst ERGONOMICS_CONFIG = {\n    JITTER_DOT_PRODUCT_THRESHOLD: -0.2,\n    SESSION_TIMEOUT_MS: 500,\n    EMA_ALPHA: 0.1,\n    JITTER_PENALTY_WEIGHT: 0.1,\n  "
     },
     {
       "id": "src/plugins/HUDPlugin",
@@ -28171,7 +28185,8 @@
           "specifier": "../types",
           "fileId": "src/types",
           "names": [
-            "SelectionChangedPayload"
+            "SelectionChangedPayload",
+            "SpaceGraphEvents"
           ],
           "kind": "import"
         },
@@ -28244,7 +28259,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { SelectionChangedPayload } from '../types';\nimport { trapTabKey } from '../utils/DOMUtils';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\nimport { type AlertOptions, HUDAlerts } from './hud/HUDAlerts';\nimport { HUDDOMF"
+      "grain": "import type { SelectionChangedPayload, SpaceGraphEvents } from '../types';\nimport { trapTabKey } from '../utils/DOMUtils';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\nimport { type AlertOptions, HUDAlerts } from './hud/HUDAlerts'"
     },
     {
       "id": "src/plugins/HistoryPlugin",
@@ -28255,20 +28270,28 @@
           "name": "HistoryPluginOptions",
           "kind": "interface",
           "fileId": "src/plugins/HistoryPlugin",
-          "line": 5,
+          "line": 8,
           "signature": "export interface HistoryPluginOptions {",
-          "grain": "import { BaseSystemPlugin } from './BaseSystemPlugin';\n\nexport interface HistoryPluginOptions {\n    maxHistorySize?: number;\n    enabled?: boolean;\n}\n\nexport class HistoryPlugin extends BaseSystemPlugin {\n    readonly id = 'history';\n    readonly name = 'History Stack';\n"
+          "grain": "type KeyPayload = KeyEventData & { originalEvent?: KeyboardEvent };\n\nexport interface HistoryPluginOptions {\n    maxHistorySize?: number;\n    enabled?: boolean;\n}\n\nexport class HistoryPlugin extends BaseSystemPlugin {\n    readonly id = 'history';\n    readonly name = 'History Stack';\n"
         },
         {
           "name": "HistoryPlugin",
           "kind": "class",
           "fileId": "src/plugins/HistoryPlugin",
-          "line": 10,
+          "line": 13,
           "signature": "export class HistoryPlugin extends BaseSystemPlugin {",
           "grain": "}\n\nexport class HistoryPlugin extends BaseSystemPlugin {\n    readonly id = 'history';\n    readonly name = 'History Stack';\n\n    private pastStack: GraphSpec[] = [];\n    private futureStack: GraphSpec[] = [];\n    readonly maxHistorySize: number;\n    private isRestoring = false;\n    readonly isEnabled: boolean;"
         }
       ],
       "imports": [
+        {
+          "specifier": "../input/InputManager",
+          "fileId": "src/input/InputManager",
+          "names": [
+            "KeyEventData"
+          ],
+          "kind": "import"
+        },
         {
           "specifier": "../types",
           "fileId": "src/types",
@@ -28294,7 +28317,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { GraphSpec } from '../types';\nimport { isEditableTarget } from '../utils/DOMUtils';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\n\nexport interface HistoryPluginOptions {\n    maxHistorySize?: number;\n    enabled?: bool"
+      "grain": "import type { KeyEventData } from '../input/InputManager';\nimport type { GraphSpec } from '../types';\nimport { isEditableTarget } from '../utils/DOMUtils';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\n\ntype KeyPayload = KeyEventDa"
     },
     {
       "id": "src/plugins/InteractionPlugin",
@@ -28305,9 +28328,9 @@
           "name": "InteractionPlugin",
           "kind": "class",
           "fileId": "src/plugins/InteractionPlugin",
-          "line": 22,
+          "line": 28,
           "signature": "export class InteractionPlugin extends BaseSystemPlugin {",
-          "grain": "const CLICK_MOVE_THRESHOLD = 5;\n\nexport class InteractionPlugin extends BaseSystemPlugin {\n    readonly id = 'interaction';\n    readonly name = 'Interaction Controls';\n\n    private raycaster!: InteractionRaycaster;\n    private cursorManager!: CursorManager;\n    private hoverManager!: HoverManager;\n    private selectionManager!: SelectionManager;\n    private dragHandler!: DragHandler;"
+          "grain": "type KeyPayload = KeyEventData & { originalEvent?: KeyboardEvent };\n\nexport class InteractionPlugin extends BaseSystemPlugin {\n    readonly id = 'interaction';\n    readonly name = 'Interaction Controls';\n\n    private raycaster!: InteractionRaycaster;\n    private cursorManager!: CursorManager;\n    private hoverManager!: HoverManager;\n    private selectionManager!: SelectionManager;\n    private dragHandler!: DragHandler;"
         }
       ],
       "imports": [
@@ -28334,6 +28357,15 @@
             "PinchZoomFingering",
             "ResizeFingering",
             "WidgetFingering"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../input/InputManager",
+          "fileId": "src/input/InputManager",
+          "names": [
+            "KeyEventData",
+            "PointerEventData"
           ],
           "kind": "import"
         },
@@ -28382,7 +28414,8 @@
           "specifier": "./BaseSystemPlugin",
           "fileId": "src/plugins/BaseSystemPlugin",
           "names": [
-            "BaseSystemPlugin"
+            "BaseSystemPlugin",
+            "hasMethod"
           ],
           "kind": "import"
         },
@@ -28464,15 +28497,15 @@
           "name": "LODPluginOptions",
           "kind": "interface",
           "fileId": "src/plugins/LODPlugin",
-          "line": 8,
+          "line": 22,
           "signature": "export interface LODPluginOptions {",
-          "grain": "import { visibleWorldExtent } from '../utils/CameraUtils';\n\nexport interface LODPluginOptions {\n    /** Max world distance for perspective cameras. Default: 3000 */\n    maxDistance?: number;\n    /** Distance transition range for fade-out (world units). Default: 500 */\n    transitionRange?: number;\n    /** For orthographic cameras: max visible world extent (frustum height). Default: 5000 */\n    maxVisibleExtent?: number;\n    /** For orthographic cameras: extent transition range for fade-out. Default: 1000 */\n    extentTransitionRange?: number;"
+          "grain": "    node?.object?.visible === false || (isDomSurface(node) && !node.cssObject?.visible);\n\nexport interface LODPluginOptions {\n    /** Max world distance for perspective cameras. Default: 3000 */\n    maxDistance?: number;\n    /** Distance transition range for fade-out (world units). Default: 500 */\n    transitionRange?: number;\n    /** For orthographic cameras: max visible world extent (frustum height). Default: 5000 */\n    maxVisibleExtent?: number;\n    /** For orthographic cameras: extent transition range for fade-out. Default: 1000 */\n    extentTransitionRange?: number;"
         },
         {
           "name": "LODPlugin",
           "kind": "class",
           "fileId": "src/plugins/LODPlugin",
-          "line": 19,
+          "line": 33,
           "signature": "export class LODPlugin extends BaseSystemPlugin {",
           "grain": "}\n\nexport class LODPlugin extends BaseSystemPlugin {\n    readonly id = 'lod';\n    readonly name = 'Level of Detail';\n\n    private readonly maxDistance: number;\n    private readonly transitionRange: number;\n    private readonly maxVisibleExtent: number;\n    private readonly extentTransitionRange: number;\n    private detailThreshold = 0.5;"
         }
@@ -28505,6 +28538,14 @@
           "kind": "import"
         },
         {
+          "specifier": "../utils/math",
+          "fileId": "src/utils/math",
+          "names": [
+            "clamp01"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "../utils/nodeParent",
           "fileId": "src/utils/nodeParent",
           "names": [
@@ -28521,7 +28562,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type * as THREE from 'three';\nimport { depthFade, depthTreatment, sceneFadeDensity } from '../depth/DepthCues';\nimport type { Node } from '../nodes/Node';\nimport { parentIdOf } from '../utils/nodeParent';\nimport { BaseSystemPlugin } "
+      "grain": "import type * as THREE from 'three';\nimport { depthFade, depthTreatment, sceneFadeDensity } from '../depth/DepthCues';\nimport type { Node } from '../nodes/Node';\nimport { visibleWorldExtent } from '../utils/CameraUtils';\nimport { clamp01 } "
     },
     {
       "id": "src/plugins/LayoutContainer",
@@ -28823,7 +28864,7 @@
           "name": "ZoomUIConfig",
           "kind": "interface",
           "fileId": "src/plugins/ZoomUIPlugin",
-          "line": 4,
+          "line": 5,
           "signature": "export interface ZoomUIConfig {",
           "grain": "import { BaseSystemPlugin } from './BaseSystemPlugin';\n\nexport interface ZoomUIConfig {\n    showHint: boolean;\n    hintDuration: number;\n    cursorStyle: 'default' | 'crosshair' | 'grab' | 'zoom';\n    enableTransitions: boolean;\n    transitionDuration: number;\n    showLevelIndicator: boolean;\n    levelIndicatorPosition: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';\n}"
         },
@@ -28831,13 +28872,21 @@
           "name": "ZoomUIPlugin",
           "kind": "class",
           "fileId": "src/plugins/ZoomUIPlugin",
-          "line": 56,
+          "line": 57,
           "signature": "export class ZoomUIPlugin extends BaseSystemPlugin {",
           "doc": "ZoomUIPlugin — a container-scoped zoom-level indicator and one-time hint.",
           "grain": " * timer.\n */\nexport class ZoomUIPlugin extends BaseSystemPlugin {\n    readonly id = 'zoom-ui';\n    readonly name = 'Zoom UI';\n\n    private config: ZoomUIConfig;\n    private levelIndicator: HTMLElement | null = null;\n    private hintElement: HTMLElement | null = null;\n    private hintTimer: ReturnType<typeof setTimeout> | null = null;\n"
         }
       ],
       "imports": [
+        {
+          "specifier": "../types",
+          "fileId": "src/types",
+          "names": [
+            "SpaceGraphEvents"
+          ],
+          "kind": "import"
+        },
         {
           "specifier": "./BaseSystemPlugin",
           "fileId": "src/plugins/BaseSystemPlugin",
@@ -28847,7 +28896,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import gsap from 'gsap';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\n\nexport interface ZoomUIConfig {\n    showHint: boolean;\n    hintDuration: number;\n    cursorStyle: 'default' | 'crosshair' | 'grab' | 'zoom';\n    enableTransiti"
+      "grain": "import gsap from 'gsap';\nimport type { SpaceGraphEvents } from '../types';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\n\nexport interface ZoomUIConfig {\n    showHint: boolean;\n    hintDuration: number;\n    cursorStyle: 'default' |"
     },
     {
       "id": "src/plugins/hud/HUDAlerts",
@@ -29793,7 +29842,7 @@
           "name": "HoverAction",
           "kind": "interface",
           "fileId": "src/plugins/interaction/HoverMetaWidget",
-          "line": 5,
+          "line": 6,
           "signature": "export interface HoverAction {",
           "grain": "import { BaseSystemPlugin } from '../BaseSystemPlugin';\n\nexport interface HoverAction {\n    icon: string;\n    label: string;\n    action: string;\n}\n\nexport interface HoverMetaWidgetOptions {\n    enabled?: boolean;\n    hideDelay?: number;"
         },
@@ -29801,7 +29850,7 @@
           "name": "HoverMetaWidgetOptions",
           "kind": "interface",
           "fileId": "src/plugins/interaction/HoverMetaWidget",
-          "line": 11,
+          "line": 12,
           "signature": "export interface HoverMetaWidgetOptions {",
           "grain": "}\n\nexport interface HoverMetaWidgetOptions {\n    enabled?: boolean;\n    hideDelay?: number;\n    fadeDelay?: number;\n    fadeDuration?: number;\n    showBorder?: boolean;\n    borderStyle?: string;\n    borderRadius?: string;\n    defaultActions?: HoverAction[];"
         },
@@ -29809,7 +29858,7 @@
           "name": "AFFORDANCE_COLORS",
           "kind": "const",
           "fileId": "src/plugins/interaction/HoverMetaWidget",
-          "line": 28,
+          "line": 29,
           "signature": "AFFORDANCE_COLORS: Readonly<Record<string, string>> = {",
           "grain": "\n/** Border tint per declared affordance (`node.data.affordances[0]`). */\nexport const AFFORDANCE_COLORS: Readonly<Record<string, string>> = {\n    select: '#5b8cff',\n    zoom: '#a678ff',\n    move: '#e8a33d',\n    resize: '#2fbf8f',\n    activate: '#e35d7a',\n};\n\ntype OverlayEntry = {"
         },
@@ -29817,7 +29866,7 @@
           "name": "HoverMetaWidget",
           "kind": "class",
           "fileId": "src/plugins/interaction/HoverMetaWidget",
-          "line": 53,
+          "line": 54,
           "signature": "export class HoverMetaWidget extends BaseSystemPlugin {",
           "doc": "Hover affordance overlays, pooled per pointer: each active pointer",
           "grain": " * hosts see the same behavior on pointerId 0.\n */\nexport class HoverMetaWidget extends BaseSystemPlugin {\n    readonly id = 'hover-meta-widget';\n    readonly name = 'Hover Meta Widget';\n\n    opts: Required<HoverMetaWidgetOptions>;\n    private entries = new Map<number, OverlayEntry>();\n\n    constructor(options: HoverMetaWidgetOptions = {}) {\n        super();"
@@ -29829,6 +29878,14 @@
           "fileId": "src/nodes/Node",
           "names": [
             "Node"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../../types",
+          "fileId": "src/types",
+          "names": [
+            "SpaceGraphEvents"
           ],
           "kind": "import"
         },
@@ -29849,7 +29906,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Node } from '../../nodes/Node';\nimport { worldToClient } from '../../utils/projection';\nimport { BaseSystemPlugin } from '../BaseSystemPlugin';\n\nexport interface HoverAction {\n    icon: string;\n    label: string;\n    action: s"
+      "grain": "import type { Node } from '../../nodes/Node';\nimport type { SpaceGraphEvents } from '../../types';\nimport { worldToClient } from '../../utils/projection';\nimport { BaseSystemPlugin } from '../BaseSystemPlugin';\n\nexport interface HoverAction"
     },
     {
       "id": "src/plugins/interaction/InteractionHandler",
@@ -29895,15 +29952,15 @@
           "name": "InteractionState",
           "kind": "interface",
           "fileId": "src/plugins/interaction/InteractionManager",
-          "line": 22,
+          "line": 26,
           "signature": "export interface InteractionState {",
-          "grain": "}\n\nexport interface InteractionState {\n    focused: Focusable | null;\n    hoveredNode: Node | null;\n    hoveredEdge: Edge | null;\n    pressed: Node | null;\n}\n\nexport class InteractionManager {\n    private readonly hoverManager: HoverManager;"
+          "grain": "    hasMethod(node, 'focus') && hasMethod(node, 'blur');\n\nexport interface InteractionState {\n    focused: Focusable | null;\n    hoveredNode: Node | null;\n    hoveredEdge: Edge | null;\n    pressed: Node | null;\n}\n\nexport class InteractionManager {\n    private readonly hoverManager: HoverManager;"
         },
         {
           "name": "InteractionManager",
           "kind": "class",
           "fileId": "src/plugins/interaction/InteractionManager",
-          "line": 29,
+          "line": 33,
           "signature": "export class InteractionManager {",
           "grain": "}\n\nexport class InteractionManager {\n    private readonly hoverManager: HoverManager;\n    private readonly focusManager: FocusManager;\n    private _pressed: Node | null = null;\n\n    constructor(readonly sg: SpaceGraph) {\n        this.hoverManager = new HoverManager(sg);\n        this.focusManager = new FocusManager(sg);\n    }"
         }
@@ -29930,6 +29987,14 @@
           "fileId": "src/SpaceGraph",
           "names": [
             "SpaceGraph"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../../utils/record",
+          "fileId": "src/utils/record",
+          "names": [
+            "hasMethod"
           ],
           "kind": "import"
         },
@@ -30513,7 +30578,7 @@
           "name": "HierarchicalLayoutOptions",
           "kind": "interface",
           "fileId": "src/plugins/layouts/HierarchicalLayout",
-          "line": 19,
+          "line": 14,
           "signature": "export interface HierarchicalLayoutOptions extends LayoutOptions {",
           "grain": "    );\n\nexport interface HierarchicalLayoutOptions extends LayoutOptions {\n    rootId: string;\n    /** Vertical distance between levels. Optional: when unset, auto-computed from max node height in level + padding. */\n    levelHeight?: number;\n    /** Horizontal spacing between nodes. Optional: when unset, auto-computed from node width + padding. */\n    nodeSpacing?: number;\n    z: number;\n    direction: string;\n}"
         },
@@ -30521,7 +30586,7 @@
           "name": "HierarchicalLayout",
           "kind": "class",
           "fileId": "src/plugins/layouts/HierarchicalLayout",
-          "line": 29,
+          "line": 24,
           "signature": "export class HierarchicalLayout extends BaseLayout<HierarchicalLayoutOptions> {",
           "grain": "}\n\nexport class HierarchicalLayout extends BaseLayout<HierarchicalLayoutOptions> {\n    readonly id = 'hierarchical-layout';\n    readonly name = 'Hierarchical Layout';\n\n    /** The hierarchy reads the whole graph; it leaves the pinned nodes where they are. */\n    protected override readonly ownsEveryNode = true;\n\n    protected place(nodes: Node[], config: HierarchicalLayoutOptions): void {\n        const byId = new Map(nodes.map((node) => [node.id, node]));"
         }
@@ -30553,6 +30618,14 @@
           "kind": "import"
         },
         {
+          "specifier": "../../utils/record",
+          "fileId": "src/utils/record",
+          "names": [
+            "hasMethod"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "./BaseLayout",
           "fileId": "src/plugins/layouts/BaseLayout",
           "names": [
@@ -30562,7 +30635,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { Vector3 } from 'three';\nimport { resolveNodeBounds, type NodeBounds } from '../../layout/node-bounds';\nimport type { Node } from '../../nodes/Node';\nimport { appendTo } from '../../utils/collection';\nimport { BaseLayout, type Layou"
+      "grain": "import { Vector3 } from 'three';\nimport { resolveNodeBounds, type NodeBounds } from '../../layout/node-bounds';\nimport type { Node } from '../../nodes/Node';\nimport { appendTo } from '../../utils/collection';\nimport { hasMethod } from '../."
     },
     {
       "id": "src/plugins/layouts/RadialLayout",
@@ -30895,7 +30968,7 @@
           "fileId": "src/plugins/mermaid/MermaidNode",
           "line": 105,
           "signature": "export class MermaidNode extends HtmlNode {",
-          "grain": "}\n\nexport class MermaidNode extends HtmlNode {\n    readonly shape: MermaidNodeShape = 'rect';\n    readonly nodeIndex: number = 0;\n    private themeColors: string[] = [];\n\n    constructor(sg: SpaceGraph, spec: NodeSpec) {\n        const data = spec.data as MermaidNodeData;\n        const shape = (data?.shape as MermaidNodeShape) ?? 'rect';\n        const label = (data?.label as string) ?? spec.label ?? '';"
+          "grain": "}\n\nexport class MermaidNode extends HtmlNode {\n    readonly shape: MermaidNodeShape = 'rect';\n    readonly nodeIndex: number = 0;\n    private themeColors: string[] = [];\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {\n        const data = spec.data as MermaidNodeData;\n        const shape = (data?.shape as MermaidNodeShape) ?? 'rect';\n        const label = (data?.label as string) ?? spec.label ?? '';"
         },
         {
           "name": "createMermaidNode",
@@ -31076,7 +31149,8 @@
           "specifier": "../BaseSystemPlugin",
           "fileId": "src/plugins/BaseSystemPlugin",
           "names": [
-            "BaseSystemPlugin"
+            "BaseSystemPlugin",
+            "hasMethod"
           ],
           "kind": "import"
         },
@@ -31153,7 +31227,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { accumulateBounds } from '../../layout/bounds';\nimport { parseColor } from '../../utils/color';\nimport { BaseSystemPlugin } from '../BaseSystemPlugin';\nimport { MERMAID_HUD_STYLES } from './MermaidStyles';\nimport type { HUDPlugin } "
+      "grain": "import { accumulateBounds } from '../../layout/bounds';\nimport { parseColor } from '../../utils/color';\nimport { BaseSystemPlugin, hasMethod } from '../BaseSystemPlugin';\nimport { MERMAID_HUD_STYLES } from './MermaidStyles';\nimport type { H"
     },
     {
       "id": "src/plugins/mermaid/MermaidStyles",
@@ -33237,7 +33311,7 @@
           "fileId": "src/spacegraph/LifecycleController",
           "line": 25,
           "signature": "export class LifecycleController {",
-          "grain": "import type { SpaceGraphEvents } from '../types';\n\nexport class LifecycleController {\n    #initialized = false;\n    #disposed = false;\n    #defaultsRegistered = false;\n\n    constructor(readonly sg: SpaceGraph) {}\n\n    get initialized(): boolean {\n        return this.#initialized;"
+          "grain": "import type { EdgeConstructor, SpaceGraphEvents } from '../types';\n\nexport class LifecycleController {\n    #initialized = false;\n    #disposed = false;\n    #defaultsRegistered = false;\n\n    constructor(readonly sg: SpaceGraph) {}\n\n    get initialized(): boolean {\n        return this.#initialized;"
         }
       ],
       "imports": [
@@ -33364,6 +33438,7 @@
           "specifier": "../types",
           "fileId": "src/types",
           "names": [
+            "EdgeConstructor",
             "SpaceGraphEvents"
           ],
           "kind": "import"
