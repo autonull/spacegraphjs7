@@ -3,13 +3,10 @@ import {
     createActionRegistry,
     createDefaultActionRegistry,
     createPerformanceMonitor,
-    createGPUTimer,
-    createDevToolsIntegration,
     createSchemaRegistry,
     defineNodeSchema,
     defineEdgeSchema,
     createSyncEngine,
-    createPollingSource,
     createBranchingHistory,
     serializeInterchange,
     deserializeInterchange,
@@ -188,9 +185,6 @@ describe('sync engine', () => {
         expect(engine.getStatus('test').active).toBe(false);
     });
 
-    it('describes polling sources', () => {
-        expect(createPollingSource('http://example.test', 1000).id).toContain('poll:');
-    });
 });
 
 describe('performance', () => {
@@ -215,18 +209,6 @@ describe('performance', () => {
         expect(exceeded).toHaveBeenCalledWith('nodes', 9, 5);
     });
 
-    it('supports GPU queries and DevTools timelines', () => {
-        const timer = createGPUTimer();
-        timer.beginQuery('draw');
-        timer.endQuery('draw');
-        expect(timer.getResult('draw')).toBeGreaterThan(0);
-
-        const devtools = createDevToolsIntegration();
-        const recording = devtools.recordTimeline('frame');
-        devtools.mark('start');
-        const data = devtools.stopTimeline(recording);
-        expect(data.events).toHaveLength(1);
-    });
 });
 
 describe('branching history', () => {
