@@ -56,6 +56,16 @@ export const escapeXml = (value: string): string => escapeHtml(value, '&apos;');
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Constrains a value to the inclusive range between `min` and `max`. */
+export const clamp = (value: number, min: number, max: number): number =>
+    Math.max(min, Math.min(value, max));
+
+/** Constrains a value to the inclusive range 0–1. */
+export const clamp01 = (value: number): number => clamp(value, 0, 1);
+
+/** Linear interpolation between two values by factor `t`. */
+export const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
+
 /**
  * How the DOM cards face the camera. `plane` lays every card in the content plane, so a tilted
  * camera shears them — that shear is the perspective working, not a defect. `camera` turns them to
@@ -527,11 +537,7 @@ export function createRenderClock(
                     const [tx, ty, tz] = move.to;
                     return {
                         ...node,
-                        position: [
-                            fx + (tx - fx) * eased,
-                            fy + (ty - fy) * eased,
-                            fz + (tz - fz) * eased,
-                        ],
+                        position: [lerp(fx, tx, eased), lerp(fy, ty, eased), lerp(fz, tz, eased)],
                     };
                 }),
                 edges: baseModel.edges,

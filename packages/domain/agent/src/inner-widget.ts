@@ -1,4 +1,4 @@
-import { escapeHtml } from '@spacegraphjs/renderer';
+import { clamp01, escapeHtml, lerp } from '@spacegraphjs/renderer';
 
 export interface InnerWidgetItem {
     readonly id: string;
@@ -100,8 +100,8 @@ export interface FoldPoint {
 }
 
 export const foldPosition = (from: FoldPoint, to: FoldPoint, t: number): FoldPoint => {
-    const k = Math.max(0, Math.min(1, t));
-    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+    const k = clamp01(t);
+    return { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k) };
 };
 
 /** Fold is a view transform: ids and placements are interpolated, never rewritten as facts. */
@@ -110,7 +110,7 @@ export const foldPlacement = (
     folded: boolean,
     t: number,
 ): InnerWidgetItem => {
-    const k = Math.max(0, Math.min(1, t));
+    const k = clamp01(t);
     const height = folded ? 0 : item.height;
     return {
         ...item,

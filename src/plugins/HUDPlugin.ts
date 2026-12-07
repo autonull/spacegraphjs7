@@ -1,5 +1,6 @@
 import type { SelectionChangedPayload, SpaceGraphEvents } from '../types';
 import { trapTabKey } from '../utils/DOMUtils';
+import { clamp } from '../utils/math';
 import { BaseSystemPlugin } from './BaseSystemPlugin';
 import { type AlertOptions, HUDAlerts } from './hud/HUDAlerts';
 import { HUDDOMFactory } from './hud/HUDDOMFactory';
@@ -306,8 +307,8 @@ export class HUDPlugin extends BaseSystemPlugin {
         const rect = parent.getBoundingClientRect();
         const left = x === undefined ? 12 : x - rect.left + 12;
         const top = y === undefined ? 12 : y - rect.top + 12;
-        element.style.left = `${Math.max(8, Math.min(left, parent.clientWidth - element.offsetWidth - 8))}px`;
-        element.style.top = `${Math.max(8, Math.min(top, parent.clientHeight - element.offsetHeight - 8))}px`;
+        element.style.left = `${clamp(left, 8, parent.clientWidth - element.offsetWidth - 8)}px`;
+        element.style.top = `${clamp(top, 8, parent.clientHeight - element.offsetHeight - 8)}px`;
     }
 
     onPostRender(): void {

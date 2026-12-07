@@ -2,9 +2,12 @@ import { describe, expect, test } from 'vitest';
 import {
     DEFAULT_THEME,
     ModelRenderer,
+    clamp,
+    clamp01,
     escapeHtml,
     escapeXml,
     isRecord,
+    lerp,
     supports,
     supportsMotionVerb,
     supportsSceneFeature,
@@ -34,6 +37,23 @@ describe('markup escaping', () => {
         expect(escapeHtml("'", '&#039;')).toBe('&#039;');
         expect(escapeXml("'")).toBe('&apos;');
         expect(escapeXml(`&<>"'`)).toBe('&amp;&lt;&gt;&quot;&apos;');
+    });
+});
+
+describe('clamp, clamp01 and lerp', () => {
+    test('constrains values to the inclusive range', () => {
+        expect(clamp(5, 0, 10)).toBe(5);
+        expect(clamp(-1, 0, 10)).toBe(0);
+        expect(clamp(11, 0, 10)).toBe(10);
+        expect(clamp01(-0.5)).toBe(0);
+        expect(clamp01(0.5)).toBe(0.5);
+        expect(clamp01(2)).toBe(1);
+    });
+
+    test('interpolates linearly', () => {
+        expect(lerp(0, 10, 0)).toBe(0);
+        expect(lerp(0, 10, 0.25)).toBe(2.5);
+        expect(lerp(0, 10, 1)).toBe(10);
     });
 });
 

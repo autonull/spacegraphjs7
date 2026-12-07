@@ -573,10 +573,7 @@ export const mountTerminalA11y = (
                 ? 0
                 : event.key === 'End'
                   ? nodes.length - 1
-                  : Math.max(
-                        0,
-                        Math.min(nodes.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)),
-                    );
+                  : clamp(index + (event.key === 'ArrowDown' ? 1 : -1), 0, nodes.length - 1);
         const node = nodes[next];
         if (!node?.dataset['nodeId']) return;
         if (event.shiftKey && options.onSelect) {

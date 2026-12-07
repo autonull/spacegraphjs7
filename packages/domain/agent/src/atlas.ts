@@ -1,4 +1,4 @@
-import { escapeHtml } from '@spacegraphjs/renderer';
+import { clamp, clamp01, escapeHtml, lerp } from '@spacegraphjs/renderer';
 
 export interface AtlasEvent {
     readonly id: string;
@@ -136,7 +136,7 @@ export const atlasModel = (events: readonly AtlasEvent[]): AtlasModel => ({
 });
 
 export const atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>
-    events.slice(0, Math.max(0, Math.min(events.length, prefix)));
+    events.slice(0, clamp(prefix, 0, events.length));
 
 export const atlasStats = (
     events: readonly AtlasEvent[],
@@ -153,8 +153,8 @@ export const atlasStats = (
 };
 
 export const atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasPoint => {
-    const k = Math.max(0, Math.min(1, t));
-    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+    const k = clamp01(t);
+    return { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k) };
 };
 
 export interface ReplayScrubberProps {

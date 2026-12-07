@@ -2,6 +2,7 @@ import type { Edge } from '../edges/Edge';
 import type { Node } from '../nodes/Node';
 import { focusNodeCamera } from '../utils/CameraUtils';
 import { isEditableTarget } from '../utils/DOMUtils';
+import { clamp01 } from '../utils/math';
 import type { SpaceGraphEvents } from '../types';
 import type { SpaceGraphApp } from './SpaceGraphApp';
 
@@ -130,8 +131,7 @@ function showTooltip(
     app.hud.showTooltip(app.sg.renderer.renderer.domElement, content, event);
 }
 
-const zoomBy = (app: SpaceGraphApp, delta: number) =>
-    app.sg.setZoom(Math.max(0, Math.min(1, app.sg.zoom + delta)));
+const zoomBy = (app: SpaceGraphApp, delta: number) => app.sg.setZoom(clamp01(app.sg.zoom + delta));
 
 const BUILTIN_HOTKEYS: Record<string, (app: SpaceGraphApp) => void> = {
     f: (app) => app.sg.fitView(200),

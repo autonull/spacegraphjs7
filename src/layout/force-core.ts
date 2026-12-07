@@ -5,6 +5,7 @@ import {
     type BarnesHutConfig,
     type OctreeNode,
 } from './octree';
+import { clamp } from '../utils/math';
 import { DEFAULT_NODE_PADDING, diagonalRadius } from './node-bounds';
 
 type Force = { x: number; y: number; z: number };
@@ -332,12 +333,10 @@ export class ForceCore {
         const iterations =
             nodes.length > 150
                 ? Math.min(1, this.#iterations)
-                : Math.max(
+                : clamp(
+                      Math.round((9000 * this.#iterations) / (300 * nodes.length)),
                       60,
-                      Math.min(
-                          this.#iterations,
-                          Math.round((9000 * this.#iterations) / (300 * nodes.length)),
-                      ),
+                      this.#iterations,
                   );
 
         const radii = nodes.map((node) => getRadius(node));

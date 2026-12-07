@@ -1,4 +1,4 @@
-import { escapeHtml } from '@spacegraphjs/renderer';
+import { clamp01, escapeHtml } from '@spacegraphjs/renderer';
 
 export interface DensityPoint {
     readonly x: number;
@@ -27,8 +27,6 @@ export interface GatheredNode extends DensityPoint {
     readonly id: string;
     readonly weight: number;
 }
-
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Attention is geometry: the focus moves to the origin, neighbours ring it, others drift outward. */
 export const gatherLayout = (
@@ -197,7 +195,7 @@ export const reduceDensity = (state: DensityState, action: DensityAction): Densi
                 ? state
                 : { ...state, selection: [...action.ids] };
         case 'zoom': {
-            const zoom = clamp(action.value, 0, 1);
+            const zoom = clamp01(action.value);
             return zoom === state.zoom ? state : { ...state, zoom };
         }
         case 'layout':

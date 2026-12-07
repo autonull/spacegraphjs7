@@ -2,6 +2,7 @@ import { GridHelper } from 'three';
 import { searchBy } from '../navigation/search';
 import { focusNodeCamera } from '../utils/CameraUtils';
 import { DOMUtils } from '../utils/DOMUtils';
+import { clamp01 } from '../utils/math';
 import type { AppButtonConfig, SpaceGraphApp, SpaceGraphAppOptions } from './SpaceGraphApp';
 
 export type HudTheme = NonNullable<SpaceGraphAppOptions['theme']>;
@@ -241,7 +242,7 @@ export function createZoomControls(app: SpaceGraphApp, theme: HudTheme = {}): HT
         btn.onmouseleave = () => (btn.style.background = 'transparent');
         btn.onclick = () => {
             const next = app.sg.zoom + (isZoomIn ? 0.1 : -0.1);
-            app.sg.setZoom(Math.max(0, Math.min(1, next)));
+            app.sg.setZoom(clamp01(next));
         };
         return btn;
     };

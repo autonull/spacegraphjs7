@@ -1,3 +1,4 @@
+import { clamp } from '../utils/math';
 import type { Position } from './strategies';
 
 export interface ChapterPackingOptions {
@@ -23,7 +24,7 @@ export function chapterPacking(
     const fitColumns = options.viewport
         ? Math.max(1, Math.floor((options.viewport.width + gapX) / width))
         : Number.POSITIVE_INFINITY;
-    const columns = Math.max(1, Math.min(options.columns ?? 2, fitColumns));
+    const columns = clamp(options.columns ?? 2, 1, fitColumns);
     const positions = new Map<string, Position>();
     const taken = new Set<number>();
 
