@@ -41,3 +41,48 @@ describe('Patterns.barbell', () => {
         expect(links).toContainEqual(['bridge-2', 'right-0']);
     });
 });
+
+describe('Patterns seeded randomness', () => {
+    const positionsOf = (build: () => { nodes: readonly { id: string; position?: unknown }[] }) =>
+        build().nodes.map((node) => [node.id, node.position]);
+
+    it('reproduces positions and edges for the same seed', () => {
+        expect(Patterns.random(4, 100, 7).build()).toEqual(Patterns.random(4, 100, 7).build());
+        expect(Patterns.clusters(2, 3, 100, 7).build()).toEqual(
+            Patterns.clusters(2, 3, 100, 7).build(),
+        );
+        expect(Patterns.dag([2, 3], 0.5, 7).build()).toEqual(Patterns.dag([2, 3], 0.5, 7).build());
+        expect(Patterns.erdosRenyi(6, 0.5, 7).build()).toEqual(
+            Patterns.erdosRenyi(6, 0.5, 7).build(),
+        );
+    });
+
+    it('changes positions for a different seed', () => {
+        expect(positionsOf(() => Patterns.random(4, 100, 7).build())).not.toEqual(
+            positionsOf(() => Patterns.random(4, 100, 8).build()),
+        );
+    });
+
+    it('keeps every seeded position inside the requested spread', () => {
+        for (const node of Patterns.random(8, 100, 7).build().nodes) {
+            for (const coordinate of node.position ?? []) {
+                expect(Math.abs(coordinate)).toBeLessThanOrEqual(50);
+            }
+        }
+    });
+
+    it('reproduces randomizePositions for the same seed', () => {
+        const jittered = () =>
+            Patterns.chain(3)
+                .randomizePositions(10, 7)
+                .build()
+                .nodes.map((node) => node.position);
+        expect(jittered()).toEqual(jittered());
+        expect(jittered()).not.toEqual(
+            Patterns.chain(3)
+                .randomizePositions(10, 8)
+                .build()
+                .nodes.map((node) => node.position),
+        );
+    });
+});

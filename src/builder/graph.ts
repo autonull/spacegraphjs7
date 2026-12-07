@@ -1,6 +1,7 @@
 import type { SpaceGraph } from '../SpaceGraph';
 // builder/graph.ts - Graph spec builder
 import type { EdgeSpec, GraphSpec, NodeSpec, SpaceGraphOptions } from '../types';
+import { seededRandom } from '../utils/math';
 import { gridPoint, ringPoint } from '../utils/points';
 import { EdgeBuilder } from './edge';
 import { NodeBuilder } from './node';
@@ -185,11 +186,12 @@ export class GraphBuilder {
         return this.mapPositions(([x, y, z]) => [x + dx, y + dy, z + dz]);
     }
 
-    randomizePositions(spread = 100): this {
+    randomizePositions(spread = 100, seed?: number): this {
+        const random = seed === undefined ? Math.random : seededRandom(seed);
         return this.mapPositions(([x, y, z]) => [
-            x + (Math.random() - 0.5) * spread,
-            y + (Math.random() - 0.5) * spread,
-            z + (Math.random() - 0.5) * spread,
+            x + (random() - 0.5) * spread,
+            y + (random() - 0.5) * spread,
+            z + (random() - 0.5) * spread,
         ]);
     }
 

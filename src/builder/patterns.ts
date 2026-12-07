@@ -1,4 +1,5 @@
 import { TAU } from '../core/constants';
+import { seededRandom } from '../utils/math';
 import { gridPoints, polarPoint, ringPoints } from '../utils/points';
 // builder/patterns.ts - Pre-built graph patterns
 import { GraphBuilder } from './graph';
@@ -126,16 +127,17 @@ const Patterns = {
         return builder;
     },
 
-    random(count: number, spread = 500): GraphBuilder {
+    random(count: number, spread = 500, seed?: number): GraphBuilder {
         const builder = new GraphBuilder();
+        const random = seed === undefined ? Math.random : seededRandom(seed);
         for (let i = 0; i < count; i++) {
             shape(
                 builder,
                 `node-${i}`,
                 `Node ${i}`,
-                Math.random() * spread - spread / 2,
-                Math.random() * spread - spread / 2,
-                Math.random() * spread - spread / 2,
+                random() * spread - spread / 2,
+                random() * spread - spread / 2,
+                random() * spread - spread / 2,
             );
         }
         return builder;
@@ -198,8 +200,9 @@ const Patterns = {
         return builder;
     },
 
-    clusters(count: number, nodesPerCluster: number, spread = 300): GraphBuilder {
+    clusters(count: number, nodesPerCluster: number, spread = 300, seed?: number): GraphBuilder {
         const builder = new GraphBuilder();
+        const random = seed === undefined ? Math.random : seededRandom(seed);
         for (let c = 0; c < count; c++) {
             const cx = (c % 3) * spread - spread;
             const cz = Math.floor(c / 3) * spread - spread;
@@ -209,9 +212,9 @@ const Patterns = {
                     builder,
                     id,
                     `C${c}-${i}`,
-                    cx + Math.random() * 100 - 50,
-                    Math.random() * 100 - 50,
-                    cz + Math.random() * 100 - 50,
+                    cx + random() * 100 - 50,
+                    random() * 100 - 50,
+                    cz + random() * 100 - 50,
                 );
                 if (i > 0) link(builder, `e-${c}-${i}`, `node-${c}-${i - 1}`, id);
             }
@@ -219,8 +222,9 @@ const Patterns = {
         return builder;
     },
 
-    dag(levels: number[], connectProbability = 0.5): GraphBuilder {
+    dag(levels: number[], connectProbability = 0.5, seed?: number): GraphBuilder {
         const builder = new GraphBuilder();
+        const random = seed === undefined ? Math.random : seededRandom(seed);
         let nodeId = 0;
         const levelNodes: string[][] = [];
         levels.forEach((count, levelIndex) => {
@@ -235,7 +239,7 @@ const Patterns = {
         for (let l = 0; l < levelNodes.length - 1; l++) {
             for (const source of levelNodes[l]) {
                 for (const target of levelNodes[l + 1]) {
-                    if (Math.random() < connectProbability)
+                    if (random() < connectProbability)
                         link(builder, `e-${source}-${target}`, source, target);
                 }
             }
@@ -275,16 +279,17 @@ const Patterns = {
         return builder;
     },
 
-    erdosRenyi(n: number, probability: number): GraphBuilder {
+    erdosRenyi(n: number, probability: number, seed?: number): GraphBuilder {
         const builder = new GraphBuilder();
+        const random = seed === undefined ? Math.random : seededRandom(seed);
         for (let i = 0; i < n; i++)
             builder
                 .node(`node-${i}`)
                 .label(`Node ${i}`)
-                .position(Math.random() * 200 - 100, 0, Math.random() * 200 - 100);
+                .position(random() * 200 - 100, 0, random() * 200 - 100);
         for (let i = 0; i < n; i++) {
             for (let j = i + 1; j < n; j++) {
-                if (Math.random() < probability) builder.connect(`node-${i}`, `node-${j}`);
+                if (random() < probability) builder.connect(`node-${i}`, `node-${j}`);
             }
         }
         return builder;
