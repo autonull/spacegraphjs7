@@ -24,7 +24,7 @@ export class ToggleNode extends WidgetNode {
         this._offColor = data?.offColor ?? this._offColor;
         this._onToggle = data?.onToggle;
 
-        this.baseMaterial.color.setHex(this._value ? this._onColor : this._offColor);
+        this.syncColor();
     }
 
     private _value = false;
@@ -35,14 +35,14 @@ export class ToggleNode extends WidgetNode {
 
     set value(v: boolean) {
         this._value = v;
-        this.baseMaterial.color.setHex(this._value ? this._onColor : this._offColor);
+        this.syncColor();
         this.updateLabel();
     }
 
     onPointerDown(): void {
         if (this._disabled) return;
         this._value = !this._value;
-        this.baseMaterial.color.setHex(this._value ? this._onColor : this._offColor);
+        this.syncColor();
         this.updateLabel();
 
         if (this._onToggle) {
@@ -62,17 +62,21 @@ export class ToggleNode extends WidgetNode {
             }
             if (data.onColor !== undefined) {
                 this._onColor = data.onColor;
-                if (this._value) this.baseMaterial.color.setHex(this._onColor);
+                if (this._value) this.syncColor();
             }
             if (data.offColor !== undefined) {
                 this._offColor = data.offColor;
-                if (!this._value) this.baseMaterial.color.setHex(this._offColor);
+                if (!this._value) this.syncColor();
             }
             if (data.onToggle !== undefined) {
                 this._onToggle = data.onToggle;
             }
         }
         return this;
+    }
+
+    private syncColor(): void {
+        this.baseMaterial.color.setHex(this._value ? this._onColor : this._offColor);
     }
 
     protected getBaseColor(_data: WidgetNodeData | undefined): number {

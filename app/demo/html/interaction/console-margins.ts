@@ -2,7 +2,7 @@
 // The console is the primary view; the rails are read models, never a second graph store.
 
 import type { InnerSourceEdge, InnerSourceNode } from 'spacegraphjs/inspect';
-import { escapeHtml, svgElement } from 'spacegraphjs/utils';
+import { clamp, clamp01, escapeHtml, svgElement } from 'spacegraphjs/utils';
 import {
     terminalChapters,
     terminalFacetExprs,
@@ -514,7 +514,7 @@ const setFocus = (id: string): void => {
 };
 
 const setZoom = (value: number): void => {
-    state.zoom = Math.max(0, Math.min(1, value));
+    state.zoom = clamp01(value);
     zoomEl.value = String(Math.round(state.zoom * 100));
     render();
 };
@@ -549,9 +549,7 @@ linesEl.addEventListener('keydown', (event) => {
     const visible = visibleLines();
     const index = visible.findIndex((line) => line.id === state.focusID);
     const next =
-        visible[
-            Math.max(0, Math.min(visible.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))
-        ];
+        visible[clamp(index + (event.key === 'ArrowDown' ? 1 : -1), 0, visible.length - 1)];
     if (!next) return;
     setFocus(next.id);
     linesEl

@@ -1,15 +1,9 @@
-import {
-    escapeHtml as escapeMarkup,
-    type RenderModel,
-    type RenderTheme,
-} from '@spacegraphjs/renderer';
+import { escapeHtml, type RenderModel, type RenderTheme } from '@spacegraphjs/renderer';
 import { renderToSVG, serializeRenderModel, type SvgOptions } from '@spacegraphjs/svg-renderer';
 
 import type { ExportFormat, ExportOptions } from '@spacegraphjs/shared';
 
 export type { ExportFormat, ExportOptions } from '@spacegraphjs/shared';
-
-const escapeHtml = (text: string): string => escapeMarkup(text, '&#039;');
 
 function download(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
@@ -42,29 +36,29 @@ export function standaloneHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(sessionTitle)} - Session Map</title>
+  <title>${escapeHtml(sessionTitle, '&#039;')} - Session Map</title>
   <style>
-    body { margin: 0; font-family: ${escapeHtml(theme.fontFamily)}; background: ${escapeHtml(theme.background)}; color: ${escapeHtml(theme.text)}; }
+    body { margin: 0; font-family: ${escapeHtml(theme.fontFamily, '&#039;')}; background: ${escapeHtml(theme.background, '&#039;')}; color: ${escapeHtml(theme.text, '&#039;')}; }
     .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
     h1 { font-size: 24px; margin-bottom: 8px; }
-    .meta { font-size: 13px; color: ${escapeHtml(theme.textMuted)}; margin-bottom: 24px; }
-    .meta code { background: ${escapeHtml(theme.surfaceMuted)}; padding: 2px 6px; border-radius: 4px; }
-    .graph-container { border: 1px solid ${escapeHtml(theme.border)}; border-radius: 8px; overflow: hidden; background: ${escapeHtml(theme.background)}; }
+    .meta { font-size: 13px; color: ${escapeHtml(theme.textMuted, '&#039;')}; margin-bottom: 24px; }
+    .meta code { background: ${escapeHtml(theme.surfaceMuted, '&#039;')}; padding: 2px 6px; border-radius: 4px; }
+    .graph-container { border: 1px solid ${escapeHtml(theme.border, '&#039;')}; border-radius: 8px; overflow: hidden; background: ${escapeHtml(theme.background, '&#039;')}; }
     .graph-container svg { display: block; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>${escapeHtml(sessionTitle)}</h1>
+    <h1>${escapeHtml(sessionTitle, '&#039;')}</h1>
     <div class="meta">
-      Exported: ${new Date(timestamp).toLocaleString()} | Commit: <code>${escapeHtml(testedCommit)}</code>
+      Exported: ${new Date(timestamp).toLocaleString()} | Commit: <code>${escapeHtml(testedCommit, '&#039;')}</code>
     </div>
     <div class="graph-container">
       ${svg}
     </div>
     <details style="margin-top: 24px;">
-      <summary style="cursor: pointer; color: ${escapeHtml(theme.textMuted)};">Raw JSON data</summary>
-      <pre style="background: ${escapeHtml(theme.surface)}; padding: 16px; border-radius: 8px; overflow: auto; font-size: 12px; max-height: 300px;">${escapeHtml(json)}</pre>
+      <summary style="cursor: pointer; color: ${escapeHtml(theme.textMuted, '&#039;')};">Raw JSON data</summary>
+      <pre style="background: ${escapeHtml(theme.surface, '&#039;')}; padding: 16px; border-radius: 8px; overflow: auto; font-size: 12px; max-height: 300px;">${escapeHtml(json, '&#039;')}</pre>
     </details>
   </div>
 </body>

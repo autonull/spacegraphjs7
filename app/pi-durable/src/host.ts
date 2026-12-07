@@ -17,6 +17,8 @@ import {
     SpatialIndex2D,
 } from '@spacegraphjs/kernel';
 import {
+    clamp,
+    clamp01,
     createRenderClock,
     DEFAULT_THEME,
     type RenderEdge,
@@ -2576,10 +2578,7 @@ export class DurableHost {
     routeStep(delta: number): boolean {
         const count = chapterFrames(this.#story?.id).length;
         if (!count) return false;
-        const next = Math.max(
-            0,
-            Math.min(count - 1, (this.#chapter < 0 ? 0 : this.#chapter) + delta),
-        );
+        const next = clamp((this.#chapter < 0 ? 0 : this.#chapter) + delta, 0, count - 1);
         void this.scrub(next);
         return true;
     }
@@ -2719,9 +2718,7 @@ export class DurableHost {
         const slider = el<HTMLInputElement>('time-scrub');
         slider.min = '1';
         slider.max = String(Math.max(1, snapshots.length));
-        slider.value = String(
-            Math.max(1, Math.min(this.#asOf ?? snapshots.length, snapshots.length)),
-        );
+        slider.value = String(clamp(this.#asOf ?? snapshots.length, 1, snapshots.length));
         slider.disabled = snapshots.length === 0;
         const scrubReason = snapshots.length
             ? 'Scrub to an earlier committed entry'
@@ -2899,7 +2896,7 @@ export class DurableHost {
                 const clock = clocks.get(node.id);
                 if (!clock) return node;
                 const delay = delays.get(node.id) ?? 0;
-                const local = Math.max(0, Math.min(1, (progress - delay) / (1 - delay)));
+                const local = clamp01((progress - delay) / (1 - delay));
                 return clock.advance(local).nodes[indexByID.get(node.id) ?? -1] ?? node;
             });
             applyModel({ ...model, nodes: staggered });
@@ -3842,8 +3839,8 @@ export class DurableHost {
             const maxX = Math.max(...xs.map(([, right]) => right));
             const minY = Math.min(...ys.map(([bottom]) => bottom));
             const maxY = Math.max(...ys.map(([, top]) => top));
-            const width = Math.max(280, Math.min(380, maxX - minX + 32));
-            const height = Math.max(140, Math.min(220, maxY - minY + 76));
+            const width = clamp(maxX - minX + 32, 280, 380);
+            const height = clamp(maxY - minY + 76, 140, 220);
             const lines = view.nodes
                 .map((id) => this.#nodeLine(id))
                 .filter((line): line is TerminalLine => line !== undefined);
@@ -4375,8 +4372,8 @@ export class DurableHost {
         const x = width / 2 + (node.position[0] - center[0]) * (width / Math.max(1, extent.width));
         const y =
             height / 2 - (node.position[1] - center[1]) * (height / Math.max(1, extent.height));
-        const left = Math.max(0, Math.min(width - view.hud.width, x + 18));
-        const top = Math.max(0, Math.min(height - view.hud.height, y - 12));
+        const left = clamp(x + 18, 0, width - view.hud.width);
+        const top = clamp(y - 12, 0, height - view.hud.height);
         if (Math.abs(left - view.hud.left) < 1 && Math.abs(top - view.hud.top) < 1) return;
         this.patchView({ hud: { ...view.hud, left, top } });
         this.#applyHudGeometry();
@@ -4630,12 +4627,11 @@ export class DurableHost {
         const move = (next: PointerEvent): void => {
             const dx = rtl ? origin.x - next.clientX : next.clientX - origin.x;
             const dy = next.clientY - origin.y;
-            const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max));
             const hud: HudGeometry =
                 mode === 'move'
                     ? {
-                          left: clamp(origin.left + dx, bounds.width - origin.width),
-                          top: clamp(origin.top + dy, bounds.height - origin.height),
+                          left: clamp(origin.left + dx, 0, bounds.width - origin.width),
+                          top: clamp(origin.top + dy, 0, bounds.height - origin.height),
                           width,
                           height,
                           z,
@@ -4644,8 +4640,8 @@ export class DurableHost {
                           left,
                           top,
                           z,
-                          width: Math.max(240, Math.min(bounds.width - left, width + dx)),
-                          height: Math.max(160, Math.min(bounds.height - top, height + dy)),
+                          width: clamp(width + dx, 240, bounds.width - left),
+                          height: clamp(height + dy, 160, bounds.height - top),
                       };
             this.patchView({ hud });
             this.#applyHudGeometry();
@@ -5299,7 +5295,7 @@ export class DurableHost {
                 id: tab.id,
                 label: `Conversation ${tab.id}${typeof parentID === 'string' ? ' · fork' : ''}`,
                 entries,
-                prefix: Math.max(0, Math.min(requested, entries.length)),
+                prefix: clamp(requested, 0, entries.length),
                 ...(typeof parentID === 'string' ? { parentID, forkAt: at || entries.length } : {}),
             };
         });

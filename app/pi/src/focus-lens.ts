@@ -1,5 +1,10 @@
 import type { AgentView } from '@spacegraphjs/agent';
-import type { RenderModel, RenderNode, RendererViewport } from '@spacegraphjs/renderer';
+import {
+    clamp,
+    type RenderModel,
+    type RenderNode,
+    type RendererViewport,
+} from '@spacegraphjs/renderer';
 import type { InstrumentKit } from 'spacegraphjs/widgets';
 import { toAdapterNode, focusCardMarkup } from './adapter';
 import { derivePorts } from './anatomy';
@@ -109,8 +114,8 @@ export class FocusLens {
             );
             const onScreenWidth = cardWidth * scale * pixelsPerWorld;
             const onScreenHeight = cardHeight * scale * pixelsPerWorld;
-            const width = Math.round(Math.max(300, Math.min(420, onScreenWidth)));
-            const height = Math.round(Math.max(210, Math.min(300, onScreenHeight)));
+            const width = Math.round(clamp(onScreenWidth, 300, 420));
+            const height = Math.round(clamp(onScreenHeight, 210, 300));
             overlay.style.width = `${width}px`;
             overlay.style.height = `${height}px`;
             const cardRect = document.getElementById(`node-html-${focus}`)?.getBoundingClientRect();

@@ -14,13 +14,22 @@ const shape = (
     builder.node(id).type('ShapeNode').label(label).position(x, y, z);
 };
 
+const link = (
+    builder: GraphBuilder,
+    id: string,
+    source: string,
+    target: string,
+    data?: Record<string, unknown>,
+): void => {
+    builder.addEdge({ id, source, target, ...(data ? { data } : {}) });
+};
+
 const Patterns = {
     circle(count: number, radius = 100, labelPrefix = 'Node'): GraphBuilder {
         const builder = new GraphBuilder();
         ringPoints(count, radius).forEach(([x, , z], i) => {
             shape(builder, `node-${i}`, `${labelPrefix} ${i}`, x, 0, z);
-            if (i > 0)
-                builder.addEdge({ id: `edge-${i}`, source: `node-${i - 1}`, target: `node-${i}` });
+            if (i > 0) link(builder, `edge-${i}`, `node-${i - 1}`, `node-${i}`);
         });
         builder.connect(`node-${count - 1}`, 'node-0');
         return builder;
@@ -33,18 +42,8 @@ const Patterns = {
             const col = i % cols;
             const id = `node-${row}-${col}`;
             shape(builder, id, `${row},${col}`, x, 0, z);
-            if (col > 0)
-                builder.addEdge({
-                    id: `h-${row}-${col}`,
-                    source: `node-${row}-${col - 1}`,
-                    target: id,
-                });
-            if (row > 0)
-                builder.addEdge({
-                    id: `v-${row}-${col}`,
-                    source: `node-${row - 1}-${col}`,
-                    target: id,
-                });
+            if (col > 0) link(builder, `h-${row}-${col}`, `node-${row}-${col - 1}`, id);
+            if (row > 0) link(builder, `v-${row}-${col}`, `node-${row - 1}-${col}`, id);
         });
         return builder;
     },
@@ -63,11 +62,7 @@ const Patterns = {
                     const prevCount = levels[levelIndex - 1] || 0;
                     const parentIndex = prevLevelStart + Math.floor((i * prevCount) / count);
                     if (parentIndex >= prevLevelStart && parentIndex < nodeId) {
-                        builder.addEdge({
-                            id: `edge-${nodeId}-${parentIndex}`,
-                            source: `node-${parentIndex}`,
-                            target: id,
-                        });
+                        link(builder, `edge-${nodeId}-${parentIndex}`, `node-${parentIndex}`, id);
                     }
                 }
             }
@@ -80,8 +75,7 @@ const Patterns = {
         const builder = new GraphBuilder();
         for (let i = 0; i < count; i++) {
             shape(builder, `node-${i}`, `Node ${i}`, i * spacing, 0, 0);
-            if (i > 0)
-                builder.addEdge({ id: `edge-${i}`, source: `node-${i - 1}`, target: `node-${i}` });
+            if (i > 0) link(builder, `edge-${i}`, `node-${i - 1}`, `node-${i}`);
         }
         return builder;
     },
@@ -105,11 +99,7 @@ const Patterns = {
             shape(builder, id, id, x, 0, -y);
             if (level > 0) {
                 const parentIndex = Math.floor((index - 1) / 2);
-                builder.addEdge({
-                    id: `e-${id}-p`,
-                    source: `node-${level - 1}-${parentIndex}`,
-                    target: id,
-                });
+                link(builder, `e-${id}-p`, `node-${level - 1}-${parentIndex}`, id);
             }
             return id;
         };
@@ -130,8 +120,7 @@ const Patterns = {
             const z = (majorRadius + minorRadius * Math.cos(i * 3)) * Math.sin(majorAngle);
             const y = minorRadius * Math.sin(i * 3);
             shape(builder, `node-${i}`, `Node ${i}`, x, y, z);
-            if (i > 0)
-                builder.addEdge({ id: `e-${i}`, source: `node-${i - 1}`, target: `node-${i}` });
+            if (i > 0) link(builder, `e-${i}`, `node-${i - 1}`, `node-${i}`);
         }
         builder.connect(`node-${count - 1}`, 'node-0');
         return builder;
@@ -181,12 +170,7 @@ const Patterns = {
                 const [x1, z1] = hexPositions[i];
                 const [x2, z2] = hexPositions[j];
                 const dist = Math.sqrt((x2 - x1) ** 2 + (z2 - z1) ** 2);
-                if (dist < spacing * 1.1)
-                    builder.addEdge({
-                        id: `e-${i}-${j}`,
-                        source: `node-${i}`,
-                        target: `node-${j}`,
-                    });
+                if (dist < spacing * 1.1) link(builder, `e-${i}-${j}`, `node-${i}`, `node-${j}`);
             }
         }
         return builder;
@@ -206,11 +190,7 @@ const Patterns = {
                 shape(builder, id, id, x, 0, y);
                 if (level > 0) {
                     const parentIdx = parentStart + Math.floor((i * children[level - 1]) / count);
-                    builder.addEdge({
-                        id: `e-${id}-parent`,
-                        source: `node-${parentIdx}`,
-                        target: id,
-                    });
+                    link(builder, `e-${id}-parent`, `node-${parentIdx}`, id);
                 }
             }
             parentStart = levelStart;
@@ -233,12 +213,7 @@ const Patterns = {
                     Math.random() * 100 - 50,
                     cz + Math.random() * 100 - 50,
                 );
-                if (i > 0)
-                    builder.addEdge({
-                        id: `e-${c}-${i}`,
-                        source: `node-${c}-${i - 1}`,
-                        target: id,
-                    });
+                if (i > 0) link(builder, `e-${c}-${i}`, `node-${c}-${i - 1}`, id);
             }
         }
         return builder;
@@ -261,7 +236,7 @@ const Patterns = {
             for (const source of levelNodes[l]) {
                 for (const target of levelNodes[l + 1]) {
                     if (Math.random() < connectProbability)
-                        builder.addEdge({ id: `e-${source}-${target}`, source, target });
+                        link(builder, `e-${source}-${target}`, source, target);
                 }
             }
         }
@@ -292,11 +267,8 @@ const Patterns = {
         for (let i = 0; i < n; i++) {
             for (let j = 0; j < n; j++) {
                 if (matrix[i][j] > 0)
-                    builder.addEdge({
-                        id: `e-${i}-${j}`,
-                        source: `node-${i}`,
-                        target: `node-${j}`,
-                        data: { weight: matrix[i][j] },
+                    link(builder, `e-${i}-${j}`, `node-${i}`, `node-${j}`, {
+                        weight: matrix[i][j],
                     });
             }
         }
