@@ -213,7 +213,7 @@ describe('createDefaultNoteNodePolicy', () => {
     });
 });
 describe('useAnnotations note actions', () => {
-    it('edits, copies and deletes the note behind a note node', () => {
+    it('edits, copies and deletes the note behind a note node', async () => {
         const store = createAnnotationStore({
             a1: { id: 'a1', target: 'turn:t1', body: 'Test note' },
         });
@@ -223,24 +223,28 @@ describe('useAnnotations note actions', () => {
             configurable: true,
             value: { writeText: (text: string) => copied.push(text) },
         });
-        createRoot((dispose) => {
-            const annotations = useAnnotations({
+        let annotations!: ReturnType<typeof useAnnotations>;
+        const dispose = createRoot((d) => {
+            annotations = useAnnotations({
                 store,
                 selection: () => [],
                 nodeLookup: () => undefined,
                 onAnnounce: (message) => announcements.push(message),
                 policy: createDefaultNoteNodePolicy(),
             });
-            annotations.editNote('note:a1');
-            expect(annotations.editingNote()).toBe('a1');
-            expect(annotations.noteTarget()).toBe('turn:t1');
-            annotations.copyNote('note:a1');
-            expect(copied).toEqual(['Test note']);
-            annotations.deleteNote('note:a1');
-            expect(store.getAnnotation('a1')).toBeUndefined();
-            expect(annotations.annotations.a1).toBeUndefined();
-            expect(announcements).toEqual(['Note copied', 'Note deleted']);
-            dispose();
+            return d;
         });
+        annotations.editNote('note:a1');
+        await Promise.resolve();
+        expect(annotations.editingNote()).toBe('a1');
+        expect(annotations.noteTarget()).toBe('turn:t1');
+        annotations.copyNote('note:a1');
+        expect(copied).toEqual(['Test note']);
+        annotations.deleteNote('note:a1');
+        await Promise.resolve();
+        expect(store.getAnnotation('a1')).toBeUndefined();
+        expect(annotations.annotations.a1).toBeUndefined();
+        expect(announcements).toEqual(['Note copied', 'Note deleted']);
+        dispose();
     });
 });
