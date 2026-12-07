@@ -60,7 +60,6 @@ export default defineConfig({
             ...[
                 'adapter',
                 'shared',
-                'spacegraph-composition',
                 'config',
                 'cytoscape-renderer',
                 'kernel',
