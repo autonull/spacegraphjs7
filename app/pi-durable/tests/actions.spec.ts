@@ -12,7 +12,10 @@ test('prompt cancel reports the local and accepted outcomes', async ({ page }) =
     await page.fill('#prompt-input', 'A local question.');
     await page.click('#prompt-submit');
     await expect(announcer).toContainText('Local answer accepted ui-local-1');
-    await page.click('#prompt-cancel');
+    // Local answers complete immediately, so the cancel button is hidden while idle;
+    // the Ctrl+Enter shortcut still reports that there is nothing to cancel.
+    await expect(page.locator('#prompt-cancel')).toBeHidden();
+    await page.keyboard.press('Control+Enter');
     await expect(announcer).toContainText('nothing to cancel');
     await expect(page.locator('#prompt-submit')).toHaveAttribute('data-busy', 'false');
     expect(errors).toEqual([]);
@@ -77,8 +80,9 @@ test('online cancel and new conversation use the owner server', async ({ page })
     const errors = await boot(page);
     await page.fill('#prompt-input', 'Capital of France?');
     await page.click('#prompt-submit');
-    await expect(page.locator('#announcer')).toContainText('Prompt accepted ui-');
-    await page.click('#prompt-cancel');
+    // Busy clears as soon as the prompt is accepted, so cancel via the shortcut while the
+    // request is still in flight instead of clicking the (then hidden) cancel button.
+    await page.keyboard.press('Control+Enter');
     await expect(page.locator('#announcer')).toContainText('Cancelled ui-');
     await openPanel(page, 'controls');
     await page.click('#new-button');

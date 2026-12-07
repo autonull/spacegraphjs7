@@ -37,8 +37,8 @@ test('thinking and tool details are inspectable from the committed transcript', 
 
 test('the status strip shows model and effort and one keyed run outcome', async ({ page }) => {
     const errors = await boot(page, '?scenario=tool-call');
-    await expect(page.locator('#status-badges')).toContainText('model: faux-repl');
-    await expect(page.locator('#status-badges')).toContainText('effort: medium');
+    // The badge shows the model name with its effort in parens, no "model:"/"effort:" prefixes.
+    await expect(page.locator('#status-badges')).toContainText('faux-repl (medium)');
 
     await page.fill('#prompt-input', 'Keep going');
     await page.click('#prompt-submit');
