@@ -173,29 +173,32 @@ export abstract class ModelAdapter<
                 ...(effectiveOpacity !== 1 ? { opacity: effectiveOpacity } : {}),
             };
 
+            const nodeShape = asCard ? 'card' : shape === 'card' ? 'dot' : shape;
+            const html = asCard
+                ? this.wrapDim(
+                      renderCard(node, level, {
+                          count: chip ? (node.clusterOf?.length ?? 0) : 0,
+                          dimmed,
+                      }),
+                      dimmed,
+                  )
+                : undefined;
+            const size = chip
+                ? this.geometry.chipSize
+                : structural
+                  ? this.geometry.panelSize
+                  : undefined;
             return {
                 id: node.id,
                 kind: node.kind,
                 label: node.label,
-                summary: node.summary,
                 status: this.nodeStatus(node),
-                shape: asCard ? 'card' : shape === 'card' ? 'dot' : shape,
-                html: asCard
-                    ? this.wrapDim(
-                          renderCard(node, level, {
-                              count: chip ? (node.clusterOf?.length ?? 0) : 0,
-                              dimmed,
-                          }),
-                          dimmed,
-                      )
-                    : undefined,
-                size: chip
-                    ? this.geometry.chipSize
-                    : structural
-                      ? this.geometry.panelSize
-                      : undefined,
                 position: [position.x, position.y, position.z],
                 data,
+                ...(node.summary !== undefined ? { summary: node.summary } : {}),
+                ...(nodeShape !== undefined ? { shape: nodeShape } : {}),
+                ...(html !== undefined ? { html } : {}),
+                ...(size !== undefined ? { size } : {}),
             };
         });
 

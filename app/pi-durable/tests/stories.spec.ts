@@ -2,16 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { call, expectSurface, settle } from './boot';
+import { shotOutDir, shotsFromEnv } from '../../../script/shot-spec';
 import { STORIES, type Story, type StoryFrame } from '../src/stories';
 
-const OUT =
-    process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
-const requested = process.env.SG_DURABLE_STORY?.split(',')
-    .map((id) => id.trim())
-    .filter(Boolean);
-const stories: readonly Story[] = requested?.length
-    ? STORIES.filter((story) => requested.includes(story.id))
-    : STORIES;
+const OUT = shotOutDir(process.env.SG_DURABLE_SHOTS, import.meta.dirname);
+const stories: readonly Story[] = shotsFromEnv(STORIES, process.env.SG_DURABLE_STORY);
 
 const ready = async (page: Page): Promise<void> => {
     await page.waitForFunction(

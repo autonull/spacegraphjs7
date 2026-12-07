@@ -1,20 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { SHOTS, type Shot } from '../src/shots';
+import { bootShot, captureShot, shotOutDir, shotsFromEnv } from '../../../script/shot-spec';
 
-const OUT =
-    process.env.SG_PI_SHOTS ??
-    resolve(dirname(fileURLToPath(import.meta.url)), '../../../docs/screenshots');
-mkdirSync(OUT, { recursive: true });
-
-const requested = process.env.SG_PI_SHOT?.split(',')
-    .map((id) => id.trim())
-    .filter(Boolean);
-const shots: readonly Shot[] = requested?.length
-    ? SHOTS.filter((shot) => requested.includes(shot.id))
-    : SHOTS;
+const OUT = shotOutDir(process.env.SG_PI_SHOTS, import.meta.dirname);
+const shots: readonly Shot[] = shotsFromEnv(SHOTS, process.env.SG_PI_SHOT);
 
 const settleCamera = async (page: Page): Promise<void> => {
     await expect
@@ -41,26 +30,23 @@ const settleCamera = async (page: Page): Promise<void> => {
     );
 };
 
-const boot = async (page: Page, shot: Shot): Promise<string[]> => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.setViewportSize(shot.viewport ?? { width: 1600, height: 1000 });
-    await page.goto(`/?shot=${shot.id}`);
-    await page.waitForFunction(() => (window as any).__pi?.ready === true);
-    await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
-    await page.evaluate(() => (window as any).__pi.settle());
-    await settleCamera(page);
-    await page.mouse.move(800, 500);
-    return errors;
-};
+const boot = async (page: Page, shot: Shot): Promise<string[]> =>
+    bootShot(
+        page,
+        shot,
+        () => (window as any).__pi?.ready === true,
+        async (readyPage) => {
+            await readyPage.evaluate(() => (window as any).__pi.settle());
+            await settleCamera(readyPage);
+            await readyPage.mouse.move(800, 500);
+        },
+    );
 
 for (const shot of shots) {
     test(`shot: ${shot.id} — ${shot.title}`, async ({ page }) => {
         test.skip(!process.env.SG_PI_SHOTS, 'capture-only: use pnpm --filter pi shot');
         const errors = await boot(page, shot);
-        const file = resolve(OUT, shot.file);
-        mkdirSync(dirname(file), { recursive: true });
-        await page.screenshot({ path: file, animations: 'disabled' });
+        await captureShot(page, shot, OUT);
         expect(errors).toEqual([]);
     });
 }

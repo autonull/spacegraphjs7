@@ -1,19 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 import { CONSOLE_SHOTS, type ConsoleShot } from '../src/shots';
 import { call, settle } from './boot';
+import { captureShot, shotOutDir, shotsFromEnv } from '../../../script/shot-spec';
 
-const OUT =
-    process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
-mkdirSync(OUT, { recursive: true });
-
-const requested = process.env.SG_DURABLE_CONSOLE_SHOT?.split(',')
-    .map((id) => id.trim())
-    .filter(Boolean);
-const shots: readonly ConsoleShot[] = requested?.length
-    ? CONSOLE_SHOTS.filter((shot) => requested.includes(shot.id))
-    : CONSOLE_SHOTS;
+const OUT = shotOutDir(process.env.SG_DURABLE_SHOTS, import.meta.dirname);
+const shots: readonly ConsoleShot[] = shotsFromEnv(
+    CONSOLE_SHOTS,
+    process.env.SG_DURABLE_CONSOLE_SHOT,
+);
 
 const compact = (value: string): string =>
     btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -105,9 +99,7 @@ for (const shot of shots) {
             }
         }
         await settle(page);
-        const file = resolve(OUT, shot.file);
-        mkdirSync(dirname(file), { recursive: true });
-        await page.screenshot({ path: file, animations: 'disabled' });
+        await captureShot(page, shot, OUT);
         const vision = await call<{ score: number; canvas: boolean }>(page, 'vision');
         expect(vision.canvas).toBe(true);
         expect(vision.score).toBeGreaterThan(0.5);

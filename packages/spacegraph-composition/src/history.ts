@@ -90,7 +90,7 @@ export function createBranchingHistory<T>(config: HistoryConfig<T> = {}): Branch
                 version: nextVersion++,
                 timestamp: Date.now(),
                 state,
-                label,
+                ...(label !== undefined ? { label } : {}),
             };
             snapshots.push(snapshot);
             index = snapshots.length - 1;
@@ -127,7 +127,7 @@ export function createBranchingHistory<T>(config: HistoryConfig<T> = {}): Branch
         },
 
         tag(version, name, message) {
-            const tag: Tag = { name, version, message };
+            const tag: Tag = { name, version, ...(message !== undefined ? { message } : {}) };
             tags.set(name, tag);
             return tag;
         },

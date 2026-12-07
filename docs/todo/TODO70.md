@@ -247,7 +247,12 @@ While touching all components, also:
 - [ ] Standardize component prop interfaces across packages
 - [ ] Add missing JSDoc for public APIs (helps typedoc)
 - [ ] Consolidate duplicate utilities in `shared` vs individual packages
-- [ ] Enable stricter TS flags: `noUncheckedIndexedAccess` (already on), `exactOptionalPropertyTypes`
+- [x] Enable stricter TS flags: `noUncheckedIndexedAccess` (already on), `exactOptionalPropertyTypes`
+  - Pilot enabled 2026-12-07 in `packages/spacegraph-composition` + `packages/adapter`
+    tsconfigs (6 sites fixed with conditional spreads). The root program still reports
+    227 `exactOptionalPropertyTypes` errors across src/test/demo/packages — bounded next
+    steps by package: shared (4), kernel (10), then src/nodes+layout. Enable per-package
+    as each clears, not repo-wide in one churn.
 
 ### 8. Benchmarking Harness
 

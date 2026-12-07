@@ -88,16 +88,16 @@ function defaultControlModel<
             id: node.id,
             label: node.label,
             kind: node.kind,
-            summary: node.summary,
             status: node.status,
+            ...(node.summary !== undefined ? { summary: node.summary } : {}),
         })),
         edges: model.edges.map((edge) => ({
             id: edge.id,
             source: edge.source,
             target: edge.target,
             kind: edge.kind,
-            label: edge.label,
-            confidence: edge.confidence,
+            ...(edge.label !== undefined ? { label: edge.label } : {}),
+            ...(edge.confidence !== undefined ? { confidence: edge.confidence } : {}),
         })),
     };
 }
@@ -132,19 +132,31 @@ export function createGraphHost<
         layoutOf,
         renderModel: (model, overrides) => {
             const layout = layoutOf(options.view());
+            const bands = overrides?.bands ?? options.bandsForView?.(options.view());
+            const focus = overrides?.focus ?? controller.selection[0];
+            const laneLabels = overrides?.laneLabels ?? options.laneLabels?.(layout);
+            const axisLabels = overrides?.axisLabels ?? options.axisLabels?.(layout);
             return options.adapter.build(model ?? current, {
                 level: overrides?.level ?? options.level(),
                 positions: overrides?.positions ?? layout.positions,
-                focus: overrides?.focus ?? controller.selection[0],
-                bands: overrides?.bands ?? options.bandsForView?.(options.view()),
                 edges: overrides?.edges ?? true,
-                cardBudget: overrides?.cardBudget,
-                bundle: overrides?.bundle,
-                neighborhoodOpacity: overrides?.neighborhoodOpacity,
-                renderCard: overrides?.renderCard,
-                renderBand: overrides?.renderBand,
-                laneLabels: overrides?.laneLabels ?? options.laneLabels?.(layout),
-                axisLabels: overrides?.axisLabels ?? options.axisLabels?.(layout),
+                ...(focus !== undefined ? { focus } : {}),
+                ...(bands !== undefined ? { bands } : {}),
+                ...(overrides?.cardBudget !== undefined
+                    ? { cardBudget: overrides.cardBudget }
+                    : {}),
+                ...(overrides?.bundle !== undefined ? { bundle: overrides.bundle } : {}),
+                ...(overrides?.neighborhoodOpacity !== undefined
+                    ? { neighborhoodOpacity: overrides.neighborhoodOpacity }
+                    : {}),
+                ...(overrides?.renderCard !== undefined
+                    ? { renderCard: overrides.renderCard }
+                    : {}),
+                ...(overrides?.renderBand !== undefined
+                    ? { renderBand: overrides.renderBand }
+                    : {}),
+                ...(laneLabels !== undefined ? { laneLabels } : {}),
+                ...(axisLabels !== undefined ? { axisLabels } : {}),
             });
         },
         select: (ids) => controller.select(ids),

@@ -1,20 +1,15 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 import type { SessionInfo } from '../src/api';
 import { SESSION_SHOTS, type SessionShot } from '../src/session-shots';
 import { boot, call, openPanel } from './boot';
+import { captureShot, shotOutDir, shotsFromEnv } from '../../../script/shot-spec';
 
-const OUT =
-    process.env.SG_DURABLE_SHOTS ?? resolve(import.meta.dirname, '../../../docs/screenshots');
+const OUT = shotOutDir(process.env.SG_DURABLE_SHOTS, import.meta.dirname);
 const API = `http://127.0.0.1:${process.env.PI_DURABLE_SERVER_PORT ?? 8788}`;
-mkdirSync(OUT, { recursive: true });
-const requested = process.env.SG_DURABLE_SESSION_SHOT?.split(',')
-    .map((id) => id.trim())
-    .filter(Boolean);
-const shots: readonly SessionShot[] = requested?.length
-    ? SESSION_SHOTS.filter((shot) => requested.includes(shot.id))
-    : SESSION_SHOTS;
+const shots: readonly SessionShot[] = shotsFromEnv(
+    SESSION_SHOTS,
+    process.env.SG_DURABLE_SESSION_SHOT,
+);
 
 const sessions = async (request: APIRequestContext): Promise<readonly SessionInfo[]> =>
     (await (await request.get(`${API}/api/conversations`)).json()) as readonly SessionInfo[];
@@ -79,9 +74,7 @@ for (const shot of shots) {
             if (target) await call(page, 'focus', target);
             await expect(page.locator('.durable-card[data-current="true"]')).toHaveCount(1);
         }
-        const file = resolve(OUT, shot.file);
-        mkdirSync(dirname(file), { recursive: true });
-        await page.screenshot({ path: file, animations: 'disabled' });
+        await captureShot(page, shot, OUT);
         expect(errors).toEqual([]);
     });
 }
