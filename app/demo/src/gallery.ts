@@ -61,6 +61,7 @@ import {
     OUTCOME_COLUMNS,
     searchableFields,
     summaryConfig,
+    type BuildEdge,
     type BuildLevel,
     type BuildModel,
     type BuildNode,
@@ -232,6 +233,14 @@ export interface Capability {
     /** The evidence this entry produced. */
     run: (context: CapabilityContext) => readonly string[];
 }
+
+/** The metadata bag on a build node, when the node carries one. */
+const metadataOf = (node: BuildNode): Record<string, unknown> =>
+    (node.data?.metadata as Record<string, unknown> | undefined) ?? {};
+
+/** The legacy graph type tag some capability entries measure, when a node or edge carries one. */
+const demoTypeOf = (node: BuildNode | BuildEdge): string | undefined =>
+    (node as BuildNode & { type?: string }).type;
 
 const SEARCH_QUERY = 'vitest';
 const SCOPE_ROOT = 'stage:verify';
@@ -1058,13 +1067,13 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
         summary: 'Animated particle emitters and flow edges demonstrate dynamic data streams.',
         run: (context) => {
-            const model = context.model as any;
-            const emitters = model.nodes.filter((n: any) => n.data?.particleCount).length;
-            const flowEdges = model.edges.filter((e: any) => e.type === 'FlowEdge').length;
+            const model = context.model;
+            const emitters = model.nodes.filter((n) => n.data?.particleCount).length;
+            const flowEdges = model.edges.filter((e) => demoTypeOf(e) === 'FlowEdge').length;
             return [
                 `particle emitters: ${emitters}`,
                 `flow edges: ${flowEdges}`,
-                `total particles: ${model.nodes.reduce((sum: number, n: any) => sum + (n.data?.particleCount ?? 0), 0)}`,
+                `total particles: ${model.nodes.reduce((sum: number, n) => sum + ((n.data?.particleCount as number | undefined) ?? 0), 0)}`,
             ];
         },
     },
@@ -1074,10 +1083,9 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', '@spacegraphjs/kernel'],
         summary: 'Renders 5000+ nodes across 15 clusters with instanced rendering.',
         run: (context) => {
-            const model = context.model as any;
-            const instanced = model.nodes.filter((n: any) => n.type === 'InstancedNode').length;
-            const clusters = new Set(model.nodes.map((n: any) => n.data?.cluster).filter(Boolean))
-                .size;
+            const model = context.model;
+            const instanced = model.nodes.filter((n) => demoTypeOf(n) === 'InstancedNode').length;
+            const clusters = new Set(model.nodes.map((n) => n.data?.cluster).filter(Boolean)).size;
             return [
                 `total nodes: ${model.nodes.length}`,
                 `instanced nodes: ${instanced}`,
@@ -1092,15 +1100,14 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary: 'Visualizes a deep neural network with 9 layers and animated activations.',
         run: (context) => {
-            const model = context.model as any;
+            const model = context.model;
             const layers = new Set(
                 model.nodes
-                    .map((n: any) => n.data?.layer)
+                    .map((n) => n.data?.layer)
                     .filter((v: unknown): v is number => typeof v === 'number'),
             ).size;
-            const layerTypes = new Set(
-                model.nodes.map((n: any) => n.data?.layerType).filter(Boolean),
-            ).size;
+            const layerTypes = new Set(model.nodes.map((n) => n.data?.layerType).filter(Boolean))
+                .size;
             return [
                 `neurons: ${model.nodes.length}`,
                 `synapses: ${model.edges.length}`,
@@ -1115,14 +1122,12 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary: 'Renders a quantum circuit with 8 qubits across 12 time steps.',
         run: (context) => {
-            const model = context.model as any;
-            const gates = model.nodes.filter((n: any) => n.data?.metadata?.isGate).length;
-            const measurements = model.nodes.filter(
-                (n: any) => n.data?.metadata?.isMeasurement,
-            ).length;
+            const model = context.model;
+            const gates = model.nodes.filter((n) => metadataOf(n).isGate).length;
+            const measurements = model.nodes.filter((n) => metadataOf(n).isMeasurement).length;
             const qubits = new Set(
                 model.nodes
-                    .map((n: any) => n.data?.qubit)
+                    .map((n) => n.data?.qubit)
                     .filter((v: unknown): v is number => typeof v === 'number'),
             ).size;
             return [
@@ -1139,17 +1144,20 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
         summary: 'Animated flow edges with live throughput metrics and particle animation.',
         run: (context) => {
-            const model = context.model as any;
-            const flowEdges = model.edges.filter((e: any) => e.type === 'FlowEdge').length;
+            const model = context.model;
+            const flowEdges = model.edges.filter((e) => demoTypeOf(e) === 'FlowEdge').length;
             const totalFlow = model.edges.reduce(
-                (sum: number, e: any) => sum + ((e.data as any)?.currentFlow ?? 0),
+                (sum: number, e) =>
+                    sum +
+                    (((e as BuildEdge & { data?: Record<string, unknown> }).data?.currentFlow as
+                        number | undefined) ?? 0),
                 0,
             );
             return [
                 `nodes: ${model.nodes.length}`,
                 `flow edges: ${flowEdges}`,
                 `total flow: ${(totalFlow / 1e6).toFixed(2)}M/s`,
-                `node types: ${new Set(model.nodes.map((n: any) => n.data?.nodeType).filter(Boolean)).size}`,
+                `node types: ${new Set(model.nodes.map((n) => n.data?.nodeType).filter(Boolean)).size}`,
             ];
         },
     },
@@ -1159,9 +1167,9 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary: '5 visualization modes reacting to simulated audio frequency data.',
         run: (context) => {
-            const model = context.model as any;
+            const model = context.model;
             return [
-                `bands: ${new Set(model.nodes.map((n: any) => n.data?.bandIndex).filter((v: unknown): v is number => typeof v === 'number')).size}`,
+                `bands: ${new Set(model.nodes.map((n) => n.data?.bandIndex).filter((v: unknown): v is number => typeof v === 'number')).size}`,
                 `nodes: ${model.nodes.length}`,
                 `modes: bars, wave, circle, particle-field, 3d-landscape`,
             ];
@@ -1173,8 +1181,8 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary: '8 custom shader types with real-time parameter controls.',
         run: (context) => {
-            const model = context.model as any;
-            const shaders = new Set(model.nodes.map((n: any) => n.data?.shaderType).filter(Boolean))
+            const model = context.model;
+            const shaders = new Set(model.nodes.map((n) => n.data?.shaderType).filter(Boolean))
                 .size;
             return [
                 `main shaders: ${shaders}`,
@@ -1189,17 +1197,17 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['spacegraphjs/layout', '@spacegraphjs/kernel'],
         summary: 'Interactive 3D force simulation with 2000 nodes and live parameter controls.',
         run: (context) => {
-            const model = context.model as any;
+            const model = context.model;
             const clusters = new Set(
                 model.nodes
-                    .map((n: any) => n.data?.cluster)
+                    .map((n) => n.data?.cluster)
                     .filter((v: unknown): v is number => typeof v === 'number'),
             ).size;
             return [
                 `nodes: ${model.nodes.length}`,
                 `edges: ${model.edges.length}`,
                 `clusters: ${clusters}`,
-                `anchors: ${model.nodes.filter((n: any) => n.data?.isFixed).length}`,
+                `anchors: ${model.nodes.filter((n) => n.data?.isFixed).length}`,
             ];
         },
     },
@@ -1209,10 +1217,10 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
         summary: 'Visual diff showing added, removed, modified, and moved nodes.',
         run: (context) => {
-            const model = context.model as any;
+            const model = context.model;
             const diffCounts = model.nodes.reduce(
-                (acc: Record<string, number>, n: any) => {
-                    const type = n.data?.diffType ?? 'unknown';
+                (acc: Record<string, number>, n) => {
+                    const type = String(n.data?.diffType ?? 'unknown');
                     acc[type] = (acc[type] ?? 0) + 1;
                     return acc;
                 },
@@ -1233,14 +1241,14 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/renderer', '@spacegraphjs/kernel'],
         summary: 'Simulates multi-user cursors, selections, and real-time edits.',
         run: (context) => {
-            const model = context.model as any;
-            const cursors = model.nodes.filter((n: any) => n.data?.metadata?.isCursor).length;
-            const selections = model.nodes.filter((n: any) => n.data?.metadata?.isSelection).length;
+            const model = context.model;
+            const cursors = model.nodes.filter((n) => metadataOf(n).isCursor).length;
+            const selections = model.nodes.filter((n) => metadataOf(n).isSelection).length;
             const docs = model.nodes.filter(
-                (n: any) =>
-                    n.type === 'HtmlNode' &&
-                    !n.data?.metadata?.isCursor &&
-                    !n.data?.metadata?.isSelection,
+                (n) =>
+                    demoTypeOf(n) === 'HtmlNode' &&
+                    !metadataOf(n).isCursor &&
+                    !metadataOf(n).isSelection,
             ).length;
             return [
                 `document nodes: ${docs}`,
@@ -1256,12 +1264,12 @@ export const CAPABILITIES: readonly Capability[] = [
         modules: ['@spacegraphjs/kernel', '@spacegraphjs/renderer'],
         summary: 'Navigates commit history with branches, tags, and future predictions.',
         run: (context) => {
-            const model = context.model as any;
-            const past = model.nodes.filter((n: any) => n.data?.state === 'past').length;
-            const present = model.nodes.filter((n: any) => n.data?.state === 'present').length;
-            const future = model.nodes.filter((n: any) => n.data?.state === 'future').length;
-            const branches = model.nodes.filter((n: any) => n.data?.state === 'branch').length;
-            const tags = model.nodes.filter((n: any) => n.data?.metadata?.isTag).length;
+            const model = context.model;
+            const past = model.nodes.filter((n) => n.data?.state === 'past').length;
+            const present = model.nodes.filter((n) => n.data?.state === 'present').length;
+            const future = model.nodes.filter((n) => n.data?.state === 'future').length;
+            const branches = model.nodes.filter((n) => n.data?.state === 'branch').length;
+            const tags = model.nodes.filter((n) => metadataOf(n).isTag).length;
             return [
                 `past commits: ${past}`,
                 `present (HEAD): ${present}`,
@@ -1278,16 +1286,18 @@ export const CAPABILITIES: readonly Capability[] = [
         summary:
             '6 particle presets (fire, smoke, magic, sparks, snow, plasma) with full parameter controls.',
         run: (context) => {
-            const model = context.model as any;
+            const model = context.model;
             const systems = model.nodes.filter(
-                (n: any) => n.data?.metadata?.isPreset || n.data?.metadata?.isCustom,
+                (n) => metadataOf(n).isPreset || metadataOf(n).isCustom,
             ).length;
-            const attractors = model.nodes.filter((n: any) => n.data?.metadata?.isAttractor).length;
-            const totalParticles = model.nodes.reduce((sum: number, n: any) => {
-                if (n.data?.emissionRate && n.data?.particleLifetime) {
-                    const avgLifetime =
-                        (n.data.particleLifetime[0] + n.data.particleLifetime[1]) / 2;
-                    return sum + Math.min(n.data.maxParticles, n.data.emissionRate * avgLifetime);
+            const attractors = model.nodes.filter((n) => metadataOf(n).isAttractor).length;
+            const totalParticles = model.nodes.reduce((sum: number, n) => {
+                const emissionRate = n.data?.emissionRate as number | undefined;
+                const lifetime = n.data?.particleLifetime as [number, number] | undefined;
+                const maxParticles = n.data?.maxParticles as number;
+                if (emissionRate && lifetime) {
+                    const avgLifetime = (lifetime[0] + lifetime[1]) / 2;
+                    return sum + Math.min(maxParticles, emissionRate * avgLifetime);
                 }
                 return sum;
             }, 0);
@@ -1306,19 +1316,17 @@ export const CAPABILITIES: readonly Capability[] = [
         summary:
             'Multi-track animation timeline with keyframes, easing, and synchronized playback.',
         run: (context) => {
-            const model = context.model as any;
-            const timelineNodes = model.nodes.filter(
-                (n: any) => n.data?.metadata?.isTimelineNode,
-            ).length;
+            const model = context.model;
+            const timelineNodes = model.nodes.filter((n) => metadataOf(n).isTimelineNode).length;
             const totalTracks = model.nodes.reduce(
-                (sum: number, n: any) => sum + (n.data?.tracks?.length ?? 0),
+                (sum: number, n) => sum + ((n.data?.tracks as unknown[] | undefined)?.length ?? 0),
                 0,
             );
-            const controller = model.nodes.find((n: any) => n.data?.metadata?.isController);
+            const controller = model.nodes.find((n) => metadataOf(n).isController);
             return [
                 `timeline nodes: ${timelineNodes}`,
                 `total tracks: ${totalTracks}`,
-                `duration: ${controller?.data?.duration ?? 10}s`,
+                `duration: ${(controller?.data?.duration as number | undefined) ?? 10}s`,
                 `features: keyframes, easing, sync, trails, speed control`,
             ];
         },
