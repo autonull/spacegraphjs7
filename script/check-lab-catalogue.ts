@@ -8,7 +8,7 @@ import { demoEntry, demoPath } from '../app/demo/src/registry.ts';
 const root = resolve(import.meta.dirname, '..');
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
 const docs = read('docs/console-experiments.md');
-const plan = read('TODO20.md');
+const plan = read('docs/todo/TODO20.md');
 const heads = [...docs.matchAll(/^## \d+\. .+ — `([^`]+)`$/gm)];
 const failures: string[] = [];
 const fail = (message: string) => failures.push(message);
@@ -19,7 +19,7 @@ if (heads.length !== LAB_EXPERIMENTS.length)
 const catalogueSection = plan.slice(plan.indexOf('## 4.'), plan.indexOf('## 5.'));
 const outcomesSection = plan.slice(plan.indexOf('## 5.'), plan.indexOf('## 6.'));
 if (!outcomesSection.includes('Every lift candidate is indexed in §4'))
-    fail('TODO20.md §5 no longer points to §4 as the lift-candidate index');
+    fail('docs/todo/TODO20.md §5 no longer points to §4 as the lift-candidate index');
 
 for (const experiment of LAB_EXPERIMENTS) {
     const entry = demoEntry(experiment.id);
@@ -43,7 +43,7 @@ for (const experiment of LAB_EXPERIMENTS) {
     if (!section.includes('**Lift:**')) fail(`${experiment.id}: docs section has no Lift: line`);
     for (const lift of experiment.lift) {
         if (!section.includes(lift)) fail(`${experiment.id}: docs Lift line omits ${lift}`);
-        if (!catalogueSection.includes(lift)) fail(`${experiment.id}: TODO20.md §4 omits ${lift}`);
+        if (!catalogueSection.includes(lift)) fail(`${experiment.id}: docs/todo/TODO20.md §4 omits ${lift}`);
     }
 }
 

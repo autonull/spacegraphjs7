@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const plan = readFileSync(resolve(root, 'TODO23.md'), 'utf8');
+const plan = readFileSync(resolve(root, 'docs/todo/TODO23.md'), 'utf8');
 const lines = plan.split('\n');
 
 const landed = new Set<string>();

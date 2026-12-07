@@ -35,7 +35,7 @@ complete. Only Phase G's study (n >= 5 participants) and npm release (credential
 | F — promotions     | Landed      | 3 helpers, descriptors + gates, patch painter, root test 798      | none                                 |
 | G — proof/delivery | **Partial** | `docs/not-decided.md` settled section                             | study n ≥ 5, npm release credentials |
 
-**Destination.** The full design space is mapped in [`docs/POSSIBILITIES.md`](docs/POSSIBILITIES.md).
+**Destination.** The full design space is mapped in [`docs/POSSIBILITIES.md`](../POSSIBILITIES.md).
 This plan turns it into a sequence: first a runnable flagship (Phase A), then domain generality (B),
 then compositional worlds and shareable scenes (C), a runtime self-verifying loop (D), host senses
 and product forms (E), library consolidation (F), and proof/delivery (G). Phase A is the
