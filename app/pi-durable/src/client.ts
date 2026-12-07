@@ -593,17 +593,18 @@ const openSession = async (id: string): Promise<boolean> => {
         return false;
     }
 };
-const renameSession = async (id: string, name: string): Promise<boolean> => {
-    if (readOnly('rename')) return false;
+const sessionCall = async (
+    verb: string,
+    offlineMessage: string,
+    action: () => Promise<void>,
+): Promise<boolean> => {
+    if (readOnly(verb)) return false;
     if (offline) {
-        host.announce('Renaming needs the owner server', { tone: 'warn' });
+        host.announce(offlineMessage, { tone: 'warn' });
         return false;
     }
     try {
-        const result = await postJSON<{ readonly name: string }>(`/api/conversations/${id}/name`, {
-            name,
-        });
-        host.announce(`Renamed session ${id} to ${result.name}`);
+        await action();
         await refreshSessions();
         return true;
     } catch (error) {
@@ -611,59 +612,34 @@ const renameSession = async (id: string, name: string): Promise<boolean> => {
         return false;
     }
 };
-const archiveSession = async (id: string, archive = true): Promise<boolean> => {
-    if (readOnly('archive')) return false;
-    if (offline) {
-        host.announce('Archiving needs the owner server', { tone: 'warn' });
-        return false;
-    }
-    try {
+
+const renameSession = async (id: string, name: string): Promise<boolean> =>
+    sessionCall('rename', 'Renaming needs the owner server', async () => {
+        const result = await postJSON<{ readonly name: string }>(`/api/conversations/${id}/name`, {
+            name,
+        });
+        host.announce(`Renamed session ${id} to ${result.name}`);
+    });
+const archiveSession = async (id: string, archive = true): Promise<boolean> =>
+    sessionCall('archive', 'Archiving needs the owner server', async () => {
         const endpoint = archive
             ? `/api/conversations/${id}/archive`
             : `/api/conversations/${id}/unarchive`;
         await postJSON(endpoint);
         host.announce(`${archive ? 'Archived' : 'Unarchived'} session ${id}`);
-        await refreshSessions();
-        return true;
-    } catch (error) {
-        announceError(error);
-        return false;
-    }
-};
-const deleteSession = async (id: string): Promise<boolean> => {
-    if (readOnly('delete')) return false;
-    if (offline) {
-        host.announce('Deleting needs the owner server', { tone: 'warn' });
-        return false;
-    }
-    try {
+    });
+const deleteSession = async (id: string): Promise<boolean> =>
+    sessionCall('delete', 'Deleting needs the owner server', async () => {
         await fetch(`/api/conversations/${id}`, { method: 'DELETE' }).then((r) => parse(r));
         host.announce(`Deleted session ${id}`);
         if (registry.get(id)) registry.close(id);
-        await refreshSessions();
-        return true;
-    } catch (error) {
-        announceError(error);
-        return false;
-    }
-};
-const toggleSessionWatched = async (id: string, watched: boolean): Promise<boolean> => {
-    if (readOnly('watch')) return false;
-    if (offline) {
-        host.announce('Watching needs the owner server', { tone: 'warn' });
-        return false;
-    }
-    try {
+    });
+const toggleSessionWatched = async (id: string, watched: boolean): Promise<boolean> =>
+    sessionCall('watch', 'Watching needs the owner server', async () => {
         const method = watched ? 'POST' : 'DELETE';
         await fetch(`/api/conversations/${id}/watch`, { method }).then((r) => parse(r));
         host.announce(`${watched ? 'Watching' : 'Unwatching'} session ${id}`);
-        await refreshSessions();
-        return true;
-    } catch (error) {
-        announceError(error);
-        return false;
-    }
-};
+    });
 const bindFork = (): void => {
     el('fork-button').addEventListener('click', () => void forkConversation());
     el('new-button').addEventListener('click', () => void newConversation());
