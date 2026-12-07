@@ -179,19 +179,21 @@ const composeText = (
     matches: readonly (readonly [number, number])[],
     tokens: readonly TerminalToken[],
 ): string => {
-    const localTokens = tokens
-        .filter((token) => token.start >= from && token.end <= from + text.length)
-        .map((token) => ({ ...token, start: token.start - from, end: token.end - from }));
+    const localTokens = tokens.filter(
+        (token) => token.start >= from && token.end <= from + text.length,
+    );
     const localMatches = matches
         .map(([start, end]) => [start - from, end - from] as const)
         .filter(([start, end]) => start >= 0 && end <= text.length && end > start);
+    if (localTokens.length === 0 && localMatches.length === 0)
+        return segmentHTML({ start: 0, end: text.length, text });
     const cuts = new Set([0, text.length]);
     localTokens.forEach((token) => {
-        cuts.add(token.start);
-        cuts.add(token.end);
+        cuts.add(token.start - from);
+        cuts.add(token.end - from);
     });
     const insideToken = (value: number): boolean =>
-        localTokens.some((token) => value > token.start && value < token.end);
+        localTokens.some((token) => value > token.start - from && value < token.end - from);
     localMatches.forEach(([start, end]) => {
         if (!insideToken(start)) cuts.add(start);
         if (!insideToken(end)) cuts.add(end);
@@ -202,7 +204,9 @@ const composeText = (
         .map((start, index) => {
             const end = sorted[index + 1]!;
             if (end <= start) return '';
-            const token = localTokens.find((entry) => entry.start === start && entry.end === end);
+            const token = localTokens.find(
+                (entry) => entry.start - from === start && entry.end - from === end,
+            );
             const marked = localMatches.some(([a, b]) => a <= start && b >= end);
             return segmentHTML({
                 start,
