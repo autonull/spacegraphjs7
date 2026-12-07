@@ -27,6 +27,18 @@ describe('diffCollectionById', () => {
         expect(diffCollectionById(before, after).changed).toEqual([]);
     });
 
+    it('honours a custom equality over the serializer', () => {
+        const before: Item[] = [{ id: 'a', value: 1 }];
+        const after: Item[] = [{ id: 'a', value: 2 }];
+        const diff = diffCollectionById(
+            before,
+            after,
+            () => 'same',
+            (a, b) => a.value === b.value,
+        );
+        expect(diff.changed).toEqual([{ id: 'a', before: before[0], after: after[0] }]);
+    });
+
     it('honours a custom serializer', () => {
         const before: Item[] = [{ id: 'a', value: 1 }];
         const after: Item[] = [{ id: 'a', value: 2 }];
