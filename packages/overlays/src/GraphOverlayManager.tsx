@@ -235,7 +235,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
             i18n,
             Icon,
         });
-        if (peekComponent) el.appendChild(peekComponent as unknown as Node);
+        if (peekComponent instanceof Node) el.appendChild(peekComponent);
         return el;
     };
 
@@ -249,7 +249,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
             i18n,
             Icon,
         });
-        if (peekComponent) el.appendChild(peekComponent as unknown as Node);
+        if (peekComponent instanceof Node) el.appendChild(peekComponent);
         return el;
     };
 
@@ -287,7 +287,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
             onDeleteNote: props.annotations.deleteNote,
             onCopyNote: props.annotations.copyNote,
         });
-        if (popoverComponent) el.appendChild(popoverComponent as unknown as Node);
+        if (popoverComponent instanceof Node) el.appendChild(popoverComponent);
         return el;
     };
 
@@ -323,12 +323,7 @@ export const GraphOverlayManager = (props: GraphOverlayManagerProps): JSX.Elemen
                         targetLabel:
                             props.noteTargetNode()?.label ?? props.annotations.noteTarget() ?? '',
                         initialValue: props.annotations.editingNote()
-                            ? (
-                                  props.annotations.notes as unknown as Record<
-                                      string,
-                                      { body: string }
-                                  >
-                              )[props.annotations.editingNote()!]?.body
+                            ? props.annotations.notes[props.annotations.editingNote()!]?.body
                             : undefined,
                         anchor: props.noteAnchor,
                         onSave: props.annotations.saveNote,
