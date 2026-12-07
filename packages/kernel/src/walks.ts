@@ -124,6 +124,10 @@ export function pathsBetween(kernel: Kernel, from: NodeID, to: NodeID): NodeID[]
     return paths;
 }
 
+// Scoring runs per keystroke over the same kernel; stringifying node data again per query is the
+// hot cost. Kernel folds replace node data wholesale, so an unchanged data identity is unchanged text.
+const bodyCache = new WeakMap<object, string>();
+
 /**
  * Default search scorer for ranking search results.
  * Priority: label prefix > label contains > name > path > body.
@@ -143,8 +147,13 @@ export function defaultScorer(node: Node, needle: string): number {
     const path = node.data?.path as string | undefined;
     if (path?.toLowerCase().includes(lowerNeedle)) return 3;
 
-    // Check body (stringified data)
-    const body = JSON.stringify(node.data ?? {}).toLowerCase();
+    // Check body (stringified data), cached by data identity across queries.
+    const data = node.data ?? {};
+    let body = typeof data === 'object' && data !== null ? bodyCache.get(data) : undefined;
+    if (body === undefined) {
+        body = JSON.stringify(data).toLowerCase();
+        if (typeof data === 'object' && data !== null) bodyCache.set(data, body);
+    }
     if (body.includes(lowerNeedle)) return 4;
 
     return -1; // No match
