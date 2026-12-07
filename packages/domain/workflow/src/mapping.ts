@@ -4,7 +4,6 @@ import {
     createArtifactOps,
     createRunStepOps,
     DomainEventMapper,
-    ownerOf,
     type KernelOp,
 } from '@spacegraphjs/kernel';
 
@@ -92,6 +91,10 @@ export type WorkflowEvent =
 
 /** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */
 export class WorkflowEventMapper extends DomainEventMapper {
+    // Built once: the vocabulary is constant and id/next are bound for the mapper's lifetime,
+    // so per-event construction was ~10 dead closures per event.
+    #steps: ReturnType<typeof createRunStepOps> | undefined;
+
     constructor(prefix = 'workflow') {
         super(prefix);
     }
@@ -99,8 +102,7 @@ export class WorkflowEventMapper extends DomainEventMapper {
     map(event: WorkflowEvent): readonly KernelOp[] {
         const { id, next } = this;
         const root = id(event.workflowId, 'workflow');
-        const owner = ownerOf(id, event.workflowId, 'workflow');
-        const steps = createRunStepOps(
+        const steps = (this.#steps ??= createRunStepOps(
             { id, next },
             {
                 rootKey: 'workflowId',
@@ -110,7 +112,7 @@ export class WorkflowEventMapper extends DomainEventMapper {
                 stepLane: 'step',
                 runLane: 'run',
             },
-        );
+        ));
 
         switch (event.type) {
             case 'workflow-start':
@@ -149,9 +151,12 @@ export class WorkflowEventMapper extends DomainEventMapper {
                     ),
                 ];
             case 'step-start':
-                return steps.stepStart(event.workflowId, event.stepId, owner(event.subworkflowId), {
-                    subworkflowId: event.subworkflowId ?? null,
-                });
+                return steps.stepStart(
+                    event.workflowId,
+                    event.stepId,
+                    id(event.workflowId, event.subworkflowId ?? 'workflow'),
+                    { subworkflowId: event.subworkflowId ?? null },
+                );
             case 'step-end':
                 return steps.stepEnd(event.workflowId, event.stepId, event.status);
             case 'run-start':
@@ -184,7 +189,7 @@ export class WorkflowEventMapper extends DomainEventMapper {
                 return createArtifactOps({ id, next }, event.id, event.path, {
                     rootKey: 'workflowId',
                     rootID: event.workflowId,
-                    ownerID: owner(event.stepId),
+                    ownerID: id(event.workflowId, event.stepId ?? 'workflow'),
                     data: { stepId: event.stepId ?? null, runId: event.runId ?? null },
                     producerID: event.producerId && id(event.workflowId, event.producerId),
                 });
