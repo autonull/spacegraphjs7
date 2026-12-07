@@ -438,16 +438,19 @@ test('hybrid experiments: lanes, radial, wrapped, edges modes, themes', async ({
     await api(`(window).__piHybrid.setSalience('wrapped')`);
     await page.fill('#prompt-input', 'word '.repeat(30).trim());
     await page.click('#send');
-    await expect
-        .poll(async () => {
-            const [a, b] = await Promise.all([
-                positionOf('d:1:entry:local-1-user'),
-                positionOf('d:1:entry:local-1-assistant'),
-            ]);
-            if (!a || !b) return 0;
-            return Math.abs(b[2] - a[2]);
-        })
-        .toBeGreaterThan(44);
+    const localDistance = async (): Promise<number> => {
+        const [a, b] = await Promise.all([
+            positionOf('d:1:entry:local-1-user'),
+            positionOf('d:1:entry:local-1-assistant'),
+        ]);
+        if (!a || !b) return 0;
+        return Math.abs(b[2] - a[2]);
+    };
+    await expect.poll(localDistance).toBeGreaterThan(40);
+    const wrappedDistance = await localDistance();
+    await api(`(window).__piHybrid.setSalience('uniform')`);
+    // Same zoom, same lines: wrapped must exceed uniform by the extra row.
+    await expect.poll(localDistance).toBeLessThan(wrappedDistance - 8);
 
     // Edges modes: none hides everything, all restores the spine chain.
     await api(`(window).__piHybrid.setEdges('none')`);
@@ -674,7 +677,7 @@ test('transcript frame moves, resizes, and keeps its own font size', async ({ pa
         page.locator('.metaframe[data-affordance="move"] .metaframe-label'),
     ).toHaveText('✋');
     await page.mouse.down();
-    await page.mouse.move(headBox!.x + 130, headBox!.y + 60, { steps: 8 });
+    await page.mouse.move(headBox!.x + 130, headBox!.y + 25, { steps: 8 });
     await page.mouse.up();
     const movedPos = await screenOf('d:1:entry:1-answer');
     expect(movedPos.x).toBeGreaterThan(beforePos.x + 40);
@@ -1496,5 +1499,102 @@ test('find: Ctrl+F highlights, jumps, and closes', async ({ page }) => {
     await page.keyboard.press('Escape');
     await expect(page.locator('#find-bar')).toBeHidden();
     await expect(page.locator('.sg-terminal-line.find-cur')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('fluid zoom: sizes interpolate within a band instead of snapping', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const lineHeight = () =>
+        page
+            .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
+            .evaluate((el) => el.getBoundingClientRect().height);
+    const band = () =>
+        page.evaluate(
+            () => (window as never as { __piHybrid: { band: () => string } }).__piHybrid.band(),
+        );
+    await page.waitForTimeout(900);
+    const before = await lineHeight();
+    expect(await band()).toBe('card');
+    await page.evaluate(() => {
+        const api = (window as never as { __piHybrid: { setZoom: (z: number) => void } })
+            .__piHybrid;
+        api.setZoom(0.9);
+    });
+    await page.waitForTimeout(1200);
+    // Still card band, but the line has grown toward panel sizing.
+    expect(await band()).toBe('card');
+    await expect.poll(lineHeight, { timeout: 10_000 }).toBeGreaterThan(before * 1.15);
+    expect(errors).toEqual([]);
+});
+
+test('stream and swimlanes layouts place lines by flow and lane', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const posOf = (id: string) =>
+        page.evaluate(
+            (t) => {
+                const api = (
+                    window as never as {
+                        __piHybrid: { positions: () => Array<[string, number, number]> };
+                    }
+                ).__piHybrid;
+                const found = api.positions().find(([n]) => n === t);
+                return found ? { x: found[1], y: found[2] } : { x: 0, y: 0 };
+            },
+            id,
+        );
+    const setLayout = (m: string) =>
+        page.evaluate(
+            (mode) =>
+                (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+                    .__piHybrid.setLayout(mode),
+            m,
+        );
+
+    const spineAnswer = await posOf('d:1:entry:1-answer');
+    await setLayout('stream');
+    await page.waitForTimeout(700);
+    const streamAnswer = await posOf('d:1:entry:1-answer');
+    expect(Math.abs(streamAnswer.x - spineAnswer.x)).toBeGreaterThan(15);
+
+    await setLayout('swim');
+    await page.waitForTimeout(700);
+    const user = await posOf('d:1:entry:1-user');
+    const assistant = await posOf('d:1:entry:1-answer');
+    expect(user.y).toBeGreaterThan(assistant.y + 50);
+    const followUser = await posOf('d:1:entry:1-follow');
+    expect(followUser.x).toBeGreaterThan(user.x + 100);
+    expect(errors).toEqual([]);
+});
+
+test('auto density adapts spacing to transcript length', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const spacing = () =>
+        page.evaluate(() => {
+            const api = (
+                window as never as {
+                    __piHybrid: { positions: () => Array<[string, number, number]> };
+                }
+            ).__piHybrid;
+            const y = (id: string) =>
+                api.positions().find(([n]) => n === id)?.[2] ?? 0;
+            return Math.abs(y('d:1:tool:1-lookup') - y('d:1:tool:1-format'));
+        });
+    const setDensity = (d: string) =>
+        page.evaluate(
+            (value) =>
+                (window as never as { __piHybrid: { setDensity: (d: string) => void } })
+                    .__piHybrid.setDensity(value),
+            d,
+        );
+    await setDensity('compact');
+    await page.waitForTimeout(600);
+    const compact = await spacing();
+    await setDensity('auto');
+    await page.waitForTimeout(600);
+    // basic-turn is short, so auto resolves roomier than compact.
+    await expect.poll(spacing, { timeout: 10_000 }).toBeGreaterThan(compact + 4);
     expect(errors).toEqual([]);
 });

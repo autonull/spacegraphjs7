@@ -178,16 +178,29 @@ const expandedLines = new Set<string>(loadJSON<string[]>(EXPANDED_KEY, []));
 const checkpoints: Checkpoint[] = loadJSON<Checkpoint[]>('pi-repl:checkpoints-v1', []);
 const saveCheckpoints = (): void => saveJSON('pi-repl:checkpoints-v1', checkpoints);
 type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
-type LayoutMode = 'spine' | 'segments' | 'organic' | 'lanes' | 'radial' | 'focus' | 'composite';
+type LayoutMode =
+    | 'spine'
+    | 'segments'
+    | 'organic'
+    | 'focus'
+    | 'lanes'
+    | 'radial'
+    | 'composite'
+    | 'stream'
+    | 'swim';
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
-type Density = 'compact' | 'comfortable' | 'roomy';
+type Density = 'auto' | 'compact' | 'comfortable' | 'roomy';
 let density: Density = loadJSON<Density>('pi-repl:hybrid-density', 'comfortable');
-const DENSITY_BASE: Readonly<Record<Density, number>> = {
+const DENSITY_BASE: Readonly<Record<Exclude<Density, 'auto'>, number>> = {
     compact: 20,
     comfortable: 24,
     roomy: 32,
 };
-const DENSITY_GAP: Readonly<Record<Density, number>> = { compact: 2, comfortable: 6, roomy: 12 };
+const DENSITY_GAP: Readonly<Record<Exclude<Density, 'auto'>, number>> = {
+    compact: 2,
+    comfortable: 6,
+    roomy: 12,
+};
 type NodeStyle = 'rows' | 'cards' | 'minimal';
 let nodeStyle: NodeStyle = loadJSON<NodeStyle>('pi-repl:hybrid-node-style', 'rows');
 type Depth = 'facts' | 'neighbours' | 'deep';
@@ -379,18 +392,43 @@ const factsRows = (node: Kernel['nodes'][number]): Array<readonly [string, strin
 const bandForZoom = (zoom: number): ZoomBand =>
     zoom < 0.28 ? 'dot' : zoom < 0.42 ? 'chip' : zoom < 1.05 ? 'card' : 'panel';
 
-const bandStyle = (): {
-    readonly scaleY: number;
-    readonly height: number;
-    readonly width: number;
-} => {
-    const base = DENSITY_BASE[density];
+type BandStyle = { readonly scaleY: number; readonly height: number; readonly width: number };
+
+const bandStyle = (eff: Exclude<Density, 'auto'>): BandStyle => {
+    const base = DENSITY_BASE[eff];
     return {
         dot: { scaleY: 0.34, height: 18, width: 52 },
         chip: { scaleY: 0.6, height: 26, width: 300 },
         card: { scaleY: 1, height: base, width: GRID.maxWidth },
         panel: { scaleY: 1.18, height: base + 52, width: GRID.maxWidth },
     }[zoomBand];
+};
+
+/**
+ * Continuous semantic sizing: interpolate band styles in log-zoom space so
+ * zooming magnifies fluidly instead of snapping between templates at band
+ * thresholds. Templates still switch at bands; sizes never jump.
+ */
+const styleForZoom = (eff: Exclude<Density, 'auto'>, zoom: number): BandStyle => {
+    const base = DENSITY_BASE[eff];
+    const anchors = [
+        { z: 0.12, scaleY: 0.34, height: 18, width: 52 },
+        { z: 0.35, scaleY: 0.6, height: 26, width: 300 },
+        { z: 0.7, scaleY: 1, height: base, width: GRID.maxWidth },
+        { z: 1.4, scaleY: 1.18, height: base + 52, width: GRID.maxWidth },
+    ] as const;
+    const z = Math.max(anchors[0].z, Math.min(anchors.at(-1)!.z, zoom));
+    let hi = 1;
+    while (hi < anchors.length - 1 && z > anchors[hi]!.z) hi++;
+    const lo = anchors[hi - 1]!;
+    const hiA = anchors[hi]!;
+    const t = (Math.log(z) - Math.log(lo.z)) / (Math.log(hiA.z) - Math.log(lo.z));
+    const lerp = (a: number, b: number): number => a + (b - a) * t;
+    return {
+        scaleY: lerp(lo.scaleY, hiA.scaleY),
+        height: lerp(lo.height, hiA.height),
+        width: lerp(lo.width, hiA.width),
+    };
 };
 
 const renderer = new SpaceGraphRenderer();
@@ -646,8 +684,18 @@ const buildModel = (kernel: Kernel): RenderModel => {
             : viewLines;
     const viewLineIDs = new Set(viewLines.map((line) => line.id));
     const termLines = lines.map(toLine);
-    const style =
-        layoutMode === 'radial' ? { ...bandStyle(), width: 360 } : bandStyle();
+    const effDensity: Exclude<Density, 'auto'> =
+        density === 'auto'
+            ? termLines.length > 26
+                ? 'compact'
+                : termLines.length > 16
+                  ? 'comfortable'
+                  : 'roomy'
+            : density;
+    const baseStyle = feature('fluid-zoom')
+        ? styleForZoom(effDensity, renderer.getViewport?.().zoom ?? 1)
+        : bandStyle(effDensity);
+    const style = layoutMode === 'radial' ? { ...baseStyle, width: 360 } : baseStyle;
     const subgraphParts = (lineID: string) => {
         const lineIDSet = new Set(termLines.map((entry) => entry.id));
         const neighbours =
@@ -669,17 +717,19 @@ const buildModel = (kernel: Kernel): RenderModel => {
         }
         return { neighbours, deep };
     };
+    const fluidBase = feature('fluid-zoom') ? style.height : DENSITY_BASE[effDensity];
+    const panelExtra = feature('fluid-zoom') ? 0 : zoomBand === 'panel' ? 52 : 0;
     const salienceBase = (line: TerminalLine): number => {
         if (salience === 'wrapped') {
             const rows = Math.max(1, Math.ceil(line.text.length / 85));
             return (
-                DENSITY_BASE[density] +
+                fluidBase +
                 (rows - 1) * 18 +
-                (zoomBand === 'panel' ? 52 : 0)
+                panelExtra
             );
         }
         if (salience !== 'role')
-            return zoomBand === 'panel' ? DENSITY_BASE[density] + 52 : DENSITY_BASE[density];
+            return zoomBand === 'panel' ? fluidBase + 52 : fluidBase;
         const roleBase =
             line.role === 'user'
                 ? 30
@@ -690,7 +740,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     : line.kind === 'boundary'
                       ? 14
                       : 22;
-        return Math.round(roleBase * (DENSITY_BASE[density] / 24)) + (zoomBand === 'panel' ? 52 : 0);
+        return Math.round(roleBase * (fluidBase / 24)) + panelExtra;
     };
     const slotHeights = new Map<string, number>();
     for (const line of termLines) {
@@ -729,7 +779,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                         x: ci * (GRID.maxWidth + 90) + GRID.maxWidth / 2,
                         y: y - h / 2,
                     });
-                    y -= h + DENSITY_GAP[density];
+                    y -= h + DENSITY_GAP[effDensity];
                 }
             });
         } else if (layoutMode === 'radial') {
@@ -747,9 +797,38 @@ const buildModel = (kernel: Kernel): RenderModel => {
                         x: Math.sin(angle) * dist,
                         y: Math.cos(angle) * dist,
                     });
-                    dist += h / 2 + DENSITY_GAP[density];
+                    dist += h / 2 + DENSITY_GAP[effDensity];
                 }
             });
+        } else if (layoutMode === 'stream') {
+            // River flow: the spine meanders downstream, role currents push
+            // user lines one bank, tool lines the other.
+            termLines.forEach((line, idx) => {
+                const h = slotHeights.get(line.id) ?? 24;
+                const wave =
+                    Math.sin(idx * 0.85) * 130 +
+                    (line.role === 'user' ? -70 : line.kind === 'action' ? 70 : 0);
+                slotCenters.set(line.id, {
+                    x: GRID.maxWidth / 2 + wave,
+                    y: cursorY - h / 2,
+                });
+                cursorY -= h + DENSITY_GAP[effDensity];
+            });
+        } else if (layoutMode === 'swim') {
+            // Swimlanes: time flows left→right inside kind lanes stacked
+            // top-to-bottom (user, assistant, action, boundary).
+            const laneOf = (line: TerminalLine): number =>
+                line.kind === 'boundary' ? 3 : line.kind === 'action' ? 2 : line.role === 'user' ? 0 : 1;
+            const laneX = [0, 0, 0, 0];
+            for (const line of termLines) {
+                const lane = laneOf(line);
+                const h = slotHeights.get(line.id) ?? 24;
+                slotCenters.set(line.id, {
+                    x: laneX[lane]! + GRID.maxWidth / 2,
+                    y: -lane * 150 - h / 2,
+                });
+                laneX[lane]! += GRID.maxWidth + 90;
+            }
         } else {
             const selIdx = Math.max(
                 0,
@@ -776,7 +855,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     x: GRID.maxWidth / 2 + indent,
                     y: cursorY - stepH / 2,
                 });
-                cursorY -= stepH + DENSITY_GAP[density];
+                cursorY -= stepH + DENSITY_GAP[effDensity];
             });
         }
     }
@@ -1308,7 +1387,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
             let ghostY = 0;
             for (const lineNode of ghostLines) {
                 const gLine = toLine(lineNode);
-                const h = DENSITY_BASE[density];
+                const h = DENSITY_BASE[effDensity];
                 nodes.push({
                     id: `${otherTab.id}:${lineNode.id}`,
                     kind: lineNode.kind,
@@ -1320,7 +1399,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     interactive: true,
                     data: { useRawHtml: true, ghostTab: otherTab.id },
                 });
-                ghostY -= h + DENSITY_GAP[density];
+                ghostY -= h + DENSITY_GAP[effDensity];
             }
             if (otherTab.parentID === activeID && otherTab.forkEntry && ghostLines[0]) {
                 const parentLine = lines.find(
@@ -3201,9 +3280,24 @@ const init = async (): Promise<void> => {
         const node = viewKernel(active()).nodes.find((candidate) => candidate.id === id);
         if (node) setStatus(`${node.kind} · ${node.label ?? node.id}`);
     });
+    let fluidQueued = false;
+    let lastFluidZoom = 0;
     renderer.on('viewportChange', () => {
         updateFrameRect();
         metaframes.refresh();
+        // Fluid zoom: re-render (throttled) as zoom travels between bands
+        // so interpolated sizes track the camera continuously.
+        if (feature('fluid-zoom')) {
+            const z = renderer.getViewport?.().zoom ?? 0;
+            if (Math.abs(z - lastFluidZoom) / Math.max(z, lastFluidZoom, 0.001) > 0.03 && !fluidQueued) {
+                fluidQueued = true;
+                requestAnimationFrame(() => {
+                    fluidQueued = false;
+                    lastFluidZoom = renderer.getViewport?.().zoom ?? 0;
+                    render();
+                });
+            }
+        }
     });
     renderer.on('bandChange', () => {
         requestAnimationFrame(() => {

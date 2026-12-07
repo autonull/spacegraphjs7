@@ -195,7 +195,17 @@ export const mountMetaframes = (
         if (live.size === 0) delete stage.dataset.mfCursor;
     };
 
+    // Tracked mouse points let refresh() create a frame when layout motion
+    // slides a target under a stationary cursor (no pointermove fires).
+    const trackedMouse = new Map<number, { x: number; y: number }>();
+
     const refresh = (): void => {
+        for (const [pointerId, point] of trackedMouse) {
+            if (live.has(pointerId)) continue;
+            const target = document.elementFromPoint(point.x, point.y);
+            const hit = target ? resolve(stage, target) : undefined;
+            if (hit) show(pointerId, hit);
+        }
         for (const [pointerId, frame] of [...live]) {
             if (!frame.target.isConnected && frame.nodeId) {
                 const next = stage.querySelector<HTMLElement>(
@@ -225,13 +235,18 @@ export const mountMetaframes = (
         if (tracking) return;
         const tick = (): void => {
             refresh();
-            tracking = live.size > 0 ? requestAnimationFrame(tick) : 0;
+            tracking =
+                live.size > 0 || trackedMouse.size > 0 ? requestAnimationFrame(tick) : 0;
         };
         tracking = requestAnimationFrame(tick);
     };
 
 
     const onPoint = (event: PointerEvent): void => {
+        if (event.pointerType === 'mouse') {
+            trackedMouse.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (!live.has(event.pointerId)) kickTracking();
+        }
         // Touch/pen pointers exist only while pressed; a mouse move is a
         // hover. Either way this pointer owns the frame it lights up.
         const hit = resolve(stage, event.target);
@@ -243,12 +258,16 @@ export const mountMetaframes = (
     };
 
     const onUp = (event: PointerEvent): void => {
+        if (event.pointerType === 'mouse') return;
         // A released finger stops pointing; a released mouse button is
         // still hovering where it stopped.
         if (event.pointerType !== 'mouse') release(event.pointerId);
     };
     const onLeave = (event: PointerEvent): void => {
-        if (event.pointerType === 'mouse') release(event.pointerId);
+        if (event.pointerType === 'mouse') {
+            trackedMouse.delete(event.pointerId);
+            release(event.pointerId);
+        }
     };
 
     stage.addEventListener('pointermove', onPoint);

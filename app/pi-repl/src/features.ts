@@ -83,6 +83,7 @@ export const FEATURES: readonly FeatureDef[] = [
         ['share-link', 'Share view link'],
         ['zoom-trail', 'Zoom trail', 'back/forward through dives'],
         ['find', 'Find in hybrid', 'Ctrl+F line search'],
+        ['fluid-zoom', 'Fluid zoom', 'continuous semantic sizing'],
     ]),
     ...group('Presentation', presentationParts()),
 ];
