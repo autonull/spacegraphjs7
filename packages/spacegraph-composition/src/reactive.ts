@@ -82,6 +82,26 @@ export function createSyncEngine(): SyncEngine {
             };
             sources.set(source.id, entry);
 
+            const applyRecords = <R extends { id: string }>(
+                kind: 'node' | 'edge',
+                records: R[],
+                has: (id: string) => boolean,
+                add: (record: R) => void,
+                get: (id: string) => unknown,
+            ): number => {
+                let applied = 0;
+                for (const record of records) {
+                    if (
+                        !has(record.id) ||
+                        resolver(kind, record.id, get(record.id), record) !== 'local'
+                    ) {
+                        add(record);
+                        applied++;
+                    }
+                }
+                return applied;
+            };
+
             const sub = source.subscribe((items) => {
                 if (!entry.status.active) return;
                 const seen = new Set<string>();
@@ -92,29 +112,20 @@ export function createSyncEngine(): SyncEngine {
                     if (seen.has(key)) continue;
                     seen.add(key);
 
-                    for (const node of mapping.nodes(item)) {
-                        if (!target.hasNode(node.id)) {
-                            target.addNode(node);
-                            applied++;
-                        } else if (
-                            resolver('node', node.id, target.getNode?.(node.id), node) !== 'local'
-                        ) {
-                            target.addNode(node);
-                            applied++;
-                        }
-                    }
-
-                    for (const edge of mapping.edges(item)) {
-                        if (!target.hasEdge(edge.id)) {
-                            target.addEdge(edge);
-                            applied++;
-                        } else if (
-                            resolver('edge', edge.id, target.getEdge?.(edge.id), edge) !== 'local'
-                        ) {
-                            target.addEdge(edge);
-                            applied++;
-                        }
-                    }
+                    applied += applyRecords(
+                        'node',
+                        mapping.nodes(item),
+                        (id) => target.hasNode(id),
+                        (node) => target.addNode(node),
+                        (id) => target.getNode?.(id),
+                    );
+                    applied += applyRecords(
+                        'edge',
+                        mapping.edges(item),
+                        (id) => target.hasEdge(id),
+                        (edge) => target.addEdge(edge),
+                        (id) => target.getEdge?.(id),
+                    );
                 }
 
                 entry.status.pendingChanges = applied;
