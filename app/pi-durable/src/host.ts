@@ -3093,10 +3093,9 @@ export class DurableHost {
                 `Viewing entry ${seq} (read-only) — prompt and actions are hidden. Return to present to use them.`;
         }
         this.renderInsights();
-        // Suppress history for asOf changes to avoid recursion with loadShot
-        this.#history.suppress(true);
+        // Record normally: under applyAddress the outer suppression makes this a no-op, while a
+        // standalone as-of change becomes a history entry Back/Forward can restore.
         this.#recordHistory();
-        this.#history.suppress(false);
     }
 
     /** One command line steers view, landmark, time, tab, layout and node lookup. */

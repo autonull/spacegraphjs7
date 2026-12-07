@@ -5,7 +5,7 @@ import { encodeAddress, type Address } from './address';
 export class HistoryTracker {
     readonly #entries: Address[] = [];
     #cursor = -1;
-    #suppressed = false;
+    #suppressDepth = 0;
 
     get entries(): readonly Address[] {
         return this.#entries;
@@ -15,12 +15,13 @@ export class HistoryTracker {
         return this.#cursor;
     }
 
+    /** Nestable: an inner suppress/release pair must not cancel an outer applyAddress suppression. */
     suppress(suppressed: boolean): void {
-        this.#suppressed = suppressed;
+        this.#suppressDepth = Math.max(0, this.#suppressDepth + (suppressed ? 1 : -1));
     }
 
     record(snapshot: Address): void {
-        if (this.#suppressed) return;
+        if (this.#suppressDepth > 0) return;
         const current = this.#entries[this.#cursor];
         if (current && encodeAddress(current) === encodeAddress(snapshot)) return;
         this.#entries.length = this.#cursor + 1;
