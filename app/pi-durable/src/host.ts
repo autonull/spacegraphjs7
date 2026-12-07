@@ -47,7 +47,13 @@ import {
     type DesignTokens,
 } from '@spacegraphjs/shared/tokens';
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-import { ScopeSimulation, solveNodeAreaDensity, type ScopeSpec } from 'spacegraphjs/layout';
+import { createGraphHost, type GraphHost } from '@spacegraphjs/composition';
+import {
+    ScopeSimulation,
+    solveNodeAreaDensity,
+    type GraphLayout,
+    type ScopeSpec,
+} from 'spacegraphjs/layout';
 import {
     edgePath,
     kindDescent,
@@ -1013,6 +1019,28 @@ export class DurableHost {
         contextWindow: undefined,
     };
     #viewName: ViewName = 'transcript';
+    // Durable-model assembly via the shared host core (Slice-3 second consumer): the core
+    // owns adapter wiring; presented models stay ephemeral per render (attention/lens
+    // state), so builds pass their model + positions/focus/labels as render overrides.
+    // The core's controller is unused (selection lives in tab.view; focus is overridden).
+    readonly #core: GraphHost<
+        AdapterModel<DurableNode, AdapterEdge>,
+        DurableNode,
+        AdapterEdge,
+        string,
+        string
+    > = createGraphHost({
+        model: { nodes: [], edges: [] },
+        adapter: this.#adapter,
+        layoutOf: (): GraphLayout => ({
+            positions: new Map(),
+            clusters: new Map(),
+            bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } },
+            strategy: 'lanes',
+        }),
+        view: () => this.#viewName,
+        level: () => 'execution',
+    });
     #profile: SurfaceProfile = profileByID('studio');
     #modules: readonly string[] = [];
     #consolePolicyID = 'logs';
@@ -5073,7 +5101,7 @@ export class DurableHost {
     ): RenderModel {
         const rung = rungEmphasis(this.#rung);
         const { weights, octaves, lensed, edgeCounts, orderIDs, groupOf } = ctx;
-        return this.#adapter.build(
+        return this.#core.renderModel(
             {
                 nodes: presented.nodes.map((node): DurableNode => {
                     const durable: DurableNode = {
@@ -5134,12 +5162,12 @@ export class DurableHost {
                 })),
             },
             {
-                level: 'execution',
                 positions: options.positions,
                 focus: options.focus,
                 cardBudget: 30,
                 bands: true,
-                ...options.labels,
+                laneLabels: options.labels?.laneLabels,
+                axisLabels: options.labels?.axisLabels,
             },
         );
     }

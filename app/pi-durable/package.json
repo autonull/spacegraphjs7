@@ -31,6 +31,7 @@
         "@earendil-works/pi-schema": "1.8.0",
         "@spacegraphjs/adapter": "workspace:*",
         "@spacegraphjs/agent": "workspace:*",
+        "@spacegraphjs/composition": "workspace:*",
         "@spacegraphjs/data": "workspace:*",
         "@spacegraphjs/filesystem": "workspace:*",
         "@spacegraphjs/fractal-workspace": "workspace:*",

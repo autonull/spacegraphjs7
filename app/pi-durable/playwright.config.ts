@@ -6,7 +6,9 @@ const PORT = Number(process.env.SG_DURABLE_PORT ?? process.env.PI_DURABLE_WEB_PO
 const SERVER = Number(process.env.PI_DURABLE_SERVER_PORT ?? 8788);
 const OBSERVER = SERVER + 12;
 const STORAGE = process.env.PI_DURABLE_DIR ?? mkdtempSync(join(tmpdir(), 'pi-durable-e2e-'));
+process.env.SG_WARMUP_PATHS ??= '/';
 export default browserSuite({
+    globalSetup: '../../script/playwright-warmup.ts',
     testDir: './tests',
     port: PORT,
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}`,

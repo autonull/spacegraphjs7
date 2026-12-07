@@ -1,7 +1,9 @@
 import { browserSuite } from '../../script/playwright-config';
 const PORT = Number(process.env.SG_PI_PORT ?? 5175);
 const SERVER = Number(process.env.PI_SERVER_PORT ?? 8787);
+process.env.SG_WARMUP_PATHS ??= '/';
 export default browserSuite({
+    globalSetup: '../../script/playwright-warmup.ts',
     testDir: './tests',
     port: PORT,
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}`,
