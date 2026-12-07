@@ -284,7 +284,8 @@
 
             const status = document.querySelector('#status');
             status.textContent = `${domains.map((domain) => `${domain.view.nodes.length} ${domain.id}`).join(' · ')} · ${links.length} inter-graph links`;
-            globalThis.__compositional = {
+            window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+            window.__sgDemo.api.compositional = {
                 tracePath: traceDefinition,
                 traceProgress: () => traceProgress,
                 traceFocus: () => traceDefinition[traceProgress]?.node,
@@ -305,5 +306,6 @@
                 ),
             };
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

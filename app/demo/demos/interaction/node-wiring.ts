@@ -8,7 +8,7 @@ export default async function nodeWiringDemo(): Promise<SpaceGraph> {
         shapeNode('target2', [200, 100, 0], { color: 0x4488ff, size: 40 }),
     ]);
 
-    sg.events.on('connection:complete', ({ source, target }: any) => {
+    sg.on('connection:complete', ({ source, target }) => {
         logger.debug('Connected:', source.id, '->', target.id);
     });
 

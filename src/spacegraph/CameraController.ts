@@ -1,5 +1,5 @@
 import type { FitInsets } from '../types';
-import { calculateFitView } from '../utils';
+import { calculateFitView, focusNodeCamera } from '../utils';
 import type { OrthographicCamera } from 'three';
 import { depthTreatment } from '../depth/DepthCues';
 import type { SpaceGraph } from '../SpaceGraph';
@@ -79,19 +79,43 @@ export class CameraController {
         return this.sg;
     }
 
-    focusNode(id: string, _padding = 100, duration = 1): SpaceGraph {
+    focusNode(id: string, padding = 100, duration = 1): SpaceGraph {
         const node = this.sg.graph.queryEngine.getNode(id);
         if (node) {
-            const pos = node.position;
-            const effectiveDuration = this.#effectiveDuration(duration);
-            this.sg.cameraControls.flyTo(
-                pos,
-                this.sg.renderer.camera.position.length(),
-                effectiveDuration,
-            );
+            // Frame the node: re-centre and zoom to its size, in either projection.
+            focusNodeCamera(this.sg, node, {
+                padding,
+                duration: this.#effectiveDuration(duration),
+            });
             this.reportViewport(true);
             this.sg.requestFrame();
         }
+        return this.sg;
+    }
+
+    /**
+     * Zoom by a magnification factor about the current target with a short flight: above one
+     * zooms in, below one zooms out. A stepped zoom for buttons and keys; the wheel and pinch
+     * stay direct. The destination clamps to the camera's zoom limits.
+     */
+    zoomBy(factor: number, duration: number = 0.3): SpaceGraph {
+        if (!this.sg.cameraControls || !Number.isFinite(factor) || factor <= 0) return this.sg;
+        this.sg.cameraControls.animateZoomBy(1 / factor, this.#effectiveDuration(duration));
+        this.reportViewport(true);
+        this.sg.requestFrame();
+        return this.sg;
+    }
+
+    /**
+     * Zoom by a magnification factor about a point in NDC, gliding so the anchored place stays
+     * under it: above one zooms in, below one zooms out. For a double-click on the void and for
+     * keyboard steps about the selection. Clamped to the zoom limits.
+     */
+    zoomByAt(factor: number, ndc: { x: number; y: number }, duration: number = 0.3): SpaceGraph {
+        if (!this.sg.cameraControls || !Number.isFinite(factor) || factor <= 0) return this.sg;
+        this.sg.cameraControls.animateZoomAt(ndc, 1 / factor, this.#effectiveDuration(duration));
+        this.reportViewport(true);
+        this.sg.requestFrame();
         return this.sg;
     }
 

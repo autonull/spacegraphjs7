@@ -1,13 +1,15 @@
 import type { SpaceGraph } from '../../SpaceGraph';
 import { calculateDistance, calculateMidpoint } from '../../utils/GestureManager';
+import { clientToNdc } from '../../utils/projection';
 import type { Finger, Fingering } from '../Fingering';
 
 /**
  * Two-finger touch fingering: pinch to zoom and drag to pan.
  *
  * It never claims a single finger (`start` returns false), so it is only engaged by the input
- * manager when a second pointer arrives. Zoom goes through `CameraControls.zoom`, which is
- * projection-aware (orthographic frustum or perspective distance); pan reuses `CameraControls.pan`.
+ * manager when a second pointer arrives. The pinch anchors at the fingers' midpoint, like the
+ * wheel anchors at the pointer: zooming about the previous midpoint first, then panning by the
+ * midpoint's move, keeps the content under the fingers under the fingers.
  */
 export class PinchZoomFingering implements Fingering {
     private sg: SpaceGraph;
@@ -42,11 +44,15 @@ export class PinchZoomFingering implements Fingering {
     }
 
     updateMultiTouch(finger1: Finger, finger2: Finger): boolean {
-        if (!this.active) return false;
+        if (!this.active || !this.sg.cameraControls) return false;
 
         const distance = calculateDistance(finger1.position, finger2.position);
         if (this.lastDistance > 0 && distance > 0) {
-            this.sg.cameraControls.zoom(this.lastDistance / distance);
+            const rect = this.sg.renderer.renderer.domElement.getBoundingClientRect();
+            this.sg.cameraControls.zoomAt(
+                clientToNdc(this.lastMid.x, this.lastMid.y, rect),
+                this.lastDistance / distance,
+            );
         }
         this.lastDistance = distance;
 

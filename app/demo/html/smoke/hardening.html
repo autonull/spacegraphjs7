@@ -36,7 +36,7 @@
             const status = (text) => {
                 document.getElementById('status').textContent = text;
             };
-            window.__zoomEvents = 0;
+            let zoomEvents = 0;
 
             try {
                 const nodes = [
@@ -71,44 +71,53 @@
                         render: { projection: 'orthographic', renderMode: 'on-demand' },
                     },
                 );
-                window.__sg = sg;
+                window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+                window.__sgDemo.sg = sg;
                 sg.events.on('zoom:change', () => {
-                    window.__zoomEvents++;
+                    zoomEvents++;
                 });
                 sg.fitView();
 
                 // Mount/dispose cycles against throwaway containers: the WebGL context,
                 // ResizeObserver, and listeners for each must be released.
-                window.__cycle = (count) => {
-                    for (let i = 0; i < count; i++) {
-                        const host = document.createElement('div');
-                        host.style.width = '300px';
-                        host.style.height = '200px';
-                        document.body.appendChild(host);
-                        const temp = new SpaceGraph(host, {
-                            chrome: false,
-                            render: { renderMode: 'on-demand' },
-                        });
-                        temp.init();
-                        temp.dispose();
-                        host.remove();
-                    }
-                    return {
-                        instances: SpaceGraph.instances.size,
-                        canvases: document.querySelectorAll('canvas').length,
-                    };
-                };
-                window.__disposeMain = () => {
-                    sg.dispose();
+                window.__sgDemo.api.hardening = {
+                    get zoomEvents() {
+                        return zoomEvents;
+                    },
+                    cycle: (count) => {
+                        for (let i = 0; i < count; i++) {
+                            const host = document.createElement('div');
+                            host.style.width = '300px';
+                            host.style.height = '200px';
+                            document.body.appendChild(host);
+                            const temp = new SpaceGraph(host, {
+                                chrome: false,
+                                render: { renderMode: 'on-demand' },
+                            });
+                            temp.init();
+                            temp.dispose();
+                            host.remove();
+                        }
+                        return {
+                            instances: SpaceGraph.instances.size,
+                            canvases: document.querySelectorAll('canvas').length,
+                        };
+                    },
+                    disposeMain: () => {
+                        sg.dispose();
+                    },
                 };
 
                 window.__ready = true;
                 status(`ready · ortho=${sg.projection}`);
             } catch (e) {
-                window.__error = String(e && e.message ? e.message : e);
-                status('error: ' + window.__error);
+                (window.__sgDemo ??= { ready: false, api: {} }).error = String(
+                    e && e.message ? e.message : e,
+                );
+                status('error: ' + window.__sgDemo.error);
                 console.error(e);
             }
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

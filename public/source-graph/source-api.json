@@ -240,14 +240,14 @@
           "name": "diffRenderModels",
           "kind": "function",
           "fileId": "packages/adapter/src/diff",
-          "line": 46,
+          "line": 69,
           "signature": "export function diffRenderModels(previous: RenderModel, next: RenderModel): RenderModelPatch {",
           "doc": "The difference between two render models as a patch with full node/edge data.",
-          "grain": " * incremental updates.\n */\nexport function diffRenderModels(previous: RenderModel, next: RenderModel): RenderModelPatch {\n    const nodes = diffCollectionById(previous.nodes, next.nodes, fingerprint);\n    const edges = diffCollectionById(previous.edges, next.edges, edgeFingerprint);\n    return {\n        nodes: {\n            added: nodes.added,\n            removed: nodes.removed.map((node) => node.id),\n            changed: nodes.changed.map((change) => change.after),\n        },"
+          "grain": " * unchanged majority cheap when the host rebuilds every node object per model.\n */\nexport function diffRenderModels(previous: RenderModel, next: RenderModel): RenderModelPatch {\n    const nodes = diffCollectionById(previous.nodes, next.nodes, undefined, nodeEqual);\n    const edges = diffCollectionById(previous.edges, next.edges, undefined, edgeEqual);\n    return {\n        nodes: {\n            added: nodes.added,\n            removed: nodes.removed.map((node) => node.id),\n            changed: nodes.changed.map((change) => change.after),\n        },"
         }
       ],
       "imports": [],
-      "grain": "import { diffCollectionById } from '@spacegraphjs/kernel';\nimport type { RenderModel, RenderNode, RenderEdge, RenderModelPatch } from '@spacegraphjs/renderer';\n\n/** The fingerprint of a node: every field a renderer redraws, including host d"
+      "grain": "import { diffCollectionById } from '@spacegraphjs/kernel';\nimport type { RenderModel, RenderNode, RenderEdge, RenderModelPatch } from '@spacegraphjs/renderer';\n\n/** Structural equality for serializable host data (render models are JSON-shap"
     },
     {
       "id": "packages/adapter/src/html",
@@ -1625,9 +1625,9 @@
           "name": "CytoscapeRenderer",
           "kind": "class",
           "fileId": "packages/cytoscape-renderer/src/index",
-          "line": 30,
+          "line": 51,
           "signature": "export class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {",
-          "grain": "// Wraps Cytoscape.js behind the dependency-free contract. It imports `@spacegraphjs/renderer` and\n// `cytoscape` only; it never imports SpaceGraphJS core.\nexport class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {\n    readonly capabilities = CAPABILITIES;\n\n    #cy: Core | null = null;\n    #canvas: HTMLDivElement | null = null;\n    #overlay: HTMLDivElement | null = null;\n    #cards = new Map<string, HTMLDivElement>();\n\n    async mount("
+          "grain": "// Wraps Cytoscape.js behind the dependency-free contract. It imports `@spacegraphjs/renderer` and\n// `cytoscape` only; it never imports SpaceGraphJS core.\nexport class CytoscapeRenderer extends ModelRenderer implements GraphRenderer {\n    readonly capabilities = CAPABILITIES;\n\n    #cy: Core | null = null;\n    #canvas: HTMLDivElement | null = null;\n    #overlay: HTMLDivElement | null = null;\n    #cards = new Map<string, HTMLDivElement>();\n    // Last spec applied per element id, so repainting an unchanged model skips the\n    // data/classes/style mutations (positions still apply whenever they "
         }
       ],
       "imports": [
@@ -2011,18 +2011,26 @@
           "grain": "}\n\nexport type AtlasAction =\n    | { readonly type: 'prefix'; readonly value: number }\n    | { readonly type: 'play' }\n    | { readonly type: 'stop' }\n    | { readonly type: 'select'; readonly id: string }\n    | { readonly type: 'window'; readonly id: string }\n    | { readonly type: 'close' }\n    | { readonly type: 'travel'; readonly from: string; readonly to: string }\n    | { readonly type: 'arrive' };"
         },
         {
+          "name": "clampPrefix",
+          "kind": "const",
+          "fileId": "packages/domain/agent/src/atlas",
+          "line": 67,
+          "signature": "clampPrefix = (value: number, total: number): number =>",
+          "grain": "\n/** Replay prefixes are slice bounds: truncate fractional values, never exceed total. */\nexport const clampPrefix = (value: number, total: number): number =>\n    total < 1 ? 0 : clamp(Math.trunc(value), 1, total);\n\nexport const reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState => {\n    switch (action.type) {\n        case 'prefix': {\n            const prefix = clampPrefix(action.value, state.total);\n            return prefix === state.prefix ? state : { ...state, prefix };\n        }"
+        },
+        {
           "name": "reduceAtlas",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 69,
+          "line": 70,
           "signature": "reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState => {",
-          "grain": "    Math.max(1, Math.min(total, Math.round(value)));\n\nexport const reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState => {\n    switch (action.type) {\n        case 'prefix': {\n            const prefix = clampPrefix(action.value, state.total);\n            return prefix === state.prefix ? state : { ...state, prefix };\n        }\n        case 'play':\n            return state.playing && state.prefix === 1\n                ? state"
+          "grain": "    total < 1 ? 0 : clamp(Math.trunc(value), 1, total);\n\nexport const reduceAtlas = (state: AtlasState, action: AtlasAction): AtlasState => {\n    switch (action.type) {\n        case 'prefix': {\n            const prefix = clampPrefix(action.value, state.total);\n            return prefix === state.prefix ? state : { ...state, prefix };\n        }\n        case 'play':\n            return state.playing && state.prefix === 1\n                ? state"
         },
         {
           "name": "atlasChapters",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 100,
+          "line": 101,
           "signature": "atlasChapters = (events: readonly AtlasEvent[]): readonly AtlasChapter[] => {",
           "grain": "};\n\nexport const atlasChapters = (events: readonly AtlasEvent[]): readonly AtlasChapter[] => {\n    const groups = events.reduce<{ readonly turn: number; readonly ids: string[] }[]>(\n        (all, event) => {\n            const last = all.at(-1);\n            if (last && last.turn === event.turn) last.ids.push(event.id);\n            else all.push({ turn: event.turn, ids: [event.id] });\n            return all;\n        },\n        [],"
         },
@@ -2030,7 +2038,7 @@
           "name": "atlasEdges",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 118,
+          "line": 119,
           "signature": "atlasEdges = (events: readonly AtlasEvent[]): readonly AtlasEdge[] =>",
           "grain": "};\n\nexport const atlasEdges = (events: readonly AtlasEvent[]): readonly AtlasEdge[] =>\n    events.flatMap((event) =>\n        event.parent\n            ? [\n                  {\n                      id: `edge-${event.id}`,\n                      source: event.parent,\n                      target: event.id,\n                      kind: event.status === 'failed' ? ('failed' as const) : ('causal' as const),"
         },
@@ -2038,7 +2046,7 @@
           "name": "atlasModel",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 132,
+          "line": 133,
           "signature": "atlasModel = (events: readonly AtlasEvent[]): AtlasModel => ({",
           "grain": "    );\n\nexport const atlasModel = (events: readonly AtlasEvent[]): AtlasModel => ({\n    events,\n    chapters: atlasChapters(events),\n    edges: atlasEdges(events),\n});\n\nexport const atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>\n    events.slice(0, clamp(prefix, 0, events.length));\n"
         },
@@ -2046,7 +2054,7 @@
           "name": "atlasVisible",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 138,
+          "line": 139,
           "signature": "atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>",
           "grain": "});\n\nexport const atlasVisible = (events: readonly AtlasEvent[], prefix: number) =>\n    events.slice(0, clamp(prefix, 0, events.length));\n\nexport const atlasStats = (\n    events: readonly AtlasEvent[],\n    chapters: readonly AtlasChapter[],\n    prefix: number,\n): AtlasStats => {\n    const shown = atlasVisible(events, prefix);"
         },
@@ -2054,7 +2062,7 @@
           "name": "atlasStats",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 141,
+          "line": 142,
           "signature": "atlasStats = (",
           "grain": "    events.slice(0, clamp(prefix, 0, events.length));\n\nexport const atlasStats = (\n    events: readonly AtlasEvent[],\n    chapters: readonly AtlasChapter[],\n    prefix: number,\n): AtlasStats => {\n    const shown = atlasVisible(events, prefix);\n    return {\n        shown: shown.length,\n        total: events.length,"
         },
@@ -2062,7 +2070,7 @@
           "name": "atlasTravel",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 155,
+          "line": 156,
           "signature": "atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasPoint => {",
           "grain": "};\n\nexport const atlasTravel = (from: AtlasPoint, to: AtlasPoint, t: number): AtlasPoint => {\n    const k = clamp01(t);\n    return { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k) };\n};\n\nexport interface ReplayScrubberProps {\n    readonly prefix: number;\n    readonly total: number;\n    readonly playing: boolean;"
         },
@@ -2070,7 +2078,7 @@
           "name": "ReplayScrubberProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 160,
+          "line": 161,
           "signature": "export interface ReplayScrubberProps {",
           "grain": "};\n\nexport interface ReplayScrubberProps {\n    readonly prefix: number;\n    readonly total: number;\n    readonly playing: boolean;\n}\n\nexport const replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>\n    `<div class=\"atlas-scrubber\" role=\"group\" aria-label=\"Replay prefix\">\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"play\" data-on=\"${playing}\">${playing ? 'PAUSE' : 'REPLAY'}</button>"
         },
@@ -2078,7 +2086,7 @@
           "name": "replayScrubberHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 166,
+          "line": 167,
           "signature": "replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>",
           "grain": "}\n\nexport const replayScrubberHTML = ({ prefix, total, playing }: ReplayScrubberProps): string =>\n    `<div class=\"atlas-scrubber\" role=\"group\" aria-label=\"Replay prefix\">\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"play\" data-on=\"${playing}\">${playing ? 'PAUSE' : 'REPLAY'}</button>\n        <button type=\"button\" data-sg-interactive=\"true\" data-atlas-action=\"stop\">STOP</button>\n        <input type=\"range\" min=\"1\" max=\"${Math.max(1, total)}\" value=\"${prefix}\" data-atlas-scrub aria-label=\"Replay prefix\" data-sg-interactive=\"true\" />\n        <output data-atlas-step "
         },
@@ -2086,7 +2094,7 @@
           "name": "SessionAtlasProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 174,
+          "line": 175,
           "signature": "export interface SessionAtlasProps {",
           "grain": "    </div>`;\n\nexport interface SessionAtlasProps {\n    readonly model: AtlasModel;\n    readonly state: AtlasState;\n    readonly stats: AtlasStats;\n}\n\nexport const sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {\n    const visible = new Set(atlasVisible(model.events, state.prefix).map((event) => event.id));\n    const chapters = model.chapters"
         },
@@ -2094,7 +2102,7 @@
           "name": "sessionAtlasHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/atlas",
-          "line": 180,
+          "line": 181,
           "signature": "sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {",
           "grain": "}\n\nexport const sessionAtlasHTML = ({ model, state, stats }: SessionAtlasProps): string => {\n    const visible = new Set(atlasVisible(model.events, state.prefix).map((event) => event.id));\n    const chapters = model.chapters\n        .map(\n            (chapter) =>\n                `<button type=\"button\" data-sg-interactive=\"true\" data-atlas-chapter=\"${escapeHtml(chapter.id)}\" data-on=\"${chapter.ids.every((id) => visible.has(id))}\">${escapeHtml(chapter.label)} <span>${chapter.ids.length}</span></button>`,\n        )\n        .join('');\n    const events = model.events"
         }
@@ -2153,7 +2161,7 @@
           "fileId": "packages/domain/agent/src/density",
           "line": 32,
           "signature": "gatherLayout = (",
-          "grain": "\n/** Attention is geometry: the focus moves to the origin, neighbours ring it, others drift outward. */\nexport const gatherLayout = (\n    nodes: readonly DensityNode[],\n    edges: readonly DensityEdge[],\n    focusID?: string,\n): readonly GatheredNode[] => {\n    const focus = nodes.find((node) => node.id === focusID);\n    if (!focus) return nodes.map((node) => ({ id: node.id, x: node.x, y: node.y, weight: 0 }));\n    const neighbours = new Set(\n        edges.flatMap((edge) =>"
+          "grain": "\n/** Attention is geometry: the focus moves to the origin, neighbours ring it, others drift outward. */\nexport const gatherLayout = (\n    nodes: readonly DensityNode[],\n    edges: readonly DensityEdge[],\n    focusID?: string,\n): readonly GatheredNode[] => {\n    const focus = nodes.find((node) => node.id === focusID);\n    if (!focus) return nodes.map((node) => ({ id: node.id, x: node.x, y: node.y, weight: 0 }));\n    const neighbours = new Set<string>();\n    for (const edge of edges) {"
         },
         {
           "name": "LensScope",
@@ -2185,13 +2193,13 @@
           "fileId": "packages/domain/agent/src/density",
           "line": 118,
           "signature": "lassoFrame = (",
-          "grain": "        .map((point) => point.id);\n\nexport const lassoFrame = (\n    nodes: readonly DensityNode[],\n    ids: readonly string[],\n): DensityRect | undefined => {\n    const chosen = new Set(ids);\n    const picked = nodes.filter((node) => chosen.has(node.id));\n    if (!picked.length) return undefined;\n    const xs = picked.map((node) => node.x);\n    const ys = picked.map((node) => node.y);"
+          "grain": "        .map((point) => point.id);\n\nexport const lassoFrame = (\n    nodes: readonly DensityNode[],\n    ids: readonly string[],\n): DensityRect | undefined => {\n    const chosen = new Set(ids);\n    let minX = Infinity;\n    let maxX = -Infinity;\n    let minY = Infinity;\n    let maxY = -Infinity;"
         },
         {
           "name": "internalEdgeCount",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 139,
+          "line": 143,
           "signature": "internalEdgeCount = (",
           "grain": "};\n\nexport const internalEdgeCount = (\n    edges: readonly DensityEdge[],\n    ids: readonly string[],\n): number => {\n    const chosen = new Set(ids);\n    return edges.filter((edge) => chosen.has(edge.source) && chosen.has(edge.target)).length;\n};\n\nexport interface MorphStop {"
         },
@@ -2199,7 +2207,7 @@
           "name": "MorphStop",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 147,
+          "line": 151,
           "signature": "export interface MorphStop {",
           "grain": "};\n\nexport interface MorphStop {\n    readonly id: string;\n    readonly at: number;\n}\n\n/** Layout is a step function of zoom; hosts interpolate between the two adjacent stops. */\nexport const morphTarget = (zoom: number, stops: readonly MorphStop[]): string => {\n    if (!stops.length) return '';\n    const ascending = [...stops].sort((a, b) => a.at - b.at);"
         },
@@ -2207,7 +2215,7 @@
           "name": "morphTarget",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 153,
+          "line": 157,
           "signature": "morphTarget = (zoom: number, stops: readonly MorphStop[]): string => {",
           "grain": "\n/** Layout is a step function of zoom; hosts interpolate between the two adjacent stops. */\nexport const morphTarget = (zoom: number, stops: readonly MorphStop[]): string => {\n    if (!stops.length) return '';\n    const ascending = [...stops].sort((a, b) => a.at - b.at);\n    return ascending.reduce(\n        (current, stop) => (zoom >= stop.at ? stop.id : current),\n        ascending[0]!.id,\n    );\n};\n"
         },
@@ -2215,7 +2223,7 @@
           "name": "DensityTool",
           "kind": "type",
           "fileId": "packages/domain/agent/src/density",
-          "line": 162,
+          "line": 166,
           "signature": "export type DensityTool = 'off' | 'gather' | 'lens' | 'lasso' | 'morph';",
           "grain": "};\n\nexport type DensityTool = 'off' | 'gather' | 'lens' | 'lasso' | 'morph';\n\nexport interface DensityState {\n    readonly tool: DensityTool;\n    readonly focus?: string;\n    readonly pinned: boolean;\n    readonly selection: readonly string[];\n    readonly zoom: number;\n    readonly layout: string;"
         },
@@ -2223,7 +2231,7 @@
           "name": "DensityState",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 164,
+          "line": 168,
           "signature": "export interface DensityState {",
           "grain": "export type DensityTool = 'off' | 'gather' | 'lens' | 'lasso' | 'morph';\n\nexport interface DensityState {\n    readonly tool: DensityTool;\n    readonly focus?: string;\n    readonly pinned: boolean;\n    readonly selection: readonly string[];\n    readonly zoom: number;\n    readonly layout: string;\n}\n"
         },
@@ -2231,7 +2239,7 @@
           "name": "DensityAction",
           "kind": "type",
           "fileId": "packages/domain/agent/src/density",
-          "line": 173,
+          "line": 177,
           "signature": "export type DensityAction =",
           "grain": "}\n\nexport type DensityAction =\n    | { readonly type: 'tool'; readonly tool: DensityTool }\n    | { readonly type: 'focus'; readonly id?: string }\n    | { readonly type: 'pin' }\n    | { readonly type: 'release' }\n    | { readonly type: 'scope'; readonly ids: readonly string[] }\n    | { readonly type: 'zoom'; readonly value: number }\n    | { readonly type: 'layout'; readonly id: string };\n"
         },
@@ -2239,7 +2247,7 @@
           "name": "reduceDensity",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 182,
+          "line": 186,
           "signature": "reduceDensity = (state: DensityState, action: DensityAction): DensityState => {",
           "grain": "    | { readonly type: 'layout'; readonly id: string };\n\nexport const reduceDensity = (state: DensityState, action: DensityAction): DensityState => {\n    switch (action.type) {\n        case 'tool':\n            return state.tool === action.tool ? state : { ...state, tool: action.tool };\n        case 'focus':\n            return state.focus === action.id ? state : { ...state, focus: action.id };\n        case 'pin':\n            return state.pinned ? state : { ...state, pinned: true };\n        case 'release':"
         },
@@ -2247,7 +2255,7 @@
           "name": "DensityPanelProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/density",
-          "line": 206,
+          "line": 210,
           "signature": "export interface DensityPanelProps {",
           "grain": "};\n\nexport interface DensityPanelProps {\n    readonly state: DensityState;\n    readonly gathered: number;\n    readonly scoped: number;\n    readonly internal: number;\n    readonly tools?: readonly DensityTool[];\n}\n\nexport const densityPanelHTML = ({"
         },
@@ -2255,7 +2263,7 @@
           "name": "densityPanelHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/density",
-          "line": 214,
+          "line": 218,
           "signature": "densityPanelHTML = ({",
           "grain": "}\n\nexport const densityPanelHTML = ({\n    state,\n    gathered,\n    scoped,\n    internal,\n    tools = ['gather', 'lens', 'lasso', 'morph', 'off'],\n}: DensityPanelProps): string => {\n    const buttons = tools\n        .map("
         }
@@ -2674,7 +2682,7 @@
           "name": "TabEntry",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 5,
+          "line": 6,
           "signature": "export interface TabEntry {",
           "doc": "A committed entry; the same id survives a fork so a diff can compare branches.",
           "grain": "\n/** A committed entry; the same id survives a fork so a diff can compare branches. */\nexport interface TabEntry {\n    readonly id: string;\n    readonly text: string;\n}\n\n/** A conversation branch over committed entries, with its own replay prefix. */\nexport interface ConversationTab {\n    readonly id: string;\n    readonly label: string;"
@@ -2683,7 +2691,7 @@
           "name": "ConversationTab",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 11,
+          "line": 12,
           "signature": "export interface ConversationTab {",
           "doc": "A conversation branch over committed entries, with its own replay prefix.",
           "grain": "\n/** A conversation branch over committed entries, with its own replay prefix. */\nexport interface ConversationTab {\n    readonly id: string;\n    readonly label: string;\n    readonly entries: readonly TabEntry[];\n    readonly prefix: number;\n    readonly parentID?: string;\n    readonly forkAt?: number;\n}\n"
@@ -2692,7 +2700,7 @@
           "name": "TabModel",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 20,
+          "line": 21,
           "signature": "export interface TabModel {",
           "grain": "}\n\nexport interface TabModel {\n    readonly tabs: readonly ConversationTab[];\n    readonly active: string;\n}\n\nexport type TabAction =\n    | { readonly type: 'open'; readonly tab: ConversationTab }\n    | { readonly type: 'select'; readonly id: string }\n    | {"
         },
@@ -2700,7 +2708,7 @@
           "name": "TabAction",
           "kind": "type",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 25,
+          "line": 26,
           "signature": "export type TabAction =",
           "grain": "}\n\nexport type TabAction =\n    | { readonly type: 'open'; readonly tab: ConversationTab }\n    | { readonly type: 'select'; readonly id: string }\n    | {\n          readonly type: 'fork';\n          readonly id: string;\n          readonly from: string;\n          readonly at: number;\n          readonly label?: string;"
         },
@@ -2708,7 +2716,7 @@
           "name": "reduceTabs",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 43,
+          "line": 41,
           "signature": "reduceTabs = (state: TabModel, action: TabAction): TabModel => {",
           "grain": "\n/** Pure tab transitions. Hosts commit the corresponding fork fact; this model never writes it. */\nexport const reduceTabs = (state: TabModel, action: TabAction): TabModel => {\n    const find = (id: string) => state.tabs.find((tab) => tab.id === id);\n    switch (action.type) {\n        case 'open':\n            return find(action.tab.id)\n                ? state\n                : {\n                      tabs: [...state.tabs, action.tab],\n                      active: state.active || action.tab.id,"
         },
@@ -2716,7 +2724,7 @@
           "name": "TabForkEdge",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 112,
+          "line": 110,
           "signature": "export interface TabForkEdge {",
           "grain": "};\n\nexport interface TabForkEdge {\n    readonly id: string;\n    readonly source: string;\n    readonly target: string;\n    readonly kind: 'fork';\n    readonly at: number;\n}\n\n/** Fork edges are derived from a child's parent id; they never add graph data. */"
         },
@@ -2724,7 +2732,7 @@
           "name": "tabForkEdges",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 121,
+          "line": 119,
           "signature": "tabForkEdges = (state: TabModel): readonly TabForkEdge[] =>",
           "grain": "\n/** Fork edges are derived from a child's parent id; they never add graph data. */\nexport const tabForkEdges = (state: TabModel): readonly TabForkEdge[] =>\n    state.tabs.flatMap((tab) =>\n        tab.parentID\n            ? [\n                  {\n                      id: `fork:${tab.id}`,\n                      source: tab.parentID,\n                      target: tab.id,\n                      kind: 'fork' as const,"
         },
@@ -2732,7 +2740,7 @@
           "name": "tabLines",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 136,
+          "line": 134,
           "signature": "tabLines = (tab: ConversationTab): readonly TerminalLine[] =>",
           "grain": "    );\n\nexport const tabLines = (tab: ConversationTab): readonly TerminalLine[] =>\n    tab.entries.map((entry) => ({\n        id: entry.id,\n        kind: 'message',\n        status: 'complete',\n        label: entry.text,\n        text: entry.text,\n    }));\n"
         },
@@ -2740,7 +2748,7 @@
           "name": "tabDiff",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 146,
+          "line": 144,
           "signature": "tabDiff = (",
           "grain": "\n/** Parent/child comparison over one projection; ids survive the fork boundary. */\nexport const tabDiff = (\n    state: TabModel,\n    id: string = state.active,\n    peerID?: string,\n): TerminalLineDiff => {\n    const tab = state.tabs.find((entry) => entry.id === id);\n    const peer = state.tabs.find((entry) => entry.id === (peerID ?? tab?.parentID));\n    return tab && peer\n        ? terminalDiff(tabLines(peer), tabLines(tab))"
         },
@@ -2748,7 +2756,7 @@
           "name": "TabPanelProps",
           "kind": "interface",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 158,
+          "line": 156,
           "signature": "export interface TabPanelProps {",
           "grain": "};\n\nexport interface TabPanelProps {\n    readonly model: TabModel;\n    readonly diff?: TerminalLineDiff;\n    readonly showDiff?: boolean;\n}\n\n/** Native controls only; one `data-tab-action` id carries tab, fork, diff and replay. */\nexport const tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): string => {\n    const active = model.tabs.find((tab) => tab.id === model.active);"
         },
@@ -2756,12 +2764,20 @@
           "name": "tabPanelHTML",
           "kind": "const",
           "fileId": "packages/domain/agent/src/tabs",
-          "line": 165,
+          "line": 163,
           "signature": "tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): string => {",
           "grain": "\n/** Native controls only; one `data-tab-action` id carries tab, fork, diff and replay. */\nexport const tabPanelHTML = ({ model, diff, showDiff = false }: TabPanelProps): string => {\n    const active = model.tabs.find((tab) => tab.id === model.active);\n    const total = active?.entries.length ?? 0;\n    const prefix = active?.prefix ?? 0;\n    const changed = diff?.changed ?? [];\n    const diffHTML =\n        !showDiff || !diff\n            ? ''\n            : `<div class=\"tab-diff\" data-tab-diff>"
         }
       ],
       "imports": [
+        {
+          "specifier": "./atlas",
+          "fileId": "packages/domain/agent/src/atlas",
+          "names": [
+            "clampPrefix"
+          ],
+          "kind": "import"
+        },
         {
           "specifier": "spacegraphjs/terminal",
           "fileId": "src/terminal",
@@ -2773,7 +2789,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\nimport { terminalDiff, type TerminalLine, type TerminalLineDiff } from 'spacegraphjs/terminal';\n\n/** A committed entry; the same id survives a fork so a diff can compare branches. */\nexpo"
+      "grain": "import { clampPrefix } from './atlas';\nimport { escapeHtml } from '@spacegraphjs/renderer';\nimport { terminalDiff, type TerminalLine, type TerminalLineDiff } from 'spacegraphjs/terminal';\n\n/** A committed entry; the same id survives a fork "
     },
     {
       "id": "packages/domain/agent/src/team",
@@ -4521,7 +4537,7 @@
           "name": "WorkflowEvent",
           "kind": "type",
           "fileId": "packages/domain/workflow/src/mapping",
-          "line": 11,
+          "line": 10,
           "signature": "export type WorkflowEvent =",
           "grain": "} from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n          readonly workflowId: string;\n          readonly name?: string;\n          readonly at?: number;\n      }\n    | {\n          readonly type: 'workflow-end';"
         },
@@ -4529,14 +4545,14 @@
           "name": "WorkflowEventMapper",
           "kind": "class",
           "fileId": "packages/domain/workflow/src/mapping",
-          "line": 94,
+          "line": 93,
           "signature": "export class WorkflowEventMapper extends DomainEventMapper {",
           "doc": "Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside.",
-          "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class WorkflowEventMapper extends DomainEventMapper {\n    constructor(prefix = 'workflow') {\n        super(prefix);\n    }\n\n    map(event: WorkflowEvent): readonly KernelOp[] {\n        const { id, next } = this;\n        const root = id(event.workflowId, 'workflow');\n        const owner = ownerOf(id, event.workflowId, 'workflow');"
+          "grain": "\n/** Converts host events into KernelOps. Hosts may use it or write their own. No host vocabulary inside. */\nexport class WorkflowEventMapper extends DomainEventMapper {\n    // Built once: the vocabulary is constant and id/next are bound for the mapper's lifetime,\n    // so per-event construction was ~10 dead closures per event.\n    #steps: ReturnType<typeof createRunStepOps> | undefined;\n\n    constructor(prefix = 'workflow') {\n        super(prefix);\n    }\n"
         }
       ],
       "imports": [],
-      "grain": "import {\n    addEdge,\n    addNode,\n    createArtifactOps,\n    createRunStepOps,\n    DomainEventMapper,\n    ownerOf,\n    type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-st"
+      "grain": "import {\n    addEdge,\n    addNode,\n    createArtifactOps,\n    createRunStepOps,\n    DomainEventMapper,\n    type KernelOp,\n} from '@spacegraphjs/kernel';\n\nexport type WorkflowEvent =\n    | {\n          readonly type: 'workflow-start';\n       "
     },
     {
       "id": "packages/domain/workflow/src/selectors",
@@ -4549,7 +4565,7 @@
           "fileId": "packages/domain/workflow/src/selectors",
           "line": 9,
           "signature": "export type WorkflowTrace = Trace;",
-          "grain": "import { WORKFLOW_RELATIONS, dataString, roleOf, type WorkflowView } from './vocabulary';\n\nexport type WorkflowTrace = Trace;\n\nconst TRACE_KINDS: Readonly<Record<string, readonly string[]>> = {\n    why: ['writes', 'delegates', 'contains'],\n    'led-here': ['orders'],\n    downstream: ['orders', 'writes', 'delegates', 'retries'],\n    upstream: ['contains', 'orders', 'retries'],\n    related: ['contains', 'writes', 'delegates', 'orders', 'retries'],\n};"
+          "grain": "import { WORKFLOW_RELATIONS, dataString, roleOf, type WorkflowView } from './vocabulary';\n\nexport type WorkflowTrace = Trace;\n\nconst TRACE_KINDS: Readonly<Record<string, readonly string[]>> = {\n    why: ['writes', 'produces', 'delegates', 'contains'],\n    'led-here': ['orders'],\n    downstream: ['orders', 'writes', 'produces', 'delegates', 'retries'],\n    upstream: ['contains', 'orders', 'retries'],\n    related: ['contains', 'writes', 'produces', 'delegates', 'orders', 'retries'],\n};"
         },
         {
           "name": "WorkflowRetry",
@@ -4636,15 +4652,15 @@
           "fileId": "packages/domain/workflow/src/vocabulary",
           "line": 21,
           "signature": "export type WorkflowKind = (typeof WORKFLOW_KINDS)[number];",
-          "grain": "    'retry',\n] as const;\nexport type WorkflowKind = (typeof WORKFLOW_KINDS)[number];\n\nexport const EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'retries'] as const;\nexport type WorkflowEdgeKind = (typeof EDGE_KINDS)[number];\n\nexport const WORKFLOW_ROLES = [\n    'workflow',\n    'subworkflow',\n    'step',"
+          "grain": "    'retry',\n] as const;\nexport type WorkflowKind = (typeof WORKFLOW_KINDS)[number];\n\nexport const EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'produces', 'retries'] as const;\nexport type WorkflowEdgeKind = (typeof EDGE_KINDS)[number];\n\nexport const WORKFLOW_ROLES = [\n    'workflow',\n    'subworkflow',\n    'step',"
         },
         {
           "name": "EDGE_KINDS",
           "kind": "const",
           "fileId": "packages/domain/workflow/src/vocabulary",
           "line": 23,
-          "signature": "EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'retries'] as const",
-          "grain": "export type WorkflowKind = (typeof WORKFLOW_KINDS)[number];\n\nexport const EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'retries'] as const;\nexport type WorkflowEdgeKind = (typeof EDGE_KINDS)[number];\n\nexport const WORKFLOW_ROLES = [\n    'workflow',\n    'subworkflow',\n    'step',\n    'run',\n    'trigger',",
+          "signature": "EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'produces', 'retries'] as const",
+          "grain": "export type WorkflowKind = (typeof WORKFLOW_KINDS)[number];\n\nexport const EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'produces', 'retries'] as const;\nexport type WorkflowEdgeKind = (typeof EDGE_KINDS)[number];\n\nexport const WORKFLOW_ROLES = [\n    'workflow',\n    'subworkflow',\n    'step',\n    'run',\n    'trigger',",
           "references": [
             "packages/domain/agent/src/vocabulary:EDGE_KINDS",
             "packages/domain/data/src/vocabulary:EDGE_KINDS",
@@ -4657,7 +4673,7 @@
           "fileId": "packages/domain/workflow/src/vocabulary",
           "line": 24,
           "signature": "export type WorkflowEdgeKind = (typeof EDGE_KINDS)[number];",
-          "grain": "\nexport const EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'retries'] as const;\nexport type WorkflowEdgeKind = (typeof EDGE_KINDS)[number];\n\nexport const WORKFLOW_ROLES = [\n    'workflow',\n    'subworkflow',\n    'step',\n    'run',\n    'trigger',\n    'failure',"
+          "grain": "\nexport const EDGE_KINDS = ['contains', 'orders', 'delegates', 'writes', 'produces', 'retries'] as const;\nexport type WorkflowEdgeKind = (typeof EDGE_KINDS)[number];\n\nexport const WORKFLOW_ROLES = [\n    'workflow',\n    'subworkflow',\n    'step',\n    'run',\n    'trigger',\n    'failure',"
         },
         {
           "name": "WORKFLOW_ROLES",
@@ -4766,7 +4782,7 @@
           "fileId": "packages/export/src/GraphExportControl",
           "line": 19,
           "signature": "GraphExportControl = (props: GraphExportControlProps): JSX.Element => {",
-          "grain": "}\n\nexport const GraphExportControl = (props: GraphExportControlProps): JSX.Element => {\n    const { onExport, renderModel, onCopyView, t, Icon, Popover } = props;\n    const renderIcon = Icon ?? createIconRenderer();\n    const PopoverComponent = Popover ?? createPopoverRenderer();\n\n    return (\n        <>\n            <Show when={onCopyView} fallback={null}>\n                <button"
+          "grain": "}\n\nexport const GraphExportControl = (props: GraphExportControlProps): JSX.Element => {\n    const { onExport, renderModel, onCopyView, t, Icon, Popover } = props;\n    const renderIcon = Icon ?? createIconRenderer();\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    return (\n        <>\n            <Show when={onCopyView} fallback={null}>\n                <button"
         }
       ],
       "imports": [],
@@ -4781,7 +4797,7 @@
           "name": "standaloneHtml",
           "kind": "function",
           "fileId": "packages/export/src/export",
-          "line": 32,
+          "line": 26,
           "signature": "export function standaloneHtml(",
           "doc": "The exported page: the drawing, the session's name, and the data behind it.",
           "grain": " * The exported page: the drawing, the session's name, and the data behind it.\n */\nexport function standaloneHtml(\n    svg: string,\n    json: string,\n    theme: RenderTheme,\n    sessionTitle: string,\n    testedCommit: string,\n    timestamp: string,\n): string {\n    return `<!DOCTYPE html>"
@@ -4790,14 +4806,14 @@
           "name": "exportGraph",
           "kind": "function",
           "fileId": "packages/export/src/export",
-          "line": 79,
+          "line": 73,
           "signature": "export function exportGraph(",
           "doc": "T3.4 — the map leaves the browser as a file: the drawing (SVG), the data behind it (JSON), or a",
           "grain": " * canvas says.\n */\nexport function exportGraph(\n    format: ExportFormat,\n    model: RenderModel,\n    options: ExportOptions,\n): void {\n    const timestamp = options.timestamp ?? new Date().toISOString();\n    const sessionTitle = options.sessionTitle ?? 'Session';\n    const testedCommit = options.testedCommit ?? 'unknown';\n"
         }
       ],
       "imports": [],
-      "grain": "import {\n    escapeHtml as escapeMarkup,\n    type RenderModel,\n    type RenderTheme,\n} from '@spacegraphjs/renderer';\nimport { renderToSVG, serializeRenderModel, type SvgOptions } from '@spacegraphjs/svg-renderer';\n\nimport type { ExportForm"
+      "grain": "import { escapeHtml, type RenderModel, type RenderTheme } from '@spacegraphjs/renderer';\nimport { renderToSVG, serializeRenderModel, type SvgOptions } from '@spacegraphjs/svg-renderer';\n\nimport type { ExportFormat, ExportOptions } from '@sp"
     },
     {
       "id": "packages/export/src/index",
@@ -5876,9 +5892,9 @@
           "name": "diffCollectionById",
           "kind": "const",
           "fileId": "packages/kernel/src/collection-diff",
-          "line": 32,
+          "line": 34,
           "signature": "diffCollectionById = <T extends { readonly id: string }>(",
-          "grain": " * insensitive. Added and changed follow `after` order, removed follows `before` order.\n */\nexport const diffCollectionById = <T extends { readonly id: string }>(\n    before: readonly T[],\n    after: readonly T[],\n    serialize: (item: T) => string = stableSerialize,\n): KeyedCollectionDiff<T> => {\n    const beforeByID = new Map<string, T>();\n    for (const item of before) beforeByID.set(item.id, item);\n    const afterByID = new Map<string, T>();\n    const added: T[] = [];"
+          "grain": " * follows `before` order.\n */\nexport const diffCollectionById = <T extends { readonly id: string }>(\n    before: readonly T[],\n    after: readonly T[],\n    serialize: (item: T) => string = stableSerialize,\n    equals?: (a: T, b: T) => boolean,\n): KeyedCollectionDiff<T> => {\n    const beforeByID = new Map<string, T>();\n    for (const item of before) beforeByID.set(item.id, item);\n    const afterByID = new Map<string, T>();"
         }
       ],
       "imports": [],
@@ -6449,7 +6465,7 @@
           "name": "createGraphHistory",
           "kind": "function",
           "fileId": "packages/kernel/src/graph-history",
-          "line": 162,
+          "line": 164,
           "signature": "export function createGraphHistory(",
           "doc": "Create a GraphHistory from a SessionKernel with default configuration.",
           "grain": " * Create a GraphHistory from a SessionKernel with default configuration.\n */\nexport function createGraphHistory(\n    sessionKernel: SessionKernel,\n    limit: number,\n    labeler?: (version: number, kernel: Kernel) => string,\n): GraphHistory {\n    return new GraphHistory(sessionKernel, { limit, labeler });\n}\n"
@@ -6831,7 +6847,7 @@
           "name": "query",
           "kind": "const",
           "fileId": "packages/kernel/src/query",
-          "line": 61,
+          "line": 62,
           "signature": "query = (kernel: Kernel, options: GraphQueryOptions = {}): GraphQuery => {",
           "grain": "};\n\nexport const query = (kernel: Kernel, options: GraphQueryOptions = {}): GraphQuery => {\n    let index: SpatialIndex2D | undefined;\n    const spatial = () => {\n        if (index) return index;\n        index = new SpatialIndex2D();\n        for (const [id, point] of options.positions ?? []) index.insert(id, point.x, point.y);\n        return index;\n    };\n"
         }
@@ -7525,7 +7541,7 @@
           "name": "pathsBetween",
           "kind": "function",
           "fileId": "packages/kernel/src/walks",
-          "line": 87,
+          "line": 88,
           "signature": "export function pathsBetween(kernel: Kernel, from: NodeID, to: NodeID): NodeID[][] {",
           "doc": "Finds all paths between two nodes using BFS.",
           "grain": " * Follows directed edges only (source -> target).\n */\nexport function pathsBetween(kernel: Kernel, from: NodeID, to: NodeID): NodeID[][] {\n    if (!kernel.nodes.some((node) => node.id === from)) return [];\n    if (!kernel.nodes.some((node) => node.id === to)) return [];\n    if (from === to) return [[from]];\n\n    // Build adjacency (directed: source -> target)\n    const adjacency = adjacencyOf<NodeID>(kernel.edges, (edge, add) =>\n        add(edge.source, edge.target),\n    );"
@@ -7534,7 +7550,7 @@
           "name": "defaultScorer",
           "kind": "function",
           "fileId": "packages/kernel/src/walks",
-          "line": 130,
+          "line": 136,
           "signature": "export function defaultScorer(node: Node, needle: string): number {",
           "doc": "Default search scorer for ranking search results.",
           "grain": " * Ties are broken by model order (stable sort).\n */\nexport function defaultScorer(node: Node, needle: string): number {\n    const lowerNeedle = needle.toLowerCase();\n    const label = node.label.toLowerCase();\n    if (label.startsWith(lowerNeedle)) return 0;\n    if (label.includes(lowerNeedle)) return 1;\n\n    // Check name field\n    const name = node.data?.name as string | undefined;\n    if (name?.toLowerCase().includes(lowerNeedle)) return 2;"
@@ -8681,15 +8697,15 @@
           "name": "UseAnnotationsOptions",
           "kind": "interface",
           "fileId": "packages/overlays/src/useAnnotations",
-          "line": 23,
+          "line": 14,
           "signature": "export interface UseAnnotationsOptions<NodeID extends string = string> {",
-          "grain": "}\n\nexport interface UseAnnotationsOptions<NodeID extends string = string> {\n    /** The annotation store (can be in-memory or persisted). */\n    store: AnnotationStore;\n    /** Get the current selection (node IDs). */\n    selection: () => readonly NodeID[];\n    /** Look up a node by ID. */\n    nodeLookup: (id: NodeID) => { id: NodeID; kind: string; turnID?: string } | undefined;\n    /** Announce a message to the user (e.g., via toast/screen reader). */\n    onAnnounce: (message: string) => void;"
+          "grain": "import { withAnnotations } from './annotations';\n\nexport interface UseAnnotationsOptions<NodeID extends string = string> {\n    /** The annotation store (can be in-memory or persisted). */\n    store: AnnotationStore;\n    /** Get the current selection (node IDs). */\n    selection: () => readonly NodeID[];\n    /** Look up a node by ID. */\n    nodeLookup: (id: NodeID) => { id: NodeID; kind: string; turnID?: string } | undefined;\n    /** Announce a message to the user (e.g., via toast/screen reader). */\n    onAnnounce: (message: string) => void;"
         },
         {
           "name": "UseAnnotationsReturn",
           "kind": "interface",
           "fileId": "packages/overlays/src/useAnnotations",
-          "line": 38,
+          "line": 29,
           "signature": "export interface UseAnnotationsReturn<NodeID extends string = string> {",
           "grain": "}\n\nexport interface UseAnnotationsReturn<NodeID extends string = string> {\n    /** All annotations. */\n    annotations: Annotations;\n    /** Get annotations for the current target. */\n    targetAnnotations: () => Annotation[];\n    /** The current target node ID (for composing a new note). */\n    noteTarget: () => NodeID | undefined;\n    /** The annotation being edited (if any). */\n    editingNote: () => string | undefined;"
         },
@@ -8697,7 +8713,7 @@
           "name": "useAnnotations",
           "kind": "function",
           "fileId": "packages/overlays/src/useAnnotations",
-          "line": 69,
+          "line": 60,
           "signature": "export function useAnnotations<NodeID extends string>(",
           "grain": "}\n\nexport function useAnnotations<NodeID extends string>(\n    options: UseAnnotationsOptions<NodeID>,\n): UseAnnotationsReturn<NodeID> {\n    const { store, selection, nodeLookup, onAnnounce, policy } = options;\n    const [noteTarget, setNoteTarget] = createSignal<NodeID | undefined>();\n    const [editingNote, setEditingNote] = createSignal<string>();\n    const [annotations, setAnnotations] = createStore<Annotations>(store.annotations);\n\n    const openNoteComposer = () => {"
         }
@@ -10615,19 +10631,19 @@
           "line": 4,
           "signature": "export type SearchTextFn = (node: GraphNode) => string[];",
           "doc": "Search function signature for custom ranking.",
-          "grain": "\n/** Search function signature for custom ranking. */\nexport type SearchTextFn = (node: GraphNode) => string[];\n\n/** Default search text extractor: label, summary and the common data fields. */\nexport const defaultSearchText: SearchTextFn = (node: GraphNode) =>\n    [\n        node.label,\n        node.summary,\n        node.data?.name as string | undefined,\n        node.data?.path as string | undefined,"
+          "grain": "\n/** Search function signature for custom ranking. */\nexport type SearchTextFn = (node: GraphNode) => string[];\n\n// Search runs per keystroke over the same model; stringifying an input object again per query is\n// the hot cost. View models are rebuilt on fold, so an unchanged input identity means unchanged\n// text — cache by identity and let unreachable inputs be collected with their nodes.\nconst inputTextCache = new WeakMap<object, string>();\n\n/** The stringified `data.input` of a node, cached by input identity; undefined when there is none. */\nconst stringifiedInput = (node: GraphNode): stri"
         },
         {
           "name": "defaultSearchText",
           "kind": "const",
           "fileId": "packages/search/src/search-text",
-          "line": 7,
+          "line": 24,
           "signature": "defaultSearchText: SearchTextFn = (node: GraphNode) =>",
-          "grain": "\n/** Default search text extractor: label, summary and the common data fields. */\nexport const defaultSearchText: SearchTextFn = (node: GraphNode) =>\n    [\n        node.label,\n        node.summary,\n        node.data?.name as string | undefined,\n        node.data?.path as string | undefined,\n        node.data?.command as string | undefined,\n        node.data?.input ? JSON.stringify(node.data.input) : undefined,\n    ].filter((value): value is string => !!value);"
+          "grain": "\n/** Default search text extractor: label, summary and the common data fields. */\nexport const defaultSearchText: SearchTextFn = (node: GraphNode) =>\n    [\n        node.label,\n        node.summary,\n        node.data?.name as string | undefined,\n        node.data?.path as string | undefined,\n        node.data?.command as string | undefined,\n        stringifiedInput(node),\n    ].filter((value): value is string => !!value);"
         }
       ],
       "imports": [],
-      "grain": "import type { GraphNode } from '@spacegraphjs/shared';\n\n/** Search function signature for custom ranking. */\nexport type SearchTextFn = (node: GraphNode) => string[];\n\n/** Default search text extractor: label, summary and the common data fi"
+      "grain": "import type { GraphNode } from '@spacegraphjs/shared';\n\n/** Search function signature for custom ranking. */\nexport type SearchTextFn = (node: GraphNode) => string[];\n\n// Search runs per keystroke over the same model; stringifying an input "
     },
     {
       "id": "packages/search/src/search",
@@ -11658,13 +11674,13 @@
           "line": 62,
           "signature": "export function project(options: MinimapOptions): MinimapProjection {",
           "doc": "The projection of a set of positions into an overview box. The content is centred, the Y axis is",
-          "grain": " * because the offsets use the raw span while the scale clamps a zero span to one pixel.\n */\nexport function project(options: MinimapOptions): MinimapProjection {\n    const points = [...options.positions.values()];\n    const bounds: MinimapBounds = points.length\n        ? {\n              minX: Math.min(...points.map((point) => point.x)),\n              maxX: Math.max(...points.map((point) => point.x)),\n              minY: Math.min(...points.map((point) => point.y)),\n              maxY: Math.max(...points.map((point) => point.y)),\n          }"
+          "grain": " * because the offsets use the raw span while the scale clamps a zero span to one pixel.\n */\nexport function project(options: MinimapOptions): MinimapProjection {\n    // Scalar fold: hosts recompute this per viewport frame over every placed node, so no\n    // intermediate arrays (and no 20k-argument spreads) on the way to the bounds.\n    let minX = Infinity;\n    let maxX = -Infinity;\n    let minY = Infinity;\n    let maxY = -Infinity;\n    for (const point of options.positions.values()) {\n        if (point.x < minX) minX = point.x;"
         },
         {
           "name": "Navigation",
           "kind": "const",
           "fileId": "packages/shared/src/navigation",
-          "line": 115,
+          "line": 120,
           "signature": "Navigation = { project }",
           "grain": "\n// Navigation namespace\nexport const Navigation = { project };\n",
           "references": [
@@ -12783,98 +12799,6 @@
           "line": 33,
           "signature": "export function createPerformanceMonitor(config: PerformanceConfig = {}): PerformanceMonitor {",
           "grain": "}\n\nexport function createPerformanceMonitor(config: PerformanceConfig = {}): PerformanceMonitor {\n    const limit = config.sampleSize ?? 60;\n    const frames: number[] = [];\n    const cpu: number[] = [];\n    const gpu: number[] = [];\n    const marks = new Map<string, number>();\n    const profiles = new Map<string, number[]>();\n    const thresholds = new Map(Object.entries(config.thresholds ?? {}));\n    const frameListeners = new Set<(m: FrameMetrics) => void>();"
-        },
-        {
-          "name": "GPUTimer",
-          "kind": "interface",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 190,
-          "signature": "export interface GPUTimer {",
-          "grain": "}\n\nexport interface GPUTimer {\n    readonly available: boolean;\n    beginQuery(name: string): void;\n    endQuery(name: string): void;\n    getResult(name: string): number | null;\n    getAll(): ReadonlyMap<string, number>;\n    clear(): void;\n}\n"
-        },
-        {
-          "name": "createGPUTimer",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 200,
-          "signature": "export function createGPUTimer(): GPUTimer {",
-          "doc": "CPU-timed fallback; hosts with WebGL2/WebGPU can replace this.",
-          "grain": "\n/** CPU-timed fallback; hosts with WebGL2/WebGPU can replace this. */\nexport function createGPUTimer(): GPUTimer {\n    const results = new Map<string, number>();\n    const active = new Map<string, number>();\n    return {\n        available: false,\n        beginQuery(name) {\n            active.set(name, performance.now());\n        },\n        endQuery(name) {"
-        },
-        {
-          "name": "createWebGL2GPUTimer",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 225,
-          "signature": "export function createWebGL2GPUTimer(gl: WebGL2RenderingContext): GPUTimer | null {",
-          "doc": "WebGL2-backed GPU timer using EXT_disjoint_timer_query.",
-          "grain": "\n/** WebGL2-backed GPU timer using EXT_disjoint_timer_query. */\nexport function createWebGL2GPUTimer(gl: WebGL2RenderingContext): GPUTimer | null {\n    const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');\n    if (!ext) return null;\n\n    const results = new Map<string, number>();\n    const activeQueries = new Map<string, WebGLQuery>();\n\n    return {\n        available: true,"
-        },
-        {
-          "name": "createWebGPUGPUTimer",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 275,
-          "signature": "export function createWebGPUGPUTimer(device: GPUDevice): GPUTimer | null {",
-          "doc": "WebGPU-backed GPU timer using GPUComputePassEncoder.writeTimestamp.",
-          "grain": "\n/** WebGPU-backed GPU timer using GPUComputePassEncoder.writeTimestamp. */\nexport function createWebGPUGPUTimer(device: GPUDevice): GPUTimer | null {\n    if (!device.features.has('timestamp-query')) return null;\n\n    const results = new Map<string, number>();\n    const querySets = new Map<string, GPUQuerySet>();\n    const activeQueries = new Map<string, number>(); // query index per name\n    let nextQueryIndex = 0;\n    let currentQuerySet: GPUQuerySet | null = null;\n    const maxQueriesPerSet = 256;"
-        },
-        {
-          "name": "createAutoGPUTimer",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 328,
-          "signature": "export function createAutoGPUTimer(",
-          "doc": "Auto-detect and create the best available GPU timer.",
-          "grain": "\n/** Auto-detect and create the best available GPU timer. */\nexport function createAutoGPUTimer(\n    context: WebGL2RenderingContext | GPUDevice | HTMLCanvasElement,\n): GPUTimer {\n    if (context instanceof WebGL2RenderingContext) {\n        return createWebGL2GPUTimer(context) ?? createGPUTimer();\n    }\n    if (typeof GPUDevice !== 'undefined' && context instanceof GPUDevice) {\n        return createWebGPUGPUTimer(context) ?? createGPUTimer();\n    }"
-        },
-        {
-          "name": "TimelineRecording",
-          "kind": "interface",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 345,
-          "signature": "export interface TimelineRecording {",
-          "grain": "}\n\nexport interface TimelineRecording {\n    name: string;\n    startTime: number;\n    events: Array<{ time: number; name: string; data?: unknown }>;\n}\n\nexport interface DevToolsIntegration {\n    readonly connected: boolean;\n    connect(port: { postMessage(message: unknown): void }): void;"
-        },
-        {
-          "name": "DevToolsIntegration",
-          "kind": "interface",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 351,
-          "signature": "export interface DevToolsIntegration {",
-          "grain": "}\n\nexport interface DevToolsIntegration {\n    readonly connected: boolean;\n    connect(port: { postMessage(message: unknown): void }): void;\n    disconnect(): void;\n    recordTimeline(name: string): TimelineRecording;\n    stopTimeline(recording: TimelineRecording): {\n        name: string;\n        duration: number;\n        events: TimelineRecording['events'];"
-        },
-        {
-          "name": "createDevToolsIntegration",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 364,
-          "signature": "export function createDevToolsIntegration(): DevToolsIntegration {",
-          "grain": "}\n\nexport function createDevToolsIntegration(): DevToolsIntegration {\n    const recordings = new Map<string, TimelineRecording>();\n    let connected = false;\n    return {\n        get connected() {\n            return connected;\n        },\n        connect() {\n            connected = true;"
-        },
-        {
-          "name": "calculateFPS",
-          "kind": "const",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 395,
-          "signature": "calculateFPS = (frameTimes: number[]): number =>",
-          "grain": "}\n\nexport const calculateFPS = (frameTimes: number[]): number =>\n    frameTimes.length === 0\n        ? 0\n        : 1000 / (frameTimes.reduce((sum, value) => sum + value, 0) / frameTimes.length);\n\nexport function formatBytes(bytes: number): string {\n    if (bytes === 0) return '0 B';\n    const units = ['B', 'KB', 'MB', 'GB'];\n    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);"
-        },
-        {
-          "name": "formatBytes",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 400,
-          "signature": "export function formatBytes(bytes: number): string {",
-          "grain": "        : 1000 / (frameTimes.reduce((sum, value) => sum + value, 0) / frameTimes.length);\n\nexport function formatBytes(bytes: number): string {\n    if (bytes === 0) return '0 B';\n    const units = ['B', 'KB', 'MB', 'GB'];\n    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);\n    return `${(bytes / 1024 ** index).toFixed(1)} ${units[index]}`;\n}\n\nexport function percentile(values: number[], p: number): number {\n    if (values.length === 0) return 0;"
-        },
-        {
-          "name": "percentile",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/performance",
-          "line": 407,
-          "signature": "export function percentile(values: number[], p: number): number {",
-          "grain": "}\n\nexport function percentile(values: number[], p: number): number {\n    if (values.length === 0) return 0;\n    const sorted = [...values].sort((a, b) => a - b);\n    return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];\n}\n"
         }
       ],
       "imports": [],
@@ -12950,42 +12874,6 @@
           "line": 73,
           "signature": "export function createSyncEngine(): SyncEngine {",
           "grain": "};\n\nexport function createSyncEngine(): SyncEngine {\n    const sources = new Map<string, SourceEntry>();\n    let resolver: ConflictResolver = () => 'remote';\n\n    return {\n        connect(source, mapping, target) {\n            const entry: SourceEntry = {\n                status: { sourceId: source.id, active: true, pendingChanges: 0 },\n                unsubscribe: () => {},"
-        },
-        {
-          "name": "createPollingSource",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/reactive",
-          "line": 162,
-          "signature": "export function createPollingSource<T>(",
-          "doc": "Polling source — works in Node and the browser.",
-          "grain": "\n/** Polling source — works in Node and the browser. */\nexport function createPollingSource<T>(\n    url: string,\n    intervalMs: number,\n    parse: (response: Response) => Promise<T[]> = (response) => response.json() as Promise<T[]>,\n): DataSource<T> {\n    const load = async (): Promise<T[]> => {\n        const response = await fetch(url);\n        if (!response.ok) throw new Error(`Fetch failed: ${response.status}`);\n        return parse(response);"
-        },
-        {
-          "name": "createMessageChannelSource",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/reactive",
-          "line": 188,
-          "signature": "export function createMessageChannelSource<T>(port: {",
-          "doc": "MessageChannel source — isolates work in a worker.",
-          "grain": "\n/** MessageChannel source — isolates work in a worker. */\nexport function createMessageChannelSource<T>(port: {\n    onmessage: ((event: { data: T[] }) => void) | null;\n}): DataSource<T> {\n    return {\n        id: 'channel',\n        subscribe(cb) {\n            const handler = (event: { data: T[] }) => cb(event.data);\n            port.onmessage = handler;\n            return createSubscription(() => {"
-        },
-        {
-          "name": "createWebSocketSource",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/reactive",
-          "line": 204,
-          "signature": "export function createWebSocketSource<T>(",
-          "doc": "WebSocket source — real-time streaming with auto-reconnect.",
-          "grain": "\n/** WebSocket source — real-time streaming with auto-reconnect. */\nexport function createWebSocketSource<T>(\n    url: string,\n    options: {\n        protocols?: string | string[];\n        reconnect?: boolean;\n        reconnectInterval?: number;\n        parse?: (data: string) => T[];\n    } = {},\n): DataSource<T> {"
-        },
-        {
-          "name": "createSSESource",
-          "kind": "function",
-          "fileId": "packages/spacegraph-composition/src/reactive",
-          "line": 263,
-          "signature": "export function createSSESource<T>(",
-          "doc": "SSE (Server-Sent Events) source — unidirectional streaming from server.",
-          "grain": "\n/** SSE (Server-Sent Events) source — unidirectional streaming from server. */\nexport function createSSESource<T>(\n    url: string,\n    options: {\n        withCredentials?: boolean;\n        reconnect?: boolean;\n        reconnectInterval?: number;\n        parse?: (data: string) => T[];\n    } = {},\n): DataSource<T> {"
         }
       ],
       "imports": [],
@@ -13320,7 +13208,7 @@
           "name": "serializeRenderModel",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 134,
+          "line": 149,
           "signature": "export function serializeRenderModel(model: RenderModel): string {",
           "doc": "P8.3: a serializable snapshot of a `RenderModel` for shareable artifacts and static previews.",
           "grain": "\n/** P8.3: a serializable snapshot of a `RenderModel` for shareable artifacts and static previews. */\nexport function serializeRenderModel(model: RenderModel): string {\n    return JSON.stringify(model);\n}\n\n/**\n * P8.3: parses a serialized model, returning `undefined` rather than throwing on malformed input, so a\n * host can fall back instead of crashing on a stored or shared artifact.\n */\nexport function parseRenderModel(json: string): RenderModel | undefined {"
@@ -13329,7 +13217,7 @@
           "name": "parseRenderModel",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 142,
+          "line": 157,
           "signature": "export function parseRenderModel(json: string): RenderModel | undefined {",
           "doc": "P8.3: parses a serialized model, returning `undefined` rather than throwing on malformed input, so a",
           "grain": " * host can fall back instead of crashing on a stored or shared artifact.\n */\nexport function parseRenderModel(json: string): RenderModel | undefined {\n    try {\n        const value: unknown = JSON.parse(json);\n\n        return isRenderModel(value) ? value : undefined;\n    } catch {\n        return undefined;\n    }\n}"
@@ -13338,7 +13226,7 @@
           "name": "InlineGraph",
           "kind": "class",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 177,
+          "line": 192,
           "signature": "export class InlineGraph {",
           "grain": "    typeof value.target === 'string';\n\nexport class InlineGraph {\n    #container: HTMLElement;\n    #options: SvgOptions;\n    #model: RenderModel | null = null;\n\n    constructor(container: HTMLElement, options: SvgOptions = {}) {\n        this.#container = container;\n        this.#options = options;\n    }"
         },
@@ -13346,7 +13234,7 @@
           "name": "SvgRenderer",
           "kind": "class",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 212,
+          "line": 227,
           "signature": "export class SvgRenderer extends ModelRenderer implements GraphRenderer {",
           "doc": "The static SVG backend behind the shared renderer contract. Camera and selection calls no-op.",
           "grain": "\n/** The static SVG backend behind the shared renderer contract. Camera and selection calls no-op. */\nexport class SvgRenderer extends ModelRenderer implements GraphRenderer {\n    readonly capabilities = SVG_CAPABILITIES;\n\n    #container: HTMLElement | null = null;\n\n    constructor() {\n        super(DEFAULT_SVG_THEME);\n    }\n"
@@ -13355,7 +13243,7 @@
           "name": "nodeExtent",
           "kind": "function",
           "fileId": "packages/svg-renderer/src/index",
-          "line": 243,
+          "line": 258,
           "signature": "export function nodeExtent(node: RenderNode): readonly [number, number] {",
           "doc": "One size authority for drawing and framing, so no card is clipped by its own bounds.",
           "grain": "\n/** One size authority for drawing and framing, so no card is clipped by its own bounds. */\nexport function nodeExtent(node: RenderNode): readonly [number, number] {\n    if (node.size) return [node.size[0], node.size[1]];\n    if (node.data?.visualShape) return [200, 64];\n    if (node.shape === 'group') return [320, 220];\n    if (node.shape === 'dot') return [16, 16];\n    const card = isCardShape(node.shape);\n    const badge = node.shape === 'badge';\n    return [card ? 200 : badge ? 96 : 120, card ? 64 : badge ? 24 : 32];\n}"
@@ -13416,7 +13304,7 @@
           "fileId": "packages/toolbar/src/GraphLayersControl",
           "line": 67,
           "signature": "export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphLayersControl(props: GraphLayersControlProps): JSX.Element {\n    const { i18n, Popover, ...rest } = props;\n    const PopoverComponent = Popover ?? createPopoverRenderer();\n\n    const facets = () => rest.facets;\n    const presetStatuses = (preset: (typeof PROFILE_PRESETS)[number]) =>\n        'statuses' in preset ? preset.statuses : undefined;\n    const activeProfile = () =>\n        PROFILE_PRESETS.find((preset) => {"
+          "grain": "}\n\nexport function GraphLayersControl(props: GraphLayersControlProps): JSX.Element {\n    const { i18n, Popover, ...rest } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    const facets = () => rest.facets;\n    const presetStatuses = (preset: (typeof PROFILE_PRESETS)[number]) =>\n        'statuses' in preset ? preset.statuses : undefined;\n    const activeProfile = () =>\n        PROFILE_PRESETS.find((preset) => {"
         }
       ],
       "imports": [
@@ -13450,7 +13338,7 @@
           "fileId": "packages/toolbar/src/GraphLayoutControl",
           "line": 23,
           "signature": "export function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {\n    const { layout, onLayoutChange, i18n, Popover } = props;\n    const PopoverComponent = Popover ?? createPopoverRenderer();\n\n    return (\n        <Show when={onLayoutChange} fallback={<></>}>\n            <ToolbarMenu\n                slot=\"graph-toolbar-layout\"\n                label={i18n.t('ui.toolbar.layout')}"
+          "grain": "}\n\nexport function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {\n    const { layout, onLayoutChange, i18n, Popover } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    return (\n        <Show when={onLayoutChange} fallback={<></>}>\n            <ToolbarMenu\n                slot=\"graph-toolbar-layout\"\n                label={i18n.t('ui.toolbar.layout')}"
         }
       ],
       "imports": [
@@ -13484,7 +13372,7 @@
           "fileId": "packages/toolbar/src/GraphQuestionsControl",
           "line": 33,
           "signature": "export function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {\n    const { dispatchCommand, i18n, Popover } = props;\n    const PopoverComponent = Popover ?? createPopoverRenderer();\n\n    const ask = (name: QuestionName) => {\n        if (dispatchCommand) {\n            dispatchCommand(name);\n            return;\n        }"
+          "grain": "}\n\nexport function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {\n    const { dispatchCommand, i18n, Popover } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    const ask = (name: QuestionName) => {\n        if (dispatchCommand) {\n            dispatchCommand(name);\n            return;\n        }"
         }
       ],
       "imports": [
@@ -14339,7 +14227,7 @@
           "name": "WeaveMountOptions",
           "kind": "type",
           "fileId": "packages/weave/src/index",
-          "line": 711,
+          "line": 722,
           "signature": "export type WeaveMountOptions = {",
           "grain": "};\n\nexport type WeaveMountOptions = {\n    readonly statusID?: string;\n    readonly announcerID?: string;\n    readonly directionID?: string;\n    /** Demo owns the global digit shortcuts; a host panel keeps its own. */\n    readonly keyboard?: boolean;\n    readonly initial?: {\n        readonly mode?: Mode;\n        readonly selection?: string;"
         },
@@ -14347,7 +14235,7 @@
           "name": "Weave",
           "kind": "type",
           "fileId": "packages/weave/src/index",
-          "line": 725,
+          "line": 736,
           "signature": "export type Weave = ReturnType<typeof mountWeave>;",
           "grain": "};\n\nexport type Weave = ReturnType<typeof mountWeave>;\n\nexport const mountWeave = (\n    surface: HTMLElement,\n    facts: WeaveFacts = DEFAULT_FACTS,\n    options: WeaveMountOptions = {},\n) => {\n    let ctx = createContext(facts);\n    const statusID = options.statusID ?? 'status';"
         },
@@ -14355,7 +14243,7 @@
           "name": "mountWeave",
           "kind": "const",
           "fileId": "packages/weave/src/index",
-          "line": 727,
+          "line": 738,
           "signature": "mountWeave = (",
           "grain": "export type Weave = ReturnType<typeof mountWeave>;\n\nexport const mountWeave = (\n    surface: HTMLElement,\n    facts: WeaveFacts = DEFAULT_FACTS,\n    options: WeaveMountOptions = {},\n) => {\n    let ctx = createContext(facts);\n    const statusID = options.statusID ?? 'status';\n    const announcerID = options.announcerID ?? 'announcer';\n    const announce = (message: string): void => {"
         }
@@ -14687,7 +14575,7 @@
           "name": "VERSION",
           "kind": "const",
           "fileId": "src/SpaceGraph",
-          "line": 41,
+          "line": 42,
           "signature": "VERSION = '9.0.0'",
           "grain": "import { StaticMethods } from './spacegraph/StaticMethods';\n\nexport const VERSION = '9.0.0';\n\nexport interface FrameOptions {\n    readonly padding?: number;\n    readonly duration?: number;\n    readonly minScale?: number;\n    readonly insets?: FitInsets;\n}\n"
         },
@@ -14695,7 +14583,7 @@
           "name": "FrameOptions",
           "kind": "interface",
           "fileId": "src/SpaceGraph",
-          "line": 43,
+          "line": 44,
           "signature": "export interface FrameOptions {",
           "grain": "export const VERSION = '9.0.0';\n\nexport interface FrameOptions {\n    readonly padding?: number;\n    readonly duration?: number;\n    readonly minScale?: number;\n    readonly insets?: FitInsets;\n}\n\ntype GraphExportSpec = GraphSpec & { plugins?: Record<string, unknown> };\n"
         },
@@ -14703,7 +14591,7 @@
           "name": "SpaceGraph",
           "kind": "class",
           "fileId": "src/SpaceGraph",
-          "line": 52,
+          "line": 53,
           "signature": "export class SpaceGraph {",
           "grain": "type GraphExportSpec = GraphSpec & { plugins?: Record<string, unknown> };\n\nexport class SpaceGraph {\n    public static instances = new Set<SpaceGraph>();\n\n    public readonly container: HTMLElement;\n    public readonly options: SpaceGraphOptions;\n\n    // Core components\n    public renderer!: WebGLRenderer;\n    public graph!: Graph;"
         },
@@ -14711,7 +14599,7 @@
           "name": "ErgonomicDelegate",
           "kind": "type",
           "fileId": "src/SpaceGraph",
-          "line": 522,
+          "line": 563,
           "signature": "export type ErgonomicDelegate = (typeof ERGONOMIC_DELEGATES)[number];",
           "grain": "    'suspend',\n] as const satisfies readonly (keyof ErgonomicsAPI)[];\nexport type ErgonomicDelegate = (typeof ERGONOMIC_DELEGATES)[number];\n// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the merge supplies the delegate members\nexport interface SpaceGraph extends Pick<ErgonomicsAPI, ErgonomicDelegate> {}\nfor (const name of ERGONOMIC_DELEGATES) {\n    Object.defineProperty(SpaceGraph.prototype, name, {\n        value: function (this: SpaceGraph, ...args: unknown[]) {\n            const ergo = this.ergo as unknown as\n                Record<string, (...args: unknown[]) => unkn"
         },
@@ -14719,7 +14607,7 @@
           "name": "SpaceGraph",
           "kind": "interface",
           "fileId": "src/SpaceGraph",
-          "line": 524,
+          "line": 565,
           "signature": "export interface SpaceGraph extends Pick<ErgonomicsAPI, ErgonomicDelegate> {}",
           "grain": "export type ErgonomicDelegate = (typeof ERGONOMIC_DELEGATES)[number];\n// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the merge supplies the delegate members\nexport interface SpaceGraph extends Pick<ErgonomicsAPI, ErgonomicDelegate> {}\nfor (const name of ERGONOMIC_DELEGATES) {\n    Object.defineProperty(SpaceGraph.prototype, name, {\n        value: function (this: SpaceGraph, ...args: unknown[]) {\n            const ergo = this.ergo as unknown as\n                Record<string, (...args: unknown[]) => unknown> | undefined;\n            if (!ergo) throw new Error(`[SpaceGraph]"
         },
@@ -14727,7 +14615,7 @@
           "name": "createSpaceGraph",
           "kind": "const",
           "fileId": "src/SpaceGraph",
-          "line": 539,
+          "line": 580,
           "signature": "createSpaceGraph = (container: HTMLElement, options?: SpaceGraphOptions) =>",
           "grain": "\n// Convenience factory functions\nexport const createSpaceGraph = (container: HTMLElement, options?: SpaceGraphOptions) =>\n    new SpaceGraph(container, options);\n\n// SimpleGraph: minimal entry point for static graph dashboards\n// No chrome, no ergonomics, no physics, no vision — just force layout + HTML nodes + edges + camera + events\nexport interface SimpleGraphOptions extends Omit<SpaceGraphOptions, 'chrome' | 'plugins'> {\n    /** Force layout options */\n    layout?: {\n        spacing?: number;"
         },
@@ -14735,7 +14623,7 @@
           "name": "SimpleGraphOptions",
           "kind": "interface",
           "fileId": "src/SpaceGraph",
-          "line": 544,
+          "line": 585,
           "signature": "export interface SimpleGraphOptions extends Omit<SpaceGraphOptions, 'chrome' | 'plugins'> {",
           "grain": "// SimpleGraph: minimal entry point for static graph dashboards\n// No chrome, no ergonomics, no physics, no vision — just force layout + HTML nodes + edges + camera + events\nexport interface SimpleGraphOptions extends Omit<SpaceGraphOptions, 'chrome' | 'plugins'> {\n    /** Force layout options */\n    layout?: {\n        spacing?: number;\n        iterations?: number;\n        seed?: number;\n    };\n}\n"
         },
@@ -14743,7 +14631,7 @@
           "name": "SimpleGraph",
           "kind": "const",
           "fileId": "src/SpaceGraph",
-          "line": 561,
+          "line": 602,
           "signature": "SimpleGraph = {",
           "grain": " * ```\n */\nexport const SimpleGraph = {\n    async create(\n        container: HTMLElement | string,\n        spec: GraphSpec,\n        options: SimpleGraphOptions = {},\n    ): Promise<SpaceGraph> {\n        const element =\n            typeof container === 'string' ? document.querySelector(container) : container;\n        if (!element) throw new Error(`Container not found: ${container}`);"
         }
@@ -14932,6 +14820,14 @@
           "fileId": "src/utils/DOMUtils",
           "names": [
             "prefersReducedMotion"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./utils/error",
+          "fileId": "src/utils/error",
+          "names": [
+            "ValidationError"
           ],
           "kind": "import"
         }
@@ -15514,6 +15410,14 @@
           "kind": "export"
         },
         {
+          "specifier": "./plugins/ZoomUIPlugin",
+          "fileId": "src/plugins/ZoomUIPlugin",
+          "names": [
+            "ZoomUIPlugin"
+          ],
+          "kind": "export"
+        },
+        {
           "specifier": "./SpaceGraph",
           "fileId": "src/SpaceGraph",
           "names": [
@@ -15787,7 +15691,7 @@
           "name": "GraphBuilder",
           "kind": "class",
           "fileId": "src/builder/graph",
-          "line": 8,
+          "line": 9,
           "signature": "export class GraphBuilder {",
           "grain": "import { NodeBuilder } from './node';\n\nexport class GraphBuilder {\n    #nodes: NodeSpec[] = [];\n    #edges: EdgeSpec[] = [];\n\n    get nodes(): NodeSpec[] {\n        return this.#nodes;\n    }\n\n    get edges(): EdgeSpec[] {"
         }
@@ -15809,6 +15713,14 @@
             "GraphSpec",
             "NodeSpec",
             "SpaceGraphOptions"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../utils/math",
+          "fileId": "src/utils/math",
+          "names": [
+            "seededRandom"
           ],
           "kind": "import"
         },
@@ -15838,7 +15750,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { SpaceGraph } from '../SpaceGraph';\n// builder/graph.ts - Graph spec builder\nimport type { EdgeSpec, GraphSpec, NodeSpec, SpaceGraphOptions } from '../types';\nimport { gridPoint, ringPoint } from '../utils/points';\nimport { Edg"
+      "grain": "import type { SpaceGraph } from '../SpaceGraph';\n// builder/graph.ts - Graph spec builder\nimport type { EdgeSpec, GraphSpec, NodeSpec, SpaceGraphOptions } from '../types';\nimport { seededRandom } from '../utils/math';\nimport { gridPoint, ri"
     },
     {
       "id": "src/builder/index",
@@ -16093,6 +16005,14 @@
           "kind": "import"
         },
         {
+          "specifier": "../utils/math",
+          "fileId": "src/utils/math",
+          "names": [
+            "seededRandom"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "../utils/points",
           "fileId": "src/utils/points",
           "names": [
@@ -16111,7 +16031,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { TAU } from '../core/constants';\nimport { gridPoints, polarPoint, ringPoints } from '../utils/points';\n// builder/patterns.ts - Pre-built graph patterns\nimport { GraphBuilder } from './graph';\n\nconst shape = (\n    builder: GraphBuil"
+      "grain": "import { TAU } from '../core/constants';\nimport { seededRandom } from '../utils/math';\nimport { gridPoints, polarPoint, ringPoints } from '../utils/points';\n// builder/patterns.ts - Pre-built graph patterns\nimport { GraphBuilder } from './g"
     },
     {
       "id": "src/commands/index",
@@ -16700,15 +16620,24 @@
           "fileId": "src/core/Graph",
           "line": 25,
           "signature": "export type EdgeDirection = 'incoming' | 'outgoing' | 'both';",
-          "grain": "};\n\nexport type EdgeDirection = 'incoming' | 'outgoing' | 'both';\n\nexport class Graph extends EventEmitter<GraphEventMap> {\n    readonly nodes: Map<string, Node> = new Map();\n    readonly edges: Map<string, Edge> = new Map();\n\n    /** Direct access to query engine for advanced queries */\n    readonly queryEngine: GraphQuery;\n    /** Direct access to algorithms for advanced graph algorithms */"
+          "grain": "};\n\nexport type EdgeDirection = 'incoming' | 'outgoing' | 'both';\n/**\n * Dry-run check of a spec against the type registry and the nodes already in the graph.\n * Returns every problem found (unknown types, duplicate ids, dangling edges) instead of\n * failing on the first one, so hosts can report the whole spec at once. Pure: no mutation.\n */\nexport function validateSpec(\n    spec: GraphSpec,\n    existingNodeIds: ReadonlySet<string> = new Set(),"
+        },
+        {
+          "name": "validateSpec",
+          "kind": "function",
+          "fileId": "src/core/Graph",
+          "line": 31,
+          "signature": "export function validateSpec(",
+          "doc": "Dry-run check of a spec against the type registry and the nodes already in the graph.",
+          "grain": " * failing on the first one, so hosts can report the whole spec at once. Pure: no mutation.\n */\nexport function validateSpec(\n    spec: GraphSpec,\n    existingNodeIds: ReadonlySet<string> = new Set(),\n): string[] {\n    const registry = TypeRegistry.getInstance();\n    const issues: string[] = [];\n    const nodeIds = new Set<string>();\n    spec.nodes?.forEach((node, i) => {\n        if (!node?.id) {"
         },
         {
           "name": "Graph",
           "kind": "class",
           "fileId": "src/core/Graph",
-          "line": 27,
+          "line": 71,
           "signature": "export class Graph extends EventEmitter<GraphEventMap> {",
-          "grain": "export type EdgeDirection = 'incoming' | 'outgoing' | 'both';\n\nexport class Graph extends EventEmitter<GraphEventMap> {\n    readonly nodes: Map<string, Node> = new Map();\n    readonly edges: Map<string, Edge> = new Map();\n\n    /** Direct access to query engine for advanced queries */\n    readonly queryEngine: GraphQuery;\n    /** Direct access to algorithms for advanced graph algorithms */\n    readonly algo: GraphAlgorithms;\n    /** Direct access to serialization for advanced import/export */"
+          "grain": "}\n\nexport class Graph extends EventEmitter<GraphEventMap> {\n    readonly nodes: Map<string, Node> = new Map();\n    readonly edges: Map<string, Edge> = new Map();\n\n    /** Direct access to query engine for advanced queries */\n    readonly queryEngine: GraphQuery;\n    /** Direct access to algorithms for advanced graph algorithms */\n    readonly algo: GraphAlgorithms;\n    /** Direct access to serialization for advanced import/export */"
         }
       ],
       "imports": [
@@ -17273,7 +17202,7 @@
           "name": "renderButtons",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppHUD",
-          "line": 296,
+          "line": 326,
           "signature": "export function renderButtons(app: SpaceGraphApp, theme: HudTheme = {}) {",
           "grain": "}\n\nexport function renderButtons(app: SpaceGraphApp, theme: HudTheme = {}) {\n    if (typeof document === 'undefined') return;\n\n    app.hud.removeElement('app-actions');\n\n    const container = DOMUtils.createElement('div', {\n        style: {\n            display: 'flex',\n            gap: '12px',"
         },
@@ -17281,7 +17210,7 @@
           "name": "renderToolbarActions",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppHUD",
-          "line": 320,
+          "line": 350,
           "signature": "export function renderToolbarActions(app: SpaceGraphApp) {",
           "grain": "}\n\nexport function renderToolbarActions(app: SpaceGraphApp) {\n    if (typeof document === 'undefined') return;\n    const container = document.getElementById('sg-app-toolbar-actions');\n    if (!container) return;\n\n    container.innerHTML = '';\n\n    const theme = {\n        backgroundColor: 'rgba(15, 23, 42, 0.9)',"
         },
@@ -17289,7 +17218,7 @@
           "name": "setupSearchHUD",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppHUD",
-          "line": 377,
+          "line": 407,
           "signature": "export function setupSearchHUD(app: SpaceGraphApp, theme: HudTheme = {}) {",
           "grain": "}\n\nexport function setupSearchHUD(app: SpaceGraphApp, theme: HudTheme = {}) {\n    if (typeof document === 'undefined') return;\n\n    app.hud.removeElement('app-search');\n\n    const container = DOMUtils.createElement('div', {\n        style: {\n            ...glassPanel(theme),\n            padding: '8px 16px',"
         },
@@ -17297,7 +17226,7 @@
           "name": "updateStatsHUD",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppHUD",
-          "line": 475,
+          "line": 505,
           "signature": "export function updateStatsHUD(app: SpaceGraphApp) {",
           "grain": "}\n\nexport function updateStatsHUD(app: SpaceGraphApp) {\n    if (typeof document === 'undefined') return;\n\n    const countEl = document.getElementById('sg-app-selected-count');\n    if (countEl) {\n        countEl.textContent = (app.currentSelected.size + app.currentSelectedEdges.size).toString();\n    }\n\n    const nodeCountEl = document.getElementById('sg-app-node-count');"
         },
@@ -17305,7 +17234,7 @@
           "name": "addGrid",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppHUD",
-          "line": 489,
+          "line": 519,
           "signature": "export function addGrid(app: SpaceGraphApp): () => void {",
           "grain": "}\n\nexport function addGrid(app: SpaceGraphApp): () => void {\n    if (app.options.enableGrid === false) return () => undefined;\n    const gridHelper = new GridHelper(10000, 100, 0x475569, 0x1e293b);\n    gridHelper.material.opacity = 0.5;\n    gridHelper.material.transparent = true;\n    app.sg.renderer.scene.add(gridHelper);\n    return () => app.sg.renderer.scene.remove(gridHelper);\n}\n"
         }
@@ -17365,7 +17294,7 @@
           "name": "setupInteractionHandlers",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppInteraction",
-          "line": 27,
+          "line": 29,
           "signature": "export function setupInteractionHandlers(app: SpaceGraphApp): () => void {",
           "grain": "    app.options.onEdgeSelect?.([...app.currentSelectedEdges]);\n}\nexport function setupInteractionHandlers(app: SpaceGraphApp): () => void {\n    const subscriptions: { dispose(): void }[] = [];\n    const on = <K extends keyof SpaceGraphEvents>(\n        event: K,\n        handler: (data: SpaceGraphEvents[K]) => void,\n    ) => subscriptions.push(app.sg.events.on(event, handler));\n    const selectIfNeeded = (id?: string): void => {\n        if (id && !app.sg.selection.has(id)) app.sg.select(id);\n    };"
         },
@@ -17373,7 +17302,7 @@
           "name": "setupHotkeys",
           "kind": "function",
           "fileId": "src/core/SpaceGraphAppInteraction",
-          "line": 150,
+          "line": 193,
           "signature": "export function setupHotkeys(app: SpaceGraphApp): () => void {",
           "grain": "};\n\nexport function setupHotkeys(app: SpaceGraphApp): () => void {\n    if (typeof document === 'undefined') return () => undefined;\n\n    const onKeyDown = (e: KeyboardEvent) => {\n        if (isEditableTarget(e.target)) return;\n\n        if (e.key === 'Escape') {\n            app.hideModal();\n            app.hud.hideContextMenu();"
         }
@@ -17428,6 +17357,14 @@
           "kind": "import"
         },
         {
+          "specifier": "../utils/projection",
+          "fileId": "src/utils/projection",
+          "names": [
+            "projectToNdc"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "./SpaceGraphApp",
           "fileId": "src/core/SpaceGraphApp",
           "names": [
@@ -17436,7 +17373,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { Edge } from '../edges/Edge';\nimport type { Node } from '../nodes/Node';\nimport { focusNodeCamera } from '../utils/CameraUtils';\nimport { isEditableTarget } from '../utils/DOMUtils';\nimport { clamp01 } from '../utils/math';\nimp"
+      "grain": "import { Vector3 } from 'three';\nimport type { Edge } from '../edges/Edge';\nimport type { Node } from '../nodes/Node';\nimport { focusNodeCamera } from '../utils/CameraUtils';\nimport { isEditableTarget } from '../utils/DOMUtils';\nimport { cl"
     },
     {
       "id": "src/core/SpaceGraphAppTheme",
@@ -17929,23 +17866,23 @@
           "name": "PluginCtor",
           "kind": "type",
           "fileId": "src/core/defaults",
-          "line": 79,
+          "line": 83,
           "signature": "export type PluginCtor = new () => Plugin;",
-          "grain": "import type { EdgeSpec, GraphSpec, NodeConstructor, NodeSpec } from '../types';\n\nexport type PluginCtor = new () => Plugin;\n\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES: NodeConstructor[] = [\n    AudioNode,\n    BorderNode,\n    CanvasNode,\n    ChartNode,\n    CodeEditorNode,"
+          "grain": "import type { EdgeSpec, GraphSpec, NodeConstructor, NodeSpec } from '../types';\n\nexport type PluginCtor = new () => Plugin;\n\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES: NodeConstructor[] = [\n    AudioNode,\n    BorderNode,\n    ButtonNode,\n    CanvasNode,\n    ChartNode,"
         },
         {
           "name": "DEFAULT_NODE_TYPES",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 82,
+          "line": 86,
           "signature": "DEFAULT_NODE_TYPES: NodeConstructor[] = [",
-          "grain": "\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES: NodeConstructor[] = [\n    AudioNode,\n    BorderNode,\n    CanvasNode,\n    ChartNode,\n    CodeEditorNode,\n    ColorPickerNode,\n    DataNode,\n    DOMNode,"
+          "grain": "\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES: NodeConstructor[] = [\n    AudioNode,\n    BorderNode,\n    ButtonNode,\n    CanvasNode,\n    ChartNode,\n    CodeEditorNode,\n    ColorPickerNode,\n    DataNode,"
         },
         {
           "name": "nodeTypeName",
           "kind": "function",
           "fileId": "src/core/defaults",
-          "line": 123,
+          "line": 131,
           "signature": "export function nodeTypeName(cls: { name: string; typeName?: string }): string {",
           "grain": "// subclass without its own (MermaidNode extends HtmlNode) would otherwise register under — and\n// replace — its parent's constructor.\nexport function nodeTypeName(cls: { name: string; typeName?: string }): string {\n    return Object.prototype.hasOwnProperty.call(cls, 'typeName') && cls.typeName\n        ? cls.typeName\n        : cls.name;\n}\n\n// Default edge types - automatically registered (alphabetically organized)\nexport const DEFAULT_EDGE_TYPES = [\n    AnimatedEdge,"
         },
@@ -17953,7 +17890,7 @@
           "name": "DEFAULT_EDGE_TYPES",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 130,
+          "line": 138,
           "signature": "DEFAULT_EDGE_TYPES = [",
           "grain": "\n// Default edge types - automatically registered (alphabetically organized)\nexport const DEFAULT_EDGE_TYPES = [\n    AnimatedEdge,\n    BundledEdge,\n    CurvedEdge,\n    DynamicThicknessEdge,\n    Edge,\n    FlowEdge,\n    FluxEdge,\n    InterGraphEdge,"
         },
@@ -17961,7 +17898,7 @@
           "name": "DEFAULT_LAYOUT_PLUGINS",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 147,
+          "line": 155,
           "signature": "DEFAULT_LAYOUT_PLUGINS: [PluginCtor, string][] = [",
           "grain": "// Default layout plugins - automatically registered by their plugin `id` (kebab-case)\n// This is the single source of truth for layout lookup names.\nexport const DEFAULT_LAYOUT_PLUGINS: [PluginCtor, string][] = [\n    [CircularLayout, 'circular-layout'],\n    [ClusterLayout, 'cluster-layout'],\n    [ForceLayout, 'force-layout'],\n    [GeoLayout, 'geo-layout'],\n    [GridLayout, 'grid-layout'],\n    [HierarchicalLayout, 'hierarchical-layout'],\n    [RadialLayout, 'radial-layout'],\n    [SpectralLayout, 'spectral-layout'],"
         },
@@ -17969,7 +17906,7 @@
           "name": "DEFAULT_CHROME_PLUGINS",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 169,
+          "line": 177,
           "signature": "DEFAULT_CHROME_PLUGINS: [PluginCtor, string][] = [",
           "grain": "// Chrome plugins render host-level affordances: HUD telemetry, minimap, zoom indicator and hint.\n// Embedded graphs opt in with `chrome: true`; the default stays canvas plus CSS3D layer only.\nexport const DEFAULT_CHROME_PLUGINS: [PluginCtor, string][] = [\n    [ZoomBandsPlugin, 'ZoomBandsPlugin'],\n    [ZoomUIPlugin, 'ZoomUIPlugin'],\n    [MinimapPlugin, 'MinimapPlugin'],\n    [HUDPlugin, 'HUDPlugin'],\n];\n\n// Default system plugins - automatically registered (alphabetically organized)\nexport const DEFAULT_SYSTEM_PLUGINS: [PluginCtor, string][] = ["
         },
@@ -17977,7 +17914,7 @@
           "name": "DEFAULT_SYSTEM_PLUGINS",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 177,
+          "line": 185,
           "signature": "DEFAULT_SYSTEM_PLUGINS: [PluginCtor, string][] = [",
           "grain": "\n// Default system plugins - automatically registered (alphabetically organized)\nexport const DEFAULT_SYSTEM_PLUGINS: [PluginCtor, string][] = [\n    [AutoColorPlugin, 'AutoColorPlugin'],\n    [AutoLayoutPlugin, 'AutoLayoutPlugin'],\n    [ErgonomicsPlugin, 'ErgonomicsPlugin'],\n    [HistoryPlugin, 'HistoryPlugin'],\n    [InteractionPlugin, 'InteractionPlugin'],\n    [LODPlugin, 'LODPlugin'],\n    [PhysicsPlugin, 'PhysicsPlugin'],\n];"
         },
@@ -17985,7 +17922,7 @@
           "name": "QuickGraphNode",
           "kind": "type",
           "fileId": "src/core/defaults",
-          "line": 187,
+          "line": 195,
           "signature": "export type QuickGraphNode = {",
           "grain": "];\n\nexport type QuickGraphNode = {\n    id: string;\n    label?: string;\n    position?: [number, number, number];\n    data?: Record<string, unknown>;\n};\n\nexport type QuickGraphEdge = { id: string; source: string; target: string };\n"
         },
@@ -17993,7 +17930,7 @@
           "name": "QuickGraphEdge",
           "kind": "type",
           "fileId": "src/core/defaults",
-          "line": 194,
+          "line": 202,
           "signature": "export type QuickGraphEdge = { id: string; source: string; target: string };",
           "grain": "};\n\nexport type QuickGraphEdge = { id: string; source: string; target: string };\n\n// Quick graph specification builder\nexport function createQuickGraphSpec(\n    nodes: readonly QuickGraphNode[],\n    edges?: readonly QuickGraphEdge[],\n): GraphSpec {\n    return {\n        nodes: nodes.map((n) => ({"
         },
@@ -18001,7 +17938,7 @@
           "name": "createQuickGraphSpec",
           "kind": "function",
           "fileId": "src/core/defaults",
-          "line": 197,
+          "line": 205,
           "signature": "export function createQuickGraphSpec(",
           "grain": "\n// Quick graph specification builder\nexport function createQuickGraphSpec(\n    nodes: readonly QuickGraphNode[],\n    edges?: readonly QuickGraphEdge[],\n): GraphSpec {\n    return {\n        nodes: nodes.map((n) => ({\n            id: n.id,\n            type: 'ShapeNode',\n            label: n.label,"
         }
@@ -18040,6 +17977,7 @@
           "names": [
             "AudioNode",
             "BorderNode",
+            "ButtonNode",
             "CanvasNode",
             "ChartNode",
             "CodeEditorNode",
@@ -18053,6 +17991,7 @@
             "HtmlNode",
             "IFrameNode",
             "ImageNode",
+            "InstancedNode",
             "InstancedShapeNode",
             "MarkdownNode",
             "MathNode",
@@ -18065,11 +18004,13 @@
             "SceneNode",
             "ScrollPanelNode",
             "ShapeNode",
+            "SliderNode",
             "SplitNode",
             "StackingNode",
             "SwitchNode",
             "TabContainerNode",
             "TextMeshNode",
+            "ToggleNode",
             "VideoNode",
             "VirtualGridNode"
           ],
@@ -18265,6 +18206,7 @@
           "fileId": "src/core/Graph",
           "names": [
             "Graph",
+            "validateSpec",
             "EdgeDirection"
           ],
           "kind": "export"
@@ -19706,6 +19648,7 @@
           "specifier": "../types",
           "fileId": "src/types",
           "names": [
+            "EdgeData",
             "EdgeSpec"
           ],
           "kind": "import"
@@ -19743,7 +19686,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import * as THREE from 'three';\nimport { EdgeColors } from '../core/constants';\nimport type { Node } from '../nodes/Node';\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { EdgeSpec } from '../types';\nimport { clamp } from '../"
+      "grain": "import * as THREE from 'three';\nimport { EdgeColors } from '../core/constants';\nimport type { Node } from '../nodes/Node';\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { EdgeData, EdgeSpec } from '../types';\nimport { clamp }"
     },
     {
       "id": "src/edges/InterGraphEdge",
@@ -19945,6 +19888,7 @@
           "specifier": "../types",
           "fileId": "src/types",
           "names": [
+            "EdgeData",
             "EdgeSpec"
           ],
           "kind": "import"
@@ -19983,7 +19927,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import * as THREE from 'three';\nimport { MathPool, withPooledVectors } from '../core/pooling/ObjectPool';\nimport type { EdgeSpec } from '../types';\nimport { ribbonWidth } from '../utils/ribbon';\nimport { ThreeDisposer } from '../utils';\nimp"
+      "grain": "import * as THREE from 'three';\nimport { MathPool, withPooledVectors } from '../core/pooling/ObjectPool';\nimport type { EdgeData, EdgeSpec } from '../types';\nimport { ribbonWidth } from '../utils/ribbon';\nimport { ThreeDisposer } from '../u"
     },
     {
       "id": "src/edges/TaperedEdge",
@@ -20053,17 +19997,33 @@
           "name": "Wire",
           "kind": "class",
           "fileId": "src/edges/Wire",
-          "line": 8,
+          "line": 9,
           "signature": "export class Wire<T = unknown> extends Edge {",
-          "grain": "import { Edge } from './Edge';\n\nexport class Wire<T = unknown> extends Edge {\n    static readonly typeName: string = 'Wire';\n    readonly sourcePort: PortNode<T>;\n    readonly targetPort: PortNode<T>;\n\n    constructor(source: PortNode<T>, target: PortNode<T>) {\n        const spec: EdgeSpec = {\n            id: `wire:${source.id}->${target.id}`,\n            type: 'Edge',"
+          "grain": "import type { EdgeSpec } from '../types';\nimport { Edge } from './Edge';\nexport class Wire<T = unknown> extends Edge {\n    static readonly typeName: string = 'Wire';\n    readonly sourcePort: PortNode<T>;\n    readonly targetPort: PortNode<T>;\n\n    /** Port-to-port wiring (`new Wire(sourcePort, targetPort)`); the spec is synthesized. */\n    constructor(source: PortNode<T>, target: PortNode<T>);\n    /** Registry construction from a spec (`type: 'Wire'`), as every other edge type accepts. */\n    constructor(sg: SpaceGraph | undefined, spec: EdgeSpec, source: Node, target: Node);"
         }
       ],
       "imports": [
+        {
+          "specifier": "../nodes/Node",
+          "fileId": "src/nodes/Node",
+          "names": [
+            "Node"
+          ],
+          "kind": "import"
+        },
         {
           "specifier": "../nodes/PortNode",
           "fileId": "src/nodes/PortNode",
           "names": [
             "PortNode"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../SpaceGraph",
+          "fileId": "src/SpaceGraph",
+          "names": [
+            "SpaceGraph"
           ],
           "kind": "import"
         },
@@ -20084,7 +20044,7 @@
           "kind": "import"
         }
       ],
-      "grain": "// SpaceGraphJS - Wire\n// Typed data connection between PortNodes with activity tracking\n\nimport type { PortNode } from '../nodes/PortNode';\nimport type { EdgeSpec } from '../types';\nimport { Edge } from './Edge';\n\nexport class Wire<T = unk"
+      "grain": "// SpaceGraphJS - Wire\n// Typed data connection between PortNodes with activity tracking\n\nimport type { Node } from '../nodes/Node';\nimport type { PortNode } from '../nodes/PortNode';\nimport type { SpaceGraph } from '../SpaceGraph';\nimport "
     },
     {
       "id": "src/edges/index",
@@ -21042,6 +21002,22 @@
           "kind": "export"
         },
         {
+          "specifier": "./plugins/ZoomBandsPlugin",
+          "fileId": "src/plugins/ZoomBandsPlugin",
+          "names": [
+            "ZoomBandsPlugin"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./plugins/ZoomUIPlugin",
+          "fileId": "src/plugins/ZoomUIPlugin",
+          "names": [
+            "ZoomUIPlugin"
+          ],
+          "kind": "export"
+        },
+        {
           "specifier": "./rendering",
           "fileId": "src/rendering/index",
           "names": [
@@ -21192,13 +21168,22 @@
       "packageId": "spacegraphjs",
       "symbols": [
         {
+          "name": "wheelPixels",
+          "kind": "function",
+          "fileId": "src/input/CameraWheel",
+          "line": 16,
+          "signature": "export function wheelPixels(",
+          "doc": "The wheel's delta in pixels, whatever unit the browser reported. With Shift held the browser",
+          "grain": " * swaps the axes, so a horizontal-only delta is the vertical wheel the reader meant.\n */\nexport function wheelPixels(\n    deltaY: number,\n    deltaMode: number,\n    deltaX = 0,\n    shiftKey = false,\n): number {\n    const vertical = deltaY !== 0 || !shiftKey ? deltaY : deltaX;\n    const pixels = deltaMode === 1 ? vertical * 16 : deltaMode === 2 ? vertical * 400 : vertical;\n    return clamp(pixels, -MAX_PIXELS_PER_EVENT, MAX_PIXELS_PER_EVENT);"
+        },
+        {
           "name": "zoomCameraOnWheel",
           "kind": "function",
           "fileId": "src/input/CameraWheel",
-          "line": 22,
+          "line": 31,
           "signature": "export function zoomCameraOnWheel(",
           "doc": "The wheel's camera gesture: zoom about the point under the pointer, so the content the reader",
-          "grain": " * points at stays where it is. Scrolling up zooms in.\n */\nexport function zoomCameraOnWheel(\n    camera: CameraControls,\n    canvas: {\n        getBoundingClientRect(): { left: number; top: number; width: number; height: number };\n    },\n    event: WheelEventData,\n): void {\n    const pixels = wheelPixels(event.deltaY, event.deltaMode);\n    if (!pixels) return;"
+          "grain": " * points at stays where it is. Scrolling up zooms in.\n */\nexport function zoomCameraOnWheel(\n    camera: CameraControls,\n    canvas: {\n        getBoundingClientRect(): { left: number; top: number; width: number; height: number };\n    },\n    event: WheelEventData,\n): void {\n    const pixels = wheelPixels(event.deltaY, event.deltaMode, event.deltaX, event.shiftKey);\n    if (!pixels) return;"
         }
       ],
       "imports": [
@@ -21352,13 +21337,13 @@
           "fileId": "src/input/InputManager",
           "line": 57,
           "signature": "export interface WheelEventData {",
-          "grain": "}\n\nexport interface WheelEventData {\n    x: number;\n    y: number;\n    deltaX: number;\n    deltaY: number;\n    deltaZ: number;\n    /** The wheel's unit: 0 is pixels, 1 is lines, 2 is pages. */\n    deltaMode: number;\n}"
+          "grain": "}\n\nexport interface WheelEventData {\n    x: number;\n    y: number;\n    deltaX: number;\n    deltaY: number;\n    deltaZ: number;\n    /** The wheel's unit: 0 is pixels, 1 is lines, 2 is pages. */\n    deltaMode: number;\n    /** Set for a trackpad pinch, which the browser reports as a ctrl wheel event. */"
         },
         {
           "name": "TouchEventData",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 67,
+          "line": 71,
           "signature": "export interface TouchEventData {",
           "grain": "}\n\nexport interface TouchEventData {\n    touches: Array<{ identifier: number; x: number; y: number }>;\n    changedTouches: Array<{ identifier: number; x: number; y: number }>;\n}\n\nexport type InputActionHandler = (event: InputEvent, context: InputContext) => void;\n\nexport interface InputAction {\n    id: string;"
         },
@@ -21366,7 +21351,7 @@
           "name": "InputActionHandler",
           "kind": "type",
           "fileId": "src/input/InputManager",
-          "line": 72,
+          "line": 76,
           "signature": "export type InputActionHandler = (event: InputEvent, context: InputContext) => void;",
           "grain": "}\n\nexport type InputActionHandler = (event: InputEvent, context: InputContext) => void;\n\nexport interface InputAction {\n    id: string;\n    label: string;\n    handler: InputActionHandler;\n    enabled?: () => boolean;\n}\n"
         },
@@ -21374,7 +21359,7 @@
           "name": "InputAction",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 74,
+          "line": 78,
           "signature": "export interface InputAction {",
           "grain": "export type InputActionHandler = (event: InputEvent, context: InputContext) => void;\n\nexport interface InputAction {\n    id: string;\n    label: string;\n    handler: InputActionHandler;\n    enabled?: () => boolean;\n}\n\nexport interface InputBinding {\n    id: string;"
         },
@@ -21382,7 +21367,7 @@
           "name": "InputBinding",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 81,
+          "line": 85,
           "signature": "export interface InputBinding {",
           "grain": "}\n\nexport interface InputBinding {\n    id: string;\n    action: string;\n    sources: string[];\n    eventType: InputEventType;\n    predicate?: (event: InputEvent) => boolean;\n    priority?: number;\n}\n"
         },
@@ -21390,7 +21375,7 @@
           "name": "InputContext",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 90,
+          "line": 94,
           "signature": "export interface InputContext {",
           "grain": "}\n\nexport interface InputContext {\n    sg: SpaceGraph;\n    events: EventEmitter<SpaceGraphEvents>;\n    getState: () => InputState;\n    setActiveInput: (source: string) => void;\n    disableInput: (source: string) => void;\n    enableInput: (source: string) => void;\n    isInputEnabled: (source: string) => boolean;\n    updateState: (partial: Partial<InputState>) => void;"
         },
@@ -21398,7 +21383,7 @@
           "name": "InputState",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 103,
+          "line": 107,
           "signature": "export interface InputState {",
           "grain": "}\n\nexport interface InputState {\n    activeInput: string | null;\n    disabledInputs: Set<string>;\n    pointerPosition: { x: number; y: number };\n    pointerDown: boolean;\n    keysPressed: Set<string>;\n    touchCount: number;\n}\n"
         },
@@ -21406,7 +21391,7 @@
           "name": "InputSourceConfig",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 112,
+          "line": 116,
           "signature": "export interface InputSourceConfig {",
           "grain": "}\n\nexport interface InputSourceConfig {\n    id: string;\n    element: HTMLElement;\n    enabled?: boolean;\n    capture?: boolean;\n}\n\nexport interface InputManagerOptions {\n    sg: SpaceGraph;"
         },
@@ -21414,7 +21399,7 @@
           "name": "InputManagerOptions",
           "kind": "interface",
           "fileId": "src/input/InputManager",
-          "line": 119,
+          "line": 123,
           "signature": "export interface InputManagerOptions {",
           "grain": "}\n\nexport interface InputManagerOptions {\n    sg: SpaceGraph;\n    events: EventEmitter<SpaceGraphEvents>;\n    sources?: InputSourceConfig[];\n}\n\nexport class InputManager {\n    readonly sg: SpaceGraph;\n    readonly events: EventEmitter<SpaceGraphEvents>;"
         },
@@ -21422,7 +21407,7 @@
           "name": "InputManager",
           "kind": "class",
           "fileId": "src/input/InputManager",
-          "line": 125,
+          "line": 129,
           "signature": "export class InputManager {",
           "grain": "}\n\nexport class InputManager {\n    readonly sg: SpaceGraph;\n    readonly events: EventEmitter<SpaceGraphEvents>;\n    readonly state: InputState;\n    private sources: Map<string, InputSource> = new Map();\n    private actions: Map<string, InputAction> = new Map();\n    private bindings: InputBinding[] = [];\n    private enabled = true;\n    readonly fingerManager: FingerManager;"
         },
@@ -21430,7 +21415,7 @@
           "name": "InputSource",
           "kind": "class",
           "fileId": "src/input/InputManager",
-          "line": 391,
+          "line": 395,
           "signature": "export class InputSource {",
           "grain": "}\n\nexport class InputSource {\n    readonly id: string;\n    private element: HTMLElement;\n    private manager: InputManager;\n    private enabled = true;\n    private boundHandlers: Array<{\n        type: string;\n        original: (e: unknown) => void;\n        handler: (e: unknown) => void;"
         }
@@ -21659,10 +21644,10 @@
           "name": "PinchZoomFingering",
           "kind": "class",
           "fileId": "src/input/fingerings/PinchZoomFingering",
-          "line": 12,
+          "line": 14,
           "signature": "export class PinchZoomFingering implements Fingering {",
           "doc": "Two-finger touch fingering: pinch to zoom and drag to pan.",
-          "grain": " * projection-aware (orthographic frustum or perspective distance); pan reuses `CameraControls.pan`.\n */\nexport class PinchZoomFingering implements Fingering {\n    private sg: SpaceGraph;\n    private lastDistance = 0;\n    private lastMid = { x: 0, y: 0 };\n    private active = false;\n\n    constructor(sg: SpaceGraph) {\n        this.sg = sg;\n    }"
+          "grain": " * midpoint's move, keeps the content under the fingers under the fingers.\n */\nexport class PinchZoomFingering implements Fingering {\n    private sg: SpaceGraph;\n    private lastDistance = 0;\n    private lastMid = { x: 0, y: 0 };\n    private active = false;\n\n    constructor(sg: SpaceGraph) {\n        this.sg = sg;\n    }"
         }
       ],
       "imports": [
@@ -21684,6 +21669,14 @@
           "kind": "import"
         },
         {
+          "specifier": "../../utils/projection",
+          "fileId": "src/utils/projection",
+          "names": [
+            "clientToNdc"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "../Fingering",
           "fileId": "src/input/Fingering",
           "names": [
@@ -21693,7 +21686,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import type { SpaceGraph } from '../../SpaceGraph';\nimport { calculateDistance, calculateMidpoint } from '../../utils/GestureManager';\nimport type { Finger, Fingering } from '../Fingering';\n\n/**\n * Two-finger touch fingering: pinch to zoom "
+      "grain": "import type { SpaceGraph } from '../../SpaceGraph';\nimport { calculateDistance, calculateMidpoint } from '../../utils/GestureManager';\nimport { clientToNdc } from '../../utils/projection';\nimport type { Finger, Fingering } from '../Fingerin"
     },
     {
       "id": "src/input/fingerings/ResizeFingering",
@@ -22356,7 +22349,7 @@
           "name": "chooseColumns",
           "kind": "const",
           "fileId": "src/layout/ergonomics",
-          "line": 153,
+          "line": 169,
           "signature": "chooseColumns = (",
           "grain": "\n/** Column count whose grid aspect is closest to the surface aspect. */\nexport const chooseColumns = (\n    count: number,\n    viewport: ErgonomicsViewport,\n    maxColumns = 4,\n): number => {\n    if (count < 1) return 1;\n    const aspect = viewport.width / Math.max(viewport.height, 1);\n    const ideal = Math.sqrt(count * aspect);\n    return clamp(Math.round(ideal), 1, Math.max(1, maxColumns));"
         },
@@ -22364,7 +22357,7 @@
           "name": "solveErgonomicLayout",
           "kind": "const",
           "fileId": "src/layout/ergonomics",
-          "line": 194,
+          "line": 210,
           "signature": "solveErgonomicLayout = (",
           "grain": " * ergonomics so hosts can compare candidates instead of trusting a screenshot.\n */\nexport const solveErgonomicLayout = (\n    nodes: readonly ErgonomicsNode[],\n    edges: readonly ErgonomicsEdge[],\n    viewport: ErgonomicsViewport,\n    options: ErgonomicsOptions = {},\n): ErgonomicLayout | undefined => {\n    if (nodes.length === 0 || viewport.width <= 0 || viewport.height <= 0) return undefined;\n    const gap = options.gap ?? 16;\n    const minCard = options.minCard ?? DEFAULT_CARD;"
         }
@@ -23792,7 +23785,7 @@
           "name": "Strategies",
           "kind": "const",
           "fileId": "src/layout/strategies",
-          "line": 658,
+          "line": 622,
           "signature": "Strategies = {",
           "grain": "\n/** The layout strategy API. A host calls it with its own node vocabulary. */\nexport const Strategies = {\n    LANE_LAYOUT_STRATEGIES,\n    layoutGraph,\n    laneAnchors,\n};\n\nexport type {\n    GraphLayout,\n    LayoutBounds,"
         }
@@ -25846,9 +25839,9 @@
           "name": "InstancedNode",
           "kind": "class",
           "fileId": "src/nodes/InstancedNode",
-          "line": 7,
+          "line": 16,
           "signature": "export class InstancedNode extends BaseInstancedNode {",
-          "grain": "import { BaseInstancedNode } from './BaseInstancedNode';\n\nexport class InstancedNode extends BaseInstancedNode {\n    static readonly typeName: string = 'InstancedNode';\n    protected geometryFamily: GeometryFamily;\n    readonly _group: Group;\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec, family: GeometryFamily) {\n        super(sg, spec);\n        this._group = new Group();\n        this.geometryFamily = family;"
+          "grain": "}\n\nexport class InstancedNode extends BaseInstancedNode {\n    static readonly typeName: string = 'InstancedNode';\n    protected geometryFamily: GeometryFamily;\n    readonly _group: Group;\n\n    constructor(sg: SpaceGraph | undefined, spec: NodeSpec, family?: GeometryFamily) {\n        super(sg, spec);\n        this._group = new Group();\n        this.geometryFamily = family ?? geometryFamilyOfSpec(spec);"
         }
       ],
       "imports": [
@@ -25856,6 +25849,7 @@
           "specifier": "../rendering/InstancedNodeRenderer",
           "fileId": "src/rendering/InstancedNodeRenderer",
           "names": [
+            "GEOMETRY_FAMILIES",
             "GeometryFamily"
           ],
           "kind": "import"
@@ -25885,7 +25879,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { Group, Object3D } from 'three';\nimport type { GeometryFamily } from '../rendering/InstancedNodeRenderer';\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { NodeSpec } from '../types';\nimport { BaseInstancedNode } from "
+      "grain": "import { Group, Object3D } from 'three';\nimport { GEOMETRY_FAMILIES, type GeometryFamily } from '../rendering/InstancedNodeRenderer';\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { NodeSpec } from '../types';\nimport { BaseIn"
     },
     {
       "id": "src/nodes/InstancedShapeNode",
@@ -26410,13 +26404,21 @@
           "name": "Object3DNode",
           "kind": "class",
           "fileId": "src/nodes/Object3DNode",
-          "line": 8,
+          "line": 9,
           "signature": "export abstract class Object3DNode extends Node {",
           "doc": "A node that draws into an object of its own. The object carries the node's transform and",
-          "grain": " * whatever the node puts into it.\n */\nexport abstract class Object3DNode extends Node {\n    protected _object: Object3D = new Object3D();\n\n    get object(): Object3D {\n        return this._object;\n    }\n}\n"
+          "grain": " * whatever the node puts into it.\n */\nexport abstract class Object3DNode extends Node {\n    protected _object: Object3D = new Object3D();\n\n    get object(): Object3D {\n        return this._object;\n    }\n\n    protected applyNodeSpec(updates: Partial<NodeSpec>): void {\n        this.updateFromSpec(updates);"
         }
       ],
       "imports": [
+        {
+          "specifier": "../types",
+          "fileId": "src/types",
+          "names": [
+            "NodeSpec"
+          ],
+          "kind": "import"
+        },
         {
           "specifier": "./Node",
           "fileId": "src/nodes/Node",
@@ -26426,7 +26428,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { Object3D } from 'three';\nimport { Node } from './Node';\n\n/**\n * A node that draws into an object of its own. The object carries the node's transform and\n * whatever the node puts into it.\n */\nexport abstract class Object3DNode exte"
+      "grain": "import { Object3D } from 'three';\nimport type { NodeSpec } from '../types';\nimport { Node } from './Node';\n\n/**\n * A node that draws into an object of its own. The object carries the node's transform and\n * whatever the node puts into it.\n "
     },
     {
       "id": "src/nodes/PanelNode",
@@ -28507,7 +28509,7 @@
           "name": "InteractionPlugin",
           "kind": "class",
           "fileId": "src/plugins/InteractionPlugin",
-          "line": 28,
+          "line": 29,
           "signature": "export class InteractionPlugin extends BaseSystemPlugin {",
           "grain": "type KeyPayload = KeyEventData & { originalEvent?: KeyboardEvent };\n\nexport class InteractionPlugin extends BaseSystemPlugin {\n    readonly id = 'interaction';\n    readonly name = 'Interaction Controls';\n\n    private raycaster!: InteractionRaycaster;\n    private cursorManager!: CursorManager;\n    private hoverManager!: HoverManager;\n    private selectionManager!: SelectionManager;\n    private dragHandler!: DragHandler;"
         }
@@ -28576,6 +28578,7 @@
           "specifier": "../utils/CameraUtils",
           "fileId": "src/utils/CameraUtils",
           "names": [
+            "calculateFitView",
             "focusNodeCamera",
             "focusRadiusOf"
           ],
@@ -28586,6 +28589,14 @@
           "fileId": "src/utils/DOMUtils",
           "names": [
             "isEditableTarget"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../utils/projection",
+          "fileId": "src/utils/projection",
+          "names": [
+            "clientToNdc"
           ],
           "kind": "import"
         },
@@ -28794,13 +28805,21 @@
           "name": "MinimapPlugin",
           "kind": "class",
           "fileId": "src/plugins/MinimapPlugin",
-          "line": 23,
+          "line": 27,
           "signature": "export class MinimapPlugin extends BaseSystemPlugin {",
           "doc": "MinimapPlugin — Renders a thumbnail overview of the graph in a corner overlay.",
           "grain": " *   intervalMs : minimum ms between minimap scene passes (default 100)\n */\nexport class MinimapPlugin extends BaseSystemPlugin {\n    readonly id = 'minimap';\n    readonly name = 'Minimap';\n    public settings = {\n        position: 'bottom-right' as 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left',\n        size: 160,\n        margin: 12,\n        bgColor: 0x0a0a0a,\n        alpha: 0.8,"
         }
       ],
       "imports": [
+        {
+          "specifier": "../input/CameraWheel",
+          "fileId": "src/input/CameraWheel",
+          "names": [
+            "wheelPixels"
+          ],
+          "kind": "import"
+        },
         {
           "specifier": "../utils/CameraUtils",
           "fileId": "src/utils/CameraUtils",
@@ -28818,6 +28837,15 @@
           "kind": "import"
         },
         {
+          "specifier": "../utils/math",
+          "fileId": "src/utils/math",
+          "names": [
+            "clamp",
+            "clamp01"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "./BaseSystemPlugin",
           "fileId": "src/plugins/BaseSystemPlugin",
           "names": [
@@ -28826,7 +28854,7 @@
           "kind": "import"
         }
       ],
-      "grain": "import { Box3, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';\nimport { DOMUtils } from '../utils/DOMUtils';\nimport { visibleWorldExtent } from '../utils/CameraUtils';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\n\n/"
+      "grain": "import { OrthographicCamera, PerspectiveCamera } from 'three';\nimport { wheelPixels } from '../input/CameraWheel';\nimport { DOMUtils } from '../utils/DOMUtils';\nimport { clamp, clamp01 } from '../utils/math';\nimport { visibleWorldExtent } f"
     },
     {
       "id": "src/plugins/PhysicsPlugin",
@@ -29043,18 +29071,18 @@
           "name": "ZoomUIConfig",
           "kind": "interface",
           "fileId": "src/plugins/ZoomUIPlugin",
-          "line": 5,
+          "line": 7,
           "signature": "export interface ZoomUIConfig {",
-          "grain": "import { BaseSystemPlugin } from './BaseSystemPlugin';\n\nexport interface ZoomUIConfig {\n    showHint: boolean;\n    hintDuration: number;\n    cursorStyle: 'default' | 'crosshair' | 'grab' | 'zoom';\n    enableTransitions: boolean;\n    transitionDuration: number;\n    showLevelIndicator: boolean;\n    levelIndicatorPosition: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';\n}"
+          "grain": "import type { ZoomBandsPlugin } from './ZoomBandsPlugin';\n\nexport interface ZoomUIConfig {\n    showHint: boolean;\n    hintDuration: number;\n    showLevelIndicator: boolean;\n    levelIndicatorPosition: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';\n}\n\nconst DEFAULT_CONFIG: ZoomUIConfig = {\n    showHint: true,"
         },
         {
           "name": "ZoomUIPlugin",
           "kind": "class",
           "fileId": "src/plugins/ZoomUIPlugin",
-          "line": 57,
+          "line": 55,
           "signature": "export class ZoomUIPlugin extends BaseSystemPlugin {",
-          "doc": "ZoomUIPlugin — a container-scoped zoom-level indicator and one-time hint.",
-          "grain": " * timer.\n */\nexport class ZoomUIPlugin extends BaseSystemPlugin {\n    readonly id = 'zoom-ui';\n    readonly name = 'Zoom UI';\n\n    private config: ZoomUIConfig;\n    private levelIndicator: HTMLElement | null = null;\n    private hintElement: HTMLElement | null = null;\n    private hintTimer: ReturnType<typeof setTimeout> | null = null;\n"
+          "doc": "ZoomUIPlugin — a compact zoom control for the canvas: step buttons, a live percentage with a",
+          "grain": " * embedded host. `dispose()` releases the listeners and the hint timer.\n */\nexport class ZoomUIPlugin extends BaseSystemPlugin {\n    readonly id = 'zoom-ui';\n    readonly name = 'Zoom UI';\n\n    private config: ZoomUIConfig;\n    private levelIndicator: HTMLElement | null = null;\n    private hintElement: HTMLElement | null = null;\n    private hintTimer: ReturnType<typeof setTimeout> | null = null;\n    private hintShownAt = 0;"
         }
       ],
       "imports": [
@@ -29067,15 +29095,39 @@
           "kind": "import"
         },
         {
+          "specifier": "../utils/math",
+          "fileId": "src/utils/math",
+          "names": [
+            "clamp01"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../zoom/ZoomBands",
+          "fileId": "src/zoom/ZoomBands",
+          "names": [
+            "ZoomBand"
+          ],
+          "kind": "import"
+        },
+        {
           "specifier": "./BaseSystemPlugin",
           "fileId": "src/plugins/BaseSystemPlugin",
           "names": [
             "BaseSystemPlugin"
           ],
           "kind": "import"
+        },
+        {
+          "specifier": "./ZoomBandsPlugin",
+          "fileId": "src/plugins/ZoomBandsPlugin",
+          "names": [
+            "ZoomBandsPlugin"
+          ],
+          "kind": "import"
         }
       ],
-      "grain": "import gsap from 'gsap';\nimport type { SpaceGraphEvents } from '../types';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\n\nexport interface ZoomUIConfig {\n    showHint: boolean;\n    hintDuration: number;\n    cursorStyle: 'default' |"
+      "grain": "import type { SpaceGraphEvents } from '../types';\nimport { clamp01 } from '../utils/math';\nimport type { ZoomBand } from '../zoom/ZoomBands';\nimport { BaseSystemPlugin } from './BaseSystemPlugin';\nimport type { ZoomBandsPlugin } from './Zoo"
     },
     {
       "id": "src/plugins/hud/HUDAlerts",
@@ -32400,7 +32452,7 @@
           "name": "SpaceGraphVisionReport",
           "kind": "interface",
           "fileId": "src/quality/index",
-          "line": 238,
+          "line": 246,
           "signature": "export interface SpaceGraphVisionReport extends QualityReport {",
           "grain": "};\n\nexport interface SpaceGraphVisionReport extends QualityReport {\n    readonly minScore: number;\n    readonly passed: boolean;\n    readonly grade: VisionGrade;\n}\n\nexport interface VisionAssertions {\n    noOverlap(): void;\n    noMissingLabels(): void;"
         },
@@ -32408,7 +32460,7 @@
           "name": "VisionAssertions",
           "kind": "interface",
           "fileId": "src/quality/index",
-          "line": 244,
+          "line": 252,
           "signature": "export interface VisionAssertions {",
           "grain": "}\n\nexport interface VisionAssertions {\n    noOverlap(): void;\n    noMissingLabels(): void;\n    noInvalidEdges(): void;\n    withinDomBudget(): void;\n    accessible(): void;\n    meetsFloor(minScore?: number): void;\n}\n"
         },
@@ -32416,7 +32468,7 @@
           "name": "spacegraphVision",
           "kind": "function",
           "fileId": "src/quality/index",
-          "line": 256,
+          "line": 264,
           "signature": "export function spacegraphVision(",
           "grain": "    checkOptions;\n\nexport function spacegraphVision(\n    model: QualityModel,\n    options: QualityOptions = {},\n): SpaceGraphVisionReport {\n    const minScore = options.minScore ?? 80;\n    const report = checkQuality(model, checkOptionsOf(options));\n    return { ...report, minScore, passed: report.score >= minScore, grade: gradeFor(report.score) };\n}\n"
         },
@@ -32424,7 +32476,7 @@
           "name": "visionAssert",
           "kind": "function",
           "fileId": "src/quality/index",
-          "line": 265,
+          "line": 273,
           "signature": "export function visionAssert(model: QualityModel, options: QualityOptions = {}): VisionAssertions {",
           "grain": "}\n\nexport function visionAssert(model: QualityModel, options: QualityOptions = {}): VisionAssertions {\n    const checkOptions = checkOptionsOf(options);\n    const requireNo = (name: string, codes: readonly QualityCode[]) => {\n        const found = checkQuality(model, checkOptions).issues.filter((issue) =>\n            codes.includes(issue.code),\n        );\n        if (!found.length) return;\n        const detail = found.map((issue) => `${issue.code}(${issue.nodeIds.join('+')})`).join(', ');\n        throw new Error(`visionAssert.${name} failed: ${detail}`);"
         },
@@ -32432,7 +32484,7 @@
           "name": "correctQuality",
           "kind": "function",
           "fileId": "src/quality/index",
-          "line": 300,
+          "line": 308,
           "signature": "export function correctQuality(",
           "grain": "}\n\nexport function correctQuality(\n    model: QualityModel,\n    options: QualityOptions & { maxEdits?: number } = {},\n): CorrectionOutcome {\n    const maxEdits = options.maxEdits ?? 3;\n    const checkOptions = checkOptionsOf(options);\n    const working = clone(model);\n    const before = checkQuality(working, checkOptions);\n    let report = before;"
         }
@@ -33437,12 +33489,13 @@
           "specifier": "../utils",
           "fileId": "src/utils/index",
           "names": [
-            "calculateFitView"
+            "calculateFitView",
+            "focusNodeCamera"
           ],
           "kind": "import"
         }
       ],
-      "grain": "import type { FitInsets } from '../types';\nimport { calculateFitView } from '../utils';\nimport type { OrthographicCamera } from 'three';\nimport { depthTreatment } from '../depth/DepthCues';\nimport type { SpaceGraph } from '../SpaceGraph';\n\n"
+      "grain": "import type { FitInsets } from '../types';\nimport { calculateFitView, focusNodeCamera } from '../utils';\nimport type { OrthographicCamera } from 'three';\nimport { depthTreatment } from '../depth/DepthCues';\nimport type { SpaceGraph } from '"
     },
     {
       "id": "src/spacegraph/DepthController",
@@ -33740,6 +33793,14 @@
         {
           "specifier": "./terminal/text",
           "fileId": "src/terminal/text",
+          "names": [
+            "*"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./terminal/tui",
+          "fileId": "src/terminal/tui",
           "names": [
             "*"
           ],
@@ -34578,7 +34639,7 @@
           "name": "TerminalGraph",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 213,
+          "line": 215,
           "signature": "export type TerminalGraph = {",
           "doc": "The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime.",
           "grain": "\n/** The small graph surface the controller needs; a SpaceGraph adapter satisfies it at runtime. */\nexport type TerminalGraph = {\n    addNode(spec: NodeSpec): unknown;\n    addEdge(spec: EdgeSpec): unknown;\n    removeNode(id: string): void;\n    removeEdge(id: string): void;\n    setPositions(positions: Record<string, [number, number, number]>): unknown;\n    show(id: string, visible?: boolean): unknown;\n    select(target: string | readonly string[] | null): unknown;\n    onNodeClick(callback: (id: string) => void): () => void;"
@@ -34587,7 +34648,7 @@
           "name": "TerminalChurn",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 226,
+          "line": 228,
           "signature": "export type TerminalChurn = {",
           "doc": "Cumulative window activity; hosts use it to tune mount/unmount hysteresis.",
           "grain": "\n/** Cumulative window activity; hosts use it to tune mount/unmount hysteresis. */\nexport type TerminalChurn = {\n    readonly mounted: number;\n    readonly unmounted: number;\n    readonly slides: number;\n};\n\n/** A host-owned model sink. `project` may return any model the host can render. */\nexport type TerminalSink<Model = GraphSpec> = {\n    render(model: Model): void;"
@@ -34596,7 +34657,7 @@
           "name": "TerminalSink",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 233,
+          "line": 235,
           "signature": "export type TerminalSink<Model = GraphSpec> = {",
           "doc": "A host-owned model sink. `project` may return any model the host can render.",
           "grain": "\n/** A host-owned model sink. `project` may return any model the host can render. */\nexport type TerminalSink<Model = GraphSpec> = {\n    render(model: Model): void;\n    show(id: string, visible: boolean): void;\n    select(target: string | readonly string[] | null): void;\n    onNodeClick(callback: (id: string) => void): () => void;\n    onZoomBand(callback: (band: string) => void): () => void;\n    /** Reports per-render node diffs when the sink performs incremental diffing. */\n    readonly onChurn?: (\n        listener: (stats: { readonly mounted: number; readonly unmounted: number }) => void,"
@@ -34605,7 +34666,7 @@
           "name": "TerminalProjectionContext",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 246,
+          "line": 248,
           "signature": "export type TerminalProjectionContext = {",
           "grain": "};\n\nexport type TerminalProjectionContext = {\n    readonly lines: readonly TerminalLine[];\n    readonly visible: readonly TerminalLine[];\n    readonly order: readonly string[];\n    /** Cached id-to-index map; hosts use it instead of rebuilding `terminalOrder`. */\n    readonly index: ReadonlyMap<string, number>;\n    readonly window: TerminalWindow;\n    readonly gaps: readonly TerminalGap[];\n    readonly overlays: readonly TerminalOverlay[];"
         },
@@ -34613,7 +34674,7 @@
           "name": "TerminalHooks",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 263,
+          "line": 265,
           "signature": "export type TerminalHooks<Model = GraphSpec> = {",
           "grain": "};\n\nexport type TerminalHooks<Model = GraphSpec> = {\n    /** Host projection; defaults to `terminalSpec` driven by the controller's state. */\n    readonly project?: (context: TerminalProjectionContext) => Model;\n    /** Host visibility predicate, re-evaluated by `refresh()`. */\n    readonly filter?: (line: TerminalLine) => boolean;\n    readonly grid?: TerminalGrid;\n    readonly lane?: TranscriptLaneOptions;\n    readonly windowConfig?: TerminalWindowConfig;\n    readonly gaps?: readonly TerminalGap[];"
         },
@@ -34621,7 +34682,7 @@
           "name": "TerminalController",
           "kind": "type",
           "fileId": "src/terminal/mount",
-          "line": 290,
+          "line": 292,
           "signature": "export type TerminalController = {",
           "grain": "};\n\nexport type TerminalController = {\n    append(lines: readonly TerminalLine[]): void;\n    /** Replace the whole line set and re-anchor the window at the tail. */\n    setLines(lines: readonly TerminalLine[]): void;\n    setWindow(startID: string, endID: string): void;\n    select(range?: TerminalRange): void;\n    selection(): TerminalRange | undefined;\n    /** Currently focused or followed line id. */\n    tail(): string | undefined;"
         },
@@ -34629,7 +34690,7 @@
           "name": "mountTerminalSink",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 324,
+          "line": 326,
           "signature": "mountTerminalSink = <Model = GraphSpec>(",
           "grain": "\n/** Drives a windowed line projection through a host-owned model sink. */\nexport const mountTerminalSink = <Model = GraphSpec>(\n    sink: TerminalSink<Model>,\n    hooks: TerminalHooks<Model> = {},\n): TerminalController => {\n    let lines: TerminalLine[] = [];\n    let windowState: TerminalWindow = { start: '', end: '' };\n    let focusID = '';\n    let range: TerminalRange | undefined;\n    let overlays: readonly TerminalOverlay[] = hooks.overlays ?? [];"
         },
@@ -34637,7 +34698,7 @@
           "name": "mountTerminal",
           "kind": "const",
           "fileId": "src/terminal/mount",
-          "line": 541,
+          "line": 543,
           "signature": "mountTerminal = (",
           "grain": "\n/** Adapts SpaceGraph-style methods into a sink with incremental node and edge diffing. */\nexport const mountTerminal = (\n    graph: TerminalGraph,\n    hooks: TerminalHooks<GraphSpec> = {},\n): TerminalController => {\n    let nodeIDs: readonly string[] = [];\n    let edgeIDs: readonly string[] = [];\n    const churnListeners: ((stats: {\n        readonly mounted: number;\n        readonly unmounted: number;"
         }
@@ -35182,7 +35243,7 @@
           "name": "lineHTML",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 219,
+          "line": 223,
           "signature": "lineHTML = (",
           "grain": "\n/** Text direction applies to the text span only; the gutter stays in logical (LTR) order. */\nexport const lineHTML = (\n    line: TerminalLine,\n    glyphs: TerminalGlyphs = terminalGlyphs(),\n    direction?: 'ltr' | 'rtl',\n    matches: readonly (readonly [number, number])[] = [],\n    { lineNumber, source, rows }: TerminalLineChrome = {},\n    tokens: readonly TerminalToken[] = [],\n): string => {\n    const body = rows"
         },
@@ -35190,7 +35251,7 @@
           "name": "TERMINAL_LOD_BANDS",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 246,
+          "line": 250,
           "signature": "TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const",
           "grain": "};\n\nexport const TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const;\n\nexport type TerminalLODStops = {\n    readonly dot?: number;\n    readonly glyph?: number;\n    readonly detail?: number;\n};\n\nconst DEFAULT_LOD_STOPS: TerminalLODStops = { dot: 0.15, glyph: 0.4, detail: 0.9 };"
         },
@@ -35198,7 +35259,7 @@
           "name": "TerminalLODStops",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 248,
+          "line": 252,
           "signature": "export type TerminalLODStops = {",
           "grain": "export const TERMINAL_LOD_BANDS = ['dot', 'glyph', 'card', 'detail'] as const;\n\nexport type TerminalLODStops = {\n    readonly dot?: number;\n    readonly glyph?: number;\n    readonly detail?: number;\n};\n\nconst DEFAULT_LOD_STOPS: TerminalLODStops = { dot: 0.15, glyph: 0.4, detail: 0.9 };\n\n/** Map a continuous zoom position (0 far, 1 near) onto the terminal fidelity ladder. */"
         },
@@ -35206,7 +35267,7 @@
           "name": "terminalLODFor",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 257,
+          "line": 261,
           "signature": "terminalLODFor = (",
           "grain": "\n/** Map a continuous zoom position (0 far, 1 near) onto the terminal fidelity ladder. */\nexport const terminalLODFor = (\n    normalized: number,\n    ladder: readonly string[] = DEFAULT_RUNG_IDS,\n    stops: TerminalLODStops = DEFAULT_LOD_STOPS,\n): string => {\n    const index =\n        normalized < (stops.dot ?? 0.15)\n            ? 0\n            : normalized < (stops.glyph ?? 0.4)"
         },
@@ -35214,7 +35275,7 @@
           "name": "TerminalFidelity",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 274,
+          "line": 278,
           "signature": "export type TerminalFidelity = {",
           "doc": "Continuous fidelity from a scale-domain importance sample; never scales node geometry.",
           "grain": "\n/** Continuous fidelity from a scale-domain importance sample; never scales node geometry. */\nexport type TerminalFidelity = {\n    readonly opacity: number;\n    readonly stagger: number;\n};\n\nexport const terminalFidelity = (importance: number, band: string = 'card'): TerminalFidelity => {\n    const value = clamp(importance, 0, 1);\n    const floors: Readonly<Record<string, number>> = {\n        dot: 0.45,"
@@ -35223,7 +35284,7 @@
           "name": "terminalFidelity",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 279,
+          "line": 283,
           "signature": "terminalFidelity = (importance: number, band: string = 'card'): TerminalFidelity => {",
           "grain": "};\n\nexport const terminalFidelity = (importance: number, band: string = 'card'): TerminalFidelity => {\n    const value = clamp(importance, 0, 1);\n    const floors: Readonly<Record<string, number>> = {\n        dot: 0.45,\n        glyph: 0.55,\n        card: 0.7,\n        detail: 1,\n    };\n    const floor = floors[band] ?? 0.7;"
         },
@@ -35231,7 +35292,7 @@
           "name": "TerminalFidelitySample",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 295,
+          "line": 299,
           "signature": "export type TerminalFidelitySample = {",
           "doc": "One fidelity sample for a zoom value: domain sample, band and terminal fidelity agree.",
           "grain": "\n/** One fidelity sample for a zoom value: domain sample, band and terminal fidelity agree. */\nexport type TerminalFidelitySample = {\n    readonly normalized: number;\n    readonly band: string;\n    readonly sample: ScaleSample;\n    readonly fidelity: TerminalFidelity;\n};\n\nexport const terminalFidelitySample = (\n    zoom: number,"
@@ -35240,7 +35301,7 @@
           "name": "terminalFidelitySample",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 302,
+          "line": 306,
           "signature": "terminalFidelitySample = (",
           "grain": "};\n\nexport const terminalFidelitySample = (\n    zoom: number,\n    domain: ScaleDomain,\n    ladder: readonly string[] = DEFAULT_RUNG_IDS,\n    stops: TerminalLODStops = DEFAULT_LOD_STOPS,\n): TerminalFidelitySample => {\n    const normalized = domain.normalizedAt(zoom);\n    const sample = domain.sample(normalized);\n    const band = terminalLODFor(normalized, ladder, stops);"
         },
@@ -35248,7 +35309,7 @@
           "name": "terminalFidelityChange",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 315,
+          "line": 319,
           "signature": "terminalFidelityChange = (",
           "grain": "\n/** A stable-id fidelity swap played through the shared representation clock. */\nexport const terminalFidelityChange = (\n    from: string,\n    to: string,\n    duration = 0.18,\n): RungChange | undefined =>\n    from === to ? undefined : { id: `fidelity:${to}`, from, to, duration };\n\nexport const playTerminalFidelity = (\n    change: RungChange | undefined,"
         },
@@ -35256,7 +35317,7 @@
           "name": "playTerminalFidelity",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 322,
+          "line": 326,
           "signature": "playTerminalFidelity = (",
           "grain": "    from === to ? undefined : { id: `fidelity:${to}`, from, to, duration };\n\nexport const playTerminalFidelity = (\n    change: RungChange | undefined,\n    interpolate: (value: number) => void,\n    options: { readonly reducedMotion?: boolean } = {},\n): RepresentationPlayback | undefined =>\n    change\n        ? playRepresentationChanges([change], (_, value) => interpolate(value), options)\n        : undefined;\n"
         },
@@ -35264,7 +35325,7 @@
           "name": "TerminalLineHTMLOptions",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 331,
+          "line": 335,
           "signature": "export type TerminalLineHTMLOptions = {",
           "grain": "        : undefined;\n\nexport type TerminalLineHTMLOptions = {\n    readonly direction?: 'ltr' | 'rtl';\n    readonly matches?: readonly (readonly [number, number])[];\n    readonly band?: string;\n    readonly ladder?: readonly string[];\n    /** Characters kept in the label stage between glyph and full text. */\n    readonly labelChars?: number;\n    /** Visible reading chrome, applied only in the full-text band. */\n    readonly chrome?: TerminalLineChrome;"
         },
@@ -35272,7 +35333,7 @@
           "name": "terminalLineHTML",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 344,
+          "line": 348,
           "signature": "terminalLineHTML = (",
           "grain": "\n/** Zoom fidelity: glyph, short label, or full text. Identity and text stay addressable throughout. */\nexport const terminalLineHTML = (\n    line: TerminalLine,\n    glyphs: TerminalGlyphs = terminalGlyphs(),\n    {\n        direction,\n        matches = [],\n        band,\n        ladder = DEFAULT_RUNG_IDS,\n        labelChars = 20,"
         },
@@ -35280,7 +35341,7 @@
           "name": "TerminalDetail",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 371,
+          "line": 375,
           "signature": "export type TerminalDetail = {",
           "grain": "};\n\nexport type TerminalDetail = {\n    readonly title: string;\n    readonly fields: readonly (readonly [string, string])[];\n    readonly text?: string;\n    readonly thinking?: string;\n    readonly redacted?: boolean;\n    readonly diff?: string;\n};\n"
         },
@@ -35288,7 +35349,7 @@
           "name": "TerminalDetailOptions",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 380,
+          "line": 384,
           "signature": "export type TerminalDetailOptions = {",
           "grain": "};\n\nexport type TerminalDetailOptions = {\n    readonly format?: 'text' | 'markdown';\n    readonly codeCopy?: boolean;\n};\n\n/** Safe, escaped markup for an expandable detail card in any of the overlay slots. */\nexport const terminalDetailHTML = (\n    detail: TerminalDetail,\n    { format = 'text', codeCopy = false }: TerminalDetailOptions = {},"
         },
@@ -35296,7 +35357,7 @@
           "name": "terminalDetailHTML",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 386,
+          "line": 390,
           "signature": "terminalDetailHTML = (",
           "grain": "\n/** Safe, escaped markup for an expandable detail card in any of the overlay slots. */\nexport const terminalDetailHTML = (\n    detail: TerminalDetail,\n    { format = 'text', codeCopy = false }: TerminalDetailOptions = {},\n): string => {\n    const rows = detail.fields\n        .map(\n            ([key, value]) =>\n                `<span class=\"tg-detail-field\"><b>${escapeHtml(key)}</b> ${escapeHtml(value)}</span>`,\n        )"
         },
@@ -35304,7 +35365,7 @@
           "name": "terminalDetailSize",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 410,
+          "line": 414,
           "signature": "terminalDetailSize = (",
           "grain": "\n/** Card geometry from parsed block count; text cards keep the compact host dimensions. */\nexport const terminalDetailSize = (\n    detail: TerminalDetail,\n    grid: TerminalGrid = terminalGrid(),\n    format: 'text' | 'markdown' = 'text',\n    mode: 'inline' | 'popup' | 'rail' = 'popup',\n): readonly [number, number] => {\n    if (format === 'text')\n        return [mode === 'inline' ? grid.maxWidth : 360, mode === 'inline' ? 30 : 84];\n    const blocks = parseDocument(detail.text ?? '').length;"
         },
@@ -35312,7 +35373,7 @@
           "name": "terminalPromptHTML",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 431,
+          "line": 435,
           "signature": "terminalPromptHTML = (placeholder = 'Send a message'): string =>",
           "grain": "\n/** Caret and textarea markup for an `HtmlNode` tail node; the host owns the CSS. */\nexport const terminalPromptHTML = (placeholder = 'Send a message'): string =>\n    `<div class=\"tg-prompt\"><span class=\"tg-caret\">›</span><textarea data-terminal-prompt rows=\"1\" placeholder=\"${escapeHtml(placeholder)}\" aria-label=\"Console prompt\"></textarea></div>`;\n\nexport type TerminalPromptNodeOptions = {\n    readonly id?: string;\n    readonly placeholder?: string;\n    readonly width?: number;\n    readonly height?: number;\n};"
         },
@@ -35320,7 +35381,7 @@
           "name": "TerminalPromptNodeOptions",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 434,
+          "line": 438,
           "signature": "export type TerminalPromptNodeOptions = {",
           "grain": "    `<div class=\"tg-prompt\"><span class=\"tg-caret\">›</span><textarea data-terminal-prompt rows=\"1\" placeholder=\"${escapeHtml(placeholder)}\" aria-label=\"Console prompt\"></textarea></div>`;\n\nexport type TerminalPromptNodeOptions = {\n    readonly id?: string;\n    readonly placeholder?: string;\n    readonly width?: number;\n    readonly height?: number;\n};\n\nexport const terminalPromptNode = (\n    position: readonly [number, number, number],"
         },
@@ -35328,7 +35389,7 @@
           "name": "terminalPromptNode",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 441,
+          "line": 445,
           "signature": "terminalPromptNode = (",
           "grain": "};\n\nexport const terminalPromptNode = (\n    position: readonly [number, number, number],\n    options: TerminalPromptNodeOptions = {},\n): NodeSpec => ({\n    id: options.id ?? 'terminal-prompt',\n    type: 'HtmlNode',\n    label: 'Prompt',\n    position: [...position],\n    data: {"
         },
@@ -35336,7 +35397,7 @@
           "name": "TerminalPromptOptions",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 461,
+          "line": 466,
           "signature": "export type TerminalPromptOptions = ComposerOptions & {",
           "grain": "});\n\nexport type TerminalPromptOptions = ComposerOptions & {\n    /** Selector for the textarea inside the rendered node. */\n    readonly selector?: string;\n};\n\nexport type TerminalPromptController = {\n    readonly composer: () => ComposerController | undefined;\n    destroy(): void;\n};"
         },
@@ -35344,7 +35405,7 @@
           "name": "TerminalPromptController",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 466,
+          "line": 471,
           "signature": "export type TerminalPromptController = {",
           "grain": "};\n\nexport type TerminalPromptController = {\n    readonly composer: () => ComposerController | undefined;\n    destroy(): void;\n};\n\n/** Waits for the scene textarea to mount, then wires composer behaviour to it. */\nexport const mountTerminalPrompt = (\n    container: HTMLElement,\n    options: TerminalPromptOptions,"
         },
@@ -35352,7 +35413,7 @@
           "name": "mountTerminalPrompt",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 472,
+          "line": 477,
           "signature": "mountTerminalPrompt = (",
           "grain": "\n/** Waits for the scene textarea to mount, then wires composer behaviour to it. */\nexport const mountTerminalPrompt = (\n    container: HTMLElement,\n    options: TerminalPromptOptions,\n): TerminalPromptController => {\n    const selector = options.selector ?? '[data-terminal-prompt]';\n    let composer: ComposerController | undefined;\n    let observer: MutationObserver | undefined;\n    const attach = (): boolean => {\n        const field = container.querySelector<HTMLTextAreaElement>(selector);"
         },
@@ -35360,7 +35421,7 @@
           "name": "TerminalA11yOptions",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 508,
+          "line": 513,
           "signature": "export type TerminalA11yOptions = {",
           "grain": "};\n\nexport type TerminalA11yOptions = {\n    /** Selector that identifies addressable line nodes inside the container. */\n    readonly selector?: string;\n    readonly announce?: (message: string) => void;\n    readonly onFocus?: (id: string) => void;\n    /** Current anchored range; Shift+Arrow extends it from the original anchor. */\n    readonly selection?: () => TerminalRange | undefined;\n    readonly onSelect?: (range: TerminalRange) => void;\n    /** Committed lines; enables character-precise Shift+ArrowLeft/Right movement. */"
         },
@@ -35368,7 +35429,7 @@
           "name": "mountTerminalA11y",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 521,
+          "line": 526,
           "signature": "mountTerminalA11y = (",
           "grain": "\n/** Roving focus, list roles and announced line navigation over scene-rendered nodes. */\nexport const mountTerminalA11y = (\n    container: HTMLElement,\n    options: TerminalA11yOptions = {},\n): { destroy(): void } => {\n    const selector = options.selector ?? '[data-node-id]';\n    const announcer = options.announce ? undefined : createAnnouncer();\n    const say = (message: string): void => (options.announce ?? announcer?.announce)?.(message);\n    const decorate = (): void => {\n        container.querySelectorAll<HTMLElement>(selector).forEach((node) => {"
         },
@@ -35376,7 +35437,7 @@
           "name": "TerminalCameraOptions",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 605,
+          "line": 610,
           "signature": "export type TerminalCameraOptions = {",
           "grain": "};\n\nexport type TerminalCameraOptions = {\n    /** Wheel travel in pixels before the camera is considered user-controlled. */\n    readonly threshold?: number;\n    /** Optional badge; its label and click re-engage tail following. */\n    readonly badge?: HTMLElement;\n    readonly onFollowChange?: (following: boolean) => void;\n};\n\nexport type TerminalCameraController = {"
         },
@@ -35384,7 +35445,7 @@
           "name": "TerminalCameraController",
           "kind": "type",
           "fileId": "src/terminal/render",
-          "line": 613,
+          "line": 618,
           "signature": "export type TerminalCameraController = {",
           "grain": "};\n\nexport type TerminalCameraController = {\n    /** Re-engage or release tail-follow through the same badge and announcement path. */\n    follow(enabled: boolean): void;\n    destroy(): void;\n};\n\n/** Wheel panning releases tail-follow; End, the badge or a host action restores it. */\nexport const mountTerminalCamera = (\n    container: HTMLElement,"
         },
@@ -35392,7 +35453,7 @@
           "name": "mountTerminalCamera",
           "kind": "const",
           "fileId": "src/terminal/render",
-          "line": 620,
+          "line": 625,
           "signature": "mountTerminalCamera = (",
           "grain": "\n/** Wheel panning releases tail-follow; End, the badge or a host action restores it. */\nexport const mountTerminalCamera = (\n    container: HTMLElement,\n    controller: TerminalController,\n    options: TerminalCameraOptions = {},\n): TerminalCameraController => {\n    const threshold = Math.max(1, options.threshold ?? 24);\n    let travel = 0;\n    const report = (enabled: boolean): void => {\n        if (options.badge) {"
         }
@@ -35590,21 +35651,21 @@
           "line": 20,
           "signature": "export type TerminalCharWidth = (character: string) => number;",
           "doc": "Code-point width: 1 by default, 2 for wide glyphs, 0 for combining marks.",
-          "grain": "\n/** Code-point width: 1 by default, 2 for wide glyphs, 0 for combining marks. */\nexport type TerminalCharWidth = (character: string) => number;\nconst unitWidth: TerminalCharWidth = () => 1;\n\nexport const terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number =>\n    [...text].reduce((total, character) => total + Math.max(0, widthOf(character)), 0);\n\n/** A wrapped row keeps its character offsets so text spans stay addressable. */\nexport type TerminalWrapRow = {\n    readonly text: string;"
+          "grain": "\n/** Code-point width: 1 by default, 2 for wide glyphs, 0 for combining marks. */\nexport type TerminalCharWidth = (character: string) => number;\nconst unitWidth: TerminalCharWidth = () => 1;\n\nexport const terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number => {\n    let total = 0;\n    for (const character of text) total += Math.max(0, widthOf(character));\n    return total;\n};\n"
         },
         {
           "name": "terminalTextWidth",
           "kind": "const",
           "fileId": "src/terminal/text",
           "line": 23,
-          "signature": "terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number =>",
-          "grain": "const unitWidth: TerminalCharWidth = () => 1;\n\nexport const terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number =>\n    [...text].reduce((total, character) => total + Math.max(0, widthOf(character)), 0);\n\n/** A wrapped row keeps its character offsets so text spans stay addressable. */\nexport type TerminalWrapRow = {\n    readonly text: string;\n    /** Start offset in the original text, in UTF-16 code units. */\n    readonly start: number;\n    /** Exclusive end offset in the original text. */"
+          "signature": "terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number => {",
+          "grain": "const unitWidth: TerminalCharWidth = () => 1;\n\nexport const terminalTextWidth = (text: string, widthOf: TerminalCharWidth = unitWidth): number => {\n    let total = 0;\n    for (const character of text) total += Math.max(0, widthOf(character));\n    return total;\n};\n\n/** A wrapped row keeps its character offsets so text spans stay addressable. */\nexport type TerminalWrapRow = {\n    readonly text: string;"
         },
         {
           "name": "TerminalWrapRow",
           "kind": "type",
           "fileId": "src/terminal/text",
-          "line": 27,
+          "line": 30,
           "signature": "export type TerminalWrapRow = {",
           "doc": "A wrapped row keeps its character offsets so text spans stay addressable.",
           "grain": "\n/** A wrapped row keeps its character offsets so text spans stay addressable. */\nexport type TerminalWrapRow = {\n    readonly text: string;\n    /** Start offset in the original text, in UTF-16 code units. */\n    readonly start: number;\n    /** Exclusive end offset in the original text. */\n    readonly end: number;\n    /** Display width consumed by the row. */\n    readonly width: number;\n};"
@@ -35613,7 +35674,7 @@
           "name": "terminalWrapRows",
           "kind": "const",
           "fileId": "src/terminal/text",
-          "line": 37,
+          "line": 40,
           "signature": "terminalWrapRows = (",
           "grain": "};\n\nexport const terminalWrapRows = (\n    text: string,\n    columns: number,\n    widthOf: TerminalCharWidth = unitWidth,\n): readonly TerminalWrapRow[] => {\n    if (!text.length) return [{ text: '', start: 0, end: 0, width: 0 }];\n    if (columns <= 0)\n        return [{ text, start: 0, end: text.length, width: terminalTextWidth(text, widthOf) }];\n    const limit = Math.max(1, Math.floor(columns));"
         },
@@ -35621,7 +35682,7 @@
           "name": "terminalWrap",
           "kind": "const",
           "fileId": "src/terminal/text",
-          "line": 68,
+          "line": 72,
           "signature": "terminalWrap = (",
           "grain": "\n/** Wrap by display width so each span still maps back to an entry-id and offset. */\nexport const terminalWrap = (\n    text: string,\n    columns: number,\n    widthOf: TerminalCharWidth = unitWidth,\n): readonly string[] => terminalWrapRows(text, columns, widthOf).map((row) => row.text);\n\n/** Columns available to a line at an octave; the one source for geometry and wrap rows. */\nexport const terminalColumns = (grid: TerminalGrid = terminalGrid(), octave = 0): number => {\n    const scale = 2 ** clamp(octave, -2, 0);"
         },
@@ -35629,7 +35690,7 @@
           "name": "terminalColumns",
           "kind": "const",
           "fileId": "src/terminal/text",
-          "line": 75,
+          "line": 79,
           "signature": "terminalColumns = (grid: TerminalGrid = terminalGrid(), octave = 0): number => {",
           "grain": "\n/** Columns available to a line at an octave; the one source for geometry and wrap rows. */\nexport const terminalColumns = (grid: TerminalGrid = terminalGrid(), octave = 0): number => {\n    const scale = 2 ** clamp(octave, -2, 0);\n    return Math.max(1, Math.floor((grid.maxWidth - grid.gutter) / (grid.charWidth * scale)));\n};\n\nexport const terminalLineSize = (\n    text: string,\n    grid: TerminalGrid = terminalGrid(),\n    octave = 0,"
         },
@@ -35637,7 +35698,7 @@
           "name": "terminalLineSize",
           "kind": "const",
           "fileId": "src/terminal/text",
-          "line": 80,
+          "line": 84,
           "signature": "terminalLineSize = (",
           "grain": "};\n\nexport const terminalLineSize = (\n    text: string,\n    grid: TerminalGrid = terminalGrid(),\n    octave = 0,\n    widthOf: TerminalCharWidth = unitWidth,\n): readonly [number, number] => {\n    const scale = 2 ** clamp(octave, -2, 0);\n    const charWidth = grid.charWidth * scale;\n    const lineHeight = grid.lineHeight * scale;"
         }
@@ -35653,6 +35714,382 @@
         }
       ],
       "grain": "import { clamp } from '../utils/math';\n\nexport type TerminalGrid = {\n    readonly charWidth: number;\n    readonly lineHeight: number;\n    readonly gutter: number;\n    readonly minWidth: number;\n    readonly maxWidth: number;\n};\n\nexport cons"
+    },
+    {
+      "id": "src/terminal/tui",
+      "path": "src/terminal/tui.ts",
+      "packageId": "spacegraphjs",
+      "symbols": [
+        {
+          "name": "TerminalTuiCell",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 20,
+          "signature": "export type TerminalTuiCell = {",
+          "doc": "One screen cell of a headless TUI app: its text and packed style, as `tui`'s",
+          "grain": " * test double) and the library stays dependency-free.\n */\nexport type TerminalTuiCell = {\n    readonly text: string;\n    readonly fg: string | number;\n    readonly bg: string | number;\n    readonly bold: boolean;\n    readonly dim: boolean;\n    readonly italic: boolean;\n    readonly underline: boolean;\n    readonly inverse: boolean;"
+        },
+        {
+          "name": "TerminalTuiApp",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 34,
+          "signature": "export type TerminalTuiApp = {",
+          "doc": "The headless-app surface the bridge drives: read styled cells back, send input in.",
+          "grain": "\n/** The headless-app surface the bridge drives: read styled cells back, send input in. */\nexport type TerminalTuiApp = {\n    /** Screen rows as plain text, trailing spaces trimmed. */\n    screen(): readonly string[];\n    /** The cell at column `x`, row `y` (0-based from the top left). */\n    cell(x: number, y: number): TerminalTuiCell;\n    /** Presses one key by shortcut name (`'enter'`, `'ctrl+k'`, `'x'`). */\n    press(shortcut: string): void;\n    /** Types text one keystroke at a time. */\n    type(text: string): void;"
+        },
+        {
+          "name": "TerminalTuiRun",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 73,
+          "signature": "export type TerminalTuiRun = {",
+          "doc": "A maximal run of equally styled cells in one row; `start`/`end` are cell columns.",
+          "grain": "\n/** A maximal run of equally styled cells in one row; `start`/`end` are cell columns. */\nexport type TerminalTuiRun = {\n    readonly start: number;\n    readonly end: number;\n    readonly text: string;\n    readonly cell: TerminalTuiCell;\n    /** True for the single cell under the app's cursor, split out of its run. */\n    readonly cursor?: boolean;\n    /** True for kitty-graphics placeholder cells; hosts draw the decoded image over them. */\n    readonly graphic?: boolean;"
+        },
+        {
+          "name": "TerminalTuiRow",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 84,
+          "signature": "export type TerminalTuiRow = {",
+          "grain": "};\n\nexport type TerminalTuiRow = {\n    readonly y: number;\n    readonly text: string;\n    readonly runs: readonly TerminalTuiRun[];\n};\n\nexport type TerminalTuiSnapshotOptions = {\n    /** Line id prefix; line `y` is `${idPrefix}:${y}`. Default `'tui'`. */\n    readonly idPrefix?: string;"
+        },
+        {
+          "name": "TerminalTuiSnapshotOptions",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 90,
+          "signature": "export type TerminalTuiSnapshotOptions = {",
+          "grain": "};\n\nexport type TerminalTuiSnapshotOptions = {\n    /** Line id prefix; line `y` is `${idPrefix}:${y}`. Default `'tui'`. */\n    readonly idPrefix?: string;\n    /** `TerminalLine.kind` for every row. Default `'tui'`. */\n    readonly kind?: string;\n    /** Drop trailing blank rows instead of keeping the full fixed grid. */\n    readonly trimTrailingBlank?: boolean;\n};\n"
+        },
+        {
+          "name": "TerminalTuiSnapshot",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 99,
+          "signature": "export type TerminalTuiSnapshot = {",
+          "grain": "};\n\nexport type TerminalTuiSnapshot = {\n    readonly columns: number;\n    readonly rows: readonly TerminalTuiRow[];\n    readonly lines: readonly TerminalLine[];\n    readonly cursor: { readonly x: number; readonly y: number } | null;\n    /** Text-and-style key of every run; equal fingerprints mean an unchanged screen. */\n    readonly fingerprint: string;\n};\n"
+        },
+        {
+          "name": "terminalTuiSnapshot",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 133,
+          "signature": "terminalTuiSnapshot = (",
+          "grain": "\n/** One line per screen row: committed, addressable, searchable like any terminal line. */\nexport const terminalTuiSnapshot = (\n    app: TerminalTuiApp,\n    options: TerminalTuiSnapshotOptions = {},\n): TerminalTuiSnapshot => {\n    const text = app.screen();\n    const columns =\n        app.frame?.rect?.columns ?? text.reduce((max, row) => Math.max(max, [...row].length), 0);\n    const cursor = app.frame?.cursor ?? null;\n    const rows: TerminalTuiRow[] = text.map((rowText, y) => {"
+        },
+        {
+          "name": "terminalTuiLines",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 185,
+          "signature": "terminalTuiLines = (",
+          "grain": "};\n\nexport const terminalTuiLines = (\n    app: TerminalTuiApp,\n    options: TerminalTuiSnapshotOptions = {},\n): readonly TerminalLine[] => terminalTuiSnapshot(app, options).lines;\n\nconst ANSI_BASIC = [\n    '#000000',\n    '#800000',\n    '#008000',"
+        },
+        {
+          "name": "terminalTuiColor",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 211,
+          "signature": "terminalTuiColor = (color: string | number): string | undefined => {",
+          "grain": "\n/** CSS colour for a cell colour: hex passes through, palette indexes resolve, default is unset. */\nexport const terminalTuiColor = (color: string | number): string | undefined => {\n    if (typeof color === 'string') return color === 'default' ? undefined : color;\n    if (color < 16) return ANSI_BASIC[color];\n    if (color >= 232) {\n        const level = 8 + (color - 232) * 10;\n        return `rgb(${level},${level},${level})`;\n    }\n    const value = color - 16;\n    const channel = (step: number): number => ANSI_CUBE[Math.floor(value / step) % 6]!;"
+        },
+        {
+          "name": "terminalTuiRowHTML",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 243,
+          "signature": "terminalTuiRowHTML = (",
+          "grain": " * to text. `matches` are character ranges into the row text, marked in place.\n */\nexport const terminalTuiRowHTML = (\n    row: TerminalTuiRow,\n    matches: readonly (readonly [number, number])[] = [],\n    options: { readonly maxChars?: number; readonly changed?: boolean } = {},\n): string => {\n    const segments: { text: string; marked: boolean; run: TerminalTuiRun }[] = [];\n    let charPos = 0;\n    for (const run of row.runs) {\n        const runStart = charPos;"
+        },
+        {
+          "name": "terminalTuiLineHTML",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 312,
+          "signature": "terminalTuiLineHTML =",
+          "grain": " * higher rungs render full rows. `changedRows` marks recently changed rows.\n */\nexport const terminalTuiLineHTML =\n    (\n        snapshot: TerminalTuiSnapshot,\n        matches?: ReadonlyMap<string, readonly (readonly [number, number])[]>,\n        band?: string,\n        changedRows?: ReadonlySet<number>,\n    ) =>\n    (line: TerminalLine): string => {\n        const y = Number(line.id.slice(line.id.lastIndexOf(':') + 1));"
+        },
+        {
+          "name": "TerminalTuiKeyInput",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 339,
+          "signature": "export type TerminalTuiKeyInput = {",
+          "doc": "Keyboard-event-shaped input; structural so hosts and tests need no DOM event.",
+          "grain": "\n/** Keyboard-event-shaped input; structural so hosts and tests need no DOM event. */\nexport type TerminalTuiKeyInput = {\n    readonly key: string;\n    readonly ctrlKey?: boolean;\n    readonly altKey?: boolean;\n    readonly metaKey?: boolean;\n    readonly shiftKey?: boolean;\n};\n\nconst KEY_ESCAPES: Readonly<Record<string, string>> = {"
+        },
+        {
+          "name": "terminalTuiKeyEscape",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 386,
+          "signature": "terminalTuiKeyEscape = (input: TerminalTuiKeyInput): string | undefined => {",
+          "grain": "\n/** The terminal input for a key event, or `undefined` when the host should keep its default. */\nexport const terminalTuiKeyEscape = (input: TerminalTuiKeyInput): string | undefined => {\n    if (IGNORED_KEYS.has(input.key) || input.metaKey) return undefined;\n    const escape = input.key === 'Tab' && input.shiftKey ? '\\x1b[Z' : KEY_ESCAPES[input.key];\n    if (escape) return input.altKey && !input.ctrlKey ? `\\x1b${escape}` : escape;\n    if (input.key.length !== 1) return undefined;\n    if (input.ctrlKey) {\n        const code = input.key.toLowerCase().charCodeAt(0);\n        if (code >= 97 && cod"
+        },
+        {
+          "name": "terminalTuiPaste",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 409,
+          "signature": "terminalTuiPaste = (text: string): string => `\\x1b[200~${text}\\x1b[201~`",
+          "grain": "\n/** Bracketed-paste framing a key reader can take as one paste, not as keystrokes. */\nexport const terminalTuiPaste = (text: string): string => `\\x1b[200~${text}\\x1b[201~`;\n\n/**\n * The key release for a key event (kitty `CSI code ; modifiers : 3 u` form), for apps\n * created with held-key tracking. `undefined` when the host should keep its default.\n */\nexport const terminalTuiKeyReleaseEscape = (input: TerminalTuiKeyInput): string | undefined => {\n    if (IGNORED_KEYS.has(input.key) || input.metaKey) return undefined;\n    const modifiers ="
+        },
+        {
+          "name": "terminalTuiKeyReleaseEscape",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 415,
+          "signature": "terminalTuiKeyReleaseEscape = (input: TerminalTuiKeyInput): string | undefined => {",
+          "grain": " * created with held-key tracking. `undefined` when the host should keep its default.\n */\nexport const terminalTuiKeyReleaseEscape = (input: TerminalTuiKeyInput): string | undefined => {\n    if (IGNORED_KEYS.has(input.key) || input.metaKey) return undefined;\n    const modifiers =\n        1 + (input.shiftKey ? 1 : 0) + (input.altKey ? 2 : 0) + (input.ctrlKey ? 4 : 0);\n    const csi = (params: string, final: string): string => `\\x1b[${params};${modifiers}:3${final}`;\n    const named: Readonly<Record<string, string>> = {\n        Enter: csi('13', 'u'),\n        Tab: csi('9', 'u'),\n        Escape: c"
+        },
+        {
+          "name": "TerminalTuiMouseButton",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 453,
+          "signature": "export type TerminalTuiMouseButton = 'left' | 'middle' | 'right' | 'none';",
+          "grain": "};\n\nexport type TerminalTuiMouseButton = 'left' | 'middle' | 'right' | 'none';\nexport type TerminalTuiMouseAction =\n    | 'press'\n    | 'release'\n    | 'move'\n    | 'drag'\n    | 'wheel-up'\n    | 'wheel-down'\n    | 'wheel-left'"
+        },
+        {
+          "name": "TerminalTuiMouseAction",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 454,
+          "signature": "export type TerminalTuiMouseAction =",
+          "grain": "\nexport type TerminalTuiMouseButton = 'left' | 'middle' | 'right' | 'none';\nexport type TerminalTuiMouseAction =\n    | 'press'\n    | 'release'\n    | 'move'\n    | 'drag'\n    | 'wheel-up'\n    | 'wheel-down'\n    | 'wheel-left'\n    | 'wheel-right';"
+        },
+        {
+          "name": "terminalTuiMouseEscape",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 465,
+          "signature": "terminalTuiMouseEscape = (",
+          "grain": "\n/** An SGR mouse report for a cell counted from 0, as a terminal would send it. */\nexport const terminalTuiMouseEscape = (\n    x: number,\n    y: number,\n    button: TerminalTuiMouseButton = 'left',\n    action: TerminalTuiMouseAction = 'press',\n): string => {\n    const base = { left: 0, middle: 1, right: 2, none: 3 }[button];\n    const wheels: Partial<Record<TerminalTuiMouseAction, number>> = {\n        'wheel-up': 64,"
+        },
+        {
+          "name": "TerminalTuiImage",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 484,
+          "signature": "export type TerminalTuiImage = {",
+          "doc": "One decoded kitty-graphics image: raw RGBA pixels, row by row from the top left.",
+          "grain": "\n/** One decoded kitty-graphics image: raw RGBA pixels, row by row from the top left. */\nexport type TerminalTuiImage = {\n    readonly id: number;\n    readonly width: number;\n    readonly height: number;\n    readonly rgba: Uint8Array;\n};\n\n/**\n * Drains and decodes the app's pending graphics transmissions (raw RGBA, `f=32`)."
+        },
+        {
+          "name": "terminalTuiGraphics",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 496,
+          "signature": "terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiImage[] => {",
+          "grain": " * snapshot's graphic runs. Placement and delete commands carry no pixels.\n */\nexport const terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiImage[] => {\n    const drain = app.graphics?.() ?? '';\n    const images: { id: number; width: number; height: number; parts: string[] }[] = [];\n    const byID = new Map<number, (typeof images)[number]>();\n    for (const match of drain.matchAll(/\\x1b_G([^\\x1b;]*);([^\\x1b]*?)(?=\\x1b\\\\|\\x1b_G|$)/g)) {\n        const keys = Object.fromEntries(match[1]!.split(',').map((pair) => pair.split('=')));\n        if (keys['a'] === 't' && keys['f'] === '3"
+        },
+        {
+          "name": "terminalTuiCellAt",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 528,
+          "signature": "terminalTuiCellAt = (",
+          "grain": "\n/** The cell under a pixel offset inside a laid-out grid, or `undefined` outside it. */\nexport const terminalTuiCellAt = (\n    offsetX: number,\n    offsetY: number,\n    cellWidth: number,\n    cellHeight: number,\n    columns: number,\n    rows: number,\n): { readonly x: number; readonly y: number } | undefined => {\n    if (cellWidth <= 0 || cellHeight <= 0) return undefined;"
+        },
+        {
+          "name": "TerminalTuiSessionEvent",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 547,
+          "signature": "export type TerminalTuiSessionEvent =",
+          "doc": "One recorded interaction with a terminal app, at the app-call level, so a",
+          "grain": " * events record as the terminal input they were translated to.\n */\nexport type TerminalTuiSessionEvent =\n    | { readonly type: 'press'; readonly shortcut: string }\n    | { readonly type: 'type'; readonly text: string }\n    | { readonly type: 'input'; readonly data: string }\n    | { readonly type: 'click'; readonly x: number; readonly y: number }\n    | {\n          readonly type: 'wheel';\n          readonly x: number;\n          readonly y: number;"
+        },
+        {
+          "name": "TerminalTuiSessionSink",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 565,
+          "signature": "export type TerminalTuiSessionSink = {",
+          "doc": "Durable-session seam (stub): sinks receive every interaction in order. Today",
+          "grain": " * replay as kernel ops are future work behind this same interface.\n */\nexport type TerminalTuiSessionSink = {\n    record(event: TerminalTuiSessionEvent): void;\n};\n\n/** In-memory session sink for captures and tests; nothing persists yet. */\nexport const terminalTuiSessionStub = (): TerminalTuiSessionSink & {\n    readonly events: readonly TerminalTuiSessionEvent[];\n} => {\n    const events: TerminalTuiSessionEvent[] = [];"
+        },
+        {
+          "name": "terminalTuiSessionStub",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 570,
+          "signature": "terminalTuiSessionStub = (): TerminalTuiSessionSink & {",
+          "grain": "\n/** In-memory session sink for captures and tests; nothing persists yet. */\nexport const terminalTuiSessionStub = (): TerminalTuiSessionSink & {\n    readonly events: readonly TerminalTuiSessionEvent[];\n} => {\n    const events: TerminalTuiSessionEvent[] = [];\n    return {\n        events,\n        record: (event) => {\n            events.push(event);\n        },"
+        },
+        {
+          "name": "terminalTuiReplay",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 583,
+          "signature": "terminalTuiReplay = (",
+          "grain": "\n/** Replays recorded session events onto an app, in order. */\nexport const terminalTuiReplay = (\n    app: TerminalTuiApp,\n    events: readonly TerminalTuiSessionEvent[],\n): void => {\n    for (const event of events) {\n        switch (event.type) {\n            case 'press':\n                app.press(event.shortcut);\n                break;"
+        },
+        {
+          "name": "terminalTuiGraphicOverlays",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 616,
+          "signature": "terminalTuiGraphicOverlays = (",
+          "grain": " * order). Placement comes from the layout's per-line placements.\n */\nexport const terminalTuiGraphicOverlays = (\n    snapshot: TerminalTuiSnapshot,\n    images: ReadonlyMap<number, string> | readonly string[],\n    layout: TerminalLayout,\n    prefix = 'tui',\n): readonly NodeSpec[] => {\n    const urls: readonly string[] =\n        images instanceof Map ? [...images.values()] : (images as readonly string[]);\n    if (!urls.length) return [];"
+        },
+        {
+          "name": "TerminalTuiHooks",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 666,
+          "signature": "export type TerminalTuiHooks<Model = GraphSpec> = TerminalHooks<Model> & {",
+          "grain": "};\n\nexport type TerminalTuiHooks<Model = GraphSpec> = TerminalHooks<Model> & {\n    readonly snapshot?: TerminalTuiSnapshotOptions;\n    readonly grid?: TerminalGrid;\n    /** Optional session recorder; see `TerminalTuiSessionSink` (stub). */\n    readonly session?: TerminalTuiSessionSink;\n    /**\n     * Resolves a decoded graphics image to a displayable URL. When given, the\n     * controller drains graphics transmissions and overlays them on the\n     * placeholder rows in its default projection."
+        },
+        {
+          "name": "TerminalTuiController",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 697,
+          "signature": "export type TerminalTuiController = TerminalController & {",
+          "grain": "};\n\nexport type TerminalTuiController = TerminalController & {\n    /** The app being projected. */\n    readonly app: TerminalTuiApp;\n    /** The latest snapshot taken from the app. */\n    snapshot(): TerminalTuiSnapshot;\n    /**\n     * Re-reads the app's screen and re-projects it. An unchanged screen (same text,\n     * styles and cursor) skips the projection, so animation ticks stay cheap;\n     * pass `true` to force one."
+        },
+        {
+          "name": "mountTerminalTui",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 735,
+          "signature": "mountTerminalTui = <Model = GraphSpec>(",
+          "grain": " * `project` hook still wins when given, so hosts keep full layout control.\n */\nexport const mountTerminalTui = <Model = GraphSpec>(\n    app: TerminalTuiApp,\n    sink: TerminalSink<Model>,\n    hooks: TerminalTuiHooks<Model> = {},\n): TerminalTuiController => {\n    let snapshot = terminalTuiSnapshot(app, hooks.snapshot);\n    const imageUrls = new Map<number, string>();\n    const palette: TerminalPalette =\n        typeof hooks.palette === 'string'"
+        },
+        {
+          "name": "TerminalTuiSpaceTerminal",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 858,
+          "signature": "export type TerminalTuiSpaceTerminal = {",
+          "grain": "};\n\nexport type TerminalTuiSpaceTerminal = {\n    readonly key: string;\n    readonly app: TerminalTuiApp;\n    /** World offset added to every row node of this terminal. */\n    readonly offset?: readonly [number, number];\n    readonly snapshot?: TerminalTuiSnapshotOptions;\n    readonly grid?: TerminalGrid;\n    readonly fitWidth?: boolean;\n    readonly imageUrl?: (image: TerminalTuiImage) => string | undefined;"
+        },
+        {
+          "name": "TerminalTuiSpaceOptions",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 874,
+          "signature": "export type TerminalTuiSpaceOptions<Model = GraphSpec> = {",
+          "grain": "};\n\nexport type TerminalTuiSpaceOptions<Model = GraphSpec> = {\n    /** Static graph merged into every combined model, after the terminal rows. */\n    readonly graph?: GraphSpec;\n    /** Combines per-terminal specs into the sink model; defaults to concatenating nodes and edges. */\n    readonly project?: (specs: readonly GraphSpec[]) => Model;\n    /** Shared bridge hooks for every terminal (per-terminal fields above win). */\n    readonly shared?: Omit<TerminalTuiHooks<Model>, 'project'>;\n    /** Called when a terminal becomes active by click routing. */\n    readonly onFocus?: (key: string, id: s"
+        },
+        {
+          "name": "TerminalTuiSpaceController",
+          "kind": "type",
+          "fileId": "src/terminal/tui",
+          "line": 885,
+          "signature": "export type TerminalTuiSpaceController = {",
+          "grain": "};\n\nexport type TerminalTuiSpaceController = {\n    readonly terminals: ReadonlyMap<string, TerminalTuiController>;\n    /** Key of the terminal that keyboard/pointer helpers route to. */\n    active(): string;\n    controller(key: string): TerminalTuiController | undefined;\n    /** Makes a terminal active; false when the key is unknown. */\n    focusTerminal(key: string): boolean;\n    resize(key: string, columns: number, rows: number): void;\n    /** Mounts another terminal into the space; false when its key is already present. */"
+        },
+        {
+          "name": "mountTerminalTuiSpace",
+          "kind": "const",
+          "fileId": "src/terminal/tui",
+          "line": 910,
+          "signature": "mountTerminalTuiSpace = <Model = GraphSpec>(",
+          "grain": " * tracks the active terminal for hosts that forward raw keyboard input.\n */\nexport const mountTerminalTuiSpace = <Model = GraphSpec>(\n    terminals: readonly TerminalTuiSpaceTerminal[],\n    sink: TerminalSink<Model>,\n    options: TerminalTuiSpaceOptions<Model> = {},\n): TerminalTuiSpaceController => {\n    const fragments = new Map<string, GraphSpec>();\n    const controllers = new Map<string, TerminalTuiController>();\n    const clickHandlers = new Map<string, (id: string) => void>();\n    const bandHandlers = new Set<(band: string) => void>();"
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "../markup",
+          "fileId": "src/markup",
+          "names": [
+            "escapeHtml",
+            "SAFE_HREF"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../representations/ladder",
+          "fileId": "src/representations/ladder",
+          "names": [
+            "DEFAULT_RUNG_IDS"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../types",
+          "fileId": "src/types",
+          "names": [
+            "GraphSpec",
+            "NodeSpec"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./layout",
+          "fileId": "src/terminal/layout",
+          "names": [
+            "TerminalLayout"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./mount",
+          "fileId": "src/terminal/mount",
+          "names": [
+            "mountTerminalSink",
+            "terminalOverlays",
+            "terminalSpec"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./mount",
+          "fileId": "src/terminal/mount",
+          "names": [
+            "TerminalController",
+            "TerminalHooks",
+            "TerminalSink"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./render",
+          "fileId": "src/terminal/render",
+          "names": [
+            "lineGlyph",
+            "terminalPalette"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./render",
+          "fileId": "src/terminal/render",
+          "names": [
+            "TerminalPalette"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./text",
+          "fileId": "src/terminal/text",
+          "names": [
+            "terminalGrid"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./text",
+          "fileId": "src/terminal/text",
+          "names": [
+            "TerminalGrid"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./types",
+          "fileId": "src/terminal/types",
+          "names": [
+            "TerminalLine"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import { escapeHtml, SAFE_HREF } from '../markup';\nimport type { GraphSpec, NodeSpec } from '../types';\nimport { mountTerminalSink, terminalOverlays, terminalSpec } from './mount';\nimport type { TerminalController, TerminalHooks, TerminalSi"
     },
     {
       "id": "src/terminal/types",
@@ -36563,7 +37000,7 @@
           "name": "RenderOptions",
           "kind": "interface",
           "fileId": "src/types/options",
-          "line": 29,
+          "line": 34,
           "signature": "export interface RenderOptions {",
           "grain": "}\n\nexport interface RenderOptions {\n    antialias?: boolean;\n    alpha?: boolean;\n    backgroundColor?: string | number;\n    pixelRatio?: number;\n    /** Render onto a transparent surface so the host's own background shows through. */\n    transparent?: boolean;\n    /** Keep the drawing buffer readable for screenshots. Defaults to true. */\n    preserveDrawingBuffer?: boolean;"
         },
@@ -36571,7 +37008,7 @@
           "name": "AnimationProps",
           "kind": "interface",
           "fileId": "src/types/options",
-          "line": 46,
+          "line": 51,
           "signature": "export interface AnimationProps {",
           "grain": "}\n\nexport interface AnimationProps {\n    x?: number;\n    y?: number;\n    z?: number;\n    scale?: number;\n    duration?: number;\n    ease?: string;\n    delay?: number;\n    onUpdate?: () => void;"
         },
@@ -36579,7 +37016,7 @@
           "name": "SpaceGraphOptions",
           "kind": "interface",
           "fileId": "src/types/options",
-          "line": 57,
+          "line": 62,
           "signature": "export interface SpaceGraphOptions {",
           "grain": "}\n\nexport interface SpaceGraphOptions {\n    onnxExecutionProviders?: string[];\n    vision?: {\n        wasmPaths?: string;\n        heuristics?: {\n            wcagThreshold?: number;\n            overlapPadding?: number;\n            fittsLawTargetSize?: number;\n        };"
         },
@@ -36587,7 +37024,7 @@
           "name": "SpaceGraphTheme",
           "kind": "interface",
           "fileId": "src/types/options",
-          "line": 92,
+          "line": 97,
           "signature": "export interface SpaceGraphTheme {",
           "grain": "}\n\nexport interface SpaceGraphTheme {\n    background?: string | number;\n    /** Defaults applied to nodes that do not set their own colour. */\n    node?: {\n        fill?: string | number;\n        stroke?: string | number;\n    };\n    /** Defaults applied to edges that do not set their own colour. */\n    edge?: {"
         },
@@ -36595,7 +37032,7 @@
           "name": "KeyboardScope",
           "kind": "type",
           "fileId": "src/types/options",
-          "line": 119,
+          "line": 124,
           "signature": "export type KeyboardScope = false | 'container' | 'window';",
           "grain": "\n// Camera keyboard input scope: off, the graph container, or the whole window.\nexport type KeyboardScope = false | 'container' | 'window';\n"
         }
@@ -37603,13 +38040,13 @@
           "fileId": "src/utils/error",
           "line": 47,
           "signature": "export function wrapError(",
-          "grain": "}\n\nexport function wrapError(\n    error: unknown,\n    options: Omit<SpaceGraphErrorOptions, 'cause'> & { cause?: unknown },\n    _logger?: { error(message: string, ...args: unknown[]): void },\n): SpaceGraphError {\n    const namespace = options.namespace ?? 'SpaceGraph';\n    const operation = options.operation;\n    const reason = options.reason ?? (error instanceof Error ? error.message : String(error));\n    const message = `[${namespace}] ${operation} Error: ${reason}`;"
+          "grain": "}\n\nexport function wrapError(\n    error: unknown,\n    options: Omit<SpaceGraphErrorOptions, 'cause'> & { cause?: unknown },\n    _logger?: { error(message: string, ...args: unknown[]): void },\n): SpaceGraphError {\n    const namespace = options.namespace ?? 'SpaceGraph';\n    const operation = options.operation;\n    const reason = options.reason ?? (error instanceof Error ? error.message : String(error));\n    const causeMessage = error instanceof Error ? error.message : undefined;"
         },
         {
           "name": "createErrorFactory",
           "kind": "function",
           "fileId": "src/utils/error",
-          "line": 61,
+          "line": 63,
           "signature": "export function createErrorFactory(namespace: string) {",
           "grain": "}\n\nexport function createErrorFactory(namespace: string) {\n    return {\n        validation: (field: string, message: string) => new ValidationError(field, message),\n        configuration: (message: string) => new ConfigurationError(`[${namespace}] ${message}`),\n        notImplemented: (feature: string) => new NotImplementedError(feature),\n        wrap: (error: unknown, operation: string, reason?: string) =>\n            wrapError(error, { namespace, operation, reason }),\n    };\n}"
         }
@@ -37722,6 +38159,7 @@
           "fileId": "src/utils/CameraUtils",
           "names": [
             "FitInsets",
+            "FitNode",
             "FitSurface",
             "FitViewResult",
             "InsetRegion"
@@ -37750,7 +38188,8 @@
           "specifier": "./collection",
           "fileId": "src/utils/collection",
           "names": [
-            "appendTo"
+            "appendTo",
+            "childrenByID"
           ],
           "kind": "export"
         },
@@ -37760,6 +38199,7 @@
           "names": [
             "dataColor",
             "getCompliantColor",
+            "hexToRgb",
             "getContrastRatio",
             "getRelativeLuminance",
             "parseColor",
@@ -37855,7 +38295,17 @@
             "randomMesh",
             "randomTree",
             "scaleFreeGraph",
-            "smallWorld"
+            "smallWorld",
+            "GraphGeneratorOptions"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./labelDeclutter",
+          "fileId": "src/utils/labelDeclutter",
+          "names": [
+            "declutterLabels",
+            "LabelRect"
           ],
           "kind": "export"
         },
@@ -37978,6 +38428,8 @@
           "specifier": "./ThreeDisposer",
           "fileId": "src/utils/ThreeDisposer",
           "names": [
+            "disposeAndDetach",
+            "disposeObject3D",
             "ThreeDisposer"
           ],
           "kind": "export"
@@ -37994,7 +38446,7 @@
           "kind": "export"
         }
       ],
-      "grain": "// utils/index.ts - Consolidated utility exports\n// All utilities re-exported from single source for better tree-shaking\n\n// Collection utilities\nexport { appendTo } from './collection';\n\n// Camera utilities\nexport type { FitInsets, FitSurf"
+      "grain": "// utils/index.ts - Consolidated utility exports\n// All utilities re-exported from single source for better tree-shaking\n\n// Collection utilities\nexport { appendTo, childrenByID } from './collection';\n\n// Camera utilities\nexport type { FitI"
     },
     {
       "id": "src/utils/labelDeclutter",

@@ -261,6 +261,7 @@
                 <div class="brand">SpaceGraphJS <span>/ demo</span></div>
                 <nav aria-label="Demo pages">
                     <a href="index.html">Live demo</a>
+                    <a href="catalogue.html">Catalogue</a>
                     <a href="/showcase.html">Showcase</a>
                     <a href="#capabilities">Gallery</a>
                     <a href="learn.html" aria-current="page">How it works</a>
@@ -410,6 +411,7 @@ controller.select(['test:failure'])</code></pre>
                         <tr>
                             <th>Capability</th>
                             <th>Library surface</th>
+                            <th>Status</th>
                             <th>Live</th>
                         </tr>
                     </thead>
@@ -463,12 +465,17 @@ pnpm run build:demo             # → dist-demo/</code></pre>
                 const code = document.createElement('code');
                 code.textContent = capability.modules.join(', ');
                 modules.appendChild(code);
+                const status = document.createElement('td');
+                status.textContent =
+                    capability.status === 'stub'
+                        ? `Not implemented yet — ${capability.reason ?? ''}`
+                        : 'Implemented';
                 const live = document.createElement('td');
                 const link = document.createElement('a');
                 link.href = `index.html?capability=${capability.id}`;
                 link.textContent = 'Open';
                 live.appendChild(link);
-                row.append(name, modules, live);
+                row.append(name, modules, status, live);
                 table.appendChild(row);
             }
 

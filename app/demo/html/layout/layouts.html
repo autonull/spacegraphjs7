@@ -128,6 +128,8 @@
                 TreeLayout,
             } from '@src/index.ts';
             import { ClusterLayout, GeoLayout, TimelineLayout } from 'spacegraphjs/plugins';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1009);
 
             // Create sample graph data
             const nodes = [];
@@ -269,11 +271,7 @@
                     nodes.forEach((node) => {
                         const n = sg.graph.nodes.get(node.id);
                         if (n) {
-                            n.position.set(
-                                (Math.random() - 0.5) * 800,
-                                (Math.random() - 0.5) * 600,
-                                0,
-                            );
+                            n.position.set((rand() - 0.5) * 800, (rand() - 0.5) * 600, 0);
                         }
                     });
                 });
@@ -285,5 +283,6 @@
 
             init().catch(console.error);
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

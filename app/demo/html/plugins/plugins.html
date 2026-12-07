@@ -191,6 +191,8 @@
                 MinimapPlugin,
                 SpaceGraph,
             } from '@src/index.ts';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1010);
 
             let sg = null;
             let nodeCounter = 10;
@@ -348,7 +350,7 @@
 
                 // Button handlers
                 document.getElementById('add-node').addEventListener('click', () => {
-                    const angle = Math.random() * Math.PI * 2;
+                    const angle = rand() * Math.PI * 2;
                     const x = Math.cos(angle) * 400;
                     const y = Math.sin(angle) * 400;
 
@@ -358,7 +360,7 @@
                         label: `Node ${nodeCounter}`,
                         position: [x, y, 0],
                         data: {
-                            color: `rgba(${Math.random() * 200 + 55}, ${Math.random() * 200 + 55}, 246, 0.85)`,
+                            color: `rgba(${rand() * 200 + 55}, ${rand() * 200 + 55}, 246, 0.85)`,
                             width: 150,
                             height: 75,
                         },
@@ -369,7 +371,7 @@
                 document.getElementById('remove-node').addEventListener('click', () => {
                     const nodes = Array.from(sg.graph.nodes.values());
                     if (nodes.length > 1) {
-                        const randomNode = nodes[Math.floor(Math.random() * nodes.length)];
+                        const randomNode = nodes[Math.floor(rand() * nodes.length)];
                         if (randomNode.id !== 'central') {
                             sg.graph.removeNode(randomNode.id);
                         }
@@ -453,5 +455,6 @@
 
             init().catch(console.error);
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

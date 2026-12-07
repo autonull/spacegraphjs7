@@ -1,10 +1,13 @@
 // The single catalogue of the eighteen console experiments. Demo paths come from the generated
 // registry, so adding or moving an HTML page never leaves a stale link in the labs index.
 
-import { demoPath } from './registry';
+import { demoEntry, demoPath } from './registry';
 
 export interface LabExperiment {
     readonly id: string;
+    /** Catalogue status joined from the generated registry; labs are expected to be implemented. */
+    readonly status: 'implemented' | 'stub';
+    readonly reason?: string;
     readonly application: string;
     readonly metaphor: string;
     readonly job: string;
@@ -12,7 +15,7 @@ export interface LabExperiment {
     readonly primitives: string;
 }
 
-export const LAB_EXPERIMENTS: readonly LabExperiment[] = [
+const EXPERIMENTS: readonly Omit<LabExperiment, 'status' | 'reason'>[] = [
     {
         id: 'console-margins',
         application: 'Reading & comparison',
@@ -146,7 +149,7 @@ export const LAB_EXPERIMENTS: readonly LabExperiment[] = [
         application: 'Agentic development',
         metaphor: 'A session is a graph you can replay and steer.',
         job: 'A developer scrubs a committed prefix, travels an edge and opens an event window; proof: the replay prefix and inspector agree.',
-        lift: ['SessionAtlas', 'ReplayScrubber', 'EventWindow'],
+        lift: ['SessionMap', 'ReplayScrubber', 'EventWindow'],
         primitives: 'terminalChapters, terminalReplaySteps, edgePath, Trail',
     },
     {
@@ -172,6 +175,11 @@ export const LAB_EXPERIMENTS: readonly LabExperiment[] = [
         primitives: 'terminalLineHTML, terminalTokens, Trail, toneOf, SVG, one selection id',
     },
 ];
+
+export const LAB_EXPERIMENTS: readonly LabExperiment[] = EXPERIMENTS.map((experiment) => {
+    const entry = demoEntry(experiment.id);
+    return { ...experiment, status: entry?.status ?? 'implemented', reason: entry?.reason };
+});
 
 export const LAB_APPLICATIONS: readonly string[] = [
     ...new Set(LAB_EXPERIMENTS.map((entry) => entry.application)),

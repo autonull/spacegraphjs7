@@ -16,8 +16,7 @@
         "demo:matrix": "playwright test --config playwright.config.ts --project=matrix tests/tours/*.matrix.spec.ts",
         "demo:visual": "playwright test --config playwright.config.ts --project=visual --grep=\"screenshot:\"",
         "demo:visual:update": "playwright test --config playwright.config.ts --project=visual --grep=\"screenshot:\" --update-snapshots",
-        "demo:tune": "tsx scripts/tune.ts",
-        "demo:gallery": "vitepress build docs/demo-gallery && vitepress preview docs/demo-gallery"
+        "demo:tune": "tsx scripts/tune.ts"
     },
     "dependencies": {
         "@spacegraphjs/adapter": "workspace:*",
@@ -38,8 +37,5 @@
         "@spacegraphjs/weave": "workspace:*",
         "@spacegraphjs/workflow": "workspace:*",
         "spacegraphjs": "workspace:*"
-    },
-    "devDependencies": {
-        "vitepress": "^1.0.0"
     }
 }

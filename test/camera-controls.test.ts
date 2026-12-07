@@ -98,6 +98,26 @@ describe('the pan and the zoom of the hand', () => {
         expect(after.y).toBeCloseTo(before.y, 4);
     });
 
+    it('glides a stepped perspective zoom to the clamped distance', () => {
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValue(0);
+        const { controls } = makeControls();
+        const start = controls.spherical.radius;
+        controls.animateZoomBy(0.5, 1);
+        now.mockReturnValue(500);
+        controls.update();
+        expect(controls.spherical.radius).toBeLessThan(start);
+        expect(controls.spherical.radius).toBeGreaterThan(start / 2);
+        now.mockReturnValue(1000);
+        controls.update();
+        expect(controls.spherical.radius).toBeCloseTo(start / 2, 6);
+
+        controls.animateZoomBy(1000, 1);
+        now.mockReturnValue(2000);
+        controls.update();
+        expect(controls.spherical.radius).toBeCloseTo(10000, 6);
+    });
+
     it('gives up an animation in flight when the hand takes over', () => {
         const now = vi.spyOn(performance, 'now');
         now.mockReturnValue(0);
@@ -175,6 +195,104 @@ describe('orthographic fit zoom', () => {
         now.mockReturnValue(500);
         controls.update();
         expect(camera.zoom).toBeCloseTo(8, 6);
+    });
+
+    it('holds the target still when wheeling past the ortho limit', () => {
+        const { controls, camera } = makeOrthoControls();
+        controls.setOrthoZoomRange(1); // max zoom 2.5
+        camera.zoom = 2.5;
+        controls.update();
+        const before = controls.target.clone();
+
+        // Zooming in at the limit: the scale cannot move, so the anchor must not drift either.
+        controls.zoomAt({ x: 0.8, y: 0.4 }, 0.5);
+        controls.update();
+
+        expect(camera.zoom).toBeCloseTo(2.5, 6);
+        expect(controls.target.distanceTo(before)).toBeCloseTo(0, 6);
+    });
+
+    it('anchors a partially clamped zoom at the pointer', () => {
+        const { controls, camera } = makeOrthoControls();
+        controls.setOrthoZoomRange(1);
+        camera.zoom = 2;
+        controls.update();
+
+        // Desired zoom 4 clamps to 2.5 (effective factor 0.8); the point at NDC x=0.5 of a
+        // 500-unit extent stays put, which moves the target by 0.5 * 250 * 0.2 = 25.
+        controls.zoomAt({ x: 0.5, y: 0 }, 0.5);
+        controls.update();
+
+        expect(camera.zoom).toBeCloseTo(2.5, 6);
+        expect(controls.target.x).toBeCloseTo(25, 6);
+    });
+
+    it('glides an anchored zoom to the clamped destination', () => {
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValue(0);
+        const { controls, camera } = makeOrthoControls();
+        controls.setOrthoZoomRange(1);
+        // Zoom in by 2 about NDC x=0.5 of a 1000-unit extent at zoom 1: the target glides
+        // 0.5 * 500 * 0.5 = 125 right and the frustum zoom doubles to 2 (inside the range).
+        controls.animateZoomAt({ x: 0.5, y: 0 }, 0.5, 1);
+        now.mockReturnValue(500);
+        controls.update();
+        expect(controls.target.x).toBeGreaterThan(0);
+        expect(controls.target.x).toBeLessThan(125);
+        now.mockReturnValue(1000);
+        controls.update();
+        expect(controls.target.x).toBeCloseTo(125, 6);
+        expect(camera.zoom).toBeCloseTo(2, 6);
+    });
+
+    it('starts no anchored flight when already at the zoom limit', () => {
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValue(0);
+        const { controls, camera } = makeOrthoControls();
+        controls.setOrthoZoomRange(1);
+        camera.zoom = 2.5;
+        controls.update();
+
+        controls.animateZoomAt({ x: 0.5, y: 0.5 }, 0.5, 1);
+        now.mockReturnValue(1000);
+        controls.update();
+
+        expect(camera.zoom).toBeCloseTo(2.5, 6);
+        expect(controls.target.x).toBeCloseTo(0, 6);
+        expect(controls.target.y).toBeCloseTo(0, 6);
+    });
+
+    it('glides a stepped zoom and clamps it to the fitted range', () => {
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValue(0);
+        const { controls, camera } = makeOrthoControls();
+        controls.setOrthoZoomRange(1); // zoom range [1/3, 2.5]
+        controls.animateZoomBy(10, 1);
+        now.mockReturnValue(1000);
+        controls.update();
+        expect(camera.zoom).toBeCloseTo(1 / 3, 6);
+
+        now.mockReturnValue(2000);
+        controls.animateZoomBy(0.01, 1);
+        now.mockReturnValue(3000);
+        controls.update();
+        expect(camera.zoom).toBeCloseTo(2.5, 6);
+    });
+
+    it('magnifies an orthographic view on zoom-to and restores it on zoom-out', () => {
+        const now = vi.spyOn(performance, 'now');
+        now.mockReturnValue(0);
+        const { controls, camera } = makeOrthoControls();
+        // Halving the distance doubles the ortho zoom when no framed zoom is given.
+        controls.zoomTo(new THREE.Vector3(0, 0, 0), 250, 1);
+        now.mockReturnValue(1000);
+        controls.update();
+        expect(camera.zoom).toBeCloseTo(2, 6);
+
+        controls.zoomOut();
+        now.mockReturnValue(3000);
+        controls.update();
+        expect(camera.zoom).toBeCloseTo(1, 6);
     });
 });
 

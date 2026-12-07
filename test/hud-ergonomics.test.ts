@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setupHotkeys } from '../src/core/SpaceGraphAppInteraction';
 import { setupSearchHUD } from '../src/core/SpaceGraphAppHUD';
@@ -12,19 +13,36 @@ afterEach(() => {
 
 function hotkeyHost() {
     const fits: number[] = [];
+    const fitIds: Array<readonly string[] | undefined> = [];
+    const zoomAts: Array<[number, { x: number; y: number }]> = [];
     let zoom = 0.5;
+    let selected: Array<{ id: string; position?: THREE.Vector3 }> = [];
+    const camera = new THREE.PerspectiveCamera(75, 4 / 3, 0.1, 10000);
+    camera.position.set(0, 0, 500);
+    camera.updateMatrixWorld(true);
     const removed: string[] = [];
     const hotkeys: Record<string, () => void> = {};
     const app = {
         sg: {
-            fitView: (padding: number) => fits.push(padding),
+            camera,
+            fitView: (padding: number, _duration?: unknown, ids?: readonly string[]) => {
+                fits.push(padding);
+                fitIds.push(ids);
+            },
             get zoom() {
                 return zoom;
             },
             setZoom: (next: number) => (zoom = next),
+            // The stepped zoom the hotkeys now call: one normalized step either way on the fake.
+            zoomBy: (factor: number) =>
+                (zoom = Math.min(1, Math.max(0, zoom + (factor > 1 ? 0.1 : -0.1)))),
+            zoomByAt: (factor: number, ndc: { x: number; y: number }) => {
+                zoomAts.push([factor, ndc]);
+            },
         },
         options: { hotkeys },
         hud: { hideContextMenu: () => undefined },
+        getSelectedNodes: () => selected,
         currentSelected: new Set([{ id: 'n1' }]),
         currentSelectedEdges: new Set([{ id: 'e1' }]),
         removeNode: (id: string) => removed.push(id),
@@ -36,7 +54,19 @@ function hotkeyHost() {
     disposers.push(setupHotkeys(app));
     const press = (key: string, init?: KeyboardEventInit) =>
         document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...init }));
-    return { app, fits, removed, hotkeys, press, zoom: () => zoom };
+    return {
+        app,
+        fits,
+        fitIds,
+        zoomAts,
+        removed,
+        hotkeys,
+        press,
+        zoom: () => zoom,
+        selectNodes: (nodes: Array<{ id: string; position?: THREE.Vector3 }>) => {
+            selected = nodes;
+        },
+    };
 }
 
 function searchHost() {
@@ -77,8 +107,33 @@ describe('SpaceGraphApp keyboard ergonomics', () => {
         expect(zoom()).toBeCloseTo(0.6);
         press('-');
         expect(zoom()).toBeCloseTo(0.5);
+        press('0');
+        expect(fits).toEqual([200, 200]);
         press('/');
         expect(document.activeElement).toBe(search);
+    });
+
+    it('zooms about the selection and fits it with Shift+F', () => {
+        const { press, zoom, zoomAts, fitIds, selectNodes } = hotkeyHost();
+
+        // No selection: the step is about the centre, as before.
+        press('+');
+        expect(zoom()).toBeCloseTo(0.6);
+        expect(zoomAts).toEqual([]);
+
+        selectNodes([{ id: 'n1', position: new THREE.Vector3(0, 0, 0) }]);
+        press('+');
+        expect(zoomAts).toHaveLength(1);
+        expect(zoomAts[0]![0]).toBeCloseTo(1.25);
+        expect(zoomAts[0]![1].x).toBeCloseTo(0);
+        expect(zoomAts[0]![1].y).toBeCloseTo(0);
+
+        press('F');
+        expect(fitIds.at(-1)).toEqual(['n1']);
+
+        selectNodes([]);
+        press('F');
+        expect(fitIds.at(-1)).toBeUndefined();
     });
 
     it('lets the host override built-in keys and leaves deletion to the interaction plugin', () => {

@@ -212,7 +212,8 @@
                 .addEventListener('input', (event) => draw(Number(event.target.value)));
 
             draw(1);
-            window.deltaDemo = {
+            window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+            window.__sgDemo.api.deltaDemo = {
                 show,
                 draw,
                 get current() {
@@ -227,5 +228,6 @@
             };
             window.addEventListener('beforeunload', () => graph.dispose());
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

@@ -153,7 +153,8 @@
                 `${fixture.domains.map((domain) => `${domain.nodes.length} ${domain.id}`).join(' · ')}` +
                 ` · 1 simulation · 1 camera`;
             const instances = [...(globalThis.SpaceGraph?.instances ?? [])];
-            globalThis.__world = {
+            window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+            window.__sgDemo.api.world = {
                 domains: fixture.domains.map((domain) => domain.id),
                 nodes: fixture.nodesByDomain,
                 portals: model.nodes
@@ -170,5 +171,6 @@
                 cameraCenter: () => renderer.getViewport().center,
             };
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

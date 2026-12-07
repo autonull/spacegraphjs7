@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { chromium, type Page, type Browser } from '@playwright/test';
-import { demoPath, DEMOS } from '../src/registry';
+import { demoHref, DEMOS } from '../src/registry';
 import {
     solveErgonomicLayout,
     type ErgonomicsNode,
@@ -9,7 +9,7 @@ import {
     type ErgonomicsViewport,
     type ErgonomicLayout,
 } from 'spacegraphjs/layout/ergonomics';
-import { captureConfig, TARGET_DEMOS_FOR_TUNING } from '../demo-capture.config';
+import { TARGET_DEMOS_FOR_TUNING } from '../demo-capture.config';
 
 interface ErgonomicsMetrics {
     occupancy: number;
@@ -44,54 +44,48 @@ const DEFAULT_CONFIG: TuningConfig = {
     ergonomics: { targetOccupancy: 0.62, minCardSize: 180, maxColumns: 4, refinementPasses: 2 },
 };
 
-async function captureDemoGraph(
-    page: Page,
-): Promise<{
+async function captureDemoGraph(page: Page): Promise<{
     nodes: ErgonomicsNode[];
     edges: ErgonomicsEdge[];
     viewport: ErgonomicsViewport;
 } | null> {
     try {
         const result = await page.evaluate(() => {
-            // Strategy 1: SpaceGraph instance via _sg
-            const sg = (window as any)._sg;
-            if (sg) {
-                const nodes = Array.from(sg.graph.nodes.values()).map((node: any) => ({
-                    id: node.id,
-                    width: node.data?.width ?? node.data?.size?.[0] ?? 180,
-                    height: node.data?.height ?? node.data?.size?.[1] ?? 72,
-                }));
-                const edges = Array.from(sg.graph.edges.values()).map((edge: any) => ({
-                    source: edge.source,
-                    target: edge.target,
-                    weight: edge.data?.weight ?? 1,
-                }));
-                const container = sg.container;
-                const rect = container?.getBoundingClientRect?.() ?? { width: 1280, height: 720 };
-                return { nodes, edges, viewport: { width: rect.width, height: rect.height } };
-            }
-
-            // Strategy 2: SpaceGraph static instances
+            // Strategies 1-2 read the graph through the public export() spec (string endpoints,
+            // serializable data) instead of sg.graph internals.
+            const fromSg = (sg: any) => {
+                try {
+                    const spec = sg.export();
+                    const rect = sg.container?.getBoundingClientRect?.() ?? {
+                        width: 1280,
+                        height: 720,
+                    };
+                    return {
+                        nodes: spec.nodes.map((node: any) => ({
+                            id: node.id,
+                            width: node.data?.width ?? node.data?.size?.[0] ?? 180,
+                            height: node.data?.height ?? node.data?.size?.[1] ?? 72,
+                        })),
+                        edges: spec.edges.map((edge: any) => ({
+                            source: edge.source,
+                            target: edge.target,
+                            weight: edge.data?.weight ?? 1,
+                        })),
+                        viewport: { width: rect.width, height: rect.height },
+                    };
+                } catch {
+                    return null;
+                }
+            };
+            const primary = fromSg((window as any)._sg);
+            if (primary) return primary;
             const instances = (window as any).SpaceGraph?.instances;
             if (instances && instances.size > 0) {
-                const firstSg = Array.from(instances)[0];
-                const nodes = Array.from(firstSg.graph.nodes.values()).map((node: any) => ({
-                    id: node.id,
-                    width: node.data?.width ?? node.data?.size?.[0] ?? 180,
-                    height: node.data?.height ?? node.data?.size?.[1] ?? 72,
-                }));
-                const edges = Array.from(firstSg.graph.edges.values()).map((edge: any) => ({
-                    source: edge.source,
-                    target: edge.target,
-                    weight: edge.data?.weight ?? 1,
-                }));
-                const container = firstSg.container;
-                const rect = container?.getBoundingClientRect?.() ?? { width: 1280, height: 720 };
-                return { nodes, edges, viewport: { width: rect.width, height: rect.height } };
+                const fallback = fromSg(Array.from(instances)[0]);
+                if (fallback) return fallback;
             }
-
-            // Strategy 3: Explorer demo via __explorer.model()
-            const explorer = (window as any).__explorer;
+            // Strategy 3: Explorer demo via __sgDemo.api.explorer.model()
+            const explorer = (window as any).__sgDemo?.api?.explorer;
             if (explorer && typeof explorer.model === 'function') {
                 const model = explorer.model();
                 if (model && model.nodes && model.edges) {
@@ -239,7 +233,7 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<void> {
     }
 
     const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173';
-    const fullURL = `${baseURL}${demoPath(demoId)}`;
+    const fullURL = `${baseURL}${demoHref(demo)}`;
 
     console.log(`\n🔧 Tuning demo: ${demoId} (${fullURL})`);
     console.log(`Iterations: ${iterations}\n`);
@@ -257,6 +251,12 @@ async function tuneDemo(demoId: string, iterations = 3): Promise<void> {
         console.log(`Config: ${configToString(bestConfig)}`);
 
         await page.goto(fullURL, { waitUntil: 'networkidle' });
+        if (demo.ready !== 'dom')
+            await page
+                .waitForFunction((flag) => Boolean((window as any)[flag]), demo.ready, {
+                    timeout: 10_000,
+                })
+                .catch(() => {});
         await page.waitForTimeout(1500); // Give time for SpaceGraph to initialize
 
         const graphData = await captureDemoGraph(page);

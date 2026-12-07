@@ -3,18 +3,10 @@ import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SHOTS } from '../src/shots';
-import {
-    backupFiles,
-    loadJSON,
-    watchFingerprints,
-    writeStudio,
-    type StudioCard,
-    type StudioExperiment,
-} from '../../../script/shot-studio';
+import { watchFingerprints } from '../../../script/watch';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const watch = args.includes('--watch') || args.includes('-w');
-const sheetOnly = args.includes('--sheet');
 const positional = args.filter((arg) => !arg.startsWith('-'));
 const id = positional[0] ?? 'all';
 const requested = id
@@ -24,19 +16,12 @@ const requested = id
 const outIndex = args.indexOf('--out');
 const out = resolve(root, outIndex >= 0 ? args[outIndex + 1]! : '../../docs/screenshots');
 mkdirSync(out, { recursive: true });
-const review =
-    loadJSON<Record<string, { verdict?: string; note?: string }>>(resolve(out, 'review.json')) ??
-    {};
-const experiments =
-    loadJSON<{ experiments?: StudioExperiment[] }>(resolve(out, 'experiments.json'))?.experiments ??
-    [];
 const valid = id === 'all' ? SHOTS : SHOTS.filter((shot) => requested.includes(shot.id));
 if (id !== 'all' && (!valid.length || valid.length !== requested.length)) {
     console.error(`Unknown shot "${id}". Available: ${SHOTS.map((shot) => shot.id).join(', ')}`);
     process.exit(1);
 }
 const capture = (): boolean => {
-    backupFiles(SHOTS.map((shot) => resolve(out, shot.file)));
     const env = {
         ...process.env,
         SG_PI_SHOTS: out,
@@ -60,25 +45,6 @@ const capture = (): boolean => {
         ).status === 0
     );
 };
-const cards: readonly StudioCard[] = SHOTS.map((shot) => ({
-    id: shot.id,
-    title: shot.title,
-    question: shot.question,
-    file: shot.file,
-    url: `http://localhost:${process.env.SG_PI_PORT ?? 5175}/?shot=${shot.id}`,
-}));
-const sheet = (): void =>
-    writeStudio({
-        out,
-        title: 'Screenshot studio',
-        filename: 'index.html',
-        reviewKey: 'spacegraph:review',
-        review,
-        cards,
-        experiments,
-        copyTarget: 'docs/screenshots/review.json',
-        watch,
-    });
 const sourceFiles = (): string => {
     const files = ['index.html', 'tests/screenshots.spec.ts'];
     const walk = (dir: string): void => {
@@ -99,12 +65,11 @@ const sourceFiles = (): string => {
         )
         .join('|');
 };
-if (sheetOnly || capture()) sheet();
-else process.exit(1);
-console.log(`\nScreenshot studio: file://${resolve(out, 'index.html')}`);
-if (watch && !sheetOnly) {
+if (!capture()) process.exit(1);
+console.log(`\nScreenshots written to ${out}`);
+if (watch) {
     console.log('Watching source files. Ctrl-C to stop.');
     watchFingerprints(700, sourceFiles, () => {
-        if (capture()) sheet();
+        capture();
     });
 }

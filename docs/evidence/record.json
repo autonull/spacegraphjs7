@@ -1,6 +1,6 @@
 {
     "rule": "ADR 0008 — a default visual change needs incumbent/variant evidence and a logged human decision. This file indexes pending work; it never records a verdict.",
-    "sourceHash": "a7c67d651eb554d4ed7d039de7ab41a5b1965b3488c4ba2122e1356ba8e17b78",
+    "sourceHash": "df65274c4c6444cfb8ca9411911a1d343b540eebce6ddd89dd2c28093e76c7e0",
     "sources": [
         "docs/screenshots/experiments.json",
         "docs/screenshots/review.json",

@@ -155,7 +155,8 @@
                 sg.fitView();
                 const plugin = sg.scopes;
 
-                window.__scopesDemo = {
+                window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+                window.__sgDemo.api.scopesDemo = {
                     frames: () => frames,
                     settled: () => plugin.simulation.settled,
                     heat: () => plugin.simulation.heat,
@@ -197,20 +198,25 @@
 
                 document
                     .querySelector('#add')
-                    .addEventListener('click', window.__scopesDemo.addSubgraph);
+                    .addEventListener('click', window.__sgDemo.api.scopesDemo.addSubgraph);
                 document
                     .querySelector('#focus')
-                    .addEventListener('click', () => window.__scopesDemo.focus('workspace/result'));
+                    .addEventListener('click', () =>
+                        window.__sgDemo.api.scopesDemo.focus('workspace/result'),
+                    );
                 document
                     .querySelector('#settle')
-                    .addEventListener('click', window.__scopesDemo.settle);
+                    .addEventListener('click', window.__sgDemo.api.scopesDemo.settle);
                 window.__ready = true;
                 status('ready');
             } catch (error) {
-                window.__error = String(error && error.message ? error.message : error);
-                status(`error: ${window.__error}`);
+                (window.__sgDemo ??= { ready: false, api: {} }).error = String(
+                    error && error.message ? error.message : error,
+                );
+                status(`error: ${window.__sgDemo.error}`);
                 console.error(error);
             }
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

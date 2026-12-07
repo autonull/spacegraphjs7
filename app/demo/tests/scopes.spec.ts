@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createVisionAssert } from '../../../src/vision/assert';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 
 type ScopeDemo = {
     frames(): number;
@@ -12,21 +14,23 @@ type ScopeDemo = {
     settle(): void;
 };
 
-type ScopeWindow = Window & { __scopesDemo?: ScopeDemo; __ready?: boolean };
+type ScopeWindow = {
+    __sgDemo?: { ready: boolean; api: { scopesDemo: ScopeDemo } };
+    __ready?: boolean;
+};
 
 const call = <T>(page: Page, method: keyof ScopeDemo, ...args: unknown[]): Promise<T> =>
     page.evaluate(
         ({ method, args }) => {
-            const api = (window as ScopeWindow).__scopesDemo!;
+            const api = (window as unknown as ScopeWindow).__sgDemo!.api.scopesDemo;
             return (api[method] as (...values: unknown[]) => T)(...args);
         },
         { method, args },
     );
 
 test.beforeEach(async ({ page }) => {
-    await page.goto('/html/interaction/scopes.html');
+    await bootEntry(page, demoEntry('scopes')!);
     await expect(page.locator('#live')).toHaveText('ready');
-    expect(await page.evaluate(() => (window as ScopeWindow).__ready)).toBe(true);
 });
 
 test('renders the animated scope graph with vision gates', async ({ page }) => {

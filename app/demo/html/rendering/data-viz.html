@@ -21,6 +21,8 @@
 
         <script type="module">
             import { SpaceGraph } from 'spacegraphjs';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1004);
 
             // Sample complex JSON for DataNode
             const complexData = {
@@ -176,7 +178,7 @@
                 if (lineNode) {
                     const currentData = lineNode.data.datasets[0].data;
                     // shift left and add new random point
-                    const newData = [...currentData.slice(1), Math.floor(Math.random() * 20)];
+                    const newData = [...currentData.slice(1), Math.floor(rand() * 20)];
                     lineNode.updateSpec({
                         data: {
                             datasets: [{ ...lineNode.data.datasets[0], data: newData }],
@@ -185,5 +187,6 @@
                 }
             }, 2000);
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

@@ -15,6 +15,7 @@ import { isEditableTarget } from 'spacegraphjs/utils';
 import { computeFocusOverlay, getFocusOpacity, type FocusOverlay } from '@spacegraphjs/overlays';
 import { renderCodeDiff } from 'spacegraphjs/overlays/codeDiff';
 import { elementGetter, renderTrail as paintTrail, round } from './dom';
+import { markSgDemoReady, publishApi } from './boot';
 import { CAPABILITIES, type Capability } from './gallery';
 import { DemoHost } from './host';
 import { HOST_VIEWS, searchableFields, type BuildNode, type HostView } from './model';
@@ -308,6 +309,7 @@ function paint() {
         (id) => select([id]),
     );
     renderMinimap();
+    updateZoomReadout();
 }
 
 function syncPickers(): void {
@@ -324,9 +326,9 @@ function syncPickers(): void {
  */
 let wasNarrow = window.innerWidth <= 1000;
 
-function fitCamera() {
+function fitCamera(ids?: readonly string[]) {
     const narrow = window.innerWidth <= 1000;
-    renderer?.fit(undefined, {
+    renderer?.fit(ids, {
         minScale: narrow ? 0.25 : 0.5,
         insets: narrow
             ? {}
@@ -344,8 +346,54 @@ function fitReadable(): void {
     );
 }
 
+let viewportUnsubscribe: (() => void) | undefined;
+
+/** The renderer's own zoom scale: normalized 0..1 for SpaceGraph, a raw range for Cytoscape. */
+function zoomRange(): { min: number; max: number } {
+    return renderer?.capabilities?.zoomRange ?? { min: 0, max: 1 };
+}
+
+/**
+ * The header readout follows every camera move (wheel, keys, minimap, fit), so zooming never
+ * happens silently. The percentage is the position in the renderer's zoom range; activating it
+ * fits all nodes, like the Fit button. The static SVG renderer has no zoom to show.
+ */
+function updateZoomReadout(): void {
+    const value = el<HTMLButtonElement>('zoom-value');
+    const zoomOut = el<HTMLButtonElement>('zoom-out');
+    const zoomIn = el<HTMLButtonElement>('zoom-in');
+    const viewport = rendererID === 'svg' ? undefined : renderer?.getViewport?.();
+    if (!viewport) {
+        value.textContent = '—';
+        value.setAttribute('aria-label', 'Zoom unavailable for the static renderer');
+        value.disabled = true;
+        zoomOut.disabled = true;
+        zoomIn.disabled = true;
+        return;
+    }
+    const { min, max } = zoomRange();
+    const percent = round(((viewport.zoom - min) / (max - min || 1)) * 100);
+    value.disabled = false;
+    value.textContent = `${percent}%`;
+    value.setAttribute('aria-label', `Zoom ${percent} percent. Activate to fit all nodes.`);
+    zoomOut.disabled = viewport.zoom <= min + 1e-9;
+    zoomIn.disabled = viewport.zoom >= max - 1e-9;
+}
+
+/** One button step: a fixed fraction of the renderer's zoom range, clamped at both ends. */
+function applyZoom(direction: 1 | -1): void {
+    const viewport = renderer?.getViewport?.();
+    if (!viewport || rendererID === 'svg') return;
+    const { min, max } = zoomRange();
+    const zoom = Math.min(max, Math.max(min, viewport.zoom + direction * (max - min) * 0.15));
+    renderer?.setViewport({ ...viewport, zoom });
+    updateZoomReadout();
+}
+
 async function mountRenderer(id: RendererID): Promise<void> {
     host.controller.unbind();
+    viewportUnsubscribe?.();
+    viewportUnsubscribe = undefined;
     renderer?.dispose();
     renderer = undefined;
     painter = undefined;
@@ -366,12 +414,33 @@ async function mountRenderer(id: RendererID): Promise<void> {
     renderer = next;
     painter = createPatchPainter(next);
     await next.mount(svg ? el('svg') : el('canvas'), { theme: readTheme(), projection: '2d' });
-    if (!svg) host.controller.bind(next);
+    if (!svg) {
+        host.controller.bind(next);
+        viewportUnsubscribe = next.on('viewportChange', () => updateZoomReadout());
+    }
     paint();
-    if (!svg) fitCamera();
+    if (!svg) {
+        fitCamera();
+        updateZoomReadout();
+    }
 }
 
 function runCapability(capability: Capability) {
+    if (capability.status === 'stub') {
+        renderEvidence(capability, [
+            `Not implemented yet — ${capability.reason ?? 'this capability has no subject in the pipeline model.'}`,
+        ]);
+        for (const button of el('gallery').querySelectorAll<HTMLButtonElement>(
+            '[data-capability]',
+        )) {
+            button.setAttribute(
+                'aria-pressed',
+                String(button.dataset.capability === capability.id),
+            );
+        }
+        return;
+    }
+
     const reframed = capability.view !== undefined || capability.level !== undefined;
 
     if (capability.view) host.view = capability.view;
@@ -444,12 +513,22 @@ function renderGallery(query = '') {
                   button.dataset.capability = capability.id;
                   button.setAttribute('aria-pressed', 'false');
                   button.title = `${capability.title} — ${capability.summary}\n${capability.modules.join(' · ')}`;
+                  if (capability.status === 'stub') {
+                      button.dataset.status = 'stub';
+                      button.title += `\n\nNot implemented yet — ${capability.reason ?? ''}`;
+                  }
 
                   const title = document.createElement('span');
                   title.className = 'capability-title';
                   title.textContent = capability.title;
 
                   button.append(title);
+                  if (capability.status === 'stub') {
+                      const badge = document.createElement('span');
+                      badge.className = 'capability-stub';
+                      badge.textContent = 'Not implemented yet';
+                      button.append(badge);
+                  }
                   button.addEventListener('click', () => runCapability(capability));
                   return button;
               })
@@ -521,7 +600,12 @@ async function main(): Promise<void> {
 
     el('fit-all').addEventListener('click', () => fitCamera());
     el('fit-read').addEventListener('click', () => fitReadable());
-    el('minimap').addEventListener('click', (event) => {
+    el('zoom-in').addEventListener('click', () => applyZoom(1));
+    el('zoom-out').addEventListener('click', () => applyZoom(-1));
+    el('zoom-value').addEventListener('click', () => fitCamera());
+    const minimapEl = el('minimap');
+    let minimapDragging = false;
+    const navigateMinimap = (event: PointerEvent) => {
         if (!minimapProjection || !renderer) return;
         const svg = svgEl('minimap');
         const rect = svg.getBoundingClientRect();
@@ -535,7 +619,17 @@ async function main(): Promise<void> {
             ...viewport,
             center: [point.x, point.y, viewport.center[2] ?? 0],
         });
+    };
+    minimapEl.addEventListener('pointerdown', (event) => {
+        minimapDragging = true;
+        minimapEl.setPointerCapture?.(event.pointerId);
+        navigateMinimap(event);
     });
+    minimapEl.addEventListener('pointermove', (event) => {
+        if (minimapDragging) navigateMinimap(event);
+    });
+    minimapEl.addEventListener('pointerup', () => (minimapDragging = false));
+    minimapEl.addEventListener('pointercancel', () => (minimapDragging = false));
     el('minimap').addEventListener('keydown', (event) => {
         if (!minimapProjection || !renderer) return;
         const dx = event.key === 'ArrowRight' ? 20 : event.key === 'ArrowLeft' ? -20 : 0;
@@ -617,6 +711,19 @@ async function main(): Promise<void> {
             event.preventDefault();
             fitCamera();
         }
+        if (event.key === 'F') {
+            event.preventDefault();
+            const selected = host.controller.selection;
+            fitCamera(selected.length > 0 ? selected : undefined);
+        }
+        if (event.key === '+' || event.key === '=') {
+            event.preventDefault();
+            applyZoom(1);
+        }
+        if (event.key === '-') {
+            event.preventDefault();
+            applyZoom(-1);
+        }
         if (event.key === '/') {
             event.preventDefault();
             el<HTMLInputElement>('search').focus();
@@ -636,7 +743,7 @@ async function main(): Promise<void> {
     const requested = new URLSearchParams(location.search).get('capability');
     runCapability(CAPABILITIES.find((entry) => entry.id === requested) ?? CAPABILITIES[0]!);
 
-    window.__demo = {
+    publishApi('demo', {
         capabilities: () => CAPABILITIES.map((capability) => capability.id),
         run: (id: string) => {
             const capability = CAPABILITIES.find((entry) => entry.id === id);
@@ -656,8 +763,8 @@ async function main(): Promise<void> {
         search: (query: string) =>
             Navigation.search(host.model, query, searchableFields).map((hit) => hit.id),
         viewport: () => renderer?.getViewport?.(),
-    };
-    window.__ready = true;
+    });
+    markSgDemoReady();
 }
 
 void main();

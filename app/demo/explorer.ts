@@ -18,6 +18,7 @@ import {
     type ConfigValue,
 } from '@spacegraphjs/config';
 import { LIBRARY_CONTRACT_VERSION, libraryManifest } from '@spacegraphjs/config/library';
+import { markSgDemoReady, publishApi } from './src/boot';
 import { exportGraph } from '@spacegraphjs/export';
 import { sampleDepth, type DepthAxis, type DepthMode } from 'spacegraphjs/depth';
 import { cartesianMatrix, type CaptureMatrix } from 'spacegraphjs/experiments';
@@ -210,7 +211,6 @@ interface ExplorerApi {
 
 declare global {
     interface Window {
-        __explorer?: ExplorerApi;
         __ready?: boolean;
     }
 }
@@ -960,7 +960,7 @@ window.addEventListener('hashchange', () => {
     render();
 });
 
-window.__explorer = {
+const explorerApi: ExplorerApi = {
     axes: () => space.ids(),
     config: () => left.toRecord(),
     effective: () => effective(left).toRecord(),
@@ -1021,5 +1021,6 @@ window.__explorer = {
             2,
         ),
 };
-window.__ready = true;
+publishApi('explorer', explorerApi);
+markSgDemoReady();
 render();

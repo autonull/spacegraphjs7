@@ -1,20 +1,20 @@
 # Screenshots
 
-One curated, tracked gallery under `pi/`. Generated experiment pairs under `labs/` and the local
-contact sheet are disposable. Pending visual work is indexed in `experiments.json`.
+One curated, tracked gallery under `pi/`. Generated experiment pairs under `labs/` are
+disposable. Screenshots are plain PNGs (plus small JSON manifests) — there is no HTML
+contact sheet or studio index to generate.
 
 ## Directory layout
 
-| Path                                                                              | Contents                                                                                                                                                                                                                         | Git            |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `pi/`                                                                             | Curated flagship shots named by `app/pi/src/shots.ts`                                                                                                                                                                            | tracked        |
-| `pi-durable/`                                                                     | Curated durable-workspace shots named by `app/pi-durable/src/shots.ts`                                                                                                                                                           | tracked        |
-| `transcript/`                                                                     | Transcript-emulation demo: vertical spine, attached subgraphs, palettes and prompt states                                                                                                                                        | local captures |
-| `labs/`                                                                           | Generated incumbent/variant pairs (`ui-presets/`, `scenario-workflow-chapters/`, `scale-lab/`)                                                                                                                                   | ignored        |
-| `reports/`                                                                        | Comparison decisions and baselines with stable names (`graph-baseline.json`, `graph-layout-comparison.json`, `scenario-comparison.json`, `motion-comparison.json`, `edges-comparison.json`, `edges-decision.json`, `audit.json`) | tracked        |
-| `atlas/`, `demo-atlas/`, `inner-layout/`, `retro-style/`, `capture/`, `verified/` | Visual-gate output                                                                                                                                                                                                               | ignored        |
-| `review.json`, `experiments.json`                                                 | Human verdicts and the pending-work index                                                                                                                                                                                        | tracked        |
-| `index.html`                                                                      | Local contact sheet                                                                                                                                                                                                              | ignored        |
+| Path                                                                      | Contents                                                                                                                                                                                                                         | Git            |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `pi/`                                                                     | Curated flagship shots named by `app/pi/src/shots.ts`                                                                                                                                                                            | tracked        |
+| `pi-durable/`                                                             | Curated durable-workspace shots named by `app/pi-durable/src/shots.ts`                                                                                                                                                           | tracked        |
+| `transcript/`                                                             | Transcript-emulation demo: vertical spine, attached subgraphs, palettes and prompt states                                                                                                                                        | local captures |
+| `labs/`                                                                   | Generated incumbent/variant pairs (`ui-presets/`, `scenario-workflow-chapters/`, `scale-lab/`)                                                                                                                                   | ignored        |
+| `experiments.json`, `review.json`                                         | Decision records hashed by `script/evidence.ts` (`pnpm run check:evidence`)                                                                                                                                                      | tracked        |
+| `reports/`                                                                | Comparison decisions and baselines with stable names (`graph-baseline.json`, `graph-layout-comparison.json`, `scenario-comparison.json`, `motion-comparison.json`, `edges-comparison.json`, `edges-decision.json`, `audit.json`) | tracked        |
+| `explorer/`, `demo-capture/`, `inner-layout/`, `retro-style/`, `capture/` | Visual-gate output (mirrored PNGs + `ReportGroup` JSON manifests; no HTML indexes)                                                                                                                                               | ignored        |
 
 ## Transcript captures
 
@@ -92,9 +92,7 @@ motion instead of one near-duplicate frame per scenario. `SG_DURABLE_SHOTS` redi
 
 Recapture the heroes with `pnpm --filter pi-durable shots:focus`, the composites with
 `shots:stories`, or both with `shots:all`. A story captures four states from pure shot state in one
-page, then composes them into a 1600×1000 canvas with captions. `scripts/shot.ts` copies prior images
-to gitignored `.prev` pairs and writes `pi-durable-index.html`, a local studio with a kept/rejected
-selector. Verdicts stay in the browser until a human pastes them into a review file.
+page, then composes them into a 1600×1000 canvas with captions. `scripts/shot.ts` captures the shots plainly: PNG files only, no contact sheet.
 
 ## Regenerate and iterate
 
@@ -103,25 +101,36 @@ From the repository root:
 ```
 pnpm --filter pi shots:all            # all shots -> pi/
 pnpm --filter pi shot node-detail     # one shot (comma-separate ids for a few)
-pnpm --filter pi shot --watch         # recapture on source change, refresh the contact sheet
-pnpm --filter pi shot --sheet         # refresh the contact sheet without recapturing
+pnpm --filter pi shot --watch         # recapture on source change
 ```
 
 Pairs are regenerated from their owning test: `tests/ui-compare.spec.ts` writes
 `labs/ui-presets/<id>/`, `app/demo/tests/scenario-compare.spec.ts` writes
 `labs/scenario-workflow-chapters/`, and `app/demo/tests/scale-lab.spec.ts` writes
 `labs/scale-lab/<candidate>/`. Each candidate has one hypothesis, one URL state and one
-incumbent/variant pair in `experiments.json`. The contact sheet shows every pending entry so a
-missing verdict is visible next to the images.
+incumbent/variant pair.
 
 `pnpm --filter pi shots:all` runs `tests/screenshots.spec.ts`, which boots `?shot=<id>`, waits for
 `__pi.shotReady()` and for the camera viewport to stop moving, then writes `<shot.file>` here. The
 suite asserts there are no page errors. `SG_PI_SHOTS` redirects output; `SG_PI_SHOT` filters ids.
 
-`scripts/shot.ts` also writes a local `index.html` contact sheet here with one auto-refreshing card
-per shot, linking each to its launch URL. That sheet is gitignored; images are the tracked artifact.
-The watch mode polls source mtimes and recaptures the selected shots, so the loop is: edit CSS/policy
-→ sheet refreshes → keep or discard. No server restart and no manual browser driving.
+The watch mode polls source mtimes and recaptures the selected shots, so the loop is:
+edit CSS/policy → shots recapture → inspect the PNGs. No server restart and no manual
+browser driving.
 
-Generated visual-gate output shares this root but stays out of git: `atlas/`, `demo-atlas/`,
+Generated visual-gate output shares this root but stays out of git: `explorer/`, `demo-capture/`,
 `inner-layout/`, `retro-style/` from `pnpm run verify:visual`, and `capture/` from `pnpm run verify`.
+Demo-capture mirrors the demo tree (`html/<category>/<id>.png`, `demos/<category>/<id>.png`);
+JSON manifests sit beside the PNGs. Pixel-gate baselines live with their spec under
+`app/demo/tests/demo-screenshots.spec.ts-snapshots/`, mirroring demo paths.
+
+## Other curated captures and their provenance
+
+| Path                                    | Referenced by                                                                | Regeneration                                                                                                                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `edges/{with,without}.png`              | `reports/edges-comparison.json` (evidence), `docs/todo/TODO6.md`             | Recapture the pi cockpit shot with/without source-scope causal tints; the comparison JSON names the exact pair.                                                        |
+| `motion/{with,without}.png`             | `docs/motion.md`, `reports/motion-comparison.json`                           | `app/pi/tests/motion.spec.ts` writes both frames plus `comparison.json`.                                                                                               |
+| `spacegraphj/{full_gui,graph_view}.png` | `docs/POSSIBILITIES.md` (design references)                                  | Curated copies of the retro-style surface; regenerate live frames with `pnpm run test:retro-style` (writes gitignored `retro-style/`) and copy the chosen frames here. |
+| `transcript/*.png`                      | This file (Transcript captures above)                                        | Local captures of `/html/interaction/transcript.html`; recapture from the demo page.                                                                                   |
+| `../../public/flagship/*`               | `app/demo/flagship.html` (served at `/flagship/*` from the demo `publicDir`) | Flagship landing assets; frames come from the flagged demo captures.                                                                                                   |
+| `../../public/pi-durable/*`             | `app/demo/pi-durable.html` (served at `/pi-durable/*`)                       | Same shot specs as `pi-durable/` above, published for the demo host page.                                                                                              |

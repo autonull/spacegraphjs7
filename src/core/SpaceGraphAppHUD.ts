@@ -26,7 +26,7 @@ function installFocusStyles(): void {
     if (document.getElementById(HUD_STYLE_ID)) return;
     const style = document.createElement('style');
     style.id = HUD_STYLE_ID;
-    style.textContent = `.${HUD_CONTROL_CLASS}:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }`;
+    style.textContent = `.${HUD_CONTROL_CLASS}:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; } .${HUD_CONTROL_CLASS}:disabled { opacity: 0.35; cursor: default; }`;
     document.head.appendChild(style);
 }
 
@@ -107,7 +107,7 @@ export function renderToolbar(app: SpaceGraphApp, theme: HudTheme = {}) {
     const fitBtn = DOMUtils.createElement('button', {
         textContent: 'Fit View',
         ariaLabel: 'Fit all nodes in view',
-        title: 'Fit all nodes in view (F)',
+        title: 'Fit all nodes in view (F) · Shift+F fits the selection',
         style: {
             ...BUTTON_BASE,
             background: BG_GLASS,
@@ -223,6 +223,15 @@ export function createZoomControls(app: SpaceGraphApp, theme: HudTheme = {}): HT
         },
     });
 
+    // A stepped zoom glides (zoomBy); a host graph without it falls back to a direct step.
+    const stepZoom = (isZoomIn: boolean) => {
+        if (typeof app.sg.zoomBy === 'function') {
+            app.sg.zoomBy(isZoomIn ? 1.3 : 1 / 1.3);
+            return;
+        }
+        app.sg.setZoom(clamp01(app.sg.zoom + (isZoomIn ? 0.1 : -0.1)));
+    };
+
     const createBtn = (label: string, isZoomIn: boolean) => {
         const btn = DOMUtils.createElement('button', {
             textContent: label,
@@ -231,19 +240,21 @@ export function createZoomControls(app: SpaceGraphApp, theme: HudTheme = {}): HT
             style: {
                 ...BUTTON_BASE,
                 background: 'transparent',
-                padding: '6px 12px',
+                minWidth: '36px',
+                minHeight: '36px',
+                padding: '6px 8px',
                 fontWeight: 'bold',
-                fontSize: '16px',
+                fontSize: '18px',
+                lineHeight: '1',
             },
         });
         hudControl(btn);
         btn.setAttribute('aria-keyshortcuts', isZoomIn ? '+' : '-');
-        btn.onmouseenter = () => (btn.style.background = BG_HOVER);
-        btn.onmouseleave = () => (btn.style.background = 'transparent');
-        btn.onclick = () => {
-            const next = app.sg.zoom + (isZoomIn ? 0.1 : -0.1);
-            app.sg.setZoom(clamp01(next));
+        btn.onmouseenter = () => {
+            if (!btn.disabled) btn.style.background = BG_HOVER;
         };
+        btn.onmouseleave = () => (btn.style.background = 'transparent');
+        btn.onclick = () => stepZoom(isZoomIn);
         return btn;
     };
 
@@ -256,7 +267,7 @@ export function createZoomControls(app: SpaceGraphApp, theme: HudTheme = {}): HT
         max: '1',
         step: '0.01',
         style: {
-            width: '80px',
+            width: '112px',
             margin: '0 8px',
             cursor: 'pointer',
             accentColor: theme.primaryColor,
@@ -266,30 +277,49 @@ export function createZoomControls(app: SpaceGraphApp, theme: HudTheme = {}): HT
     hudControl(zoomSlider);
     zoomSlider.oninput = () => app.sg.setZoom(Number.parseFloat(zoomSlider.value));
 
-    const zoomValue = DOMUtils.createElement('span', {
+    // The readout is the way back: activate it to fit every node, like the Fit button.
+    const zoomValue = DOMUtils.createElement('button', {
         id: 'sg-app-zoom-value',
-        title: 'Current zoom',
+        title: 'Fit all nodes in view (F) · Shift+F fits the selection',
+        ariaLabel: 'Zoom level. Activate to fit all nodes in view.',
         textContent: `${Math.round(app.sg.zoom * 100)}%`,
         style: {
-            minWidth: '34px',
+            ...BUTTON_BASE,
+            background: 'transparent',
+            minWidth: '48px',
+            minHeight: '36px',
+            padding: '6px 4px',
             textAlign: 'center',
-            fontSize: '11px',
+            fontSize: '12px',
             color: SECONDARY_TEXT_COLOR,
             fontVariantNumeric: 'tabular-nums',
         },
     });
+    hudControl(zoomValue);
+    zoomValue.onmouseenter = () => (zoomValue.style.color = 'white');
+    zoomValue.onmouseleave = () => (zoomValue.style.color = SECONDARY_TEXT_COLOR);
+    zoomValue.onclick = () => app.sg.fitView(200);
+
+    const zoomOutBtn = createBtn('−', false);
+    const zoomInBtn = createBtn('+', true);
 
     const sliderHandler = () => {
         const percent = Math.round(app.sg.zoom * 100);
         zoomSlider.value = app.sg.zoom.toFixed(2);
         zoomSlider.setAttribute('aria-valuetext', `${percent} percent`);
         zoomValue.textContent = `${percent}%`;
+        zoomValue.setAttribute(
+            'aria-label',
+            `Zoom ${percent} percent. Activate to fit all nodes in view.`,
+        );
+        zoomOutBtn.disabled = app.sg.zoom <= 0;
+        zoomInBtn.disabled = app.sg.zoom >= 1;
     };
     sliderHandler();
     app.sg.events.on('zoom:change', sliderHandler);
     app._zoomSliderHandler = sliderHandler;
 
-    container.append(createBtn('-', false), zoomSlider, zoomValue, createBtn('+', true));
+    container.append(zoomOutBtn, zoomSlider, zoomValue, zoomInBtn);
     return container;
 }
 

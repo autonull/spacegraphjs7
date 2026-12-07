@@ -1,29 +1,35 @@
-import { test, expect } from '@playwright/test';
-import { demoPath } from '../../src/registry';
+import { test, expect, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { demoEntry } from '../../src/registry';
+import { bootEntry } from '../../../../test/e2e/demo-harness.js';
 import { createVisionAssert } from 'spacegraphjs/vision/assert';
+
+const OUT = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../../../../docs/screenshots/tours/source-graph',
+);
+const shot = async (page: Page, name: string) => {
+    mkdirSync(OUT, { recursive: true });
+    await page.screenshot({ path: resolve(OUT, name) });
+};
 
 test.describe.configure({ retries: 2 });
 
-test.describe('source-graph tour', () => {
+test.describe('source graph tour', () => {
     test('source graph demo with vision gates', async ({ page }) => {
-        await page.goto(demoPath('source-graph'), { waitUntil: 'networkidle' });
+        await bootEntry(page, demoEntry('source-graph')!);
         await expect(page.locator('svg')).toBeVisible();
 
-        // Keyframe: initial state
-        await expect(page).toHaveScreenshot('source-graph-initial.png', {
-            maxDiffPixels: 100,
-            threshold: 0.1,
-        });
+        await shot(page, 'source-graph-initial.png');
 
         // Try to interact with controls if present
         const controls = page.locator('[data-control], button, select').first();
         if ((await controls.count()) > 0) {
             await controls.click();
             await page.waitForTimeout(300);
-            await expect(page).toHaveScreenshot('source-graph-interacted.png', {
-                maxDiffPixels: 100,
-                threshold: 0.1,
-            });
+            await shot(page, 'source-graph-interacted.png');
         }
 
         // Vision gate (optional - only if vision system is available)

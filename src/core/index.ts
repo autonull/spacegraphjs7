@@ -33,7 +33,7 @@ export {
 export { ErgonomicsAPI } from './Ergonomics';
 export { EventEmitter, type Disposable } from './EventEmitter';
 export { forwardGraphEvents } from './forwardEvents';
-export { Graph, type EdgeDirection } from './Graph';
+export { Graph, validateSpec, type EdgeDirection } from './Graph';
 export { Selection } from './Selection';
 export { ObjectPoolManager } from './ObjectPoolManager';
 export type { Plugin, PluginKey } from './PluginManager';

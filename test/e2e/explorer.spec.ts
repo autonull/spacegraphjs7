@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boot, noErrors } from './atlas-kit.js';
+import { boot, noErrors } from './demo-harness.js';
 
 // P0.3 — the config explorer. Served by `root: demo`, so the page is `/explorer.html`; run
 // `pnpm run dev:demo` first. The page owns a window API so the same state can be driven by a test.
 
 const api = <T>(page: Page, call: string, ...args: unknown[]) =>
-    page.evaluate(({ call, args }) => (window as any).__explorer[call](...args) as T, {
+    page.evaluate(({ call, args }) => (window as any).__sgDemo.api.explorer[call](...args) as T, {
         call,
         args,
     });
@@ -48,9 +48,13 @@ test.describe('configuration explorer (P0.3)', () => {
         noErrors(errors);
 
         await page.goto('/explorer.html?contract=1.3.0');
-        await page.waitForFunction(() => Boolean((window as any).__explorer), undefined, {
-            timeout: 10_000,
-        });
+        await page.waitForFunction(
+            () => Boolean((window as any).__sgDemo.api.explorer),
+            undefined,
+            {
+                timeout: 10_000,
+            },
+        );
         const older = await api<{
             surfaceSupported: boolean;
         }>(page, 'negotiation');
@@ -78,9 +82,13 @@ test.describe('configuration explorer (P0.3)', () => {
         noErrors(errors);
 
         await page.goto('/explorer.html');
-        await page.waitForFunction(() => Boolean((window as any).__explorer), undefined, {
-            timeout: 10_000,
-        });
+        await page.waitForFunction(
+            () => Boolean((window as any).__sgDemo.api.explorer),
+            undefined,
+            {
+                timeout: 10_000,
+            },
+        );
         await api(page, 'set', 'sensory', 'haptics');
         const disabled = (await api<readonly Setting[]>(page, 'settings')).find(
             (row) => row.axis === 'sensory',
@@ -131,7 +139,7 @@ test.describe('configuration explorer (P0.3)', () => {
         await page.locator('[data-axis="lod"][data-value="detail"]').click();
         await page.waitForFunction(
             () => {
-                const transition = (window as any).__explorer.transition();
+                const transition = (window as any).__sgDemo.api.explorer.transition();
                 return transition.t > 0 && transition.t < 1 && !transition.done;
             },
             undefined,
@@ -149,9 +157,13 @@ test.describe('configuration explorer (P0.3)', () => {
         const frame = await page.locator('#left-graph').screenshot();
         expect(frame.length).toBeGreaterThan(0);
 
-        await page.waitForFunction(() => (window as any).__explorer.transition().done, undefined, {
-            timeout: 3000,
-        });
+        await page.waitForFunction(
+            () => (window as any).__sgDemo.api.explorer.transition().done,
+            undefined,
+            {
+                timeout: 3000,
+            },
+        );
         const after = await page.$$eval('#left-graph [data-node-id]', (groups) =>
             groups.map((group) => (group as HTMLElement).dataset.nodeId),
         );

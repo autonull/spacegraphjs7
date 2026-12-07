@@ -5,10 +5,13 @@ on:
         branches: ['main']
     pull_request:
         branches: ['main']
+    workflow_dispatch:
 
 jobs:
     build-and-test:
         runs-on: ubuntu-latest
+        env:
+            SG_PHYSICAL_DISPLAY: ${{ vars.SG_PHYSICAL_DISPLAY }}
 
         steps:
             - uses: actions/checkout@v4
@@ -32,6 +35,13 @@ jobs:
 
             - name: Bundle Size Audit
               run: node verification/check-bundle-size.mjs
+
+            # The flight rAF budget needs a physical display (see the script header and
+            # docs/performance.md); hosted runners saturate at ~100ms under Xvfb, so this
+            # step only runs where SG_PHYSICAL_DISPLAY is set (self-hosted seat session).
+            - name: Flight Frame-Time (physical display only)
+              if: env.SG_PHYSICAL_DISPLAY == 'true'
+              run: node verification/flight-measure.mjs
 
             - name: Run Unit Tests
               run: pnpm run test

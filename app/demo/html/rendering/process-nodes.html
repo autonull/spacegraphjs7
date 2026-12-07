@@ -46,6 +46,8 @@
         <div id="spacegraph-container"></div>
         <script type="module">
             import { SpaceGraph } from 'spacegraphjs';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1002);
 
             const sg = await SpaceGraph.create('#spacegraph-container', {
                 nodes: [
@@ -88,19 +90,20 @@
                     nodes: [
                         {
                             id: 'p3',
-                            data: { cpu: 80 + Math.random() * 15, memory: 85 + Math.random() * 10 },
+                            data: { cpu: 80 + rand() * 15, memory: 85 + rand() * 10 },
                         },
                         {
                             id: 'p2',
-                            data: { cpu: 10 + Math.random() * 5, memory: 40 + Math.random() * 10 },
+                            data: { cpu: 10 + rand() * 5, memory: 40 + rand() * 10 },
                         },
                         {
                             id: 'p4',
-                            data: { cpu: 2 + Math.random() * 5, memory: 30 + Math.random() * 5 },
+                            data: { cpu: 2 + rand() * 5, memory: 30 + rand() * 5 },
                         },
                     ],
                 });
             }, 1000);
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

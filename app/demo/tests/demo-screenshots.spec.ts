@@ -1,24 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { DEMOS, demoPath } from '../src/registry';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { DEMOS } from '../src/registry';
+
+// Pixel-smoke gate: only catalogue `smoke` entries (the static hosts) carry baselines, at
+// mirrored demo paths. Everything else is covered geometrically by unit tests
+// (demo-geometry.test.ts), the error gate (demo-errors), and evidence captures
+// (test/e2e/demo-capture.spec.ts). check:demos asserts this set exactly.
 
 test.describe.configure({ retries: 1 });
 
-const seen = new Map<string, number>();
-for (const demo of DEMOS) {
-    const count = seen.get(demo.id) ?? 0;
-    seen.set(demo.id, count + 1);
-    const suffix = count > 0 ? `-${count}` : '';
-    const testName = `screenshot: ${demo.id}${suffix}`;
-    const screenshotName = `${demo.id}${suffix}.png`;
-
-    test(testName, async ({ page }) => {
-        await page.goto(demoPath(demo.id), { waitUntil: 'networkidle' });
-
-        await page.waitForFunction(() => document.readyState === 'complete', undefined, {
-            timeout: 15_000,
-        });
-
-        await expect(page).toHaveScreenshot(screenshotName, {
+for (const demo of DEMOS.filter((entry) => entry.smoke)) {
+    test(`screenshot: ${demo.path}`, async ({ page }) => {
+        await bootEntry(page, demo, { viewport: false });
+        await page.waitForTimeout(400);
+        await expect(page).toHaveScreenshot(demo.path.replace(/\.(html|ts)$/, '.png'), {
             maxDiffPixels: 100,
             threshold: 0.1,
         });

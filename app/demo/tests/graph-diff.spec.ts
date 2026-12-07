@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 
 type DiffSummary = {
     before: { version: number; label: string; nodes: number; edges: number };
@@ -8,21 +10,48 @@ type DiffSummary = {
     changedNodes: { id: string; before: string; after: string }[];
 };
 
-declare global {
-    interface Window {
-        __graphDiff: { runs: number[]; summary: DiffSummary; derived: boolean };
-    }
-}
-
 test.describe('history-derived graph diff', () => {
     test('shows two runs and a diff recomputed from kernel history', async ({ page }) => {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
 
-        await page.goto('/html/layout/graph-diff.html');
-        await page.waitForFunction(() => window.__graphDiff !== undefined, { timeout: 20_000 });
+        await bootEntry(page, demoEntry('graph-diff')!);
+        await page.waitForFunction(
+            () =>
+                (
+                    window as unknown as {
+                        __sgDemo: {
+                            api: {
+                                graphDiff: {
+                                    runs: number[];
+                                    summary: DiffSummary;
+                                    derived: boolean;
+                                };
+                            };
+                        };
+                    }
+                ).__sgDemo.api.graphDiff !== undefined,
+            {
+                timeout: 20_000,
+            },
+        );
 
-        const state = await page.evaluate(() => window.__graphDiff);
+        const state = await page.evaluate(
+            () =>
+                (
+                    window as unknown as {
+                        __sgDemo: {
+                            api: {
+                                graphDiff: {
+                                    runs: number[];
+                                    summary: DiffSummary;
+                                    derived: boolean;
+                                };
+                            };
+                        };
+                    }
+                ).__sgDemo.api.graphDiff,
+        );
         expect(state.runs).toEqual([8, 3]);
         expect(state.derived).toBe(true);
         expect(state.summary.before.version).toBe(3);

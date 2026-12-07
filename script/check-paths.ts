@@ -20,7 +20,7 @@ for (const shot of SHOTS) {
     if (!tracked.has(path)) failures.push(`Shot.file is not tracked: ${path} (${shot.id})`);
 }
 
-const generated = /^(labs|atlas|demo-atlas|inner-layout|retro-style|capture)\//;
+const generated = /^(labs|explorer|demo-capture|inner-layout|retro-style|capture)\//;
 const markdown = git('ls-files', '*.md')
     .split('\n')
     .filter(Boolean)

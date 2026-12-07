@@ -1,0 +1,1052 @@
+import { escapeHtml, SAFE_HREF } from '../markup';
+import type { GraphSpec, NodeSpec } from '../types';
+import { mountTerminalSink, terminalOverlays, terminalSpec } from './mount';
+import type { TerminalController, TerminalHooks, TerminalSink } from './mount';
+import type { TerminalLayout } from './layout';
+import { DEFAULT_RUNG_IDS } from '../representations/ladder';
+import { lineGlyph, terminalPalette } from './render';
+import type { TerminalPalette } from './render';
+import { terminalGrid } from './text';
+import type { TerminalGrid } from './text';
+import type { TerminalLine } from './types';
+
+/**
+ * One screen cell of a headless TUI app: its text and packed style, as `tui`'s
+ * `createTestApp().cell(x, y)` reports it. `fg`/`bg` are `'default'`, a 0–255 palette
+ * index, or `#rrggbb`. Structural on purpose: this module never imports a TUI runtime,
+ * so hosts supply the app (for example `createTestApp` from `tui`, or an in-process
+ * test double) and the library stays dependency-free.
+ */
+export type TerminalTuiCell = {
+    readonly text: string;
+    readonly fg: string | number;
+    readonly bg: string | number;
+    readonly bold: boolean;
+    readonly dim: boolean;
+    readonly italic: boolean;
+    readonly underline: boolean;
+    readonly inverse: boolean;
+    readonly strikethrough: boolean;
+    readonly link: string;
+};
+
+/** The headless-app surface the bridge drives: read styled cells back, send input in. */
+export type TerminalTuiApp = {
+    /** Screen rows as plain text, trailing spaces trimmed. */
+    screen(): readonly string[];
+    /** The cell at column `x`, row `y` (0-based from the top left). */
+    cell(x: number, y: number): TerminalTuiCell;
+    /** Presses one key by shortcut name (`'enter'`, `'ctrl+k'`, `'x'`). */
+    press(shortcut: string): void;
+    /** Types text one keystroke at a time. */
+    type(text: string): void;
+    /** Sends raw terminal input (escape sequences, bracketed paste). */
+    input(data: string): void;
+    /** Clicks the left button on a cell: a press and a release. */
+    click(x: number, y: number): void;
+    /** Turns the wheel once over a cell. */
+    wheel(x: number, y: number, direction: 'up' | 'down'): void;
+    /** Changes the screen size, as a terminal resize would. */
+    resize?(columns: number, rows: number): void;
+    /** Advances an fps/animation clock and draws. */
+    advance?(ms: number): void;
+    /** Clipboard texts the app copied since the last call, oldest first. */
+    copied?(): readonly string[];
+    /** Moves focus to a part by id; false when it is not drawn or takes no keys. */
+    focus?(id: string): boolean;
+    /** The id of the part with focus. */
+    focused?(): string;
+    /** Drains pending graphics-protocol output (kitty APC escapes), or `''`. */
+    graphics?(): string;
+    /**
+     * Where the app's cursor sits after the last draw, when it reports one, and the
+     * grid size in cells (`frame.rect` in `tui`), which counts wide characters twice
+     * where `screen()` text does not.
+     */
+    readonly frame?: {
+        readonly cursor?: { readonly x: number; readonly y: number } | null;
+        readonly rect?: { readonly columns?: number; readonly rows?: number };
+    };
+};
+
+/** A maximal run of equally styled cells in one row; `start`/`end` are cell columns. */
+export type TerminalTuiRun = {
+    readonly start: number;
+    readonly end: number;
+    readonly text: string;
+    readonly cell: TerminalTuiCell;
+    /** True for the single cell under the app's cursor, split out of its run. */
+    readonly cursor?: boolean;
+    /** True for kitty-graphics placeholder cells; hosts draw the decoded image over them. */
+    readonly graphic?: boolean;
+};
+
+export type TerminalTuiRow = {
+    readonly y: number;
+    readonly text: string;
+    readonly runs: readonly TerminalTuiRun[];
+};
+
+export type TerminalTuiSnapshotOptions = {
+    /** Line id prefix; line `y` is `${idPrefix}:${y}`. Default `'tui'`. */
+    readonly idPrefix?: string;
+    /** `TerminalLine.kind` for every row. Default `'tui'`. */
+    readonly kind?: string;
+    /** Drop trailing blank rows instead of keeping the full fixed grid. */
+    readonly trimTrailingBlank?: boolean;
+};
+
+export type TerminalTuiSnapshot = {
+    readonly columns: number;
+    readonly rows: readonly TerminalTuiRow[];
+    readonly lines: readonly TerminalLine[];
+    readonly cursor: { readonly x: number; readonly y: number } | null;
+    /** Text-and-style key of every run; equal fingerprints mean an unchanged screen. */
+    readonly fingerprint: string;
+};
+
+/** Kitty graphics placeholder cells start with this code point (plus row/column diacritics). */
+const GRAPHIC_PLACEHOLDER = '\u{10eeee}';
+
+const styleKey = (cell: TerminalTuiCell): string =>
+    [
+        cell.fg,
+        cell.bg,
+        cell.bold,
+        cell.dim,
+        cell.italic,
+        cell.underline,
+        cell.inverse,
+        cell.strikethrough,
+        cell.link,
+    ].join('|');
+
+const isBlankRun = (run: TerminalTuiRun): boolean =>
+    !run.graphic &&
+    run.text.trim() === '' &&
+    run.cell.fg === 'default' &&
+    run.cell.bg === 'default' &&
+    !run.cell.inverse &&
+    !run.cursor;
+
+/** One line per screen row: committed, addressable, searchable like any terminal line. */
+export const terminalTuiSnapshot = (
+    app: TerminalTuiApp,
+    options: TerminalTuiSnapshotOptions = {},
+): TerminalTuiSnapshot => {
+    const text = app.screen();
+    const columns =
+        app.frame?.rect?.columns ?? text.reduce((max, row) => Math.max(max, [...row].length), 0);
+    const cursor = app.frame?.cursor ?? null;
+    const rows: TerminalTuiRow[] = text.map((rowText, y) => {
+        const runs: TerminalTuiRun[] = [];
+        for (let x = 0; x < columns; x++) {
+            const cell = app.cell(x, y);
+            const atCursor = cursor?.x === x && cursor?.y === y;
+            const last = runs.at(-1);
+            if (last && !atCursor && !last.cursor && styleKey(last.cell) === styleKey(cell)) {
+                runs[runs.length - 1] = { ...last, end: x + 1, text: last.text + cell.text };
+            } else {
+                runs.push({
+                    start: x,
+                    end: x + 1,
+                    text: cell.text,
+                    cell,
+                    ...(atCursor ? { cursor: true } : {}),
+                    ...(cell.text.startsWith(GRAPHIC_PLACEHOLDER) ? { graphic: true } : {}),
+                });
+            }
+        }
+        // Trailing default-styled blanks carry no information; styled ones (a selection
+        // bar, a highlight) stay.
+        while (runs.length > 1 && isBlankRun(runs.at(-1)!)) runs.pop();
+        return { y, text: rowText, runs };
+    });
+    let visible = rows;
+    if (options.trimTrailingBlank) {
+        let end = rows.length;
+        while (end > 0 && rows[end - 1]!.text.trim() === '') end--;
+        visible = rows.slice(0, end);
+    }
+    const prefix = options.idPrefix ?? 'tui';
+    const lines = visible.map((row) => ({
+        id: `${prefix}:${row.y}`,
+        kind: options.kind ?? 'tui',
+        status: 'complete',
+        label: `${prefix} ${row.y + 1}`,
+        text: row.text,
+    }));
+    const fingerprint = visible
+        .map((row) => row.runs.map((run) => `${run.text}\u0001${styleKey(run.cell)}`).join(''))
+        .join('\n');
+    return { columns, rows: visible, lines, cursor, fingerprint };
+};
+
+export const terminalTuiLines = (
+    app: TerminalTuiApp,
+    options: TerminalTuiSnapshotOptions = {},
+): readonly TerminalLine[] => terminalTuiSnapshot(app, options).lines;
+
+const ANSI_BASIC = [
+    '#000000',
+    '#800000',
+    '#008000',
+    '#808000',
+    '#000080',
+    '#800080',
+    '#008080',
+    '#c0c0c0',
+    '#808080',
+    '#ff0000',
+    '#00ff00',
+    '#ffff00',
+    '#0000ff',
+    '#ff00ff',
+    '#00ffff',
+    '#ffffff',
+];
+const ANSI_CUBE = [0, 95, 135, 175, 215, 255];
+
+/** CSS colour for a cell colour: hex passes through, palette indexes resolve, default is unset. */
+export const terminalTuiColor = (color: string | number): string | undefined => {
+    if (typeof color === 'string') return color === 'default' ? undefined : color;
+    if (color < 16) return ANSI_BASIC[color];
+    if (color >= 232) {
+        const level = 8 + (color - 232) * 10;
+        return `rgb(${level},${level},${level})`;
+    }
+    const value = color - 16;
+    const channel = (step: number): number => ANSI_CUBE[Math.floor(value / step) % 6]!;
+    return `rgb(${channel(36)},${channel(6)},${channel(1)})`;
+};
+
+const runStyle = (cell: TerminalTuiCell): string => {
+    const fg = terminalTuiColor(cell.inverse ? cell.bg : cell.fg);
+    const bg = terminalTuiColor(cell.inverse ? cell.fg : cell.bg);
+    const declarations = [
+        // Inverse against a default colour resolves through the host's `--tg-fg`/`--tg-bg`.
+        fg ? `color:${fg}` : cell.inverse ? 'color:var(--tg-bg,transparent)' : undefined,
+        bg ? `background:${bg}` : cell.inverse ? 'background:var(--tg-fg,inherit)' : undefined,
+        cell.bold ? 'font-weight:700' : undefined,
+        cell.dim ? 'opacity:.65' : undefined,
+        cell.italic ? 'font-style:italic' : undefined,
+        cell.underline ? 'text-decoration:underline' : undefined,
+        cell.strikethrough ? 'text-decoration:line-through' : undefined,
+    ].filter(Boolean);
+    return declarations.length ? ` style="${declarations.join(';')}"` : '';
+};
+
+/**
+ * Styled markup for one row: runs merged, text escaped, unsafe links degraded
+ * to text. `matches` are character ranges into the row text, marked in place.
+ */
+export const terminalTuiRowHTML = (
+    row: TerminalTuiRow,
+    matches: readonly (readonly [number, number])[] = [],
+    options: { readonly maxChars?: number; readonly changed?: boolean } = {},
+): string => {
+    const segments: { text: string; marked: boolean; run: TerminalTuiRun }[] = [];
+    let charPos = 0;
+    for (const run of row.runs) {
+        const runStart = charPos;
+        const runEnd = charPos + run.text.length;
+        charPos = runEnd;
+        if (run.graphic || !matches.length) {
+            segments.push({ text: run.text, marked: false, run });
+            continue;
+        }
+        const cuts = new Set([runStart, runEnd]);
+        for (const [start, end] of matches) {
+            if (start > runStart && start < runEnd) cuts.add(start);
+            if (end > runStart && end < runEnd) cuts.add(end);
+        }
+        const ordered = [...cuts].sort((a, b) => a - b);
+        for (let index = 0; index + 1 < ordered.length; index++) {
+            const from = ordered[index]!;
+            const to = ordered[index + 1]!;
+            segments.push({
+                text: run.text.slice(from - runStart, to - runStart),
+                marked: matches.some(([start, end]) => from >= start && to <= end),
+                run,
+            });
+        }
+    }
+    let remaining = options.maxChars ?? Infinity;
+    const parts: string[] = [];
+    for (const { text, marked, run } of segments) {
+        if (remaining <= 0) break;
+        // Graphic placeholders carry no glyphs; keep the columns as spaces and let
+        // the host draw the decoded image over the run's span.
+        if (run.graphic) {
+            parts.push(
+                `<span class="tg-tui-graphic">${' '.repeat(Math.max(0, run.end - run.start))}</span>`,
+            );
+            continue;
+        }
+        const clipped = text.slice(0, remaining);
+        remaining -= clipped.length;
+        const escaped = escapeHtml(clipped);
+        const markedHtml = marked ? `<mark class="tg-tui-match">${escaped}</mark>` : escaped;
+        const linked =
+            run.cell.link && SAFE_HREF.test(run.cell.link)
+                ? `<a href="${escapeHtml(run.cell.link)}">${markedHtml}</a>`
+                : markedHtml;
+        parts.push(
+            `<span${run.cursor ? ' class="tg-tui-cursor"' : ''}${runStyle(run.cell)}>${linked}</span>`,
+        );
+    }
+    if (options.maxChars !== undefined && remaining <= 0 && row.text.length > options.maxChars)
+        parts.push('<span>…</span>');
+    const basis = options.maxChars === undefined ? '' : ' tg-tui-short';
+    const changed = options.changed ? ' tg-tui-changed' : '';
+    return `<span class="tg-tui-row${basis}${changed}">${parts.join('')}</span>`;
+};
+
+/**
+ * A `terminalSpec` render function over a snapshot, keyed by the line's row id
+ * suffix. `matches` maps line id to character ranges to mark in the row.
+ * Semantic zoom follows the shared ladder: the dot rung collapses each row to
+ * its first glyph, the glyph rung caps rows at a short styled excerpt, and
+ * higher rungs render full rows. `changedRows` marks recently changed rows.
+ */
+export const terminalTuiLineHTML =
+    (
+        snapshot: TerminalTuiSnapshot,
+        matches?: ReadonlyMap<string, readonly (readonly [number, number])[]>,
+        band?: string,
+        changedRows?: ReadonlySet<number>,
+    ) =>
+    (line: TerminalLine): string => {
+        const y = Number(line.id.slice(line.id.lastIndexOf(':') + 1));
+        const row = Number.isInteger(y)
+            ? snapshot.rows.find((candidate) => candidate.y === y)
+            : undefined;
+        if (!row) return escapeHtml(line.text);
+        const at = band
+            ? (DEFAULT_RUNG_IDS as readonly string[]).indexOf(band)
+            : DEFAULT_RUNG_IDS.length - 1;
+        if (at === 0) {
+            const glyph = row.text.trim().charAt(0) || lineGlyph(line);
+            const escaped = escapeHtml(row.text);
+            return `<span class="tg-glyph-only" aria-label="${escaped}" title="${escaped}">${escapeHtml(glyph)}</span>`;
+        }
+        const changed = changedRows?.has(row.y);
+        if (at === 1) return terminalTuiRowHTML(row, undefined, { maxChars: 20, changed });
+        return terminalTuiRowHTML(row, matches?.get(line.id), { changed });
+    };
+
+/** Keyboard-event-shaped input; structural so hosts and tests need no DOM event. */
+export type TerminalTuiKeyInput = {
+    readonly key: string;
+    readonly ctrlKey?: boolean;
+    readonly altKey?: boolean;
+    readonly metaKey?: boolean;
+    readonly shiftKey?: boolean;
+};
+
+const KEY_ESCAPES: Readonly<Record<string, string>> = {
+    Enter: '\r',
+    Tab: '\t',
+    Backspace: '\x7f',
+    Escape: '\x1b',
+    Delete: '\x1b[3~',
+    Insert: '\x1b[2~',
+    Home: '\x1b[H',
+    End: '\x1b[F',
+    PageUp: '\x1b[5~',
+    PageDown: '\x1b[6~',
+    ArrowUp: '\x1b[A',
+    ArrowDown: '\x1b[B',
+    ArrowRight: '\x1b[C',
+    ArrowLeft: '\x1b[D',
+    F1: '\x1bOP',
+    F2: '\x1bOQ',
+    F3: '\x1bOR',
+    F4: '\x1bOS',
+    F5: '\x1b[15~',
+    F6: '\x1b[17~',
+    F7: '\x1b[18~',
+    F8: '\x1b[19~',
+    F9: '\x1b[20~',
+    F10: '\x1b[21~',
+    F11: '\x1b[23~',
+    F12: '\x1b[24~',
+};
+const IGNORED_KEYS = new Set([
+    'Shift',
+    'Control',
+    'Alt',
+    'Meta',
+    'CapsLock',
+    'Dead',
+    'Unidentified',
+]);
+
+/** The terminal input for a key event, or `undefined` when the host should keep its default. */
+export const terminalTuiKeyEscape = (input: TerminalTuiKeyInput): string | undefined => {
+    if (IGNORED_KEYS.has(input.key) || input.metaKey) return undefined;
+    const escape = input.key === 'Tab' && input.shiftKey ? '\x1b[Z' : KEY_ESCAPES[input.key];
+    if (escape) return input.altKey && !input.ctrlKey ? `\x1b${escape}` : escape;
+    if (input.key.length !== 1) return undefined;
+    if (input.ctrlKey) {
+        const code = input.key.toLowerCase().charCodeAt(0);
+        if (code >= 97 && code <= 122) return String.fromCharCode(code - 96);
+        const punctuated: Readonly<Record<string, number>> = {
+            '[': 27,
+            '\\': 28,
+            ']': 29,
+            '^': 30,
+            _: 31,
+            ' ': 0,
+        };
+        const control = punctuated[input.key];
+        return control === undefined ? undefined : String.fromCharCode(control);
+    }
+    return input.altKey ? `\x1b${input.key}` : input.key;
+};
+
+/** Bracketed-paste framing a key reader can take as one paste, not as keystrokes. */
+export const terminalTuiPaste = (text: string): string => `\x1b[200~${text}\x1b[201~`;
+
+/**
+ * The key release for a key event (kitty `CSI code ; modifiers : 3 u` form), for apps
+ * created with held-key tracking. `undefined` when the host should keep its default.
+ */
+export const terminalTuiKeyReleaseEscape = (input: TerminalTuiKeyInput): string | undefined => {
+    if (IGNORED_KEYS.has(input.key) || input.metaKey) return undefined;
+    const modifiers =
+        1 + (input.shiftKey ? 1 : 0) + (input.altKey ? 2 : 0) + (input.ctrlKey ? 4 : 0);
+    const csi = (params: string, final: string): string => `\x1b[${params};${modifiers}:3${final}`;
+    const named: Readonly<Record<string, string>> = {
+        Enter: csi('13', 'u'),
+        Tab: csi('9', 'u'),
+        Escape: csi('27', 'u'),
+        Backspace: csi('127', 'u'),
+        ArrowUp: csi('1', 'A'),
+        ArrowDown: csi('1', 'B'),
+        ArrowRight: csi('1', 'C'),
+        ArrowLeft: csi('1', 'D'),
+        Home: csi('1', 'H'),
+        End: csi('1', 'F'),
+        Delete: csi('3', '~'),
+        Insert: csi('2', '~'),
+        PageUp: csi('5', '~'),
+        PageDown: csi('6', '~'),
+        F1: csi('1', 'P'),
+        F2: csi('1', 'Q'),
+        F3: csi('1', 'R'),
+        F4: csi('1', 'S'),
+        F5: csi('15', '~'),
+        F6: csi('17', '~'),
+        F7: csi('18', '~'),
+        F8: csi('19', '~'),
+        F9: csi('20', '~'),
+        F10: csi('21', '~'),
+        F11: csi('23', '~'),
+        F12: csi('24', '~'),
+    };
+    if (named[input.key]) return named[input.key];
+    if (input.key.length !== 1) return undefined;
+    return csi(String(input.key.toLowerCase().codePointAt(0)), 'u');
+};
+
+export type TerminalTuiMouseButton = 'left' | 'middle' | 'right' | 'none';
+export type TerminalTuiMouseAction =
+    | 'press'
+    | 'release'
+    | 'move'
+    | 'drag'
+    | 'wheel-up'
+    | 'wheel-down'
+    | 'wheel-left'
+    | 'wheel-right';
+
+/** An SGR mouse report for a cell counted from 0, as a terminal would send it. */
+export const terminalTuiMouseEscape = (
+    x: number,
+    y: number,
+    button: TerminalTuiMouseButton = 'left',
+    action: TerminalTuiMouseAction = 'press',
+): string => {
+    const base = { left: 0, middle: 1, right: 2, none: 3 }[button];
+    const wheels: Partial<Record<TerminalTuiMouseAction, number>> = {
+        'wheel-up': 64,
+        'wheel-down': 65,
+        'wheel-left': 66,
+        'wheel-right': 67,
+    };
+    const code = wheels[action] ?? (action === 'move' || action === 'drag' ? 32 + base : base);
+    const final = action === 'release' ? 'm' : 'M';
+    return `\x1b[<${code};${Math.max(0, x | 0) + 1};${Math.max(0, y | 0) + 1}${final}`;
+};
+
+/** One decoded kitty-graphics image: raw RGBA pixels, row by row from the top left. */
+export type TerminalTuiImage = {
+    readonly id: number;
+    readonly width: number;
+    readonly height: number;
+    readonly rgba: Uint8Array;
+};
+
+/**
+ * Drains and decodes the app's pending graphics transmissions (raw RGBA, `f=32`).
+ * Transmissions arrive once per image; hosts cache by `id` and draw over the
+ * snapshot's graphic runs. Placement and delete commands carry no pixels.
+ */
+export const terminalTuiGraphics = (app: TerminalTuiApp): readonly TerminalTuiImage[] => {
+    const drain = app.graphics?.() ?? '';
+    const images: { id: number; width: number; height: number; parts: string[] }[] = [];
+    const byID = new Map<number, (typeof images)[number]>();
+    for (const match of drain.matchAll(/\x1b_G([^\x1b;]*);([^\x1b]*?)(?=\x1b\\|\x1b_G|$)/g)) {
+        const keys = Object.fromEntries(match[1]!.split(',').map((pair) => pair.split('=')));
+        if (keys['a'] === 't' && keys['f'] === '32') {
+            const image = {
+                id: Number(keys['i'] ?? 0),
+                width: Number(keys['s'] ?? 0),
+                height: Number(keys['v'] ?? 0),
+                parts: [match[2]!],
+            };
+            images.push(image);
+            byID.set(image.id, image);
+        } else if (keys['a'] === undefined && keys['m'] !== undefined) {
+            byID.get(images.at(-1)?.id ?? -1)?.parts.push(match[2]!);
+        }
+    }
+    return images.map((image) => {
+        const binary = atob(image.parts.join(''));
+        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+        return {
+            id: image.id,
+            width: image.width,
+            height: image.height,
+            rgba: bytes.slice(0, image.width * image.height * 4),
+        };
+    });
+};
+
+/** The cell under a pixel offset inside a laid-out grid, or `undefined` outside it. */
+export const terminalTuiCellAt = (
+    offsetX: number,
+    offsetY: number,
+    cellWidth: number,
+    cellHeight: number,
+    columns: number,
+    rows: number,
+): { readonly x: number; readonly y: number } | undefined => {
+    if (cellWidth <= 0 || cellHeight <= 0) return undefined;
+    const x = Math.floor(offsetX / cellWidth);
+    const y = Math.floor(offsetY / cellHeight);
+    return x >= 0 && y >= 0 && x < columns && y < rows ? { x, y } : undefined;
+};
+
+/**
+ * One recorded interaction with a terminal app, at the app-call level, so a
+ * recorded sequence replays by re-issuing the same calls. Keyboard and mouse
+ * events record as the terminal input they were translated to.
+ */
+export type TerminalTuiSessionEvent =
+    | { readonly type: 'press'; readonly shortcut: string }
+    | { readonly type: 'type'; readonly text: string }
+    | { readonly type: 'input'; readonly data: string }
+    | { readonly type: 'click'; readonly x: number; readonly y: number }
+    | {
+          readonly type: 'wheel';
+          readonly x: number;
+          readonly y: number;
+          readonly direction: 'up' | 'down';
+      }
+    | { readonly type: 'resize'; readonly columns: number; readonly rows: number };
+
+/**
+ * Durable-session seam (stub): sinks receive every interaction in order. Today
+ * capture is in-memory only via `terminalTuiSessionStub`; persistence and
+ * replay as kernel ops are future work behind this same interface.
+ */
+export type TerminalTuiSessionSink = {
+    record(event: TerminalTuiSessionEvent): void;
+};
+
+/** In-memory session sink for captures and tests; nothing persists yet. */
+export const terminalTuiSessionStub = (): TerminalTuiSessionSink & {
+    readonly events: readonly TerminalTuiSessionEvent[];
+} => {
+    const events: TerminalTuiSessionEvent[] = [];
+    return {
+        events,
+        record: (event) => {
+            events.push(event);
+        },
+    };
+};
+
+/** Replays recorded session events onto an app, in order. */
+export const terminalTuiReplay = (
+    app: TerminalTuiApp,
+    events: readonly TerminalTuiSessionEvent[],
+): void => {
+    for (const event of events) {
+        switch (event.type) {
+            case 'press':
+                app.press(event.shortcut);
+                break;
+            case 'type':
+                app.type(event.text);
+                break;
+            case 'input':
+                app.input(event.data);
+                break;
+            case 'click':
+                app.click(event.x, event.y);
+                break;
+            case 'wheel':
+                app.wheel(event.x, event.y, event.direction);
+                break;
+            case 'resize':
+                app.resize?.(event.columns, event.rows);
+                break;
+        }
+    }
+};
+
+/**
+ * Overlay nodes spanning contiguous graphic-placeholder rows, one per range.
+ * `images` maps transmission id to a host-resolved URL (or lists URLs in range
+ * order). Placement comes from the layout's per-line placements.
+ */
+export const terminalTuiGraphicOverlays = (
+    snapshot: TerminalTuiSnapshot,
+    images: ReadonlyMap<number, string> | readonly string[],
+    layout: TerminalLayout,
+    prefix = 'tui',
+): readonly NodeSpec[] => {
+    const urls: readonly string[] =
+        images instanceof Map ? [...images.values()] : (images as readonly string[]);
+    if (!urls.length) return [];
+    const ranges: { first: number; last: number }[] = [];
+    for (const row of snapshot.rows.filter((candidate) =>
+        candidate.runs.some((run) => run.graphic),
+    )) {
+        const range = ranges.at(-1);
+        if (range && row.y === range.last + 1) range.last = row.y;
+        else ranges.push({ first: row.y, last: row.y });
+    }
+    return ranges.flatMap((range, index) => {
+        const url = urls[index] ?? urls[0]!;
+        const first = layout.placements.get(`${prefix}:${range.first}`);
+        const last = layout.placements.get(`${prefix}:${range.last}`);
+        if (!first || !last) return [];
+        const rows = snapshot.rows.slice(range.first, range.last + 1);
+        const span = rows.flatMap((row) => row.runs.filter((run) => run.graphic));
+        const start = Math.min(...span.map((run) => run.start));
+        const end = Math.max(...span.map((run) => run.end));
+        const charWidth = first.size[0] / Math.max(1, snapshot.columns);
+        const width = (end - start) * charWidth;
+        const height = Math.abs(last.position[1] - first.position[1]) + first.size[1];
+        const centerX = first.position[0] + ((start + end) / 2 - snapshot.columns / 2) * charWidth;
+        return [
+            {
+                id: `${prefix}-image:${index}`,
+                type: 'HtmlNode',
+                label: 'image',
+                position: [centerX, (first.position[1] + last.position[1]) / 2, 1],
+                data: {
+                    html: `<img src="${escapeHtml(url)}" alt="" style="display:block;width:100%;height:100%">`,
+                    useRawHtml: true,
+                    showControls: false,
+                    pointerEvents: 'none',
+                    width,
+                    height,
+                    style: { borderRadius: '0' },
+                },
+            } satisfies NodeSpec,
+        ];
+    });
+};
+
+export type TerminalTuiHooks<Model = GraphSpec> = TerminalHooks<Model> & {
+    readonly snapshot?: TerminalTuiSnapshotOptions;
+    readonly grid?: TerminalGrid;
+    /** Optional session recorder; see `TerminalTuiSessionSink` (stub). */
+    readonly session?: TerminalTuiSessionSink;
+    /**
+     * Resolves a decoded graphics image to a displayable URL. When given, the
+     * controller drains graphics transmissions and overlays them on the
+     * placeholder rows in its default projection.
+     */
+    readonly imageUrl?: (image: TerminalTuiImage) => string | undefined;
+    /** Search-match ranges per line id, marked in the default projection. */
+    readonly matches?: (
+        snapshot: TerminalTuiSnapshot,
+    ) => ReadonlyMap<string, readonly (readonly [number, number])[]>;
+    /** Row indices changed recently, highlighted in the default projection. */
+    readonly changedRows?: (snapshot: TerminalTuiSnapshot) => ReadonlySet<number>;
+    /**
+     * Semantic zoom in the default projection: rows collapse to glyphs/excerpts
+     * on low ladder rungs. Off by default — a terminal is an app surface, so
+     * hosts opt in when they want transcript-style zoom behaviour.
+     */
+    readonly lod?: boolean;
+    /**
+     * Fit every row node to the app's column count, so the fixed grid keeps its shape
+     * in the space. Hosts that prefer transcript-style ragged widths pass `false`.
+     * Default `true`.
+     */
+    readonly fitWidth?: boolean;
+};
+
+export type TerminalTuiController = TerminalController & {
+    /** The app being projected. */
+    readonly app: TerminalTuiApp;
+    /** The latest snapshot taken from the app. */
+    snapshot(): TerminalTuiSnapshot;
+    /**
+     * Re-reads the app's screen and re-projects it. An unchanged screen (same text,
+     * styles and cursor) skips the projection, so animation ticks stay cheap;
+     * pass `true` to force one.
+     */
+    refreshFromApp(force?: boolean): void;
+    press(shortcut: string): void;
+    type(text: string): void;
+    input(data: string): void;
+    /** Sends one key-event-shaped input; false when the host should keep its default. */
+    key(input: TerminalTuiKeyInput): boolean;
+    /** Sends the key's release (for held-key apps); false when not handled. */
+    keyup(input: TerminalTuiKeyInput): boolean;
+    clickCell(x: number, y: number): void;
+    wheelCell(x: number, y: number, direction: 'up' | 'down'): void;
+    mouseDown(x: number, y: number, button?: TerminalTuiMouseButton): void;
+    mouseUp(x: number, y: number, button?: TerminalTuiMouseButton): void;
+    mouseMove(x: number, y: number, button?: TerminalTuiMouseButton): void;
+    /** Clipboard texts the app copied since the last call, oldest first. */
+    copied(): readonly string[];
+    /** Moves focus to a part by id; false when the app cannot focus it. */
+    focusPart(id: string): boolean;
+    /** The id of the part with focus, or `''`. */
+    focusedPart(): string;
+    resize(columns: number, rows: number): void;
+    advance(ms: number): void;
+};
+
+/**
+ * Drives a headless TUI app through a `TerminalSink`: every screen row becomes a line
+ * node in the host's space, input methods forward to the app and re-project. The
+ * `project` hook still wins when given, so hosts keep full layout control.
+ */
+export const mountTerminalTui = <Model = GraphSpec>(
+    app: TerminalTuiApp,
+    sink: TerminalSink<Model>,
+    hooks: TerminalTuiHooks<Model> = {},
+): TerminalTuiController => {
+    let snapshot = terminalTuiSnapshot(app, hooks.snapshot);
+    const imageUrls = new Map<number, string>();
+    const palette: TerminalPalette =
+        typeof hooks.palette === 'string'
+            ? terminalPalette(hooks.palette)
+            : (hooks.palette ?? terminalPalette('classic'));
+    const controller = mountTerminalSink<Model>(sink, {
+        ...hooks,
+        palette,
+        project:
+            hooks.project ??
+            ((context) => {
+                const base = hooks.grid ?? terminalGrid();
+                const width = snapshot.columns * base.charWidth + base.gutter;
+                const grid =
+                    hooks.fitWidth === false ? base : { ...base, minWidth: width, maxWidth: width };
+                const projected = terminalSpec(context.lines, {
+                    grid,
+                    lane: hooks.lane,
+                    range: context.window,
+                    gaps: context.gaps,
+                    // The sink controller owns range selection; the projection context
+                    // carries the selector result, so select-revealed overlays key off it.
+                    overlays: terminalOverlays(context.overlays, {
+                        band: context.band,
+                        selected: new Set(context.selection?.lines.map((line) => line.id)),
+                    }),
+                    glyphs: palette.glyphs,
+                    band: context.band,
+                    render: terminalTuiLineHTML(
+                        snapshot,
+                        hooks.matches?.(snapshot),
+                        hooks.lod ? context.band : undefined,
+                        hooks.changedRows?.(snapshot),
+                    ),
+                    selection: context.selection,
+                });
+                if (imageUrls.size)
+                    projected.spec.nodes?.push(
+                        ...terminalTuiGraphicOverlays(
+                            snapshot,
+                            imageUrls,
+                            projected.layout,
+                            hooks.snapshot?.idPrefix ?? 'tui',
+                        ),
+                    );
+                return projected.spec as Model;
+            }),
+    });
+    let projected = '';
+    let projectedImages = 0;
+    const refreshFromApp = (force = false): void => {
+        if (hooks.imageUrl)
+            for (const image of terminalTuiGraphics(app)) {
+                const url = hooks.imageUrl(image);
+                if (url) imageUrls.set(image.id, url);
+            }
+        snapshot = terminalTuiSnapshot(app, hooks.snapshot);
+        if (!force && snapshot.fingerprint === projected && imageUrls.size === projectedImages)
+            return;
+        projected = snapshot.fingerprint;
+        projectedImages = imageUrls.size;
+        controller.setLines(snapshot.lines);
+    };
+    const forward = (send: () => void, event?: TerminalTuiSessionEvent): void => {
+        if (event) hooks.session?.record(event);
+        send();
+        refreshFromApp();
+    };
+    refreshFromApp();
+    return {
+        ...controller,
+        app,
+        snapshot: () => snapshot,
+        refreshFromApp,
+        press: (shortcut) => forward(() => app.press(shortcut), { type: 'press', shortcut }),
+        type: (text) => forward(() => app.type(text), { type: 'type', text }),
+        input: (data) => forward(() => app.input(data), { type: 'input', data }),
+        key: (input) => {
+            const data = terminalTuiKeyEscape(input);
+            if (data === undefined) return false;
+            forward(() => app.input(data), { type: 'input', data });
+            return true;
+        },
+        keyup: (input) => {
+            const data = terminalTuiKeyReleaseEscape(input);
+            if (data === undefined) return false;
+            forward(() => app.input(data), { type: 'input', data });
+            return true;
+        },
+        clickCell: (x, y) => forward(() => app.click(x, y), { type: 'click', x, y }),
+        wheelCell: (x, y, direction) =>
+            forward(() => app.wheel(x, y, direction), { type: 'wheel', x, y, direction }),
+        mouseDown: (x, y, button) => {
+            const data = terminalTuiMouseEscape(x, y, button, 'press');
+            forward(() => app.input(data), { type: 'input', data });
+        },
+        mouseUp: (x, y, button) => {
+            const data = terminalTuiMouseEscape(x, y, button, 'release');
+            forward(() => app.input(data), { type: 'input', data });
+        },
+        mouseMove: (x, y, button) => {
+            const data = terminalTuiMouseEscape(x, y, button ?? 'none', button ? 'drag' : 'move');
+            forward(() => app.input(data), { type: 'input', data });
+        },
+        copied: () => [...(app.copied?.() ?? [])],
+        focusPart: (id) => {
+            if (!app.focus?.(id)) return false;
+            refreshFromApp();
+            return true;
+        },
+        focusedPart: () => app.focused?.() ?? '',
+        resize: (columns, rows) =>
+            forward(() => app.resize?.(columns, rows), { type: 'resize', columns, rows }),
+        advance: (ms) => forward(() => app.advance?.(ms)),
+    };
+};
+
+export type TerminalTuiSpaceTerminal = {
+    readonly key: string;
+    readonly app: TerminalTuiApp;
+    /** World offset added to every row node of this terminal. */
+    readonly offset?: readonly [number, number];
+    readonly snapshot?: TerminalTuiSnapshotOptions;
+    readonly grid?: TerminalGrid;
+    readonly fitWidth?: boolean;
+    readonly imageUrl?: (image: TerminalTuiImage) => string | undefined;
+    readonly session?: TerminalTuiSessionSink;
+    readonly matches?: (
+        snapshot: TerminalTuiSnapshot,
+    ) => ReadonlyMap<string, readonly (readonly [number, number])[]>;
+    readonly changedRows?: (snapshot: TerminalTuiSnapshot) => ReadonlySet<number>;
+};
+
+export type TerminalTuiSpaceOptions<Model = GraphSpec> = {
+    /** Static graph merged into every combined model, after the terminal rows. */
+    readonly graph?: GraphSpec;
+    /** Combines per-terminal specs into the sink model; defaults to concatenating nodes and edges. */
+    readonly project?: (specs: readonly GraphSpec[]) => Model;
+    /** Shared bridge hooks for every terminal (per-terminal fields above win). */
+    readonly shared?: Omit<TerminalTuiHooks<Model>, 'project'>;
+    /** Called when a terminal becomes active by click routing. */
+    readonly onFocus?: (key: string, id: string) => void;
+};
+
+export type TerminalTuiSpaceController = {
+    readonly terminals: ReadonlyMap<string, TerminalTuiController>;
+    /** Key of the terminal that keyboard/pointer helpers route to. */
+    active(): string;
+    controller(key: string): TerminalTuiController | undefined;
+    /** Makes a terminal active; false when the key is unknown. */
+    focusTerminal(key: string): boolean;
+    resize(key: string, columns: number, rows: number): void;
+    /** Mounts another terminal into the space; false when its key is already present. */
+    addTerminal(terminal: TerminalTuiSpaceTerminal): boolean;
+    /** Unmounts a terminal and re-renders without it; false when the key is unknown. */
+    removeTerminal(key: string): boolean;
+    /** Advances every terminal's clock. */
+    advance(ms: number): void;
+    snapshot(key: string): TerminalTuiSnapshot | undefined;
+    destroy(): void;
+};
+
+/**
+ * Several terminal apps in one space: each mounts through `mountTerminalTui`
+ * behind a shim sink that offsets its rows into a shared fragment, and the
+ * fragments (plus an optional static graph) combine into one sink model.
+ * Node clicks route by line-id prefix (`<key>:<row>` by default), which also
+ * tracks the active terminal for hosts that forward raw keyboard input.
+ */
+export const mountTerminalTuiSpace = <Model = GraphSpec>(
+    terminals: readonly TerminalTuiSpaceTerminal[],
+    sink: TerminalSink<Model>,
+    options: TerminalTuiSpaceOptions<Model> = {},
+): TerminalTuiSpaceController => {
+    const fragments = new Map<string, GraphSpec>();
+    const controllers = new Map<string, TerminalTuiController>();
+    const clickHandlers = new Map<string, (id: string) => void>();
+    const bandHandlers = new Set<(band: string) => void>();
+    let activeKey = terminals[0]?.key ?? '';
+    let clickOff: (() => void) | undefined;
+    let bandOff: (() => void) | undefined;
+
+    const defs = [...terminals];
+    const renderCombined = (): void => {
+        const specs = defs
+            .map((terminal) => fragments.get(terminal.key))
+            .filter((spec): spec is GraphSpec => spec !== undefined);
+        if (options.project) {
+            sink.render(options.project(specs));
+            return;
+        }
+        sink.render({
+            nodes: [...specs.flatMap((spec) => spec.nodes ?? []), ...(options.graph?.nodes ?? [])],
+            edges: [...specs.flatMap((spec) => spec.edges ?? []), ...(options.graph?.edges ?? [])],
+        } as Model);
+    };
+
+    const prefixOf = (terminal: TerminalTuiSpaceTerminal): string =>
+        terminal.snapshot?.idPrefix ?? terminal.key;
+
+    const mountOne = (terminal: TerminalTuiSpaceTerminal): void => {
+        const prefix = prefixOf(terminal);
+        const shim: TerminalSink<GraphSpec> = {
+            render: (spec) => {
+                const [ox, oy] = terminal.offset ?? [0, 0];
+                fragments.set(
+                    terminal.key,
+                    ox || oy
+                        ? {
+                              ...spec,
+                              nodes: (spec.nodes ?? []).map((node) => ({
+                                  ...node,
+                                  position: node.position
+                                      ? ([
+                                            node.position[0] + ox,
+                                            node.position[1] + oy,
+                                            node.position[2],
+                                        ] as const)
+                                      : node.position,
+                              })),
+                          }
+                        : spec,
+                );
+                renderCombined();
+            },
+            show: (id, visible) => sink.show(id, visible),
+            select: (target) => sink.select(target),
+            onNodeClick: (callback) => {
+                clickHandlers.set(terminal.key, callback);
+                clickOff ??= sink.onNodeClick((id) => {
+                    for (const candidate of defs) {
+                        if (!id.startsWith(`${prefixOf(candidate)}:`)) continue;
+                        activeKey = candidate.key;
+                        clickHandlers.get(candidate.key)?.(id);
+                        options.onFocus?.(candidate.key, id);
+                        break;
+                    }
+                });
+                return () => {
+                    clickHandlers.delete(terminal.key);
+                };
+            },
+            onZoomBand: (callback) => {
+                bandHandlers.add(callback);
+                bandOff ??= sink.onZoomBand((band) =>
+                    bandHandlers.forEach((handler) => handler(band)),
+                );
+                return () => {
+                    bandHandlers.delete(callback);
+                };
+            },
+        };
+        controllers.set(
+            terminal.key,
+            mountTerminalTui<GraphSpec>(terminal.app, shim, {
+                ...options.shared,
+                grid: terminal.grid ?? options.shared?.grid,
+                fitWidth: terminal.fitWidth ?? options.shared?.fitWidth,
+                snapshot: { idPrefix: terminal.key, ...terminal.snapshot },
+                imageUrl: terminal.imageUrl ?? options.shared?.imageUrl,
+                session: terminal.session ?? options.shared?.session,
+                matches: terminal.matches ?? options.shared?.matches,
+                changedRows: terminal.changedRows ?? options.shared?.changedRows,
+                onReveal: (id) => {
+                    activeKey = terminal.key;
+                    options.shared?.onReveal?.(id);
+                },
+            }),
+        );
+    };
+    defs.forEach(mountOne);
+
+    return {
+        terminals: controllers,
+        active: () => activeKey,
+        controller: (key) => controllers.get(key),
+        focusTerminal: (key) => {
+            if (!controllers.has(key)) return false;
+            activeKey = key;
+            return true;
+        },
+        resize: (key, columns, rows) => controllers.get(key)?.resize(columns, rows),
+        addTerminal: (terminal) => {
+            if (controllers.has(terminal.key)) return false;
+            defs.push(terminal);
+            mountOne(terminal);
+            return true;
+        },
+        removeTerminal: (key) => {
+            const controller = controllers.get(key);
+            if (!controller) return false;
+            controller.destroy();
+            controllers.delete(key);
+            fragments.delete(key);
+            clickHandlers.delete(key);
+            defs.splice(
+                defs.findIndex((candidate) => candidate.key === key),
+                1,
+            );
+            if (activeKey === key) activeKey = defs[0]?.key ?? '';
+            renderCombined();
+            return true;
+        },
+        advance: (ms) => controllers.forEach((terminal) => terminal.advance(ms)),
+        snapshot: (key) => controllers.get(key)?.snapshot(),
+        destroy: () => {
+            controllers.forEach((terminal) => terminal.destroy());
+            clickOff?.();
+            bandOff?.();
+        },
+    };
+};

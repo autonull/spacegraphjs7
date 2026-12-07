@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 
 test.describe('flagship landing page', () => {
     test('renders the screenshots and the one-command quickstart', async ({ page }) => {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
 
-        await page.goto('/flagship.html');
+        await bootEntry(page, demoEntry('flagship')!);
         await expect(page.locator('h1')).toHaveText('See the structure of work.');
 
         const images = page.locator('#screens img');

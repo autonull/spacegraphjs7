@@ -1,15 +1,23 @@
 import { expect, test } from '@playwright/test';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 
 const expanded = (page: import('@playwright/test').Page): Promise<string[]> =>
     page.evaluate(() =>
-        (window as unknown as { __transcript: { expanded(): string[] } }).__transcript.expanded(),
+        (
+            window as unknown as {
+                __sgDemo: { api: { transcript: { expanded(): string[] } } };
+            }
+        ).__sgDemo.api.transcript.expanded(),
     );
 
 test('scene prompt submits through the console', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('/html/interaction/transcript.html');
-    await page.waitForFunction(() => Boolean((window as { __transcript?: unknown }).__transcript));
+    const errors = await bootEntry(page, demoEntry('transcript')!);
+    await page.waitForFunction(() =>
+        Boolean(
+            (window as { __sgDemo?: { api: { transcript?: unknown } } }).__sgDemo?.api?.transcript,
+        ),
+    );
 
     const field = page.locator('[data-node-id="terminal-prompt"] [data-terminal-prompt]');
     await expect(field).toBeVisible();
@@ -21,10 +29,12 @@ test('scene prompt submits through the console', async ({ page }) => {
 });
 
 test('transcript rows toggle an expandable detail panel', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('/html/interaction/transcript.html');
-    await page.waitForFunction(() => Boolean((window as { __transcript?: unknown }).__transcript));
+    const errors = await bootEntry(page, demoEntry('transcript')!);
+    await page.waitForFunction(() =>
+        Boolean(
+            (window as { __sgDemo?: { api: { transcript?: unknown } } }).__sgDemo?.api?.transcript,
+        ),
+    );
 
     const row = page.locator('.row[data-node="e1"]');
     await row.click();
@@ -42,10 +52,12 @@ test('transcript rows toggle an expandable detail panel', async ({ page }) => {
 });
 
 test('scene detail toggles in inline, popup and rail modes', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('/html/interaction/transcript.html');
-    await page.waitForFunction(() => Boolean((window as { __transcript?: unknown }).__transcript));
+    const errors = await bootEntry(page, demoEntry('transcript')!);
+    await page.waitForFunction(() =>
+        Boolean(
+            (window as { __sgDemo?: { api: { transcript?: unknown } } }).__sgDemo?.api?.transcript,
+        ),
+    );
 
     await page.locator('[data-node-id="e1"] .zcard').click();
     expect(await expanded(page)).toContain('e1');
@@ -55,8 +67,10 @@ test('scene detail toggles in inline, popup and rail modes', async ({ page }) =>
     for (const mode of ['popup', 'rail']) {
         await page.evaluate((value) => {
             const api = (
-                window as unknown as { __transcript: { setDetailMode(mode: string): void } }
-            ).__transcript;
+                window as unknown as {
+                    __sgDemo: { api: { transcript: { setDetailMode(mode: string): void } } };
+                }
+            ).__sgDemo.api.transcript;
             api.setDetailMode(value);
         }, mode);
         await expect(detail).toBeVisible();
@@ -68,8 +82,12 @@ test('scene detail toggles in inline, popup and rail modes', async ({ page }) =>
 });
 
 test('arrow keys and Home/End move through transcript rows', async ({ page }) => {
-    await page.goto('/html/interaction/transcript.html');
-    await page.waitForFunction(() => Boolean((window as { __transcript?: unknown }).__transcript));
+    await bootEntry(page, demoEntry('transcript')!);
+    await page.waitForFunction(() =>
+        Boolean(
+            (window as { __sgDemo?: { api: { transcript?: unknown } } }).__sgDemo?.api?.transcript,
+        ),
+    );
     const first = page.locator('.row').first();
     await first.click();
     await expect(first).toBeFocused();
@@ -82,8 +100,12 @@ test('arrow keys and Home/End move through transcript rows', async ({ page }) =>
 });
 
 test('number keys switch surfaces without stealing the prompt', async ({ page }) => {
-    await page.goto('/html/interaction/transcript.html');
-    await page.waitForFunction(() => Boolean((window as { __transcript?: unknown }).__transcript));
+    await bootEntry(page, demoEntry('transcript')!);
+    await page.waitForFunction(() =>
+        Boolean(
+            (window as { __sgDemo?: { api: { transcript?: unknown } } }).__sgDemo?.api?.transcript,
+        ),
+    );
 
     await page.keyboard.press('3');
     await expect(page.locator('[data-view-value="transcript"]')).toHaveAttribute(

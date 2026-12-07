@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bootShowcase, settle } from './atlas-kit.js';
-import { renderAtlasReport, type ReportEntry } from './atlas-report.js';
+import { bootShowcase, settle } from './demo-harness.js';
+import type { ReportEntry } from './demo-harness.js';
 
 // Inner-node layouts through a subgraph container. The demo owns the geometry; this spec drives
 // its mode control, verifies the child positions change shape, and captures one frame per mode.
@@ -32,10 +32,10 @@ function signature(positions: Position[]) {
 
 test.describe('inner-node layouts via subgraphs', () => {
     test('switches grid, column and row layouts inside one container node', async ({ page }) => {
-        const errors = await bootShowcase(page, 'inner-layout', '__innerLayoutDemo');
+        const errors = await bootShowcase(page, 'inner-layout', 'innerLayoutDemo');
         mkdirSync(OUT, { recursive: true });
         const modes = await page.evaluate(
-            () => (window as any).__innerLayoutDemo.modes() as string[],
+            () => (window as any).__sgDemo.api.innerLayoutDemo.modes() as string[],
         );
         expect(modes).toEqual(expect.arrayContaining(['grid', 'column', 'row']));
 
@@ -44,17 +44,17 @@ test.describe('inner-node layouts via subgraphs', () => {
 
         for (const mode of modes) {
             const applied = await page.evaluate((choice) => {
-                const demo = (window as any).__innerLayoutDemo as InnerLayoutApi;
+                const demo = (window as any).__sgDemo.api.innerLayoutDemo as InnerLayoutApi;
                 return demo.set(choice);
             }, mode);
             expect(applied, mode).toBe(mode);
             await settle(page);
 
             const positions = await page.evaluate(() =>
-                ((window as any).__innerLayoutDemo as InnerLayoutApi).positions(),
+                ((window as any).__sgDemo.api.innerLayoutDemo as InnerLayoutApi).positions(),
             );
             const container = await page.evaluate(() =>
-                ((window as any).__innerLayoutDemo as InnerLayoutApi).container(),
+                ((window as any).__sgDemo.api.innerLayoutDemo as InnerLayoutApi).container(),
             );
             expect(positions.length, mode).toBeGreaterThan(3);
             expect(container.width, mode).toBeGreaterThan(0);
@@ -117,12 +117,6 @@ test.describe('inner-node layouts via subgraphs', () => {
                 null,
                 2,
             ),
-        );
-        writeFileSync(
-            resolve(OUT, 'index.html'),
-            renderAtlasReport('SpaceGraphJS — inner-node layout modes', [
-                JSON.parse(readFileSync(resolve(OUT, 'inner-layout.json'), 'utf8')),
-            ]),
         );
     });
 });

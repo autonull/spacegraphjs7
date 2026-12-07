@@ -7,7 +7,9 @@ import type { SpaceGraphEvents } from '../src/types';
 
 function host(initial: number) {
     let value = initial;
+    let fits = 0;
     const events = new EventEmitter<SpaceGraphEvents>();
+    const clamp = (next: number) => Math.min(1, Math.max(0, next));
     const sg = {
         events,
         get zoom() {
@@ -19,9 +21,18 @@ function host(initial: number) {
             events.emit('zoom:change', { zoom: next, previous });
             return sg;
         },
+        // A magnification step on the fake's normalized scale: a fixed step either way, so the
+        // button behaviour (in raises, out lowers, ends clamp) is what the assertions pin.
+        zoomBy(factor: number) {
+            return sg.setZoom(clamp(value + (factor > 1 ? 0.1 : -0.1)));
+        },
+        fitView() {
+            fits++;
+            return sg;
+        },
     };
     const app = { sg, _zoomSliderHandler: undefined } as unknown as SpaceGraphApp;
-    return { app, events, current: () => value };
+    return { app, events, current: () => value, fits: () => fits };
 }
 
 describe('HUD zoom controls', () => {
@@ -38,17 +49,20 @@ describe('HUD zoom controls', () => {
         expect(slider.getAttribute('aria-label')).toBe('Zoom level');
         const readout = controls.querySelector<HTMLElement>('#sg-app-zoom-value')!;
         expect(readout.textContent).toBe('50%');
-        const buttons = controls.querySelectorAll('button');
-        expect(buttons[0]!.getAttribute('aria-label')).toBe('Zoom out');
-        expect(buttons[1]!.getAttribute('aria-label')).toBe('Zoom in');
+        const byLabel = (label: string) =>
+            controls.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+        const zoomOut = byLabel('Zoom out');
+        const zoomIn = byLabel('Zoom in');
+        expect(zoomOut).not.toBeNull();
+        expect(zoomIn).not.toBeNull();
 
         slider.value = '0.2';
         slider.oninput?.(new InputEvent('input'));
         expect(app.sg.zoom).toBeCloseTo(0.2);
 
-        buttons[1]!.click();
+        zoomIn.click();
         expect(app.sg.zoom).toBeCloseTo(0.3);
-        buttons[0]!.click();
+        zoomOut.click();
         expect(app.sg.zoom).toBeCloseTo(0.2);
 
         app.sg.setZoom(0.8);
@@ -57,10 +71,29 @@ describe('HUD zoom controls', () => {
         expect(readout.textContent).toBe('80%');
     });
 
-    it('clamps zoom at both ends', () => {
+    it('clamps zoom at both ends and disables the step buttons there', () => {
         const { app } = host(0.95);
         const controls = createZoomControls(app);
-        for (let index = 0; index < 3; index++) controls.querySelectorAll('button')[1]!.click();
+        const byLabel = (label: string) =>
+            controls.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+        const zoomOut = byLabel('Zoom out');
+        const zoomIn = byLabel('Zoom in');
+        for (let index = 0; index < 3; index++) zoomIn.click();
         expect(app.sg.zoom).toBe(1);
+        expect(zoomIn.disabled).toBe(true);
+        expect(zoomOut.disabled).toBe(false);
+
+        app.sg.setZoom(0);
+        expect(zoomOut.disabled).toBe(true);
+        expect(zoomIn.disabled).toBe(false);
+    });
+
+    it('fits all nodes when the readout is activated', () => {
+        const { app, fits } = host(0.5);
+        const controls = createZoomControls(app);
+        const readout = controls.querySelector<HTMLButtonElement>('#sg-app-zoom-value')!;
+        expect(readout.getAttribute('aria-label')).toContain('fit all nodes');
+        readout.click();
+        expect(fits()).toBe(1);
     });
 });

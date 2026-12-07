@@ -23,11 +23,11 @@ export default async function interactiveDemo(): Promise<SpaceGraph> {
   • Alt+drag = create edge`,
     );
 
-    sg.events.on('interaction:dragstart', ({ node }: any) => {
+    sg.on('interaction:dragstart', ({ node }) => {
         logger.debug('Drag started:', node.id);
     });
 
-    sg.events.on('connection:complete', ({ source, target }: any) => {
+    sg.on('connection:complete', ({ source, target }) => {
         logger.debug('Edge created:', source.id, '->', target.id);
     });
 

@@ -10,6 +10,7 @@ export interface BrowserSuiteOptions {
     readonly retries?: number;
     readonly video?: boolean;
     readonly outputDir?: string;
+    readonly globalSetup?: string;
 }
 export const browserSuite = ({
     testDir,
@@ -20,8 +21,10 @@ export const browserSuite = ({
     retries,
     video,
     outputDir,
+    globalSetup,
 }: BrowserSuiteOptions) =>
     defineConfig({
+        ...(globalSetup === undefined ? {} : { globalSetup }),
         testDir,
         testMatch: /.*\.spec\.ts/,
         reporter: 'list',

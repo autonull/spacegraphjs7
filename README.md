@@ -470,13 +470,20 @@ The mouse map belongs to the library, so every host gets the same gestures. A ho
 | **Right button + drag**            | Pan the view; the view follows the cursor at every zoom            |
 | **Left button + drag on the void** | Pan the view; over the void the left button has nothing else to do |
 | **Wheel**                          | Zoom about the point under the pointer                             |
+| **Trackpad pinch / two fingers**   | Zoom about the fingers' midpoint; moving them pans                 |
 | **Middle click on a node**         | Frame that node (auto-zoom, half a second)                         |
+| **Double click on a node**         | Zoom to the node; double-click again to zoom back out              |
+| **Double click on the void**       | Zoom in about that point (Ctrl/Cmd + double-click zooms out)       |
 | **Middle button + drag**           | Orbit (a perspective view only; an orthographic view has no orbit) |
 | **Left click on a node**           | Select it                                                          |
 | **Left drag on a node**            | Move it                                                            |
 | **Shift + drag on the void**       | Box-select                                                         |
 
+Zooming stops at the camera's limits without drifting: wheeling or pinching past the closest or farthest view holds the frame still instead of sliding the target toward the pointer. `zoomBy(factor)` is the stepped form for buttons and keys — a short glide by a magnification factor (`2` doubles the scale), clamped the same way — and `zoomByAt(factor, ndc)` anchors that glide at a point instead of the centre.
+
 A host that wants the left button to mean only "the nodes" turns the void's pan off with `input: { interaction: { enableBackgroundPan: false } }`.
+
+With `chrome: true` the canvas carries its own zoom controls: a compact pill (step buttons, a live percentage, a scrubbable position track ticked at the zoom-band boundaries, the current band name, and Fit) that dims at rest and wakes on hover or focus, and a minimap you can drag to pan, scroll to zoom about the cursor, drive with arrow keys when focused, and collapse to a chip. `SpaceGraphApp`'s toolbar carries the same step, slider, and percentage (activate it to fit), with the step buttons disabled at the limits.
 
 A control inside a card (`data-sg-interactive="true"`, or any form control) takes the mouse: the card does not move under it, and the card's own background still drags the card. A card draws its hover as an outline around itself, so hovering never moves the controls under the reader's finger.
 
@@ -484,16 +491,17 @@ A control inside a card (`data-sg-interactive="true"`, or any form control) take
 
 `SpaceGraphApp` shares these shortcuts across hosts; the interaction plugin adds graph commands on the same canvas.
 
-| Key                         | Does                                      |
-| --------------------------- | ----------------------------------------- |
-| `F`                         | Fit all nodes in view                     |
-| `/`                         | Focus the node search field               |
-| `+` / `−`                   | Zoom in / out                             |
-| `Esc`                       | Clear selection, exit mode, close dialogs |
-| `Ctrl/Cmd+A`                | Select all nodes                          |
-| `Ctrl/Cmd+Z` / `Ctrl/Cmd+Y` | Undo / redo                               |
-| `Delete` / `Backspace`      | Delete the selection after confirmation   |
-| `Tab` / `Shift+Tab`         | Traverse nodes                            |
+| Key                         | Does                                                           |
+| --------------------------- | -------------------------------------------------------------- |
+| `F` / `0`                   | Fit all nodes in view                                          |
+| `Shift+F`                   | Fit the selection (all nodes when none)                        |
+| `/`                         | Focus the node search field                                    |
+| `+` / `−`                   | Zoom in / out (gliding, about the selection when there is one) |
+| `Esc`                       | Clear selection, exit mode, close dialogs                      |
+| `Ctrl/Cmd+A`                | Select all nodes                                               |
+| `Ctrl/Cmd+Z` / `Ctrl/Cmd+Y` | Undo / redo                                                    |
+| `Delete` / `Backspace`      | Delete the selection after confirmation                        |
+| `Tab` / `Shift+Tab`         | Traverse nodes                                                 |
 
 Search reports a live match count and clears on `Escape`. Dialogs take focus on open, close on `Escape`, and return focus to their opener.
 
@@ -516,15 +524,15 @@ Pass it the same minimal node list the renderer uses: `id`, `label`, `kind`, `st
 
 ## 🔍 Zoom, Depth, and Projection
 
-| Capability         | Surface                                                                                  |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| **Zoom**           | `zoom` (normalized 0..1), `setZoom(value)`, `viewport`                                   |
-| **Semantic bands** | `ZoomBands` maps normalized zoom to named bands with hysteresis                          |
-| **Projection**     | `projection`, `setProjection('orthographic' \| 'perspective')`                           |
-| **Depth**          | `depth`, `setDepth(mode)`; modes are `flat`, `layered`, `depth-stack`, `orbit`           |
-| **Depth fade**     | `applySceneFade()` uses content depth and camera distance, not absolute distance         |
-| **Orbit control**  | `setOrbitEnabled(enabled)`, `setPolar(phi, theta, duration)`                             |
-| **Camera**         | `fitView`, `focusNode`, `center`, `resetCamera`, `setCamera`, `camera`, `cameraPosition` |
+| Capability         | Surface                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| **Zoom**           | `zoom` (normalized 0..1), `setZoom(value)`, `zoomBy(factor)`, `zoomByAt(factor, ndc)`, `viewport` |
+| **Semantic bands** | `ZoomBands` maps normalized zoom to named bands with hysteresis                                   |
+| **Projection**     | `projection`, `setProjection('orthographic' \| 'perspective')`                                    |
+| **Depth**          | `depth`, `setDepth(mode)`; modes are `flat`, `layered`, `depth-stack`, `orbit`                    |
+| **Depth fade**     | `applySceneFade()` uses content depth and camera distance, not absolute distance                  |
+| **Orbit control**  | `setOrbitEnabled(enabled)`, `setPolar(phi, theta, duration)`                                      |
+| **Camera**         | `fitView`, `focusNode`, `center`, `resetCamera`, `setCamera`, `camera`, `cameraPosition`          |
 
 `flat` is the orthographic baseline. `layered` and `depth-stack` add readable perspective ordering. `orbit` is the free-perspective experiment. Depth is a spectrum, not a 2D/3D switch.
 
@@ -621,19 +629,19 @@ Plugins receive initialization, pre/post render, node and edge mutation, export/
 
 ## 🧪 Testing and Quality Gates
 
-| Check                   | Command                     |
-| ----------------------- | --------------------------- |
-| Unit tests              | `pnpm test`                 |
-| Architecture boundaries | `pnpm run test:boundaries`  |
-| Vision assertions       | `pnpm run test:vision`      |
-| Demo screenshots        | `pnpm run test:screenshots` |
-| Demo error scan         | `pnpm run test:demo-errors` |
-| Real interaction E2E    | `pnpm run test:behavioral`  |
-| All demo checks         | `pnpm run test:all-demos`   |
-| Lint                    | `pnpm run lint`             |
-| Format check            | `pnpm run format:check`     |
-| Build                   | `pnpm run build`            |
-| API docs                | `pnpm run docs`             |
+| Check                   | Command                      |
+| ----------------------- | ---------------------------- |
+| Unit tests              | `pnpm test`                  |
+| Architecture boundaries | `pnpm run test:boundaries`   |
+| Vision assertions       | `pnpm run test:vision`       |
+| Demo capture            | `pnpm run test:demo-capture` |
+| Demo error scan         | `pnpm run test:demo-errors`  |
+| Real interaction E2E    | `pnpm run test:behavioral`   |
+| All demo checks         | `pnpm run test:all-demos`    |
+| Lint                    | `pnpm run lint`              |
+| Format check            | `pnpm run format:check`      |
+| Build                   | `pnpm run build`             |
+| API docs                | `pnpm run docs`              |
 
 The boundary test is important: it enforces that the core never imports a renderer package. Keep it green when adding a capability. Add vision invariants for layout work, and interaction tests for camera or input changes.
 

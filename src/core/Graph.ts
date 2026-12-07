@@ -23,6 +23,50 @@ type GraphEventMap = {
 };
 
 export type EdgeDirection = 'incoming' | 'outgoing' | 'both';
+/**
+ * Dry-run check of a spec against the type registry and the nodes already in the graph.
+ * Returns every problem found (unknown types, duplicate ids, dangling edges) instead of
+ * failing on the first one, so hosts can report the whole spec at once. Pure: no mutation.
+ */
+export function validateSpec(
+    spec: GraphSpec,
+    existingNodeIds: ReadonlySet<string> = new Set(),
+): string[] {
+    const registry = TypeRegistry.getInstance();
+    const issues: string[] = [];
+    const nodeIds = new Set<string>();
+    spec.nodes?.forEach((node, i) => {
+        if (!node?.id) {
+            issues.push(`node #${i} missing id (type "${node?.type}")`);
+            return;
+        }
+        if (nodeIds.has(node.id)) issues.push(`duplicate node id "${node.id}"`);
+        nodeIds.add(node.id);
+        if (!node.type || !registry.getNodeConstructor(registry.resolveNodeType(node.type)))
+            issues.push(
+                `node "${node.id}" has unknown type "${node.type}" (registered: [${registry.getNodeTypes().join(', ')}])`,
+            );
+    });
+    spec.edges?.forEach((edge, i) => {
+        if (!edge?.id) {
+            issues.push(`edge #${i} missing id`);
+            return;
+        }
+        if (typeof edge.source !== 'string' || typeof edge.target !== 'string') {
+            issues.push(`edge "${edge.id}" missing source/target`);
+            return;
+        }
+        for (const endpoint of [edge.source, edge.target])
+            if (!nodeIds.has(endpoint) && !existingNodeIds.has(endpoint))
+                issues.push(`edge "${edge.id}" references missing node "${endpoint}"`);
+        const type = edge.type ?? 'Edge';
+        if (!registry.getEdgeConstructor(type))
+            issues.push(
+                `edge "${edge.id}" has unknown type "${type}" (registered: [${registry.getEdgeTypes().join(', ')}])`,
+            );
+    });
+    return issues;
+}
 
 export class Graph extends EventEmitter<GraphEventMap> {
     readonly nodes: Map<string, Node> = new Map();
@@ -58,7 +102,8 @@ export class Graph extends EventEmitter<GraphEventMap> {
     addNode(spec: NodeSpec | Node): Node | null {
         if ('updatePosition' in spec) return this._addNode(spec.id, spec);
         if (this.nodes.has(spec.id)) return this.updateNode(spec.id, spec);
-        const NodeType = TypeRegistry.getInstance().getNodeConstructor(spec.type);
+        const registry = TypeRegistry.getInstance();
+        const NodeType = registry.getNodeConstructor(registry.resolveNodeType(spec.type ?? ''));
         if (!NodeType) {
             logger.warn('Node type "%s" not registered.', spec.type);
             return null;
@@ -99,6 +144,10 @@ export class Graph extends EventEmitter<GraphEventMap> {
         return this._addEdge(edgeSpec.id, new EdgeType(this.sg, edgeSpec, source, target));
     }
 
+    /** Dry-run `validateSpec` against the nodes this graph already holds. */
+    validateSpec(spec: GraphSpec): string[] {
+        return validateSpec(spec, new Set(this.nodes.keys()));
+    }
     updateNode(id: string, updates: Partial<NodeSpec>): Node | null {
         const node = this.nodes.get(id);
         if (!node) return null;

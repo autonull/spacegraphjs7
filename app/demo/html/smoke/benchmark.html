@@ -50,6 +50,8 @@
 
         <script type="module">
             import { SpaceGraph } from 'spacegraphjs';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1000);
 
             const nodes = [];
             const edges = [];
@@ -59,9 +61,9 @@
             const spacing = 150;
 
             for (let i = 0; i < 1000; i++) {
-                const x = (Math.random() - 0.5) * 4000;
-                const y = (Math.random() - 0.5) * 4000;
-                const z = (Math.random() - 0.5) * 4000;
+                const x = (rand() - 0.5) * 4000;
+                const y = (rand() - 0.5) * 4000;
+                const z = (rand() - 0.5) * 4000;
 
                 nodes.push({
                     id: `node-${i}`,
@@ -69,14 +71,14 @@
                     position: [x, y, z],
                     data: {
                         shape: i % 2 === 0 ? 'box' : 'sphere',
-                        color: Math.random() * 0xffffff,
-                        size: 20 + Math.random() * 20,
+                        color: rand() * 0xffffff,
+                        size: 20 + rand() * 20,
                     },
                 });
 
                 // Connect to a previous random node to create a network
                 if (i > 0) {
-                    const targetIdx = Math.floor(Math.random() * i);
+                    const targetIdx = Math.floor(rand() * i);
                     edges.push({
                         id: `edge-${i}`,
                         source: `node-${i}`,
@@ -103,7 +105,7 @@
                 if (currentTime - lastTime >= 1000) {
                     const fps = Math.round((frameCount * 1000) / (currentTime - lastTime));
                     fpsCounter.textContent = fps;
-                    window.__benchmark_fps = fps; // For Playwright to read
+                    (window.__sgDemo ??= { ready: false, api: {} }).api.benchmarkFps = fps; // For Playwright to read
                     frameCount = 0;
                     lastTime = currentTime;
                 }
@@ -115,5 +117,6 @@
 
             requestAnimationFrame(measureFps);
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

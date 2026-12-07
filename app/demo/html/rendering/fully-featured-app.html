@@ -30,6 +30,8 @@
 
         <script type="module">
             import { SpaceGraphApp } from 'spacegraphjs';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1005);
 
             const nodes = [
                 // Core WebGL Nodes
@@ -137,8 +139,8 @@
                             app.addNode({
                                 id,
                                 type: 'ShapeNode',
-                                position: [Math.random() * 400 - 200, Math.random() * 400 - 200, 0],
-                                data: { shape: 'sphere', color: Math.random() * 0xffffff },
+                                position: [rand() * 400 - 200, rand() * 400 - 200, 0],
+                                data: { shape: 'sphere', color: rand() * 0xffffff },
                             });
                             app.showAlert(`Added ${id}`, 'success');
                         },
@@ -225,5 +227,6 @@
             app.sg.render();
             setTimeout(() => app.sg.fitView(150), 500);
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

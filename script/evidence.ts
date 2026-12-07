@@ -11,7 +11,8 @@ const experimentsPath = 'docs/screenshots/experiments.json';
 const git = (...args: string[]) =>
     execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 24 });
 const tracked = new Set(git('ls-files').split('\n').filter(Boolean));
-const generated = /^docs\/screenshots\/(labs|atlas|demo-atlas|inner-layout|retro-style|capture)\//;
+const generated =
+    /^docs\/screenshots\/(labs|explorer|demo-capture|inner-layout|retro-style|capture)\//;
 
 const source = JSON.parse(readFileSync(resolve(root, experimentsPath), 'utf8'));
 const sources = [

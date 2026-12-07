@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { demoPath } from '../../app/demo/src/registry.js';
-import { EXPECTED_ERRORS, htmlDemoIds, isExpectedError } from './atlas-kit.js';
+import { DEMOS } from '../../app/demo/src/registry.js';
+import { bootEntry, EXPECTED_ERRORS, htmlDemoIds, isExpectedError } from './demo-harness.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
@@ -43,23 +43,15 @@ test.describe('Demo Screenshots & Rendering Verification', () => {
                 }
             });
 
-            await page.goto(demoPath(demo), {
-                waitUntil: 'networkidle',
-                timeout: 15000,
-            });
+            const entry = DEMOS.find(
+                (candidate) => candidate.kind === 'html' && candidate.id === demo,
+            );
+            if (entry) await bootEntry(page, entry);
 
             await setups[demo]?.(page);
 
-            // Output errors to console if any, for debugging purposes before the assertion
             if (errors.length > 0) {
                 console.log(`[${demo}] Found errors: `, errors);
-            }
-
-            // Also check that a valid canvas and correct rendering has occurred
-            try {
-                await page.waitForSelector('canvas', { timeout: 2000 });
-            } catch (e) {
-                console.log(`[${demo}] No canvas found!`);
             }
 
             // Let the first animation frames paint; other gates cover console errors and content.
@@ -67,7 +59,11 @@ test.describe('Demo Screenshots & Rendering Verification', () => {
 
             expect(errors).toEqual([]);
 
-            const screenshotPath = path.join(screenshotDir, `verified-${demo}.png`);
+            const screenshotPath = path.join(
+                screenshotDir,
+                entry ? entry.path.replace(/\.html$/, '.png') : `${demo}.png`,
+            );
+            fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });
             await page.screenshot({ path: screenshotPath, fullPage: true });
 
             expect(fs.existsSync(screenshotPath)).toBe(true);

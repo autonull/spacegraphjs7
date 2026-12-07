@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { demoPath } from '../../app/demo/src/registry.js';
-import { EXPECTED_ERRORS, htmlDemoIds, isExpectedError } from './atlas-kit.js';
+import { EXPECTED_ERRORS, htmlDemoIds, isExpectedError } from './demo-harness.js';
 
 test.describe('Demo Console Error Detection', () => {
     htmlDemoIds.forEach((demo) => {

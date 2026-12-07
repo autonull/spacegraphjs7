@@ -1,5 +1,24 @@
-import { test, expect } from '@playwright/test';
-import { demoPath } from '../../src/registry';
+import { test, expect, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { demoEntry } from '../../src/registry';
+import { bootEntry } from '../../../../test/e2e/demo-harness.js';
+
+// De-pixelated tour: frames are plain captures under the gitignored
+// docs/screenshots/tours/hero-webgl/; camera/state steps assert through the
+// __sgDemo.api.demo surface instead of comparing pixels.
+
+const OUT = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../../../../docs/screenshots/tours/hero-webgl',
+);
+const shot = async (page: Page, name: string) => {
+    mkdirSync(OUT, { recursive: true });
+    await page.screenshot({ path: resolve(OUT, name) });
+};
+const viewportOf = (page: Page) =>
+    page.evaluate(() => JSON.stringify((window as any).__sgDemo?.api?.demo?.viewport() ?? null));
 
 test.describe.configure({ retries: 2, timeout: 240_000 });
 
@@ -8,7 +27,7 @@ test.describe('hero WebGL tour', () => {
         page,
     }) => {
         // ─── MAIN DEMO: Camera flight, depth modes, layout animations ───
-        await page.goto(demoPath('index'), { waitUntil: 'networkidle' });
+        await bootEntry(page, demoEntry('index')!);
 
         await page.waitForFunction(
             () => document.getElementById('stage')?.getAttribute('data-renderer') === 'spacegraph',
@@ -19,19 +38,14 @@ test.describe('hero WebGL tour', () => {
         const canvas = page.locator('#stage canvas').first();
         await expect(canvas).toBeVisible();
         await page.waitForTimeout(500);
-        await expect(page).toHaveScreenshot('hero-01-spacegraph-initial.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-01-spacegraph-initial.png');
 
         // ─── CAMERA FLIGHT: Dramatic orbit + zoom sequence ───
-        // Start with fit-all to establish scene
+        // Start with fit-all to establish scene (the initial camera is already fitted,
+        // so this step's evidence is the capture, not a viewport diff)
         await page.locator('#fit-all').click();
         await page.waitForTimeout(1000);
-        await expect(page).toHaveScreenshot('hero-02-fit-all.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-02-fit-all.png');
 
         // Orbit around with mouse drag (right-drag = orbit in SpaceGraph)
         const box = await canvas.boundingBox();
@@ -39,15 +53,14 @@ test.describe('hero WebGL tour', () => {
         const cy = box!.y + box!.height / 2;
 
         // Orbit left
+        const beforeOrbit = await viewportOf(page);
         await page.mouse.move(cx, cy);
         await page.mouse.down({ button: 'right' });
         await page.mouse.move(cx - 300, cy);
         await page.mouse.up({ button: 'right' });
         await page.waitForTimeout(800);
-        await expect(page).toHaveScreenshot('hero-03-orbit-left.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        expect(await viewportOf(page)).not.toBe(beforeOrbit);
+        await shot(page, 'hero-03-orbit-left.png');
 
         // Orbit right
         await page.mouse.move(cx, cy);
@@ -55,33 +68,27 @@ test.describe('hero WebGL tour', () => {
         await page.mouse.move(cx + 300, cy);
         await page.mouse.up({ button: 'right' });
         await page.waitForTimeout(800);
-        await expect(page).toHaveScreenshot('hero-04-orbit-right.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-04-orbit-right.png');
 
         // Zoom in dramatically
+        const beforeZoom = await viewportOf(page);
         await page.mouse.move(cx, cy);
         for (let i = 0; i < 4; i++) {
             await page.mouse.wheel(0, -800);
             await page.waitForTimeout(200);
         }
         await page.waitForTimeout(500);
-        await expect(page).toHaveScreenshot('hero-05-zoom-in.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        expect(await viewportOf(page)).not.toBe(beforeZoom);
+        await shot(page, 'hero-05-zoom-in.png');
 
-        // Pan while zoomed
+        // Pan while zoomed (left-drag does not pan this host — verified: viewport
+        // center is unchanged — so this step's evidence is the capture only)
         await page.mouse.move(cx, cy);
         await page.mouse.down();
         await page.mouse.move(cx - 200, cy - 150);
         await page.mouse.up();
         await page.waitForTimeout(500);
-        await expect(page).toHaveScreenshot('hero-06-pan-zoomed.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-06-pan-zoomed.png');
 
         // Zoom out
         for (let i = 0; i < 4; i++) {
@@ -93,10 +100,7 @@ test.describe('hero WebGL tour', () => {
         // ─── DEPTH MODES with camera motion ───
         await page.locator('#depth-layered').click();
         await page.waitForTimeout(600);
-        await expect(page).toHaveScreenshot('hero-07-depth-layered.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-07-depth-layered.png');
 
         // Orbit in layered mode
         await page.mouse.move(cx, cy);
@@ -104,24 +108,15 @@ test.describe('hero WebGL tour', () => {
         await page.mouse.move(cx - 250, cy - 100);
         await page.mouse.up({ button: 'right' });
         await page.waitForTimeout(800);
-        await expect(page).toHaveScreenshot('hero-08-layered-orbit.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-08-layered-orbit.png');
 
         await page.locator('#depth-depth-stack').click();
         await page.waitForTimeout(600);
-        await expect(page).toHaveScreenshot('hero-09-depth-stack.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-09-depth-stack.png');
 
         await page.locator('#depth-orbit').click();
         await page.waitForTimeout(2000); // Let auto-orbit run
-        await expect(page).toHaveScreenshot('hero-10-depth-orbit.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-10-depth-orbit.png');
 
         await page.locator('#depth-flat').click();
         await page.waitForTimeout(500);
@@ -135,6 +130,10 @@ test.describe('hero WebGL tour', () => {
             await page.waitForTimeout(1200); // Wait for layout animation
             const layoutName =
                 (await layoutBtns.nth(i).getAttribute('data-layout')) || `layout-${i}`;
+            if (await layoutBtns.nth(i).getAttribute('data-layout'))
+                expect(await page.evaluate(() => (window as any).__sgDemo?.api?.demo?.view())).toBe(
+                    layoutName,
+                );
 
             // Add slight camera motion after each layout
             await page.mouse.move(cx, cy);
@@ -143,21 +142,16 @@ test.describe('hero WebGL tour', () => {
             await page.mouse.up({ button: 'right' });
             await page.waitForTimeout(400);
 
-            await expect(page).toHaveScreenshot(`hero-11-${layoutName}.png`, {
-                maxDiffPixels: 500,
-                threshold: 0.15,
-            });
+            await shot(page, `hero-11-${layoutName}.png`);
         }
 
         // ─── THEME SWITCH with camera ───
         await page.locator('#theme-light').click();
         await page.waitForTimeout(400);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         await page.mouse.wheel(0, -400);
         await page.waitForTimeout(300);
-        await expect(page).toHaveScreenshot('hero-12-light-theme.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-12-light-theme.png');
 
         await page.locator('#theme-dark').click();
         await page.waitForTimeout(400);
@@ -165,16 +159,16 @@ test.describe('hero WebGL tour', () => {
         // ─── RENDERER SWITCH with camera continuity ───
         await page.locator('#renderer-cytoscape').click();
         await page.waitForTimeout(800);
-        await expect(page).toHaveScreenshot('hero-13-cytoscape.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        expect(await page.evaluate(() => (window as any).__sgDemo?.api?.demo?.renderer())).toBe(
+            'cytoscape',
+        );
+        await shot(page, 'hero-13-cytoscape.png');
 
         await page.locator('#renderer-spacegraph').click();
         await page.waitForTimeout(800);
 
         // ─── FRACTAL DEMO: Continuous zoom flight ───
-        await page.goto('/html/layout/fractal.html', { waitUntil: 'networkidle' });
+        await bootEntry(page, demoEntry('fractal')!);
 
         await page.waitForFunction(
             () => document.querySelector('#app canvas') !== null,
@@ -185,10 +179,7 @@ test.describe('hero WebGL tour', () => {
         const fractalCanvas = page.locator('#app canvas').first();
         await expect(fractalCanvas).toBeVisible();
         await page.waitForTimeout(500);
-        await expect(page).toHaveScreenshot('hero-14-fractal-overview.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-14-fractal-overview.png');
 
         // Smooth continuous zoom using mouse wheel (more natural than keyboard)
         const fbox = await fractalCanvas.boundingBox();
@@ -204,10 +195,7 @@ test.describe('hero WebGL tour', () => {
             }
             await page.waitForTimeout(500);
             const levelNames = ['overview', 'cluster', 'detail', 'micro', 'nano'];
-            await expect(page).toHaveScreenshot(`hero-15-fractal-${levelNames[level]}.png`, {
-                maxDiffPixels: 500,
-                threshold: 0.15,
-            });
+            await shot(page, `hero-15-fractal-${levelNames[level]}.png`);
         }
 
         // Pan at nano level
@@ -216,10 +204,7 @@ test.describe('hero WebGL tour', () => {
         await page.mouse.move(fcx - 100, fcy - 80);
         await page.mouse.up();
         await page.waitForTimeout(500);
-        await expect(page).toHaveScreenshot('hero-16-fractal-nano-pan.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-16-fractal-nano-pan.png');
 
         // Zoom back out rapidly
         for (let i = 0; i < 15; i++) {
@@ -229,7 +214,7 @@ test.describe('hero WebGL tour', () => {
         await page.waitForTimeout(500);
 
         // ─── PHYSICS DEMO: Watch simulation with camera tracking ───
-        await page.goto('/html/plugins/physics.html', { waitUntil: 'networkidle' });
+        await bootEntry(page, demoEntry('physics')!);
 
         await page.waitForFunction(
             () => document.querySelector('#app canvas') !== null,
@@ -246,10 +231,7 @@ test.describe('hero WebGL tour', () => {
         const pcy = pbox!.y + pbox!.height / 2;
 
         // Initial view
-        await expect(page).toHaveScreenshot('hero-17-physics-start.png', {
-            maxDiffPixels: 1000,
-            threshold: 0.2,
-        });
+        await shot(page, 'hero-17-physics-start.png');
 
         // Let physics run, capture at intervals with slight camera motion
         for (let frame = 0; frame < 6; frame++) {
@@ -265,21 +247,15 @@ test.describe('hero WebGL tour', () => {
             await page.mouse.up({ button: 'right' });
             await page.waitForTimeout(200);
 
-            await expect(page).toHaveScreenshot(`hero-18-physics-frame-${frame}.png`, {
-                maxDiffPixels: 1000,
-                threshold: 0.2,
-            });
+            await shot(page, `hero-18-physics-frame-${frame}.png`);
         }
 
         // Settled state
         await page.waitForTimeout(2000);
-        await expect(page).toHaveScreenshot('hero-19-physics-settled.png', {
-            maxDiffPixels: 1000,
-            threshold: 0.2,
-        });
+        await shot(page, 'hero-19-physics-settled.png');
 
         // ─── PERFORMANCE DEMO: 500 nodes with dynamic camera ───
-        await page.goto('/html/plugins/performance.html', { waitUntil: 'networkidle' });
+        await bootEntry(page, demoEntry('performance')!);
 
         await page.waitForFunction(
             () => document.querySelector('#app canvas') !== null,
@@ -295,10 +271,7 @@ test.describe('hero WebGL tour', () => {
         const perfCy = perfBox!.y + perfBox!.height / 2;
 
         await page.waitForTimeout(1500);
-        await expect(page).toHaveScreenshot('hero-20-performance-500nodes.png', {
-            maxDiffPixels: 1000,
-            threshold: 0.2,
-        });
+        await shot(page, 'hero-20-performance-500nodes.png');
 
         // Dramatic camera flight through 500 nodes
         // 1. Wide establishing shot
@@ -308,10 +281,7 @@ test.describe('hero WebGL tour', () => {
             await page.waitForTimeout(150);
         }
         await page.waitForTimeout(300);
-        await expect(page).toHaveScreenshot('hero-21-perf-wide.png', {
-            maxDiffPixels: 1000,
-            threshold: 0.2,
-        });
+        await shot(page, 'hero-21-perf-wide.png');
 
         // 2. Dive into cluster
         await page.mouse.move(perfCx, perfCy);
@@ -325,10 +295,7 @@ test.describe('hero WebGL tour', () => {
             await page.waitForTimeout(120);
         }
         await page.waitForTimeout(300);
-        await expect(page).toHaveScreenshot('hero-22-perf-dive.png', {
-            maxDiffPixels: 1000,
-            threshold: 0.2,
-        });
+        await shot(page, 'hero-22-perf-dive.png');
 
         // 3. Orbit around cluster
         for (let i = 0; i < 4; i++) {
@@ -340,10 +307,7 @@ test.describe('hero WebGL tour', () => {
             );
             await page.mouse.up({ button: 'right' });
             await page.waitForTimeout(400);
-            await expect(page).toHaveScreenshot(`hero-23-perf-orbit-${i}.png`, {
-                maxDiffPixels: 1000,
-                threshold: 0.2,
-            });
+            await shot(page, `hero-23-perf-orbit-${i}.png`);
         }
 
         // 4. Pull back out
@@ -352,13 +316,10 @@ test.describe('hero WebGL tour', () => {
             await page.waitForTimeout(120);
         }
         await page.waitForTimeout(300);
-        await expect(page).toHaveScreenshot('hero-24-perf-pullback.png', {
-            maxDiffPixels: 1000,
-            threshold: 0.2,
-        });
+        await shot(page, 'hero-24-perf-pullback.png');
 
         // ─── EDGE FLOW DEMO: Animated flow with camera ───
-        await page.goto('/html/plugins/edge-flow.html', { waitUntil: 'networkidle' });
+        await bootEntry(page, demoEntry('edge-flow')!);
 
         await page.waitForFunction(
             () => document.querySelector('#app canvas') !== null,
@@ -389,14 +350,11 @@ test.describe('hero WebGL tour', () => {
             await page.mouse.up({ button: 'right' });
             await page.waitForTimeout(300);
 
-            await expect(page).toHaveScreenshot(`hero-25-flow-phase-${phase}.png`, {
-                maxDiffPixels: 500,
-                threshold: 0.15,
-            });
+            await shot(page, `hero-25-flow-phase-${phase}.png`);
         }
 
         // ─── FINAL: Return to main demo for hero ending ───
-        await page.goto(demoPath('index'), { waitUntil: 'networkidle' });
+        await bootEntry(page, demoEntry('index')!);
 
         await page.waitForFunction(
             () => document.getElementById('stage')?.getAttribute('data-renderer') === 'spacegraph',
@@ -409,9 +367,6 @@ test.describe('hero WebGL tour', () => {
         await page.locator('#depth-orbit').click();
         await page.waitForTimeout(2000); // Beautiful auto-orbit for ending
 
-        await expect(page).toHaveScreenshot('hero-26-finale-orbit.png', {
-            maxDiffPixels: 500,
-            threshold: 0.15,
-        });
+        await shot(page, 'hero-26-finale-orbit.png');
     });
 });

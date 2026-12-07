@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bootShowcase, settle } from './atlas-kit.js';
-import { renderAtlasReport, type ReportEntry } from './atlas-report.js';
+import { bootShowcase, settle } from './demo-harness.js';
+import type { ReportEntry } from './demo-harness.js';
 
 // SpaceGraphJ reference-style captures: crimson graph ribbons and a compound widget dashboard that
 // is laid out as a subgraph and zoomed as one unit. Frames land in docs/screenshots/retro-style/.
@@ -29,7 +29,7 @@ test.describe('SpaceGraphJ reference styles', () => {
     test('captures the crimson graph and the zoomable compound widget subgraph', async ({
         page,
     }) => {
-        const errors = await bootShowcase(page, 'spacegraphj-retro', '__retroDemo');
+        const errors = await bootShowcase(page, 'spacegraphj-retro', 'retroDemo');
         mkdirSync(OUT, { recursive: true });
         const entries: ReportEntry[] = [];
 
@@ -55,7 +55,9 @@ test.describe('SpaceGraphJ reference styles', () => {
         };
 
         // Graph view — near-black canvas, serif cards, crimson ribbons, white selection.
-        const stats = await page.evaluate(() => ((window as any).__retroDemo as RetroApi).stats());
+        const stats = await page.evaluate(() =>
+            ((window as any).__sgDemo.api.retroDemo as RetroApi).stats(),
+        );
         expect(stats.nodes).toBeGreaterThan(10);
         expect(stats.edges).toBeGreaterThan(3);
         expect(stats.crimson).toBe(0x620025);
@@ -72,7 +74,7 @@ test.describe('SpaceGraphJ reference styles', () => {
         );
 
         const zoomed = await page.evaluate(() => {
-            const demo = (window as any).__retroDemo as RetroApi;
+            const demo = (window as any).__sgDemo.api.retroDemo as RetroApi;
             demo.zoom(0.46);
             return demo.zoom();
         });
@@ -86,18 +88,20 @@ test.describe('SpaceGraphJ reference styles', () => {
 
         // GUI view — compound widgets arranged inside a subgraph container.
         expect(
-            await page.evaluate(() => ((window as any).__retroDemo as RetroApi).set('gui')),
+            await page.evaluate(() =>
+                ((window as any).__sgDemo.api.retroDemo as RetroApi).set('gui'),
+            ),
         ).toBe('gui');
         await expect(page.locator('.html-node-container').first()).toBeVisible();
         const dashboardPosition = await page.evaluate(() =>
-            ((window as any).__retroDemo as RetroApi).positionOf('dashboard'),
+            ((window as any).__sgDemo.api.retroDemo as RetroApi).positionOf('dashboard'),
         );
         expect(
             Math.abs(dashboardPosition?.[0] ?? 9999),
             'dashboard centred for gui view',
         ).toBeLessThan(1);
         const parkedGlyph = await page.evaluate(() =>
-            ((window as any).__retroDemo as RetroApi).positionOf('glyph-0'),
+            ((window as any).__sgDemo.api.retroDemo as RetroApi).positionOf('glyph-0'),
         );
         expect(parkedGlyph?.[0] ?? 0, 'graph parked away from gui view').toBeGreaterThan(5000);
         const widgets = await page.locator('.html-node-container').count();
@@ -114,7 +118,7 @@ test.describe('SpaceGraphJ reference styles', () => {
             return box ? { width: box.width, height: box.height } : { width: 0, height: 0 };
         });
         const midZoom = await page.evaluate(() => {
-            const demo = (window as any).__retroDemo as RetroApi;
+            const demo = (window as any).__sgDemo.api.retroDemo as RetroApi;
             demo.zoom(0.44);
             return demo.zoom();
         });
@@ -135,7 +139,7 @@ test.describe('SpaceGraphJ reference styles', () => {
             ],
         );
 
-        await page.evaluate(() => (window as any).__retroDemo.zoom(3.6));
+        await page.evaluate(() => (window as any).__sgDemo.api.retroDemo.zoom(3.6));
         await capture(
             'gui-zoom-close',
             'Compound widget GUI — close-up',
@@ -145,24 +149,25 @@ test.describe('SpaceGraphJ reference styles', () => {
 
         // Inner layout of the widget subgraph.
         const modes = await page.evaluate(() =>
-            ((window as any).__retroDemo as RetroApi).setModes(),
+            ((window as any).__sgDemo.api.retroDemo as RetroApi).setModes(),
         );
         expect(modes).toEqual(expect.arrayContaining(['grid', 'column', 'row']));
         const signatures = new Set<string>();
         for (const mode of modes) {
             expect(
                 await page.evaluate(
-                    (choice) => ((window as any).__retroDemo as RetroApi).setInnerMode(choice),
+                    (choice) =>
+                        ((window as any).__sgDemo.api.retroDemo as RetroApi).setInnerMode(choice),
                     mode,
                 ),
             ).toBe(mode);
             const positions = await page.evaluate(() =>
-                ((window as any).__retroDemo as RetroApi).positions(),
+                ((window as any).__sgDemo.api.retroDemo as RetroApi).positions(),
             );
             const columns = new Set(positions.map((position) => Math.round(position.x))).size;
             const rows = new Set(positions.map((position) => Math.round(position.y))).size;
             signatures.add(`${columns}x${rows}`);
-            await page.evaluate(() => (window as any).__retroDemo.zoom(1.4));
+            await page.evaluate(() => (window as any).__sgDemo.api.retroDemo.zoom(1.4));
             await capture(
                 `gui-inner-${mode}`,
                 `Widget inner layout — ${mode}`,
@@ -186,9 +191,5 @@ test.describe('SpaceGraphJ reference styles', () => {
             entries,
         };
         writeFileSync(resolve(OUT, 'retro-style.json'), JSON.stringify(group, null, 2));
-        writeFileSync(
-            resolve(OUT, 'index.html'),
-            renderAtlasReport('SpaceGraphJS — SpaceGraphJ style study', [group]),
-        );
     });
 });

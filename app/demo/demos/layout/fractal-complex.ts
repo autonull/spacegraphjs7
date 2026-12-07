@@ -1,3 +1,4 @@
+import { ZoomBandsPlugin, ZoomUIPlugin } from 'spacegraphjs';
 import { addOverlayPanel, createDemoWithNodes, edge, type SpaceGraph } from '../../framework';
 
 export default async function fractalComplexDemo(): Promise<SpaceGraph> {
@@ -149,26 +150,22 @@ export default async function fractalComplexDemo(): Promise<SpaceGraph> {
         },
     });
 
-    const sg = await createDemoWithNodes(nodes, edges);
+    const sg = await createDemoWithNodes(nodes, edges, {
+        // The library zoom chrome names the cosmic bands and carries the step/Fit controls.
+        plugins: [
+            new ZoomBandsPlugin({
+                bands: LEVELS.map((label, index) => ({
+                    id: `level-${index}`,
+                    min: index / LEVELS.length,
+                    max: (index + 1) / LEVELS.length,
+                    label,
+                })),
+            }),
+            new ZoomUIPlugin(),
+        ],
+    });
 
     sg.cameraControls.flyTo((sg.graph.nodes.get('galaxy-alpha') as any).position, 6000, 0);
-
-    addOverlayPanel(
-        sg,
-        'top-right',
-        { pointerEvents: 'none', background: 'rgba(10, 10, 25, 0.8)', border: '1px solid #4488ff' },
-        `<div style="font-size: 10px; opacity: 0.6; margin-bottom: 4px; letter-spacing: 0.1em; text-transform: uppercase;">Cosmic Navigation</div>
-  <div style="font-size: 20px; font-weight: 800; color: #4488ff;" id="level-text">${LEVELS[0]}</div>
-  <div style="font-size: 11px; opacity: 0.5; margin-top: 4px;" id="level-hint">Deep fractal zoom active</div>`,
-    );
-
-    sg.events.on('fractal:level-change', ({ to, label }: any) => {
-        const levelText = document.getElementById('level-text');
-        if (levelText) {
-            levelText.textContent = LEVELS[to] || label;
-            levelText.style.color = `hsl(${(to / LEVELS.length) * 280 + 200}, 80%, 60%)`;
-        }
-    });
 
     addOverlayPanel(
         sg,

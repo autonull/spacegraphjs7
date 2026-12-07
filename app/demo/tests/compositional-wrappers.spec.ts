@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 
 type CrossTraceStep = { domain: string; node: string; via?: string };
 
@@ -16,18 +18,14 @@ type CompositionalState = {
     viewportOf: (domain: string) => readonly number[] | null;
 };
 
-declare global {
-    interface Window {
-        __compositional: CompositionalState;
-    }
-}
-
-const probe = () => window.__compositional;
+const probe = () =>
+    (window as unknown as { __sgDemo: { api: { compositional: CompositionalState } } }).__sgDemo.api
+        .compositional;
 
 test.describe('compositional domain wrappers', () => {
     test.beforeEach(async ({ page }) => {
-        await page.goto('/html/layout/compositional-wrappers.html');
-        await page.waitForFunction(() => window.__compositional !== undefined, {
+        await bootEntry(page, demoEntry('compositional-wrappers')!);
+        await page.waitForFunction(() => window.__sgDemo?.api?.compositional !== undefined, {
             timeout: 20_000,
         });
     });
@@ -66,7 +64,11 @@ test.describe('compositional domain wrappers', () => {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
 
-        const path = await page.evaluate(() => window.__compositional.tracePath);
+        const path = await page.evaluate(
+            () =>
+                (window as unknown as { __sgDemo: { api: { compositional: CompositionalState } } })
+                    .__sgDemo.api.compositional.tracePath,
+        );
         expect(path.map((step) => step.node)).toEqual([
             'data:p1:auc',
             'filesystem:c1:edit',
@@ -76,17 +78,53 @@ test.describe('compositional domain wrappers', () => {
             'agent:r:session',
         ]);
 
-        const before = await page.evaluate(() => window.__compositional.viewportOf('agent'));
-        await page.evaluate((index) => window.__compositional.focusStep(index), 5);
+        const before = await page.evaluate(() =>
+            (
+                window as unknown as { __sgDemo: { api: { compositional: CompositionalState } } }
+            ).__sgDemo.api.compositional.viewportOf('agent'),
+        );
+        await page.evaluate(
+            (index) =>
+                (
+                    window as unknown as {
+                        __sgDemo: { api: { compositional: CompositionalState } };
+                    }
+                ).__sgDemo.api.compositional.focusStep(index),
+            5,
+        );
         await expect
-            .poll(() => page.evaluate(() => window.__compositional.viewportOf('agent')))
+            .poll(() =>
+                page.evaluate(() =>
+                    (
+                        window as unknown as {
+                            __sgDemo: { api: { compositional: CompositionalState } };
+                        }
+                    ).__sgDemo.api.compositional.viewportOf('agent'),
+                ),
+            )
             .not.toEqual(before);
         expect(
             await page.evaluate(() => ({
-                progress: window.__compositional.traceProgress(),
-                focus: window.__compositional.traceFocus(),
-                isolated: window.__compositional.isolated,
-                overlayPaths: window.__compositional.overlayPaths,
+                progress: (
+                    window as unknown as {
+                        __sgDemo: { api: { compositional: CompositionalState } };
+                    }
+                ).__sgDemo.api.compositional.traceProgress(),
+                focus: (
+                    window as unknown as {
+                        __sgDemo: { api: { compositional: CompositionalState } };
+                    }
+                ).__sgDemo.api.compositional.traceFocus(),
+                isolated: (
+                    window as unknown as {
+                        __sgDemo: { api: { compositional: CompositionalState } };
+                    }
+                ).__sgDemo.api.compositional.isolated,
+                overlayPaths: (
+                    window as unknown as {
+                        __sgDemo: { api: { compositional: CompositionalState } };
+                    }
+                ).__sgDemo.api.compositional.overlayPaths,
             })),
         ).toEqual({ progress: 5, focus: 'agent:r:session', isolated: true, overlayPaths: 3 });
         await expect(page.locator('#trace-status')).toContainText('agent:r:session');

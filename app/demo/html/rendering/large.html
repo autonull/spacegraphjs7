@@ -17,24 +17,22 @@
         <div id="container"></div>
         <script type="module">
             import { SpaceGraph } from '@src/index.ts';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1001);
 
             const startTime = performance.now();
 
             const nodes = [];
             for (let i = 0; i < 100; i++) {
                 // Vary sizes from 5 to 150 to demonstrate fractal density
-                const size = 5 + Math.random() * 145;
+                const size = 5 + rand() * 145;
                 nodes.push({
                     id: `node-${i}`,
                     type: 'ShapeNode',
-                    position: [
-                        Math.random() * 2000 - 1000,
-                        Math.random() * 2000 - 1000,
-                        Math.random() * 2000 - 1000,
-                    ],
+                    position: [rand() * 2000 - 1000, rand() * 2000 - 1000, rand() * 2000 - 1000],
                     data: {
                         size: size,
-                        color: Math.random() * 0xffffff,
+                        color: rand() * 0xffffff,
                     },
                 });
             }
@@ -61,5 +59,6 @@
                 console.error('[html/rendering/large.html] Failed to create graph:', error);
             }
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

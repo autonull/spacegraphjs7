@@ -1,12 +1,11 @@
-// Guards the committed console captures: every declared shot must exist, be a valid PNG at the
-// declared viewport size, and appear in the screenshot studio. Pixel hashes are intentionally not
+// Guards the committed console captures: every declared shot must exist and be a valid PNG at the
+// declared viewport size. Pixel hashes are intentionally not
 // compared: animation timing makes detail captures vary between identical runs.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CONSOLE_SHOT_META } from '../app/pi-durable/src/console-shots';
 
 const root = resolve(import.meta.dirname, '..');
-const studio = readFileSync(resolve(root, 'docs/screenshots/pi-durable-index.html'), 'utf8');
 const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 for (const shot of CONSOLE_SHOT_META) {
@@ -21,7 +20,6 @@ for (const shot of CONSOLE_SHOT_META) {
         throw new Error(
             `${file} is ${width}x${height}; expected ${viewport.width}x${viewport.height}`,
         );
-    if (!studio.includes(file)) throw new Error(`${file} is missing from the studio`);
 }
 
 console.log(

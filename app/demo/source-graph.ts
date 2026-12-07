@@ -7,6 +7,7 @@ import {
     type SourceSnapshot,
     type SourceView,
 } from '@spacegraphjs/source';
+import { publishApi } from './src/boot';
 import { DEFAULT_THEME, type GraphRenderer, type RenderModel } from '@spacegraphjs/renderer';
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import { solveErgonomicLayout } from 'spacegraphjs/layout';
@@ -343,7 +344,7 @@ async function boot(): Promise<void> {
         repaint();
     });
 
-    (window as unknown as { __sourceGraph: unknown }).__sourceGraph = {
+    publishApi('sourceGraph', {
         ready: true,
         nodes: () => view.nodes.map((node) => node.id),
         edges: () => view.edges.map((edge) => edge.id),
@@ -377,7 +378,7 @@ async function boot(): Promise<void> {
             renderer.setViewport({ ...viewport, zoom: value });
             repaint(false);
         },
-    };
+    });
 }
 
 void boot();

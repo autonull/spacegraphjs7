@@ -52,7 +52,9 @@ export function wrapError(
     const namespace = options.namespace ?? 'SpaceGraph';
     const operation = options.operation;
     const reason = options.reason ?? (error instanceof Error ? error.message : String(error));
-    const message = `[${namespace}] ${operation} Error: ${reason}`;
+    const causeMessage = error instanceof Error ? error.message : undefined;
+    const detail = causeMessage && causeMessage !== reason ? `: ${causeMessage}` : '';
+    const message = `[${namespace}] ${operation} Error: ${reason}${detail}`;
     return Object.assign(new SpaceGraphError(message, { ...options, cause: error }), {
         cause: error,
     });

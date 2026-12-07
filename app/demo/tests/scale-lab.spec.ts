@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,13 +15,11 @@ const candidates = {
 } as const;
 
 const capture = async (page: Page, query: string, variant: string, file: string): Promise<void> => {
-    await page.goto(`/html/core/scale-lab.html?variant=${query}`);
-    await page.waitForFunction(() => Boolean((globalThis as any).__scaleLab));
+    await bootEntry(page, demoEntry('scale-lab')!, { query: `?variant=${query}` });
     await expect
-        .poll(() => page.evaluate(() => (globalThis as any).__scaleLab.variant))
+        .poll(() => page.evaluate(() => (globalThis as any).__sgDemo?.api.scaleLab.variant))
         .toBe(variant);
     await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
-    await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: file, animations: 'disabled' });
 };
 

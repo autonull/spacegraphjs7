@@ -42,6 +42,21 @@ To start contributing, set up your standard NodeJS environment.
     Navigate to `http://localhost:5173/` for the gallery, `/showcase.html` for programmatic demos,
     and the standalone pages under `/html/` for individual features.
 
+## 🎪 Demos
+
+The demo catalogue (`app/demo/src/registry.ts`) is generated from the demo folder tree plus
+`app/demo/src/demo-meta.ts` — never edit it by hand. After adding or removing a demo file,
+regenerate and format it, then run the guard:
+
+```bash
+pnpm exec tsx script/generate-demo-registry.ts
+pnpm exec prettier --write app/demo/src/registry.ts
+pnpm run check:demos
+```
+
+`docs/demo-system.md` describes the catalogue, the boot/capture harness and the capture
+collections; start there before adding a demo-adjacent surface.
+
 ## 🏗 Project Architecture
 
 The workspace is split into core rendering and CLI tooling:

@@ -1,16 +1,12 @@
 import type { GraphSpec } from 'spacegraphjs';
 import { SpaceGraph } from 'spacegraphjs';
+import { seededRandom } from 'spacegraphjs/utils';
+import { sgDemo } from './src/boot';
 
 export { SpaceGraph };
 
-/** Deterministic LCG shared by the demo scenes; one implementation so every scene keeps its layout. */
-export function seededRandom(seed: number): () => number {
-    let x = seed;
-    return () => {
-        x = (x * 1664525 + 1013904223) >>> 0;
-        return x / 0x100000000;
-    };
-}
+/** The library's seeded RNG, re-exported so every demo scene shares one implementation. */
+export { seededRandom };
 
 declare global {
     interface Window {
@@ -18,13 +14,14 @@ declare global {
         _sg: SpaceGraph;
         /** Set once the demo host has mounted and run its first capability. */
         __ready?: boolean;
-        /** The demo host's test/debug surface, published for browser checks. */
-        __demo?: {
-            capabilities(): string[];
-            evidence(): string[];
-            [key: string]: unknown;
-        };
     }
+}
+
+/** Publish the live graph (and optional named APIs) on the page's `__sgDemo` surface. */
+export function publishDemo(sg: unknown, api?: Record<string, unknown>): void {
+    const demo = sgDemo();
+    demo.sg = sg;
+    if (api) Object.assign(demo.api, api);
 }
 
 export async function createDemo(
@@ -40,6 +37,7 @@ export async function createDemo(
     }
     const sg = await SpaceGraph.create(container!, spec, options);
     window._sg = sg;
+    publishDemo(sg);
     return sg;
 }
 

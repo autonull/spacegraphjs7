@@ -10,7 +10,9 @@ export default async function activityDemo(): Promise<SpaceGraph> {
 
     addOverlayPanel(sg, 'bottom-left', { fontSize: '14px' }, 'Click nodes to pulse activity');
 
-    sg.events.on('node:click', ({ node }: any) => {
+    sg.on('node:click', (payload) => {
+        const node = 'node' in payload ? payload.node : sg.getNode(payload.id);
+        if (!node) return;
         node.pulse(1.0);
         console.log('Pulsed:', node.id, 'activity:', node.activity);
     });

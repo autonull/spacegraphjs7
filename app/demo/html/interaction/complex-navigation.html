@@ -50,6 +50,8 @@
 
         <script type="module">
             import { SpaceGraph } from 'spacegraphjs';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1008);
 
             const nodes = [];
             const edges = [];
@@ -85,11 +87,7 @@
                     id: clusterId,
                     type: 'ShapeNode',
                     label: `Cluster ${c}`,
-                    position: [
-                        Math.random() * 2000 - 1000,
-                        Math.random() * 2000 - 1000,
-                        Math.random() * 500 - 250,
-                    ],
+                    position: [rand() * 2000 - 1000, rand() * 2000 - 1000, rand() * 500 - 250],
                     data: { color: centerHex, shape: 'sphere' },
                 });
 
@@ -100,11 +98,7 @@
                         id: childId,
                         type: 'ShapeNode',
                         label: `C${c} Node ${i}`,
-                        position: [
-                            Math.random() * 100 - 50,
-                            Math.random() * 100 - 50,
-                            Math.random() * 100 - 50,
-                        ],
+                        position: [rand() * 100 - 50, rand() * 100 - 50, rand() * 100 - 50],
                         data: { color: leafHex },
                     });
 
@@ -155,5 +149,6 @@
                 }
             }, 500);
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

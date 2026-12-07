@@ -194,7 +194,7 @@ uses `terminalReplaySteps` + `playTerminalReplay` to reveal committed prefixes; 
 travels the camera along the causal chain; clicking a node opens its text in an inspector, and
 "OPEN WINDOW" promotes that line into a floating node.
 
-**Lift:** `SessionAtlas` + `ReplayScrubber` + `EventWindow`. This is the candidate shape for a full
+**Lift:** `SessionMap` + `ReplayScrubber` + `EventWindow`. This is the candidate shape for a full
 Pi Durable session view where the transcript, graph and time travel share one projection.
 
 ## 18. Terminal weave — `html/interaction/terminal-weave.html`
@@ -250,7 +250,7 @@ any representation earns a default.
 | `AgentTeamView`    | 16         | Per-agent tabs plus a team-level graph; status and handoffs stay visible     |
 | `TeamScope`        | 12, 16     | Brush a subset of agents, frame it, read aggregate stats                     |
 | `SteerEdge`        | 16         | Steering and approval become durable, visible edges from the operator        |
-| `SessionAtlas`     | 17         | One session spans chapters, tools, files, failures and commits               |
+| `SessionMap`       | 17         | One session spans chapters, tools, files, failures and commits               |
 | `ReplayScrubber`   | 17         | Time travel over committed prefixes, not re-created facts                    |
 | `EventWindow`      | 17         | Promote a transcript line into a window for side-by-side work                |
 | `GatherFocus`      | 11         | Attention as geometry, useful with many simultaneous agents                  |
@@ -267,7 +267,7 @@ any representation earns a default.
 [`GRAPH-WINDOW.md`](../packages/window-manager/GRAPH-WINDOW.md). Demo 14 and Pi Durable labs mode
 (`?labs=1`) are its two consumers.
 
-`SessionAtlas` + `ReplayScrubber` + `EventWindow` are promoted as one read model with a
+`SessionMap` + `ReplayScrubber` + `EventWindow` are promoted as one read model with a
 [pattern card](../packages/domain/agent/ATLAS.md). Demo 17 and Pi Durable labs mode (`?labs=1`, `a`)
 are its two consumers. The prefix is a view over committed entries: the host binds it to `scrubTo`,
 so replay never creates a second timeline.

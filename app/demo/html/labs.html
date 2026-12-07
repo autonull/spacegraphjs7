@@ -146,6 +146,14 @@
                     element('p', 'metaphor', experiment.metaphor),
                     element('p', 'job', `JOB: ${experiment.job}`),
                 );
+                if (experiment.status === 'stub')
+                    item.append(
+                        element(
+                            'p',
+                            'stub',
+                            `Not implemented yet — ${experiment.reason ?? 'see the demo catalogue.'}`,
+                        ),
+                    );
                 const lift = element('p', 'lift');
                 lift.append(element('strong', null, 'Lift: '));
                 lift.append(element('code', null, experiment.lift.join(' + ')));
@@ -168,5 +176,6 @@
             document.getElementById('summary').textContent =
                 `${LAB_EXPERIMENTS.length} experiments in ${LAB_APPLICATIONS.length} applications; links resolve through the generated demo registry.`;
         </script>
+        <script type="module" src="../src/boot.ts"></script>
     </body>
 </html>

@@ -182,6 +182,19 @@
                 font-size: 12px;
                 font-weight: 650;
             }
+            .capability-stub {
+                margin-inline-start: auto;
+                flex: none;
+                padding: 1px 6px;
+                border-radius: 999px;
+                border: 1px solid var(--sh-warning);
+                color: var(--sh-warning);
+                font-size: 10px;
+                white-space: nowrap;
+            }
+            .capability[data-status='stub'] .capability-title {
+                color: var(--sh-text-muted);
+            }
             #stage {
                 position: relative;
                 flex: 1;
@@ -513,8 +526,8 @@
                 <h1>SpaceGraphJS Demo</h1>
                 <div class="sub">One model · three renderers · every library capability</div>
                 <div class="sub">
-                    Drag to pan · Wheel to zoom · Right-drag to pan · Middle-click a node to frame ·
-                    Shift-drag to select
+                    Drag to pan · Wheel or pinch to zoom · Right-drag to pan · Middle-click or
+                    double-click a node to frame · Shift-drag to select
                 </div>
             </div>
             <div class="controls">
@@ -544,6 +557,35 @@
                     <button id="fit-all" type="button">Fit all</button>
                     <button id="fit-read" type="button">Readable</button>
                 </div>
+                <div class="group" role="group" aria-label="Zoom">
+                    <span>Zoom</span>
+                    <button
+                        id="zoom-out"
+                        type="button"
+                        aria-label="Zoom out"
+                        aria-keyshortcuts="-"
+                        title="Zoom out (−)"
+                    >
+                        −
+                    </button>
+                    <button
+                        id="zoom-value"
+                        type="button"
+                        title="Fit all nodes (F)"
+                        aria-label="Zoom level. Activate to fit all nodes."
+                    >
+                        —
+                    </button>
+                    <button
+                        id="zoom-in"
+                        type="button"
+                        aria-label="Zoom in"
+                        aria-keyshortcuts="+"
+                        title="Zoom in (+)"
+                    >
+                        +
+                    </button>
+                </div>
                 <div class="group" role="group" aria-label="Theme">
                     <span>Theme</span>
                     <button id="theme-dark" type="button" aria-pressed="true">Dark</button>
@@ -552,10 +594,12 @@
                 <div class="group" role="group" aria-label="More demos">
                     <span>Demos</span>
                     <a href="learn.html">How it works</a>
+                    <a href="catalogue.html">Catalogue</a>
                     <a href="showcase.html">Showcase</a>
                     <a href="html/interaction/scopes.html">Scopes</a>
                     <a href="explorer.html">Explorer</a>
                     <a href="html/core/contract.html">Contract</a>
+                    <a href="html/labs.html">Labs</a>
                     <a href="html/layout/graph-ide.html">Graph IDE</a>
                     <a href="flagship.html">Flagship</a>
                     <a href="pi-durable.html">Durable sessions</a>
@@ -582,9 +626,9 @@
                     viewBox="0 0 220 140"
                     role="group"
                     tabindex="0"
-                    aria-label="Overview of the pipeline; click or use arrow keys to navigate"
+                    aria-label="Overview of the pipeline; drag or click to navigate, arrow keys pan when focused"
                     aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-                    title="Click the overview, or focus it and use arrow keys, to navigate"
+                    title="Drag or click the overview to navigate, or focus it and use arrow keys"
                 ></svg>
                 <div id="a11y"></div>
             </div>
@@ -634,7 +678,12 @@
                 >Every capability runs a library module against the demo's model and reports what it
                 produced.</span
             >
-            <span>Keys: <kbd>F</kbd> fit · <kbd>/</kbd> search · <kbd>Esc</kbd> close</span>
+            <span
+                >Keys: <kbd>F</kbd> fit · <kbd>Shift+F</kbd> fit selection · <kbd>+</kbd>/<kbd
+                    >−</kbd
+                >
+                zoom · <kbd>/</kbd> search · <kbd>Esc</kbd> close</span
+            >
         </footer>
 
         <div

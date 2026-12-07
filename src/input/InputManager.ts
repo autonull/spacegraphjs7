@@ -62,6 +62,10 @@ export interface WheelEventData {
     deltaZ: number;
     /** The wheel's unit: 0 is pixels, 1 is lines, 2 is pages. */
     deltaMode: number;
+    /** Set for a trackpad pinch, which the browser reports as a ctrl wheel event. */
+    ctrlKey?: boolean;
+    /** Set while Shift is held; browsers then report the vertical wheel as deltaX. */
+    shiftKey?: boolean;
 }
 
 export interface TouchEventData {
@@ -521,6 +525,8 @@ export class InputSource {
             deltaY: e.deltaY,
             deltaZ: e.deltaZ,
             deltaMode: e.deltaMode,
+            ctrlKey: e.ctrlKey,
+            shiftKey: e.shiftKey,
         };
     }
 

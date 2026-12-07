@@ -21,6 +21,7 @@ import { AccessibilityLayer } from 'spacegraphjs/a11y';
 import { GraphController } from 'spacegraphjs/control';
 import { LaneLayout } from 'spacegraphjs/layout';
 import { activityHostFixture } from './activity-host';
+import { publishApi } from './src/boot';
 import { elementGetter, renderTrail as paintTrail } from './src/dom';
 
 type RendererID = 'spacegraph' | 'cytoscape' | 'svg';
@@ -617,9 +618,7 @@ async function main(): Promise<void> {
     await setScene('pipeline');
     await setRenderer('spacegraph');
 
-    (
-        window as unknown as { __contractDemo: ReturnType<typeof api>; __ready: boolean }
-    ).__contractDemo = api();
+    publishApi('contractDemo', api());
     (window as unknown as { __ready: boolean }).__ready = true;
 }
 

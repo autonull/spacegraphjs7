@@ -22,6 +22,11 @@ export interface InteractionInputConfig {
      * the old behaviour — the left button only ever means "the nodes" — turns this off.
      */
     enableBackgroundPan?: boolean;
+    /**
+     * A double-click on empty background zooms about that point (Ctrl/Cmd + double-click zooms
+     * out). On by default; independent of `doubleClickFocus`, which governs framing a node.
+     */
+    enableDoubleClickZoom?: boolean;
     /** How far the pointer may travel, in pixels, and still count as a click. Defaults to 5. */
     clickThreshold?: number;
 }

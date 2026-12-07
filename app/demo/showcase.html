@@ -154,118 +154,178 @@
 
         <script type="module">
             import { SpaceGraph } from 'spacegraphjs';
-            import { CATEGORIES } from './src/registry';
+            import { CATEGORIES, DEMOS, demoHref } from './src/registry';
 
-            const DEMOS = import.meta.glob('./demos/**/*.ts', { eager: true });
-
-            const demoList = Object.keys(DEMOS)
-                .map((path) => {
-                    const parts = path.split('/');
-                    const name = parts.pop().replace('.ts', '');
-                    const mod = DEMOS[path];
-                    return { name, group: parts.pop() ?? 'core', create: mod.default || mod };
-                })
-                .sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
+            // One menu for the whole catalogue: module demos run here, pages and hosts navigate,
+            // sibling apps are named (they run from their own dev servers). Membership comes from
+            // the generated registry; stub entries render a notice instead of a blank canvas.
+            const loaders = import.meta.glob('./demos/**/*.ts', { eager: true });
+            const modules = DEMOS.filter((entry) => entry.kind === 'module');
+            const stubLabel = (entry) =>
+                entry.status === 'stub' ? `${entry.title} — not implemented yet` : entry.title;
 
             let currentDemo = null;
 
             const select = document.getElementById('demo-select');
             const title = document.getElementById('demo-title');
 
+            function option(entry, label = stubLabel(entry)) {
+                const opt = document.createElement('option');
+                opt.value = entry.key;
+                opt.textContent = label;
+                return opt;
+            }
+
             function updateSelect(filter = '') {
                 const previous = select.value;
                 select.innerHTML = '';
-                const filtered = demoList.filter((d) =>
-                    `${d.name} ${d.group}`.toLowerCase().includes(filter.toLowerCase()),
-                );
+                const needle = filter.toLowerCase();
+                const matches = (entry) =>
+                    `${entry.id} ${entry.title} ${entry.category}`.toLowerCase().includes(needle);
 
-                const groups = new Map();
-                for (const demo of filtered) {
-                    if (!groups.has(demo.group)) groups.set(demo.group, []);
-                    groups.get(demo.group).push(demo);
+                const moduleGroups = new Map();
+                for (const entry of modules.filter(matches)) {
+                    if (!moduleGroups.has(entry.category)) moduleGroups.set(entry.category, []);
+                    moduleGroups.get(entry.category).push(entry);
                 }
-                for (const [group, entries] of groups) {
+                for (const [group, entries] of moduleGroups) {
                     const optgroup = document.createElement('optgroup');
                     optgroup.label = CATEGORIES[group] ?? group;
+                    optgroup.append(...entries.map((entry) => option(entry)));
+                    select.appendChild(optgroup);
+                }
+
+                const pages = DEMOS.filter(
+                    (entry) => (entry.kind === 'html' || entry.kind === 'host') && matches(entry),
+                );
+                if (pages.length) {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = 'Pages & hosts';
                     optgroup.append(
-                        ...entries.map((d) => {
-                            const opt = document.createElement('option');
-                            opt.value = d.name;
-                            opt.textContent = d.name;
+                        ...pages.map((entry) => option(entry, `Open: ${stubLabel(entry)}`)),
+                    );
+                    select.appendChild(optgroup);
+                }
+
+                const apps = DEMOS.filter((entry) => entry.kind === 'app' && matches(entry));
+                if (apps.length) {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = 'Apps — own dev server';
+                    optgroup.append(
+                        ...apps.map((entry) => {
+                            const opt = option(entry, `${entry.title} — separate app`);
+                            opt.disabled = true;
                             return opt;
                         }),
                     );
                     select.appendChild(optgroup);
                 }
-                if (!filtered.length) {
-                    const option = document.createElement('option');
-                    option.disabled = true;
-                    option.textContent = 'No demos match';
-                    select.append(option);
+
+                if (!modules.some(matches) && !pages.length && !apps.length) {
+                    const opt = document.createElement('option');
+                    opt.disabled = true;
+                    opt.textContent = 'No demos match';
+                    select.append(opt);
                 }
-                if (filtered.some((d) => d.name === previous)) select.value = previous;
-                return filtered;
+                if ([...select.options].some((opt) => opt.value === previous))
+                    select.value = previous;
+                return moduleGroups;
             }
 
-            updateSelect();
+            function stubPanel(entry) {
+                const panel = document.createElement('div');
+                panel.dataset.demoStub = entry.key;
+                panel.style.cssText =
+                    'margin:40px auto;max-width:560px;padding:24px;border:1px solid #b45309;border-radius:10px;background:#151b26;color:#e6ecf5;font-family:system-ui,sans-serif';
+                const heading = document.createElement('h2');
+                heading.tabIndex = -1;
+                heading.textContent = `${entry.title} — not implemented yet`;
+                const reason = document.createElement('p');
+                reason.textContent = entry.reason ?? 'This demo is not implemented yet.';
+                const source = document.createElement('p');
+                source.style.color = '#9aa7b8';
+                source.textContent = `Source: ${entry.path} · Category: ${CATEGORIES[entry.category] ?? entry.category}`;
+                panel.append(heading, reason, source);
+                return panel;
+            }
 
             async function loadDemo(name) {
-                const demo = demoList.find((d) => d.name === name);
+                const entry = modules.find((candidate) => candidate.id === name);
                 const app = document.getElementById('app');
-                if (!demo) {
+                if (!entry) {
                     app.textContent = `Unknown demo: ${name}`;
                     window.__DEMO_READY = true;
                     return;
                 }
 
                 window.__DEMO_READY = false;
-                title.textContent = demo.name;
-                const loading = document.createElement('p');
-                loading.textContent = `Loading ${demo.name}…`;
-                app.replaceChildren(loading);
-
+                title.textContent = entry.id;
                 currentDemo?.stop?.();
                 currentDemo?.dispose?.();
                 currentDemo = undefined;
 
+                if (entry.status === 'stub') {
+                    app.replaceChildren(stubPanel(entry));
+                    app.querySelector('h2')?.focus();
+                    window.__DEMO_READY = true;
+                    return;
+                }
+
+                const loading = document.createElement('p');
+                loading.textContent = `Loading ${entry.id}…`;
+                app.replaceChildren(loading);
+
                 try {
-                    currentDemo = await demo.create();
+                    const mod = loaders[`./${entry.path}`];
+                    const create = mod?.default || mod;
+                    if (!create) throw new Error(`no loader for ${entry.path}`);
+                    currentDemo = await create();
                     loading.remove();
                     setTimeout(() => {
                         window.__DEMO_READY = true;
-                        console.log(`Demo "${name}" is ready.`);
+                        console.log(`Demo "${entry.id}" is ready.`);
                     }, 500);
                 } catch (error) {
+                    console.error(`Demo "${entry.id}" failed to load`, error);
                     app.replaceChildren(
                         Object.assign(document.createElement('p'), {
-                            textContent: `Could not load ${demo.name}: ${error instanceof Error ? error.message : String(error)}`,
+                            textContent: `Could not load ${entry.id}: ${error instanceof Error ? error.message : String(error)}`,
                         }),
                     );
                     window.__DEMO_READY = true;
                 }
             }
 
-            select.addEventListener('change', (e) => {
+            select.addEventListener('change', (event) => {
+                const entry = DEMOS.find((candidate) => candidate.key === select.value);
+                if (!entry) return;
+                if (entry.kind !== 'module') {
+                    window.location.href = demoHref(entry);
+                    return;
+                }
                 const url = new URL(window.location.href);
-                url.searchParams.set('demo', e.target.value);
+                url.searchParams.set('demo', entry.id);
                 window.history.pushState({}, '', url);
-                loadDemo(e.target.value);
+                void loadDemo(entry.id);
             });
 
             document
                 .getElementById('demo-search')
-                .addEventListener('input', (e) => updateSelect(e.target.value));
+                .addEventListener('input', (event) => updateSelect(event.target.value));
+
+            updateSelect();
 
             const params = new URLSearchParams(window.location.search);
             const initialDemo = params.get('demo') || 'system-architecture';
-            select.value = initialDemo;
+            select.value = modules.find((entry) => entry.id === initialDemo)?.key ?? '';
             void loadDemo(initialDemo);
 
             window.addEventListener('popstate', () => {
                 const name =
                     new URLSearchParams(window.location.search).get('demo') ||
                     'system-architecture';
-                if (select.value !== name) select.value = name;
+                const entry = modules.find((candidate) => candidate.id === name);
+                if (entry) select.value = entry.key;
                 void loadDemo(name);
             });
 

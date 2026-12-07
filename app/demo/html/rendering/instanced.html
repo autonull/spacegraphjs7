@@ -30,6 +30,8 @@
         <div id="container"></div>
         <script type="module">
             import { SpaceGraph } from '@src/index.ts';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1006);
 
             const statusEl = document.getElementById('status');
 
@@ -48,9 +50,9 @@
 
                 for (let i = 0; i < RENDER_SIZE; i++) {
                     // Generate positions in a rough sphere
-                    const r = 3000 * Math.cbrt(Math.random());
-                    const theta = Math.random() * 2 * Math.PI;
-                    const phi = Math.acos(2 * Math.random() - 1);
+                    const r = 3000 * Math.cbrt(rand());
+                    const theta = rand() * 2 * Math.PI;
+                    const phi = Math.acos(2 * rand() - 1);
 
                     const x = r * Math.sin(phi) * Math.cos(theta);
                     const y = r * Math.sin(phi) * Math.sin(theta);
@@ -61,7 +63,7 @@
                         type: 'InstancedShapeNode',
                         position: [x, y, z],
                         data: {
-                            color: Math.random() * 0xffffff,
+                            color: rand() * 0xffffff,
                         },
                     });
                 }
@@ -96,5 +98,6 @@
                 console.error('[Demo] Error:', error);
             }
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

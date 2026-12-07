@@ -459,6 +459,7 @@ export const terminalPromptNode = (
         height: options.height ?? 44,
         minWidth: 120,
         minHeight: 24,
+        style: { borderRadius: '0' },
     },
 });
 

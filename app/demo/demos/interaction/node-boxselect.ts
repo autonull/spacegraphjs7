@@ -10,7 +10,7 @@ export default async function nodeBoxSelectDemo(): Promise<SpaceGraph> {
         shapeNode('f', [150, -100, 0], { color: 0x44aaff, size: 40 }),
     ]);
 
-    sg.events.on('selection:changed', ({ ids }) => {
+    sg.on('selection:changed', ({ ids }) => {
         console.log('Selected:', ids);
     });
 

@@ -1,3 +1,4 @@
+import { ZoomBandsPlugin, ZoomUIPlugin } from 'spacegraphjs';
 import {
     addOverlayPanel,
     createDemoWithNodes,
@@ -88,34 +89,28 @@ export default async function fractalDemo(): Promise<SpaceGraph> {
         // No cluster-to-cluster edge: group panels fade out at this LOD, so an arc ending at
         // their invisible centres reads as dangling. The a1-b1 edge below carries the link.
         [edge('node-a1', 'node-a2'), edge('node-b1', 'node-b2'), edge('node-a1', 'node-b1')],
+        {
+            // The library zoom chrome names the bands; the pill steps, fits, and reports them.
+            plugins: [
+                new ZoomBandsPlugin({
+                    bands: LEVELS.map((label, index) => ({
+                        id: `level-${index}`,
+                        min: index / LEVELS.length,
+                        max: (index + 1) / LEVELS.length,
+                        label,
+                    })),
+                }),
+                new ZoomUIPlugin(),
+            ],
+        },
     );
 
-    addOverlayPanel(
-        sg,
-        'top-right',
-        { pointerEvents: 'none' },
-        `<div style="font-size: 12px; opacity: 0.7; margin-bottom: 4px;">ZOOM LEVEL</div>
-  <div style="font-size: 18px; font-weight: bold;" id="level-text">${LEVELS[0]}</div>
-  <div style="font-size: 12px; opacity: 0.5; margin-top: 4px;" id="level-hint">Pinch zoom or scroll</div>`,
-    );
-
-    sg.events.on('fractal:level-change', ({ to, label }: any) => {
-        const levelText = document.getElementById('level-text');
-        if (levelText) {
-            levelText.textContent = label;
-            levelText.style.color = `hsl(${(to / LEVELS.length) * 360}, 80%, 60%)`;
-        }
-    });
+    // Frame the world first, so the pill's percentage and bands start from the fitted view.
+    sg.fitView(100);
 
     document.addEventListener('keydown', (e) => {
-        const fractalPlugin = sg.pluginManager.get('zoom-bands');
-        if (!fractalPlugin) return;
-
-        if (e.key === '+' || e.key === '=') {
-            (fractalPlugin as any).zoomIn();
-        } else if (e.key === '-' || e.key === '_') {
-            (fractalPlugin as any).zoomOut();
-        }
+        if (e.key === '+' || e.key === '=') sg.zoomBy(1.25);
+        else if (e.key === '-' || e.key === '_') sg.zoomBy(1 / 1.25);
     });
 
     addOverlayPanel(
@@ -127,7 +122,7 @@ export default async function fractalDemo(): Promise<SpaceGraph> {
     • Pinch zoom to change levels<br>
     • Scroll wheel to zoom<br>
     • <code>+</code> / <code>-</code> keys<br>
-    • Watch the indicator change<br>
+    • Use the zoom pill (top right) to step between levels<br>
     • Each level reveals more detail
   </div>`,
     );

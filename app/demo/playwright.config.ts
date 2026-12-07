@@ -3,6 +3,7 @@ import { browserSuite } from '../../script/playwright-config';
 const PORT = Number(process.env.SG_DEMO_PORT ?? 5173);
 
 const base = browserSuite({
+    globalSetup: '../../script/playwright-warmup.ts',
     testDir: './tests',
     port: PORT,
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}`,
@@ -36,6 +37,9 @@ export default defineConfig({
             name: 'visual',
             use: { ...devices['Desktop Chrome'] },
             grep: /screenshot:/,
+            // Baselines mirror the demo tree (arg carries the demo path); the default
+            // template would flatten it to dashes and append project/platform suffixes.
+            snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}{ext}',
         },
         {
             name: 'webkit',

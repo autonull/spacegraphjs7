@@ -8,3 +8,4 @@ export * from './terminal/query';
 export * from './terminal/console';
 export * from './terminal/render';
 export * from './terminal/mount';
+export * from './terminal/tui';

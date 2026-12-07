@@ -1,22 +1,26 @@
 import { expect, test, type Page } from '@playwright/test';
 
 type LayersWindow = Window & {
-    layersDemo?: {
-        setLayer(index: number): void;
-        draw(t: number): void;
-        readonly params: { level: string; lens: string; depth: number };
-        readonly nodeCount: number;
-        readonly diff: { added: number; removed: number };
-        positionOf(id: string): [number, number, number] | undefined;
+    __sgDemo?: {
+        api: {
+            layersDemo?: {
+                setLayer(index: number): void;
+                draw(t: number): void;
+                readonly params: { level: string; lens: string; depth: number };
+                readonly nodeCount: number;
+                readonly diff: { added: number; removed: number };
+                positionOf(id: string): [number, number, number] | undefined;
+            };
+        };
     };
 };
 
 const positionOf = (page: Page, id: string) =>
-    page.evaluate((id) => (window as LayersWindow).layersDemo?.positionOf(id), id);
+    page.evaluate((id) => (window as LayersWindow).__sgDemo?.api?.layersDemo?.positionOf(id), id);
 
 const demo = (page: Page) =>
     page.evaluate(() => {
-        const value = (window as LayersWindow).layersDemo;
+        const value = (window as LayersWindow).__sgDemo?.api?.layersDemo;
         return value === undefined
             ? undefined
             : { params: value.params, nodeCount: value.nodeCount, diff: value.diff };
@@ -48,11 +52,11 @@ test('one control writes level, lens and depth through derive, diff and the shar
     const shallowC = await positionOf(page, 'c');
     expect(shallowC).not.toEqual(allC);
 
-    await page.evaluate(() => (window as LayersWindow).layersDemo?.draw(0));
+    await page.evaluate(() => (window as LayersWindow).__sgDemo?.api?.layersDemo?.draw(0));
     expect(await positionOf(page, 'c')).toEqual(allC);
-    await page.evaluate(() => (window as LayersWindow).layersDemo?.draw(0.5));
+    await page.evaluate(() => (window as LayersWindow).__sgDemo?.api?.layersDemo?.draw(0.5));
     expect(await positionOf(page, 'c')).not.toEqual(shallowC);
-    await page.evaluate(() => (window as LayersWindow).layersDemo?.draw(1));
+    await page.evaluate(() => (window as LayersWindow).__sgDemo?.api?.layersDemo?.draw(1));
     expect(await positionOf(page, 'c')).toEqual(shallowC);
     await expect(page.locator('#live')).toHaveText('Code, shallow');
 
@@ -66,14 +70,14 @@ test('one control writes level, lens and depth through derive, diff and the shar
     });
 
     const surfaceD = await positionOf(page, 'd');
-    await page.evaluate(() => (window as LayersWindow).layersDemo?.setLayer(0));
+    await page.evaluate(() => (window as LayersWindow).__sgDemo?.api?.layersDemo?.setLayer(0));
     await expect(page.locator('#live')).toHaveText('All layers');
     const settledD = await positionOf(page, 'd');
     expect(settledD).not.toEqual(surfaceD);
 
-    await page.evaluate(() => (window as LayersWindow).layersDemo?.draw(0));
+    await page.evaluate(() => (window as LayersWindow).__sgDemo?.api?.layersDemo?.draw(0));
     expect(await positionOf(page, 'd')).toEqual(surfaceD);
-    await page.evaluate(() => (window as LayersWindow).layersDemo?.draw(1));
+    await page.evaluate(() => (window as LayersWindow).__sgDemo?.api?.layersDemo?.draw(1));
     expect(await positionOf(page, 'd')).toEqual(settledD);
     await expect(page.locator('#live')).toHaveText('All layers');
 });

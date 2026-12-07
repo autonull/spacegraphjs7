@@ -161,11 +161,13 @@
             document.querySelector('#provenance').textContent =
                 `${history.size} captured runs · v${summary.before.version} → v${summary.after.version} · recomputed from history: ${derived}`;
 
-            globalThis.__graphDiff = {
+            window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+            window.__sgDemo.api.graphDiff = {
                 runs: history.all.map((snapshot) => snapshot.version),
                 summary,
                 derived,
             };
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

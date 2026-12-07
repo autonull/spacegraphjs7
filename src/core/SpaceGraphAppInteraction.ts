@@ -1,8 +1,10 @@
+import { Vector3 } from 'three';
 import type { Edge } from '../edges/Edge';
 import type { Node } from '../nodes/Node';
 import { focusNodeCamera } from '../utils/CameraUtils';
 import { isEditableTarget } from '../utils/DOMUtils';
 import { clamp01 } from '../utils/math';
+import { projectToNdc } from '../utils/projection';
 import type { SpaceGraphEvents } from '../types';
 import type { SpaceGraphApp } from './SpaceGraphApp';
 
@@ -131,10 +133,51 @@ function showTooltip(
     app.hud.showTooltip(app.sg.renderer.renderer.domElement, content, event);
 }
 
-const zoomBy = (app: SpaceGraphApp, delta: number) => app.sg.setZoom(clamp01(app.sg.zoom + delta));
+const selectedNodes = (app: SpaceGraphApp): Node[] =>
+    typeof app.getSelectedNodes === 'function' ? app.getSelectedNodes() : [...app.currentSelected];
+
+/** The selection's centre in NDC, when a selection on screen (or off it) can anchor a zoom. */
+const selectionCenterNdc = (app: SpaceGraphApp): { x: number; y: number } | undefined => {
+    const nodes = selectedNodes(app);
+    const camera = app.sg.camera;
+    if (!camera || nodes.length === 0) return undefined;
+    const center = new Vector3();
+    for (const node of nodes) {
+        if (!node.position) return undefined;
+        center.add(node.position);
+    }
+    center.divideScalar(nodes.length);
+    const ndc = projectToNdc(center, camera);
+    return { x: ndc.x, y: ndc.y };
+};
+
+// A stepped zoom glides by a magnification factor about the selection when there is one (so the
+// keys travel to what the reader selected, even off-screen), else about the view centre; a host
+// graph without the gliding forms steps directly.
+const zoomStep = (app: SpaceGraphApp, factor: number) => {
+    const anchor = selectionCenterNdc(app);
+    if (anchor && typeof app.sg.zoomByAt === 'function') {
+        app.sg.zoomByAt(factor, anchor);
+        return;
+    }
+    if (typeof app.sg.zoomBy === 'function') {
+        app.sg.zoomBy(factor);
+        return;
+    }
+    app.sg.setZoom(clamp01(app.sg.zoom + (factor > 1 ? 0.1 : -0.1)));
+};
+
+/** Shift+F: frame the selection when there is one, otherwise everything, like F. */
+const fitSelectionOrAll = (app: SpaceGraphApp) => {
+    const ids = selectedNodes(app).map((node) => node.id);
+    if (ids.length > 0) app.sg.fitView(200, undefined, ids);
+    else app.sg.fitView(200);
+};
 
 const BUILTIN_HOTKEYS: Record<string, (app: SpaceGraphApp) => void> = {
     f: (app) => app.sg.fitView(200),
+    F: fitSelectionOrAll,
+    0: (app) => app.sg.fitView(200),
     '/': () => {
         const input = document.getElementById('sg-app-search-input');
         if (input instanceof HTMLInputElement) {
@@ -142,9 +185,9 @@ const BUILTIN_HOTKEYS: Record<string, (app: SpaceGraphApp) => void> = {
             input.select();
         }
     },
-    '+': (app) => zoomBy(app, 0.1),
-    '=': (app) => zoomBy(app, 0.1),
-    '-': (app) => zoomBy(app, -0.1),
+    '+': (app) => zoomStep(app, 1.25),
+    '=': (app) => zoomStep(app, 1.25),
+    '-': (app) => zoomStep(app, 1 / 1.25),
 };
 
 export function setupHotkeys(app: SpaceGraphApp): () => void {

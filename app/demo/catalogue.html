@@ -1,0 +1,428 @@
+<!doctype html>
+<!-- JOB: A developer finds every demo, capability, lab and capture in one place, sees which are stubs, and opens one; proof: every catalogue entry renders a card through the generated registry, every capability/lab through its own catalogue module. -->
+<html lang="en" data-theme="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Demo catalogue — SpaceGraphJS</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                --bg: #0b0f17;
+                --surface: #121826;
+                --raised: #172033;
+                --border: #283449;
+                --text: #e6ecf5;
+                --muted: #9aa7b8;
+                --accent: #60a5fa;
+                --warning: #f59e0b;
+            }
+            :root[data-theme='light'] {
+                color-scheme: light;
+                --bg: #f7f8fa;
+                --surface: #ffffff;
+                --raised: #eef1f6;
+                --border: #c6cfdb;
+                --text: #101828;
+                --muted: #5b6675;
+                --accent: #2563eb;
+                --warning: #b45309;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--bg);
+                color: var(--text);
+                font-family: ui-sans-serif, system-ui, sans-serif;
+                line-height: 1.5;
+            }
+            a {
+                color: var(--accent);
+            }
+            header {
+                padding: 28px 20px 8px;
+                max-width: 1100px;
+                margin: 0 auto;
+            }
+            main {
+                padding: 8px 20px 40px;
+                max-width: 1100px;
+                margin: 0 auto;
+            }
+            h1 {
+                margin: 0 0 6px;
+                font-size: 28px;
+            }
+            h2 {
+                margin: 28px 0 10px;
+                font-size: 16px;
+            }
+            #summary {
+                color: var(--muted);
+                margin: 0 0 14px;
+            }
+            #filter {
+                width: min(420px, 100%);
+                padding: 8px 10px;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                background: var(--surface);
+                color: var(--text);
+                font: inherit;
+            }
+            ul {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                gap: 10px;
+            }
+            li {
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 12px 14px;
+            }
+            li h3 {
+                margin: 0 0 4px;
+                font-size: 14px;
+            }
+            li p {
+                margin: 4px 0 0;
+                font-size: 12px;
+            }
+            .badges {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin: 0 0 6px;
+            }
+            .badge {
+                padding: 0 7px;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                color: var(--muted);
+                font-size: 11px;
+                white-space: nowrap;
+            }
+            .badge--stub {
+                border-color: var(--warning);
+                color: var(--warning);
+            }
+            .badge--tune {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+            .stub {
+                color: var(--warning);
+            }
+            .job {
+                color: var(--text);
+            }
+            .path {
+                color: var(--muted);
+                font-family: ui-monospace, SFMono-Regular, monospace;
+                font-size: 11px;
+                overflow-wrap: anywhere;
+            }
+            [hidden] {
+                display: none !important;
+            }
+            @media (prefers-color-scheme: light) {
+                :root:not([data-theme='dark']) {
+                    color-scheme: light;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>Demo catalogue</h1>
+            <p id="summary" aria-live="polite"></p>
+            <p>
+                Every demo, capability, lab experiment and capture collection in one list, read from
+                the generated registry (<code>src/registry.ts</code>) and the gallery/lab
+                catalogues. Stubs say so instead of opening blank. See
+                <code>docs/demo-system.md</code> for the metamodel.
+            </p>
+            <input
+                id="filter"
+                type="search"
+                placeholder="Filter demos, capabilities, labs…"
+                aria-label="Filter catalogue"
+            />
+            <p>
+                <a href="index.html">Live demo</a> · <a href="showcase.html">Showcase</a> ·
+                <a href="html/labs.html">Labs</a> · <a href="learn.html">How it works</a>
+            </p>
+        </header>
+        <main id="catalogue"></main>
+        <script type="module">
+            import { catalogEntries } from 'spacegraphjs/experiments';
+            import { CATEGORIES, DEMOS, demoByKey, demoHref } from './src/registry';
+            import { CAPABILITIES } from './src/gallery.ts';
+            import { LAB_EXPERIMENTS, labHref } from './src/lab-catalogue';
+
+            const element = (tag, className, text) => {
+                const node = document.createElement(tag);
+                if (className) node.className = className;
+                if (text != null) node.textContent = text;
+                return node;
+            };
+
+            const badgeRow = (labels) => {
+                const row = element('p', 'badges');
+                for (const [label, cls] of labels)
+                    row.append(element('span', `badge${cls ? ` ${cls}` : ''}`, label));
+                return row;
+            };
+
+            const searchable = (item, text) => {
+                item.dataset.search = text.toLowerCase();
+                return item;
+            };
+
+            const section = (parent, title, kind) => {
+                const node = element('section');
+                node.dataset.section = kind;
+                node.append(element('h2', null, title));
+                const list = element('ul');
+                node.append(list);
+                parent.append(node);
+                return list;
+            };
+
+            const catalogue = document.getElementById('catalogue');
+
+            // Demos: descriptors come from the library's catalogEntries primitive; badges and
+            // stub/live detail stay catalogue-owned, keyed back through the entry key.
+            const demoCards = new Map();
+            for (const category of Object.keys(CATEGORIES)) {
+                const entries = DEMOS.filter((entry) => entry.category === category);
+                if (!entries.length) continue;
+                const list = section(catalogue, CATEGORIES[category], 'demos');
+                const descriptors = catalogEntries(
+                    entries.map((entry) => ({ ...entry, label: entry.key })),
+                    (id, entry) => demoHref(entry),
+                    (id, entry) => entry.title,
+                );
+                for (const descriptor of descriptors) {
+                    const entry = demoByKey(descriptor.label);
+                    const item = element('li');
+                    item.dataset.demoKey = entry.key;
+                    searchable(
+                        item,
+                        `${entry.id} ${entry.title} ${entry.category} ${entry.kind} ${entry.path}`,
+                    );
+                    const title = element('h3');
+                    if (entry.external) {
+                        title.textContent = descriptor.title;
+                    } else {
+                        const link = element('a', null, descriptor.title);
+                        link.href = descriptor.href;
+                        title.append(link);
+                    }
+                    item.append(
+                        title,
+                        badgeRow(
+                            [
+                                [entry.kind],
+                                entry.tune ? ['tuning target', 'badge--tune'] : null,
+                                entry.live ? ['animated / nondeterministic'] : null,
+                                entry.external ? ['separate app'] : null,
+                                [`ready: ${entry.ready}`],
+                            ].filter(Boolean),
+                        ),
+                    );
+                    if (entry.status === 'stub')
+                        item.append(
+                            element(
+                                'p',
+                                'stub',
+                                `Not implemented yet — ${entry.reason ?? 'see src/demo-meta.ts.'}`,
+                            ),
+                        );
+                    item.append(
+                        element(
+                            'p',
+                            'path',
+                            entry.external
+                                ? `Runs from its own dev server: ${entry.path}`
+                                : entry.path,
+                        ),
+                    );
+                    list.append(item);
+                    demoCards.set(entry.key, item);
+                }
+            }
+
+            // Capabilities: one card per gallery entry; stubs badge with their reason.
+            const capabilityList = section(catalogue, 'Capabilities', 'capabilities');
+            for (const capability of CAPABILITIES) {
+                const item = element('li');
+                item.dataset.capabilityId = capability.id;
+                searchable(
+                    item,
+                    `${capability.id} ${capability.title} ${capability.summary} ${capability.modules.join(' ')}`,
+                );
+                const title = element('h3');
+                const link = element('a', null, capability.title);
+                link.href = `index.html?capability=${capability.id}`;
+                title.append(link);
+                item.append(
+                    title,
+                    badgeRow(
+                        capability.status === 'stub'
+                            ? [['stub', 'badge--stub'], [capability.modules.join(', ')]]
+                            : [['implemented'], [capability.modules.join(', ')]],
+                    ),
+                    element('p', null, capability.summary),
+                );
+                if (capability.status === 'stub')
+                    item.append(
+                        element(
+                            'p',
+                            'stub',
+                            `Not implemented yet — ${capability.reason ?? 'no pipeline nodes of this kind yet.'}`,
+                        ),
+                    );
+                capabilityList.append(item);
+            }
+
+            // Labs: application/metaphor/JOB/lift from the lab catalogue, linked by labHref.
+            const labList = section(catalogue, 'Labs', 'labs');
+            for (const lab of LAB_EXPERIMENTS) {
+                const item = element('li');
+                item.dataset.labId = lab.id;
+                searchable(
+                    item,
+                    `${lab.id} ${lab.application} ${lab.metaphor} ${lab.job} ${lab.lift.join(' ')} ${lab.primitives}`,
+                );
+                const title = element('h3');
+                const link = element('a', null, lab.id);
+                link.href = labHref(lab);
+                title.append(link);
+                item.append(
+                    title,
+                    badgeRow(
+                        lab.status === 'stub'
+                            ? [
+                                  [lab.application, 'badge--stub'],
+                                  ['stub', 'badge--stub'],
+                              ]
+                            : [[lab.application]],
+                    ),
+                    element('p', null, lab.metaphor),
+                    element('p', 'job', lab.job),
+                );
+                if (lab.status === 'stub')
+                    item.append(
+                        element(
+                            'p',
+                            'stub',
+                            `Not implemented yet — ${lab.reason ?? 'see the demo catalogue.'}`,
+                        ),
+                    );
+                const lift = element('p');
+                lift.append(element('strong', null, 'Lift: '));
+                lift.append(element('code', null, lab.lift.join(' + ')));
+                item.append(lift, element('p', 'path', `Primitives: ${lab.primitives}`));
+                labList.append(item);
+            }
+
+            // Captures: static descriptors (commands + landing dirs); most are guarded by
+            // check:demos declaration needles.
+            const CAPTURES = [
+                [
+                    'demo-capture',
+                    'pnpm run test:demo-capture',
+                    'docs/screenshots/demo-capture/ — mirrored PNGs + ReportGroup JSON manifests',
+                ],
+                [
+                    'explorer-captures',
+                    'pnpm run test:explorer-captures',
+                    'docs/screenshots/explorer/ — axis shots + captures.json (ReportGroup)',
+                ],
+                [
+                    'inner-layout',
+                    'pnpm run test:inner-layout',
+                    'docs/screenshots/inner-layout/ — ReportGroup JSON + frames',
+                ],
+                [
+                    'retro-style',
+                    'pnpm run test:retro-style',
+                    'docs/screenshots/retro-style/ — ReportGroup JSON + frames',
+                ],
+                [
+                    'tours',
+                    'pnpm --filter demo run demo:tour',
+                    'docs/screenshots/tours/<tour>/ — plain frames, no pixel gate',
+                ],
+                [
+                    'verification',
+                    'pnpm exec tsx verification/capture.ts',
+                    'docs/screenshots/capture/ — ad-hoc catalogue-id captures (defaults: index, catalogue)',
+                ],
+                [
+                    'pi shots',
+                    'pnpm --filter pi shots:all',
+                    'docs/screenshots/pi/ — curated flagship shots from app/pi/src/shots.ts',
+                ],
+                [
+                    'pi-durable shots',
+                    'pnpm --filter pi-durable shots:all',
+                    'docs/screenshots/pi-durable/ — curated shots from app/pi-durable/src/shots.ts',
+                ],
+            ];
+            const captureList = section(catalogue, 'Captures', 'captures');
+            for (const [id, command, lands] of CAPTURES) {
+                const item = element('li');
+                item.dataset.captureId = id;
+                searchable(item, `${id} ${command} ${lands}`);
+                const title = element('h3');
+                title.textContent = id;
+                item.append(title, element('p', 'path', command), element('p', null, lands));
+                captureList.append(item);
+            }
+
+            const summary = document.getElementById('summary');
+            const counts = () => {
+                const byKind = new Map();
+                for (const node of catalogue.querySelectorAll('section[data-section]')) {
+                    const kind = node.dataset.section;
+                    const entry = byKind.get(kind) ?? { visible: 0, total: 0 };
+                    entry.visible += [...node.querySelectorAll('li')].filter(
+                        (li) => !li.hidden,
+                    ).length;
+                    entry.total += node.querySelectorAll('li').length;
+                    byKind.set(kind, entry);
+                }
+                return [...byKind.entries()].map(
+                    ([kind, { visible, total }]) => `${kind} ${visible}/${total}`,
+                );
+            };
+            const renderSummary = (needle) => {
+                const stubs = DEMOS.filter((entry) => entry.status === 'stub').length;
+                const live = DEMOS.filter((entry) => entry.live).length;
+                summary.textContent =
+                    `${counts().join(' · ')} · ${stubs} demo stubs · ${live} animated or nondeterministic` +
+                    (needle ? ` · filter “${needle}”` : '') +
+                    '.';
+            };
+            renderSummary('');
+
+            document.getElementById('filter').addEventListener('input', (event) => {
+                const needle = event.target.value.trim().toLowerCase();
+                for (const cardNode of catalogue.querySelectorAll('li[data-search]'))
+                    cardNode.hidden = needle !== '' && !cardNode.dataset.search.includes(needle);
+                for (const node of catalogue.querySelectorAll('section[data-section]'))
+                    node.hidden = ![...node.querySelectorAll('li')].some((li) => !li.hidden);
+                renderSummary(needle);
+            });
+        </script>
+        <script type="module" src="./src/boot.ts"></script>
+    </body>
+</html>

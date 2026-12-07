@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { demoPath } from '../../src/registry';
+import { demoEntry } from '../../src/registry';
+import { bootEntry } from '../../../../test/e2e/demo-harness.js';
 import { createVisionAssert } from 'spacegraphjs/vision/assert';
 
 const LAYOUTS = ['freeform', 'timeline', 'timeline-rows', 'lanes', 'tree', 'force'];
@@ -10,14 +11,12 @@ for (const layout of LAYOUTS) {
     for (const lod of LODS) {
         for (const proj of PROJECTIONS) {
             test(`explorer matrix: ${layout} lod=${lod} proj=${proj}`, async ({ page }) => {
-                await page.goto(demoPath('explorer'), { waitUntil: 'networkidle' });
+                await bootEntry(page, demoEntry('explorer')!);
 
                 await page.evaluate(
                     ([l, ld, p]) => {
-                        const win = window as any;
-                        if (win.__explorer?.set) {
-                            win.__explorer.set({ layout: l, lod: ld, projection: p });
-                        }
+                        const explorer = (window as any).__sgDemo?.api?.explorer;
+                        explorer?.set({ layout: l, lod: ld, projection: p });
                     },
                     [layout, lod, proj],
                 );

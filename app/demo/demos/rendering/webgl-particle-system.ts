@@ -486,7 +486,8 @@ export default async function webglParticleSystemDemo(): Promise<SpaceGraph> {
             if (selectedSystem) loadUIFromSystem(selectedSystem);
         });
 
-        graph.on('nodeClick', (nodeId: string) => {
+        graph.on('node:click', (payload) => {
+            const nodeId = 'id' in payload ? payload.id : payload.node.id;
             const node = nodes.find((n) => n.id === nodeId);
             if (node && !node.data.metadata?.isAttractor) {
                 selectedSystem = node;

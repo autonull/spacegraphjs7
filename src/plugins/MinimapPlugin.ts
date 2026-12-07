@@ -1,5 +1,7 @@
 import { OrthographicCamera, PerspectiveCamera } from 'three';
+import { wheelPixels } from '../input/CameraWheel';
 import { DOMUtils } from '../utils/DOMUtils';
+import { clamp, clamp01 } from '../utils/math';
 import { visibleWorldExtent } from '../utils/CameraUtils';
 import { BaseSystemPlugin } from './BaseSystemPlugin';
 
@@ -9,10 +11,12 @@ import { BaseSystemPlugin } from './BaseSystemPlugin';
  * Container-scoped (the overlay lives inside the graph container, not `document.body`) and safe to
  * embed: it can be toggled at runtime and the scene pass is throttled so enabling it does not double
  * frame cost. The viewport rectangle is derived from the active camera (orthographic or perspective).
+ * Dragging pans, the wheel zooms about the cursor, arrow keys pan, `+`/`−` zoom and `F` fits; the
+ * overlay shrinks on small canvases and can be collapsed to a chip.
  *
  * Plugin settings:
  *   position   : 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left'
- *   size       : pixel size of the square minimap (default 160)
+ *   size       : pixel size of the square minimap (default 160, shrunk to fit small canvases)
  *   margin     : px from the edge of the container (default 12)
  *   bgColor    : minimap background (default 0x0a0a0a)
  *   alpha      : minimap opacity 0–1 (default 0.8)
@@ -37,6 +41,8 @@ export class MinimapPlugin extends BaseSystemPlugin {
     private isDragging = false;
     private container?: HTMLElement;
     private indicator?: HTMLElement;
+    private chip?: HTMLButtonElement;
+    private collapsed = false;
     private halfSize = 1500;
     private elapsed = 0;
     private overlayKey: readonly number[] | undefined;
@@ -51,17 +57,15 @@ export class MinimapPlugin extends BaseSystemPlugin {
     protected onInit(): void {
         this.halfSize = this.settings.zoom;
         this._buildCamera();
-
-        const dom = this.sg.renderer.renderer.domElement;
-        dom.addEventListener('pointerdown', this._onPointerDown);
-        dom.addEventListener('pointermove', this._onPointerMove);
+        window.addEventListener('pointermove', this._onPointerMove);
         window.addEventListener('pointerup', this._onPointerUp);
     }
 
     /** Turn the minimap on or off without disposing the plugin. */
     setEnabled(enabled: boolean): void {
         this.settings.enabled = enabled;
-        if (this.container) this.container.style.display = enabled ? '' : 'none';
+        if (this.container) this.container.style.display = enabled && !this.collapsed ? '' : 'none';
+        if (this.chip) this.chip.style.display = enabled && this.collapsed ? '' : 'none';
         this.sg.requestFrame?.();
     }
 
@@ -69,24 +73,24 @@ export class MinimapPlugin extends BaseSystemPlugin {
         if (!this.settings.enabled) return;
         if (!this.sg?.renderer?.renderer) return;
 
+        this._updateOverlay();
+        if (this.collapsed) return;
+
         this.elapsed += delta * 1000;
         if (this.elapsed >= this.settings.intervalMs) {
             this.elapsed = 0;
             this._renderMinimap();
         }
-        this._updateOverlay();
     }
 
     dispose(): void {
-        const dom = this.sg?.renderer?.renderer?.domElement;
-        if (dom) {
-            dom.removeEventListener('pointerdown', this._onPointerDown);
-            dom.removeEventListener('pointermove', this._onPointerMove);
-        }
+        window.removeEventListener('pointermove', this._onPointerMove);
         window.removeEventListener('pointerup', this._onPointerUp);
         this.container?.remove();
+        this.chip?.remove();
         this.container = undefined;
         this.indicator = undefined;
+        this.chip = undefined;
         this.overlayKey = undefined;
         super.dispose();
     }
@@ -98,31 +102,27 @@ export class MinimapPlugin extends BaseSystemPlugin {
         this.orthoCamera.lookAt(0, 0, 0);
     }
 
-    private _getBounds() {
+    /** The configured size, shrunk when the canvas is small so the map stays an overview, not a tax. */
+    private _effectiveSize(cw: number, ch: number): number {
+        if (!cw || !ch) return this.settings.size;
+        return Math.round(Math.min(this.settings.size, Math.max(72, Math.min(cw, ch) * 0.4)));
+    }
+
+    private _cornerPos(boxSize: number): { left: number; top: number } {
         const canvas = this.sg.renderer.renderer.domElement;
         const cw = canvas.clientWidth;
         const ch = canvas.clientHeight;
-        const { size, margin } = this.settings;
+        const { margin } = this.settings;
+        const left = this.settings.position.includes('left') ? margin : cw - boxSize - margin;
+        const top = this.settings.position.includes('top') ? margin : ch - boxSize - margin;
+        return { left, top };
+    }
 
-        let left: number, bottom: number;
-        switch (this.settings.position) {
-            case 'bottom-left':
-                left = margin;
-                bottom = margin;
-                break;
-            case 'top-right':
-                left = cw - size - margin;
-                bottom = ch - size - margin;
-                break;
-            case 'top-left':
-                left = margin;
-                bottom = ch - size - margin;
-                break;
-            default:
-                left = cw - size - margin;
-                bottom = margin;
-        }
-        return { left, top: ch - bottom - size, bottom, size, cw, ch };
+    private _getBounds() {
+        const canvas = this.sg.renderer.renderer.domElement;
+        const size = this._effectiveSize(canvas.clientWidth, canvas.clientHeight);
+        const { left, top } = this._cornerPos(size);
+        return { left, top, size, cw: canvas.clientWidth, ch: canvas.clientHeight };
     }
 
     private _pointerToWorld(px: number, py: number) {
@@ -135,36 +135,27 @@ export class MinimapPlugin extends BaseSystemPlugin {
         };
     }
 
-    #localPoint(e: PointerEvent): { x: number; y: number } {
+    #localPoint(e: { clientX: number; clientY: number }): { x: number; y: number } {
         const rect = this.sg.renderer.renderer.domElement.getBoundingClientRect();
         return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     }
 
-    private _inBounds(e: PointerEvent): boolean {
+    #navigateTo(e: { clientX: number; clientY: number }): void {
         const { x, y } = this.#localPoint(e);
         const { left, top, size } = this._getBounds();
-        return x >= left && x <= left + size && y >= top && y <= top + size;
-    }
-
-    #navigateTo(e: PointerEvent): void {
-        const { x, y } = this.#localPoint(e);
-        const pt = this._pointerToWorld(x, y);
+        const pt = this._pointerToWorld(clamp(x, left, left + size), clamp(y, top, top + size));
         this.sg.cameraControls?.setTarget?.(pt.x, pt.y, 0);
         this._updateOverlay();
-        e.stopPropagation();
+        e instanceof PointerEvent && e.stopPropagation();
     }
 
     private _onPointerDown = (e: PointerEvent) => {
-        if (!this.settings.enabled || !this._inBounds(e)) return;
+        if (!this.settings.enabled || this.collapsed) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         this.isDragging = true;
+        if (this.container) this.container.style.cursor = 'grabbing';
         this.#navigateTo(e);
         e.preventDefault();
-    };
-
-    private _onPointerUp = () => {
-        if (!this.isDragging) return;
-        this.isDragging = false;
-        this.sg.renderer.renderer.domElement.style.cursor = 'auto';
     };
 
     private _onPointerMove = (e: PointerEvent) => {
@@ -172,13 +163,137 @@ export class MinimapPlugin extends BaseSystemPlugin {
         this.#navigateTo(e);
     };
 
+    private _onPointerUp = () => {
+        if (!this.isDragging) return;
+        this.isDragging = false;
+        if (this.container) this.container.style.cursor = 'grab';
+    };
+
+    private _onWheel = (e: WheelEvent) => {
+        if (!this.settings.enabled || this.collapsed) return;
+        if (typeof this.sg.setZoom !== 'function' || !Number.isFinite(this.sg.zoom)) return;
+        const target = this.sg.cameraControls?.target;
+        if (!target) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const { x, y } = this.#localPoint(e);
+        const point = this._pointerToWorld(x, y);
+        const before = this._visibleWorldSize();
+        const next = clamp01(
+            this.sg.zoom - wheelPixels(e.deltaY, e.deltaMode, e.deltaX, e.shiftKey) * 0.00075,
+        );
+        if (next === this.sg.zoom) return;
+        this.sg.setZoom(next);
+
+        // Keep the world point under the cursor under the cursor at the new zoom.
+        const after = this._visibleWorldSize();
+        const shiftX =
+            after.width > 0 && before.width > 0
+                ? (point.x - target.x) * (1 - after.width / before.width)
+                : 0;
+        const shiftY =
+            after.height > 0 && before.height > 0
+                ? (point.y - target.y) * (1 - after.height / before.height)
+                : 0;
+        if (shiftX || shiftY) {
+            this.sg.cameraControls?.setTarget?.(target.x + shiftX, target.y + shiftY, target.z);
+        }
+        this._updateOverlay();
+    };
+
+    private _onKeyDown = (e: KeyboardEvent) => {
+        if (!this.settings.enabled || this.collapsed) return;
+        const target = this.sg.cameraControls?.target;
+        if (!target) return;
+        const extent = this._visibleWorldSize();
+        const stepX = extent.width * 0.15;
+        const stepY = extent.height * 0.15;
+        const pan = (dx: number, dy: number) =>
+            this.sg.cameraControls?.setTarget?.(target.x + dx, target.y + dy, target.z);
+        const zoomStep = (delta: number) => {
+            if (typeof this.sg.setZoom === 'function' && Number.isFinite(this.sg.zoom)) {
+                this.sg.setZoom(clamp01(this.sg.zoom + delta));
+            }
+        };
+
+        const handled =
+            e.key === 'ArrowRight'
+                ? (pan(stepX, 0), true)
+                : e.key === 'ArrowLeft'
+                  ? (pan(-stepX, 0), true)
+                  : e.key === 'ArrowUp'
+                    ? (pan(0, stepY), true)
+                    : e.key === 'ArrowDown'
+                      ? (pan(0, -stepY), true)
+                      : e.key === '+' || e.key === '='
+                        ? (zoomStep(0.1), true)
+                        : e.key === '-' || e.key === '_'
+                          ? (zoomStep(-0.1), true)
+                          : e.key === '0' || e.key === 'f' || e.key === 'F'
+                            ? (typeof this.sg.fitView === 'function' && this.sg.fitView(), true)
+                            : false;
+        if (handled) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    };
+
+    private _onDblClick = () => {
+        if (!this.settings.enabled || this.collapsed) return;
+        if (typeof this.sg.fitView === 'function') this.sg.fitView();
+    };
+
+    private _setCollapsed(collapsed: boolean): void {
+        this.collapsed = collapsed;
+        if (this.container)
+            this.container.style.display = collapsed ? 'none' : this.settings.enabled ? '' : 'none';
+        if (collapsed) this._ensureChip();
+        if (this.chip) this.chip.style.display = collapsed && this.settings.enabled ? '' : 'none';
+        this._updateOverlay();
+        this.sg.requestFrame?.();
+    }
+
+    private _ensureChip(): void {
+        if (this.chip) return;
+        const chip = DOMUtils.createElement('button', { textContent: 'Map' });
+        chip.type = 'button';
+        chip.setAttribute('aria-label', 'Show minimap');
+        chip.title = 'Show minimap';
+        Object.assign(chip.style, {
+            position: 'absolute',
+            padding: '6px 12px',
+            borderRadius: '99px',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            background: 'rgba(10, 10, 14, 0.8)',
+            color: '#ffffff',
+            fontFamily: 'sans-serif',
+            fontSize: '12px',
+            cursor: 'pointer',
+            zIndex: '9997',
+            backdropFilter: 'blur(8px)',
+        });
+        chip.addEventListener(
+            'mouseenter',
+            () => (chip.style.background = 'rgba(30, 32, 42, 0.9)'),
+        );
+        chip.addEventListener(
+            'mouseleave',
+            () => (chip.style.background = 'rgba(10, 10, 14, 0.8)'),
+        );
+        chip.addEventListener('click', () => this._setCollapsed(false));
+        this.chip = chip;
+        this.sg.renderer.container.appendChild(chip);
+    }
+
     // Scene pass: fit the minimap camera to the graph and render one thumbnail frame. Throttled.
     private _renderMinimap(): void {
         const renderer = this.sg.renderer.renderer;
         if (!renderer) return;
 
         const pr = renderer.getPixelRatio();
-        const { left, bottom, size, cw, ch } = this._getBounds();
+        const { left, top, size, cw, ch } = this._getBounds();
+        const bottom = ch - top - size;
 
         let half = this.settings.zoom;
         let minX = Infinity;
@@ -226,10 +341,29 @@ export class MinimapPlugin extends BaseSystemPlugin {
         const { left, top, size } = this._getBounds();
 
         if (!this.container) {
+            if (!document.getElementById('sg-minimap-style')) {
+                const style = document.createElement('style');
+                style.id = 'sg-minimap-style';
+                style.textContent =
+                    '.sg-minimap:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }';
+                document.head.appendChild(style);
+            }
+
             this.container = DOMUtils.createElement('div');
+            this.container.className = 'sg-minimap';
+            this.container.tabIndex = 0;
+            this.container.setAttribute('role', 'group');
+            this.container.setAttribute(
+                'aria-label',
+                'Minimap. Drag to pan; arrow keys pan, plus and minus zoom, F fits the view.',
+            );
+            this.container.title =
+                'Drag to pan · scroll to zoom · arrow keys pan · F fits the view';
             Object.assign(this.container.style, {
                 position: 'absolute',
-                pointerEvents: 'none',
+                pointerEvents: 'auto',
+                cursor: 'grab',
+                touchAction: 'none',
                 border: `2px solid ${this.borderColor}`,
                 borderRadius: '8px',
                 boxSizing: 'border-box',
@@ -241,14 +375,61 @@ export class MinimapPlugin extends BaseSystemPlugin {
             this.indicator.id = 'sg-minimap-indicator';
             Object.assign(this.indicator.style, {
                 position: 'absolute',
+                pointerEvents: 'none',
                 border: `1px solid ${this.indicatorColor}`,
                 backgroundColor: 'rgba(139, 92, 246, 0.1)',
                 boxSizing: 'border-box',
             });
 
-            this.container.appendChild(this.indicator);
+            const hideButton = DOMUtils.createElement('button', { textContent: '×' });
+            hideButton.type = 'button';
+            hideButton.setAttribute('aria-label', 'Hide minimap');
+            hideButton.title = 'Hide minimap';
+            Object.assign(hideButton.style, {
+                position: 'absolute',
+                top: '4px',
+                right: '4px',
+                width: '22px',
+                height: '22px',
+                padding: '0',
+                border: 'none',
+                borderRadius: '6px',
+                background: 'rgba(0, 0, 0, 0.5)',
+                color: '#ffffff',
+                fontSize: '14px',
+                lineHeight: '1',
+                cursor: 'pointer',
+                opacity: '0.55',
+                zIndex: '1',
+            });
+            hideButton.addEventListener('mouseenter', () => (hideButton.style.opacity = '1'));
+            hideButton.addEventListener('mouseleave', () => (hideButton.style.opacity = '0.55'));
+            hideButton.addEventListener('pointerdown', (e) => e.stopPropagation());
+            hideButton.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this._setCollapsed(true);
+            });
+
+            this.container.append(this.indicator, hideButton);
+            this.container.addEventListener('pointerdown', this._onPointerDown);
+            this.container.addEventListener('wheel', this._onWheel, { passive: false });
+            this.container.addEventListener('keydown', this._onKeyDown);
+            this.container.addEventListener('dblclick', this._onDblClick);
             this.sg.renderer.container.appendChild(this.container);
         }
+
+        this.container.style.display = this.collapsed ? 'none' : '';
+        if (this.collapsed) {
+            this._ensureChip();
+            if (this.chip) {
+                const pos = this._cornerPos(44);
+                this.chip.style.left = `${pos.left}px`;
+                this.chip.style.top = `${pos.top}px`;
+                this.chip.style.display = this.settings.enabled ? '' : 'none';
+            }
+            return;
+        }
+        if (this.chip) this.chip.style.display = 'none';
 
         const world = this._visibleWorldSize();
         const target = this.sg.cameraControls.target;

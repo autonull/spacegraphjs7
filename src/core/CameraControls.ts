@@ -109,6 +109,7 @@ export class CameraControls {
         distance: number;
         phi: number;
         theta: number;
+        zoom: number | null;
     }> = [];
     readonly MAX_ZOOM_DEPTH = 8;
     private keyState = new Map<string, boolean>();
@@ -202,16 +203,89 @@ export class CameraControls {
     /**
      * Zoom by a factor about a point in NDC, so the content under the pointer stays under it. A
      * factor above one moves the camera away (the view shows more), below one moves it closer.
+     * The factor is clamped to the zoom limits first, so wheeling past a limit holds the view
+     * still instead of drifting the target toward the pointer while the scale stops changing.
      */
     zoomAt(ndc: { x: number; y: number }, factor: number): void {
         if (!this.config.enableZoom) return;
+        const effective = this.#clampedZoomFactor(factor);
+        if (effective === 1) return;
         const extent = visibleWorldExtent(this.camera, this.spherical.radius);
         // The visible extent grows by the factor, so the target moves to keep the pointed-at place put.
-        this.shiftTarget(
-            ndc.x * (extent.width / 2) * (1 - factor),
-            ndc.y * (extent.height / 2) * (1 - factor),
+        this.panOffset.add(this.#anchorShift(ndc, effective, extent));
+        this.zoom(effective);
+    }
+
+    /**
+     * Zoom by a factor about a point in NDC with a short flight, so a double-click (or a keyboard
+     * step about the selection) glides to the anchored zoom instead of jumping. A factor above
+     * one moves the camera away, as in `zoomAt`; the limits clamp the destination, and a factor
+     * already at a limit starts no flight at all.
+     */
+    animateZoomAt(
+        ndc: { x: number; y: number },
+        factor: number,
+        duration: number = Animation.Duration.FAST,
+    ): void {
+        if (!this.config.enableZoom || !Number.isFinite(factor) || factor <= 0) return;
+        const effective = this.#clampedZoomFactor(factor);
+        if (effective === 1) return;
+        const extent = visibleWorldExtent(this.camera, this.spherical.radius);
+        const dest = this.target.clone().add(this.#anchorShift(ndc, effective, extent));
+        const radius = clamp(
+            this.spherical.radius * effective,
+            this.config.minDistance,
+            this.config.maxDistance,
         );
-        this.zoom(factor);
+        const zoom = this.isOrthographic
+            ? this.clampOrthoZoom((this.camera as OrthographicCamera).zoom / effective)
+            : undefined;
+        this.setTargetSmooth(dest, radius, duration, zoom);
+    }
+
+    /** The world shift that keeps the content under an NDC point put while the extent scales. */
+    #anchorShift(
+        ndc: { x: number; y: number },
+        effective: number,
+        extent: { width: number; height: number },
+    ): Vector3 {
+        _tempOffset.copy(this.camera.position).sub(this.target);
+        _tempSide.crossVectors(this.camera.up, _tempOffset).normalize();
+        _camUp.copy(this.camera.up).normalize();
+        return new Vector3()
+            .addScaledVector(_tempSide, ndc.x * (extent.width / 2) * (1 - effective))
+            .addScaledVector(_camUp, ndc.y * (extent.height / 2) * (1 - effective));
+    }
+
+    /** The factor actually applied after the ortho range or perspective distance clamp. */
+    #clampedZoomFactor(factor: number): number {
+        if (!Number.isFinite(factor) || factor <= 0) return 1;
+        if (this.isOrthographic) {
+            const zoom = (this.camera as OrthographicCamera).zoom;
+            if (!(zoom > 0)) return 1;
+            return zoom / this.clampOrthoZoom(zoom / factor);
+        }
+        const radius = this.spherical.radius;
+        if (!(radius > 0)) return 1;
+        return clamp(radius * factor, this.config.minDistance, this.config.maxDistance) / radius;
+    }
+
+    /**
+     * Zoom by a factor with a short flight about the current target, so a stepped zoom (a button,
+     * a key) glides instead of teleporting. A factor above one moves the camera away, as in
+     * `zoomAt`; the limits clamp the destination.
+     */
+    animateZoomBy(factor: number, duration: number = Animation.Duration.FAST): void {
+        if (!this.config.enableZoom || !Number.isFinite(factor) || factor <= 0) return;
+        const radius = clamp(
+            this.spherical.radius * factor,
+            this.config.minDistance,
+            this.config.maxDistance,
+        );
+        const zoom = this.isOrthographic
+            ? this.clampOrthoZoom((this.camera as OrthographicCamera).zoom / factor)
+            : undefined;
+        this.setTargetSmooth(this.target, radius, duration, zoom);
     }
 
     /** Mirrors the historical guard: only target, phi and zoom sustain a flight. */
@@ -347,8 +421,13 @@ export class CameraControls {
         this.setTargetSmooth(target, distance, duration, zoom);
     }
 
-    zoomTo(target: Vector3, distance: number, duration: number = Animation.Duration.LAYOUT): void {
-        this.zoomToPoint(target, distance, duration);
+    zoomTo(
+        target: Vector3,
+        distance: number,
+        duration: number = Animation.Duration.LAYOUT,
+        zoom?: number,
+    ): void {
+        this.zoomToPoint(target, distance, duration, zoom);
     }
 
     zoomToSurface3D(surface: Surface, duration: number = Animation.Duration.LAYOUT): void {
@@ -359,20 +438,29 @@ export class CameraControls {
     }
 
     /** Move the camera to a point, remembering where it came from so a zoom-out returns there. */
-    private zoomToPoint(target: Vector3, distance: number, duration: number): void {
+    private zoomToPoint(target: Vector3, distance: number, duration: number, zoom?: number): void {
         const top = this.zoomStack.at(-1);
         if (top && top.target.distanceTo(target) < distance * 0.1) {
             this.zoomOut();
             return;
         }
+        const ortho = this.isOrthographic ? (this.camera as OrthographicCamera) : null;
         this.zoomStack.push({
             target: this.target.clone(),
             distance: this.spherical.radius,
             phi: this.spherical.phi,
             theta: this.spherical.theta,
+            zoom: ortho?.zoom ?? null,
         });
         if (this.zoomStack.length > this.MAX_ZOOM_DEPTH) this.zoomStack.shift();
-        this.flyTo(target, distance, duration);
+        // An ortho view has no distance to fly to, so its zoom is derived from the distance
+        // ratio unless the caller framed an exact zoom (a double-click fit passes one).
+        const targetZoom =
+            zoom ??
+            (ortho && distance > 0 && this.spherical.radius > 0
+                ? this.clampOrthoZoom(ortho.zoom * (this.spherical.radius / distance))
+                : undefined);
+        this.flyTo(target, distance, duration, targetZoom);
     }
 
     zoomOut(): void {
@@ -380,7 +468,12 @@ export class CameraControls {
         const entry = this.zoomStack.pop()!;
         this.spherical.phi = entry.phi;
         this.spherical.theta = entry.theta;
-        this.flyTo(entry.target, entry.distance);
+        this.flyTo(
+            entry.target,
+            entry.distance,
+            Animation.Duration.LAYOUT,
+            entry.zoom ?? undefined,
+        );
     }
 
     getZoomDepth(): number {

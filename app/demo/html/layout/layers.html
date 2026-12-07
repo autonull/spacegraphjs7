@@ -247,7 +247,8 @@
 
             show(0);
 
-            window.layersDemo = {
+            window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+            window.__sgDemo.api.layersDemo = {
                 setLayer(index) {
                     show(index);
                 },
@@ -276,5 +277,6 @@
             };
             window.addEventListener('beforeunload', () => graph.dispose());
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

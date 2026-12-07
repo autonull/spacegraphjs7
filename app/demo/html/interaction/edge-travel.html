@@ -108,6 +108,8 @@
             import { el } from '../../src/lab-utils.ts';
             import { SpaceGraph } from 'spacegraphjs';
             import { navigation, representations } from '@spacegraphjs/composition';
+            import { seededRandom } from 'spacegraphjs/utils';
+            const rand = seededRandom(1007);
 
             const names = [
                 'route',
@@ -249,7 +251,7 @@
                         directed: true,
                     });
                     if (!path.length) return;
-                    const step = path[Math.floor(Math.random() * Math.min(4, path.length))];
+                    const step = path[Math.floor(rand() * Math.min(4, path.length))];
                     setRoute(path.slice(0, 4));
                     await follow(step.id, step.via);
                 }, 1600);
@@ -273,5 +275,6 @@
 
             el('current').textContent = trail.current.id;
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

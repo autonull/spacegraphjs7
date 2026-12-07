@@ -1,3 +1,4 @@
+import { ZoomBandsPlugin, ZoomUIPlugin } from 'spacegraphjs';
 import { createDemoWithNodes, type SpaceGraph } from '../../framework';
 
 export default async function fractalDebugDemo(): Promise<SpaceGraph> {
@@ -17,10 +18,19 @@ export default async function fractalDebugDemo(): Promise<SpaceGraph> {
         },
     ];
 
-    const sg = await createDemoWithNodes(nodes);
+    const sg = await createDemoWithNodes(nodes, [], {
+        // Two custom bands declared up front, instead of mutating a plugin after the fact.
+        plugins: [
+            new ZoomBandsPlugin({
+                bands: [
+                    { id: 'alpha', min: 0, max: 0.5, label: 'Alpha' },
+                    { id: 'beta', min: 0.5, max: 1, label: 'Beta' },
+                ],
+            }),
+            new ZoomUIPlugin({ showHint: false }),
+        ],
+    });
 
-    // Debug timing of plugin access
-    const fractalPlugin = sg.pluginManager.get('zoom-bands');
     const levelText = document.createElement('div');
     levelText.id = 'debug-level-text';
     levelText.style.position = 'fixed';
@@ -30,29 +40,6 @@ export default async function fractalDebugDemo(): Promise<SpaceGraph> {
     levelText.style.fontSize = '24px';
     levelText.textContent = 'Wait...';
     document.body.appendChild(levelText);
-
-    if (fractalPlugin) {
-        console.log(
-            'Fractal plugin found, current levels:',
-            (fractalPlugin as any).config.levels.map((l: any) => l.label),
-        );
-
-        // Override
-        (fractalPlugin as any).config.levels = [
-            {
-                level: 0,
-                minDistance: 1000,
-                maxDistance: 5000,
-                detailThreshold: 0.1,
-                label: 'Alpha',
-            },
-            { level: 1, minDistance: 0, maxDistance: 1000, detailThreshold: 0.5, label: 'Beta' },
-        ];
-
-        // Attempt to force update
-        (fractalPlugin as any).updateLevel(0);
-        levelText.textContent = (fractalPlugin as any).currentZoomLabel;
-    }
 
     sg.events.on('fractal:level-change', ({ label }: any) => {
         levelText.textContent = label;

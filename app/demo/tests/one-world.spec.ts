@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 
 type WorldState = {
     domains: readonly string[];
@@ -15,18 +17,15 @@ type WorldState = {
     cameraCenter: () => readonly number[];
 };
 
-declare global {
-    interface Window {
-        __world: WorldState;
-    }
-}
-
-const probe = () => window.__world;
+const probe = () =>
+    (window as unknown as { __sgDemo: { api: { world: WorldState } } }).__sgDemo.api.world;
 
 test.describe('one-canvas world', () => {
     test.beforeEach(async ({ page }) => {
-        await page.goto('/html/layout/one-world.html');
-        await page.waitForFunction(() => window.__world !== undefined, { timeout: 20_000 });
+        await bootEntry(page, demoEntry('one-world')!);
+        await page.waitForFunction(() => window.__sgDemo?.api?.world !== undefined, {
+            timeout: 20_000,
+        });
     });
 
     test('four domains share one simulation and one camera', async ({ page }) => {
@@ -65,15 +64,35 @@ test.describe('one-canvas world', () => {
             'world/domain:agent/agent:r:session',
         ]);
 
-        const before = await page.evaluate(() => window.__world.cameraCenter());
-        await page.evaluate((index) => window.__world.focusStep(index), 5);
+        const before = await page.evaluate(() =>
+            (
+                window as unknown as { __sgDemo: { api: { world: WorldState } } }
+            ).__sgDemo.api.world.cameraCenter(),
+        );
+        await page.evaluate(
+            (index) =>
+                (
+                    window as unknown as { __sgDemo: { api: { world: WorldState } } }
+                ).__sgDemo.api.world.focusStep(index),
+            5,
+        );
         await expect
-            .poll(() => page.evaluate(() => window.__world.cameraCenter()))
+            .poll(() =>
+                page.evaluate(() =>
+                    (
+                        window as unknown as { __sgDemo: { api: { world: WorldState } } }
+                    ).__sgDemo.api.world.cameraCenter(),
+                ),
+            )
             .not.toEqual(before);
         expect(
             await page.evaluate(() => ({
-                progress: window.__world.traceProgress(),
-                focus: window.__world.traceFocus(),
+                progress: (
+                    window as unknown as { __sgDemo: { api: { world: WorldState } } }
+                ).__sgDemo.api.world.traceProgress(),
+                focus: (
+                    window as unknown as { __sgDemo: { api: { world: WorldState } } }
+                ).__sgDemo.api.world.traceFocus(),
             })),
         ).toEqual({ progress: 5, focus: 'world/domain:agent/agent:r:session' });
         await expect(page.locator('#trace-status')).toContainText('agent:r:session');

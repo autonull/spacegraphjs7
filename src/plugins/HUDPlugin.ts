@@ -380,8 +380,12 @@ export class HUDPlugin extends BaseSystemPlugin {
     }
 
     private updateFractalLevel(data: SpaceGraphEvents['fractal:level-change']): void {
-        const indicator = document.getElementById('level-text');
-        if (indicator) {
+        // Scope to this graph's zoom indicator: a page-global #level-text may belong to a
+        // second graph or to the host page, and must not flash for this graph's band change.
+        const root = document.querySelector('.fractal-level-indicator');
+        const indicator =
+            root?.querySelector('[data-zoom-band]') ?? root?.querySelector('#level-text');
+        if (indicator instanceof HTMLElement) {
             indicator.textContent = data.label ?? '';
             indicator.style.color = HUD_COLORS.primary;
             this.after(500, () => {

@@ -146,7 +146,10 @@ describe('the demo host', () => {
             const lines = capability.run(host.context(DEFAULT_THEME));
 
             expect(lines.length, capability.id).toBeGreaterThan(0);
-            for (const line of lines) expect(line.trim(), capability.id).not.toBe('');
+            for (const line of lines) {
+                expect(line.trim(), capability.id).not.toBe('');
+                expect(line.includes('NaN'), `${capability.id}: ${line}`).toBe(false);
+            }
         }
     });
 

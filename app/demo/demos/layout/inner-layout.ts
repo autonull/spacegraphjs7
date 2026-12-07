@@ -1,4 +1,5 @@
 import { addOverlayPanel, createDemoWithNodes, shapeNode, SpaceGraph } from '../../framework';
+import { publishApi } from '../../src/boot';
 
 // Inner-node layouts: one GroupNode acts as a subgraph container, nine ShapeNodes declare
 // membership with `data.parent`, and switching a mode computes new child positions in the
@@ -85,7 +86,7 @@ export default async function innerLayoutDemo(): Promise<SpaceGraph> {
     apply('grid');
     sg.fitView(140, 0);
 
-    (window as any).__innerLayoutDemo = {
+    publishApi('innerLayoutDemo', {
         modes: () => [...MODES],
         mode: () => current,
         set: (mode: string) => apply(mode as Mode),
@@ -100,7 +101,7 @@ export default async function innerLayoutDemo(): Promise<SpaceGraph> {
             width: CONTAINER.width,
             height: CONTAINER.height,
         }),
-    };
+    });
 
     return sg;
 }

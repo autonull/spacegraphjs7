@@ -11,15 +11,15 @@ export default async function fingeringDemo(): Promise<SpaceGraph> {
         [edge('node1', 'node2'), edge('node1', 'node3'), edge('node2', 'node3')],
     );
 
-    sg.events.on('interaction:dragstart', ({ node }) => {
+    sg.on('interaction:dragstart', ({ node }) => {
         logger.debug('Drag started:', node.id);
     });
 
-    sg.events.on('interaction:dragend', ({ node }) => {
+    sg.on('interaction:dragend', ({ node }) => {
         logger.debug('Drag ended:', node.id);
     });
 
-    sg.events.on('node:pointerenter', ({ node }) => {
+    sg.on('node:pointerenter', ({ node }) => {
         logger.debug('Hover:', node.id);
     });
 

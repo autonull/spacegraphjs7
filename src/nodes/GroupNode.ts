@@ -22,7 +22,7 @@ export class GroupNode extends Object3DNode {
     constructor(sg: SpaceGraph | undefined, spec: NodeSpec) {
         super(sg, spec);
 
-        const data = spec.data as GroupNodeData;
+        const data = (spec.data ?? {}) as GroupNodeData;
         const { width = 300, height = 200, depth = 100, color = 0x4488ff } = data;
 
         this.meshGeometry = new BoxGeometry(width, height, depth);

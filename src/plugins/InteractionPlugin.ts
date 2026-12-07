@@ -6,8 +6,9 @@ import type { KeyEventData, PointerEventData } from '../input/InputManager';
 import type { PickResult } from '../input/interfaces/Tangible';
 import { Node } from '../nodes/Node';
 import type { InteractionInputConfig } from '../types';
-import { focusNodeCamera, focusRadiusOf } from '../utils/CameraUtils';
+import { calculateFitView, focusNodeCamera, focusRadiusOf } from '../utils/CameraUtils';
 import { isEditableTarget } from '../utils/DOMUtils';
+import { clientToNdc } from '../utils/projection';
 import { BaseSystemPlugin, hasMethod } from './BaseSystemPlugin';
 import { ConnectionHandler } from './interaction/ConnectionHandler';
 import { CursorManager, type CursorMode } from './interaction/CursorManager';
@@ -413,6 +414,16 @@ export class InteractionPlugin extends BaseSystemPlugin {
     }
 
     private handleDblClick(e: MousePayload): void {
+        // Nodes win over edges here, unlike a plain click: edges converge on a node's centre, so
+        // an edge-first pick would zoom to a neighbour when the reader double-clicks the very
+        // node they framed to zoom back out. The toggle in handleZoomNavigation depends on it.
+        this.raycaster.updateMousePosition(e.x, e.y);
+        const nodeHit = this.raycaster.raycastNode();
+        if (nodeHit) {
+            this.sg.events.emit('node:dblclick', { node: nodeHit.node });
+            this.handleZoomNavigation(nodeHit.node, nodeHit.node.id);
+            return;
+        }
         this.emitTarget(
             e,
             (edge) => {
@@ -422,6 +433,16 @@ export class InteractionPlugin extends BaseSystemPlugin {
             (node) => {
                 this.sg.events.emit('node:dblclick', { node });
                 this.handleZoomNavigation(node, node.id);
+            },
+            // On the void a double-click zooms about the pointer (Ctrl/Cmd reverses it), the
+            // gesture every map reader already knows. This is camera-only, so it is not part of
+            // `doubleClickFocus` (which a host may turn off to own node framing itself).
+            () => {
+                if (this.input.enableDoubleClickZoom === false) return;
+                const canvas = this.sg.renderer.renderer.domElement;
+                const ndc = clientToNdc(e.x, e.y, canvas.getBoundingClientRect());
+                const zoomOut = e.ctrlKey || e.metaKey;
+                this.sg.cameraControls?.animateZoomAt(ndc, zoomOut ? 1.4 : 1 / 1.4, 0.4);
             },
         );
     }
@@ -458,7 +479,11 @@ export class InteractionPlugin extends BaseSystemPlugin {
             controls.zoomOut();
             this.lastZoomedId = null;
         } else {
-            controls.zoomTo(targetPos, targetRadius);
+            // Frame the node, not just its centre: an ortho view needs the fit zoom to magnify.
+            const fit = isNode
+                ? calculateFitView([target], this.sg.renderer.camera, 100, 200)
+                : undefined;
+            controls.zoomTo(targetPos, targetRadius, undefined, fit?.zoom);
             this.lastZoomedId = zoomId;
         }
     }

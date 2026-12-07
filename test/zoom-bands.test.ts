@@ -70,6 +70,17 @@ describe('ZoomBands', () => {
         expect(bands.indexOf('missing')).toBe(-1);
     });
 
+    it('ignores non-finite feeds instead of reporting NaN', () => {
+        const bands = new ZoomBands({ bands: BANDS });
+        bands.feedNormalized(0.5);
+        const after = bands.feedNormalized(Number.NaN);
+        expect(after.normalized).toBe(0.5);
+        expect(Number.isFinite(after.zoom)).toBe(true);
+        expect(bands.feed(Number.NaN, { min: 0, max: 1, closerIsLarger: true }).normalized).toBe(
+            0.5,
+        );
+    });
+
     it('unsubscribes listeners', () => {
         const bands = new ZoomBands({ bands: BANDS });
         const listener = vi.fn();

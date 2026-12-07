@@ -2,6 +2,7 @@
 // two projections of one local fixture; selecting either side drives the other. No provider, no
 // network: the prompt loop appends deterministic local events.
 import { escapeHtml } from '@spacegraphjs/renderer';
+import { publishApi } from './src/boot';
 import { SpaceGraph, type EdgeSpec, type GraphSpec, type NodeSpec } from 'spacegraphjs';
 import { transcriptLane } from 'spacegraphjs/layout';
 import {
@@ -641,21 +642,19 @@ export async function boot(): Promise<void> {
     renderRows();
     graph.render();
     frame();
-    Object.assign(window, {
-        __transcript: {
-            events: () => items.map((item) => item.id),
-            focus: reveal,
-            filter: setFilter,
-            view: setView,
-            submit,
-            zoom: (value: number) => graph.setZoom(value),
-            toggle: toggleExpanded,
-            expanded: () => [...expanded],
-            detailMode: () => detailMode,
-            setDetailMode,
-            selected: () => selected,
-            frame,
-        },
+    publishApi('transcript', {
+        events: () => items.map((item) => item.id),
+        focus: reveal,
+        filter: setFilter,
+        view: setView,
+        submit,
+        zoom: (value: number) => graph.setZoom(value),
+        toggle: toggleExpanded,
+        expanded: () => [...expanded],
+        detailMode: () => detailMode,
+        setDetailMode,
+        selected: () => selected,
+        frame,
     });
 }
 if (typeof document !== 'undefined' && document.getElementById('canvas')) {

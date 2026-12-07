@@ -12,14 +12,12 @@ dist-demo
 recordings
 /verification.png
 /verification/*.png
-docs/screenshots/atlas/
-docs/screenshots/demo-atlas/
+docs/screenshots/explorer/
+docs/screenshots/demo-capture/
 docs/screenshots/inner-layout/
 docs/screenshots/retro-style/
 docs/screenshots/capture/
-docs/screenshots/verified/
-docs/screenshots/index.html
-docs/screenshots/pi-durable-index.html
+docs/screenshots/tours/
 .pi-durable/
 docs/screenshots/*.prev
 docs/screenshots/**/*.prev

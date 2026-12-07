@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'fs';
 import { resolve } from 'path';
-import { boot, noErrors } from '../../../test/e2e/atlas-kit.js';
+import { boot, noErrors } from '../../../test/e2e/demo-harness.js';
 
 // T6.12 — the demo host: a plain-TypeScript app that mounts the library's contract and its three
 // renderers, and runs every generic module against a model of its own. Served by app/demo's own
@@ -11,7 +11,9 @@ const SHOT_DIR = process.env.DEMO_SHOTS ?? resolve(process.cwd(), '../docs/space
 test.describe('the demo host (T6.12)', () => {
     test('mounts the renderer and lists every capability', async ({ page }) => {
         const errors = await boot(page, '/', { viewport: false });
-        const capabilities = await page.evaluate(() => (window as any).__demo.capabilities());
+        const capabilities = await page.evaluate(() =>
+            (window as any).__sgDemo.api.demo.capabilities(),
+        );
 
         await expect(page.locator('[data-renderer="spacegraph"]')).toBeVisible();
         await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
@@ -52,12 +54,16 @@ test.describe('the demo host (T6.12)', () => {
     test('runs every capability and reports what it produced', async ({ page }) => {
         const errors = await boot(page, '/', { viewport: false });
 
-        const capabilities = await page.evaluate(() => (window as any).__demo.capabilities());
+        const capabilities = await page.evaluate(() =>
+            (window as any).__sgDemo.api.demo.capabilities(),
+        );
         expect(capabilities.length).toBeGreaterThan(0);
 
         for (const id of capabilities) {
             await page.locator(`[data-capability="${id}"]`).click();
-            const evidence = await page.evaluate(() => (window as any).__demo.evidence());
+            const evidence = await page.evaluate(() =>
+                (window as any).__sgDemo.api.demo.evidence(),
+            );
             expect(evidence.length, id).toBeGreaterThan(0);
             for (const line of evidence) expect(line.trim(), id).not.toBe('');
         }
@@ -119,7 +125,7 @@ test.describe('the demo host (T6.12)', () => {
         await expect(page.locator('#results .result')).toHaveCount(2);
         await page.locator('#results .result').first().click();
 
-        expect(await page.evaluate(() => (window as any).__demo.selection())).toEqual([
+        expect(await page.evaluate(() => (window as any).__sgDemo.api.demo.selection())).toEqual([
             'test:unit',
         ]);
         await expect(page.locator('#trail')).toContainText('vitest run');
@@ -132,7 +138,7 @@ test.describe('the demo host (T6.12)', () => {
         await page.locator('#search').fill('vitest');
         await expect(page.locator('#search-status')).toContainText('2 matches');
         await page.locator('#search').press('Enter');
-        expect(await page.evaluate(() => (window as any).__demo.selection())).toEqual([
+        expect(await page.evaluate(() => (window as any).__sgDemo.api.demo.selection())).toEqual([
             'test:unit',
         ]);
         await expect(page.locator('#results .result').first()).toHaveAttribute(
@@ -144,10 +150,10 @@ test.describe('the demo host (T6.12)', () => {
 
     test('navigates the canvas from the minimap', async ({ page }) => {
         const errors = await boot(page, '/', { viewport: false });
-        const before = await page.evaluate(() => (window as any).__demo.viewport());
+        const before = await page.evaluate(() => (window as any).__sgDemo.api.demo.viewport());
         const box = (await page.locator('#minimap').boundingBox())!;
         await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.3);
-        const after = await page.evaluate(() => (window as any).__demo.viewport());
+        const after = await page.evaluate(() => (window as any).__sgDemo.api.demo.viewport());
 
         expect(after.center).not.toEqual(before.center);
         noErrors(errors);
@@ -155,10 +161,10 @@ test.describe('the demo host (T6.12)', () => {
 
     test('navigates the canvas from the focused minimap', async ({ page }) => {
         const errors = await boot(page, '/', { viewport: false });
-        const before = await page.evaluate(() => (window as any).__demo.viewport());
+        const before = await page.evaluate(() => (window as any).__sgDemo.api.demo.viewport());
         await page.locator('#minimap').focus();
         await page.keyboard.press('ArrowRight');
-        const after = await page.evaluate(() => (window as any).__demo.viewport());
+        const after = await page.evaluate(() => (window as any).__sgDemo.api.demo.viewport());
 
         expect(after.center).not.toEqual(before.center);
         noErrors(errors);
@@ -175,7 +181,7 @@ test.describe('the demo host (T6.12)', () => {
             'true',
         );
         await page.locator('#search').press('Enter');
-        expect(await page.evaluate(() => (window as any).__demo.selection())).toEqual([
+        expect(await page.evaluate(() => (window as any).__sgDemo.api.demo.selection())).toEqual([
             'test:unit',
         ]);
 
@@ -205,13 +211,13 @@ test.describe('the demo host (T6.12)', () => {
 
         await page.locator('[data-capability="placements"]').click();
 
-        const evidence = await page.evaluate(() => (window as any).__demo.evidence());
+        const evidence = await page.evaluate(() => (window as any).__sgDemo.api.demo.evidence());
         expect(evidence.join(' ')).toContain('tree');
         expect(evidence.join(' ')).toContain('force');
-        expect(await page.evaluate(() => (window as any).__demo.view())).toBe('tree');
+        expect(await page.evaluate(() => (window as any).__sgDemo.api.demo.view())).toBe('tree');
 
         await page.locator('[data-view="force"]').click();
-        expect(await page.evaluate(() => (window as any).__demo.view())).toBe('force');
+        expect(await page.evaluate(() => (window as any).__sgDemo.api.demo.view())).toBe('force');
         await expect(page.locator('#state')).toContainText('force');
 
         noErrors(errors);

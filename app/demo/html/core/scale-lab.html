@@ -197,7 +197,8 @@
 
             document.querySelector('#status').textContent =
                 `${variant} · radius ${config.radius} · depth ${config.depth} · ${config.shape} · phase ${config.phase} · ${config.palette} · ${nodes.length} nodes · 1 position source`;
-            globalThis.__scaleLab = {
+            window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+            window.__sgDemo.api.scaleLab = {
                 variant,
                 config,
                 nodes: ids,
@@ -206,5 +207,6 @@
                 cameraCenter: () => renderer.getViewport().center,
             };
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

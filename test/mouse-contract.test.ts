@@ -7,6 +7,7 @@ import type { Node } from 'spacegraphjs/nodes';
 import { InteractionPlugin } from '../src/plugins/InteractionPlugin';
 import { InteractionRaycaster } from '../src/plugins/interaction/RaycasterHelper';
 import { zoomCameraOnWheel } from '../src/input/CameraWheel';
+import { Edge } from '../src/edges/Edge';
 import type { Finger, Fingering } from 'spacegraphjs/input';
 import type { DefaultInputConfig } from 'spacegraphjs/types';
 
@@ -170,7 +171,13 @@ describe('The left button over the void', () => {
                 getState: () => ({ keysPressed: new Set<string>() }),
                 registerFingering: vi.fn(),
             },
-            cameraControls: { pan, rotate: vi.fn() },
+            cameraControls: {
+                pan,
+                rotate: vi.fn(),
+                zoomTo: vi.fn(),
+                animateZoomAt: vi.fn(),
+                hasZoomHistory: false,
+            },
             selection: { select: vi.fn(), clear: vi.fn() },
         };
 
@@ -186,14 +193,30 @@ describe('The left button over the void', () => {
         const release = (event: Record<string, unknown>) =>
             fire('input:interaction:pointerup', { button: 0, shiftKey: false, ...event });
 
-        return { plugin, press, move, release, pan, emit };
+        return {
+            plugin,
+            press,
+            move,
+            release,
+            fire,
+            pan,
+            emit,
+            sg,
+            zoomTo: (sg.cameraControls as { zoomTo: ReturnType<typeof vi.fn> }).zoomTo,
+            animateZoomAt: (sg.cameraControls as { animateZoomAt: ReturnType<typeof vi.fn> })
+                .animateZoomAt,
+        };
     };
 
-    const shape = (id: string, data: Record<string, unknown> = {}) =>
+    const shape = (
+        id: string,
+        data: Record<string, unknown> = {},
+        position: [number, number, number] = [0, 0, 0],
+    ) =>
         new ShapeNode(undefined, {
             id,
             type: 'ShapeNode',
-            position: [0, 0, 0],
+            position,
             data: { size: 40, ...data },
         } as never);
 
@@ -231,6 +254,60 @@ describe('The left button over the void', () => {
         move({ x: 640, y: 460, shiftKey: true });
 
         expect(pan).not.toHaveBeenCalled();
+    });
+
+    it('zooms to the double-clicked node, even where an edge also passes', () => {
+        const n1 = shape('n1');
+        const n2 = shape('n2', {}, [300, 0, 0]);
+        const { fire, emit, zoomTo, sg, plugin } = makeInteraction([n1, n2]);
+        const edge = new Edge(sg as never, { id: 'e1', source: 'n1', target: 'n2' }, n1, n2);
+        sg.graph.edges.set('e1', edge);
+
+        // Precondition: at the node centre the edge really is under the pointer too, which is
+        // why the double-click must ask the nodes first or the toggle back out zooms next door.
+        const raycaster = (plugin as any).raycaster;
+        raycaster.updateMousePosition(400, 300);
+        expect(raycaster.raycastEdge()?.edge.id).toBe('e1');
+        expect(raycaster.raycastNode()?.node.id).toBe('n1');
+
+        fire('input:interaction:dblclick', { x: 400, y: 300 });
+
+        expect(emit).toHaveBeenCalledWith(
+            'node:dblclick',
+            expect.objectContaining({ node: expect.objectContaining({ id: 'n1' }) }),
+        );
+        expect(emit.mock.calls.map((call) => call[0])).not.toContain('edge:dblclick');
+        expect(zoomTo).toHaveBeenCalledWith(
+            expect.objectContaining({ x: 0, y: 0 }),
+            expect.any(Number),
+            undefined,
+            undefined,
+        );
+    });
+
+    it('zooms about the pointer on a double-click on the void, and back out with Ctrl', () => {
+        const { fire, animateZoomAt } = makeInteraction();
+
+        fire('input:interaction:dblclick', { x: 700, y: 500 });
+        const [ndc, factor, duration] = animateZoomAt.mock.calls[0];
+        expect(ndc.x).toBeCloseTo(0.75);
+        expect(ndc.y).toBeCloseTo(-2 / 3);
+        expect(factor).toBeCloseTo(1 / 1.4);
+        expect(duration).toBe(0.4);
+
+        animateZoomAt.mockClear();
+        fire('input:interaction:dblclick', { x: 700, y: 500, ctrlKey: true });
+        expect(animateZoomAt.mock.calls[0][1]).toBeCloseTo(1.4);
+    });
+
+    it('leaves the void alone on double-click when the host turns the zoom off', () => {
+        const { fire, animateZoomAt } = makeInteraction([], {
+            interaction: { enableDoubleClickZoom: false },
+        });
+
+        fire('input:interaction:dblclick', { x: 700, y: 500 });
+
+        expect(animateZoomAt).not.toHaveBeenCalled();
     });
 
     it('lets a host keep the old behaviour, where the left button only ever means the nodes', () => {
@@ -289,6 +366,31 @@ describe('The wheel', () => {
 
         zoomCameraOnWheel(controls, canvas, { ...wheel(-3), deltaMode: 1 });
         zoomCameraOnWheel(controls, canvas, wheel(-48));
+
+        expect(zoomAt.mock.calls[0][1]).toBeCloseTo(zoomAt.mock.calls[1][1], 6);
+    });
+
+    it('zooms a trackpad pinch, which arrives as a ctrl wheel event', () => {
+        const { controls } = makeControls();
+        const zoomAt = vi.spyOn(controls, 'zoomAt');
+
+        zoomCameraOnWheel(controls, canvas, { ...wheel(-10), ctrlKey: true });
+
+        expect(zoomAt).toHaveBeenCalledOnce();
+        expect(zoomAt.mock.calls[0][1]).toBeLessThan(1);
+    });
+
+    it('reads a shift wheel on the axis the browser swapped it to', () => {
+        const { controls } = makeControls();
+        const zoomAt = vi.spyOn(controls, 'zoomAt');
+
+        // Shift held: the vertical wheel arrives as deltaX with deltaY zero.
+        zoomCameraOnWheel(controls, canvas, {
+            ...wheel(0),
+            deltaX: -100,
+            shiftKey: true,
+        });
+        zoomCameraOnWheel(controls, canvas, wheel(-100));
 
         expect(zoomAt.mock.calls[0][1]).toBeCloseTo(zoomAt.mock.calls[1][1], 6);
     });

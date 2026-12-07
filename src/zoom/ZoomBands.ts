@@ -99,7 +99,10 @@ export class ZoomBands {
     }
 
     // Feed an already-normalized zoom; `raw` is only carried into the snapshot.
+    // A non-finite feed (a viewport that has not synced yet) leaves the last finite
+    // snapshot untouched instead of poisoning every later read with NaN.
     feedNormalized(normalized: number, raw = normalized): ZoomBandSnapshot {
+        if (!Number.isFinite(normalized) || !Number.isFinite(raw)) return this.snapshot();
         const value = clamp(normalized, 0, 1);
         const candidate = this.#resolve(value);
         const next = candidate === this.#band ? candidate : this.#applyHysteresis(value, candidate);

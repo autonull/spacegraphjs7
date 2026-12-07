@@ -114,6 +114,10 @@ export { HistoryPlugin, type HistoryPluginOptions } from './plugins/HistoryPlugi
 // Minimap plugin
 export { MinimapPlugin } from './plugins/MinimapPlugin';
 
+// Zoom chrome: the band tracker and its control pill (also part of the `chrome: true` set)
+export { ZoomBandsPlugin } from './plugins/ZoomBandsPlugin';
+export { ZoomUIPlugin } from './plugins/ZoomUIPlugin';
+
 // Convenience factory functions
 export { createSpaceGraph } from './SpaceGraph';
 

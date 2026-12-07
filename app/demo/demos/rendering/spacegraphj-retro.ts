@@ -1,4 +1,5 @@
 import { addOverlayPanel, createDemo, SpaceGraph } from '../../framework';
+import { publishApi } from '../../src/boot';
 
 // Two views from the SpaceGraphJ reference screenshots:
 //  - graph: near-black canvas, serif glyph cards, thick crimson ribbons, white selection outline.
@@ -295,7 +296,7 @@ export default async function spacegraphJRetroDemo(): Promise<SpaceGraph> {
     sg.select('glyph-2');
     setView('graph');
 
-    (window as any).__retroDemo = {
+    publishApi('retroDemo', {
         views: () => [...VIEWS],
         view: () => view,
         set: (next: string) => setView(next as View),
@@ -330,7 +331,7 @@ export default async function spacegraphJRetroDemo(): Promise<SpaceGraph> {
             width: DASHBOARD.width,
             height: DASHBOARD.height,
         }),
-    };
+    });
 
     return sg;
 }

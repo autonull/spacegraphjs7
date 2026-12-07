@@ -133,7 +133,7 @@ async function init() {
         const statusDot = document.getElementById('status-dot');
         const statusText = document.getElementById('status-text');
 
-        sg.events.on('vision:analysis-complete' as any, (report: any) => {
+        sg.on('vision:analysis-complete', (report) => {
             if (statusDot && statusText) {
                 const score = report.overall.score;
                 statusText.textContent = `VISION HEALTH: ${Math.round(score)}%`;

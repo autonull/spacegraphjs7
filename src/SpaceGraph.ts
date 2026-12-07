@@ -30,6 +30,7 @@ import type {
 } from './types';
 import type { CardFacing } from '@spacegraphjs/renderer';
 import { prefersReducedMotion } from './utils/DOMUtils';
+import { ValidationError } from './utils/error';
 
 // Internal controllers
 import { CameraController } from './spacegraph/CameraController';
@@ -135,7 +136,13 @@ export class SpaceGraph {
     async init(): Promise<void> {
         return this.lifecycleController.init();
     }
+    /** Dry-run a spec against the type registry and current nodes; returns every problem found. */
+    validateSpec(spec: GraphSpec): string[] {
+        return this.graph.validateSpec(spec);
+    }
     loadSpec(spec: GraphSpec): this {
+        const issues = this.graph.validateSpec(spec);
+        if (issues.length) throw new ValidationError('spec', issues.join('; '));
         spec.nodes?.forEach((node) => this.graph.addNode(node));
         spec.edges?.forEach((edge) => this.graph.addEdge(edge));
         return this;
@@ -190,10 +197,24 @@ export class SpaceGraph {
     }
     focusNode(
         id: string,
-        _padding = CameraDefaults.FOCUS_PADDING,
+        padding = CameraDefaults.FOCUS_PADDING,
         duration = CameraDefaults.FOCUS_DURATION,
     ): SpaceGraph {
-        return this.cameraController.focusNode(id, _padding, duration);
+        return this.cameraController.focusNode(id, padding, duration);
+    }
+    /**
+     * Zoom by a magnification factor about the current target with a short flight: above one
+     * zooms in (`zoomBy(2)` doubles the scale), below one zooms out. Clamped to the zoom limits.
+     */
+    zoomBy(factor: number, duration = 0.3): SpaceGraph {
+        return this.cameraController.zoomBy(factor, duration);
+    }
+    /**
+     * Zoom by a magnification factor about a point in NDC (`zoomBy(2)` doubles the scale about
+     * that point), gliding so the anchored place stays under it. Clamped to the zoom limits.
+     */
+    zoomByAt(factor: number, ndc: { x: number; y: number }, duration = 0.3): SpaceGraph {
+        return this.cameraController.zoomByAt(factor, ndc, duration);
     }
     /** Frame one id, a set of ids, or the whole graph with named options. */
     frame(
@@ -213,7 +234,20 @@ export class SpaceGraph {
     }
     /** Bring one node under the camera without changing zoom. */
     inspect(id: string, options: { duration?: number } = {}): SpaceGraph {
-        return this.focusNode(id, 0, options.duration ?? CameraDefaults.INSPECT_DURATION);
+        const node = this.graph.queryEngine.getNode(id);
+        if (node && this.cameraControls) {
+            const duration = this.reducedMotion
+                ? 0
+                : (options.duration ?? CameraDefaults.INSPECT_DURATION);
+            this.cameraControls.flyTo(
+                node.position,
+                this.renderer.camera.position.length(),
+                duration,
+            );
+            this.reportViewport(true);
+            this.requestFrame();
+        }
+        return this;
     }
     center(x: number, y: number, z = 0): SpaceGraph {
         return this.cameraController.center(x, y, z);
@@ -294,6 +328,13 @@ export class SpaceGraph {
         const handler = (data: SpaceGraphEvents[K]) => callback(data);
         this.events.on(type, handler);
         return () => this.events.off(type, handler);
+    }
+    /** Subscribe to a graph event (`sg.on('node:click', …)`); sugar for `watch`, returns unsubscribe. */
+    on<K extends keyof SpaceGraphEvents>(
+        type: K,
+        callback: (data: SpaceGraphEvents[K]) => void,
+    ): () => void {
+        return this.watch(type, callback);
     }
     /** Apply a layout by name with typed options */
     async layout<Name extends keyof LayoutOptionsMap>(

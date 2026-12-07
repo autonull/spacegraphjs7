@@ -198,6 +198,8 @@ export const terminalSpec = (
                 height,
                 minWidth: 32,
                 minHeight: 6,
+                // Terminal rows are one flush surface, not a stack of cards.
+                style: { borderRadius: '0' },
             },
         };
     });

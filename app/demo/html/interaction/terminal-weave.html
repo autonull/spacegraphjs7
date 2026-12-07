@@ -33,7 +33,9 @@
                 (mode, index) =>
                     `<button type="button" data-mode-button="${mode}" aria-pressed="false">${KEYS[index]} · ${label(mode)}</button>`,
             ).join('');
-            window.__weave = mountWeave(document.getElementById('surface'));
+            window.__sgDemo = window.__sgDemo || { ready: false, api: {} };
+            window.__sgDemo.api.weave = mountWeave(document.getElementById('surface'));
         </script>
+        <script type="module" src="../../src/boot.ts"></script>
     </body>
 </html>

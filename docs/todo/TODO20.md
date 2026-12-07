@@ -99,7 +99,7 @@ rounded-corner design system.
 | 14  | `window-desktop`     | Desktop-style work inside a graph                                   | `GraphWindow`                                                                                                                                                                                  |
 | 15  | `widget-detach`      | Promote an inner widget to a graph node                             | `InnerWidget`                                                                                                                                                                                  |
 | 16  | `agent-team`         | Coordinate, fork, diff and replay agent conversations               | `AgentTeamView`, `SteerEdge`, `TeamScope`, `ConversationTabs`, `TabDiff`                                                                                                                       |
-| 17  | `dev-session`        | Run, replay and inspect a full session                              | `SessionAtlas`, `ReplayScrubber`, `EventWindow`                                                                                                                                                |
+| 17  | `dev-session`        | Run, replay and inspect a full session                              | `SessionMap`, `ReplayScrubber`, `EventWindow`                                                                                                                                                  |
 | 18  | `terminal-weave`     | Compare thirteen text/graph representations over one committed step | `LineWeave`, `NodeTerminal`, `StepGlyphs`, `StepLedger`, `SwimlaneTimeline`, `BranchTree`, `NotebookCell`, `CircuitPlan`, `CrewCockpit`, `QueryAsView`, `ConstellationRing`, `FractalClusters` |
 
 Diversity check for future work: every promoted component must serve at least **two** of these
@@ -140,7 +140,7 @@ Every lift candidate is indexed in §4; this section records only promotions wit
 - **Proof:** two-agent scenario: steer one, approve another, brush a scope, switch tabs, back out.
 - Effort: large. Depends on: O2. Risk: high (durable semantics need a host decision).
 
-### O4 — `SessionAtlas` and `ReplayScrubber`
+### O4 — `SessionMap` and `ReplayScrubber`
 
 - Promote demo 17: chapter frames, committed-prefix replay, edge travel, event inspector, promote-line-
   to-window. Bind to the existing Pi Durable kernel facts and time-travel view, not a new timeline.
@@ -320,7 +320,7 @@ the labs index). Promotion work lands in small commits; O2 is the first library/
 | 1   | Promotion template + labs index                                           | done (O1) | `docs/promotion-template.md` + labs index                |
 | 2   | `GraphWindow`                                                             | done (O2) | Pi Durable `?labs=1`, demo 14                            |
 | 3   | `AgentTeamView`, `SteerEdge`, `TeamScope`                                 | done (O3) | Pi Durable `?labs=1` team panel, demo 16                 |
-| 4   | `SessionAtlas`, `ReplayScrubber`                                          | done (O4) | Pi Durable `?labs=1` atlas panel (`a`), demo 17          |
+| 4   | `SessionMap`, `ReplayScrubber`                                            | done (O4) | Pi Durable `?labs=1` atlas panel (`a`), demo 17          |
 | 5   | `InnerWidget`, `FoldableNode`                                             | done (O5) | Pi Durable `?labs=1` window inner tab (`i`), demos 10/15 |
 | 6   | Density kit (`GatherFocus`, `GraphLens`, `GraphLasso`, `ZoomMorphLayout`) | done (O6) | Pi Durable `?labs=1` team view (`d`), demos 8/9/11/12    |
 | 7   | Multi-agent tabs, fork and diff                                           | done (O7) | Pi Durable `?labs=1` branch panel (`b`), demo 16         |

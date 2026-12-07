@@ -1,18 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { demoPath } from '../src/registry';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 
 test.describe('smoke tests', () => {
     const smokeDemos = ['index', 'showcase', 'explorer', 'layouts', 'source-graph'];
 
     for (const demoId of smokeDemos) {
         test(`smoke: ${demoId} loads without errors`, async ({ page }) => {
-            const errors: string[] = [];
-            page.on('pageerror', (error) => errors.push(error.message));
-            page.on('console', (msg) => {
-                if (msg.type() === 'error') errors.push(msg.text());
-            });
-
-            await page.goto(demoPath(demoId), { waitUntil: 'networkidle' });
+            const errors = await bootEntry(page, demoEntry(demoId)!);
 
             // Wait for any canvas/SVG to appear (demo content rendered)
             const canvas = page.locator('canvas, svg').first();

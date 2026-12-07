@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { bootEntry } from '../../../test/e2e/demo-harness.js';
+import { demoEntry } from '../src/registry';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,13 +11,13 @@ const OUT =
     resolve(root, 'docs/screenshots/labs/scenario-workflow-chapters');
 
 const capture = async (page: import('@playwright/test').Page, layout: string, file: string) => {
-    await page.goto(`/html/core/scenario.html?domain=workflow&layout=${layout}`);
-    await page.waitForFunction(() => Boolean((globalThis as any).__scenario));
+    await bootEntry(page, demoEntry('scenario')!, {
+        query: `?domain=workflow&layout=${layout}`,
+    });
     await expect
-        .poll(() => page.evaluate(() => (globalThis as any).__scenario.layout))
+        .poll(() => page.evaluate(() => (globalThis as any).__sgDemo?.api.scenario.layout))
         .toBe(layout);
     await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
-    await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: file, animations: 'disabled' });
 };
 

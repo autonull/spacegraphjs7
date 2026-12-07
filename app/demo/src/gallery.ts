@@ -230,6 +230,14 @@ export interface Capability {
     diff?: boolean;
     /** Nodes the capability selects before it runs, so neighbourhood behaviors have a source. */
     select?: readonly string[];
+    /**
+     * `'stub'` when the pipeline model contains no nodes of the kind this entry measures: the
+     * gallery menu shows `reason` instead of running it against an empty subject. The standalone
+     * module demo of the same name runs in Showcase.
+     */
+    status?: 'implemented' | 'stub';
+    /** Why the entry is a stub; required when `status` is `'stub'`. */
+    reason?: string;
     /** The evidence this entry produced. */
     run: (context: CapabilityContext) => readonly string[];
 }
@@ -1063,6 +1071,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'particle-flow',
+        status: 'stub',
+        reason: 'The pipeline model has no particle-emitter nodes. The standalone demo runs in Showcase.',
         title: 'Particle flow visualization',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
         summary: 'Animated particle emitters and flow edges demonstrate dynamic data streams.',
@@ -1079,6 +1089,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'massive-graph',
+        status: 'stub',
+        reason: 'The pipeline model has no instanced nodes or clusters. The standalone demo runs in Showcase.',
         title: 'Massive graph stress test',
         modules: ['@spacegraphjs/renderer', '@spacegraphjs/kernel'],
         summary: 'Renders 5000+ nodes across 15 clusters with instanced rendering.',
@@ -1096,6 +1108,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'neural-network',
+        status: 'stub',
+        reason: 'The pipeline model has no layered neural-network nodes. The standalone demo runs in Showcase.',
         title: 'Neural network architecture',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary: 'Visualizes a deep neural network with 9 layers and animated activations.',
@@ -1118,6 +1132,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'quantum-circuit',
+        status: 'stub',
+        reason: 'The pipeline model has no quantum-gate nodes. The standalone demo runs in Showcase.',
         title: 'Quantum circuit visualization',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary: 'Renders a quantum circuit with 8 qubits across 12 time steps.',
@@ -1140,6 +1156,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'realtime-flow',
+        status: 'stub',
+        reason: 'The pipeline model has no flow edges. The standalone demo runs in Showcase.',
         title: 'Real-time data flow',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
         summary: 'Animated flow edges with live throughput metrics and particle animation.',
@@ -1163,6 +1181,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'audio-reactive',
+        status: 'stub',
+        reason: 'The pipeline model has no audio-band nodes. The standalone demo runs in Showcase.',
         title: 'Audio reactive visualizer',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary: '5 visualization modes reacting to simulated audio frequency data.',
@@ -1177,6 +1197,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'shader-showcase',
+        status: 'stub',
+        reason: 'The pipeline model has no shader nodes. The standalone demo runs in Showcase.',
         title: 'Shader showcase',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary: '8 custom shader types with real-time parameter controls.',
@@ -1193,6 +1215,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'force-3d',
+        status: 'stub',
+        reason: 'The pipeline model has no 3D clusters. The standalone demo runs in Showcase.',
         title: '3D force-directed layout',
         modules: ['spacegraphjs/layout', '@spacegraphjs/kernel'],
         summary: 'Interactive 3D force simulation with 2000 nodes and live parameter controls.',
@@ -1213,6 +1237,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'graph-diff-visual',
+        status: 'stub',
+        reason: 'The pipeline model has no added, removed or moved nodes. The standalone demo runs in Showcase.',
         title: 'Graph diff visualization',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/edges'],
         summary: 'Visual diff showing added, removed, modified, and moved nodes.',
@@ -1237,6 +1263,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'collaborative-edit',
+        status: 'stub',
+        reason: 'The pipeline model has no collaborative document nodes. The standalone demo runs in Showcase.',
         title: 'Collaborative editing simulation',
         modules: ['@spacegraphjs/renderer', '@spacegraphjs/kernel'],
         summary: 'Simulates multi-user cursors, selections, and real-time edits.',
@@ -1259,7 +1287,9 @@ export const CAPABILITIES: readonly Capability[] = [
         },
     },
     {
-        id: 'time-travel',
+        id: 'time-travel-debugger',
+        status: 'stub',
+        reason: 'The pipeline model has no commit-history nodes. The standalone demo runs in Showcase.',
         title: 'Time-travel debugger',
         modules: ['@spacegraphjs/kernel', '@spacegraphjs/renderer'],
         summary: 'Navigates commit history with branches, tags, and future predictions.',
@@ -1281,6 +1311,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'webgl-particle-system',
+        status: 'stub',
+        reason: 'The pipeline model has no particle-system nodes. The standalone demo runs in Showcase.',
         title: 'WebGL Particle System',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes'],
         summary:
@@ -1311,6 +1343,8 @@ export const CAPABILITIES: readonly Capability[] = [
     },
     {
         id: 'animation-timeline',
+        status: 'stub',
+        reason: 'The pipeline model has no animation-timeline nodes. The standalone demo runs in Showcase.',
         title: 'Animation Timeline System',
         modules: ['@spacegraphjs/renderer', 'spacegraphjs/nodes', 'spacegraphjs/utils'],
         summary:

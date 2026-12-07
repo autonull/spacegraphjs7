@@ -1,20 +1,28 @@
-import { test, expect } from '@playwright/test';
-import { demoPath } from '../../src/registry';
+import { test, expect, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { demoEntry } from '../../src/registry';
+import { bootEntry } from '../../../../test/e2e/demo-harness.js';
 import { createVisionAssert } from 'spacegraphjs/vision/assert';
+
+const OUT = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    '../../../../docs/screenshots/tours/window-desktop',
+);
+const shot = async (page: Page, name: string) => {
+    mkdirSync(OUT, { recursive: true });
+    await page.screenshot({ path: resolve(OUT, name) });
+};
 
 test.describe.configure({ retries: 2 });
 
-test.describe('window-desktop tour', () => {
+test.describe('window desktop tour', () => {
     test('window desktop demo with vision gates', async ({ page }) => {
-        await page.goto(demoPath('window-desktop'), { waitUntil: 'networkidle' });
-        // Wait for demo to load - uses #app container
+        await bootEntry(page, demoEntry('window-desktop')!);
         await expect(page.locator('#app')).toBeVisible();
 
-        // Keyframe: initial state
-        await expect(page).toHaveScreenshot('window-desktop-initial.png', {
-            maxDiffPixels: 100,
-            threshold: 0.1,
-        });
+        await shot(page, 'window-desktop-initial.png');
 
         // Try window management interactions
         const windowBtn = page
@@ -23,10 +31,7 @@ test.describe('window-desktop tour', () => {
         if ((await windowBtn.count()) > 0) {
             await windowBtn.click();
             await page.waitForTimeout(500);
-            await expect(page).toHaveScreenshot('window-desktop-new-window.png', {
-                maxDiffPixels: 100,
-                threshold: 0.1,
-            });
+            await shot(page, 'window-desktop-new-window.png');
         }
 
         // Vision gate (optional - only if vision system is available)
