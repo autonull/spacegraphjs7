@@ -395,30 +395,55 @@ export class ScopeSimulation {
             frames.set(id, { ...frame, origin });
         }
 
-        const edges: ScopeEdgeView[] = this.#target.edges.map((edge) => ({
-            ...edge,
-            from: positions.get(edge.source) ?? frames.get(edge.source)?.origin ?? edge.from,
-            to: positions.get(edge.target) ?? frames.get(edge.target)?.origin ?? edge.to,
-        }));
-
-        const locals = new Map<string, Position>();
-        for (const [id, position] of positions) {
-            const path = scopeOf(this.#tree, id);
-            const frame = path ? frames.get(path) : undefined;
-            if (!frame) {
-                locals.set(id, copy(position));
-                continue;
-            }
-            locals.set(id, {
-                x: (position.x - frame.origin.x) / frame.scale,
-                y: (position.y - frame.origin.y) / frame.scale,
-                z: (position.z - frame.origin.z) / frame.scale,
-            });
-        }
-
-        // Bounds stay at the target so the viewport never jitters during a transition.
-        const bounds: ScopeBounds = this.#target.bounds;
-        return { positions, locals, frames, edges, bounds };
+        // Locals and edges derive from the snapshots above; most callers read only positions,
+        // frames or bounds, so both are computed on first access instead of on every frame.
+        const tree = this.#tree;
+        const targetEdges = this.#target.edges;
+        let locals: ReadonlyMap<string, Position> | undefined;
+        let edges: readonly ScopeEdgeView[] | undefined;
+        return {
+            positions,
+            frames,
+            // Bounds stay at the target so the viewport never jitters during a transition.
+            bounds: this.#target.bounds,
+            get locals(): ReadonlyMap<string, Position> {
+                if (!locals) {
+                    const computed = new Map<string, Position>();
+                    for (const [id, position] of positions) {
+                        const path = scopeOf(tree, id);
+                        const frame = path ? frames.get(path) : undefined;
+                        computed.set(
+                            id,
+                            frame
+                                ? {
+                                      x: (position.x - frame.origin.x) / frame.scale,
+                                      y: (position.y - frame.origin.y) / frame.scale,
+                                      z: (position.z - frame.origin.z) / frame.scale,
+                                  }
+                                : copy(position),
+                        );
+                    }
+                    locals = computed;
+                }
+                return locals;
+            },
+            get edges(): readonly ScopeEdgeView[] {
+                if (!edges) {
+                    edges = targetEdges.map((edge) => ({
+                        ...edge,
+                        from:
+                            positions.get(edge.source) ??
+                            frames.get(edge.source)?.origin ??
+                            edge.from,
+                        to:
+                            positions.get(edge.target) ??
+                            frames.get(edge.target)?.origin ??
+                            edge.to,
+                    }));
+                }
+                return edges;
+            },
+        };
     }
 
     private integrate(dt: number): void {
