@@ -8,8 +8,8 @@ export type QualityPosition =
 
 export interface QualityNode {
     readonly id: string;
-    readonly label?: string;
-    readonly position?: QualityPosition;
+    label?: string;
+    position?: QualityPosition;
     readonly kind?: string;
     readonly type?: string;
     readonly visible?: boolean;
@@ -229,7 +229,7 @@ const fix = (model: QualityModel, issue: QualityIssue): boolean => {
         const node = model.nodes.find((candidate) => candidate.id === issue.nodeIds[1]);
         if (!node) return false;
         const [x, y, z] = point(node.position);
-        (node as unknown as { position: [number, number, number] }).position = [x + 32, y, z];
+        node.position = [x + 32, y, z];
         return true;
     }
     return false;

@@ -70,7 +70,6 @@ export class Edge extends Surface {
     arrowheads: ArrowheadPair = { source: null, target: null };
     isHighlighted = false;
     isHovered = false;
-    lastActivityTime = 0;
     private _colorStart = new THREE.Color();
     private _colorEnd = new THREE.Color();
     private _gradientKey = '';

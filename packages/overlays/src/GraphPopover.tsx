@@ -138,5 +138,5 @@ export const GraphPopover = (props: GraphPopoverProps) => {
 
     if (!node) return null;
     const result = renderPopover(node);
-    return result as unknown as JSX.Element;
+    return result as JSX.Element;
 };

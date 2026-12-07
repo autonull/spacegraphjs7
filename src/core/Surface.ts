@@ -75,6 +75,7 @@ export abstract class Surface extends EventEmitter<SurfaceEventMap> {
     visible = true;
     isTouchable = true;
     activity = 0;
+    lastActivityTime = 0;
     readonly ACTIVITY_DECAY_RATE = 0.5;
 
     abstract get bounds3D(): Bounds3D;
@@ -118,9 +119,7 @@ export abstract class Surface extends EventEmitter<SurfaceEventMap> {
 
     pulse(intensity = 1.0): void {
         this.activity = Math.max(this.activity, intensity);
-        if ('lastActivityTime' in this) {
-            (this as unknown as { lastActivityTime: number }).lastActivityTime = performance.now();
-        }
+        this.lastActivityTime = performance.now();
     }
 
     parentOrSelf(): Surface {

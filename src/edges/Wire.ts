@@ -38,7 +38,7 @@ export class Wire<T = unknown> extends Edge {
     }
 
     dispose(): void {
-        this.sourcePort.disconnect(this as unknown as Wire<T>);
+        this.sourcePort.disconnect(this);
         super.dispose();
     }
 }

@@ -32322,7 +32322,7 @@
           "fileId": "src/quality/index",
           "line": 5,
           "signature": "export type QualityPosition =",
-          "grain": "import { gradeFor, type VisionGrade } from '../vision/grade';\n\nexport type QualityPosition =\n    | readonly [number, number, number]\n    | { readonly x: number; readonly y: number; readonly z?: number };\n\nexport interface QualityNode {\n    readonly id: string;\n    readonly label?: string;\n    readonly position?: QualityPosition;\n    readonly kind?: string;"
+          "grain": "import { gradeFor, type VisionGrade } from '../vision/grade';\n\nexport type QualityPosition =\n    | readonly [number, number, number]\n    | { readonly x: number; readonly y: number; readonly z?: number };\n\nexport interface QualityNode {\n    readonly id: string;\n    label?: string;\n    position?: QualityPosition;\n    readonly kind?: string;"
         },
         {
           "name": "QualityNode",
@@ -32330,7 +32330,7 @@
           "fileId": "src/quality/index",
           "line": 9,
           "signature": "export interface QualityNode {",
-          "grain": "    | { readonly x: number; readonly y: number; readonly z?: number };\n\nexport interface QualityNode {\n    readonly id: string;\n    readonly label?: string;\n    readonly position?: QualityPosition;\n    readonly kind?: string;\n    readonly type?: string;\n    readonly visible?: boolean;\n    readonly data?: Record<string, unknown>;\n}"
+          "grain": "    | { readonly x: number; readonly y: number; readonly z?: number };\n\nexport interface QualityNode {\n    readonly id: string;\n    label?: string;\n    position?: QualityPosition;\n    readonly kind?: string;\n    readonly type?: string;\n    readonly visible?: boolean;\n    readonly data?: Record<string, unknown>;\n}"
         },
         {
           "name": "QualityEdge",
@@ -37424,7 +37424,7 @@
           "name": "disposeObject3D",
           "kind": "function",
           "fileId": "src/utils/ThreeDisposer",
-          "line": 16,
+          "line": 14,
           "signature": "export function disposeObject3D(object: THREE.Object3D, removeChildren = true): void {",
           "grain": "}\n\nexport function disposeObject3D(object: THREE.Object3D, removeChildren = true): void {\n    for (let i = object.children.length - 1; i >= 0; i--) {\n        disposeObject3D(object.children[i], removeChildren);\n        if (removeChildren) {\n            object.remove(object.children[i]);\n        }\n    }\n\n    const obj = object as THREE.Object3D & { geometry?: THREE.BufferGeometry };"
         },
@@ -37432,7 +37432,7 @@
           "name": "disposeAndDetach",
           "kind": "function",
           "fileId": "src/utils/ThreeDisposer",
-          "line": 49,
+          "line": 47,
           "signature": "export function disposeAndDetach(object: THREE.Object3D, removeChildren = true): void {",
           "doc": "Disposes an object and detaches it from its parent, including geometry, material and textures.",
           "grain": "\n/** Disposes an object and detaches it from its parent, including geometry, material and textures. */\nexport function disposeAndDetach(object: THREE.Object3D, removeChildren = true): void {\n    object.parent?.remove(object);\n    disposeObject3D(object, removeChildren);\n}\n\nexport const ThreeDisposer = { dispose: disposeObject3D, disposeAndDetach };\n"
@@ -37441,7 +37441,7 @@
           "name": "ThreeDisposer",
           "kind": "const",
           "fileId": "src/utils/ThreeDisposer",
-          "line": 54,
+          "line": 52,
           "signature": "ThreeDisposer = { dispose: disposeObject3D, disposeAndDetach }",
           "grain": "}\n\nexport const ThreeDisposer = { dispose: disposeObject3D, disposeAndDetach };\n"
         }
@@ -38149,7 +38149,7 @@
           "line": 13,
           "signature": "export function parentIdOf(node: Node | undefined): string | undefined {",
           "doc": "The id of a node's parent, as the node declares it: in its data, in its parameters, or on the",
-          "grain": " * node itself.\n */\nexport function parentIdOf(node: Node | undefined): string | undefined {\n    if (!node) return undefined;\n    const source = node as unknown as NodeParentSource;\n    return (source.data?.parent ?? source.parameters?.parent ?? source.parent) as\n        string | undefined;\n}\n"
+          "grain": " * node itself.\n */\nexport function parentIdOf(node: Node | undefined): string | undefined {\n    if (!node) return undefined;\n    const source = node as NodeParentSource;\n    const declared = source.data?.parent ?? source.parameters?.parent ?? source.parent;\n    return typeof declared === 'string' ? declared : undefined;\n}\n"
         }
       ],
       "imports": [
