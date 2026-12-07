@@ -128,15 +128,20 @@ const permalinkMs = (() => {
     return Number((ms(start) / 1000).toFixed(3));
 })();
 
-const gzipChunk = (() => {
+const gzipChunk = ((): number | undefined => {
     try {
         const dir = resolve(import.meta.dirname, '../dist/assets');
-        const file = readdirSync(dir).find(
+        const stub = readdirSync(dir).find(
             (name) => name.startsWith('activity-') && name.endsWith('.js'),
         );
-        return file ? gzipSync(readFileSync(resolve(dir, file))).length : 0;
+        if (!stub) return undefined;
+        const read = (name: string): Buffer => readFileSync(resolve(dir, name));
+        const source = read(stub).toString();
+        // The activity chunk is a re-export facade; the SpaceGraph code lives in its target.
+        const target = /export\{[^}]*\}from"\.\/(.+?)"/.exec(source)?.[1];
+        return gzipSync(target ? Buffer.concat([read(stub), read(target)]) : read(stub)).length;
     } catch {
-        return 0;
+        return undefined;
     }
 })();
 
@@ -149,7 +154,7 @@ console.log(
             playSession120Bodies: playFrameMs,
             visionLoopCycle: { ms: visionLoopMs },
             permalinkRoundTrip: { ms: permalinkMs },
-            lazy3DGzipBytes: gzipChunk,
+            lazy3DGzipBytes: gzipChunk ?? null,
         },
         null,
         2,
@@ -164,7 +169,9 @@ if (playFrameMs.ms >= 8) failures.push(`play frame ${playFrameMs.ms}ms >= 8ms`);
 if (!playFrameMs.settled) failures.push('play session did not settle');
 if (visionLoopMs >= 16) failures.push(`vision loop cycle ${visionLoopMs}ms >= 16ms`);
 if (permalinkMs >= 2) failures.push(`permalink round-trip ${permalinkMs}ms >= 2ms`);
-if (gzipChunk > 400 * 1024) failures.push(`3D chunk ${gzipChunk} bytes >= 400KB`);
+if (gzipChunk === undefined)
+    failures.push('lazy 3D chunk missing: run "pnpm --filter pi build" before scale');
+else if (gzipChunk > 400 * 1024) failures.push(`3D chunk ${gzipChunk} bytes >= 400KB`);
 if (failures.length) {
     console.error(`scale budgets exceeded:\n  - ${failures.join('\n  - ')}`);
     process.exit(1);

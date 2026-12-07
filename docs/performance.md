@@ -158,3 +158,8 @@ Best-of-7 microbench (120 bodies, this host, before → after):
 
 `pnpm --filter pi scale` after the change: `forceLayout60Turns` 232 ms (was ~560 ms under load),
 `playSession120Bodies` 0.32 ms/frame, all budgets met.
+
+The scale harness's lazy-chunk budget previously measured the 78-byte `activity-*` re-export stub
+(93 gzip bytes — and 0 when no pi build existed, as in CI), so it could never fail. It now follows
+the stub's re-export to the chunk holding the SpaceGraph code (234,359 gzip bytes on the build
+above) and fails when the chunk or its target is missing; the CI scale job builds the pi app first.
