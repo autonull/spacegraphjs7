@@ -2,10 +2,10 @@
 // All utilities re-exported from single source for better tree-shaking
 
 // Collection utilities
-export { appendTo } from './collection';
+export { appendTo, childrenByID } from './collection';
 
 // Camera utilities
-export type { FitInsets, FitSurface, FitViewResult, InsetRegion } from './CameraUtils';
+export type { FitInsets, FitNode, FitSurface, FitViewResult, InsetRegion } from './CameraUtils';
 export {
     AUTO_FOCUS_DURATION,
     calculateFitView,
@@ -23,6 +23,7 @@ export {
 export {
     dataColor,
     getCompliantColor,
+    hexToRgb,
     getContrastRatio,
     getRelativeLuminance,
     parseColor,
@@ -71,7 +72,16 @@ export {
     normalizeWheel,
 } from './GestureManager';
 // Graph generators
-export { lattice2D, randomMesh, randomTree, scaleFreeGraph, smallWorld } from './graphGenerators';
+export {
+    lattice2D,
+    randomMesh,
+    randomTree,
+    scaleFreeGraph,
+    smallWorld,
+    type GraphGeneratorOptions,
+} from './graphGenerators';
+// Label decluttering
+export { declutterLabels, type LabelRect } from './labelDeclutter';
 export type { Logger, LogLevel } from './logger';
 // Logger
 export { createLogger, logger, setLogLevel } from './logger';
@@ -111,4 +121,4 @@ export { escapeHtml, inlineHTML, SAFE_HREF, SAFE_IMAGE } from '../markup';
 export { directionBetween, latLngToVec3, midpoint, perpendicularTo } from './vector';
 
 // Three.js disposal
-export { ThreeDisposer } from './ThreeDisposer';
+export { disposeAndDetach, disposeObject3D, ThreeDisposer } from './ThreeDisposer';
