@@ -100,11 +100,7 @@ export class GroupNode extends Object3DNode {
             visited.add(currentParent);
 
             const parentNode = this.sg.graph.nodes.get(currentParent);
-            if (
-                parentNode &&
-                (parentNode as any).isGroupNode &&
-                parentNode.data._lastLodVisible === false
-            ) {
+            if (parentNode && parentNode.isGroupNode && parentNode.data._lastLodVisible === false) {
                 return true;
             }
             currentParent = parentIdOf(parentNode);

@@ -83,10 +83,6 @@ export class ToggleNode extends WidgetNode {
         return this._value ? this._offColor : this._onColor;
     }
 
-    protected getPressedColor(): number {
-        return this.getHoverColor();
-    }
-
     protected createLabelContent(ctx: CanvasRenderingContext2D): void {
         this.drawLabelText(
             ctx,

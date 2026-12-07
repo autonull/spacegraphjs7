@@ -1,6 +1,6 @@
 import { accumulateBounds } from '../../layout/bounds';
 import { parseColor } from '../../utils/color';
-import { BaseSystemPlugin } from '../BaseSystemPlugin';
+import { BaseSystemPlugin, hasMethod } from '../BaseSystemPlugin';
 import { MERMAID_HUD_STYLES } from './MermaidStyles';
 import type { HUDPlugin } from '../HUDPlugin';
 import { HUDDOMFactory } from '../hud/HUDDOMFactory';
@@ -146,8 +146,8 @@ export class MermaidPlugin extends BaseSystemPlugin {
                 const data = node.data as Record<string, unknown>;
                 const color = (data.color as string) || nodeColors[nodeIndex % nodeColors.length];
 
-                if (typeof (node as any).updateNodeColor === 'function') {
-                    (node as any).updateNodeColor();
+                if (hasMethod(node, 'updateNodeColor')) {
+                    node.updateNodeColor();
                 } else if (typeof node.updateSpec === 'function') {
                     node.updateSpec({
                         data: { ...node.data, color, themeColors: nodeColors, nodeIndex },

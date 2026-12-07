@@ -124,9 +124,13 @@ export abstract class WidgetNode extends Node {
 
     protected abstract getBaseColor(data: WidgetNodeData | undefined): number;
 
-    protected abstract getHoverColor(): number;
+    protected getHoverColor(): number {
+        return this.getBaseColor(undefined);
+    }
 
-    protected abstract getPressedColor(): number;
+    protected getPressedColor(): number {
+        return this.getHoverColor();
+    }
 
     protected abstract createLabelContent(ctx: CanvasRenderingContext2D, text: string): void;
 

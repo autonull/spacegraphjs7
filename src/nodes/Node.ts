@@ -66,6 +66,8 @@ export abstract class Node extends Surface {
     public focusable = false;
     public focused = false;
     public readonly isNode = true;
+    public readonly isGroupNode: boolean = false;
+    public readonly isDOMNode: boolean = false;
     public readonly resolvedTheme: ResolvedTheme;
     /** Box outline drawn around a mesh node for focus/selection/hover. Undefined until shown. */
     public outlineObject?: THREE.BoxHelper;
@@ -372,6 +374,9 @@ export abstract class Node extends Surface {
         this.data.opacity = opacity;
         return this;
     }
+
+    /** Detail-level hook; group, DOM and HTML nodes override it, the rest ignore it. */
+    updateLod(_distance: number): void {}
 
     setColor(color: number | string): this {
         this.data.color = color;

@@ -1,9 +1,23 @@
 import type * as THREE from 'three';
 import { depthFade, depthTreatment, sceneFadeDensity } from '../depth/DepthCues';
 import type { Node } from '../nodes/Node';
+import { visibleWorldExtent } from '../utils/CameraUtils';
+import { clamp01 } from '../utils/math';
 import { parentIdOf } from '../utils/nodeParent';
 import { BaseSystemPlugin } from './BaseSystemPlugin';
-import { visibleWorldExtent } from '../utils/CameraUtils';
+
+/** The DOM-card surface the visibility pass drives directly; every DOM node provides it. */
+interface DomSurface extends Node {
+    readonly isDOMNode: true;
+    readonly cssObject?: { visible: boolean };
+    readonly domElement?: HTMLElement;
+    setVisibility(visible: boolean): void;
+}
+
+const isDomSurface = (node: Node | undefined): node is DomSurface => node?.isDOMNode === true;
+
+const isHiddenEdgeEnd = (node: Node | undefined): boolean =>
+    node?.object?.visible === false || (isDomSurface(node) && !node.cssObject?.visible);
 
 export interface LODPluginOptions {
     /** Max world distance for perspective cameras. Default: 3000 */
@@ -77,12 +91,9 @@ export class LODPlugin extends BaseSystemPlugin {
     ): Set<string> {
         const hiddenParentIds = new Set<string>();
         for (const node of nodes) {
-            if ((node as any).isGroupNode) {
-                (node as any).updateLod(
-                    isOrtho ? extentHeight : camera.position.distanceTo(node.position),
-                );
-                if ((node.data as Record<string, unknown>)._lastLodVisible === false)
-                    hiddenParentIds.add(node.id);
+            if (node.isGroupNode) {
+                node.updateLod(isOrtho ? extentHeight : camera.position.distanceTo(node.position));
+                if (node.data._lastLodVisible === false) hiddenParentIds.add(node.id);
             }
         }
         return hiddenParentIds;
@@ -124,35 +135,21 @@ export class LODPlugin extends BaseSystemPlugin {
                 transitionRange,
             );
 
-            if ((node as any).isDOMNode) {
-                if ((node as any).cssObject?.visible !== visible)
-                    (node as any).setVisibility(visible);
+            if (isDomSurface(node)) {
+                if (node.cssObject?.visible !== visible) node.setVisibility(visible);
                 if (visible) {
                     const fogOpacity = depthFade(
                         isOrtho ? camera.position.distanceTo(node.position) : distanceOrExtent,
                         fogDensity,
                     );
                     const nextOpacity = opacity * fogOpacity;
-                    if (
-                        (node as any).setOpacity &&
-                        (node as any).domElement?.style.opacity !== String(nextOpacity)
-                    )
-                        (node as any).setOpacity(nextOpacity);
-                    (node as any).updateLod(distanceOrExtent);
+                    if (node.domElement?.style.opacity !== String(nextOpacity))
+                        node.setOpacity(nextOpacity);
+                    node.updateLod(distanceOrExtent);
                 }
-            } else if (!(node as any).isGroupNode) {
+            } else if (!node.isGroupNode) {
                 node.object.visible = visible;
-                if (visible) {
-                    // Use setOpacity if available (updates data.opacity for tests)
-                    if ((node as any).setOpacity) {
-                        (node as any).setOpacity(opacity);
-                    } else if ((node.object as any).material) {
-                        // Fallback for nodes without setOpacity
-                        const mat = (node.object as any).material;
-                        mat.opacity = opacity;
-                        mat.transparent = opacity < 1;
-                    }
-                }
+                if (visible) node.setOpacity(opacity);
             }
         }
     }
@@ -162,8 +159,7 @@ export class LODPlugin extends BaseSystemPlugin {
         maxDistOrExtent: number,
         transitionRange: number,
     ): number {
-        return Math.max(
-            0,
+        return clamp01(
             1 -
                 Math.max(0, distanceOrExtent - (maxDistOrExtent - transitionRange)) /
                     transitionRange,
@@ -183,13 +179,10 @@ export class LODPlugin extends BaseSystemPlugin {
     private _updateEdgeVisibility(): void {
         for (const [, edge] of this.sg!.graph.edges) {
             if (!edge.object) continue;
-            const sourceHidden =
-                edge.source?.object?.visible === false ||
-                ((edge.source as any).isDOMNode && !(edge.source as any).cssObject?.visible);
-            const targetHidden =
-                edge.target?.object?.visible === false ||
-                ((edge.target as any).isDOMNode && !(edge.target as any).cssObject?.visible);
-            edge.object.visible = !edge.suppressLine && !(sourceHidden || targetHidden);
+            edge.object.visible =
+                !edge.suppressLine &&
+                !isHiddenEdgeEnd(edge.source) &&
+                !isHiddenEdgeEnd(edge.target);
         }
     }
 }

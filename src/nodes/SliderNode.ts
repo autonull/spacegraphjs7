@@ -138,14 +138,6 @@ export class SliderNode extends WidgetNode {
         return 0x333333;
     }
 
-    protected getHoverColor(): number {
-        return 0x333333;
-    }
-
-    protected getPressedColor(): number {
-        return 0x333333;
-    }
-
     protected createLabelContent(ctx: CanvasRenderingContext2D): void {
         this.drawLabelText(
             ctx,

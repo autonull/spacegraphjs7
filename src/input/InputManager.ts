@@ -50,6 +50,7 @@ export interface PointerEventData {
     ctrlKey: boolean;
     shiftKey: boolean;
     altKey: boolean;
+    metaKey: boolean;
     target: HTMLElement | null;
 }
 
@@ -499,6 +500,7 @@ export class InputSource {
             ctrlKey: e.ctrlKey,
             shiftKey: e.shiftKey,
             altKey: e.altKey,
+            metaKey: e.metaKey,
             target: e.target as HTMLElement | null,
         };
     }

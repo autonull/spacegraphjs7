@@ -1,7 +1,7 @@
 import { MinimapPlugin, type InteractionPlugin } from '../plugins';
 import { HUDPlugin } from '../plugins/HUDPlugin';
 import { SpaceGraph } from '../SpaceGraph';
-import type { Edge, GraphSpec, Node } from '../types';
+import type { Edge, EdgeSpec, GraphImportData, GraphSpec, Node, NodeSpec } from '../types';
 import {
     addGrid,
     renderButtons,
@@ -186,7 +186,7 @@ export class SpaceGraphApp {
         return this.sg.export();
     }
 
-    public importData(data: any) {
+    public importData(data: GraphImportData) {
         this.sg.import(data);
         this.updateStatsHUD();
     }
@@ -195,12 +195,12 @@ export class SpaceGraphApp {
         this.sg.fitView(padding, duration, nodeIds);
     }
 
-    public addNode(nodeSpec: any) {
+    public addNode(nodeSpec: NodeSpec | Node) {
         this.sg.graph.addNode(nodeSpec);
         this.updateStatsHUD();
     }
 
-    public updateNode(nodeId: string, nodeSpec: any) {
+    public updateNode(nodeId: string, nodeSpec: Partial<NodeSpec>) {
         this.sg.graph.updateNode(nodeId, nodeSpec);
     }
 
@@ -213,12 +213,12 @@ export class SpaceGraphApp {
         }
     }
 
-    public addEdge(edgeSpec: any) {
+    public addEdge(edgeSpec: EdgeSpec | Edge) {
         this.sg.graph.addEdge(edgeSpec);
         this.updateStatsHUD();
     }
 
-    public updateEdge(edgeId: string, edgeSpec: any) {
+    public updateEdge(edgeId: string, edgeSpec: Partial<EdgeSpec>) {
         this.sg.graph.updateEdge(edgeId, edgeSpec);
     }
 
@@ -254,17 +254,30 @@ export class SpaceGraphApp {
         this.sg.dispose();
     }
 
+    /** The element and class a highlight paints, when the surface is an HTML node and a class is set. */
+    private _highlightTarget(
+        surface: Node | Edge,
+    ): { element: HTMLElement; className: string } | undefined {
+        const candidate = surface as { isHtmlNode?: boolean; domElement?: HTMLElement };
+        const className = this.options.selectionHighlightClass;
+        return className && candidate.isHtmlNode && candidate.domElement
+            ? { element: candidate.domElement, className }
+            : undefined;
+    }
+
     private _clearStyle(surface: Node | Edge): void {
-        if ((surface as any).isHtmlNode && this.options.selectionHighlightClass) {
-            (surface as any).domElement.classList.remove(this.options.selectionHighlightClass);
+        const target = this._highlightTarget(surface);
+        if (target) {
+            target.element.classList.remove(target.className);
             return;
         }
         this._restoreColor(surface);
     }
 
     private _applyStyle(surface: Node | Edge, color: number | undefined): void {
-        if ((surface as any).isHtmlNode && this.options.selectionHighlightClass) {
-            (surface as any).domElement.classList.add(this.options.selectionHighlightClass);
+        const target = this._highlightTarget(surface);
+        if (target) {
+            target.element.classList.add(target.className);
             return;
         }
         this._highlightColor(surface, color);

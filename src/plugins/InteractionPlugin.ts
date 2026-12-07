@@ -2,12 +2,13 @@ import { Vector2, Vector3 } from 'three';
 import { FingeringPriority } from '../core/constants';
 import type { Edge } from '../edges/Edge';
 import { PinchZoomFingering, ResizeFingering, WidgetFingering } from '../input/fingerings';
+import type { KeyEventData, PointerEventData } from '../input/InputManager';
 import type { PickResult } from '../input/interfaces/Tangible';
-import type { Node } from '../nodes/Node';
+import { Node } from '../nodes/Node';
 import type { InteractionInputConfig } from '../types';
 import { focusNodeCamera, focusRadiusOf } from '../utils/CameraUtils';
 import { isEditableTarget } from '../utils/DOMUtils';
-import { BaseSystemPlugin } from './BaseSystemPlugin';
+import { BaseSystemPlugin, hasMethod } from './BaseSystemPlugin';
 import { ConnectionHandler } from './interaction/ConnectionHandler';
 import { CursorManager, type CursorMode } from './interaction/CursorManager';
 import { DragHandler } from './interaction/DragHandler';
@@ -18,6 +19,11 @@ import { InteractionRaycaster } from './interaction/RaycasterHelper';
 import { SelectionManager } from './interaction/SelectionManager';
 
 const CLICK_MOVE_THRESHOLD = 5;
+
+/** Payloads the default input config emits on `input:interaction:*`; see DefaultInputConfig. */
+type PointerPayload = PointerEventData & { originalEvent?: PointerEvent };
+type MousePayload = PointerEventData & { originalEvent?: MouseEvent };
+type KeyPayload = KeyEventData & { originalEvent?: KeyboardEvent };
 
 export class InteractionPlugin extends BaseSystemPlugin {
     readonly id = 'interaction';
@@ -98,15 +104,15 @@ export class InteractionPlugin extends BaseSystemPlugin {
     }
 
     private initInputHandlers(): void {
-        this.on('input:interaction:pointerdown', (e: any) => this.handlePointerDown(e));
-        this.on('input:interaction:pointermove', (e: any) => this.handlePointerMove(e));
-        this.on('input:interaction:pointerup', (e: any) => this.handlePointerUp(e));
-        this.on('input:interaction:keydown', (e: any) => this.handleKeyDown(e));
-        this.on('input:interaction:dblclick', (e: any) => this.handleDblClick(e));
-        this.on('input:interaction:contextmenu', (e: any) => this.handleContextMenu(e));
+        this.on('input:interaction:pointerdown', (e: PointerPayload) => this.handlePointerDown(e));
+        this.on('input:interaction:pointermove', (e: PointerPayload) => this.handlePointerMove(e));
+        this.on('input:interaction:pointerup', (e: PointerPayload) => this.handlePointerUp(e));
+        this.on('input:interaction:keydown', (e: KeyPayload) => this.handleKeyDown(e));
+        this.on('input:interaction:dblclick', (e: MousePayload) => this.handleDblClick(e));
+        this.on('input:interaction:contextmenu', (e: MousePayload) => this.handleContextMenu(e));
     }
 
-    private handlePointerDown(e: any): void {
+    private handlePointerDown(e: PointerPayload): void {
         this.pointerDownPosition.set(e.x, e.y);
         this.raycaster.updateMousePosition(e.x, e.y);
 
@@ -147,12 +153,12 @@ export class InteractionPlugin extends BaseSystemPlugin {
         }
     }
 
-    private _handleBoxSelectionStart(e: any): void {
+    private _handleBoxSelectionStart(e: PointerPayload): void {
         this.selectionManager.startBoxSelection(e.x, e.y);
         this.cursorManager.set('crosshair', 'box-select');
     }
 
-    private _handleLeftClick(nodeResult: any): void {
+    private _handleLeftClick(nodeResult: { node: Node; point: Vector3 }): void {
         if (this._mode === 'connect') {
             this.connectionHandler.startConnection(nodeResult.node);
             this.cursorManager.set('crosshair', 'connection');
@@ -160,14 +166,8 @@ export class InteractionPlugin extends BaseSystemPlugin {
         }
 
         const node = nodeResult.node;
-        const pickResult: PickResult = {
-            node,
-            point: nodeResult.hit?.point ?? new Vector3(),
-            distance: nodeResult.hit?.distance ?? 0,
-        };
-
-        if ('onPressStart' in node) {
-            (node as any).onPressStart?.(pickResult);
+        if (hasMethod(node, 'onPressStart')) {
+            node.onPressStart({ node, point: nodeResult.point, distance: 0 } satisfies PickResult);
             this.lastPressedNode = node;
         }
 
@@ -177,22 +177,22 @@ export class InteractionPlugin extends BaseSystemPlugin {
         this.cursorManager.set('grabbing', 'drag');
     }
 
-    private _handleMiddleClick(node: Node, e: any): void {
+    private _handleMiddleClick(node: Node, e: PointerPayload): void {
         e.originalEvent?.preventDefault();
-        if ('isZoomable' in node && (node as any).isZoomable?.()) {
-            (node as any).onZoomStart?.();
+        if (hasMethod(node, 'isZoomable') && node.isZoomable() && hasMethod(node, 'onZoomStart')) {
+            node.onZoomStart();
         }
         focusNodeCamera(this.sg, node);
     }
 
-    private hoverPointer(e: any): HoverPointer {
+    private hoverPointer(e: PointerPayload): HoverPointer {
         return {
-            pointerId: e.originalEvent?.pointerId ?? e.pointerId ?? 0,
+            pointerId: e.originalEvent?.pointerId ?? 0,
             event: e.originalEvent,
         };
     }
 
-    private handlePointerMove(e: any): void {
+    private handlePointerMove(e: PointerPayload): void {
         this.raycaster.updateMousePosition(e.x, e.y);
 
         // A background pan owns the pointer: the map follows the hand, and the hover does not flicker
@@ -232,22 +232,22 @@ export class InteractionPlugin extends BaseSystemPlugin {
 
         let cursorMode: CursorMode = 'auto';
         if (nodeResult?.node) {
-            cursorMode = (nodeResult.node as any).isTouchable ? 'pointer' : 'grab';
+            cursorMode = nodeResult.node.isTouchable ? 'pointer' : 'grab';
         }
         this.cursorManager.set(cursorMode, 'hover');
     }
 
     /** The camera follows the hand: the pointer's delta, in pixels, is the camera's delta. */
-    #panBackground(e: any): void {
+    #panBackground(e: PointerPayload): void {
         const start = this.backgroundPan!;
         this.backgroundPan = { x: e.x, y: e.y };
         this.sg.cameraControls?.pan(e.x - start.x, e.y - start.y);
     }
 
-    private handlePointerUp(e: any): void {
-        const original = e.originalEvent as PointerEvent | undefined;
+    private handlePointerUp(e: PointerPayload): void {
+        const original = e.originalEvent;
         if (original && original.pointerType !== 'mouse') {
-            this.hoverManager.clearPointer(original.pointerId ?? e.pointerId ?? 0);
+            this.hoverManager.clearPointer(original.pointerId ?? 0);
         }
         const wasBoxSelecting = this.selectionManager.isBoxSelectingActive();
         const wasConnecting = this.connectionHandler.isConnectingMode();
@@ -262,8 +262,8 @@ export class InteractionPlugin extends BaseSystemPlugin {
                 point: new Vector3(),
                 distance: 0,
             };
-            if ('onPressStop' in this.lastPressedNode) {
-                (this.lastPressedNode as any).onPressStop?.(pickResult);
+            if (hasMethod(this.lastPressedNode, 'onPressStop')) {
+                this.lastPressedNode.onPressStop(pickResult);
             }
             this.lastPressedNode = null;
         }
@@ -303,7 +303,7 @@ export class InteractionPlugin extends BaseSystemPlugin {
         this.pointerDownEdge = null;
     }
 
-    #emitClick(e: any): void {
+    #emitClick(e: PointerPayload): void {
         const node = this.pointerDownNode;
         const edge = this.pointerDownEdge;
         if (node) {
@@ -318,7 +318,7 @@ export class InteractionPlugin extends BaseSystemPlugin {
         this.sg.events.emit('background:click', { originalEvent: e.originalEvent });
     }
 
-    private handleKeyDown(e: any): void {
+    private handleKeyDown(e: KeyPayload): void {
         if (isEditableTarget(document.activeElement) && e.key !== 'Escape') return;
 
         const selectedNodes = Array.from(this.selectionManager.getSelectedNodes());
@@ -342,7 +342,7 @@ export class InteractionPlugin extends BaseSystemPlugin {
 
             case 'a':
                 if (mod) {
-                    e.preventDefault();
+                    e.originalEvent?.preventDefault();
                     const allNodes = Array.from(this.sg.graph.nodes.values());
                     this.keyboardShortcuts.handleSelectAll(allNodes);
                 }
@@ -350,34 +350,34 @@ export class InteractionPlugin extends BaseSystemPlugin {
 
             case 'c':
                 if (mod && selectedNodes.length > 0) {
-                    e.preventDefault();
+                    e.originalEvent?.preventDefault();
                     this.copiedNodes = [...selectedNodes];
                 }
                 break;
 
             case 'v':
                 if (mod && this.copiedNodes.length > 0) {
-                    e.preventDefault();
+                    e.originalEvent?.preventDefault();
                     this._handlePaste();
                 }
                 break;
 
             case 'z':
                 if (mod) {
-                    e.preventDefault();
-                    (this.sg.events as any).emit('history:undo' as any, {});
+                    e.originalEvent?.preventDefault();
+                    this.emit('history:undo', {});
                 }
                 break;
 
             case 'y':
                 if (mod) {
-                    e.preventDefault();
-                    (this.sg.events as any).emit('history:redo' as any, {});
+                    e.originalEvent?.preventDefault();
+                    this.emit('history:redo', {});
                 }
                 break;
 
             case ' ': {
-                e.preventDefault();
+                e.originalEvent?.preventDefault();
                 const hoveredNode = this.hoverManager.getHoveredNode();
                 if (hoveredNode) this.keyboardShortcuts.handleZoomIn(hoveredNode);
                 break;
@@ -400,7 +400,7 @@ export class InteractionPlugin extends BaseSystemPlugin {
     }
 
     private emitTarget(
-        e: any,
+        e: { x: number; y: number },
         onEdge: (edge: Edge) => void,
         onNode: (node: Node) => void,
         onBackground?: () => void,
@@ -412,15 +412,15 @@ export class InteractionPlugin extends BaseSystemPlugin {
         onBackground?.();
     }
 
-    private handleDblClick(e: any): void {
+    private handleDblClick(e: MousePayload): void {
         this.emitTarget(
             e,
             (edge) => {
-                (this.sg.events as any).emit('edge:dblclick', { edge } as any);
+                this.sg.events.emit('edge:dblclick', { edge, timestamp: Date.now() });
                 this.handleZoomNavigation(edge.target, `edge:${edge.id}`);
             },
             (node) => {
-                (this.sg.events as any).emit('node:dblclick', { node } as any);
+                this.sg.events.emit('node:dblclick', { node });
                 this.handleZoomNavigation(node, node.id);
             },
         );
@@ -431,16 +431,16 @@ export class InteractionPlugin extends BaseSystemPlugin {
         return moved <= (this.input.clickThreshold ?? CLICK_MOVE_THRESHOLD);
     }
 
-    private handleContextMenu(e: any): void {
+    private handleContextMenu(e: MousePayload): void {
         e.originalEvent?.preventDefault();
         if (!this.wasClick(e)) return;
 
-        const payload = { event: e.originalEvent };
+        const payload = { event: e.originalEvent!, timestamp: Date.now() };
         this.emitTarget(
             e,
-            (edge) => (this.sg.events as any).emit('edge:contextmenu', { edge, ...payload }),
-            (node) => (this.sg.events as any).emit('node:contextmenu', { node, ...payload }),
-            () => (this.sg.events as any).emit('graph:contextmenu', payload),
+            (edge) => this.sg.events.emit('edge:contextmenu', { edge, ...payload }),
+            (node) => this.sg.events.emit('node:contextmenu', { node, ...payload }),
+            () => this.sg.events.emit('graph:contextmenu', payload),
         );
     }
 
@@ -448,11 +448,9 @@ export class InteractionPlugin extends BaseSystemPlugin {
         if (!target || !this.sg.cameraControls) return;
         if (this.sg.options.doubleClickFocus === false) return;
 
-        const isNode = 'position' in target;
-        const targetPos = isNode
-            ? (target as Node).position.clone()
-            : (target as Edge).target.position.clone();
-        const width = isNode ? ((target as Node).data as Record<string, unknown>).width : undefined;
+        const isNode = target instanceof Node;
+        const targetPos = isNode ? target.position.clone() : target.target.position.clone();
+        const width = isNode ? (target.data as Record<string, unknown>).width : undefined;
         const targetRadius = focusRadiusOf({ data: { width } });
 
         const controls = this.sg.cameraControls;
