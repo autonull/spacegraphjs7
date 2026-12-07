@@ -53,8 +53,13 @@ export default defineConfig({
                 find: /^@spacegraphjs\/export$/,
                 replacement: resolve(workspace, 'packages/export/src/export.ts'),
             },
+            {
+                find: /^@spacegraphjs\/shared\/(.+)$/,
+                replacement: resolve(workspace, 'packages/shared/src/$1'),
+            },
             ...[
                 'adapter',
+                'shared',
                 'spacegraph-composition',
                 'config',
                 'cytoscape-renderer',
