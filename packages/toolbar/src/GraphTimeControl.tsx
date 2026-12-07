@@ -45,8 +45,13 @@ export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {
         },
     );
 
-    const turnStatuses = () =>
-        (rest.model?.turns ?? []).map((id) => rest.model?.nodes.find((node) => node.id === id));
+    const turnStatuses = () => {
+        // One index pass instead of a full node scan per turn (a long session has thousands of
+        // turns over tens of thousands of nodes). First node wins, matching Array.find.
+        const byID = new Map<string, NonNullable<typeof rest.model>['nodes'][number]>();
+        for (const node of rest.model?.nodes ?? []) if (!byID.has(node.id)) byID.set(node.id, node);
+        return (rest.model?.turns ?? []).map((id) => byID.get(id));
+    };
 
     return (
         <Show when={rest.onCheckpoint && (rest.turnCount ?? 0) > 1} fallback={<></>}>
