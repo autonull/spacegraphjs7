@@ -11,15 +11,6 @@ import type {
 } from './annotations';
 import { withAnnotations } from './annotations';
 
-/** Utility to produce a new object with a key removed. Replaces Solid's `produce` for store updates. */
-function produceWithoutKey<T extends Record<string, unknown>>(
-    obj: T,
-    key: string,
-): Omit<T, string> {
-    const { [key]: _, ...rest } = obj;
-    return rest as Omit<T, string>;
-}
-
 export interface UseAnnotationsOptions<NodeID extends string = string> {
     /** The annotation store (can be in-memory or persisted). */
     store: AnnotationStore;

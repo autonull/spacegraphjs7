@@ -41,8 +41,6 @@ const LAYER_COLORS = {
     output: 0x95e1d3,
 };
 
-const LAYER_NAMES = ['input', 'conv', 'pool', 'hidden', 'attention', 'output'];
-
 function createLayer(
     layerIndex: number,
     layerType: string,
