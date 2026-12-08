@@ -37,7 +37,7 @@ import {
 const LAYER_OPTION_CLASS =
     'flex w-full items-center gap-2 rounded-sm px-2 py-1 text-12-regular text-text-base hover:bg-surface-base-hover disabled:opacity-50';
 
-export interface GraphLayersControlProps {
+export type GraphLayersControlProps = {
     /** Renderer capabilities for feature gating. */
     capabilities?: RendererCapabilities;
     /** Active renderer name. */
@@ -62,7 +62,7 @@ export interface GraphLayersControlProps {
     i18n: I18n;
     Icon?: IconComponent;
     Popover?: PopoverComponent;
-}
+};
 
 export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element {
     const { i18n, Popover, ...rest } = props;

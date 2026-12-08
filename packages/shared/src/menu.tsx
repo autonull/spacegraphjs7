@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 
-export interface MenuOptionProps {
+export type MenuOptionProps = {
     label: string;
     onClick: () => void;
     pressed?: boolean;
@@ -11,7 +11,7 @@ export interface MenuOptionProps {
     ariaLabel?: string;
     keepOpen?: boolean;
     class?: string;
-}
+};
 
 const BASE_CLASS =
     'flex w-full items-center gap-2 rounded-sm px-2 py-1 text-12-regular text-text-base hover:bg-surface-base-hover';

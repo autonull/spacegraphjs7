@@ -10,10 +10,10 @@ import {
     type PopoverProps,
 } from '@spacegraphjs/shared/popover';
 
-export interface ToolbarMenuProps extends Omit<PopoverProps, 'open' | 'onOpenChange'> {
+export type ToolbarMenuProps = Omit<PopoverProps, 'open' | 'onOpenChange'> & {
     /** Custom popover component (optional). */
     Popover?: PopoverComponent;
-}
+};
 
 /**
  * Default toolbar menu using native details/summary.

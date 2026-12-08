@@ -4,7 +4,7 @@ export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';
 
 export const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];
 
-export interface GraphWindowProps {
+export type GraphWindowProps = {
     readonly id: string;
     readonly title: string;
     readonly status: string;
@@ -15,20 +15,20 @@ export interface GraphWindowProps {
     readonly band: GraphWindowBand;
     /** Escaped markup supplied by the host; the shell never interprets it. */
     readonly body: (tab: string) => string;
-}
+};
 
-export interface WindowCard {
+export type WindowCard = {
     readonly id: string;
     readonly title: string;
     readonly focused: boolean;
     readonly hidden: boolean;
-}
+};
 
-export interface GraphWindowState {
+export type GraphWindowState = {
     readonly tab: string;
     readonly focused: boolean;
     readonly hidden: boolean;
-}
+};
 
 export type GraphWindowEvent =
     | { readonly type: 'tab'; readonly tab: string }

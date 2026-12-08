@@ -87,7 +87,7 @@ export function createIconRenderer(hostIcon?: IconComponent): IconComponent {
     };
 }
 
-export interface GraphIconButtonProps {
+export type GraphIconButtonProps = {
     /** The button's accessible name; also its tooltip. */
     label: string;
     /** The icon's name in the icon catalogue. */
@@ -100,7 +100,7 @@ export interface GraphIconButtonProps {
     slot?: string;
     /** Custom icon renderer. */
     Icon?: IconComponent;
-}
+};
 
 /** A ghost icon button: the icon is the affordance, the label names it. */
 export function GraphIconButton(props: GraphIconButtonProps): JSX.Element {

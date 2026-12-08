@@ -12,7 +12,7 @@ import type { DetailMode, GraphViewData } from '@spacegraphjs/shared/types';
 import { DETAIL_MODES, VOCABULARY_KEYS } from '@spacegraphjs/shared/types';
 import { GraphIconButton } from './GraphIconButton';
 
-export interface GraphShowControlProps {
+export type GraphShowControlProps = {
     manualHistoryLength?: number;
     manualFutureLength?: number;
     onUndoManual?: () => void;
@@ -36,7 +36,7 @@ export interface GraphShowControlProps {
     i18n: I18n;
     Icon?: IconComponent;
     Popover?: PopoverComponent;
-}
+};
 
 export function GraphShowControl(props: GraphShowControlProps): JSX.Element {
     const { i18n, Icon, ...rest } = props;

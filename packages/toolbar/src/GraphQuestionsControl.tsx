@@ -23,12 +23,12 @@ const QUESTIONS: readonly (readonly [QuestionName, string])[] = [
     ['find', 'ui.toolbar.questions.find'],
 ];
 
-export interface GraphQuestionsControlProps {
+export type GraphQuestionsControlProps = {
     dispatchCommand?: (command: string) => void;
     i18n: I18n;
     Icon?: IconComponent;
     Popover?: PopoverComponent;
-}
+};
 
 export function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {
     const { dispatchCommand, i18n, Popover } = props;

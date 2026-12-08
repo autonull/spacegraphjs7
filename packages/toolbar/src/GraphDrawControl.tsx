@@ -11,7 +11,7 @@ import type { I18n } from '@spacegraphjs/shared/i18n';
 import type { RendererCapabilities, GraphArrangement, GraphSide } from '@spacegraphjs/shared/types';
 import { GRAPH_ARRANGEMENTS, VOCABULARY_KEYS } from '@spacegraphjs/shared/types';
 
-export interface GraphDrawControlProps {
+export type GraphDrawControlProps = {
     capabilities?: RendererCapabilities;
     billboard?: boolean;
     onToggleBillboard?: () => void;
@@ -27,7 +27,7 @@ export interface GraphDrawControlProps {
     i18n: I18n;
     Icon?: IconComponent;
     Popover?: PopoverComponent;
-}
+};
 
 export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {
     const { i18n, ...rest } = props;

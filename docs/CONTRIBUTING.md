@@ -106,6 +106,48 @@ prop `Icon` and the i18n prop `i18n`, and keep optional props absent rather than
 optionals with conditional spreads (`...(x !== undefined ? { x } : {})`). Legacy
 `controls/*` wrappers keep their `Omit<ComponentProps<…>>` shape until migrated.
 
+#### Detailed convention
+
+**Type declaration**
+- Use `export type <Component>Props = { ... }` (not `interface`) for all new component props
+- Name the type `<ComponentName>Props` matching the component export
+
+**Icon prop**
+- Name: `Icon` (capital I)
+- Type: `IconComponent` from `@spacegraphjs/shared/icons`
+- Optional by default: `Icon?: IconComponent`
+- Required only when the component cannot function without a custom icon renderer
+- Default fallback: use `createIconRenderer()` inside the component
+
+**i18n prop**
+- Name: `i18n` (lowercase)
+- Type: `I18n` from `@spacegraphjs/shared/i18n`
+- Prefer passing the full `I18n` object over destructured `t`/`plural`
+- Optional when a sensible no-op default exists: `i18n?: I18n` with `passthroughI18n` fallback
+- For leaf components that only need `t`/`plural`, destructured is acceptable
+
+**Optional props & exactOptionalPropertyTypes**
+- Declare optional props with `?` (e.g., `disabled?: boolean`)
+- When spreading optional props to child components, use conditional spreads:
+  ```ts
+  {...(props.Icon !== undefined ? { Icon: props.Icon } : {})}
+  ```
+- Do not pass `undefined` explicitly — it violates `exactOptionalPropertyTypes`
+
+**Popover prop (when applicable)**
+- Name: `Popover`
+- Type: `PopoverComponent` from `@spacegraphjs/shared/popover`
+- Optional: `Popover?: PopoverComponent`
+- Default fallback: use `DefaultPopover` inside the component
+
+**Children prop**
+- When a component accepts arbitrary children, use `children: JSX.Element` (not `children?: JSX.Element[]`)
+- For multiple named slots, prefer explicit props over `children`
+
+**Event handler naming**
+- Use `on<Event>` pattern: `onClick`, `onChange`, `onClose`, `onSelect`
+- Callbacks receive only the data needed, not the full event object
+
 4. **Tested the build output**
     ```bash
     pnpm run build

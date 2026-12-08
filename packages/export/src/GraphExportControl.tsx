@@ -6,7 +6,7 @@ import { createIconRenderer, type IconComponent } from '@spacegraphjs/shared/ico
 import { DefaultPopover, type PopoverComponent } from '@spacegraphjs/shared/popover';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 
-export interface GraphExportControlProps {
+export type GraphExportControlProps = {
     onExport?: (format: 'svg' | 'json' | 'html', model: RenderModel) => void;
     renderModel?: RenderModel;
     onCopyView?: () => void;
@@ -14,7 +14,7 @@ export interface GraphExportControlProps {
     plural: I18n['plural'];
     Icon?: IconComponent;
     Popover?: PopoverComponent;
-}
+};
 
 export const GraphExportControl = (props: GraphExportControlProps): JSX.Element => {
     const { onExport, renderModel, onCopyView, t, Icon, Popover } = props;

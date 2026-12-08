@@ -12,13 +12,13 @@ import type { Layout } from '@spacegraphjs/shared/types';
 import { ToolbarMenu } from './ToolbarMenu';
 import { LAYOUTS, VOCABULARY_KEYS } from '@spacegraphjs/shared/types';
 
-export interface GraphLayoutControlProps {
+export type GraphLayoutControlProps = {
     layout?: Layout;
     onLayoutChange?: (layout: Layout) => void;
     i18n: I18n;
     Icon?: IconComponent;
     Popover?: PopoverComponent;
-}
+};
 
 export function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {
     const { layout, onLayoutChange, i18n, Popover } = props;

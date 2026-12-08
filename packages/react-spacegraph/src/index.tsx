@@ -6,14 +6,14 @@ import { createElement, useEffect, useRef, type CSSProperties, type ReactElement
 import type { GraphRenderer, RenderModel, RenderTheme } from '@spacegraphjs/renderer';
 import { bindingOptionsFrom, GraphBinding, type GraphViewPropsBase } from 'spacegraphjs/control';
 
-export interface GraphViewProps extends GraphViewPropsBase<
+export type GraphViewProps = GraphViewPropsBase<
     RenderTheme,
     GraphRenderer,
     RenderModel
-> {
+> & {
     className?: string;
     style?: CSSProperties;
-}
+};
 
 export const GraphView = (props: GraphViewProps): ReactElement => {
     const containerRef = useRef<HTMLDivElement>(null);

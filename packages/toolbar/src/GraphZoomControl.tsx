@@ -7,7 +7,7 @@ import type { IconComponent } from '@spacegraphjs/shared/icons';
 import type { I18n } from '@spacegraphjs/shared/i18n';
 import { GraphIconButton } from './GraphIconButton';
 
-export interface GraphZoomControlProps {
+export type GraphZoomControlProps = {
     zoomPercent?: number;
     onZoomOut?: () => void;
     onZoomIn?: () => void;
@@ -16,7 +16,7 @@ export interface GraphZoomControlProps {
     onFit: () => void;
     i18n: I18n;
     Icon?: IconComponent;
-}
+};
 
 export function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {
     const { zoomPercent, onZoomOut, onZoomIn, zoomOutDisabled, zoomInDisabled, i18n, Icon } = props;

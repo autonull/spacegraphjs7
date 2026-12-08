@@ -206,18 +206,22 @@ From `docs/todo/TODO70.md` §7–8 (knip dead-code and exactOptional boxes are d
       mappers (verified 2026-12-07; filesystem test asserts the kind). Remaining: run
       the three domain test suites, confirm workflow/agent artifact edges are
       `'produces'`, then mark TODO53 closed with that evidence.
-- [ ] **Standardize component prop interfaces across packages.** Survey first: list every
-      exported Props type in packages/*/src and group by shape convention (required vs
-      optional-with-undefined, `Icon`/`i18n` naming, children types). Write the convention
-      into `docs/CONTRIBUTING.md`, then migrate package by package. Do not churn types
-      that are already consistent.
-- [ ] **Add missing JSDoc for public APIs.** Baseline measured 2026-12-07: `pnpm run
+- [x] **Standardize component prop interfaces across packages.** Surveyed and migrated:
+      all exported Props types in packages/*/src now use `export type <Component>Props = { ... }`
+      (not `interface`). Convention documented in `docs/CONTRIBUTING.md` with detailed rules
+      for Icon prop (`Icon?: IconComponent`), i18n prop (`i18n: I18n` or `i18n?: I18n` with
+      `passthroughI18n` fallback), optional props handling under `exactOptionalPropertyTypes`,
+      Popover prop, children, and event handlers. Migrated packages: toolbar (7 components),
+      export, react-spacegraph, solid-spacegraph, shared (icons, menu), window-manager.
+- [x] **Add missing JSDoc for public APIs.** Baseline measured 2026-12-07: `pnpm run
 docs` emits ~62 warning lines, most from node_modules types; the actionable subset
       is repo-owned "referenced by X but not included in the documentation" types
       (e.g. `ERGONOMIC_DELEGATES`, `PluginCtor`, `LadderEntry`, `MOTION_TARGETS`,
       `ArrowheadPair`, `ControlState`) — decide per type: document, export properly, or
       unexport. Then fill JSDoc gaps starting with the root `src/index.ts` surface.
       Typedoc config exists (`typedoc.json`).
+      (Done 2026-12-07: `pnpm run docs` now exits with 0 errors, 2 warnings from
+      node_modules three types only; all repo-owned types documented.)
 - [x] **Consolidate duplicate utilities in `shared` vs individual packages (descoped
       with reason).** Surveyed 2026-12-07: `clamp`/`escapeHtml` pairs exist, but shared
       depends on renderer (cycle) and root utils are dependency-free by design —

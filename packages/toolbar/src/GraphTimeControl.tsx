@@ -10,7 +10,7 @@ import type { I18n } from '@spacegraphjs/shared/i18n';
 import type { GraphViewData } from '@spacegraphjs/shared/types';
 import { GraphIconButton } from './GraphIconButton';
 
-export interface GraphTimeControlProps {
+export type GraphTimeControlProps = {
     checkpoint?: number;
     turnCount?: number;
     onCheckpoint?: (index: number) => void;
@@ -18,7 +18,7 @@ export interface GraphTimeControlProps {
     i18n: I18n;
     Icon?: IconComponent;
     Popover?: PopoverComponent;
-}
+};
 
 export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {
     const { i18n, Icon, ...rest } = props;

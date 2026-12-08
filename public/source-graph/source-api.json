@@ -4770,11 +4770,11 @@
       "symbols": [
         {
           "name": "GraphExportControlProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/export/src/GraphExportControl",
           "line": 9,
-          "signature": "export interface GraphExportControlProps {",
-          "grain": "import type { I18n } from '@spacegraphjs/shared/i18n';\n\nexport interface GraphExportControlProps {\n    onExport?: (format: 'svg' | 'json' | 'html', model: RenderModel) => void;\n    renderModel?: RenderModel;\n    onCopyView?: () => void;\n    t: I18n['t'];\n    plural: I18n['plural'];\n    Icon?: IconComponent;\n    Popover?: PopoverComponent;\n}"
+          "signature": "export type GraphExportControlProps = {",
+          "grain": "import type { I18n } from '@spacegraphjs/shared/i18n';\n\nexport type GraphExportControlProps = {\n    onExport?: (format: 'svg' | 'json' | 'html', model: RenderModel) => void;\n    renderModel?: RenderModel;\n    onCopyView?: () => void;\n    t: I18n['t'];\n    plural: I18n['plural'];\n    Icon?: IconComponent;\n    Popover?: PopoverComponent;\n};"
         },
         {
           "name": "GraphExportControl",
@@ -4782,7 +4782,7 @@
           "fileId": "packages/export/src/GraphExportControl",
           "line": 19,
           "signature": "GraphExportControl = (props: GraphExportControlProps): JSX.Element => {",
-          "grain": "}\n\nexport const GraphExportControl = (props: GraphExportControlProps): JSX.Element => {\n    const { onExport, renderModel, onCopyView, t, Icon, Popover } = props;\n    const renderIcon = Icon ?? createIconRenderer();\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    return (\n        <>\n            <Show when={onCopyView} fallback={null}>\n                <button"
+          "grain": "};\n\nexport const GraphExportControl = (props: GraphExportControlProps): JSX.Element => {\n    const { onExport, renderModel, onCopyView, t, Icon, Popover } = props;\n    const renderIcon = Icon ?? createIconRenderer();\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    return (\n        <>\n            <Show when={onCopyView} fallback={null}>\n                <button"
         }
       ],
       "imports": [],
@@ -8881,11 +8881,11 @@
       "symbols": [
         {
           "name": "GraphViewProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/react-spacegraph/src/index",
           "line": 9,
-          "signature": "export interface GraphViewProps extends GraphViewPropsBase<",
-          "grain": "import { bindingOptionsFrom, GraphBinding, type GraphViewPropsBase } from 'spacegraphjs/control';\n\nexport interface GraphViewProps extends GraphViewPropsBase<\n    RenderTheme,\n    GraphRenderer,\n    RenderModel\n> {\n    className?: string;\n    style?: CSSProperties;\n}\n"
+          "signature": "export type GraphViewProps = GraphViewPropsBase<",
+          "grain": "import { bindingOptionsFrom, GraphBinding, type GraphViewPropsBase } from 'spacegraphjs/control';\n\nexport type GraphViewProps = GraphViewPropsBase<\n    RenderTheme,\n    GraphRenderer,\n    RenderModel\n> & {\n    className?: string;\n    style?: CSSProperties;\n};\n"
         },
         {
           "name": "GraphView",
@@ -8893,7 +8893,7 @@
           "fileId": "packages/react-spacegraph/src/index",
           "line": 18,
           "signature": "GraphView = (props: GraphViewProps): ReactElement => {",
-          "grain": "}\n\nexport const GraphView = (props: GraphViewProps): ReactElement => {\n    const containerRef = useRef<HTMLDivElement>(null);\n    const bindingRef = useRef<GraphBinding<RenderTheme> | null>(null);\n\n    // Mount once per container. Prop changes flow through the effects below; a StrictMode double-invoke\n    // disposes the first binding, whose pending mount then disposes its own renderer.\n    useEffect(() => {\n        const container = containerRef.current;\n        if (!container) return;"
+          "grain": "};\n\nexport const GraphView = (props: GraphViewProps): ReactElement => {\n    const containerRef = useRef<HTMLDivElement>(null);\n    const bindingRef = useRef<GraphBinding<RenderTheme> | null>(null);\n\n    // Mount once per container. Prop changes flow through the effects below; a StrictMode double-invoke\n    // disposes the first binding, whose pending mount then disposes its own renderer.\n    useEffect(() => {\n        const container = containerRef.current;\n        if (!container) return;"
         }
       ],
       "imports": [
@@ -11241,11 +11241,11 @@
         },
         {
           "name": "GraphIconButtonProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/shared/src/icons",
           "line": 90,
-          "signature": "export interface GraphIconButtonProps {",
-          "grain": "}\n\nexport interface GraphIconButtonProps {\n    /** The button's accessible name; also its tooltip. */\n    label: string;\n    /** The icon's name in the icon catalogue. */\n    icon: string;\n    onClick: () => void;\n    /** A toggle's state; absent for a plain button. */\n    pressed?: boolean;\n    disabled?: boolean;"
+          "signature": "export type GraphIconButtonProps = {",
+          "grain": "}\n\nexport type GraphIconButtonProps = {\n    /** The button's accessible name; also its tooltip. */\n    label: string;\n    /** The icon's name in the icon catalogue. */\n    icon: string;\n    onClick: () => void;\n    /** A toggle's state; absent for a plain button. */\n    pressed?: boolean;\n    disabled?: boolean;"
         },
         {
           "name": "GraphIconButton",
@@ -11586,11 +11586,11 @@
       "symbols": [
         {
           "name": "MenuOptionProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/shared/src/menu",
           "line": 3,
-          "signature": "export interface MenuOptionProps {",
-          "grain": "import type { JSX } from '@solidjs/web';\n\nexport interface MenuOptionProps {\n    label: string;\n    onClick: () => void;\n    pressed?: boolean;\n    disabled?: boolean;\n    slot?: string;\n    value?: string;\n    title?: string;\n    ariaLabel?: string;"
+          "signature": "export type MenuOptionProps = {",
+          "grain": "import type { JSX } from '@solidjs/web';\n\nexport type MenuOptionProps = {\n    label: string;\n    onClick: () => void;\n    pressed?: boolean;\n    disabled?: boolean;\n    slot?: string;\n    value?: string;\n    title?: string;\n    ariaLabel?: string;"
         },
         {
           "name": "MenuOption",
@@ -11611,7 +11611,7 @@
         }
       ],
       "imports": [],
-      "grain": "import type { JSX } from '@solidjs/web';\n\nexport interface MenuOptionProps {\n    label: string;\n    onClick: () => void;\n    pressed?: boolean;\n    disabled?: boolean;\n    slot?: string;\n    value?: string;\n    title?: string;\n    ariaLabel"
+      "grain": "import type { JSX } from '@solidjs/web';\n\nexport type MenuOptionProps = {\n    label: string;\n    onClick: () => void;\n    pressed?: boolean;\n    disabled?: boolean;\n    slot?: string;\n    value?: string;\n    title?: string;\n    ariaLabel?: "
     },
     {
       "id": "packages/shared/src/navigation",
@@ -12410,11 +12410,11 @@
       "symbols": [
         {
           "name": "GraphViewProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/solid-spacegraph/src/index",
           "line": 9,
-          "signature": "export interface GraphViewProps extends GraphViewPropsBase<",
-          "grain": "import { bindingOptionsFrom, GraphBinding, type GraphViewPropsBase } from 'spacegraphjs/control';\n\nexport interface GraphViewProps extends GraphViewPropsBase<\n    RenderTheme,\n    GraphRenderer,\n    RenderModel\n> {\n    class?: string;\n    style?: Record<string, string>;\n}\n"
+          "signature": "export type GraphViewProps = GraphViewPropsBase<",
+          "grain": "import { bindingOptionsFrom, GraphBinding, type GraphViewPropsBase } from 'spacegraphjs/control';\n\nexport type GraphViewProps = GraphViewPropsBase<\n    RenderTheme,\n    GraphRenderer,\n    RenderModel\n> & {\n    class?: string;\n    style?: Record<string, string>;\n};\n"
         },
         {
           "name": "GraphView",
@@ -12422,7 +12422,7 @@
           "fileId": "packages/solid-spacegraph/src/index",
           "line": 18,
           "signature": "GraphView = (props: GraphViewProps) => {",
-          "grain": "}\n\nexport const GraphView = (props: GraphViewProps) => {\n    const container = document.createElement('div');\n    container.style.width = '100%';\n    container.style.height = '100%';\n    if (props.class) container.className = props.class;\n    if (props.style) Object.assign(container.style, props.style);\n\n    let binding: GraphBinding<RenderTheme> | undefined;\n"
+          "grain": "};\n\nexport const GraphView = (props: GraphViewProps) => {\n    const container = document.createElement('div');\n    container.style.width = '100%';\n    container.style.height = '100%';\n    if (props.class) container.className = props.class;\n    if (props.style) Object.assign(container.style, props.style);\n\n    let binding: GraphBinding<RenderTheme> | undefined;\n"
         }
       ],
       "imports": [
@@ -13332,11 +13332,11 @@
       "symbols": [
         {
           "name": "GraphDrawControlProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/toolbar/src/GraphDrawControl",
           "line": 14,
-          "signature": "export interface GraphDrawControlProps {",
-          "grain": "import { GRAPH_ARRANGEMENTS, VOCABULARY_KEYS } from '@spacegraphjs/shared/types';\n\nexport interface GraphDrawControlProps {\n    capabilities?: RendererCapabilities;\n    billboard?: boolean;\n    onToggleBillboard?: () => void;\n    detailFraming?: 'off' | 'card';\n    onDetailFramingChange?: (framing: 'off' | 'card') => void;\n    files?: boolean;\n    onToggleFiles?: () => void;\n    onOpenEqualizer?: () => void;"
+          "signature": "export type GraphDrawControlProps = {",
+          "grain": "import { GRAPH_ARRANGEMENTS, VOCABULARY_KEYS } from '@spacegraphjs/shared/types';\n\nexport type GraphDrawControlProps = {\n    capabilities?: RendererCapabilities;\n    billboard?: boolean;\n    onToggleBillboard?: () => void;\n    detailFraming?: 'off' | 'card';\n    onDetailFramingChange?: (framing: 'off' | 'card') => void;\n    files?: boolean;\n    onToggleFiles?: () => void;\n    onOpenEqualizer?: () => void;"
         },
         {
           "name": "GraphDrawControl",
@@ -13344,7 +13344,7 @@
           "fileId": "packages/toolbar/src/GraphDrawControl",
           "line": 32,
           "signature": "export function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {\n    const { i18n, ...rest } = props;\n\n    return (\n        <>\n            <Show when={rest.capabilities?.cardFacing && rest.onToggleBillboard} fallback={<></>}>\n                {menuOption({\n                    label: i18n.t(\n                        rest.billboard ? 'ui.toolbar.billboard' : 'ui.toolbar.billboardOff',"
+          "grain": "};\n\nexport function GraphDrawControl(props: GraphDrawControlProps): JSX.Element {\n    const { i18n, ...rest } = props;\n\n    return (\n        <>\n            <Show when={rest.capabilities?.cardFacing && rest.onToggleBillboard} fallback={<></>}>\n                {menuOption({\n                    label: i18n.t(\n                        rest.billboard ? 'ui.toolbar.billboard' : 'ui.toolbar.billboardOff',"
         }
       ],
       "imports": [],
@@ -13365,11 +13365,11 @@
       "symbols": [
         {
           "name": "GraphLayersControlProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/toolbar/src/GraphLayersControl",
           "line": 40,
-          "signature": "export interface GraphLayersControlProps {",
-          "grain": "    'flex w-full items-center gap-2 rounded-sm px-2 py-1 text-12-regular text-text-base hover:bg-surface-base-hover disabled:opacity-50';\n\nexport interface GraphLayersControlProps {\n    /** Renderer capabilities for feature gating. */\n    capabilities?: RendererCapabilities;\n    /** Active renderer name. */\n    renderer?: string;\n    /** Semantic zoom level. */\n    level?: ZoomLevel;\n    /** Callback when level changes. */\n    onLevel?: (level: ZoomLevel) => void;"
+          "signature": "export type GraphLayersControlProps = {",
+          "grain": "    'flex w-full items-center gap-2 rounded-sm px-2 py-1 text-12-regular text-text-base hover:bg-surface-base-hover disabled:opacity-50';\n\nexport type GraphLayersControlProps = {\n    /** Renderer capabilities for feature gating. */\n    capabilities?: RendererCapabilities;\n    /** Active renderer name. */\n    renderer?: string;\n    /** Semantic zoom level. */\n    level?: ZoomLevel;\n    /** Callback when level changes. */\n    onLevel?: (level: ZoomLevel) => void;"
         },
         {
           "name": "GraphLayersControl",
@@ -13377,7 +13377,7 @@
           "fileId": "packages/toolbar/src/GraphLayersControl",
           "line": 67,
           "signature": "export function GraphLayersControl(props: GraphLayersControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphLayersControl(props: GraphLayersControlProps): JSX.Element {\n    const { i18n, Popover, ...rest } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    const facets = () => rest.facets;\n    const presetStatuses = (preset: (typeof PROFILE_PRESETS)[number]) =>\n        'statuses' in preset ? preset.statuses : undefined;\n    const activeProfile = () =>\n        PROFILE_PRESETS.find((preset) => {"
+          "grain": "};\n\nexport function GraphLayersControl(props: GraphLayersControlProps): JSX.Element {\n    const { i18n, Popover, ...rest } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    const facets = () => rest.facets;\n    const presetStatuses = (preset: (typeof PROFILE_PRESETS)[number]) =>\n        'statuses' in preset ? preset.statuses : undefined;\n    const activeProfile = () =>\n        PROFILE_PRESETS.find((preset) => {"
         }
       ],
       "imports": [
@@ -13399,11 +13399,11 @@
       "symbols": [
         {
           "name": "GraphLayoutControlProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/toolbar/src/GraphLayoutControl",
           "line": 15,
-          "signature": "export interface GraphLayoutControlProps {",
-          "grain": "import { LAYOUTS, VOCABULARY_KEYS } from '@spacegraphjs/shared/types';\n\nexport interface GraphLayoutControlProps {\n    layout?: Layout;\n    onLayoutChange?: (layout: Layout) => void;\n    i18n: I18n;\n    Icon?: IconComponent;\n    Popover?: PopoverComponent;\n}\n\nexport function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {"
+          "signature": "export type GraphLayoutControlProps = {",
+          "grain": "import { LAYOUTS, VOCABULARY_KEYS } from '@spacegraphjs/shared/types';\n\nexport type GraphLayoutControlProps = {\n    layout?: Layout;\n    onLayoutChange?: (layout: Layout) => void;\n    i18n: I18n;\n    Icon?: IconComponent;\n    Popover?: PopoverComponent;\n};\n\nexport function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {"
         },
         {
           "name": "GraphLayoutControl",
@@ -13411,7 +13411,7 @@
           "fileId": "packages/toolbar/src/GraphLayoutControl",
           "line": 23,
           "signature": "export function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {\n    const { layout, onLayoutChange, i18n, Popover } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    return (\n        <Show when={onLayoutChange} fallback={<></>}>\n            <ToolbarMenu\n                slot=\"graph-toolbar-layout\"\n                label={i18n.t('ui.toolbar.layout')}"
+          "grain": "};\n\nexport function GraphLayoutControl(props: GraphLayoutControlProps): JSX.Element {\n    const { layout, onLayoutChange, i18n, Popover } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    return (\n        <Show when={onLayoutChange} fallback={<></>}>\n            <ToolbarMenu\n                slot=\"graph-toolbar-layout\"\n                label={i18n.t('ui.toolbar.layout')}"
         }
       ],
       "imports": [
@@ -13433,11 +13433,11 @@
       "symbols": [
         {
           "name": "GraphQuestionsControlProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/toolbar/src/GraphQuestionsControl",
           "line": 26,
-          "signature": "export interface GraphQuestionsControlProps {",
-          "grain": "];\n\nexport interface GraphQuestionsControlProps {\n    dispatchCommand?: (command: string) => void;\n    i18n: I18n;\n    Icon?: IconComponent;\n    Popover?: PopoverComponent;\n}\n\nexport function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {\n    const { dispatchCommand, i18n, Popover } = props;"
+          "signature": "export type GraphQuestionsControlProps = {",
+          "grain": "];\n\nexport type GraphQuestionsControlProps = {\n    dispatchCommand?: (command: string) => void;\n    i18n: I18n;\n    Icon?: IconComponent;\n    Popover?: PopoverComponent;\n};\n\nexport function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {\n    const { dispatchCommand, i18n, Popover } = props;"
         },
         {
           "name": "GraphQuestionsControl",
@@ -13445,7 +13445,7 @@
           "fileId": "packages/toolbar/src/GraphQuestionsControl",
           "line": 33,
           "signature": "export function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {\n    const { dispatchCommand, i18n, Popover } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    const ask = (name: QuestionName) => {\n        if (dispatchCommand) {\n            dispatchCommand(name);\n            return;\n        }"
+          "grain": "};\n\nexport function GraphQuestionsControl(props: GraphQuestionsControlProps): JSX.Element {\n    const { dispatchCommand, i18n, Popover } = props;\n    const PopoverComponent = Popover ?? DefaultPopover;\n\n    const ask = (name: QuestionName) => {\n        if (dispatchCommand) {\n            dispatchCommand(name);\n            return;\n        }"
         }
       ],
       "imports": [
@@ -13467,11 +13467,11 @@
       "symbols": [
         {
           "name": "GraphShowControlProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/toolbar/src/GraphShowControl",
           "line": 15,
-          "signature": "export interface GraphShowControlProps {",
-          "grain": "import { GraphIconButton } from './GraphIconButton';\n\nexport interface GraphShowControlProps {\n    manualHistoryLength?: number;\n    manualFutureLength?: number;\n    onUndoManual?: () => void;\n    onRedoManual?: () => void;\n    detailMode?: DetailMode;\n    onDetailModeChange?: (mode: DetailMode) => void;\n    peek?: boolean;\n    onTogglePeek?: () => void;"
+          "signature": "export type GraphShowControlProps = {",
+          "grain": "import { GraphIconButton } from './GraphIconButton';\n\nexport type GraphShowControlProps = {\n    manualHistoryLength?: number;\n    manualFutureLength?: number;\n    onUndoManual?: () => void;\n    onRedoManual?: () => void;\n    detailMode?: DetailMode;\n    onDetailModeChange?: (mode: DetailMode) => void;\n    peek?: boolean;\n    onTogglePeek?: () => void;"
         },
         {
           "name": "GraphShowControl",
@@ -13479,7 +13479,7 @@
           "fileId": "packages/toolbar/src/GraphShowControl",
           "line": 41,
           "signature": "export function GraphShowControl(props: GraphShowControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphShowControl(props: GraphShowControlProps): JSX.Element {\n    const { i18n, Icon, ...rest } = props;\n\n    return (\n        <>\n            <Show\n                when={\n                    rest.manualHistoryLength !== undefined || rest.manualFutureLength !== undefined\n                }"
+          "grain": "};\n\nexport function GraphShowControl(props: GraphShowControlProps): JSX.Element {\n    const { i18n, Icon, ...rest } = props;\n\n    return (\n        <>\n            <Show\n                when={\n                    rest.manualHistoryLength !== undefined || rest.manualFutureLength !== undefined\n                }"
         }
       ],
       "imports": [
@@ -13535,11 +13535,11 @@
       "symbols": [
         {
           "name": "GraphTimeControlProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/toolbar/src/GraphTimeControl",
           "line": 13,
-          "signature": "export interface GraphTimeControlProps {",
-          "grain": "import { GraphIconButton } from './GraphIconButton';\n\nexport interface GraphTimeControlProps {\n    checkpoint?: number;\n    turnCount?: number;\n    onCheckpoint?: (index: number) => void;\n    model?: GraphViewData;\n    i18n: I18n;\n    Icon?: IconComponent;\n    Popover?: PopoverComponent;\n}"
+          "signature": "export type GraphTimeControlProps = {",
+          "grain": "import { GraphIconButton } from './GraphIconButton';\n\nexport type GraphTimeControlProps = {\n    checkpoint?: number;\n    turnCount?: number;\n    onCheckpoint?: (index: number) => void;\n    model?: GraphViewData;\n    i18n: I18n;\n    Icon?: IconComponent;\n    Popover?: PopoverComponent;\n};"
         },
         {
           "name": "GraphTimeControl",
@@ -13547,7 +13547,7 @@
           "fileId": "packages/toolbar/src/GraphTimeControl",
           "line": 23,
           "signature": "export function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {\n    const { i18n, Icon, ...rest } = props;\n    const [timeOpen, setTimeOpen] = createSignal<boolean>();\n    const offLive = () =>\n        rest.checkpoint !== undefined &&\n        rest.turnCount !== undefined &&\n        rest.checkpoint < rest.turnCount - 1;\n    const timeShown = () => timeOpen() ?? offLive();\n"
+          "grain": "};\n\nexport function GraphTimeControl(props: GraphTimeControlProps): JSX.Element {\n    const { i18n, Icon, ...rest } = props;\n    const [timeOpen, setTimeOpen] = createSignal<boolean>();\n    const offLive = () =>\n        rest.checkpoint !== undefined &&\n        rest.turnCount !== undefined &&\n        rest.checkpoint < rest.turnCount - 1;\n    const timeShown = () => timeOpen() ?? offLive();\n"
         }
       ],
       "imports": [
@@ -13663,11 +13663,11 @@
       "symbols": [
         {
           "name": "GraphZoomControlProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/toolbar/src/GraphZoomControl",
           "line": 10,
-          "signature": "export interface GraphZoomControlProps {",
-          "grain": "import { GraphIconButton } from './GraphIconButton';\n\nexport interface GraphZoomControlProps {\n    zoomPercent?: number;\n    onZoomOut?: () => void;\n    onZoomIn?: () => void;\n    zoomOutDisabled?: boolean;\n    zoomInDisabled?: boolean;\n    onFit: () => void;\n    i18n: I18n;\n    Icon?: IconComponent;"
+          "signature": "export type GraphZoomControlProps = {",
+          "grain": "import { GraphIconButton } from './GraphIconButton';\n\nexport type GraphZoomControlProps = {\n    zoomPercent?: number;\n    onZoomOut?: () => void;\n    onZoomIn?: () => void;\n    zoomOutDisabled?: boolean;\n    zoomInDisabled?: boolean;\n    onFit: () => void;\n    i18n: I18n;\n    Icon?: IconComponent;"
         },
         {
           "name": "GraphZoomControl",
@@ -13675,7 +13675,7 @@
           "fileId": "packages/toolbar/src/GraphZoomControl",
           "line": 21,
           "signature": "export function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {",
-          "grain": "}\n\nexport function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {\n    const { zoomPercent, onZoomOut, onZoomIn, zoomOutDisabled, zoomInDisabled, i18n, Icon } = props;\n\n    return (\n        <div class=\"flex items-center gap-1\">\n            <GraphIconButton\n                label={i18n.t('ui.toolbar.zoomOut')}\n                icon=\"expand\"\n                {...(zoomOutDisabled !== undefined ? { disabled: zoomOutDisabled } : {})}"
+          "grain": "};\n\nexport function GraphZoomControl(props: GraphZoomControlProps): JSX.Element {\n    const { zoomPercent, onZoomOut, onZoomIn, zoomOutDisabled, zoomInDisabled, i18n, Icon } = props;\n\n    return (\n        <div class=\"flex items-center gap-1\">\n            <GraphIconButton\n                label={i18n.t('ui.toolbar.zoomOut')}\n                icon=\"expand\"\n                {...(zoomOutDisabled !== undefined ? { disabled: zoomOutDisabled } : {})}"
         }
       ],
       "imports": [
@@ -13697,11 +13697,11 @@
       "symbols": [
         {
           "name": "ToolbarMenuProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/toolbar/src/ToolbarMenu",
           "line": 13,
-          "signature": "export interface ToolbarMenuProps extends Omit<PopoverProps, 'open' | 'onOpenChange'> {",
-          "grain": "} from '@spacegraphjs/shared/popover';\n\nexport interface ToolbarMenuProps extends Omit<PopoverProps, 'open' | 'onOpenChange'> {\n    /** Custom popover component (optional). */\n    Popover?: PopoverComponent;\n}\n\n/**\n * Default toolbar menu using native details/summary.\n * Hosts can provide their own Popover and Icon components via props.\n */"
+          "signature": "export type ToolbarMenuProps = Omit<PopoverProps, 'open' | 'onOpenChange'> & {",
+          "grain": "} from '@spacegraphjs/shared/popover';\n\nexport type ToolbarMenuProps = Omit<PopoverProps, 'open' | 'onOpenChange'> & {\n    /** Custom popover component (optional). */\n    Popover?: PopoverComponent;\n};\n\n/**\n * Default toolbar menu using native details/summary.\n * Hosts can provide their own Popover and Icon components via props.\n */"
         },
         {
           "name": "ToolbarMenu",
@@ -14459,7 +14459,7 @@
           "fileId": "packages/window-manager/src/graph-window",
           "line": 3,
           "signature": "export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';",
-          "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWindowProps {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;"
+          "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport type GraphWindowProps = {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;"
         },
         {
           "name": "WINDOW_BANDS",
@@ -14467,31 +14467,31 @@
           "fileId": "packages/window-manager/src/graph-window",
           "line": 5,
           "signature": "WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail']",
-          "grain": "export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWindowProps {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;\n    readonly tabs: readonly string[];\n    readonly activeTab: string;"
+          "grain": "export type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport type GraphWindowProps = {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;\n    readonly tabs: readonly string[];\n    readonly activeTab: string;"
         },
         {
           "name": "GraphWindowProps",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/window-manager/src/graph-window",
           "line": 7,
-          "signature": "export interface GraphWindowProps {",
-          "grain": "export const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWindowProps {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;\n    readonly tabs: readonly string[];\n    readonly activeTab: string;\n    readonly focused: boolean;\n    readonly band: GraphWindowBand;"
+          "signature": "export type GraphWindowProps = {",
+          "grain": "export const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport type GraphWindowProps = {\n    readonly id: string;\n    readonly title: string;\n    readonly status: string;\n    readonly tone?: string;\n    readonly tabs: readonly string[];\n    readonly activeTab: string;\n    readonly focused: boolean;\n    readonly band: GraphWindowBand;"
         },
         {
           "name": "WindowCard",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/window-manager/src/graph-window",
           "line": 20,
-          "signature": "export interface WindowCard {",
-          "grain": "}\n\nexport interface WindowCard {\n    readonly id: string;\n    readonly title: string;\n    readonly focused: boolean;\n    readonly hidden: boolean;\n}\n\nexport interface GraphWindowState {\n    readonly tab: string;"
+          "signature": "export type WindowCard = {",
+          "grain": "};\n\nexport type WindowCard = {\n    readonly id: string;\n    readonly title: string;\n    readonly focused: boolean;\n    readonly hidden: boolean;\n};\n\nexport type GraphWindowState = {\n    readonly tab: string;"
         },
         {
           "name": "GraphWindowState",
-          "kind": "interface",
+          "kind": "type",
           "fileId": "packages/window-manager/src/graph-window",
           "line": 27,
-          "signature": "export interface GraphWindowState {",
-          "grain": "}\n\nexport interface GraphWindowState {\n    readonly tab: string;\n    readonly focused: boolean;\n    readonly hidden: boolean;\n}\n\nexport type GraphWindowEvent =\n    | { readonly type: 'tab'; readonly tab: string }\n    | { readonly type: 'focus' }"
+          "signature": "export type GraphWindowState = {",
+          "grain": "};\n\nexport type GraphWindowState = {\n    readonly tab: string;\n    readonly focused: boolean;\n    readonly hidden: boolean;\n};\n\nexport type GraphWindowEvent =\n    | { readonly type: 'tab'; readonly tab: string }\n    | { readonly type: 'focus' }"
         },
         {
           "name": "GraphWindowEvent",
@@ -14499,7 +14499,7 @@
           "fileId": "packages/window-manager/src/graph-window",
           "line": 33,
           "signature": "export type GraphWindowEvent =",
-          "grain": "}\n\nexport type GraphWindowEvent =\n    | { readonly type: 'tab'; readonly tab: string }\n    | { readonly type: 'focus' }\n    | { readonly type: 'hide' };\n\nexport const reduceGraphWindow = (\n    state: GraphWindowState,\n    event: GraphWindowEvent,\n): GraphWindowState => {"
+          "grain": "};\n\nexport type GraphWindowEvent =\n    | { readonly type: 'tab'; readonly tab: string }\n    | { readonly type: 'focus' }\n    | { readonly type: 'hide' };\n\nexport const reduceGraphWindow = (\n    state: GraphWindowState,\n    event: GraphWindowEvent,\n): GraphWindowState => {"
         },
         {
           "name": "reduceGraphWindow",
@@ -14535,7 +14535,7 @@
         }
       ],
       "imports": [],
-      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport interface GraphWin"
+      "grain": "import { escapeHtml } from '@spacegraphjs/renderer';\n\nexport type GraphWindowBand = 'dot' | 'glyph' | 'card' | 'detail';\n\nexport const WINDOW_BANDS: readonly GraphWindowBand[] = ['dot', 'glyph', 'card', 'detail'];\n\nexport type GraphWindowPr"
     },
     {
       "id": "packages/window-manager/src/index",

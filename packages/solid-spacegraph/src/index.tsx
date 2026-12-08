@@ -6,14 +6,14 @@ import { createEffect, onCleanup } from 'solid-js';
 import type { GraphRenderer, RenderModel, RenderTheme } from '@spacegraphjs/renderer';
 import { bindingOptionsFrom, GraphBinding, type GraphViewPropsBase } from 'spacegraphjs/control';
 
-export interface GraphViewProps extends GraphViewPropsBase<
+export type GraphViewProps = GraphViewPropsBase<
     RenderTheme,
     GraphRenderer,
     RenderModel
-> {
+> & {
     class?: string;
     style?: Record<string, string>;
-}
+};
 
 export const GraphView = (props: GraphViewProps) => {
     const container = document.createElement('div');
