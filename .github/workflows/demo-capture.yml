@@ -63,7 +63,7 @@ jobs:
 
             - name: Upload smoke artifacts
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: smoke-report
                   path: app/demo/test-results/
@@ -109,7 +109,7 @@ jobs:
 
             - name: Upload visual diffs
               if: failure()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: visual-diffs
                   path: app/demo/test-results/**/*-diff*.png
@@ -174,7 +174,7 @@ jobs:
 
             - name: Upload tour artifacts
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: tour-results
                   path: |
@@ -238,7 +238,7 @@ jobs:
 
             - name: Upload matrix results
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: matrix-results
                   path: app/demo/test-results/matrix-*/
@@ -295,7 +295,7 @@ jobs:
 
             - name: Upload tuning results
               if: always()
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@v7
               with:
                   name: tuning-results
                   path: app/demo/test-results/tune-*/
