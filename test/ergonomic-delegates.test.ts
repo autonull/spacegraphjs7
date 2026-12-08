@@ -38,6 +38,8 @@ describe('SpaceGraph fluent delegates', () => {
         expect(sg.must('a').id).toBe('a');
         expect(sg.findNodes((node) => node.label === 'Plan').map((node) => node.id)).toEqual(['a']);
         expect(sg.where('lane', 'two').map((node) => node.id)).toEqual(['b']);
+        expect(sg.has('lane').map((node) => node.id)).toEqual(['a', 'b']);
+        expect(sg.has('missing')).toEqual([]);
         expect(sg.neighbors('a').map((node) => node.id)).toEqual(['b']);
         expect(sg.adjacent('a').map((node) => node.id)).toEqual(['b']);
         expect(sg.connections('a').map((edge) => edge.id)).toEqual(['e1']);

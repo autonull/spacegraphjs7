@@ -16037,7 +16037,7 @@
           "name": "WidgetBuilder",
           "kind": "class",
           "fileId": "src/builder/node",
-          "line": 261,
+          "line": 264,
           "signature": "export class WidgetBuilder extends NodeBuilder {",
           "grain": "}\n\nexport class WidgetBuilder extends NodeBuilder {\n    constructor(id: string, type = 'ShapeNode') {\n        super(id, type);\n    }\n\n    /** Set toggle handler */\n    onToggle(fn: (value: boolean) => void): this {\n        this.mergeData({ onToggle: fn });\n        return this;"
         }

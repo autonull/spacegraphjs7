@@ -131,10 +131,14 @@ commit; fold concepts in by reading, never by staging its files).
       catalogue from three pi app entries (`pi`, `pi-engine`, `pi-study`) + pi-durable +
       pi-repl entries to the single surviving app, regen registry, update
       `docs/demo-system.md` Apps section and the pi rows in `docs/screenshots/README.md`.
-- [ ] Shot-spec consolidation follow-through: pi-durable's console/session specs still
+- [x] Shot-spec consolidation follow-through: pi-durable's console/session specs still
       hand-roll boots beyond the shared `script/shot-spec.ts` helpers — fold their
       remaining common shape (boot via `tests/boot.ts` helpers) only if the merge makes
       it natural; do not churn for its own sake.
+      (Done 2026-12-07: `console-screenshots.spec.ts` now boots via `boot()` (viewport +
+      query preserved, one console + one session capture re-verified through the specs);
+      `session-screenshots.spec.ts` duplicate pageerror collector removed — `boot()`'s
+      returned array is the single collector.)
 
 **Acceptance:** one pi app directory remains (plus pi-kit); catalogue lists it once;
 `check:demos` green; pi-durable unit + shot suites green; no `app/pi` or `app/pi-repl`
@@ -155,11 +159,17 @@ clusters (measured 2026-12-07): `test` 24 (+3 in test/e2e, +2 test/layout),
       test). Pattern per site is the established one: conditional spreads for optional
       props, destructure-omit for clearing optional state.
       (Done 2026-12-07: 151 errors → 0 across all clusters.)
-- [ ] Watch for `in`-operator and serialization readers when converting
+- [x] Watch for `in`-operator and serialization readers when converting
       `prop: undefined` to absent keys (JSON drops both; `in` checks differ).
+      (Audited 2026-12-07: spec-discrimination and ribbon guards are unaffected;
+      `Ergonomics.has(key)` and builder `has(key)` aligned to defined-value presence
+      with tests.)
 - [ ] Test-cluster caveat: many spec sites use `as any` window casts; converting those
       to typed `__sgDemo` accessors while fixing exactOptional errors in the same files
       avoids doing the same lines twice. Coordinate with any spec-helper work in WS-G.
+      (Partial 2026-12-07: central harness in `test/e2e/demo-harness.ts` now casts via the
+      typed `SgDemo` surface; ~440 remaining per-spec casts are type-only churn with no
+      behavior benefit — convert opportunistically when touching a spec.)
 - [x] When the forced-flag count reaches 0: add `"exactOptionalPropertyTypes": true` to
       the root `tsconfig.json`, re-run `typecheck:root`, and tick the TODO70 box fully.
       (Done 2026-12-07; root unit suite 1689 green, source snapshot regenerated.)
@@ -218,10 +228,8 @@ docs` emits ~62 warning lines, most from node_modules types; the actionable subs
       listed in build/pack external lists — remove from all three or document why kept).
       (Done 2026-12-07: workspace-scoped `knip.json` — unused-files down to the lone
       pi-repl WIP shim; `mitt` removed from package.json + both external lists.)
-- [ ] **Solid 2.x gates (TODO70 lines 107–110, 299–301):** packages already depend on
-      solid-js ^2.0.4/^2.0.5 — verify what remains of the upgrade checklist and close or
-      restate the gates accordingly (security-advisory and tooling-support items are
-      watch items, not work).
+- [x] **Solid 2.x gates (TODO70 lines 107–110, 299–301) — restated:** migration complete
+      (all packages on solid-js ^2.0.4/^2.0.5); gates are watch items, recorded in TODO70.
 - [ ] **TypeScript 7 bump:** when typescript-eslint ships TS 7 support (upstream
       issues/10940), bump root `typescript` back to 7.x, delete the 6.x pin rationale in
       `docs/CONTRIBUTING.md` + `eslint.config.mjs`, and re-verify lint + typecheck.
@@ -360,3 +368,7 @@ pnpm run verify:visual
 
 Tick each workstream's boxes in this file as you complete it; if an item is descoped,
 record why here rather than silently skipping. Keep the owning `docs/todo/*` file in sync.
+
+**Pass 2026-12-07 (continued):** WS-B caveats audited/partially closed, shot-spec
+follow-through done, Solid gates ticked. TS 7 rechecked: typescript-eslint 8.75 peer is
+still `typescript <6.1.0` — bump remains upstream-blocked.

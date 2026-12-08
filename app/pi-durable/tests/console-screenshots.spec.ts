@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CONSOLE_SHOTS, type ConsoleShot } from '../src/shots';
-import { call, settle } from './boot';
+import { boot, call, settle } from './boot';
 import { captureShot, shotOutDir, shotsFromEnv } from '../../../script/shot-spec';
 
 const OUT = shotOutDir(process.env.SG_DURABLE_SHOTS, import.meta.dirname);
@@ -24,18 +24,11 @@ const lineIDs = (page: Page): Promise<string[]> =>
 for (const shot of shots) {
     test(`console shot: ${shot.id} — ${shot.title}`, async ({ page }) => {
         test.skip(!process.env.SG_DURABLE_SHOTS, 'capture-only: use pnpm --filter pi-durable shot');
-        const errors: string[] = [];
-        page.on('pageerror', (error) => errors.push(error.message));
         await page.setViewportSize(shot.viewport ?? { width: 1600, height: 1000 });
         const params = new URLSearchParams({ shot: shot.source });
         if (shot.query)
             for (const [key, value] of new URLSearchParams(shot.query)) params.set(key, value);
-        await page.goto(`/?${params.toString()}`);
-        await page.waitForFunction(
-            () =>
-                (window as { __durable?: { ready?: () => boolean } }).__durable?.ready?.() === true,
-        );
-        await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
+        const errors = await boot(page, `?${params.toString()}`);
         if (shot.focusLine !== undefined) {
             await call(page, 'setView', 'transcript');
             const ids = await lineIDs(page);

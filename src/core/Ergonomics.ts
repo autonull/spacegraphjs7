@@ -85,7 +85,9 @@ export class ErgonomicsAPI {
     has(key: string, value?: unknown): Node[] {
         return value !== undefined
             ? this.where(key, value)
-            : this.sg.graph.query((n: Node) => key in n.data);
+            : this.sg.graph.query(
+                  (n: Node) => (n.data as Record<string, unknown>)[key] !== undefined,
+              );
     }
 
     neighbors(nodeId: string): Node[] {

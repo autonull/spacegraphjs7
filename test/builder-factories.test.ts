@@ -15,6 +15,12 @@ describe('NodeFactory', () => {
         expect(dataOf(NodeFactory.port('p', 'input')).portDirection).toBe('input');
     });
 
+    it('has() reports defined data keys only', () => {
+        const picker = NodeFactory.colorPicker('c', '#00ff00');
+        expect(picker.has('color')).toBe(true);
+        expect(picker.has('missing')).toBe(false);
+    });
+
     it('maps dropdown labels to option objects with matching ids and labels', () => {
         expect(dataOf(NodeFactory.dropdown('d', ['A', 'B'])).options).toEqual([
             { id: 'A', label: 'A' },

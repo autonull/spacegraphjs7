@@ -43,11 +43,8 @@ for (const shot of shots) {
             !process.env.SG_DURABLE_SHOTS,
             'capture-only: use pnpm --filter pi-durable shots:sessions',
         );
-        const errors: string[] = [];
-        page.on('pageerror', (error) => errors.push(error.message));
         await page.setViewportSize({ width: 1600, height: 1000 });
-        const errorsFromBoot = await boot(page);
-        errors.push(...errorsFromBoot);
+        const errors = await boot(page);
         await openPanel(page, 'Sessions');
         if (shot.rtl) await call(page, 'setDirection', 'rtl');
         if (shot.search) await page.fill('#session-search', shot.search);

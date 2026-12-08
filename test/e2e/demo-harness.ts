@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DEMOS, demoHref, type DemoEntry } from '../../app/demo/src/registry.js';
+import type { SgDemo } from '../../app/demo/src/boot.js';
 
 // Shared capture layer for the unified demo tests. A "shot" is data; every surface exposes
 // a window API and the same boot/configure/verify/capture pipeline drives it.
@@ -305,9 +306,13 @@ export async function bootShowcase(page: Page, demo: string, api: string): Promi
     const errors = entry
         ? await bootEntry(page, entry)
         : await boot(page, `/showcase.html?demo=${demo}`);
-    await page.waitForFunction((name) => Boolean((window as any).__sgDemo?.api?.[name]), api, {
-        timeout: 10_000,
-    });
+    await page.waitForFunction(
+        (name) => Boolean((window as { __sgDemo?: SgDemo }).__sgDemo?.api?.[name]),
+        api,
+        {
+            timeout: 10_000,
+        },
+    );
     await settle(page);
     return errors;
 }

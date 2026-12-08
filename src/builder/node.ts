@@ -229,9 +229,12 @@ export class NodeBuilder extends BaseBuilder<NodeSpec> {
         return (this.spec as DataSpec).data?.[key];
     }
 
-    /** Check if data key exists */
+    /** Check if data key carries a value (absent and undefined-valued both read as missing). */
     has(key: string): boolean {
-        return key in ((this.spec as DataSpec).data ?? {});
+        return (
+            ((this.spec as DataSpec).data as Record<string, unknown> | undefined)?.[key] !==
+            undefined
+        );
     }
 
     /** Set draggable flag */
