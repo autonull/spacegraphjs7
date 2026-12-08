@@ -69,9 +69,6 @@ for (const id of ['index', 'showcase', 'explorer', 'catalogue', 'flagship', 'lea
 // Sibling apps keep their own Vite servers and builds; the catalogue lists them so every menu
 // can name them, but the demo build does not bundle them (`external`).
 const apps: Raw[] = [
-    { id: 'pi', category: 'core', path: 'app/pi/index.html', kind: 'app', external: true },
-    { id: 'pi-engine', category: 'core', path: 'app/pi/engine.html', kind: 'app', external: true },
-    { id: 'pi-study', category: 'core', path: 'app/pi/study.html', kind: 'app', external: true },
     {
         id: 'pi-durable-app',
         category: 'core',

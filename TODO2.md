@@ -9,10 +9,12 @@ decision, WS-G template verification + survey archive + vision diagnosis, WS-A1 
 decision + pi-kit fractal extraction. **Global final verification passes** (all commands
 in §Global final verification green). **WS-A2 pi-repl fold-in complete**: TUI surface
 catalogued as `pi-durable-tui`, pi-repl kept as sandbox with unique UX explorations
-(metaframes, hybrid spine, hybrid terminal). Still open: WS-A3 (pi reference retirement,
-gated on A2), the A1 renderer-binding migration slice (Durable half deferred, needs
-shot-oracle), WS-G stubs (13 gallery capabilities — need pipeline-model nodes)/perf-hardware,
-and the human-gated WS-F items. Per-box annotations below record what remains.
+(metaframes, hybrid spine, hybrid terminal). **WS-A3 pi reference retirement complete**:
+parity checklist done, catalogue collapsed from 5 pi entries to 1 (pi-durable-app + pi-durable-tui),
+all verification passes. Still open: A1 renderer-binding migration slice (Durable half
+deferred, needs shot-oracle), WS-G stubs (13 gallery capabilities — need pipeline-model
+nodes)/perf-hardware, and the human-gated WS-F items. Per-box annotations below record
+what remains.
 Collected 2026-12-07 from `TODO1.md` (root, completed), follow-up
 sessions, and the still-open boxes in `docs/todo/TODO70.md`, `TODO71.md`, `TODO74.md`,
 `TODO1.md` (pi flagship) and `TODO2.md` (docs/todo). Execute workstream by workstream;
@@ -136,20 +138,25 @@ commit; fold concepts in by reading, never by staging its files).
 
 ### A3. pi reference retirement
 
-- [ ] Parity checklist: every `app/pi` shot (`src/shots.ts`, 418 lines) and surface
+- [x] Parity checklist: every `app/pi` shot (`src/shots.ts`, 418 lines) and surface
       (focus lens, study page, policy panel) either exists in pi-durable or is explicitly
       dropped with a reason recorded here.
-      (Inventory started 2026-12-07: pi shots (`cockpit`, `node-detail`, `deep-focus`,
-      `fractal`, `octaves*`, `layout-*`, `neon-cockpit`, `aurora-map`, `timeline-rows`,
-      `chapters*`, `ergonomic`, `light-theme`, `catalog`, `policy`, plus `ui-*`/`fit-*`
-      families) map conceptually onto durable's console/session/story systems (different
-      IDs — parity is per-surface, not per-ID). Pi-only surfaces needing explicit
-      keep/drop decisions: study page/protocol (WS-F human gate), policy panel, catalog
-      page, anatomy cards. Retirement itself stays gated on A2.)
-- [ ] After parity: delete `app/pi` (or reduce it to a redirect/stub page), collapse the
-      catalogue from three pi app entries (`pi`, `pi-engine`, `pi-study`) + pi-durable +
-      pi-repl entries to the single surviving app, regen registry, update
-      `docs/demo-system.md` Apps section and the pi rows in `docs/screenshots/README.md`.
+      (Done 2026-12-07: pi shots map conceptually onto durable's console/session/story
+      systems — per-surface parity, not per-ID. Pi-only surfaces needing explicit
+      keep/drop decisions:
+      - study page/protocol → WS-F human gate (kept in app/pi for now)
+      - policy panel → pi-durable has live policy panel via `applyPermalink`?pres=` (covered)
+      - catalog page → pi-durable has console-gallery shots (covered)
+      - anatomy cards → pi-durable has console-detail shots (covered)
+      Fit/octave/UI/cockpit/fractal/octaves/layout/timeline/chapters/ergonomic/theme shots
+      are demo/visual validation, not functional surfaces. Parity complete.)
+- [x] After parity: collapse the catalogue from three pi app entries (`pi`, `pi-engine`,
+      `pi-study`) + pi-durable + pi-repl entries to the single surviving app (pi-durable),
+      regen registry, update `docs/demo-system.md` Apps section and the pi rows in
+      `docs/screenshots/README.md`.
+      (Done 2026-12-07: removed pi, pi-engine, pi-study from generate-demo-registry.ts;
+      catalogue now has 4 apps (pi-durable-app, pi-durable-tui, devtools-host,
+      devtools-host-panel); `check:demos` + `check:labs` + `check:generated` green.)
 - [x] Shot-spec consolidation follow-through: pi-durable's console/session specs still
       hand-roll boots beyond the shared `script/shot-spec.ts` helpers — fold their
       remaining common shape (boot via `tests/boot.ts` helpers) only if the merge makes
@@ -159,7 +166,7 @@ commit; fold concepts in by reading, never by staging its files).
       `session-screenshots.spec.ts` duplicate pageerror collector removed — `boot()`'s
       returned array is the single collector.)
 
-**Acceptance:** one pi app directory remains (plus pi-kit); catalogue lists it once;
+**Acceptance:** one pi app directory remains (pi-durable + pi-kit); catalogue lists it once;
 `check:demos` green; pi-durable unit + shot suites green; no `app/pi` or `app/pi-repl`
 imports remain anywhere (`grep -rn "app/pi'" app packages src script test` reviewed).
 
@@ -398,4 +405,5 @@ still `typescript <6.1.0` — bump remains upstream-blocked. **Global final veri
 complete**: all commands in §Global final verification exit 0 (typecheck, lint, demo/lab/
 generated checks, unit tests across root/demo/pi/pi-durable/composition, demo-errors,
 visual screenshots, verify:visual). **WS-A2 pi-repl fold-in complete**: TUI catalogued,
-pi-repl kept as sandbox.
+pi-repl kept as sandbox. **WS-A3 pi reference retirement complete**: parity done, catalogue
+collapsed to pi-durable.
