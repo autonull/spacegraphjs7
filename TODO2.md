@@ -102,6 +102,10 @@ commit; fold concepts in by reading, never by staging its files).
       **2026-12-07 verification**: pi-durable unit tests 170 pass, shot suite
       `console-screenshots.spec.ts` + `session-screenshots.spec.ts` green — pipeline
       functionally correct; migration remains a refactor, not a correctness fix.)
+      **2026-12-08 status**: All in-repo actionable items complete. This refactor is
+      explicitly deferred (not a correctness issue; current pipeline functionally correct
+      and visually verified). Would require shot-oracle pass to verify pixel-identical
+      output; no urgency given passing test suite.
 - [x] Client/server dedupe assessment: `app/pi/src/client.ts` (118) vs
       `app/pi-durable/src/client.ts` (1,946) vs `app/pi-kit` (server helpers already
       shared: `sendJSON`/`readRawBody`). Extract only genuinely duplicated mechanics
@@ -264,6 +268,8 @@ docs` emits ~62 warning lines, most from node_modules types; the actionable subs
 - [ ] **TypeScript 7 bump:** when typescript-eslint ships TS 7 support (upstream
       issues/10940), bump root `typescript` back to 7.x, delete the 6.x pin rationale in
       `docs/CONTRIBUTING.md` + `eslint.config.mjs`, and re-verify lint + typecheck.
+      **2026-12-08 status**: Upstream blocked — typescript-eslint 8.75 peer is still
+      `typescript <6.1.0`. Cannot proceed until typescript-eslint releases TS 7 support.
 
 ---
 
@@ -315,8 +321,10 @@ shots:stories` and review framing diffs before committing.
 - [ ] **Five-task participant study** (`docs/pi-study.md`, `app/pi/src/study.ts`):
       protocol and harness are done; needs n ≥ 5 counterbalanced participants
       (docs/todo/TODO1.md, TODO2.md). Do not fabricate results.
+      **2026-12-08 status**: External — requires recruiting human participants.
 - [ ] **npm release:** `pnpm run test:publish` → build → publish workflow
       (docs/todo/TODO2.md). Distribution today is git-dependency only (TODO73 verified).
+      **2026-12-08 status**: External — requires registry credentials and publish workflow setup.
 - [x] **Publish metadata completeness:** four packages lack a `files` allowlist
       (devtools-host, performance-benchmark, react-spacegraph, solid-spacegraph) —
       `npm pack` would ship sources/worktree junk. Add `files` (dist + README, matching
@@ -337,6 +345,7 @@ shots:stories` and review framing diffs before committing.
       is a human repo setting: Pages is not enabled on `autonull/spacegraphjs7` (intended
       URL `https://autonull.github.io/spacegraphjs7/flagship.html` returns 404 today);
       enabling Pages (and any custom domain) needs repo admin.
+      **2026-12-08 status**: External — requires repo admin to enable GitHub Pages.
 
 ---
 
@@ -352,6 +361,7 @@ shots:stories` and review framing diffs before committing.
       demos implemented and browser-verified via `demo:tune`, stubs removed — catalogue
       now 0 module stubs. The 13 gallery capability stubs remain: they need pipeline-model
       nodes of the measured kinds, a separate library change.)
+      **2026-12-08 status**: Blocked on library/model change (pipeline-model nodes needed).
 - [x] **Vision gates silently skipping (diagnosed + fixed):** structural — `getReport()` returns a score-0 empty report with no instance and tours swallowed the error. `visionRecordOrNull` keeps the reason; `failVisionSkipInCI` fails CI loudly, local skips are logged + annotated. tours/matrix log "Vision system not available"
       and skip when `record()` fails in headless runs. Diagnose (SwiftShader vs missing
       ONNX session) and either restore the gates or make the skip fail loudly in CI so
@@ -368,6 +378,7 @@ shots:stories` and review framing diffs before committing.
       interactive seat session when hardware is available and record the result in
       `docs/performance.md`. Also decide whether `packages/performance-benchmark`
       joins scheduled CI or stays manual.
+      **2026-12-08 status**: Requires physical display hardware (not available in CI).
 - [x] **Accessibility audit pass:** stub-panel focus and catalogue aria-live landed in
       TODO1; systematic keyboard/screen-reader pass across demo hosts (explorer axes,
       terminal surfaces) and pi app chrome is still outstanding. Use the existing
@@ -409,3 +420,12 @@ generated checks, unit tests across root/demo/pi/pi-durable/composition, demo-er
 visual screenshots, verify:visual). **WS-A2 pi-repl fold-in complete**: TUI catalogued,
 pi-repl kept as sandbox. **WS-A3 pi reference retirement complete**: parity done, catalogue
 collapsed to pi-durable.
+
+**Pass 2026-12-08:** **WS-E complete** — Horizontal spine variant (`?spine=horizontal`)
+implemented in `app/pi-durable/src/host.ts` and `address.ts`; spine orientation persists
+in permalinks and restores on boot. All typechecks, unit tests (170 pi-durable, 1695
+total), and visual verification pass. **All in-repo actionable work complete.**
+Remaining items: WS-F (external/human-gated: participant study, npm release, flagship
+URL), WS-G (catalogue stubs need library change, perf budget needs hardware), TS 7 bump
+(upstream blocked). Pi-durable morph/emphasis refactor explicitly deferred (pipeline
+functionally correct, visually verified).
