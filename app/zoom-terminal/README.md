@@ -1,0 +1,117 @@
+# Zooming Terminal
+
+Several real shells/programs in one zoomable SpaceGraph. Every window is a
+live terminal: drag its head (amber ✋ metaframe) to move it, pull its corner
+(green 🤏) to resize the grid, click inside to type, `Esc` releases the
+keyboard to the camera, double-click dives in. The wheel scrolls that window's
+history (`↑123` in its head returns to the live screen); the program keeps the
+wheel when it tracks the mouse or runs full-screen; `Shift`+wheel always
+scrolls history. `Ctrl`+wheel zooms the camera.
+
+It is a general-purpose terminal, not a demo shell: drag inside a window to
+select text (the program keeps the pointer when it asked for the mouse, so hold
+`Shift` there), `Ctrl`+`Shift`+`C` copies it, and an IME or dictation composes
+straight into the shell at the cursor cell. Pasted text is bracketed only when
+the program negotiated bracketed paste, and clicks are reported only when the
+program asked for the mouse — a plain prompt never sees either.
+
+Notes are part of the same space: `+note` drops one beside whatever you are
+looking at, ready to type into. Drag its head to move it, pull its corner to
+resize it, `⇲` pins it over the screen as a fixed widget, `⇱` drops it back
+into the space.
+
+## Run
+
+```sh
+pnpm --dir app/zoom-terminal run dev        # pty host + vite together
+# → http://localhost:5188
+```
+
+`run dev` starts both processes. Separately: `run server` (PTY host on
+127.0.0.1:5190) and `run dev:ui` (vite only, proxies `/pty` to the host).
+
+The PTY host spawns `$SHELL` (override `ZOOM_TERMINAL_SHELL`) per window, so
+every window is your real shell with real programs: `vim`, `htop`, `ssh`,
+anything. Arbitrary program per first window: `?program=/usr/bin/python3`.
+`?mode=sim` forces the built-in simulated shells (used when the host is
+unreachable, and by the fallback test). Keep more or less history per window
+with `ZOOM_TERMINAL_SCROLLBACK` (default 5000 lines).
+
+## Controls
+
+| Input                    | Effect                                                   |
+| ------------------------ | -------------------------------------------------------- |
+| click inside a window    | focus it and type there                                  |
+| drag inside a window     | select text (`Shift` when the program owns the mouse)    |
+| `Ctrl`+`Shift`+`C`       | copy the selection                                       |
+| `Esc`                    | clear the selection, then release the keyboard           |
+| wheel over a window      | scroll its history                                       |
+| `Shift`+wheel            | scroll a page at a time, even over a full-screen program |
+| `Ctrl`+wheel             | zoom the camera                                          |
+| drag a title bar         | move the window in the space                             |
+| pull the corner          | resize the grid (notes: resize the note)                 |
+| `Shift`+pull the corner  | scale the window's text                                  |
+| double-click a title bar | dive the camera into that window                         |
+| `Ctrl`+`Shift`+`T`       | new terminal, in the focused window's directory          |
+| `Ctrl`+`Shift`+`W`       | close the focused terminal                               |
+| `Ctrl`+`Shift`+`N`       | new note                                                 |
+| `Ctrl`+`Shift`+`B`       | toggle broadcast (keys to every terminal)                |
+| `Ctrl`+`Shift`+`L`       | toggle semantic zoom (rows collapse when far out)        |
+| `Ctrl`+`Shift`+`0`       | frame every window                                       |
+| `Ctrl`+`Shift`+`1`…`9`   | focus window n                                           |
+| `Ctrl`+`Shift`+`←`/`→`   | cycle windows                                            |
+
+## Reading the wall at a glance
+
+Each terminal's title bar carries its own state, so you can tell from the
+overview which window needs you:
+
+- `●` (filled, accent) — it printed something since you last focused it
+- `○` (hollow) — it is printing right now
+- `12s` / `3m` / `1h` — how long it has been quiet
+- `↑123` — the view is 123 lines back through history; click to return
+- `64×18` — the grid size
+
+A window whose program exits (`exit`, Ctrl-D) closes itself and says so. Its
+scrollback is gone with it, as it would be with a closed terminal.
+
+## Security
+
+`server/pty-host.ts` binds **127.0.0.1 only** and spawns commands as the
+user who launched it. It is a local development tool — never expose port
+5190 (or the vite proxy) beyond localhost, and do not browse untrusted pages
+while it runs: a WebSocket carries no origin check, so any local page could
+ask it for a shell.
+
+## How it works
+
+- `server/pty-host.ts` — node-pty owns each process; a headless xterm mirrors
+  its screen and scrollback; styled screens (a viewport window plus the reason
+  it was sent) stream over one WebSocket per window. It also reports the
+  program's working directory, so a new window opens where the focused one is.
+- `src/pty-app.ts` — client `TerminalTuiApp` adapter over that mirror
+  (`screen()`/`cell()` reads, input/resize/scroll writes, history position).
+- `src/main.ts` — `mountTerminalTuiSpace` projects every terminal's rows as
+  graph nodes in one `SpaceGraphRenderer`; host-owned world offsets applied
+  in `project()`. Selection and composed input are the host's own screen-space
+  surfaces: a selection layer over the space and a caret-anchored IME textarea,
+  so the terminal grid stays the model's business (clicks and pastes reach a
+  program only when it negotiated them).
+- `src/frames.ts` — overlay plates glued to each window's rect: head = move
+  grip, corner = resize grip, activity/scroll chips, with per-pointer
+  affordance frames re-pinned during camera motion.
+- `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or
+  pinned screen widgets, one toggle between the two.
+- `src/shell-app.ts` — simulated shell fallback (same session surface).
+
+## Checks
+
+```sh
+pnpm --dir app/zoom-terminal exec tsc --noEmit
+pnpm --dir app/zoom-terminal run test:e2e    # boots pty host + vite
+pnpm --dir app/zoom-terminal run shot        # screenshots/*.png
+```
+
+Fresh-clone note: `node-pty` builds natively on Linux; pnpm-workspace
+`allowBuilds` approves it, and the install script compiles via node-gyp
+(requires python3 + a C++ toolchain).

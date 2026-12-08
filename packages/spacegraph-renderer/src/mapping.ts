@@ -77,11 +77,13 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
     }
-    if (node.html) {
-        const html = directionalHtml(node.html, theme);
+    if (node.html || node.data?.editable === true) {
+        // Markup draws its own surface; an editable node without markup is the
+        // same surface, with the text the reader types into it.
+        const html = node.html ? directionalHtml(node.html, theme) : undefined;
         const data: NodeData = {
             ...node.data,
-            html,
+            ...(html !== undefined ? { html } : {}),
             pointerEvents: interactive ? 'auto' : 'none',
             width: node.size?.[0] ?? 220,
             height: node.size?.[1] ?? 72,

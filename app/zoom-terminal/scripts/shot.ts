@@ -1,0 +1,170 @@
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { chromium } from '@playwright/test';
+
+/**
+ * Local screenshots for review. Everything is captured from the simulated
+ * shells (`?mode=sim`): the virtual filesystem only, so no real home
+ * directory, hostname, or process output can leak into an image. Output goes
+ * to `shots/`, which is git-ignored — never commit it.
+ */
+const root = resolve(import.meta.dirname, '..');
+const out = resolve(root, 'shots');
+const PORT = 5199;
+const BASE = `http://localhost:${PORT}/`;
+const URL = `${BASE}?mode=sim`;
+
+const waitForServer = async (proc: ReturnType<typeof spawn>): Promise<void> => {
+    const deadline = Date.now() + 30_000;
+    while (Date.now() < deadline) {
+        if (proc.exitCode !== null) throw new Error(`vite exited early (${proc.exitCode})`);
+        try {
+            const res = await fetch(BASE);
+            if (res.ok) return;
+        } catch {
+            // not up yet
+        }
+        await new Promise((done) => setTimeout(done, 400));
+    }
+    throw new Error('vite did not come up');
+};
+
+const ready = (page: import('@playwright/test').Page) =>
+    page.waitForFunction(() => (window as { __zt?: { ready?: boolean } }).__zt?.ready === true, {
+        timeout: 20_000,
+    });
+
+const centerOf = async (page: import('@playwright/test').Page, selector: string) => {
+    const box = await page.locator(selector).boundingBox();
+    if (!box) throw new Error(`no box for ${selector}`);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+const main = async (): Promise<void> => {
+    mkdirSync(out, { recursive: true });
+    const proc = spawn(
+        'pnpm',
+        ['exec', 'vite', '--config', 'vite.config.ts', '--port', String(PORT), '--strictPort'],
+        { cwd: root, stdio: 'ignore' },
+    );
+    try {
+        await waitForServer(proc);
+        const browser = await chromium.launch();
+        const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        page.on('console', (msg) => {
+            if (msg.type() === 'error') errors.push(msg.text());
+        });
+        await page.goto(URL);
+        await ready(page);
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: resolve(out, '01-overview.png') });
+
+        // Amber move metaframe on the head.
+        const head = await centerOf(page, '[data-zt-key="build"] .pane-head');
+        await page.mouse.move(head.x, head.y);
+        await page.waitForTimeout(450);
+        await page.screenshot({ path: resolve(out, '02-metaframe-move.png') });
+
+        // Green resize metaframe on the corner grip.
+        const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize');
+        await page.mouse.move(grip.x, grip.y);
+        await page.waitForTimeout(450);
+        await page.screenshot({ path: resolve(out, '03-metaframe-resize.png') });
+
+        // Typing in the shell (virtual filesystem only).
+        const row = await centerOf(page, '[data-node-id="shell:2"]');
+        await page.mouse.click(row.x, row.y);
+        await page.waitForTimeout(300);
+        await page.keyboard.type('ls');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: resolve(out, '04-typing.png') });
+
+        // Dive into one window.
+        const logs = await centerOf(page, '[data-node-id="logs:1"]');
+        await page.mouse.click(logs.x, logs.y, { clickCount: 2 });
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: resolve(out, '05-dive.png') });
+
+        // Composed grid, framed.
+        await page.locator('#tile').click();
+        await page.waitForTimeout(400);
+        await page.evaluate(() =>
+            (window as unknown as { __zt: { fitAll(): void } }).__zt.fitAll(),
+        );
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: resolve(out, '06-tiled.png') });
+
+        // Deep zoom: prove nothing sits between the lines.
+        await page.evaluate(() =>
+            (window as unknown as { __zt: { fitTerminal(k: string): void } }).__zt.fitTerminal(
+                'shell',
+            ),
+        );
+        await page.waitForTimeout(700);
+        const zoomBox = await page.locator('[data-node-id="shell:3"]').boundingBox();
+        if (zoomBox) {
+            // Ctrl+wheel is the camera's: a bare wheel over a window scrolls
+            // its history, exactly as it would in a real terminal.
+            await page.mouse.move(zoomBox.x + 120, zoomBox.y + zoomBox.height / 2);
+            await page.keyboard.down('Control');
+            for (let i = 0; i < 14; i += 1) {
+                await page.mouse.wheel(0, -400);
+                await page.waitForTimeout(110);
+            }
+            await page.keyboard.up('Control');
+        }
+        await page.waitForTimeout(2500);
+        await page.screenshot({ path: resolve(out, '07-deep-zoom.png') });
+
+        // History: scroll a window back through output it already printed.
+        await page.evaluate(() =>
+            (window as unknown as { __zt: { fitAll(): void } }).__zt.fitAll(),
+        );
+        await page.waitForTimeout(700);
+        const logRow = await centerOf(page, '[data-node-id="logs:3"]');
+        await page.mouse.click(logRow.x, logRow.y);
+        await page.waitForTimeout(200);
+        await page.keyboard.type('seq 1 60');
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(700);
+        await page.mouse.move(logRow.x, logRow.y);
+        await page.mouse.wheel(0, -240);
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: resolve(out, '08-history.png') });
+
+        // A note in the space, beside the window it describes.
+        await page.locator('#add-note').click();
+        await page.waitForTimeout(300);
+        await page.keyboard.type('the log tail keeps printing\nwhile the camera is elsewhere');
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: resolve(out, '09-note.png') });
+
+        // Selection: shift-drag over a window whose program takes the mouse,
+        // then the highlight that Ctrl+Shift+C copies.
+        const selected = await centerOf(page, '[data-node-id="logs:4"]');
+        await page.keyboard.down('Shift');
+        await page.mouse.move(selected.x - 50, selected.y);
+        await page.mouse.down();
+        await page.mouse.move(selected.x + 120, selected.y + 3 * 40, { steps: 10 });
+        await page.mouse.up();
+        await page.keyboard.up('Shift');
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: resolve(out, '10-selection.png') });
+
+        await browser.close();
+        if (errors.length) {
+            console.error('page errors:\n' + errors.join('\n'));
+            process.exitCode = 1;
+        } else {
+            console.log(`shots written to ${out} (git-ignored, local review only)`);
+        }
+    } finally {
+        proc.kill('SIGTERM');
+    }
+};
+
+void main();

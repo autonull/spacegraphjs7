@@ -1,0 +1,45 @@
+import type { TerminalTuiApp } from 'spacegraphjs/terminal';
+import type { ScreenCause } from './pty-app';
+
+/**
+ * One terminal window's backing session: either a simulated shell TUI app or
+ * a real PTY program mirrored over WebSocket. The host drives both through
+ * this surface only.
+ */
+export type TermSession = {
+    readonly app: TerminalTuiApp;
+    /** Advance simulated jobs against the host clock; true when it printed. */
+    tick(now: number): boolean;
+    /** True when the view must be re-projected for a reason other than output. */
+    redrawn?(): boolean;
+    /** True while the session is producing output (frame busy dot). */
+    busy(): boolean;
+    /** True when the underlying process/app has exited. */
+    exited(): boolean;
+    /** Release resources (PTY kill, socket close). */
+    dispose(): void;
+    /** Register for server-pushed screen updates (PTY); simulated sessions tick instead. */
+    onScreen(listener: (cause: ScreenCause) => void): void;
+    /**
+     * Wheel over the surface. Returns true when the session consumed it (history),
+     * false when the host should forward it to the app instead.
+     */
+    wheel?(x: number, y: number, direction: 'up' | 'down', lines: number): boolean;
+    /** Move the view through kept history; positive goes back. */
+    scroll?(delta: number): void;
+    /** Where the view sits in kept history, when the session keeps any. */
+    history?(): { offset: number; total: number } | undefined;
+    /** Jump back to the newest output. */
+    follow?(): void;
+    /** The program's working directory, when it can be read. */
+    cwd?(): string | undefined;
+    /** True when the program asked for mouse reports; the host then keeps its pointer. */
+    tracksMouse(): boolean;
+    /**
+     * Terminal input for pasted text: bracketed only when the program asked for
+     * bracketed paste, so a plain shell prompt never sees the framing bytes.
+     */
+    paste(text: string): string;
+    snapshotState(): { cwd?: string; lines: readonly string[] };
+    restore(state: { cwd?: string; lines?: readonly string[] }): void;
+};

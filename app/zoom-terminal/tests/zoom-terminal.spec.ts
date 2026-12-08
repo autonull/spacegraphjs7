@@ -1,0 +1,376 @@
+import { expect, test, type Page } from '@playwright/test';
+
+type Def = { key: string; columns: number; rows: number; offset: [number, number]; kind: string };
+
+type Status = {
+    unread: boolean;
+    busy: boolean;
+    idle: string;
+    scroll?: { offset: number; total: number };
+};
+
+type Zt = {
+    ready?: boolean;
+    mode(): string;
+    defs(): Def[];
+    focused(): string | undefined;
+    text(key: string): string;
+    setFocused(key: string | undefined): void;
+    notes(): string[];
+    history(key: string): { offset: number; total: number } | undefined;
+    status(key: string): Status;
+    cwd(key: string): string | undefined;
+    selection(): { key: string; text: string } | undefined;
+    copy(): void;
+    metaframes(): { active(): { affordance: string }[] };
+};
+
+declare global {
+    interface Window {
+        __zt: Zt;
+    }
+}
+
+const defsOf = (page: Page): Promise<Def[]> => page.evaluate(() => window.__zt.defs());
+const focusedOf = (page: Page): Promise<string | undefined> =>
+    page.evaluate(() => window.__zt.focused());
+const modeOf = (page: Page): Promise<string> => page.evaluate(() => window.__zt.mode());
+const textOf = (page: Page, key: string): Promise<string> =>
+    page.evaluate((k) => window.__zt.text(k), key);
+const statusOf = (page: Page, key: string): Promise<Status> =>
+    page.evaluate((k) => window.__zt.status(k), key);
+const notesOf = (page: Page): Promise<string[]> => page.evaluate(() => window.__zt.notes());
+const setFocused = (page: Page, key: string): Promise<void> =>
+    page.evaluate((k) => window.__zt.setFocused(k), key);
+const affordancesOf = (page: Page): Promise<string[]> =>
+    page.evaluate(() =>
+        window.__zt
+            .metaframes()
+            .active()
+            .map((frame: { affordance: string }) => frame.affordance),
+    );
+
+const centerOf = async (page: Page, selector: string) => {
+    const box = await page.locator(selector).boundingBox();
+    if (!box) throw new Error(`no box for ${selector}`);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+
+const defOf = async (page: Page, key: string): Promise<Def> => {
+    const def = (await defsOf(page)).find((candidate) => candidate.key === key);
+    if (!def) throw new Error(`no def ${key}`);
+    return def;
+};
+
+const boot = async (page: Page): Promise<void> => {
+    await page.goto('/');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+};
+
+const typeIn = async (page: Page, key: string, text: string): Promise<void> => {
+    const row = await centerOf(page, `[data-node-id="${key}:2"]`);
+    await page.mouse.click(row.x, row.y);
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+};
+
+test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await boot(page);
+});
+
+test('boots four framed shells in one space', async ({ page }) => {
+    expect((await defsOf(page)).map((def) => def.key)).toEqual(['build', 'shell', 'logs', 'notes']);
+    await expect(page.locator('[data-zt-key="build"] .pane-title')).toHaveText('build');
+    expect(await modeOf(page)).toBe('pty');
+    expect((await defsOf(page)).every((def) => def.kind === 'pty')).toBe(true);
+});
+
+test('hovering a head lights the move metaframe; corner lights resize', async ({ page }) => {
+    const head = await centerOf(page, '[data-zt-key="build"] .pane-head');
+    await page.mouse.move(head.x, head.y);
+    await page.waitForTimeout(350);
+    expect(await affordancesOf(page)).toContain('move');
+
+    const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize');
+    await page.mouse.move(grip.x, grip.y);
+    await page.waitForTimeout(350);
+    expect(await affordancesOf(page)).toContain('resize');
+});
+
+test('dragging a head moves the terminal in world space', async ({ page }) => {
+    const before = (await defOf(page, 'build')).offset;
+    const head = await centerOf(page, '[data-zt-key="build"] .pane-head');
+    await page.mouse.move(head.x, head.y);
+    await page.mouse.down();
+    await page.mouse.move(head.x + 180, head.y + 90, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const after = (await defOf(page, 'build')).offset;
+    expect(Math.abs(after[0] - before[0])).toBeGreaterThan(80);
+    expect(Math.abs(after[1] - before[1])).toBeGreaterThan(30);
+});
+
+test('pulling the corner resizes the shell grid', async ({ page }) => {
+    const before = await defOf(page, 'shell');
+    const grip = page.locator('[data-zt-key="shell"] .pane-resize');
+    const box = (await grip.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 140, box.y + 70, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const after = await defOf(page, 'shell');
+    expect(after.columns).toBeGreaterThan(before.columns + 4);
+    expect(after.rows).toBeGreaterThan(before.rows);
+    await typeIn(page, 'shell', 'echo ZT_RESIZED_OK');
+    await page.waitForTimeout(600);
+    expect(await textOf(page, 'shell')).toContain('ZT_RESIZED_OK');
+});
+
+test('click focuses typing; Esc releases to the camera', async ({ page }) => {
+    await typeIn(page, 'shell', 'echo ZT_MARKER_42');
+    await page.waitForTimeout(600);
+    expect(await focusedOf(page)).toBe('shell');
+    expect(await textOf(page, 'shell')).toContain('ZT_MARKER_42');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    expect(await focusedOf(page)).toBeUndefined();
+});
+
+test('add terminal spawns a fifth shell', async ({ page }) => {
+    await page.locator('#add-terminal').click();
+    await page.waitForTimeout(500);
+    const defs = await defsOf(page);
+    expect(defs).toHaveLength(5);
+    expect(await focusedOf(page)).toBe(defs.at(-1)!.key);
+});
+
+test('the wheel scrolls history, and typing returns to the live screen', async ({ page }) => {
+    await typeIn(page, 'shell', 'seq 1 200');
+    await page.waitForTimeout(1200);
+    const row = await centerOf(page, '[data-node-id="shell:4"]');
+    await page.mouse.move(row.x, row.y);
+    await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(400);
+    const scrolled = (await statusOf(page, 'shell')).scroll!;
+    expect(scrolled.offset).toBeGreaterThan(0);
+    await expect(page.locator('[data-zt-key="shell"] .zt-scroll')).toHaveText(
+        `↑${scrolled.offset}`,
+    );
+
+    // The view holds still while the shell keeps printing nothing new, then
+    // typing brings it back to the bottom.
+    const top = (await textOf(page, 'shell')).split('\n')[0];
+    await page.waitForTimeout(500);
+    expect((await textOf(page, 'shell')).split('\n')[0]).toBe(top);
+    await page.keyboard.type('echo back');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(600);
+    expect((await statusOf(page, 'shell')).scroll!.offset).toBe(0);
+});
+
+test('a window that printed while unfocused stays marked until focused', async ({ page }) => {
+    await typeIn(page, 'shell', 'echo quiet');
+    await page.waitForTimeout(400);
+    // Writes after a delay, so the window is unfocused when its output lands.
+    await typeIn(page, 'logs', 'sleep 1; echo hello-from-logs');
+    await setFocused(page, 'build');
+    await page.waitForTimeout(1600);
+    expect((await statusOf(page, 'logs')).unread).toBe(true);
+    await expect(page.locator('[data-zt-key="logs"] .zt-activity')).toHaveClass(/unread/);
+
+    const row = await centerOf(page, '[data-node-id="logs:2"]');
+    await page.mouse.click(row.x, row.y);
+    await page.waitForTimeout(300);
+    expect((await statusOf(page, 'logs')).unread).toBe(false);
+    await expect(page.locator('[data-zt-key="logs"] .zt-activity')).not.toHaveClass(/unread/);
+});
+
+test('a quiet window shows how long it has been idle', async ({ page }) => {
+    await setFocused(page, 'build');
+    await page.waitForTimeout(5500);
+    const status = await statusOf(page, 'build');
+    expect(status.busy).toBe(false);
+    expect(status.idle).toMatch(/^\d+[smh]$/);
+});
+
+test('Ctrl+Shift chords drive the app without reaching the shell', async ({ page }) => {
+    await typeIn(page, 'shell', 'echo chord');
+    await page.waitForTimeout(500);
+    const before = await defsOf(page);
+
+    await page.keyboard.press('Control+Shift+KeyT');
+    await page.waitForTimeout(500);
+    const added = await defsOf(page);
+    expect(added).toHaveLength(before.length + 1);
+    expect(await focusedOf(page)).toBe(added.at(-1)!.key);
+
+    await page.keyboard.press('Control+Shift+KeyW');
+    await page.waitForTimeout(500);
+    expect(await defsOf(page)).toHaveLength(before.length);
+
+    await page.keyboard.press('Control+Shift+Digit1');
+    await page.waitForTimeout(300);
+    expect(await focusedOf(page)).toBe(before[0]!.key);
+    // The chord never reached a shell: no `t` was typed anywhere.
+    expect((await textOf(page, 'build')).includes('chordt')).toBe(false);
+});
+
+test('a new terminal opens in the focused terminal directory', async ({ page }) => {
+    await typeIn(page, 'shell', 'cd /tmp');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Control+Shift+KeyT');
+    await page.waitForTimeout(1200);
+    const key = (await defsOf(page)).at(-1)!.key;
+    await expect(page.locator(`[data-zt-key="${key}"] .pane-title`)).toHaveText(`term 5`);
+    expect(await page.evaluate((k) => window.__zt.text(k), key)).toContain('/tmp');
+    expect(await page.evaluate((k) => window.__zt.cwd(k), key)).toBe('/tmp');
+});
+
+test('a window whose program exits closes itself', async ({ page }) => {
+    await typeIn(page, 'notes', 'exit');
+    await page.waitForTimeout(900);
+    expect((await defsOf(page)).map((def) => def.key)).toEqual(['build', 'shell', 'logs']);
+    await expect(page.locator('#status')).toContainText('exited');
+});
+
+test('a note is a node in the space: editable, movable, pinnable', async ({ page }) => {
+    await page.locator('#add-note').click();
+    await page.waitForTimeout(400);
+    const [key] = await notesOf(page);
+    expect(key).toMatch(/^note:/);
+
+    await page.keyboard.type('ship the retry loop');
+    await page.waitForTimeout(400);
+    expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
+        'ship the retry loop',
+    );
+
+    const before = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
+    const head = await centerOf(page, `[data-zt-key="${key}"] .pane-head`);
+    await page.mouse.move(head.x, head.y);
+    await page.mouse.down();
+    await page.mouse.move(head.x + 120, head.y + 70, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    const after = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
+    expect(after!.x - before!.x).toBeGreaterThan(80);
+
+    // Pinning swaps the node for a fixed widget, keeping the text; unpinning
+    // brings the node back.
+    await page.locator(`[data-zt-key="${key}"] [data-act="pin"]`).click();
+    await page.waitForTimeout(400);
+    expect(await notesOf(page)).toHaveLength(0);
+    const sticky = page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] .meta-body`);
+    await expect(sticky).toHaveText('ship the retry loop');
+
+    await page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] [data-act="pin"]`).click();
+    await page.waitForTimeout(500);
+    expect(await notesOf(page)).toEqual([key]);
+    expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
+        'ship the retry loop',
+    );
+});
+
+test('clicking a plain prompt types no mouse report', async ({ page }) => {
+    const row = await centerOf(page, '[data-node-id="build:2"]');
+    await page.mouse.click(row.x, row.y);
+    await page.mouse.click(row.x + 24, row.y);
+    await page.keyboard.type('echo ZT_PLAIN_CLICK');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(700);
+    const text = await textOf(page, 'build');
+    expect(text).toContain('ZT_PLAIN_CLICK');
+    // The shell prompt never asked for the mouse: a report would land here.
+    expect(text).not.toContain('[<');
+    expect(await page.evaluate(() => window.__zt.selection())).toBeUndefined();
+});
+
+test('dragging selects text and Ctrl+Shift+C copies it', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await typeIn(page, 'shell', 'clear; echo ZT_SELECT_ME');
+    await page.waitForTimeout(700);
+    const line = await page.evaluate(() =>
+        window.__zt
+            .text('shell')
+            .split('\n')
+            .findIndex((text) => text.includes('ZT_SELECT_ME')),
+    );
+    expect(line).toBeGreaterThanOrEqual(0);
+    const first = (await page.locator(`[data-node-id="shell:${line}"]`).boundingBox())!;
+    const middle = first.y + first.height / 2;
+    await page.mouse.move(first.x + 2, middle);
+    await page.mouse.down();
+    await page.mouse.move(first.x + Math.min(first.width - 4, 280), middle, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+
+    const picked = await page.evaluate(() => window.__zt.selection());
+    expect(picked?.key).toBe('shell');
+    expect(picked?.text).toContain('ZT_SELECT_ME');
+
+    // The highlight sits on the row it selects, not next to it.
+    const highlight = (await page.locator('.zt-selection').first().boundingBox())!;
+    expect(Math.abs(highlight.y - first.y)).toBeLessThan(4);
+    expect(Math.abs(highlight.height - first.height)).toBeLessThan(4);
+
+    await page.keyboard.press('Control+Shift+KeyC');
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('ZT_SELECT_ME');
+
+    // The first Esc drops the selection; the keyboard stays on the window.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    expect(await page.locator('.zt-selection').count()).toBe(0);
+    expect(await page.evaluate(() => window.__zt.selection())).toBeUndefined();
+    expect(await focusedOf(page)).toBe('shell');
+});
+
+test('composed text (IME, dictation) reaches the shell', async ({ page }) => {
+    const row = await centerOf(page, '[data-node-id="shell:2"]');
+    await page.mouse.click(row.x, row.y);
+    await page.keyboard.type('echo ZT_IME_');
+    // `insertText` is the browser's composed/IME commit: no keydown at all.
+    await page.keyboard.insertText('日本');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(700);
+    expect(await textOf(page, 'shell')).toContain('ZT_IME_日本');
+});
+
+test('paste carries no bracketed framing into a program that never asked', async ({ page }) => {
+    const row = await centerOf(page, '[data-node-id="notes:2"]');
+    await page.mouse.click(row.x, row.y);
+    await page.keyboard.type('cat');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+        const data = new DataTransfer();
+        data.setData('text/plain', 'ZT_RAW_PASTE');
+        document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
+    });
+    await page.waitForTimeout(500);
+    const text = await textOf(page, 'notes');
+    expect(text).toContain('ZT_RAW_PASTE');
+    expect(text).not.toContain('[200~');
+    await page.keyboard.press('Control+KeyC');
+});
+
+test('simulated fallback keeps the virtual shell working', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    expect(await modeOf(page)).toBe('sim');
+    await typeIn(page, 'shell', 'ls');
+    await page.waitForTimeout(500);
+    expect(await textOf(page, 'shell')).toContain('README.md');
+    expect(await textOf(page, 'shell')).toContain('zoom-shell');
+
+    // The fallback keeps scrollback too, so the wheel behaves the same there.
+    await typeIn(page, 'shell', 'seq 1 60');
+    await page.waitForTimeout(600);
+    const row = await centerOf(page, '[data-node-id="shell:4"]');
+    await page.mouse.move(row.x, row.y);
+    await page.mouse.wheel(0, -240);
+    await page.waitForTimeout(400);
+    expect((await statusOf(page, 'shell')).scroll!.offset).toBeGreaterThan(0);
+});

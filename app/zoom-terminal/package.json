@@ -1,0 +1,34 @@
+{
+    "name": "zoom-terminal",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "tsx scripts/dev.ts",
+        "build": "vite build --config vite.config.ts",
+        "typecheck": "tsc --noEmit",
+        "test:e2e": "playwright test --config playwright.config.ts",
+        "shot": "tsx scripts/shot.ts",
+        "dev:ui": "vite --config vite.config.ts --port 5188 --strictPort",
+        "server": "tsx server/pty-host.ts"
+    },
+    "dependencies": {
+        "@spacegraphjs/renderer": "workspace:*",
+        "@spacegraphjs/shared": "workspace:*",
+        "@spacegraphjs/spacegraph-renderer": "workspace:*",
+        "@xterm/headless": "^6.0.0",
+        "node-pty": "^1.1.0",
+        "spacegraphjs": "workspace:*",
+        "tui": "0.3.0",
+        "ws": "^8.23.1"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.65.2",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@types/node": "^26.6.11",
+        "@types/ws": "^8.18.2",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1"
+    }
+}

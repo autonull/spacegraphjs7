@@ -24,3 +24,6 @@ docs/screenshots/*.prev
 docs/screenshots/**/*.prev
 tsconfig.tsbuildinfo
 packages/*/tsconfig.tsbuildinfo
+
+# zoom-terminal demo: local screenshot capture and build output
+app/zoom-terminal/shots/

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Zooming Terminal — SpaceGraphJS</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                --bg: #0e1013;
+                --panel: #16191d;
+                --panel2: #1b1f24;
+                --line: #30353c;
+                --text: #c7cdd5;
+                --muted: #8b949e;
+                --accent: #7cc4ff;
+                --tg-fg: #c7cdd5;
+                --tg-bg: #16191d;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                height: 100%;
+                margin: 0;
+            }
+            body {
+                overflow: hidden;
+                background: var(--bg);
+                color: var(--text);
+                font:
+                    13px/1.5 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
+            }
+            /* The viewport belongs to the canvas; the bar floats over it.
+               The renderer forces `position: relative` on this element
+               inline, so it is sized by height, not by inset. */
+            #graph {
+                height: 100%;
+                overflow: hidden;
+            }
+            /* A thin translucent menubar: one line of monospace commands, no
+               chrome beyond a hairline. Everything else is canvas. */
+            header {
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                z-index: 20;
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                padding: 3px 8px;
+                font-size: 11px;
+                line-height: 1.5;
+                background: color-mix(in srgb, var(--bg) 72%, transparent);
+                border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+                backdrop-filter: blur(8px);
+                user-select: none;
+            }
+            header .title {
+                font-weight: 700;
+                color: var(--muted);
+                margin-right: 10px;
+                letter-spacing: 0.04em;
+            }
+            header .title b {
+                color: var(--text);
+            }
+            header button {
+                font: inherit;
+                color: var(--muted);
+                background: transparent;
+                border: 1px solid transparent;
+                padding: 0 6px;
+                cursor: pointer;
+            }
+            header button:hover {
+                color: var(--text);
+                border-color: var(--line);
+            }
+            header button[aria-pressed='true'] {
+                color: var(--accent);
+                border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+            }
+            header .spacer {
+                flex: 1 1 auto;
+            }
+            header .hint {
+                color: var(--muted);
+                max-width: 46ch;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            header .help {
+                cursor: help;
+            }
+            #graph canvas {
+                display: block;
+            }
+            /* Row nodes are glyph carriers, not cards: they paint nothing, so no
+               seam, glow or chrome can appear between lines at any zoom. The
+               backdrop rect is the terminal's one surface. */
+            #graph .zt-row {
+                background: transparent !important;
+                box-shadow: none !important;
+                border: none !important;
+                overflow: visible !important;
+            }
+            #graph .spacegraph-html-node {
+                box-shadow: none !important;
+            }
+            #graph .spacegraph-html-node .resize-handle,
+            #graph .spacegraph-html-node .node-controls {
+                display: none !important;
+            }
+            .tg-tui-row {
+                display: block;
+                text-align: left;
+                white-space: pre;
+                height: 100%;
+                /* Transparent: the per-terminal backdrop rect paints the surface,
+                   so row boxes can never seam at fractional zoom. */
+                background: transparent;
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
+            }
+            .tg-tui-cursor {
+                outline: 1px solid var(--accent);
+                outline-offset: -1px;
+            }
+            .tg-tui-row a {
+                color: #7cc4ff;
+            }
+            .tg-tui-match {
+                background: #fff8c5;
+                color: #1f2328;
+            }
+            /* Recent output marks the row's leading edge (em-relative, so it
+               scales with the model) instead of washing a band across the row. */
+            .tg-tui-changed {
+                box-shadow: inset 0.18em 0 0 color-mix(in srgb, var(--accent) 75%, transparent);
+            }
+            /* Text selection: painted over the space, below the frames and
+               outside them, so it stays visible while a window's chrome fades
+               and it tracks the camera with the cells it covers. */
+            .zt-selection-layer {
+                position: absolute;
+                inset: 0;
+                z-index: 4;
+                pointer-events: none;
+            }
+            .zt-selection-layer .zt-selection {
+                position: absolute;
+                background: color-mix(in srgb, var(--accent) 26%, transparent);
+                border-radius: 1px;
+            }
+            /* Composed input is anchored at the terminal's cursor cell, so the
+               IME candidate window opens where you are typing. Invisible, but a
+               real editable target: browsers only compose into one. */
+            .zt-ime {
+                position: absolute;
+                z-index: 6;
+                width: 1em;
+                height: 1.4em;
+                padding: 0;
+                margin: 0;
+                border: 0;
+                outline: none;
+                resize: none;
+                overflow: hidden;
+                opacity: 0;
+                pointer-events: none;
+                color: transparent;
+                background: transparent;
+                caret-color: transparent;
+                font: inherit;
+            }
+            /* Metaframe affordances — verbatim from app/pi-repl/hybrid.html. */
+            .metaframe {
+                position: absolute;
+                z-index: 7;
+                pointer-events: none;
+                border: 1px solid
+                    color-mix(in srgb, var(--mf-color, var(--accent)) 62%, transparent);
+                opacity: 0;
+                transition: opacity 0.16s ease;
+            }
+            .metaframe.on {
+                opacity: 1;
+            }
+            /* Zoom reads as a tinted surface rather than a dashed outline:
+               a solid hairline plus a translucent wash of the same hue. */
+            .metaframe[data-affordance='zoom'] {
+                background: color-mix(in srgb, var(--mf-color, var(--accent)) 9%, transparent);
+            }
+            .metaframe[data-affordance='resize']::after {
+                content: '';
+                position: absolute;
+                right: -1px;
+                bottom: -1px;
+                width: 7px;
+                height: 7px;
+                background: color-mix(in srgb, var(--mf-color, var(--accent)) 80%, transparent);
+            }
+            .metaframe-label {
+                position: absolute;
+                top: -23px;
+                left: 0;
+                white-space: nowrap;
+                font:
+                    600 10px/1.5 ui-monospace,
+                    monospace;
+                letter-spacing: 0.02em;
+                color: var(--mf-color);
+                background: var(--panel);
+                border: 1px solid
+                    color-mix(in srgb, var(--mf-color, var(--accent)) 62%, transparent);
+                padding: 1px 6px;
+                font-size: 11px;
+            }
+            .metaframe.label-inside .metaframe-label {
+                top: 4px;
+            }
+            #graph[data-mf-cursor='move'] {
+                cursor: grab;
+            }
+            #graph[data-mf-cursor='resize'] {
+                cursor: nwse-resize;
+            }
+            #graph[data-mf-cursor='zoom'] {
+                cursor: zoom-in;
+            }
+            /* Terminal frames — panes.ts plate grammar from hybrid.html. */
+            .pane-frame {
+                position: absolute;
+                z-index: 5;
+                pointer-events: none;
+                opacity: 0;
+                transition: opacity 0.18s ease;
+            }
+            .pane-frame:hover,
+            .pane-frame:focus-within,
+            .pane-frame[data-mf-active='true'],
+            .pane-frame.zt-focused {
+                opacity: 1;
+            }
+            /* A note's frame is its border: always visible, its head always the
+               drag handle, its surface transparent so the text stays editable. */
+            .pane-frame.zt-note-frame {
+                opacity: 1;
+            }
+            .pane-frame.zt-note-frame .pane-surface {
+                pointer-events: none;
+                cursor: default;
+            }
+            .pane-frame[hidden] {
+                display: none;
+            }
+            /* Near the viewport edge the bar tucks inside instead of clipping. */
+            .pane-frame.head-inside .pane-head {
+                bottom: auto;
+                top: 0;
+            }
+            /* One element per window covering exactly its content area: the
+               metaframe target, and the pointer's way into the terminal grid. */
+            .pane-surface {
+                position: absolute;
+                inset: 0;
+                pointer-events: auto;
+                cursor: text;
+                touch-action: none;
+            }
+            /* A real title bar: flush across the window's width, sitting
+               directly on top of the surface (bottom:100% of the frame). */
+            .pane-head {
+                position: absolute;
+                bottom: 100%;
+                left: -1px;
+                right: -1px;
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                pointer-events: auto;
+                cursor: grab;
+                touch-action: none;
+                user-select: none;
+                background: var(--panel2);
+                border: 1px solid var(--line);
+                border-bottom: none;
+                padding: 2px 6px;
+                font-size: 11px;
+                line-height: 1.6;
+                white-space: nowrap;
+                overflow: hidden;
+            }
+            .pane-head .pane-spacer {
+                flex: 1 1 auto;
+            }
+            .pane-head:active {
+                cursor: grabbing;
+            }
+            .zt-focused .pane-head {
+                border-color: var(--accent);
+            }
+            .pane-head .pane-title {
+                font-weight: 700;
+            }
+            .pane-head .pane-size {
+                color: var(--muted);
+            }
+            /* Activity: a hollow dot while output flows, a filled one when output
+               arrived while you were looking somewhere else. */
+            .zt-activity {
+                color: var(--muted);
+                font-size: 9px;
+                line-height: 1;
+            }
+            .zt-activity.unread {
+                color: var(--accent);
+            }
+            .zt-idle {
+                color: color-mix(in srgb, var(--muted) 70%, transparent);
+            }
+            /* How far back through history this window is scrolled. */
+            .zt-scroll {
+                color: var(--accent);
+                border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+                font-variant-numeric: tabular-nums;
+            }
+            .pane-head button {
+                padding: 0 6px;
+                border: 1px solid var(--line);
+                background: transparent;
+                color: var(--muted);
+                font: inherit;
+                line-height: 1.5;
+                cursor: pointer;
+            }
+            .pane-head button:hover {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+            .pane-head button[hidden] {
+                display: none;
+            }
+            .pane-resize {
+                position: absolute;
+                right: -7px;
+                bottom: -7px;
+                width: 18px;
+                height: 18px;
+                cursor: nwse-resize;
+                pointer-events: auto;
+                touch-action: none;
+            }
+            .pane-resize::after {
+                content: '';
+                position: absolute;
+                right: 0;
+                bottom: 0;
+                width: 6px;
+                height: 6px;
+                background: var(--line);
+            }
+            .pane-frame:hover .pane-resize::after,
+            .pane-frame[data-mf-active='true'] .pane-resize::after {
+                background: var(--accent);
+            }
+            /* MetaWidget notes (meta-widget.ts chrome). */
+            .meta-widget {
+                position: absolute;
+                z-index: 6;
+                font-size: var(--meta-font, 13px);
+                background: var(--panel);
+                border: 1px solid var(--line);
+                display: flex;
+                flex-direction: column;
+            }
+            /* A pinned note reads as a note, not as a panel. */
+            .meta-widget.zt-sticky {
+                border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+            }
+            /* A world note is a graph node you type into: the card box is the
+               note's surface (see notes.ts), the stylesheet only sets the text. */
+            #graph .zt-note {
+                font:
+                    13px/1.5 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
+            }
+            #graph .zt-note .node-content {
+                /* The whole note is the text area: clicking its lower half must
+                   still land the caret, not miss the editable's one-line box. */
+                flex: 1 1 auto;
+                min-height: 100%;
+                padding: 8px 10px;
+                outline: none;
+                caret-color: var(--accent);
+            }
+            #graph .zt-note .node-content:focus {
+                outline: none;
+            }
+            .meta-widget.collapsed .meta-body {
+                display: none;
+            }
+            .meta-head {
+                cursor: grab;
+                touch-action: none;
+                display: flex;
+                gap: 6px;
+                align-items: center;
+                padding: 4px 8px;
+                border-bottom: 1px solid var(--line);
+                user-select: none;
+            }
+            .meta-head:active {
+                cursor: grabbing;
+            }
+            .meta-head button {
+                padding: 0 6px;
+                border: 1px solid var(--line);
+                background: transparent;
+                color: var(--muted);
+                font: inherit;
+                cursor: pointer;
+            }
+            .meta-body {
+                padding: 8px 10px;
+                overflow: auto;
+                flex: 1;
+                outline: none;
+                white-space: pre-wrap;
+            }
+            .meta-resize {
+                position: absolute;
+                right: 0;
+                bottom: 0;
+                width: 18px;
+                height: 18px;
+                cursor: nwse-resize;
+                touch-action: none;
+            }
+            .meta-resize::after {
+                content: '';
+                position: absolute;
+                right: 0;
+                bottom: 0;
+                width: 6px;
+                height: 6px;
+                background: var(--line);
+            }
+            kbd {
+                border: 1px solid var(--line);
+                border-bottom-width: 2px;
+                padding: 0 4px;
+                font-size: 11px;
+            }
+        </style>
+    </head>
+    <body>
+        <header id="menubar">
+            <span class="title"><b>zoom-terminal</b></span>
+            <button id="add-terminal" type="button" title="New terminal">+term</button>
+            <button id="add-note" type="button" title="New note">+note</button>
+            <button id="tile" type="button" title="Arrange windows in a grid">tile</button>
+            <button id="fit" type="button" title="Frame every window">fit</button>
+            <button
+                id="lod"
+                type="button"
+                aria-pressed="true"
+                title="Rows collapse to glyphs when zoomed out"
+            >
+                lod
+            </button>
+            <button
+                id="broadcast"
+                type="button"
+                aria-pressed="false"
+                title="Send keys to every terminal"
+            >
+                bcast
+            </button>
+            <span class="spacer"></span>
+            <span class="hint" id="status">starting…</span>
+            <button
+                class="help"
+                type="button"
+                aria-label="Controls"
+                title="hover a window: drag its title bar to move, pull the corner to resize (shift = scale). click to type, drag inside to select (shift while a program takes the mouse), esc releases. double-click dives in. wheel scrolls history; shift+wheel pages. ctrl+shift+t term · w close · c copy · n note · b broadcast · l lod · 0 fit · 1-9 window · ←/→ cycle"
+            >
+                ?
+            </button>
+        </header>
+        <main id="graph" role="application" aria-label="Space holding terminal windows"></main>
+        <span
+            id="a11y-live"
+            aria-live="polite"
+            style="
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0 0 0 0);
+                white-space: nowrap;
+            "
+        ></span>
+        <script type="module" src="/src/main.ts"></script>
+    </body>
+</html>

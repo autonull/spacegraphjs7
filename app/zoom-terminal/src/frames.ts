@@ -1,0 +1,315 @@
+/**
+ * Window frames over the space: one overlay plate per window, glued to the
+ * window's projected rect (the panes.ts pattern from pi-repl). The head is the
+ * move grip, the corner is the resize grip, and both are metaframe affordance
+ * targets so hovering them lights the same amber/green frames as everything
+ * else in the space.
+ *
+ * A frame serves either a terminal (size readout, activity, history chip) or a
+ * note (pin toggle); geometry policy stays with the host through callbacks.
+ * This module owns DOM and pointer wiring only.
+ */
+export type FrameKind = 'terminal' | 'note';
+
+export type FrameStatus = {
+    /** Output arrived since the window was last focused. */
+    readonly unread: boolean;
+    /** Producing output right now. */
+    readonly busy: boolean;
+    /** How long the window has been quiet, e.g. `3m`; empty while busy. */
+    readonly idle: string;
+    /** Where the view sits when scrolled back through history. */
+    readonly scroll?: { readonly offset: number; readonly total: number };
+};
+
+export type FrameAction = 'focus' | 'close' | 'pin' | 'bottom';
+
+export type FramesHost = {
+    readonly stage: HTMLElement;
+    readonly keys: () => readonly string[];
+    readonly kindOf: (key: string) => FrameKind;
+    readonly titleOf: (key: string) => string;
+    readonly statusOf: (key: string) => FrameStatus;
+    /** Terminal grid size. */
+    readonly sizeOf: (key: string) => { readonly columns: number; readonly rows: number };
+    readonly scaleOf: (key: string) => number;
+    /** A window's rect in the stage's own coordinate space (the canvas origin). */
+    readonly rectOf: (
+        key: string,
+    ) => { left: number; top: number; width: number; height: number } | undefined;
+    readonly pxPerUnit: () => { readonly sx: number; readonly sy: number } | undefined;
+    /** World units per terminal cell at the window's own scale. */
+    readonly cellOf: (key: string) => { readonly charW: number; readonly lineH: number };
+    /** A note's size in world units. */
+    readonly noteSizeOf: (key: string) => { readonly width: number; readonly height: number };
+    onMove(key: string, dxWorld: number, dyWorld: number): void;
+    onResize(key: string, columns: number, rows: number): void;
+    onNoteResize(key: string, width: number, height: number): void;
+    onScale(key: string, scale: number): void;
+    onSettled(key: string): void;
+    onAction(key: string, action: FrameAction): void;
+};
+
+export type FramesHandle = {
+    refreshRects(): void;
+    syncChrome(): void;
+    setFocused(key: string | undefined): void;
+};
+
+const clamp = (value: number, min: number, max: number): number =>
+    Math.min(max, Math.max(min, value));
+
+const MIN_NOTE_HEIGHT = 80;
+
+type FrameDom = {
+    frame: HTMLElement;
+    title: HTMLElement;
+    size: HTMLElement;
+    activity: HTMLElement;
+    idle: HTMLElement;
+    scroll: HTMLElement;
+};
+
+export const mountFrames = (host: FramesHost): FramesHandle => {
+    const doms = new Map<string, FrameDom>();
+    let rectQueued = false;
+    let focusedKey: string | undefined;
+
+    const headFor = (kind: FrameKind): string =>
+        `<div class="pane-head" data-metaframe-move>` +
+        `<span class="pane-title"></span>` +
+        (kind === 'terminal'
+            ? `<span class="zt-activity" hidden></span><span class="zt-idle"></span>` +
+              `<span class="pane-spacer"></span><span class="pane-size"></span>` +
+              `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
+              `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>`
+            : `<span class="pane-spacer"></span>` +
+              `<button type="button" data-act="pin" title="Pin over the screen">⇲</button>`) +
+        `<button type="button" data-act="close" title="Close">×</button>` +
+        `</div>`;
+
+    const ensureDom = (key: string): FrameDom => {
+        const existing = doms.get(key);
+        if (existing) return existing;
+        const kind = host.kindOf(key);
+        const frame = document.createElement('div');
+        frame.className = 'pane-frame';
+        frame.dataset['ztKey'] = key;
+        frame.setAttribute('data-metaframe-owner', key);
+        frame.setAttribute('aria-label', `${kind === 'note' ? 'Note' : 'Terminal window'} ${key}`);
+        // The surface is the window's content area as one element: its rect is
+        // the block's rect by construction, so the metaframe that hugs it is
+        // exactly the window (no per-row rectangle), and pointer hit-testing
+        // has a single target to resolve cells against.
+        frame.innerHTML =
+            `<div class="pane-surface" data-metaframe="zoom"></div>` +
+            headFor(kind) +
+            `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize${kind === 'terminal' ? ' · Shift-drag to scale' : ''}"></div>`;
+        host.stage.append(frame);
+        const dom: FrameDom = {
+            frame,
+            title: frame.querySelector<HTMLElement>('.pane-title')!,
+            size: frame.querySelector<HTMLElement>('.pane-size') ?? document.createElement('span'),
+            activity:
+                frame.querySelector<HTMLElement>('.zt-activity') ?? document.createElement('span'),
+            idle: frame.querySelector<HTMLElement>('.zt-idle') ?? document.createElement('span'),
+            scroll:
+                frame.querySelector<HTMLElement>('.zt-scroll') ?? document.createElement('span'),
+        };
+        doms.set(key, dom);
+        const head = frame.querySelector<HTMLElement>('.pane-head')!;
+
+        let drag: { x: number; y: number; moved: boolean } | undefined;
+        head.addEventListener('pointerdown', (event) => {
+            if ((event.target as HTMLElement).closest('button')) return;
+            drag = { x: event.clientX, y: event.clientY, moved: false };
+            head.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+        head.addEventListener('pointermove', (event) => {
+            if (!drag) return;
+            const scale = host.pxPerUnit();
+            if (!scale) return;
+            const dx = (event.clientX - drag.x) / scale.sx;
+            const dy = (event.clientY - drag.y) / scale.sy;
+            if (dx || dy) {
+                host.onMove(key, dx, dy);
+                drag = { x: event.clientX, y: event.clientY, moved: true };
+                requestAnimationFrame(() => refreshRects());
+            }
+        });
+        head.addEventListener('pointerup', () => {
+            if (!drag) return;
+            const moved = drag.moved;
+            drag = undefined;
+            if (moved) host.onSettled(key);
+        });
+        head.addEventListener('dblclick', () => host.onAction(key, 'focus'));
+
+        const grip = frame.querySelector<HTMLElement>('.pane-resize')!;
+        let rDrag:
+            | {
+                  x: number;
+                  y: number;
+                  columns: number;
+                  rows: number;
+                  /** Screen width of the window at pointerdown (scale mode). */
+                  width: number;
+                  /** World size of a note at pointerdown. */
+                  noteWidth: number;
+                  noteHeight: number;
+                  scaleMode: boolean;
+                  startScale: number;
+              }
+            | undefined;
+        grip.addEventListener('pointerdown', (event) => {
+            const size = host.sizeOf(key);
+            const note = kind === 'note' ? host.noteSizeOf(key) : { width: 0, height: 0 };
+            // Width comes from the model-projected rect, not a DOM measurement.
+            const rect = host.rectOf(key);
+            rDrag = {
+                x: event.clientX,
+                y: event.clientY,
+                columns: size.columns,
+                rows: size.rows,
+                width: rect?.width ?? 0,
+                noteWidth: note.width,
+                noteHeight: note.height,
+                scaleMode: event.shiftKey && kind === 'terminal',
+                startScale: host.scaleOf(key),
+            };
+            grip.setPointerCapture(event.pointerId);
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        grip.addEventListener('pointermove', (event) => {
+            if (!rDrag) return;
+            const px = host.pxPerUnit();
+            if (!px) return;
+            if (rDrag.scaleMode) {
+                const ratio = (rDrag.width + (event.clientX - rDrag.x)) / Math.max(1, rDrag.width);
+                host.onScale(key, clamp(rDrag.startScale * ratio, 0.6, 1.8));
+                return;
+            }
+            // World Y projects screen-up (sy < 0): pulling the corner down-screen grows the window.
+            if (kind === 'note') {
+                // World units grow with the pointer's screen travel at this zoom.
+                host.onNoteResize(
+                    key,
+                    rDrag.noteWidth + (event.clientX - rDrag.x) / Math.abs(px.sx),
+                    Math.max(
+                        MIN_NOTE_HEIGHT,
+                        rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
+                    ),
+                );
+                requestAnimationFrame(() => refreshRects());
+                return;
+            }
+            const cell = host.cellOf(key);
+            const columns = clamp(
+                Math.round(rDrag.columns + (event.clientX - rDrag.x) / px.sx / cell.charW),
+                24,
+                180,
+            );
+            const rows = clamp(
+                Math.round(rDrag.rows + (event.clientY - rDrag.y) / Math.abs(px.sy) / cell.lineH),
+                8,
+                60,
+            );
+            if (columns !== host.sizeOf(key).columns || rows !== host.sizeOf(key).rows) {
+                host.onResize(key, columns, rows);
+                requestAnimationFrame(() => refreshRects());
+            }
+        });
+        grip.addEventListener('pointerup', () => {
+            if (!rDrag) return;
+            rDrag = undefined;
+            host.onSettled(key);
+        });
+
+        frame.addEventListener('click', (event) => {
+            const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset[
+                'act'
+            ];
+            if (act === 'focus' || act === 'close' || act === 'pin' || act === 'bottom')
+                host.onAction(key, act);
+        });
+        return dom;
+    };
+
+    const refreshRects = (): void => {
+        const live = new Set(host.keys());
+        let anyActive = false;
+        for (const key of live) {
+            const dom = ensureDom(key);
+            const rect = host.rectOf(key);
+            if (!rect) {
+                dom.frame.hidden = true;
+                continue;
+            }
+            // `rectOf` answers in the stage's coordinate space already.
+            dom.frame.hidden = false;
+            dom.frame.style.left = `${rect.left - 1}px`;
+            dom.frame.style.top = `${rect.top - 1}px`;
+            dom.frame.style.width = `${rect.width + 2}px`;
+            dom.frame.style.height = `${rect.height + 2}px`;
+            // The pill floats above the surface; near the top edge it would be
+            // clipped by the viewport, so it tucks inside instead. The lift is
+            // the pill's own measured height — chrome sizing, not world geometry.
+            const head = dom.frame.querySelector<HTMLElement>('.pane-head');
+            const lift = head ? head.offsetHeight + 8 : 0;
+            dom.frame.classList.toggle('head-inside', rect.top < lift);
+            if (dom.frame.dataset['mfActive'] === 'true') anyActive = true;
+        }
+        for (const [key, dom] of [...doms]) {
+            if (!live.has(key)) {
+                dom.frame.remove();
+                doms.delete(key);
+            }
+        }
+        if (anyActive && !rectQueued) {
+            rectQueued = true;
+            requestAnimationFrame(() => {
+                rectQueued = false;
+                refreshRects();
+            });
+        }
+    };
+
+    const syncChrome = (): void => {
+        for (const key of host.keys()) {
+            const dom = ensureDom(key);
+            const kind = host.kindOf(key);
+            dom.title.textContent = host.titleOf(key);
+            dom.frame.classList.toggle('zt-focused', focusedKey === key);
+            dom.frame.classList.toggle('zt-note-frame', kind === 'note');
+            if (kind !== 'terminal') continue;
+            const size = host.sizeOf(key);
+            const status = host.statusOf(key);
+            dom.size.textContent = `${size.columns}×${size.rows}`;
+            dom.activity.hidden = !(status.unread || status.busy);
+            dom.activity.textContent = status.unread ? '●' : '○';
+            dom.activity.classList.toggle('unread', status.unread);
+            dom.activity.title = status.unread
+                ? 'Output since you last looked'
+                : 'Producing output';
+            dom.idle.textContent = status.idle;
+            const scroll = status.scroll;
+            dom.scroll.hidden = !scroll || scroll.offset <= 0;
+            if (scroll && scroll.offset > 0) {
+                dom.scroll.textContent = `↑${scroll.offset}`;
+                dom.scroll.title = `${scroll.offset} lines back — click for the newest output`;
+            }
+        }
+        refreshRects();
+    };
+
+    return {
+        refreshRects,
+        syncChrome,
+        setFocused: (key) => {
+            focusedKey = key;
+            syncChrome();
+        },
+    };
+};

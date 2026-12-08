@@ -1,0 +1,28 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "strict": true,
+        "skipLibCheck": true,
+        "resolveJsonModule": true,
+        "allowImportingTsExtensions": true,
+        "isolatedModules": true,
+        "verbatimModuleSyntax": true,
+        "noEmit": true,
+        "types": ["node"],
+        "paths": {
+            "@spacegraphjs/kernel": ["../../packages/kernel/src/index.ts"],
+            "@spacegraphjs/agent": ["../../packages/domain/agent/src/index.ts"],
+            "@spacegraphjs/source": ["../../packages/domain/source/src/index.ts"],
+            "@spacegraphjs/renderer": ["../../packages/renderer/src/index.ts"],
+            "@spacegraphjs/spacegraph-renderer": [
+                "../../packages/spacegraph-renderer/src/index.ts"
+            ],
+            "@spacegraphjs/shared/tokens": ["../../packages/shared/src/tokens.ts"],
+            "pi-kit": ["../pi-kit/src/index.ts"]
+        }
+    },
+    "include": ["src", "server", "scripts", "tests", "vite.config.ts", "playwright.config.ts"]
+}

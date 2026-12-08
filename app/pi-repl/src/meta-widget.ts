@@ -41,6 +41,8 @@ export const mountMetaWidget = (
         readonly minHeight?: number;
         readonly defaultWidth?: number;
         readonly defaultHeight?: number;
+        /** Geometry for a first mount, before the instance has any stored state. */
+        readonly initial?: Partial<MetaWidgetState>;
     },
 ): MetaWidgetHandle => {
     const storageKey = `pi-repl:metawidget:${opts.key}`;
@@ -50,6 +52,7 @@ export const mountMetaWidget = (
         width: opts.defaultWidth ?? root.offsetWidth ?? 520,
         height: opts.defaultHeight ?? root.offsetHeight ?? 190,
         font: 13,
+        ...opts.initial,
     });
     const save = (): void => {
         try {
@@ -69,7 +72,8 @@ export const mountMetaWidget = (
             root.style.bottom = 'auto';
         }
         root.classList.toggle('collapsed', Boolean(state.collapsed));
-        root.querySelector('[data-meta-font-readout]')!.textContent = `${state.font}px`;
+        const fontReadout = root.querySelector('[data-meta-font-readout]');
+        if (fontReadout) fontReadout.textContent = `${state.font}px`;
         const collapse = root.querySelector<HTMLElement>('[data-meta-collapse]');
         if (collapse) collapse.textContent = state.collapsed ? '▴' : '▾';
     };

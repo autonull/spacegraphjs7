@@ -1,0 +1,1506 @@
+import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
+import { DEFAULT_THEME, type RenderModel } from '@spacegraphjs/renderer';
+import {
+    defaultTokens,
+    themeFromDesignTokens,
+    type DesignTokens,
+} from '@spacegraphjs/shared/tokens';
+import type { GraphSpec } from 'spacegraphjs';
+import {
+    mountTerminalTuiSpace,
+    type TerminalSink,
+    type TerminalTuiSpaceController,
+} from 'spacegraphjs/terminal';
+import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
+import {
+    advanceEm,
+    EM,
+    gridFor,
+    LEADING,
+    rgbaDataUrl,
+    toRenderModel,
+} from '../../pi-repl/src/tui-render';
+import { createShellApp } from './shell-app';
+import { createPtySession, wheelLines } from './pty-app';
+import type { TermSession } from './session';
+import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
+import { mountNotes, type NoteRect, type NotesController } from './notes';
+
+/**
+ * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
+ * a MetaFrame-owned plate (move head / resize corner), click-to-type routing
+ * with Esc release. Layout, notes and shell scrollback persist in localStorage.
+ */
+
+const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+const clamp = (value: number, min: number, max: number): number =>
+    Math.min(max, Math.max(min, value));
+
+const DARK_TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#0e1013',
+        card: '#16191d',
+        muted: '#14171b',
+        foreground: '#c7cdd5',
+        mutedForeground: '#8b949e',
+        border: '#30353c',
+        accent: '#9aa4b2',
+        success: '#8fae93',
+        warning: '#b6a276',
+        destructive: '#c17d7d',
+        edge: '#606a75',
+        selection: '#7cc4ff',
+        ring: '#7cc4ff',
+        canvasText: '#c7cdd5',
+    },
+};
+const THEME = themeFromDesignTokens(DARK_TOKENS, {
+    defaults: { ...DEFAULT_THEME, fontSize: 13 },
+});
+
+// ---------------------------------------------------------------------------
+// Terminal definitions + persistence
+
+const urlParams = new URLSearchParams(location.search);
+const modeParam = urlParams.get('mode');
+const programParam = urlParams.get('program') ?? undefined;
+
+type TermDef = {
+    key: string;
+    title: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    offset: [number, number];
+    shell: TermSession;
+    kind: 'sim' | 'pty';
+    command?: string;
+    /** Output arrived since this window was last focused. */
+    unread: boolean;
+    lastOutputAt: number;
+};
+
+const LAYOUT_KEY = 'zoom-terminal:layout-v1';
+
+type SavedTerm = {
+    key: string;
+    title: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    offset: [number, number];
+    cwd?: string;
+    lines?: readonly string[];
+};
+
+const loadSaved = (): SavedTerm[] | undefined => {
+    try {
+        const parsed: unknown = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null');
+        return Array.isArray(parsed) ? (parsed as SavedTerm[]) : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
+type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt'> & {
+    readonly boot: readonly string[];
+    readonly worker?: boolean;
+};
+
+const seedDefs = (): SeedDef[] => [
+    {
+        key: 'build',
+        title: 'build',
+        columns: 72,
+        rows: 20,
+        scale: 1,
+        offset: [-660, 190],
+        boot: ['zoom-shell — build host', 'type `build` to stream a build, `help` for commands'],
+    },
+    {
+        key: 'shell',
+        title: 'shell',
+        columns: 64,
+        rows: 18,
+        scale: 1,
+        offset: [170, 260],
+        boot: ['zoom-shell — main shell', 'try: ls · cd src · cat ../README.md'],
+    },
+    {
+        key: 'logs',
+        title: 'logs',
+        columns: 84,
+        rows: 16,
+        scale: 1,
+        offset: [-600, -300],
+        worker: true,
+        boot: ['zoom-shell — log tail', 'worker heartbeat streams here even when you zoom away'],
+    },
+    {
+        key: 'notes',
+        title: 'notes',
+        columns: 52,
+        rows: 22,
+        scale: 0.9,
+        offset: [280, -170],
+        boot: ['zoom-shell — scratch', 'cat README.md · mkdir drafts · the frame head moves me'],
+    },
+];
+
+const defs: TermDef[] = [];
+let space: TerminalTuiSpaceController | undefined;
+let notes: NotesController | undefined;
+let metaframes: MetaframeHandle | undefined;
+let frames: FramesHandle | undefined;
+let focusedKey: string | undefined;
+let lodEnabled = true;
+let broadcast = false;
+let counter = 0;
+
+const renderer = new SpaceGraphRenderer();
+
+/** The menubar line, mirrored to the polite live region for screen readers. */
+const status = (text: string): void => {
+    el('status').textContent = text;
+    el('a11y-live').textContent = text;
+};
+
+const saveLayout = (): void => {
+    try {
+        localStorage.setItem(
+            LAYOUT_KEY,
+            JSON.stringify(
+                defs.map((def) => ({
+                    key: def.key,
+                    title: def.title,
+                    columns: def.columns,
+                    rows: def.rows,
+                    scale: def.scale,
+                    offset: def.offset,
+                    ...def.shell.snapshotState(),
+                })),
+            ),
+        );
+    } catch {
+        // Persistence is a convenience; the space still works in-session.
+    }
+};
+
+// ---------------------------------------------------------------------------
+// Sink + projection (host owns offsets; applied once in project())
+
+const pageSink: TerminalSink<RenderModel> = {
+    render: (model) => renderer.setModel(model),
+    show: () => undefined,
+    select: () => undefined,
+    onNodeClick: (callback) => {
+        const off = renderer.on('nodeClick', ({ id }) => callback(id));
+        return () => off();
+    },
+    onZoomBand: (callback) => {
+        let last = '';
+        const off = renderer.on('viewportChange', ({ zoom }) => {
+            const band = zoom < 0.3 ? 'dot' : zoom < 0.45 ? 'glyph' : 'card';
+            if (band !== last) {
+                last = band;
+                callback(band);
+            }
+        });
+        return () => off();
+    },
+};
+
+/** A node id's owner key: `build:12` → `build`, `note:3` → `note:3`. */
+const keyOfNode = (id: string): string =>
+    id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
+
+/** Model-space bounds per terminal, filled by `project()` from the row nodes. */
+const worldRects = new Map<string, { x: number; y: number; width: number; height: number }>();
+
+/** The last fragments handed to `project()`: notes re-project through them. */
+let lastSpecs: readonly GraphSpec[] = [];
+
+const project = (specs: readonly GraphSpec[]): RenderModel => {
+    lastSpecs = specs;
+    // Resolve each fragment by its node-id prefix, never by index: scale
+    // re-mounts reorder the space's internal defs, and indices must not lie.
+    const models = specs.map((spec) => {
+        const prefix = keyOfNode(spec.nodes?.[0]?.id ?? '');
+        const def = defOf(prefix);
+        return toRenderModel(spec, {
+            offset: def?.offset ?? [0, 0],
+            prefix: def?.key ?? prefix,
+            scale: def?.scale ?? 1,
+        });
+    });
+    // One seamless surface per terminal: rows paint transparent over a single
+    // backdrop rect, so fractional-zoom rounding between row boxes can never
+    // show hairline seams. Bounds come from the rows themselves.
+    const backdrops: Array<RenderModel['nodes'][number]> = [];
+    worldRects.clear();
+    for (const model of models) {
+        const rows = model.nodes;
+        if (!rows.length) continue;
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const row of rows) {
+            const [cx, cy] = row.position;
+            const [w, h] = row.size ?? [320, 17];
+            minX = Math.min(minX, cx - w / 2);
+            maxX = Math.max(maxX, cx + w / 2);
+            minY = Math.min(minY, cy - h / 2);
+            maxY = Math.max(maxY, cy + h / 2);
+        }
+        const key = keyOfNode(rows[0]!.id);
+        worldRects.set(key, { x: minX, y: minY, width: maxX - minX, height: maxY - minY });
+        backdrops.push({
+            id: `${key}:bg`,
+            kind: 'tui-bg',
+            label: defOf(key)?.title ?? key,
+            html: '<div style="position:absolute;inset:0;background:#16191d"></div>',
+            position: [(minX + maxX) / 2, (minY + maxY) / 2, 0],
+            size: [maxX - minX, maxY - minY, 1],
+            // A card, like the rows it backs: group layout anchors its content
+            // box differently, which would offset the surface from the model
+            // rect. The fill is absolutely positioned, so it needs no height
+            // chain and paints the whole content box.
+            shape: 'card',
+            interactive: false,
+            data: {
+                useRawHtml: true,
+                className: 'zt-bg',
+                style: { borderRadius: '0', overflow: 'hidden' },
+            },
+        });
+    }
+    return {
+        nodes: [
+            ...backdrops,
+            // Rows are pure glyph carriers: no box, no chrome, no paint of their
+            // own (`.zt-row` in the page stylesheet) — the backdrop is the surface.
+            // minWidth/minHeight opt out of HtmlNode's card minimums (80×40): a
+            // row is one text line tall, and a clamped height would make every
+            // row overlap its neighbours by 2.4×.
+            ...models.flatMap((model) =>
+                model.nodes.map((node) => ({
+                    ...node,
+                    data: {
+                        ...node.data,
+                        showControls: false,
+                        className: 'zt-row',
+                        minWidth: 1,
+                        minHeight: 1,
+                    },
+                })),
+            ),
+            // Notes live in the same space: they pan, zoom and count in `fit`.
+            ...(notes?.nodes() ?? []),
+        ],
+        // Windows are independent: no edges unless something real relates two
+        // of them (a note pointing at a shell, a shared working directory).
+        edges: [],
+    };
+};
+
+/** Re-project the space without waiting for a terminal to produce output. */
+const reproject = (): void => {
+    if (lastSpecs.length) renderer.setModel(project(lastSpecs));
+};
+
+/**
+ * Recently changed rows, aged per row: a row stops being "changed" a fixed
+ * window after its own last change, so a busy terminal glows only while busy
+ * and a quiet one goes flat (a stale class would otherwise repaint forever).
+ */
+const CHANGE_WINDOW = 900;
+const changeHistory = new Map<string, { text: string[]; at: Map<number, number> }>();
+const changedRowsFor = (snapshot: {
+    lines: readonly { id: string; text: string }[];
+    rows: readonly { y: number; text: string }[];
+}): ReadonlySet<number> => {
+    const key = keyOfNode(snapshot.lines[0]?.id ?? 'tui');
+    const now = Date.now();
+    const entry = changeHistory.get(key) ?? { text: [], at: new Map<number, number>() };
+    changeHistory.set(key, entry);
+    const changed = new Set<number>();
+    for (const row of snapshot.rows) {
+        if (entry.text[row.y] === row.text) continue;
+        entry.at.set(row.y, now);
+        entry.text[row.y] = row.text;
+    }
+    for (const [y, at] of entry.at)
+        if (now - at < CHANGE_WINDOW) changed.add(y);
+        else entry.at.delete(y);
+    return changed;
+};
+
+const toSpaceTerminal = (def: TermDef) => ({
+    key: def.key,
+    app: def.shell.app,
+    grid: gridFor(def.scale),
+    snapshot: { idPrefix: def.key },
+    imageUrl: (image: { width: number; height: number; rgba: Uint8Array }) =>
+        rgbaDataUrl(image.width, image.height, image.rgba),
+});
+
+const createSpace = (): void => {
+    space = mountTerminalTuiSpace<RenderModel>(defs.map(toSpaceTerminal), pageSink, {
+        shared: {
+            windowConfig: { size: 240 },
+            changedRows: changedRowsFor,
+            lod: lodEnabled,
+        },
+        project,
+        onFocus: (key) => {
+            setFocused(key);
+        },
+    });
+};
+
+// ---------------------------------------------------------------------------
+// Geometry helpers
+
+const pxPerUnit = (): { sx: number; sy: number } | undefined => {
+    const origin = renderer.projectWorld?.([0, 0, 0]);
+    const unitX = renderer.projectWorld?.([100, 0, 0]);
+    const unitY = renderer.projectWorld?.([0, 100, 0]);
+    if (!origin || !unitX || !unitY) return undefined;
+    const sx = (unitX.x - origin.x) / 100;
+    const sy = (unitY.y - origin.y) / 100;
+    return sx && sy ? { sx, sy } : undefined;
+};
+
+/**
+ * Screen point → world point, derived from the renderer's own projection
+ * (world origin plus unit vectors). No element measurements anywhere.
+ */
+const worldAt = (clientX: number, clientY: number) => {
+    const origin = renderer.projectWorld?.([0, 0, 0]);
+    const scale = pxPerUnit();
+    if (!origin || !scale) return undefined;
+    return { x: (clientX - origin.x) / scale.sx, y: (clientY - origin.y) / scale.sy };
+};
+
+const cellWidth = (scale: number): number => scale * advanceEm() * EM;
+const cellHeight = (scale: number): number => scale * LEADING * EM;
+
+const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
+
+const refreshDef = (key: string): void => {
+    space?.controller(key)?.refreshFromApp(true);
+    frames?.refreshRects();
+    paintOverlays();
+};
+
+/** Every live node id: the windows' rows, their backdrops, and the world notes. */
+const liveIDs = (): string[] => [
+    ...defs.flatMap((def) => {
+        const snap = space?.snapshot(def.key);
+        return [`${def.key}:bg`, ...(snap?.lines.map((line) => line.id) ?? [])];
+    }),
+    ...(notes?.keys() ?? []),
+];
+
+// Frame exactly the windows that exist: a stale node left in the graph would
+// otherwise inflate the box and pin the camera at a too-far zoom. Insets keep
+// the title bars (which sit above each surface) clear of the menubar.
+const fitAll = (): void =>
+    renderer.fit(liveIDs(), { padding: 16, insets: { top: 44, right: 24, bottom: 24, left: 24 } });
+
+const fitTerminal = (key: string): void => {
+    const snap = space?.snapshot(key);
+    const first = snap?.lines[0]?.id;
+    const last = snap?.lines.at(-1)?.id;
+    if (first && last)
+        renderer.fit([first, last], {
+            padding: 16,
+            insets: { top: 40, right: 16, bottom: 16, left: 16 },
+        });
+};
+
+const pendingScale = new Map<string, number>();
+
+/** Re-mount one terminal at a new cell scale (bridge grid is mount-time). */
+const remountAtScale = (key: string, scale: number): void => {
+    const def = defOf(key);
+    if (!def || !space || Math.abs(def.scale - scale) < 0.01) {
+        saveLayout();
+        return;
+    }
+    space.removeTerminal(key);
+    def.scale = scale;
+    if (!space.addTerminal(toSpaceTerminal(def))) {
+        status(`scale re-mount failed for ${key}`);
+        return;
+    }
+    if (focusedKey === key) frames?.setFocused(key);
+    frames?.syncChrome();
+    paintOverlays();
+    saveLayout();
+    status(`${def.title} scaled to ${scale.toFixed(2)}×`);
+};
+
+// ---------------------------------------------------------------------------
+// Terminal lifecycle
+
+const BOOT_BANNER = (title: string): readonly string[] => [
+    `zoom-shell — ${title}`,
+    'type `help` for commands',
+];
+
+let sessionMode: 'sim' | 'pty' = 'sim';
+const pendingReady = new Map<string, Promise<boolean>>();
+
+const makeSimSession = (
+    key: string,
+    columns: number,
+    rows: number,
+    boot: readonly string[],
+    worker = false,
+): TermSession =>
+    createShellApp(key, columns, rows, {
+        boot,
+        worker,
+        onExit: () => removeTerminal(key),
+    });
+
+const makeDef = (
+    key: string,
+    title: string,
+    columns: number,
+    rows: number,
+    scale: number,
+    offset: [number, number],
+    boot: readonly string[],
+    worker = false,
+    command?: string,
+    cwd?: string,
+): TermDef => {
+    if (sessionMode === 'pty') {
+        const shell = createPtySession(columns, rows, {
+            ...(command ? { command } : {}),
+            ...(cwd ? { cwd } : {}),
+        });
+        pendingReady.set(key, shell.ready);
+        return {
+            key,
+            title,
+            columns,
+            rows,
+            scale,
+            offset,
+            shell,
+            kind: 'pty',
+            command,
+            unread: false,
+            lastOutputAt: Date.now(),
+        };
+    }
+    return {
+        key,
+        title,
+        columns,
+        rows,
+        scale,
+        offset,
+        shell: makeSimSession(key, columns, rows, boot, worker),
+        kind: 'sim',
+        unread: false,
+        lastOutputAt: Date.now(),
+    };
+};
+
+/** Swap a failed PTY session for the simulated shell (pre-space at boot, live after). */
+const swapToSim = (def: TermDef): void => {
+    def.shell.dispose();
+    def.kind = 'sim';
+    def.shell = makeSimSession(def.key, def.columns, def.rows, BOOT_BANNER(def.title));
+};
+
+/** Note that a window produced output: it is busy now, and unread unless focused. */
+const markOutput = (def: TermDef): void => {
+    def.lastOutputAt = Date.now();
+    if (focusedKey !== def.key) def.unread = true;
+};
+
+/** PTY sessions push screens; re-project that terminal on every push. */
+const wireScreen = (def: TermDef): void => {
+    def.shell.onScreen((cause) => {
+        // Only real output counts as activity: a scroll reply redraws the same
+        // lines, and re-marking it would make every window look unread.
+        if (cause === 'output') markOutput(def);
+        // Output rewrites the visible cells: the selection no longer addresses
+        // text the user could see, so it goes with the old screen.
+        const dropped = selection?.key === def.key;
+        if (dropped) dropSelection();
+        space?.controller(def.key)?.refreshFromApp();
+        frames?.syncChrome();
+        // The IME follows the cursor cell, and a dropped selection must go.
+        if (dropped || focusedKey === def.key) paintOverlays();
+    });
+};
+
+/** The highest `term-N` in play, so a new window never reuses a live key. */
+const nextTermNumber = (): number =>
+    defs.reduce((max, def) => {
+        const suffix = /^term-(\d+)$/.exec(def.key)?.[1];
+        return suffix ? Math.max(max, Number(suffix)) : max;
+    }, defs.length);
+
+const addTerminal = (afterKey?: string): TermDef | undefined => {
+    if (!space) return undefined;
+    counter = nextTermNumber() + 1;
+    const key = `term-${counter}`;
+    const anchor = afterKey ? defOf(afterKey) : defs.at(-1);
+    const offset: [number, number] = anchor
+        ? [anchor.offset[0] + 90, anchor.offset[1] + 120]
+        : [0, 0];
+    const def = makeDef(
+        key,
+        `term ${counter}`,
+        68,
+        20,
+        1,
+        offset,
+        BOOT_BANNER(`terminal ${counter}`),
+        false,
+        undefined,
+        anchor?.shell.cwd?.(),
+    );
+    defs.push(def);
+    if (!space.addTerminal(toSpaceTerminal(def))) {
+        defs.splice(defs.indexOf(def), 1);
+        return undefined;
+    }
+    wireScreen(def);
+    const ready = pendingReady.get(key);
+    if (ready) {
+        pendingReady.delete(key);
+        void ready.then((ok) => {
+            if (!ok && defOf(key) && space) {
+                swapToSim(def);
+                space.removeTerminal(key);
+                space.addTerminal(toSpaceTerminal(def));
+                status(`${key}: pty host unreachable — simulated shell instead`);
+            }
+        });
+    }
+    setFocused(key);
+    frames?.syncChrome();
+    saveLayout();
+    status(`added ${key} — typing there now, Esc releases`);
+    return def;
+};
+
+const removeTerminal = (key: string): void => {
+    const index = defs.findIndex((def) => def.key === key);
+    if (index < 0 || !space) return;
+    const def = defs[index]!;
+    const exited = def.shell.exited();
+    defs.splice(index, 1);
+    def.shell.dispose();
+    space.removeTerminal(key);
+    changeHistory.delete(key);
+    worldRects.delete(key);
+    if (selection?.key === key) dropSelection();
+    if (focusedKey === key) {
+        focusedKey = undefined;
+        frames?.setFocused(undefined);
+        ime.blur();
+        status('camera free — click a terminal to type');
+    }
+    if (exited) status(`${def.title} exited — window closed`);
+    frames?.syncChrome();
+    saveLayout();
+    requestAnimationFrame(() => {
+        frames?.refreshRects();
+        paintOverlays();
+    });
+};
+
+// ---------------------------------------------------------------------------
+// Tile arrangement
+
+/**
+ * Arrange every window in a grid that fits the visible world region, so one
+ * `tile` never needs a camera flight to be readable. All arithmetic is in
+ * model units (cell metrics and node sizes); nothing is measured on screen.
+ */
+const tileAll = (): void => {
+    const view = renderer.getViewport?.();
+    if (!view?.extent) return;
+    const pad = 12;
+    const usableW = Math.max(1, view.extent.width - pad * 2);
+    const usableH = Math.max(1, view.extent.height - pad * 2);
+    const gap = 14;
+    const columns = Math.max(1, Math.ceil(Math.sqrt(defs.length)));
+    const rows = Math.max(1, Math.ceil(defs.length / columns));
+
+    const cellW = usableW / columns;
+    const cellH = usableH / rows;
+    const maxCols = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(1)));
+    const maxRows = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(1)));
+
+    const left = view.center[0] - usableW / 2;
+    const top = view.center[1] + usableH / 2;
+    // One size for every window: a grid, not a mosaic. Cell scale stays per
+    // terminal; the grid pitch is computed from the largest scale in play.
+    const scale = Math.max(...defs.map((def) => def.scale));
+    const columnsFit = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(scale)));
+    const rowsFit = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(scale)));
+    const uniformColumns = Math.min(maxCols, columnsFit);
+    const uniformRows = Math.min(maxRows, rowsFit);
+    defs.forEach((def, index) => {
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        def.columns = uniformColumns;
+        def.rows = uniformRows;
+        const width = def.columns * cellWidth(def.scale);
+        const height = def.rows * cellHeight(def.scale);
+        const cellLeft = left + column * cellW + (cellW - width) / 2;
+        const cellTop = top - row * cellH - (cellH - height) / 2;
+        // World Y grows upward: the offset is the block's top-left corner.
+        def.offset = [cellLeft, cellTop];
+        space?.resize(def.key, def.columns, def.rows);
+    });
+    for (const def of defs) refreshDef(def.key);
+    frames?.syncChrome();
+    paintOverlays();
+    saveLayout();
+    status(`tiled ${defs.length} terminals`);
+};
+
+// ---------------------------------------------------------------------------
+// Input routing: click focuses (capture), keys forward, Esc releases.
+// (hybrid-terminal.ts pattern, generalized over the space.)
+
+const IDLE_STATUS: FrameStatus = { unread: false, busy: false, idle: '' };
+
+const formatAge = (ms: number): string => {
+    const seconds = Math.floor(ms / 1000);
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(seconds / 60);
+    return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
+};
+
+const statusOf = (key: string): FrameStatus => {
+    const def = defOf(key);
+    if (!def) return IDLE_STATUS;
+    const busy = def.shell.busy();
+    const idleMs = Date.now() - def.lastOutputAt;
+    return {
+        unread: def.unread && focusedKey !== key,
+        busy,
+        idle: busy || idleMs < 5000 ? '' : formatAge(idleMs),
+        ...(def.shell.history ? { scroll: def.shell.history() } : {}),
+    };
+};
+
+const setFocused = (key: string | undefined): void => {
+    focusedKey = key;
+    const def = key ? defOf(key) : undefined;
+    if (def) {
+        def.unread = false;
+        // A simulated shell takes keys in its prompt part; a PTY app reads raw
+        // input itself, so only the simulated one needs a focused part.
+        if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+    }
+    if (key) space?.focusTerminal(key);
+    // The IME composes into this textarea: focus follows the typing target.
+    if (key) ime.focus({ preventScroll: true });
+    else ime.blur();
+    frames?.setFocused(key);
+    paintOverlays();
+    status(
+        key
+            ? `typing in ${def?.title ?? key} — Esc releases${broadcast ? ' · BROADCAST on' : ''}`
+            : 'camera free — click a terminal to type',
+    );
+};
+
+/** Which terminal's surface holds this point (model-space test). */
+const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
+    const point = worldAt(clientX, clientY);
+    if (!point) return undefined;
+    for (const def of defs) {
+        const rect = worldRects.get(def.key);
+        if (!rect) continue;
+        if (
+            point.x >= rect.x &&
+            point.x <= rect.x + rect.width &&
+            point.y >= rect.y &&
+            point.y <= rect.y + rect.height
+        )
+            return def.key;
+    }
+    return undefined;
+};
+
+const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
+    // Window chrome (pills, grips, notes) is not terminal content, even where
+    // it floats inside a block's rect.
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('.pane-head, .pane-resize, .meta-widget, .metaframe, header'))
+        return undefined;
+    const point = worldAt(event.clientX, event.clientY);
+    if (!point) return undefined;
+    for (const def of defs) {
+        const rect = worldRects.get(def.key);
+        if (!rect) continue;
+        if (
+            point.x < rect.x ||
+            point.x > rect.x + rect.width ||
+            point.y < rect.y ||
+            point.y > rect.y + rect.height
+        )
+            continue;
+        const controller = space?.controller(def.key);
+        if (!controller) return undefined;
+        const x = Math.floor((point.x - rect.x) / cellWidth(def.scale));
+        // World Y grows upward; rows run downward from the block's top edge.
+        const y = Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale));
+        return { x, y, key: def.key, target: controller };
+    }
+    return undefined;
+};
+
+// ---------------------------------------------------------------------------
+// Selection + composed input: the host's own pointer and IME surfaces.
+// Both live in screen space over the space (selection) or at the cursor cell
+// (IME), so the terminal grid stays the model's business only.
+
+type CellPoint = { readonly x: number; readonly y: number };
+type Selection = {
+    readonly key: string;
+    readonly anchor: CellPoint;
+    readonly focus: CellPoint;
+};
+
+let selection: Selection | undefined;
+let selecting = false;
+
+const selectionLayer = document.createElement('div');
+selectionLayer.className = 'zt-selection-layer';
+el('graph').append(selectionLayer);
+
+// A caret-anchored textarea is what makes an IME (and dictation, and a mobile
+// keyboard) possible at all: the browser only composes into an editable element,
+// and its position is where the candidate window opens.
+const ime = document.createElement('textarea');
+ime.className = 'zt-ime';
+ime.setAttribute('aria-hidden', 'true');
+ime.tabIndex = -1;
+ime.autocapitalize = 'off';
+ime.autocomplete = 'off';
+ime.spellcheck = false;
+ime.rows = 1;
+el('graph').append(ime);
+let composing = false;
+
+/** Reading order: the earlier cell is the anchor, whatever the drag order was. */
+const selectionOrder = (value: Selection): { from: CellPoint; to: CellPoint } =>
+    value.anchor.y < value.focus.y ||
+    (value.anchor.y === value.focus.y && value.anchor.x <= value.focus.x)
+        ? { from: value.anchor, to: value.focus }
+        : { from: value.focus, to: value.anchor };
+
+/** A cell block's screen rect, from the window's model rect and grid metrics. */
+const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
+    const rect = worldRects.get(def.key);
+    if (!rect) return undefined;
+    const cellW = cellWidth(def.scale);
+    const cellH = cellHeight(def.scale);
+    return worldRectToScreen({
+        x: rect.x + x * cellW,
+        y: rect.y + rect.height - (y + rows) * cellH,
+        width: columns * cellW,
+        height: rows * cellH,
+    });
+};
+
+/** The cell under a screen point, clamped into `def`'s grid. */
+const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | undefined => {
+    const point = worldAt(clientX, clientY);
+    const rect = worldRects.get(def.key);
+    if (!point || !rect) return undefined;
+    return {
+        x: clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, def.columns - 1),
+        y: clamp(
+            Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
+            0,
+            def.rows - 1,
+        ),
+    };
+};
+
+/** The characters a selection covers, trailing blanks trimmed as a copy would. */
+const selectionText = (value: Selection): string => {
+    const snap = space?.snapshot(value.key);
+    if (!snap) return '';
+    const { from, to } = selectionOrder(value);
+    const lines: string[] = [];
+    for (let y = from.y; y <= to.y; y += 1) {
+        const text = snap.lines[y]?.text ?? '';
+        const start = y === from.y ? from.x : 0;
+        const end = y === to.y ? Math.max(to.x + 1, start) : text.length;
+        lines.push(text.slice(start, end).trimEnd());
+    }
+    return lines.join('\n');
+};
+
+/** Anchor the IME at the focused terminal's cursor cell, or hide it. */
+const placeIme = (): void => {
+    const def = focusedKey ? defOf(focusedKey) : undefined;
+    if (!def) {
+        ime.style.left = '-40px';
+        ime.style.top = '-40px';
+        return;
+    }
+    const world = worldRects.get(def.key);
+    const cursor = space?.snapshot(def.key)?.cursor;
+    const rect =
+        (cursor ? cellScreenRect(def, cursor.x, cursor.y, 1, 1) : undefined) ??
+        (world ? worldRectToScreen(world) : undefined);
+    if (!rect) return;
+    ime.style.left = `${rect.left}px`;
+    ime.style.top = `${rect.top}px`;
+    ime.style.height = `${Math.max(1, rect.height)}px`;
+};
+
+const paintOverlays = (): void => {
+    selectionLayer.replaceChildren();
+    const def = selection ? defOf(selection.key) : undefined;
+    if (def && selection) {
+        const { from, to } = selectionOrder(selection);
+        for (let y = from.y; y <= to.y; y += 1) {
+            // A multi-line selection covers the tail of the first row, whole
+            // middle rows, and the head of the last: reading order, not block.
+            const start = y === from.y ? from.x : 0;
+            const end = y === to.y ? to.x + 1 : def.columns;
+            if (end <= start) continue;
+            const rect = cellScreenRect(def, start, y, end - start, 1);
+            if (!rect) continue;
+            const block = document.createElement('div');
+            block.className = 'zt-selection';
+            block.style.left = `${rect.left}px`;
+            block.style.top = `${rect.top}px`;
+            block.style.width = `${rect.width}px`;
+            block.style.height = `${rect.height}px`;
+            selectionLayer.append(block);
+        }
+    }
+    placeIme();
+};
+
+const dropSelection = (): void => {
+    selection = undefined;
+    selecting = false;
+};
+
+const clearSelection = (): void => {
+    if (!selection) return;
+    dropSelection();
+    paintOverlays();
+};
+
+const copySelection = (): void => {
+    if (!selection) {
+        status('select text first: drag inside a window (shift while a program owns the mouse)');
+        return;
+    }
+    const text = selectionText(selection);
+    if (!text.trim()) {
+        status('nothing selected');
+        return;
+    }
+    const title = defOf(selection.key)?.title ?? selection.key;
+    void navigator.clipboard
+        ?.writeText(text)
+        .then(() => status(`copied ${text.split('\n').length} lines from ${title}`))
+        .catch(() => status('clipboard blocked'));
+};
+
+/** The sessions a paste or composed input goes to: broadcast, else the focused one. */
+const focusedDefs = (): readonly TermDef[] =>
+    broadcast ? defs : defs.filter((def) => def.key === focusedKey);
+
+const typeText = (text: string): void => {
+    for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
+};
+
+ime.addEventListener('compositionstart', () => {
+    composing = true;
+});
+ime.addEventListener('compositionend', () => {
+    composing = false;
+});
+ime.addEventListener('input', (event) => {
+    // Preedit updates are composing input: sending them would type romanized
+    // fragments. The commit arrives with `isComposing` false, whatever the
+    // browser's order of `compositionend` and `input`.
+    if ((event as InputEvent).isComposing) return;
+    const text = ime.value;
+    ime.value = '';
+    if (text) typeText(text);
+});
+
+document.addEventListener(
+    'click',
+    (event) => {
+        const target = event.target as HTMLElement | null;
+        const holder = target?.closest<HTMLElement>('[data-node-id]');
+        const key =
+            (holder?.dataset.nodeId ? keyOfNode(holder.dataset.nodeId) : '') ||
+            keyAtPointer(event.clientX, event.clientY) ||
+            '';
+        if (key && defOf(key)) {
+            setFocused(key);
+            return;
+        }
+        if (
+            focusedKey &&
+            !target?.closest('.pane-head, .pane-resize, .pane-surface, .meta-widget, header')
+        )
+            setFocused(undefined);
+    },
+    true,
+);
+
+const keyTarget = ():
+    | { key: string; target: NonNullable<ReturnType<TerminalTuiSpaceController['controller']>> }
+    | undefined => {
+    if (!focusedKey || !space) return undefined;
+    const target = space.controller(focusedKey);
+    return target ? { key: focusedKey, target } : undefined;
+};
+
+const closeFocused = (): void => {
+    if (focusedKey) removeTerminal(focusedKey);
+    else status('nothing focused to close');
+};
+
+const cycleFocus = (step: number): void => {
+    if (!defs.length) return;
+    const index = defs.findIndex((def) => def.key === focusedKey);
+    const next = defs[(index + step + defs.length) % defs.length];
+    if (next) {
+        setFocused(next.key);
+        fitTerminal(next.key);
+    }
+};
+
+const focusNth = (n: number): void => {
+    const def = defs[n - 1];
+    if (!def) return;
+    setFocused(def.key);
+    fitTerminal(def.key);
+};
+
+const cameraCentre = (): { x: number; y: number } => {
+    const view = renderer.getViewport?.();
+    return view?.center ? { x: view.center[0], y: view.center[1] } : { x: 0, y: 0 };
+};
+
+const addNote = (): void => notes?.add(cameraCentre());
+
+const toggleBroadcast = (): void => {
+    broadcast = !broadcast;
+    el('broadcast').setAttribute('aria-pressed', String(broadcast));
+    status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
+};
+
+const toggleLod = (): void => {
+    lodEnabled = !lodEnabled;
+    el('lod').setAttribute('aria-pressed', String(lodEnabled));
+    // The bridge reads `lod` from mount-time hooks: re-mount the space declaring it.
+    space?.destroy();
+    createSpace();
+    if (focusedKey && space) space.focusTerminal(focusedKey);
+    frames?.syncChrome();
+    paintOverlays();
+    status(lodEnabled ? 'semantic zoom on — rows collapse when far out' : 'semantic zoom off');
+};
+
+/**
+ * Ctrl+Shift chords reach the app; everything else belongs to the terminal.
+ * Letters match the layout's own key, digits match the physical number row.
+ */
+const CHORDS: Readonly<Record<string, () => void>> = {
+    c: copySelection,
+    t: () => void addTerminal(focusedKey),
+    w: closeFocused,
+    n: addNote,
+    b: toggleBroadcast,
+    l: toggleLod,
+    '0': fitAll,
+};
+
+const chordFor = (event: KeyboardEvent): (() => void) | undefined => {
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return undefined;
+    if (event.key === 'ArrowRight') return () => cycleFocus(1);
+    if (event.key === 'ArrowLeft') return () => cycleFocus(-1);
+    const digit = /^Digit(\d)$/.exec(event.code);
+    if (digit) return digit[1] === '0' ? fitAll : () => focusNth(Number(digit[1]));
+    return CHORDS[event.key.toLowerCase()];
+};
+
+document.addEventListener(
+    'keydown',
+    (event) => {
+        // An IME is composing: every key belongs to the candidate window, and
+        // Enter there commits the composition, not the shell's line.
+        if (composing || event.isComposing || event.key === 'Process') return;
+        // An editable note owns its keys: its own copy and the browser's
+        // editing shortcuts are not the app's chords.
+        if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
+            return;
+        const chord = chordFor(event);
+        if (chord) {
+            event.preventDefault();
+            event.stopPropagation();
+            chord();
+            return;
+        }
+        if (!focusedKey || !space) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            // The first Esc only drops the selection; the second frees the camera.
+            if (selection) {
+                clearSelection();
+                status('selection cleared');
+            } else setFocused(undefined);
+            return;
+        }
+        const focused = keyTarget();
+        if (!focused) return;
+        if (broadcast) {
+            for (const def of defs) space.controller(def.key)?.key(event);
+            event.preventDefault();
+            return;
+        }
+        if (focused.target.key(event)) event.preventDefault();
+    },
+    true,
+);
+document.addEventListener('keyup', (event) => {
+    if (!focusedKey || !space) return;
+    // Key releases are kitty held-key events: only simulated TUI apps track
+    // them. A real PTY never negotiated release reporting, and fish/bash
+    // re-read the release CSI as a second keypress.
+    if (broadcast) {
+        for (const def of defs) if (def.kind === 'sim') space.controller(def.key)?.keyup(event);
+        return;
+    }
+    if (defOf(focusedKey)?.kind === 'sim') space.controller(focusedKey)?.keyup(event);
+});
+document.addEventListener(
+    'paste',
+    (event) => {
+        if (!focusedKey || !space) return;
+        if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
+            return;
+        const text = event.clipboardData?.getData('text');
+        if (!text) return;
+        // Each session frames the paste only if its program negotiated it.
+        for (const def of focusedDefs()) space.controller(def.key)?.input(def.shell.paste(text));
+        event.preventDefault();
+    },
+    true,
+);
+
+// Mouse + wheel into focused apps. The cell is resolved from model geometry:
+// which terminal's world rect holds the point, then which grid cell inside it.
+
+let mouseDragging = false;
+el('graph').addEventListener(
+    'pointerdown',
+    (event) => {
+        const cell = cellAtPointer(event as PointerEvent);
+        if (!cell) return;
+        setFocused(cell.key);
+        const def = defOf(cell.key);
+        if (!def) return;
+        // A program that tracks the mouse owns the pointer; Shift (or a plain
+        // shell that never asked) selects text instead of reporting a press.
+        if (event.shiftKey || !def.shell.tracksMouse()) {
+            const point = cellIn(def, event.clientX, event.clientY);
+            if (!point) return;
+            selecting = true;
+            selection = {
+                key: cell.key,
+                // Shift extends an existing selection in the same window.
+                anchor: selection?.key === cell.key ? selection.anchor : point,
+                focus: point,
+            };
+            paintOverlays();
+        } else {
+            mouseDragging = true;
+            cell.target.mouseDown(cell.x, cell.y, 'left');
+        }
+        event.preventDefault();
+        event.stopPropagation();
+    },
+    true,
+);
+window.addEventListener('pointermove', (event) => {
+    if (selecting && selection) {
+        const def = defOf(selection.key);
+        const point = def ? cellIn(def, event.clientX, event.clientY) : undefined;
+        if (!point || (point.x === selection.focus.x && point.y === selection.focus.y)) return;
+        selection = { ...selection, focus: point };
+        paintOverlays();
+        return;
+    }
+    if (!mouseDragging) return;
+    const cell = cellAtPointer(event);
+    if (cell) cell.target.mouseMove(cell.x, cell.y, 'left');
+});
+window.addEventListener('pointerup', (event) => {
+    if (selecting) {
+        selecting = false;
+        // A click without a drag selects nothing: it only focuses.
+        if (
+            selection &&
+            selection.anchor.x === selection.focus.x &&
+            selection.anchor.y === selection.focus.y
+        )
+            clearSelection();
+        else paintOverlays();
+        return;
+    }
+    if (!mouseDragging) return;
+    mouseDragging = false;
+    const cell = cellAtPointer(event);
+    if (cell) cell.target.mouseUp(cell.x, cell.y, 'left');
+});
+el('graph').addEventListener(
+    'wheel',
+    (event) => {
+        // Ctrl+wheel is the camera's: over a window that covers the viewport it
+        // is the only way to zoom the space itself. Not consumed here, so the
+        // renderer's own wheel handling still sees it.
+        if (event.ctrlKey) return;
+        const cell = cellAtPointer(event as WheelEvent);
+        if (!cell) return;
+        const def = defOf(cell.key);
+        if (!def) return;
+        clearSelection();
+        const direction = event.deltaY > 0 ? 'down' : 'up';
+        // History first: a session that keeps scrollback owns the wheel unless
+        // its program claimed it, and Shift always reaches that history even
+        // when the program tracks the mouse. Scrolling never steals focus.
+        const lines = wheelLines(event.deltaY, def.rows, event.shiftKey);
+        if (event.shiftKey && def.shell.scroll)
+            def.shell.scroll(direction === 'up' ? lines : -lines);
+        else if (!def.shell.wheel?.(cell.x, cell.y, direction, lines))
+            cell.target.wheelCell(cell.x, cell.y, direction);
+        event.preventDefault();
+        event.stopPropagation();
+    },
+    { capture: true, passive: false },
+);
+el('graph').addEventListener('dblclick', (event) => {
+    const cell = cellAtPointer(event as unknown as PointerEvent);
+    if (cell) fitTerminal(cell.key);
+});
+
+// ---------------------------------------------------------------------------
+// Frames host
+
+/**
+ * The frame's rect, projected from the window's model-space bounds.
+ * `projectWorld` answers in the stage container's own coordinate space (the
+ * canvas origin), which is exactly the space the frame is positioned in.
+ */
+const worldRectToScreen = (rect: { x: number; y: number; width: number; height: number }) => {
+    const topLeft = renderer.projectWorld?.([rect.x, rect.y + rect.height, 0]);
+    const bottomRight = renderer.projectWorld?.([rect.x + rect.width, rect.y, 0]);
+    if (!topLeft || !bottomRight) return undefined;
+    return {
+        left: Math.min(topLeft.x, bottomRight.x),
+        top: Math.min(topLeft.y, bottomRight.y),
+        width: Math.abs(bottomRight.x - topLeft.x),
+        height: Math.abs(bottomRight.y - topLeft.y),
+    };
+};
+
+const noteRect = (key: string): NoteRect | undefined => notes?.rectOf(key);
+
+const frameKeys = (): readonly string[] => [
+    ...defs.map((def) => def.key),
+    ...(notes?.keys() ?? []),
+];
+
+frames = mountFrames({
+    stage: el('graph'),
+    keys: frameKeys,
+    kindOf: (key) => (key.startsWith('note:') ? 'note' : 'terminal'),
+    titleOf: (key) => defOf(key)?.title ?? key.replace('note:', 'note '),
+    statusOf,
+    sizeOf: (key) => {
+        const def = defOf(key);
+        return { columns: def?.columns ?? 68, rows: def?.rows ?? 20 };
+    },
+    scaleOf: (key) => defOf(key)?.scale ?? 1,
+    rectOf: (key) => {
+        const note = noteRect(key);
+        if (note) return worldRectToScreen(note);
+        const rect = worldRects.get(key);
+        return rect ? worldRectToScreen(rect) : undefined;
+    },
+    pxPerUnit,
+    cellOf: (key) => {
+        const scale = defOf(key)?.scale ?? 1;
+        return { charW: cellWidth(scale), lineH: cellHeight(scale) };
+    },
+    noteSizeOf: (key) => {
+        const note = noteRect(key);
+        return { width: note?.width ?? 0, height: note?.height ?? 0 };
+    },
+    onMove: (key, dx, dy) => {
+        const def = defOf(key);
+        if (!def) {
+            notes?.move(key, dx, dy);
+            return;
+        }
+        def.offset = [def.offset[0] + dx, def.offset[1] + dy];
+        refreshDef(key);
+    },
+    onResize: (key, columns, rows) => {
+        const def = defOf(key);
+        if (!def || !space) return;
+        def.columns = columns;
+        def.rows = rows;
+        space.resize(key, columns, rows);
+        frames?.syncChrome();
+    },
+    onNoteResize: (key, width, height) => notes?.resize(key, width, height),
+    onScale: (key, scale) => {
+        // The bridge grid is captured at mount, so a scale change is a
+        // re-mount. Defer every move-event to settle (grip pointerup).
+        pendingScale.set(key, scale);
+        frames?.syncChrome();
+    },
+    onSettled: (key) => {
+        const pending = pendingScale.get(key);
+        if (pending !== undefined) {
+            pendingScale.delete(key);
+            remountAtScale(key, pending);
+            return;
+        }
+        saveLayout();
+        frames?.refreshRects();
+    },
+    onAction: (key, action: FrameAction) => {
+        const def = defOf(key);
+        if (action === 'close') {
+            if (def) removeTerminal(key);
+            else notes?.remove(key);
+            return;
+        }
+        if (action === 'pin') {
+            notes?.togglePin(key);
+            return;
+        }
+        if (!def) {
+            if (action === 'focus') renderer.fit([key], { padding: 48 });
+            return;
+        }
+        if (action === 'bottom') {
+            def.shell.follow?.();
+            frames?.syncChrome();
+            return;
+        }
+        setFocused(key);
+        fitTerminal(key);
+    },
+});
+
+// ---------------------------------------------------------------------------
+// Boot
+
+const buildInitialDefs = (): TermDef[] => {
+    const saved = loadSaved();
+    if (saved?.length) {
+        counter = saved.length;
+        return saved.map((entry, index) => {
+            const def = makeDef(
+                entry.key,
+                entry.title,
+                entry.columns,
+                entry.rows,
+                entry.scale,
+                entry.offset,
+                BOOT_BANNER(entry.title),
+                false,
+                index === 0 ? programParam : undefined,
+                entry.cwd,
+            );
+            // A PTY session re-runs the program in the saved directory; only the
+            // simulated shell can take its scrollback back.
+            if (def.kind === 'sim') def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
+            return def;
+        });
+    }
+    return seedDefs().map((seed, index) =>
+        makeDef(
+            seed.key,
+            seed.title,
+            seed.columns,
+            seed.rows,
+            seed.scale,
+            seed.offset,
+            seed.boot,
+            seed.worker,
+            index === 0 ? programParam : undefined,
+        ),
+    );
+};
+
+const boot = async (): Promise<void> => {
+    await renderer.mount(el('graph'), { theme: THEME, projection: '2d' });
+    notes = mountNotes({
+        stage: el('graph'),
+        projectWorld: (point) => renderer.projectWorld?.(point),
+        worldAt,
+        pxPerUnit,
+        onChange: reproject,
+    });
+    // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
+    if (modeParam !== 'sim') {
+        sessionMode = 'pty';
+        try {
+            const res = await fetch('/pty-health', { signal: AbortSignal.timeout(1500) });
+            if (!res.ok) sessionMode = 'sim';
+        } catch {
+            sessionMode = 'sim';
+        }
+    }
+    const initial = buildInitialDefs();
+    defs.push(...initial);
+    if (sessionMode === 'pty') {
+        await Promise.all(
+            initial.map(async (def) => {
+                const ready = pendingReady.get(def.key);
+                if (!ready) return;
+                pendingReady.delete(def.key);
+                const ok = await Promise.race([
+                    ready,
+                    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
+                ]);
+                if (!ok) swapToSim(def);
+            }),
+        );
+    }
+    createSpace();
+    for (const def of defs) wireScreen(def);
+    status(
+        sessionMode === 'pty'
+            ? 'real shells via pty host — click a terminal to type'
+            : 'pty host offline — simulated shells',
+    );
+
+    // Windows declare their own affordance through the surface element inside
+    // each frame; row and backdrop nodes are glyph carriers and surfaces, not
+    // framed targets (framing a row drew a rectangle around one line).
+    metaframes = mountMetaframes(el('graph'), {
+        affordancesForNode: (id) => (id.endsWith(':bg') ? [] : undefined),
+    });
+    renderer.on('viewportChange', () => {
+        metaframes?.refresh();
+        frames?.refreshRects();
+        paintOverlays();
+    });
+    frames.syncChrome();
+    fitAll();
+    status('camera free — click a terminal to type · hover a head/corner for grips');
+
+    // Frame rects need one frame to settle after fit.
+    requestAnimationFrame(() => {
+        frames?.refreshRects();
+        paintOverlays();
+    });
+
+    // Host clock: advance apps, drain shell jobs, ship clipboard.
+    let clockTick = 0;
+    setInterval(() => {
+        if (document.visibilityState !== 'visible' || !space) return;
+        const now = Date.now();
+        clockTick += 1;
+        // Re-project periodically: the bridge skips unchanged screens, so a
+        // highlight that just aged out needs one forced pass to disappear.
+        const sweep = clockTick % 5 === 0;
+        let chrome = sweep;
+        for (const def of [...defs]) {
+            const controller = space.controller(def.key);
+            if (!controller) continue;
+            const ticked = def.shell.tick(now);
+            const redrawn = def.shell.redrawn?.() ?? false;
+            controller.advance(100);
+            if (ticked) markOutput(def);
+            if (ticked || redrawn || (sweep && def.kind === 'pty')) {
+                controller.refreshFromApp(true);
+                chrome = true;
+            }
+            for (const text of controller.copied()) {
+                navigator.clipboard?.writeText(text).catch(() => undefined);
+                status(`copied: ${text.slice(0, 48)}`);
+            }
+            // A window whose program is gone has nothing left to show: close it
+            // rather than leave a frozen frame behind.
+            if (def.shell.exited()) {
+                removeTerminal(def.key);
+                chrome = true;
+            }
+        }
+        if (chrome) frames?.syncChrome();
+    }, 100);
+
+    (window as unknown as { __zt: unknown }).__zt = {
+        ready: true,
+        renderer,
+        space: () => space,
+        metaframes: () => metaframes,
+        mode: () => sessionMode,
+        defs: () =>
+            defs.map(({ key, title, columns, rows, scale, offset, kind }) => ({
+                key,
+                title,
+                columns,
+                rows,
+                scale,
+                offset,
+                kind,
+            })),
+        active: () => space?.active() ?? '',
+        focused: () => focusedKey,
+        text: (key: string) =>
+            (space?.snapshot(key)?.lines ?? []).map((line) => line.text).join('\n'),
+        addTerminal: () => addTerminal(),
+        removeTerminal: (key: string) => removeTerminal(key),
+        fitAll: () => fitAll(),
+        fitTerminal: (key: string) => fitTerminal(key),
+        setFocused: (key: string | undefined) => setFocused(key),
+        notes: () => notes?.keys() ?? [],
+        cwd: (key: string) => defOf(key)?.shell.cwd?.(),
+        scroll: (key: string, delta: number) => defOf(key)?.shell.scroll?.(delta),
+        history: (key: string) => defOf(key)?.shell.history?.(),
+        status: (key: string) => statusOf(key),
+        selection: () =>
+            selection ? { key: selection.key, text: selectionText(selection) } : undefined,
+        copy: () => copySelection(),
+    };
+};
+
+el<HTMLButtonElement>('add-terminal').addEventListener('click', () => addTerminal(focusedKey));
+el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
+el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
+el<HTMLButtonElement>('fit').addEventListener('click', fitAll);
+el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
+el<HTMLButtonElement>('lod').addEventListener('click', toggleLod);
+
+void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));
