@@ -169,9 +169,14 @@ ephemeral `setModel`/`renderModel`):
 | Terminal/transcript sinks | Own terminal surfaces                                                                        | `TerminalController`/console kit, spine home       | Stays app-owned; no shared shape to extract                                                                   |
 | Morph/emphasis pipeline   | —                                                                                            | `#setModel` morph + emphasis/regrade               | Stays DurableHost-owned                                                                                       |
 
-Next core slice (specified, not yet migrated): an optional renderer-binding seam on
-`createGraphHost` — `mountRenderer(container, options)` + controller bind + a returned
-unbind — adopted per app only with that app's unit + shot suites as oracle. This pass
+Next core slice (landed for pi 2026-12-07): the renderer-binding seam on
+`createGraphHost` — `mountRenderer(renderer, container, options)` runs the mount, the
+host's `betweenMountAndBind` hook, then binds the controller and returns an unbind
+(`bindOnMount: false` for mount-only hosts). `PiHost.mount` adopts it (vision/depth setup
+moves into the hook; ordering preserved); `DurableHost` does not adopt it yet — its core
+controller is unused (selection lives in tab state), so binding would change behavior,
+and its `#setModel` morph/emphasis pipeline stays app-owned pending a shot-oracle pass.
+This pass
 migrated the one genuinely duplicated client mechanic instead: the fractal window-toggle
 snippet, identical in both pi clients, now lives in pi-kit (`toggleFractalSurface`,
 `fractalWindowHandle`). Client/server assessment: server helpers (`sendJSON`/`readRawBody`)

@@ -300,6 +300,11 @@ export class PiHost {
         }),
         view: () => this.#graphLayout,
         level: () => this.#level,
+        betweenMountAndBind: async () => {
+            if (this.#global) this.vision.strategy = await configureVision();
+            if (!supportsDepth(this.renderer.capabilities, this.#depth)) this.#depth = 'flat';
+            this.renderer.setDepth(this.#depth);
+        },
     });
     #model?: RenderModel;
     #positions = new Map<string, Position>();
@@ -734,16 +739,12 @@ export class PiHost {
 
     async mount(container: HTMLElement): Promise<void> {
         this.applyViewTheme();
-        await this.renderer.mount(container, {
+        await this.#core.mountRenderer(this.renderer, container, {
             theme: this.#theme,
             projection: this.#projection,
             reducedMotion: this.#reducedMotion,
             global: this.#global,
         });
-        if (this.#global) this.vision.strategy = await configureVision();
-        if (!supportsDepth(this.renderer.capabilities, this.#depth)) this.#depth = 'flat';
-        this.renderer.setDepth(this.#depth);
-        this.#controller.bind(this.renderer);
         this.#cameraMotion = this.registerMotion();
         let mountedPanel: ReturnType<typeof mountPolicyPanel> | undefined;
         const policyRegistry = new WidgetRegistry().register({

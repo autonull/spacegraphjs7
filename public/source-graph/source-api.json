@@ -12639,15 +12639,24 @@
           "name": "GraphHost",
           "kind": "interface",
           "fileId": "packages/spacegraph-composition/src/host",
-          "line": 53,
+          "line": 63,
           "signature": "export interface GraphHost<",
           "grain": "}\n\nexport interface GraphHost<\n    Domain extends AdapterModel<Node, Edge>,\n    Node extends AdapterNode = AdapterNode,\n    Edge extends AdapterEdge = AdapterEdge,\n    Level extends string = string,\n    View extends string = string,\n> {\n    /** The model currently installed; replaced by `setModel`. */\n    readonly model: Domain;"
+        },
+        {
+          "name": "MountableRenderer",
+          "kind": "interface",
+          "fileId": "packages/spacegraph-composition/src/host",
+          "line": 101,
+          "signature": "export interface MountableRenderer<Options> extends ControlRenderer {",
+          "doc": "A renderer the host core can mount: the controller surface plus a mount step.",
+          "grain": "\n/** A renderer the host core can mount: the controller surface plus a mount step. */\nexport interface MountableRenderer<Options> extends ControlRenderer {\n    mount(container: HTMLElement, options: Options): Promise<void> | void;\n}\n\n/** The controller model derivable from any adapter model: id/label/kind/summary/status per node. */\nfunction defaultControlModel<\n    Domain extends AdapterModel<Node, Edge>,\n    Node extends AdapterNode,\n    Edge extends AdapterEdge,"
         },
         {
           "name": "createGraphHost",
           "kind": "function",
           "fileId": "packages/spacegraph-composition/src/host",
-          "line": 105,
+          "line": 130,
           "signature": "export function createGraphHost<",
           "grain": "}\n\nexport function createGraphHost<\n    Domain extends AdapterModel<Node, Edge>,\n    Node extends AdapterNode = AdapterNode,\n    Edge extends AdapterEdge = AdapterEdge,\n    Level extends string = string,\n    View extends string = string,\n>(\n    options: GraphHostOptions<Domain, Node, Edge, Level, View>,\n): GraphHost<Domain, Node, Edge, Level, View> {"
         }
@@ -12658,7 +12667,8 @@
           "fileId": "src/control/index",
           "names": [
             "GraphController",
-            "ControlModel"
+            "ControlModel",
+            "ControlRenderer"
           ],
           "kind": "import"
         },
@@ -12701,7 +12711,8 @@
           "names": [
             "createGraphHost",
             "GraphHost",
-            "GraphHostOptions"
+            "GraphHostOptions",
+            "MountableRenderer"
           ],
           "kind": "export"
         },

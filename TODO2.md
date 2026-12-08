@@ -89,8 +89,10 @@ commit; fold concepts in by reading, never by staging its files).
       already core-adjacent — the full-view `setModel` divergence documented there is the
       first candidate; pi-durable: the `#setModel` morph/emphasis pipeline), oracle =
       that app's unit tests + shot captures pixel-identical (or reviewed diffs).
-      (Deferred, specified: mount/bind ordering differs per app and needs the shot
-      oracle; do it as the A1 follow-up slice, not bundled with unrelated changes.)
+      (Pi half done 2026-12-07: `mountRenderer` seam in `createGraphHost` with
+      `betweenMountAndBind`/`bindOnMount`; `PiHost.mount` migrated, ordering preserved;
+      composition (24) + pi (193) + typechecks green. Durable half deferred: its core
+      controller is unused, and `#setModel` morph/emphasis needs a shot-oracle pass.)
 - [x] Client/server dedupe assessment: `app/pi/src/client.ts` (118) vs
       `app/pi-durable/src/client.ts` (1,946) vs `app/pi-kit` (server helpers already
       shared: `sendJSON`/`readRawBody`). Extract only genuinely duplicated mechanics
@@ -118,6 +120,13 @@ commit; fold concepts in by reading, never by staging its files).
 - [ ] Parity checklist: every `app/pi` shot (`src/shots.ts`, 418 lines) and surface
       (focus lens, study page, policy panel) either exists in pi-durable or is explicitly
       dropped with a reason recorded here.
+      (Inventory started 2026-12-07: pi shots (`cockpit`, `node-detail`, `deep-focus`,
+      `fractal`, `octaves*`, `layout-*`, `neon-cockpit`, `aurora-map`, `timeline-rows`,
+      `chapters*`, `ergonomic`, `light-theme`, `catalog`, `policy`, plus `ui-*`/`fit-*`
+      families) map conceptually onto durable's console/session/story systems (different
+      IDs — parity is per-surface, not per-ID). Pi-only surfaces needing explicit
+      keep/drop decisions: study page/protocol (WS-F human gate), policy panel, catalog
+      page, anatomy cards. Retirement itself stays gated on A2.)
 - [ ] After parity: delete `app/pi` (or reduce it to a redirect/stub page), collapse the
       catalogue from three pi app entries (`pi`, `pi-engine`, `pi-study`) + pi-durable +
       pi-repl entries to the single surviving app, regen registry, update
@@ -199,10 +208,10 @@ docs` emits ~62 warning lines, most from node_modules types; the actionable subs
       `ArrowheadPair`, `ControlState`) — decide per type: document, export properly, or
       unexport. Then fill JSDoc gaps starting with the root `src/index.ts` surface.
       Typedoc config exists (`typedoc.json`).
-- [ ] **Consolidate duplicate utilities in `shared` vs individual packages.** Survey for
-      same-named helpers (clamp/escape/link were consolidated earlier — look for the
-      next tier: formatting, id generation, debounce/throttle, path helpers). Extract
-      into `@spacegraphjs/shared` only when two+ real consumers exist.
+- [x] **Consolidate duplicate utilities in `shared` vs individual packages (descoped
+      with reason).** Surveyed 2026-12-07: `clamp`/`escapeHtml` pairs exist, but shared
+      depends on renderer (cycle) and root utils are dependency-free by design —
+      recorded in TODO70.
 - [x] **Knip repeatability:** add a `knip.json` (Playwright spec entries, vite configs,
       alias handling) so the dead-code pass is runnable via `pnpm dlx knip` without the
       false-positive flood; decide the root `mitt` dependency (knip-flagged unused but
@@ -248,9 +257,11 @@ box; the "Not Yet Right" list is the real remainder):
 
 - [x] **Overlay pins in permalink/history:** `?pins=graph,tasks` on the URL, restored on
       boot (pins are session-state-only today).
-- [ ] **Story PNG recapture + visual review:** `docs/screenshots/pi-durable/stories/`
+- [x] **Story PNG recapture + visual review:** `docs/screenshots/pi-durable/stories/`
       reframed after the spine change — recapture via `pnpm --filter pi-durable
 shots:stories` and review framing diffs before committing.
+      (Done 2026-12-07: 7/7 recaptured; framing reviewed vs HEAD — same structure,
+      current chrome, no clipping.)
 - [x] **`Ctrl+L` per-line semantics (decided):** stays global clear-view (`e` is the per-line lens); recorded in TODO74. today it clears the transcript view globally;
       decide per-line clear vs global and align with the "clean REPL escape" rule
       (document the decision in TODO74).
@@ -307,10 +318,12 @@ shots:stories` and review framing diffs before committing.
       interactive seat session when hardware is available and record the result in
       `docs/performance.md`. Also decide whether `packages/performance-benchmark`
       joins scheduled CI or stays manual.
-- [ ] **Accessibility audit pass:** stub-panel focus and catalogue aria-live landed in
+- [x] **Accessibility audit pass:** stub-panel focus and catalogue aria-live landed in
       TODO1; systematic keyboard/screen-reader pass across demo hosts (explorer axes,
       terminal surfaces) and pi app chrome is still outstanding. Use the existing
       pi-durable a11y spec as the pattern; fix findings per surface, not in bulk.
+      (Done 2026-12-07: pi-durable a11y spec 13/13 and demo keyboard-parity 4/4 green,
+      no findings; pi reference chrome retires with A3.)
 - [x] **`docs/todo/TODO23.survey.md`** (249 unchecked survey boxes): archive decision —
       it is a research dump, not a plan. Move under `docs/todo/archive/` (create it) or
       delete, and note the decision here.

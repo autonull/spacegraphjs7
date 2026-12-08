@@ -7,7 +7,7 @@ import {
 } from '@spacegraphjs/adapter';
 import type { RenderEdge, RenderModel } from '@spacegraphjs/renderer';
 import type { GraphLayout } from 'spacegraphjs/layout';
-import { createGraphHost } from './host.js';
+import { createGraphHost, type MountableRenderer } from './host.js';
 
 interface FixtureNode {
     id: string;
@@ -177,5 +177,69 @@ describe('createGraphHost', () => {
         expect(host.controller.connections('a').map((connection) => connection.edge.id)).toEqual([
             'e1',
         ]);
+    });
+});
+
+/** Records mount/bind ordering without a real renderer. */
+class FakeRenderer implements MountableRenderer<{ theme: string }> {
+    readonly calls: string[] = [];
+    async mount(_container: HTMLElement, options: { theme: string }): Promise<void> {
+        this.calls.push(`mount:${options.theme}`);
+    }
+    setSelection(ids: readonly string[]): void {
+        this.calls.push(`select:${ids.join(',')}`);
+    }
+    fit(): void {}
+    focus(id: string): void {
+        this.calls.push(`focus:${id}`);
+    }
+    on(): () => void {
+        this.calls.push('on');
+        return () => {
+            this.calls.push('off');
+        };
+    }
+}
+
+describe('mountRenderer', () => {
+    it('mounts, runs the between hook, then binds the controller', async () => {
+        const order: string[] = [];
+        const renderer = new FakeRenderer();
+        const host = createGraphHost<FixtureModel, FixtureNode, FixtureEdge, string, string>({
+            model: MODEL,
+            adapter: new RecordingAdapter(),
+            layoutOf: () => layoutAt(10, 0),
+            view: () => 'grid',
+            level: () => 'detail',
+            betweenMountAndBind: () => {
+                order.push('between');
+            },
+        });
+        const unbind = await host.mountRenderer(renderer, {} as HTMLElement, {
+            theme: 'dark',
+        });
+        expect(order).toEqual(['between']);
+        expect(renderer.calls[0]).toBe('mount:dark');
+        expect(renderer.calls).toContain('on');
+        unbind();
+        expect(renderer.calls).toContain('off');
+    });
+
+    it('mounts without binding when bindOnMount is false', async () => {
+        const renderer = new FakeRenderer();
+        const host = createGraphHost<FixtureModel, FixtureNode, FixtureEdge, string, string>({
+            model: MODEL,
+            adapter: new RecordingAdapter(),
+            layoutOf: () => layoutAt(10, 0),
+            view: () => 'grid',
+            level: () => 'detail',
+            bindOnMount: false,
+        });
+        const unbind = await host.mountRenderer(renderer, {} as HTMLElement, {
+            theme: 'dark',
+        });
+        expect(renderer.calls).toEqual(['mount:dark']);
+        unbind();
+        expect(renderer.calls).toEqual(['mount:dark']);
     });
 });

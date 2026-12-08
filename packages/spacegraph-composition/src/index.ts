@@ -100,7 +100,12 @@ export type {
 } from '@spacegraphjs/renderer';
 
 // Genuine gaps, implemented here rather than in parallel packages.
-export { createGraphHost, type GraphHost, type GraphHostOptions } from './host';
+export {
+    createGraphHost,
+    type GraphHost,
+    type GraphHostOptions,
+    type MountableRenderer,
+} from './host';
 export * from './actions';
 export * from './performance';
 export * from './schema';

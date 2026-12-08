@@ -267,9 +267,10 @@ While touching all components, also:
 - [ ] Consolidate duplicate utilities in `shared` vs individual packages
     - Survey 2026-12-07: next tier after clamp/escape/link is `clamp`/`clamp01`
       (`src/utils/math.ts` vs `packages/renderer`) and `escapeHtml` (`src/markup.ts` vs
-      renderer). Both pairs have two real definitions; extraction into
-      `@spacegraphjs/shared` with re-exports is specified but deferred (public-surface
-      change, needs its own pass with consumer typecheck as oracle).
+      renderer). DESCOPED 2026-12-07 by dependency direction: `@spacegraphjs/shared`
+      depends on `@spacegraphjs/renderer` (not the reverse), so shared cannot host the
+      canonical copies without a cycle, and root `src/utils` is dependency-free by
+      design (its header says so). The duplication is two tiny pure functions; leave as-is.
 - [ ] Per-package test-coverage baseline (9 packages had no test files)
     - Decided 2026-12-07: `@spacegraphjs/cli` gains its own smoke suite
       (`packages/cli/test/sg.test.ts`, `node --test`, excluded from root vitest).

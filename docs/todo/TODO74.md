@@ -118,7 +118,7 @@ Each transcript line (SpaceGraphJS node) gets:
 ### Remaining work
 
 - [x] Add overlay pins to permalink/history (`?pins=…`) and restore on boot (compact `pins` codec field + long-form param + history entries on toggle/cycle)
-- [ ] Re-capture story PNGs (`docs/screenshots/pi-durable/stories/`) and review framing diffs
+- [x] Re-capture story PNGs (`docs/screenshots/pi-durable/stories/`) and review framing diffs (2026-12-07: 7/7 recaptured via `shots:stories`; framing reviewed against HEAD — same 4-panel structure, current chrome, no clipping)
 - [x] Fix pre-existing e2e failures listed under Current State — verified fixed 2026-12-07 (all 18 tests across the five specs pass; see Current State)
 - [ ] Horizontal spine variant (`?spine=horizontal`) — deferred: only if the vertical spine proves limiting in real use (no such evidence yet)
 

@@ -8,7 +8,7 @@ import type {
     ModelAdapter,
 } from '@spacegraphjs/adapter';
 import type { RenderModel } from '@spacegraphjs/renderer';
-import { GraphController, type ControlModel } from 'spacegraphjs/control';
+import { GraphController, type ControlModel, type ControlRenderer } from 'spacegraphjs/control';
 import type { GraphLayout } from 'spacegraphjs/layout';
 
 /**
@@ -46,6 +46,16 @@ export interface GraphHostOptions<
     readonly bandsForView?: (view: View) => boolean | undefined;
     /** Lane-gutter captions for a layout; omitted means no lane labels. */
     readonly laneLabels?: (layout: GraphLayout) => readonly AdapterLaneLabel[] | undefined;
+    /**
+     * Runs after `mountRenderer` mounts the renderer and before the controller binds.
+     * Host-owned setup that must happen in that window (vision strategy, depth clamp).
+     */
+    readonly betweenMountAndBind?: () => Promise<void> | void;
+    /**
+     * Whether `mountRenderer` binds the controller to the renderer (default true).
+     * Hosts whose selection lives outside the controller pass false and mount only.
+     */
+    readonly bindOnMount?: boolean;
     /** Row/column captions for a layout; omitted means no axis labels. */
     readonly axisLabels?: (layout: GraphLayout) => readonly AdapterAxisLabel[] | undefined;
 }
@@ -75,6 +85,21 @@ export interface GraphHost<
     renderModel(model?: Domain, overrides?: Partial<BuildOptions<Node, Level>>): RenderModel;
     /** Replace the controller selection. */
     select(ids: readonly string[]): void;
+    /**
+     * Mount a renderer into `container`, run the `betweenMountAndBind` hook, then bind
+     * the controller (unless `bindOnMount` is false). Resolves to an unbind function;
+     * the host still owns the renderer's lifecycle (dispose stays app-owned).
+     */
+    mountRenderer<Options>(
+        renderer: MountableRenderer<Options>,
+        container: HTMLElement,
+        options: Options,
+    ): Promise<() => void>;
+}
+
+/** A renderer the host core can mount: the controller surface plus a mount step. */
+export interface MountableRenderer<Options> extends ControlRenderer {
+    mount(container: HTMLElement, options: Options): Promise<void> | void;
 }
 
 /** The controller model derivable from any adapter model: id/label/kind/summary/status per node. */
@@ -160,5 +185,12 @@ export function createGraphHost<
             });
         },
         select: (ids) => controller.select(ids),
+        mountRenderer: async (renderer, container, mountOptions) => {
+            await renderer.mount(container, mountOptions);
+            if (options.betweenMountAndBind) await options.betweenMountAndBind();
+            if (options.bindOnMount === false) return () => {};
+            controller.bind(renderer);
+            return () => controller.unbind();
+        },
     };
 }
