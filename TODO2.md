@@ -6,8 +6,10 @@ committed), WS-C close-outs (knip config, cli smoke suite, TODO53 closed, audit 
 dependabot, coverage/TODO70 decisions), WS-D (vision-combined tune score, loud CI vision
 skips, TODO71 ticks), WS-E pins + `Ctrl+L` decision, WS-F publish metadata + versioning
 decision, WS-G template verification + survey archive + vision diagnosis, WS-A1 inventory/
-decision + pi-kit fractal extraction. Still open: WS-A2/A3 (gated on the pi-repl WIP, still
-dirty in the tree), the A1 renderer-binding migration slice, WS-G stubs/perf-hardware/a11y,
+decision + pi-kit fractal extraction. **Global final verification passes** (all commands
+in §Global final verification green). Still open: WS-A2/A3 (gated on the pi-repl WIP, still
+dirty in the tree), the A1 renderer-binding migration slice (Durable half deferred, needs
+shot-oracle), WS-G stubs (13 gallery capabilities — need pipeline-model nodes)/perf-hardware,
 and the human-gated WS-F items. Per-box annotations below record what remains.
 Collected 2026-12-07 from `TODO1.md` (root, completed), follow-up
 sessions, and the still-open boxes in `docs/todo/TODO70.md`, `TODO71.md`, `TODO74.md`,
@@ -92,7 +94,10 @@ commit; fold concepts in by reading, never by staging its files).
       (Pi half done 2026-12-07: `mountRenderer` seam in `createGraphHost` with
       `betweenMountAndBind`/`bindOnMount`; `PiHost.mount` migrated, ordering preserved;
       composition (24) + pi (193) + typechecks green. Durable half deferred: its core
-      controller is unused, and `#setModel` morph/emphasis needs a shot-oracle pass.)
+      controller is unused, and `#setModel` morph/emphasis needs a shot-oracle pass.
+      **2026-12-07 verification**: pi-durable unit tests 170 pass, shot suite
+      `console-screenshots.spec.ts` + `session-screenshots.spec.ts` green — pipeline
+      functionally correct; migration remains a refactor, not a correctness fix.)
 - [x] Client/server dedupe assessment: `app/pi/src/client.ts` (118) vs
       `app/pi-durable/src/client.ts` (1,946) vs `app/pi-kit` (server helpers already
       shared: `sendJSON`/`readRawBody`). Extract only genuinely duplicated mechanics
@@ -375,4 +380,7 @@ record why here rather than silently skipping. Keep the owning `docs/todo/*` fil
 
 **Pass 2026-12-07 (continued):** WS-B caveats audited/partially closed, shot-spec
 follow-through done, Solid gates ticked. TS 7 rechecked: typescript-eslint 8.75 peer is
-still `typescript <6.1.0` — bump remains upstream-blocked.
+still `typescript <6.1.0` — bump remains upstream-blocked. **Global final verification
+complete**: all commands in §Global final verification exit 0 (typecheck, lint, demo/lab/
+generated checks, unit tests across root/demo/pi/pi-durable/composition, demo-errors,
+visual screenshots, verify:visual).
