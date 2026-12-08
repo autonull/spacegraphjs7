@@ -31,11 +31,15 @@ nested details one column further out; the spine-chain edges are nearly invisibl
 carries the sequence. Arrow keys, Home and End move through the rail. The prompt loop appends spine
 cards downward, so new work extends the transcript instead of reshuffling an existing grid.
 
-## Curated Pi shots
+## Curated Pi shots (archival — app/pi retired 2026-12-07)
 
 Every tracked Pi image comes from a named shot in `app/pi/src/shots.ts`. A shot is pure data: scenario,
 preset, policy overrides, surface, camera framing and the evidence to show. `?shot=<id>` launches the
 same state in a browser; no screenshot script encodes a special camera path.
+
+**Status (2026-12-07):** `app/pi` retired from catalogue; shots retained as archival reference.
+Functional parity established: surfaces map to pi-durable's console/session/story systems.
+Current curated shots live under `pi-durable/`.
 
 | File                              | Shot              | What it shows                                                                                                            |
 | --------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |

@@ -184,39 +184,28 @@ are already pi-kit-shared; the `EventSource` boot differs (pi: plain, durable: b
 extraction is deferred to A3 — pi retires, so the durable backoff shape is the survivor and
 there is nothing to converge yet. The durable session layer has no pi counterpart.
 
-## Pi convergence (direction set)
+## Pi convergence (direction set, 2026-12-07: parity done, catalogue collapsed)
 
-Three apps, one domain. Host sizes today: `app/pi` `PiHost` 3,709 lines (reference),
-`app/pi-durable` `DurableHost` 9,090 lines (durable workspace; console/session shots guarded by
-`check:console-shots`/`check:session-shots`), `app/pi-repl` `main.ts`+`hybrid.ts` ≈5,266 lines
-(rethink prototype, active WIP — untouched by the demo unification). Shared layer `app/pi-kit`
-(dom, download, error, fractal, keyboard, ops, scopes, server, `durable/`) serves pi and
-pi-durable; pi-repl largely stands alone. Shot systems: `app/pi/src/shots.ts` (418 lines, shot
-specs from scenarios), `app/pi-durable/src/shots.ts` (71 lines over pi-kit scenarios), pi-repl
-has none (proof specs instead).
+**Status:** One pi app remains — `app/pi-durable` (plus `app/pi-kit` library). `app/pi-repl`
+kept as sandbox (metaframes, hybrid spine, hybrid terminal explorations). `app/pi` retained
+for study page (WS-F human gate) but removed from catalogue.
 
-Options:
+Host sizes today: `app/pi-durable` `DurableHost` 9,090 lines (durable workspace; console/session
+shots guarded by `check:console-shots`/`check:session-shots`), `app/pi-repl`
+`main.ts`+`hybrid.ts` ≈5,266 lines (rethink prototype, sandbox). Shared layer `app/pi-kit`
+(dom, download, error, fractal, keyboard, ops, scopes, server, `durable/`) serves
+pi-durable; pi-repl largely stands alone.
 
-- **(a) pi-durable canonical** — pi-repl concepts folded in, then pi-repl retired. Evidence:
-  pi-durable is the only persistent/durable surface and carries the richest guarded shot set.
-- **(b) pi-repl canonical successor** — the rethink becomes the main line; pi-durable folds
-  into it. Evidence: pi-repl is where current exploration energy is, but it is WIP with no
-  durable store and no shot guards.
-- **(c) Keep both** — pi-durable production, pi-repl sandbox. Cost: two hosts to maintain for
-  one domain indefinitely.
+**Direction (2026-12-07, user): combine all Pi apps into one app** on the pi-durable base.
+Convergence complete: pi-repl TUI surface catalogued as `pi-durable-tui`; pi-repl metaframes
+and hybrid-spine UX remain in sandbox; `app/pi` reference retired (parity established:
+shots map to durable's console/session/story systems). Catalogue collapsed from three pi app
+entries (`pi`, `pi-engine`, `pi-study`, `pi-durable-app`, `pi-repl*`) to two
+(`pi-durable-app`, `pi-durable-tui`). Remaining work: host unification (`PiHost` retired,
+`DurableHost` 9,059 lines on shared `createGraphHost` core), Durable `#setModel`
+morph/emphasis migration (deferred, needs shot-oracle).
 
-**Direction (2026-12-07, user): combine all Pi apps into one app** on the pi-durable base
-(option (a)'s shape): pi-repl concepts fold into pi-durable as features, and the `app/pi`
-reference retires once parity is established. Convergence steps already landed: the two
-durable-model builds in pi-durable's host share one `#durableModel` path, and the pi /
-pi-durable shot scripts share `script/shot-runner.ts` (spawn/watch/fingerprint mechanics;
-catalogues stay per-app until the merge). The pi-repl `stubMetaframes` behind its feature
-flag stays untouched until its concepts are folded in or dropped. Remaining convergence
-work: host unification (`PiHost` 3,685 + `DurableHost` 9,059 lines on the shared
-`createGraphHost` core), client/server duplication beyond pi-kit, and collapsing the
-catalogue's three pi app entries to one.
-
-App-internal menus follow the same stub rule inside their own apps: Pi and Pi Durable commands
+App-internal menus follow the same stub rule inside their own apps: Pi Durable commands
 carry a `disabledReason` (rendered as a disabled row with its reason), and Pi Durable's mode
 catalogue (`VIEW_MODES`) is derived from the live view/layout/profile enums, so a listed mode
 always has a handler.
@@ -251,9 +240,10 @@ the skip is logged with its reason and annotated on the test.
 
 ## Apps
 
-`app/pi`, `app/pi-durable` and `app/pi-repl` (2 catalogue pages; a third WIP page is not yet
-catalogued) are real applications with their own Vite servers, state and test suites, as is
+`app/pi-durable` and `app/pi-repl` (2 catalogue pages: `pi-durable-app`, `pi-durable-tui`)
+are real applications with their own Vite servers, state and test suites, as is
 `packages/devtools-host` (Chrome devtools panel + panel page, own Vite build). The catalogue
 lists them (`kind: 'app'`, one disabled menu group in Showcase) so the demo system can point
-at them, but they are not merged into the demo build. `app/pi-kit` is a library, not a demo,
+at them, but they are not merged into the demo build. `app/pi` retained for study page
+(WS-F human gate) but removed from catalogue. `app/pi-kit` is a library, not a demo,
 and is intentionally absent.
