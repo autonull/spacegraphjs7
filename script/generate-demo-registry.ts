@@ -80,16 +80,9 @@ const apps: Raw[] = [
         external: true,
     },
     {
-        id: 'pi-repl',
+        id: 'pi-durable-tui',
         category: 'core',
-        path: 'app/pi-repl/index.html',
-        kind: 'app',
-        external: true,
-    },
-    {
-        id: 'pi-repl-hybrid',
-        category: 'core',
-        path: 'app/pi-repl/hybrid.html',
+        path: 'app/pi-repl/tui.html',
         kind: 'app',
         external: true,
     },

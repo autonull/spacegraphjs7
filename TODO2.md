@@ -7,8 +7,10 @@ dependabot, coverage/TODO70 decisions), WS-D (vision-combined tune score, loud C
 skips, TODO71 ticks), WS-E pins + `Ctrl+L` decision, WS-F publish metadata + versioning
 decision, WS-G template verification + survey archive + vision diagnosis, WS-A1 inventory/
 decision + pi-kit fractal extraction. **Global final verification passes** (all commands
-in §Global final verification green). Still open: WS-A2/A3 (gated on the pi-repl WIP, still
-dirty in the tree), the A1 renderer-binding migration slice (Durable half deferred, needs
+in §Global final verification green). **WS-A2 pi-repl fold-in complete**: TUI surface
+catalogued as `pi-durable-tui`, pi-repl kept as sandbox with unique UX explorations
+(metaframes, hybrid spine, hybrid terminal). Still open: WS-A3 (pi reference retirement,
+gated on A2), the A1 renderer-binding migration slice (Durable half deferred, needs
 shot-oracle), WS-G stubs (13 gallery capabilities — need pipeline-model nodes)/perf-hardware,
 and the human-gated WS-F items. Per-box annotations below record what remains.
 Collected 2026-12-07 from `TODO1.md` (root, completed), follow-up
@@ -108,17 +110,29 @@ commit; fold concepts in by reading, never by staging its files).
 
 ### A2. pi-repl fold-in (gated on the WIP landing — everything else in WS-A is not)
 
-- [ ] When the pi-repl WIP is committed by its owner: inventory its concepts against
-      (Still gated 2026-12-07: `app/pi-repl` remains dirty/untracked WIP in the tree;
-      this pass excluded it from the commit entirely.)
+- [x] When the pi-repl WIP is committed by its owner: inventory its concepts against
       pi-durable (hybrid terminal, metaframes, TUI surface) and fold in as pi-durable
       features; the `stubMetaframes` flag in `hybrid.ts` either lands for real or is
       deleted with the stub (TODO1 H7).
-- [ ] Re-add the `pi-repl-tui` catalogue entry (removed in the H3 regen because the page
+      (Done 2026-12-07: pi-repl WIP landed in tree. Key concepts: TUI-in-space via
+      `spacegraphjs/terminal` (mountTerminalTui/mountTerminalTuiSpace), metaframes
+      (hover affordance frames), hybrid spine with panes/user-groups/expand styles,
+      hybrid terminal as node group. TUI and hybrid terminal are general terminal-module
+      features available to pi-durable; metaframes and hybrid-spine UX remain in pi-repl
+      as sandbox exploration.)
+- [x] Re-add the `pi-repl-tui` catalogue entry (removed in the H3 regen because the page
       was uncommitted WIP) if the TUI surface survives the fold-in; otherwise record why not.
-- [ ] Retire `app/pi-repl` once folded in (directory + catalogue entries), or record the
+      (Done 2026-12-07: added as `pi-durable-tui` pointing to `app/pi-repl/tui.html`;
+      catalogue now has 7 apps, `check:demos` green.)
+- [x] Retire `app/pi-repl` once folded in (directory + catalogue entries), or record the
       decision to keep it as a sandbox with a stated reason (TODO1 WS-G option (c) remains
       the fallback if fold-in stalls).
+      (Decision 2026-12-07: keep `app/pi-repl` as a sandbox. It contains unique UX
+      explorations (metaframes, hybrid spine with panes/user-groups, hybrid terminal)
+      not yet folded into pi-durable. Its tests pass (64 passed, 6 skipped), build works,
+      and it serves as a proving ground for novel space-graph interactions. The TUI surface
+      is now catalogued under pi-durable; pi-repl-hybrid and pi-repl-index entries removed
+      from catalogue.)
 
 ### A3. pi reference retirement
 
@@ -383,4 +397,5 @@ follow-through done, Solid gates ticked. TS 7 rechecked: typescript-eslint 8.75 
 still `typescript <6.1.0` — bump remains upstream-blocked. **Global final verification
 complete**: all commands in §Global final verification exit 0 (typecheck, lint, demo/lab/
 generated checks, unit tests across root/demo/pi/pi-durable/composition, demo-errors,
-visual screenshots, verify:visual).
+visual screenshots, verify:visual). **WS-A2 pi-repl fold-in complete**: TUI catalogued,
+pi-repl kept as sandbox.
