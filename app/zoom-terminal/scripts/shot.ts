@@ -41,6 +41,41 @@ const centerOf = async (page: import('@playwright/test').Page, selector: string)
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
+/** The defs' promised grid; the matrix node's box is that grid. */
+const matrixOf = async (page: import('@playwright/test').Page, key: string) => {
+    const box = await page.locator(`[data-node-id="${key}:screen"]`).boundingBox();
+    if (!box) throw new Error(`no matrix for ${key}`);
+    const def = await page.evaluate(
+        (k) =>
+            (window as { __zt: { defs(): { key: string; columns: number; rows: number }[] } }).__zt
+                .defs()
+                .find((entry) => entry.key === k),
+        key,
+    );
+    if (!def) throw new Error(`no def ${key}`);
+    return {
+        box,
+        columns: def.columns,
+        rows: def.rows,
+        width: box.width / def.columns,
+        height: box.height / def.rows,
+    };
+};
+
+/** The centre of a cell in a window's matrix. */
+const cellCenter = async (
+    page: import('@playwright/test').Page,
+    key: string,
+    x: number,
+    y: number,
+) => {
+    const matrix = await matrixOf(page, key);
+    return {
+        x: matrix.box.x + (x + 0.5) * matrix.width,
+        y: matrix.box.y + (y + 0.5) * matrix.height,
+    };
+};
+
 const main = async (): Promise<void> => {
     mkdirSync(out, { recursive: true });
     const proc = spawn(
@@ -75,7 +110,7 @@ const main = async (): Promise<void> => {
         await page.screenshot({ path: resolve(out, '03-metaframe-resize.png') });
 
         // Typing in the shell (virtual filesystem only).
-        const row = await centerOf(page, '[data-node-id="shell:2"]');
+        const row = await cellCenter(page, 'shell', 0, 2);
         await page.mouse.click(row.x, row.y);
         await page.waitForTimeout(300);
         await page.keyboard.type('ls');
@@ -84,7 +119,7 @@ const main = async (): Promise<void> => {
         await page.screenshot({ path: resolve(out, '04-typing.png') });
 
         // Dive into one window.
-        const logs = await centerOf(page, '[data-node-id="logs:1"]');
+        const logs = await cellCenter(page, 'logs', 0, 1);
         await page.mouse.click(logs.x, logs.y, { clickCount: 2 });
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '05-dive.png') });
@@ -105,7 +140,7 @@ const main = async (): Promise<void> => {
             ),
         );
         await page.waitForTimeout(700);
-        const zoomBox = await page.locator('[data-node-id="shell:3"]').boundingBox();
+        const zoomBox = (await matrixOf(page, 'shell')).box;
         if (zoomBox) {
             // Ctrl+wheel is the camera's: a bare wheel over a window scrolls
             // its history, exactly as it would in a real terminal.
@@ -125,7 +160,7 @@ const main = async (): Promise<void> => {
             (window as unknown as { __zt: { fitAll(): void } }).__zt.fitAll(),
         );
         await page.waitForTimeout(700);
-        const logRow = await centerOf(page, '[data-node-id="logs:3"]');
+        const logRow = await cellCenter(page, 'logs', 0, 3);
         await page.mouse.click(logRow.x, logRow.y);
         await page.waitForTimeout(200);
         await page.keyboard.type('seq 1 60');
@@ -145,7 +180,7 @@ const main = async (): Promise<void> => {
 
         // Selection: shift-drag over a window whose program takes the mouse,
         // then the highlight that Ctrl+Shift+C copies.
-        const selected = await centerOf(page, '[data-node-id="logs:4"]');
+        const selected = await cellCenter(page, 'logs', 0, 4);
         await page.keyboard.down('Shift');
         await page.mouse.move(selected.x - 50, selected.y);
         await page.mouse.down();

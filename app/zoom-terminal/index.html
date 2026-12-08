@@ -103,14 +103,55 @@
             #graph canvas {
                 display: block;
             }
-            /* Row nodes are glyph carriers, not cards: they paint nothing, so no
-               seam, glow or chrome can appear between lines at any zoom. The
-               backdrop rect is the terminal's one surface. */
-            #graph .zt-row {
-                background: transparent !important;
-                box-shadow: none !important;
-                border: none !important;
-                overflow: visible !important;
+            /* One node per terminal: the whole character matrix in one block.
+               A single text flow cannot seam between lines at fractional zoom,
+               and its box is exactly the grid's width and line pitch. */
+            #graph .zt-matrix-node {
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
+            }
+            #graph .zt-matrix-node .node-content {
+                /* The matrix is exactly its box: no scrollbar, no gap. */
+                overflow: hidden !important;
+            }
+            #graph .zt-matrix {
+                position: relative;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                font: inherit;
+                line-height: inherit;
+                white-space: pre;
+                text-align: left;
+            }
+            /* Cell backgrounds are row-height rects: an inline background
+               would stop at the font box and leave a gap between lines. */
+            #graph .zt-cells {
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+            }
+            #graph .zt-cells i {
+                position: absolute;
+                display: block;
+            }
+            #graph .zt-cells .zt-cell-cursor {
+                outline: 1px solid var(--accent);
+                outline-offset: -1px;
+            }
+            /* The glyph layer: one text flow, no per-row boxes. */
+            #graph .zt-text {
+                position: absolute;
+                inset: 0;
+                margin: 0;
+                padding: 0;
+                font: inherit;
+                line-height: inherit;
+                white-space: pre;
+                overflow: hidden;
+                text-align: left;
             }
             #graph .spacegraph-html-node {
                 box-shadow: none !important;
@@ -118,19 +159,6 @@
             #graph .spacegraph-html-node .resize-handle,
             #graph .spacegraph-html-node .node-controls {
                 display: none !important;
-            }
-            .tg-tui-row {
-                display: block;
-                text-align: left;
-                white-space: pre;
-                height: 100%;
-                /* Transparent: the per-terminal backdrop rect paints the surface,
-                   so row boxes can never seam at fractional zoom. */
-                background: transparent;
-                font-family:
-                    ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-                -webkit-font-smoothing: antialiased;
-                -moz-osx-font-smoothing: grayscale;
             }
             .tg-tui-cursor {
                 outline: 1px solid var(--accent);
@@ -142,11 +170,6 @@
             .tg-tui-match {
                 background: #fff8c5;
                 color: #1f2328;
-            }
-            /* Recent output marks the row's leading edge (em-relative, so it
-               scales with the model) instead of washing a band across the row. */
-            .tg-tui-changed {
-                box-shadow: inset 0.18em 0 0 color-mix(in srgb, var(--accent) 75%, transparent);
             }
             /* Text selection: painted over the space, below the frames and
                outside them, so it stays visible while a window's chrome fades
@@ -316,6 +339,10 @@
             .pane-head .pane-size {
                 color: var(--muted);
             }
+            .pane-head .pane-scale {
+                color: var(--accent);
+                font-variant-numeric: tabular-nums;
+            }
             /* Activity: a hollow dot while output flows, a filled one when output
                arrived while you were looking somewhere else. */
             .zt-activity {
@@ -475,14 +502,6 @@
             <button id="tile" type="button" title="Arrange windows in a grid">tile</button>
             <button id="fit" type="button" title="Frame every window">fit</button>
             <button
-                id="lod"
-                type="button"
-                aria-pressed="true"
-                title="Rows collapse to glyphs when zoomed out"
-            >
-                lod
-            </button>
-            <button
                 id="broadcast"
                 type="button"
                 aria-pressed="false"
@@ -496,7 +515,7 @@
                 class="help"
                 type="button"
                 aria-label="Controls"
-                title="hover a window: drag its title bar to move, pull the corner to resize (shift = scale). click to type, drag inside to select (shift while a program takes the mouse), esc releases. double-click dives in. wheel scrolls history; shift+wheel pages. ctrl+shift+t term · w close · c copy · n note · b broadcast · l lod · 0 fit · 1-9 window · ←/→ cycle"
+                title="hover a window: drag its title bar to move, pull the corner to resize the grid (shift = font size). click to type, drag inside to select (shift while a program takes the mouse), esc releases. double-click dives in. wheel scrolls history; shift+wheel pages. ctrl+shift+t term · w close · c copy · n note · b broadcast · 0 fit · 1-9 window · ←/→ cycle"
             >
                 ?
             </button>

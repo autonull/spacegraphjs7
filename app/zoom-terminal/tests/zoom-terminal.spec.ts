@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-type Def = { key: string; columns: number; rows: number; offset: [number, number]; kind: string };
+type Def = {
+    key: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    offset: [number, number];
+    kind: string;
+};
 
 type Status = {
     unread: boolean;
@@ -67,8 +74,42 @@ const boot = async (page: Page): Promise<void> => {
     await page.waitForFunction(() => window.__zt?.ready === true);
 };
 
+/** A window's one matrix node: its box is exactly the rendered grid. */
+const matrixOf = async (page: Page, key: string) => {
+    const box = await page.locator(`[data-node-id="${key}:screen"]`).boundingBox();
+    if (!box) throw new Error(`no matrix for ${key}`);
+    const def = await defOf(page, key);
+    return {
+        box,
+        columns: Math.max(1, def.columns),
+        rows: Math.max(1, def.rows),
+        width: box.width / Math.max(1, def.columns),
+        height: box.height / Math.max(1, def.rows),
+    };
+};
+
+/** The screen point at the centre of a cell. */
+const cellCenter = async (page: Page, key: string, x: number, y: number) => {
+    const matrix = await matrixOf(page, key);
+    return {
+        x: matrix.box.x + (x + 0.5) * matrix.width,
+        y: matrix.box.y + (y + 0.5) * matrix.height,
+    };
+};
+
+/** A row's screen box, from the matrix's own pitch. */
+const rowBox = async (page: Page, key: string, y: number) => {
+    const matrix = await matrixOf(page, key);
+    return {
+        x: matrix.box.x,
+        y: matrix.box.y + y * matrix.height,
+        width: matrix.box.width,
+        height: matrix.height,
+    };
+};
+
 const typeIn = async (page: Page, key: string, text: string): Promise<void> => {
-    const row = await centerOf(page, `[data-node-id="${key}:2"]`);
+    const row = await cellCenter(page, key, 0, 2);
     await page.mouse.click(row.x, row.y);
     await page.keyboard.type(text);
     await page.keyboard.press('Enter');
@@ -149,7 +190,7 @@ test('add terminal spawns a fifth shell', async ({ page }) => {
 test('the wheel scrolls history, and typing returns to the live screen', async ({ page }) => {
     await typeIn(page, 'shell', 'seq 1 200');
     await page.waitForTimeout(1200);
-    const row = await centerOf(page, '[data-node-id="shell:4"]');
+    const row = await cellCenter(page, 'shell', 0, 4);
     await page.mouse.move(row.x, row.y);
     await page.mouse.wheel(0, -600);
     await page.waitForTimeout(400);
@@ -180,7 +221,7 @@ test('a window that printed while unfocused stays marked until focused', async (
     expect((await statusOf(page, 'logs')).unread).toBe(true);
     await expect(page.locator('[data-zt-key="logs"] .zt-activity')).toHaveClass(/unread/);
 
-    const row = await centerOf(page, '[data-node-id="logs:2"]');
+    const row = await cellCenter(page, 'logs', 0, 2);
     await page.mouse.click(row.x, row.y);
     await page.waitForTimeout(300);
     expect((await statusOf(page, 'logs')).unread).toBe(false);
@@ -274,7 +315,7 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
 });
 
 test('clicking a plain prompt types no mouse report', async ({ page }) => {
-    const row = await centerOf(page, '[data-node-id="build:2"]');
+    const row = await cellCenter(page, 'build', 0, 2);
     await page.mouse.click(row.x, row.y);
     await page.mouse.click(row.x + 24, row.y);
     await page.keyboard.type('echo ZT_PLAIN_CLICK');
@@ -298,7 +339,7 @@ test('dragging selects text and Ctrl+Shift+C copies it', async ({ page, context 
             .findIndex((text) => text.includes('ZT_SELECT_ME')),
     );
     expect(line).toBeGreaterThanOrEqual(0);
-    const first = (await page.locator(`[data-node-id="shell:${line}"]`).boundingBox())!;
+    const first = await rowBox(page, 'shell', line);
     const middle = first.y + first.height / 2;
     await page.mouse.move(first.x + 2, middle);
     await page.mouse.down();
@@ -328,7 +369,7 @@ test('dragging selects text and Ctrl+Shift+C copies it', async ({ page, context 
 });
 
 test('composed text (IME, dictation) reaches the shell', async ({ page }) => {
-    const row = await centerOf(page, '[data-node-id="shell:2"]');
+    const row = await cellCenter(page, 'shell', 0, 2);
     await page.mouse.click(row.x, row.y);
     await page.keyboard.type('echo ZT_IME_');
     // `insertText` is the browser's composed/IME commit: no keydown at all.
@@ -339,7 +380,7 @@ test('composed text (IME, dictation) reaches the shell', async ({ page }) => {
 });
 
 test('paste carries no bracketed framing into a program that never asked', async ({ page }) => {
-    const row = await centerOf(page, '[data-node-id="notes:2"]');
+    const row = await cellCenter(page, 'notes', 0, 2);
     await page.mouse.click(row.x, row.y);
     await page.keyboard.type('cat');
     await page.keyboard.press('Enter');
@@ -356,6 +397,113 @@ test('paste carries no bracketed framing into a program that never asked', async
     await page.keyboard.press('Control+KeyC');
 });
 
+test('one matrix node per window draws no row boxes to seam', async ({ page }) => {
+    const ids = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('[data-node-id]')].map(
+            (element) => element.dataset['nodeId'],
+        ),
+    );
+    expect(ids.filter((id) => id?.endsWith(':screen'))).toHaveLength(4);
+    expect(ids.some((id) => /^(build|shell|logs|notes):\d+$/.test(id ?? ''))).toBe(false);
+    const nodes = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.zt-matrix-node')].map((node) => ({
+            pre: node.querySelectorAll('pre.zt-text').length,
+            layers: node.querySelectorAll('.zt-cells').length,
+        })),
+    );
+    expect(nodes).toHaveLength(4);
+    expect(nodes.every((node) => node.pre === 1 && node.layers === 1)).toBe(true);
+
+    // The plate and the matrix share one rect: no 1px ring, no drift.
+    const pairs = await page.evaluate(() =>
+        ['build', 'shell', 'logs', 'notes'].map((key) => {
+            const node = document.querySelector<HTMLElement>(`[data-node-id="${key}:screen"]`)!;
+            const surface = document.querySelector<HTMLElement>(
+                `[data-zt-key="${key}"] .pane-surface`,
+            )!;
+            const a = node.getBoundingClientRect();
+            const b = surface.getBoundingClientRect();
+            return {
+                key,
+                dx: Math.abs(a.x - b.x),
+                dy: Math.abs(a.y - b.y),
+                dw: Math.abs(a.width - b.width),
+                dh: Math.abs(a.height - b.height),
+            };
+        }),
+    );
+    for (const { key, dx, dy, dw, dh } of pairs) {
+        expect(Math.max(dx, dy, dw, dh), key).toBeLessThan(1.5);
+    }
+});
+
+test('font size and grid size are independent', async ({ page }) => {
+    const before = await defOf(page, 'shell');
+    const grip = page.locator('[data-zt-key="shell"] .pane-resize');
+    const box = (await grip.boundingBox())!;
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+    // Shift-drag the corner: the font grows, the grid stays the same size.
+    await page.keyboard.down('Shift');
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x + 90, centre.y, { steps: 8 });
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    await page.waitForTimeout(400);
+    const grown = await defOf(page, 'shell');
+    expect(grown.scale).toBeGreaterThan(before.scale + 0.05);
+    expect(grown.columns).toBe(before.columns);
+    expect(grown.rows).toBe(before.rows);
+
+    // No re-mount: the shell kept its screen and still answers keys.
+    await typeIn(page, 'shell', 'echo FONT_ONLY');
+    await page.waitForTimeout(600);
+    expect(await textOf(page, 'shell')).toContain('FONT_ONLY');
+
+    // A plain corner pull changes the grid and leaves the font alone.
+    const moved = (await grip.boundingBox())!;
+    const gripCentre = { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 };
+    await page.mouse.move(gripCentre.x, gripCentre.y);
+    await page.mouse.down();
+    await page.mouse.move(gripCentre.x + 120, gripCentre.y + 60, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const resized = await defOf(page, 'shell');
+    expect(resized.scale).toBeCloseTo(grown.scale, 2);
+    expect(resized.columns).toBeGreaterThan(grown.columns);
+});
+
+test('a title bar grab focuses that window', async ({ page }) => {
+    await setFocused(page, 'build');
+    const head = await centerOf(page, '[data-zt-key="shell"] .pane-head');
+    await page.mouse.move(head.x, head.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    expect(await focusedOf(page)).toBe('shell');
+});
+
+test('double-clicking text selects a word; the title bar still dives', async ({ page }) => {
+    await typeIn(page, 'shell', 'clear; echo alpha_beta-1.md');
+    await page.waitForTimeout(700);
+    const line = await page.evaluate(() =>
+        window.__zt
+            .text('shell')
+            .split('\n')
+            .findIndex((text) => text.includes('alpha_beta-1.md')),
+    );
+    expect(line).toBeGreaterThanOrEqual(0);
+    const text = (await textOf(page, 'shell')).split('\n')[line]!;
+    const matrix = await matrixOf(page, 'shell');
+    const row = await rowBox(page, 'shell', line);
+    const word = text.indexOf('alpha_beta-1.md');
+    await page.mouse.dblclick(row.x + (word + 4) * matrix.width, row.y + row.height / 2);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__zt.selection()?.text)).toBe('alpha_beta-1.md');
+    expect(await focusedOf(page)).toBe('shell');
+});
+
 test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     await page.goto('/?mode=sim');
     await page.waitForFunction(() => window.__zt?.ready === true);
@@ -368,7 +516,7 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     // The fallback keeps scrollback too, so the wheel behaves the same there.
     await typeIn(page, 'shell', 'seq 1 60');
     await page.waitForTimeout(600);
-    const row = await centerOf(page, '[data-node-id="shell:4"]');
+    const row = await cellCenter(page, 'shell', 0, 4);
     await page.mouse.move(row.x, row.y);
     await page.mouse.wheel(0, -240);
     await page.waitForTimeout(400);

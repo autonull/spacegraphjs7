@@ -3,7 +3,7 @@
 Several real shells/programs in one zoomable SpaceGraph. Every window is a
 live terminal: drag its head (amber ✋ metaframe) to move it, pull its corner
 (green 🤏) to resize the grid, click inside to type, `Esc` releases the
-keyboard to the camera, double-click dives in. The wheel scrolls that window's
+keyboard to the camera, double-click its title bar dives in. The wheel scrolls that window's
 history (`↑123` in its head returns to the live screen); the program keeps the
 wheel when it tracks the mouse or runs full-screen; `Shift`+wheel always
 scrolls history. `Ctrl`+wheel zooms the camera.
@@ -39,27 +39,27 @@ with `ZOOM_TERMINAL_SCROLLBACK` (default 5000 lines).
 
 ## Controls
 
-| Input                    | Effect                                                   |
-| ------------------------ | -------------------------------------------------------- |
-| click inside a window    | focus it and type there                                  |
-| drag inside a window     | select text (`Shift` when the program owns the mouse)    |
-| `Ctrl`+`Shift`+`C`       | copy the selection                                       |
-| `Esc`                    | clear the selection, then release the keyboard           |
-| wheel over a window      | scroll its history                                       |
-| `Shift`+wheel            | scroll a page at a time, even over a full-screen program |
-| `Ctrl`+wheel             | zoom the camera                                          |
-| drag a title bar         | move the window in the space                             |
-| pull the corner          | resize the grid (notes: resize the note)                 |
-| `Shift`+pull the corner  | scale the window's text                                  |
-| double-click a title bar | dive the camera into that window                         |
-| `Ctrl`+`Shift`+`T`       | new terminal, in the focused window's directory          |
-| `Ctrl`+`Shift`+`W`       | close the focused terminal                               |
-| `Ctrl`+`Shift`+`N`       | new note                                                 |
-| `Ctrl`+`Shift`+`B`       | toggle broadcast (keys to every terminal)                |
-| `Ctrl`+`Shift`+`L`       | toggle semantic zoom (rows collapse when far out)        |
-| `Ctrl`+`Shift`+`0`       | frame every window                                       |
-| `Ctrl`+`Shift`+`1`…`9`   | focus window n                                           |
-| `Ctrl`+`Shift`+`←`/`→`   | cycle windows                                            |
+| Input                        | Effect                                                   |
+| ---------------------------- | -------------------------------------------------------- |
+| click inside a window        | focus it and type there                                  |
+| drag inside a window         | select text (`Shift` when the program owns the mouse)    |
+| `Ctrl`+`Shift`+`C`           | copy the selection                                       |
+| `Esc`                        | clear the selection, then release the keyboard           |
+| wheel over a window          | scroll its history                                       |
+| `Shift`+wheel                | scroll a page at a time, even over a full-screen program |
+| `Ctrl`+wheel                 | zoom the camera                                          |
+| drag a title bar             | move the window in the space                             |
+| pull the corner              | resize the grid (notes: resize the note)                 |
+| `Shift`+pull the corner      | change the font size, leaving the grid alone             |
+| double-click a title bar     | dive the camera into that window                         |
+| double-click inside a window | select the word under the pointer                        |
+| `Ctrl`+`Shift`+`T`           | new terminal, in the focused window's directory          |
+| `Ctrl`+`Shift`+`W`           | close the focused terminal                               |
+| `Ctrl`+`Shift`+`N`           | new note                                                 |
+| `Ctrl`+`Shift`+`B`           | toggle broadcast (keys to every terminal)                |
+| `Ctrl`+`Shift`+`0`           | frame every window                                       |
+| `Ctrl`+`Shift`+`1`…`9`       | focus window n                                           |
+| `Ctrl`+`Shift`+`←`/`→`       | cycle windows                                            |
 
 ## Reading the wall at a glance
 
@@ -91,9 +91,11 @@ ask it for a shell.
   program's working directory, so a new window opens where the focused one is.
 - `src/pty-app.ts` — client `TerminalTuiApp` adapter over that mirror
   (`screen()`/`cell()` reads, input/resize/scroll writes, history position).
-- `src/main.ts` — `mountTerminalTuiSpace` projects every terminal's rows as
-  graph nodes in one `SpaceGraphRenderer`; host-owned world offsets applied
-  in `project()`. Selection and composed input are the host's own screen-space
+- `src/main.ts` — `mountTerminalTuiSpace` supplies each terminal's styled
+  rows, but the host projects one matrix node per terminal: a single `<pre>`
+  character block, exactly the grid's width and line pitch, so no per-row box
+  can seam, alias or drift at fractional zoom. Font size (`def.scale`) and
+  grid size (`columns`×`rows`) are two independent controls. Selection and composed input are the host's own screen-space
   surfaces: a selection layer over the space and a caret-anchored IME textarea,
   so the terminal grid stays the model's business (clicks and pastes reach a
   program only when it negotiated them).

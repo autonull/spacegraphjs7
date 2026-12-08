@@ -8,18 +8,13 @@ import {
 import type { GraphSpec } from 'spacegraphjs';
 import {
     mountTerminalTuiSpace,
+    terminalTuiColor,
     type TerminalSink,
+    type TerminalTuiSnapshot,
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
-import {
-    advanceEm,
-    EM,
-    gridFor,
-    LEADING,
-    rgbaDataUrl,
-    toRenderModel,
-} from '../../pi-repl/src/tui-render';
+import { advanceEm, EM, LEADING } from '../../pi-repl/src/tui-render';
 import { createShellApp } from './shell-app';
 import { createPtySession, wheelLines } from './pty-app';
 import type { TermSession } from './session';
@@ -82,7 +77,9 @@ type TermDef = {
     lastOutputAt: number;
 };
 
-const LAYOUT_KEY = 'zoom-terminal:layout-v1';
+// v2: `offset` used to be the first row's centre; it is now the matrix's
+// top-left. Old saved offsets would lift every window by half its height.
+const LAYOUT_KEY = 'zoom-terminal:layout-v2';
 
 type SavedTerm = {
     key: string;
@@ -155,7 +152,6 @@ let notes: NotesController | undefined;
 let metaframes: MetaframeHandle | undefined;
 let frames: FramesHandle | undefined;
 let focusedKey: string | undefined;
-let lodEnabled = true;
 let broadcast = false;
 let counter = 0;
 
@@ -222,81 +218,111 @@ const worldRects = new Map<string, { x: number; y: number; width: number; height
 /** The last fragments handed to `project()`: notes re-project through them. */
 let lastSpecs: readonly GraphSpec[] = [];
 
-const project = (specs: readonly GraphSpec[]): RenderModel => {
-    lastSpecs = specs;
-    // Resolve each fragment by its node-id prefix, never by index: scale
-    // re-mounts reorder the space's internal defs, and indices must not lie.
-    const models = specs.map((spec) => {
-        const prefix = keyOfNode(spec.nodes?.[0]?.id ?? '');
-        const def = defOf(prefix);
-        return toRenderModel(spec, {
-            offset: def?.offset ?? [0, 0],
-            prefix: def?.key ?? prefix,
-            scale: def?.scale ?? 1,
-        });
-    });
-    // One seamless surface per terminal: rows paint transparent over a single
-    // backdrop rect, so fractional-zoom rounding between row boxes can never
-    // show hairline seams. Bounds come from the rows themselves.
-    const backdrops: Array<RenderModel['nodes'][number]> = [];
-    worldRects.clear();
-    for (const model of models) {
-        const rows = model.nodes;
-        if (!rows.length) continue;
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
-        for (const row of rows) {
-            const [cx, cy] = row.position;
-            const [w, h] = row.size ?? [320, 17];
-            minX = Math.min(minX, cx - w / 2);
-            maxX = Math.max(maxX, cx + w / 2);
-            minY = Math.min(minY, cy - h / 2);
-            maxY = Math.max(maxY, cy + h / 2);
+const escapeHtml = (text: string): string =>
+    text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+
+/**
+ * One node per terminal: glyphs in one text flow, cell backgrounds as exact
+ * row-height rects under them. An inline background stops at the font box and
+ * leaves a gap between rows; these rects are the line pitch exactly.
+ */
+const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['nodes'][number] => {
+    const columns = snapshot.columns;
+    const rows = Math.max(1, snapshot.rows.length);
+    const charW = cellWidth(def.scale);
+    const lineH = cellHeight(def.scale);
+    const width = columns * charW;
+    const height = rows * lineH;
+    const [left, top] = def.offset;
+    worldRects.set(def.key, { x: left, y: top - height, width, height });
+    const cells: string[] = [];
+    const lines: string[] = [];
+    for (const row of snapshot.rows) {
+        const runs: string[] = [];
+        for (const run of row.runs) {
+            const inverse = run.cell.inverse;
+            const bg =
+                terminalTuiColor(inverse ? run.cell.fg : run.cell.bg) ??
+                (inverse ? 'var(--tg-fg)' : undefined);
+            const runLeft = run.start * charW;
+            const runWidth = (run.end - run.start) * charW;
+            if (bg)
+                cells.push(
+                    `<i style="left:${runLeft}px;top:${row.y * lineH}px;width:${runWidth}px;height:${lineH}px;background:${bg}"></i>`,
+                );
+            if (run.cursor)
+                cells.push(
+                    `<i class="zt-cell-cursor" style="left:${runLeft}px;top:${row.y * lineH}px;width:${charW}px;height:${lineH}px"></i>`,
+                );
+            if (run.graphic) {
+                runs.push(' '.repeat(run.end - run.start));
+                continue;
+            }
+            const fg =
+                terminalTuiColor(inverse ? run.cell.bg : run.cell.fg) ??
+                (inverse ? 'var(--tg-bg)' : undefined);
+            const style = [
+                fg ? `color:${fg}` : undefined,
+                run.cell.bold ? 'font-weight:700' : undefined,
+                run.cell.dim ? 'opacity:.7' : undefined,
+                run.cell.italic ? 'font-style:italic' : undefined,
+                run.cell.underline ? 'text-decoration:underline' : undefined,
+                run.cell.strikethrough ? 'text-decoration:line-through' : undefined,
+            ]
+                .filter(Boolean)
+                .join(';');
+            runs.push(`<span${style ? ` style="${style}"` : ''}>${escapeHtml(run.text)}</span>`);
         }
-        const key = keyOfNode(rows[0]!.id);
-        worldRects.set(key, { x: minX, y: minY, width: maxX - minX, height: maxY - minY });
-        backdrops.push({
-            id: `${key}:bg`,
-            kind: 'tui-bg',
-            label: defOf(key)?.title ?? key,
-            html: '<div style="position:absolute;inset:0;background:#16191d"></div>',
-            position: [(minX + maxX) / 2, (minY + maxY) / 2, 0],
-            size: [maxX - minX, maxY - minY, 1],
-            // A card, like the rows it backs: group layout anchors its content
-            // box differently, which would offset the surface from the model
-            // rect. The fill is absolutely positioned, so it needs no height
-            // chain and paints the whole content box.
-            shape: 'card',
-            interactive: false,
-            data: {
-                useRawHtml: true,
-                className: 'zt-bg',
-                style: { borderRadius: '0', overflow: 'hidden' },
-            },
-        });
+        lines.push(runs.join(''));
     }
     return {
+        id: `${def.key}:screen`,
+        kind: 'tui-screen',
+        label: def.title,
+        // The glyph layer is one pre text flow inside one node: no row box can
+        // seam, alias or drift at fractional zoom.
+        html:
+            `<div class="zt-matrix" data-columns="${columns}" data-rows="${rows}">` +
+            `<div class="zt-cells">${cells.join('')}</div>` +
+            `<pre class="zt-text">${lines.join('\n')}</pre>` +
+            `</div>`,
+        position: [left + width / 2, top - height / 2, 0],
+        size: [width, height, 1],
+        interactive: true,
+        shape: 'card',
+        data: {
+            useRawHtml: true,
+            showControls: false,
+            className: 'zt-matrix-node',
+            // Opt out of HtmlNode's card minimums: the matrix is exactly its
+            // own grid, and a clamped box would distort every cell.
+            minWidth: 1,
+            minHeight: 1,
+            style: {
+                borderRadius: '0',
+                overflow: 'hidden',
+                background: '#16191d',
+                // Font size is the terminal's own em, independent of its grid.
+                fontSize: `${def.scale}em`,
+                lineHeight: `${LEADING}`,
+            },
+        },
+    };
+};
+
+const project = (specs: readonly GraphSpec[]): RenderModel => {
+    lastSpecs = specs;
+    worldRects.clear();
+    return {
         nodes: [
-            ...backdrops,
-            // Rows are pure glyph carriers: no box, no chrome, no paint of their
-            // own (`.zt-row` in the page stylesheet) — the backdrop is the surface.
-            // minWidth/minHeight opt out of HtmlNode's card minimums (80×40): a
-            // row is one text line tall, and a clamped height would make every
-            // row overlap its neighbours by 2.4×.
-            ...models.flatMap((model) =>
-                model.nodes.map((node) => ({
-                    ...node,
-                    data: {
-                        ...node.data,
-                        showControls: false,
-                        className: 'zt-row',
-                        minWidth: 1,
-                        minHeight: 1,
-                    },
-                })),
-            ),
+            // The space is not bound yet on its very first render; boot
+            // re-projects once it is, from the same fragments.
+            ...(space
+                ? defs.flatMap((def) => {
+                      const snapshot = space?.snapshot(def.key);
+                      return snapshot?.rows.length ? [matrixNode(def, snapshot)] : [];
+                  })
+                : []),
             // Notes live in the same space: they pan, zoom and count in `fit`.
             ...(notes?.nodes() ?? []),
         ],
@@ -311,48 +337,26 @@ const reproject = (): void => {
     if (lastSpecs.length) renderer.setModel(project(lastSpecs));
 };
 
-/**
- * Recently changed rows, aged per row: a row stops being "changed" a fixed
- * window after its own last change, so a busy terminal glows only while busy
- * and a quiet one goes flat (a stale class would otherwise repaint forever).
- */
-const CHANGE_WINDOW = 900;
-const changeHistory = new Map<string, { text: string[]; at: Map<number, number> }>();
-const changedRowsFor = (snapshot: {
-    lines: readonly { id: string; text: string }[];
-    rows: readonly { y: number; text: string }[];
-}): ReadonlySet<number> => {
-    const key = keyOfNode(snapshot.lines[0]?.id ?? 'tui');
-    const now = Date.now();
-    const entry = changeHistory.get(key) ?? { text: [], at: new Map<number, number>() };
-    changeHistory.set(key, entry);
-    const changed = new Set<number>();
-    for (const row of snapshot.rows) {
-        if (entry.text[row.y] === row.text) continue;
-        entry.at.set(row.y, now);
-        entry.text[row.y] = row.text;
-    }
-    for (const [y, at] of entry.at)
-        if (now - at < CHANGE_WINDOW) changed.add(y);
-        else entry.at.delete(y);
-    return changed;
+/** Re-project, then pin the chrome to the new rects. */
+const relayout = (): void => {
+    reproject();
+    frames?.refreshRects();
+    paintOverlays();
 };
 
 const toSpaceTerminal = (def: TermDef) => ({
     key: def.key,
     app: def.shell.app,
-    grid: gridFor(def.scale),
+    // Rows are markup only: the host owns every position and size.
     snapshot: { idPrefix: def.key },
-    imageUrl: (image: { width: number; height: number; rgba: Uint8Array }) =>
-        rgbaDataUrl(image.width, image.height, image.rgba),
 });
 
 const createSpace = (): void => {
     space = mountTerminalTuiSpace<RenderModel>(defs.map(toSpaceTerminal), pageSink, {
         shared: {
+            // A generous window keeps every row of a real screen in the
+            // fragment, so the matrix is complete at any output rate.
             windowConfig: { size: 240 },
-            changedRows: changedRowsFor,
-            lod: lodEnabled,
         },
         project,
         onFocus: (key) => {
@@ -390,18 +394,9 @@ const cellHeight = (scale: number): number => scale * LEADING * EM;
 
 const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
-const refreshDef = (key: string): void => {
-    space?.controller(key)?.refreshFromApp(true);
-    frames?.refreshRects();
-    paintOverlays();
-};
-
-/** Every live node id: the windows' rows, their backdrops, and the world notes. */
+/** Every live node id: one matrix node per window, plus the world notes. */
 const liveIDs = (): string[] => [
-    ...defs.flatMap((def) => {
-        const snap = space?.snapshot(def.key);
-        return [`${def.key}:bg`, ...(snap?.lines.map((line) => line.id) ?? [])];
-    }),
+    ...defs.map((def) => `${def.key}:screen`),
     ...(notes?.keys() ?? []),
 ];
 
@@ -411,38 +406,11 @@ const liveIDs = (): string[] => [
 const fitAll = (): void =>
     renderer.fit(liveIDs(), { padding: 16, insets: { top: 44, right: 24, bottom: 24, left: 24 } });
 
-const fitTerminal = (key: string): void => {
-    const snap = space?.snapshot(key);
-    const first = snap?.lines[0]?.id;
-    const last = snap?.lines.at(-1)?.id;
-    if (first && last)
-        renderer.fit([first, last], {
-            padding: 16,
-            insets: { top: 40, right: 16, bottom: 16, left: 16 },
-        });
-};
-
-const pendingScale = new Map<string, number>();
-
-/** Re-mount one terminal at a new cell scale (bridge grid is mount-time). */
-const remountAtScale = (key: string, scale: number): void => {
-    const def = defOf(key);
-    if (!def || !space || Math.abs(def.scale - scale) < 0.01) {
-        saveLayout();
-        return;
-    }
-    space.removeTerminal(key);
-    def.scale = scale;
-    if (!space.addTerminal(toSpaceTerminal(def))) {
-        status(`scale re-mount failed for ${key}`);
-        return;
-    }
-    if (focusedKey === key) frames?.setFocused(key);
-    frames?.syncChrome();
-    paintOverlays();
-    saveLayout();
-    status(`${def.title} scaled to ${scale.toFixed(2)}×`);
-};
+const fitTerminal = (key: string): void =>
+    renderer.fit([`${key}:screen`], {
+        padding: 16,
+        insets: { top: 40, right: 16, bottom: 16, left: 16 },
+    });
 
 // ---------------------------------------------------------------------------
 // Terminal lifecycle
@@ -604,7 +572,6 @@ const removeTerminal = (key: string): void => {
     defs.splice(index, 1);
     def.shell.dispose();
     space.removeTerminal(key);
-    changeHistory.delete(key);
     worldRects.delete(key);
     if (selection?.key === key) dropSelection();
     if (focusedKey === key) {
@@ -667,9 +634,7 @@ const tileAll = (): void => {
         def.offset = [cellLeft, cellTop];
         space?.resize(def.key, def.columns, def.rows);
     });
-    for (const def of defs) refreshDef(def.key);
-    frames?.syncChrome();
-    paintOverlays();
+    relayout();
     saveLayout();
     status(`tiled ${defs.length} terminals`);
 };
@@ -740,6 +705,18 @@ const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
     return undefined;
 };
 
+/** The rendered grid of a window: its node rect divided into whole cells. */
+const gridOf = (
+    def: TermDef,
+    rect = worldRects.get(def.key),
+): { readonly columns: number; readonly rows: number } | undefined =>
+    rect
+        ? {
+              columns: Math.max(1, Math.round(rect.width / cellWidth(def.scale))),
+              rows: Math.max(1, Math.round(rect.height / cellHeight(def.scale))),
+          }
+        : undefined;
+
 const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
     // Window chrome (pills, grips, notes) is not terminal content, even where
     // it floats inside a block's rect.
@@ -750,7 +727,8 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
     if (!point) return undefined;
     for (const def of defs) {
         const rect = worldRects.get(def.key);
-        if (!rect) continue;
+        const grid = gridOf(def, rect);
+        if (!rect || !grid) continue;
         if (
             point.x < rect.x ||
             point.x > rect.x + rect.width ||
@@ -760,9 +738,13 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
             continue;
         const controller = space?.controller(def.key);
         if (!controller) return undefined;
-        const x = Math.floor((point.x - rect.x) / cellWidth(def.scale));
         // World Y grows upward; rows run downward from the block's top edge.
-        const y = Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale));
+        const x = clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1);
+        const y = clamp(
+            Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
+            0,
+            grid.rows - 1,
+        );
         return { x, y, key: def.key, target: controller };
     }
     return undefined;
@@ -822,19 +804,34 @@ const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, row
     });
 };
 
-/** The cell under a screen point, clamped into `def`'s grid. */
+/** The cell under a screen point, clamped into the rendered grid. */
 const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | undefined => {
     const point = worldAt(clientX, clientY);
     const rect = worldRects.get(def.key);
-    if (!point || !rect) return undefined;
+    const grid = gridOf(def, rect);
+    if (!point || !rect || !grid) return undefined;
     return {
-        x: clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, def.columns - 1),
+        x: clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1),
         y: clamp(
             Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
             0,
-            def.rows - 1,
+            grid.rows - 1,
         ),
     };
+};
+
+/** Word characters for a double-click selection: a path stays one word. */
+const WORD = /[\p{L}\p{N}_./~-]/u;
+
+/** The word around column `x` in a row, as a column range. */
+const wordAt = (text: string, x: number): { readonly from: number; readonly to: number } => {
+    const from = clamp(x, 0, Math.max(0, text.length - 1));
+    if (!WORD.test(text[from] ?? '')) return { from, to: Math.min(text.length, from + 1) };
+    let start = from;
+    while (start > 0 && WORD.test(text[start - 1]!)) start -= 1;
+    let end = from + 1;
+    while (end < text.length && WORD.test(text[end]!)) end += 1;
+    return { from: start, to: end };
 };
 
 /** The characters a selection covers, trailing blanks trimmed as a copy would. */
@@ -874,13 +871,14 @@ const placeIme = (): void => {
 const paintOverlays = (): void => {
     selectionLayer.replaceChildren();
     const def = selection ? defOf(selection.key) : undefined;
-    if (def && selection) {
+    const grid = def ? gridOf(def) : undefined;
+    if (def && grid && selection) {
         const { from, to } = selectionOrder(selection);
         for (let y = from.y; y <= to.y; y += 1) {
             // A multi-line selection covers the tail of the first row, whole
             // middle rows, and the head of the last: reading order, not block.
             const start = y === from.y ? from.x : 0;
-            const end = y === to.y ? to.x + 1 : def.columns;
+            const end = y === to.y ? to.x + 1 : grid.columns;
             if (end <= start) continue;
             const rect = cellScreenRect(def, start, y, end - start, 1);
             if (!rect) continue;
@@ -1013,20 +1011,7 @@ const toggleBroadcast = (): void => {
     status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
 };
 
-const toggleLod = (): void => {
-    lodEnabled = !lodEnabled;
-    el('lod').setAttribute('aria-pressed', String(lodEnabled));
-    // The bridge reads `lod` from mount-time hooks: re-mount the space declaring it.
-    space?.destroy();
-    createSpace();
-    if (focusedKey && space) space.focusTerminal(focusedKey);
-    frames?.syncChrome();
-    paintOverlays();
-    status(lodEnabled ? 'semantic zoom on — rows collapse when far out' : 'semantic zoom off');
-};
-
-/**
- * Ctrl+Shift chords reach the app; everything else belongs to the terminal.
+/** Ctrl+Shift chords reach the app; everything else belongs to the terminal.
  * Letters match the layout's own key, digits match the physical number row.
  */
 const CHORDS: Readonly<Record<string, () => void>> = {
@@ -1035,7 +1020,6 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     w: closeFocused,
     n: addNote,
     b: toggleBroadcast,
-    l: toggleLod,
     '0': fitAll,
 };
 
@@ -1204,8 +1188,20 @@ el('graph').addEventListener(
     { capture: true, passive: false },
 );
 el('graph').addEventListener('dblclick', (event) => {
-    const cell = cellAtPointer(event as unknown as PointerEvent);
-    if (cell) fitTerminal(cell.key);
+    // Double-click the title bar dives (frames.ts); double-click the text
+    // selects the word under the pointer, as any terminal does. Diving the
+    // camera on a text double-click would lose the word you aimed at.
+    const cell = cellAtPointer(event as unknown as MouseEvent);
+    if (!cell) return;
+    const text = space?.snapshot(cell.key)?.lines[cell.y]?.text ?? '';
+    const word = wordAt(text, cell.x);
+    selection = {
+        key: cell.key,
+        anchor: { x: word.from, y: cell.y },
+        focus: { x: Math.max(word.from, word.to - 1), y: cell.y },
+    };
+    paintOverlays();
+    event.preventDefault();
 });
 
 // ---------------------------------------------------------------------------
@@ -1261,6 +1257,11 @@ frames = mountFrames({
         const note = noteRect(key);
         return { width: note?.width ?? 0, height: note?.height ?? 0 };
     },
+    onGrab: (key) => {
+        // Grabbing a note's head moves the note; grabbing a window's head also
+        // makes that window the typing target.
+        if (defOf(key)) setFocused(key);
+    },
     onMove: (key, dx, dy) => {
         const def = defOf(key);
         if (!def) {
@@ -1268,30 +1269,28 @@ frames = mountFrames({
             return;
         }
         def.offset = [def.offset[0] + dx, def.offset[1] + dy];
-        refreshDef(key);
+        relayout();
     },
     onResize: (key, columns, rows) => {
         const def = defOf(key);
         if (!def || !space) return;
         def.columns = columns;
         def.rows = rows;
+        // The program decides its own reflow; the grid box follows immediately.
         space.resize(key, columns, rows);
-        frames?.syncChrome();
+        relayout();
     },
     onNoteResize: (key, width, height) => notes?.resize(key, width, height),
     onScale: (key, scale) => {
-        // The bridge grid is captured at mount, so a scale change is a
-        // re-mount. Defer every move-event to settle (grip pointerup).
-        pendingScale.set(key, scale);
-        frames?.syncChrome();
+        // Font size is the host's own em: no re-mount, no grid change. The
+        // node box (and the world rect) regrows with it.
+        const def = defOf(key);
+        if (!def) return;
+        def.scale = scale;
+        relayout();
+        status(`${def.title} font ${scale.toFixed(2)}×`);
     },
-    onSettled: (key) => {
-        const pending = pendingScale.get(key);
-        if (pending !== undefined) {
-            pendingScale.delete(key);
-            remountAtScale(key, pending);
-            return;
-        }
+    onSettled: () => {
         saveLayout();
         frames?.refreshRects();
     },
@@ -1368,7 +1367,11 @@ const boot = async (): Promise<void> => {
         projectWorld: (point) => renderer.projectWorld?.(point),
         worldAt,
         pxPerUnit,
-        onChange: reproject,
+        onChange: () => {
+            reproject();
+            frames?.syncChrome();
+            paintOverlays();
+        },
     });
     // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
     if (modeParam !== 'sim') {
@@ -1397,6 +1400,8 @@ const boot = async (): Promise<void> => {
         );
     }
     createSpace();
+    // The space was not bound during its first fragment render: project now.
+    reproject();
     for (const def of defs) wireScreen(def);
     status(
         sessionMode === 'pty'
@@ -1426,15 +1431,10 @@ const boot = async (): Promise<void> => {
     });
 
     // Host clock: advance apps, drain shell jobs, ship clipboard.
-    let clockTick = 0;
     setInterval(() => {
         if (document.visibilityState !== 'visible' || !space) return;
         const now = Date.now();
-        clockTick += 1;
-        // Re-project periodically: the bridge skips unchanged screens, so a
-        // highlight that just aged out needs one forced pass to disappear.
-        const sweep = clockTick % 5 === 0;
-        let chrome = sweep;
+        let chrome = false;
         for (const def of [...defs]) {
             const controller = space.controller(def.key);
             if (!controller) continue;
@@ -1442,7 +1442,7 @@ const boot = async (): Promise<void> => {
             const redrawn = def.shell.redrawn?.() ?? false;
             controller.advance(100);
             if (ticked) markOutput(def);
-            if (ticked || redrawn || (sweep && def.kind === 'pty')) {
+            if (ticked || redrawn) {
                 controller.refreshFromApp(true);
                 chrome = true;
             }
@@ -1501,6 +1501,5 @@ el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
 el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
 el<HTMLButtonElement>('fit').addEventListener('click', fitAll);
 el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
-el<HTMLButtonElement>('lod').addEventListener('click', toggleLod);
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

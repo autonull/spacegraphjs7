@@ -43,6 +43,8 @@ export type FramesHost = {
     /** A note's size in world units. */
     readonly noteSizeOf: (key: string) => { readonly width: number; readonly height: number };
     onMove(key: string, dxWorld: number, dyWorld: number): void;
+    /** A title bar was grabbed: this window is the one being worked with. */
+    onGrab?(key: string): void;
     onResize(key: string, columns: number, rows: number): void;
     onNoteResize(key: string, width: number, height: number): void;
     onScale(key: string, scale: number): void;
@@ -65,6 +67,7 @@ type FrameDom = {
     frame: HTMLElement;
     title: HTMLElement;
     size: HTMLElement;
+    scale: HTMLElement;
     activity: HTMLElement;
     idle: HTMLElement;
     scroll: HTMLElement;
@@ -80,7 +83,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         `<span class="pane-title"></span>` +
         (kind === 'terminal'
             ? `<span class="zt-activity" hidden></span><span class="zt-idle"></span>` +
-              `<span class="pane-spacer"></span><span class="pane-size"></span>` +
+              `<span class="pane-spacer"></span><span class="pane-scale" title="Font size" hidden></span>` +
+              `<span class="pane-size" title="Grid size"></span>` +
               `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
               `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>`
             : `<span class="pane-spacer"></span>` +
@@ -98,18 +102,20 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         frame.setAttribute('data-metaframe-owner', key);
         frame.setAttribute('aria-label', `${kind === 'note' ? 'Note' : 'Terminal window'} ${key}`);
         // The surface is the window's content area as one element: its rect is
-        // the block's rect by construction, so the metaframe that hugs it is
-        // exactly the window (no per-row rectangle), and pointer hit-testing
-        // has a single target to resolve cells against.
+        // the block's rect by construction, so pointer hit-testing has a single
+        // target to resolve cells against. It is not a metaframe affordance: a
+        // click types, so a tinted "zoom" wash over the text would lie.
         frame.innerHTML =
-            `<div class="pane-surface" data-metaframe="zoom"></div>` +
+            `<div class="pane-surface"></div>` +
             headFor(kind) +
-            `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize${kind === 'terminal' ? ' · Shift-drag to scale' : ''}"></div>`;
+            `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize the grid${kind === 'terminal' ? ' · Shift-drag for the font size' : ''}"></div>`;
         host.stage.append(frame);
         const dom: FrameDom = {
             frame,
             title: frame.querySelector<HTMLElement>('.pane-title')!,
             size: frame.querySelector<HTMLElement>('.pane-size') ?? document.createElement('span'),
+            scale:
+                frame.querySelector<HTMLElement>('.pane-scale') ?? document.createElement('span'),
             activity:
                 frame.querySelector<HTMLElement>('.zt-activity') ?? document.createElement('span'),
             idle: frame.querySelector<HTMLElement>('.zt-idle') ?? document.createElement('span'),
@@ -122,6 +128,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         let drag: { x: number; y: number; moved: boolean } | undefined;
         head.addEventListener('pointerdown', (event) => {
             if ((event.target as HTMLElement).closest('button')) return;
+            host.onGrab?.(key);
             drag = { x: event.clientX, y: event.clientY, moved: false };
             head.setPointerCapture(event.pointerId);
             event.preventDefault();
@@ -247,12 +254,14 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 dom.frame.hidden = true;
                 continue;
             }
-            // `rectOf` answers in the stage's coordinate space already.
+            // `rectOf` answers in the stage's coordinate space already. The
+            // plate is the window, exactly: no inset, so the surface and the
+            // matrix share one rect at any fractional camera zoom.
             dom.frame.hidden = false;
-            dom.frame.style.left = `${rect.left - 1}px`;
-            dom.frame.style.top = `${rect.top - 1}px`;
-            dom.frame.style.width = `${rect.width + 2}px`;
-            dom.frame.style.height = `${rect.height + 2}px`;
+            dom.frame.style.left = `${rect.left}px`;
+            dom.frame.style.top = `${rect.top}px`;
+            dom.frame.style.width = `${rect.width}px`;
+            dom.frame.style.height = `${rect.height}px`;
             // The pill floats above the surface; near the top edge it would be
             // clipped by the viewport, so it tucks inside instead. The lift is
             // the pill's own measured height — chrome sizing, not world geometry.
@@ -285,8 +294,11 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             dom.frame.classList.toggle('zt-note-frame', kind === 'note');
             if (kind !== 'terminal') continue;
             const size = host.sizeOf(key);
+            const scale = host.scaleOf(key);
             const status = host.statusOf(key);
             dom.size.textContent = `${size.columns}×${size.rows}`;
+            dom.scale.hidden = Math.abs(scale - 1) < 0.01;
+            dom.scale.textContent = `${scale.toFixed(2)}×`;
             dom.activity.hidden = !(status.unread || status.busy);
             dom.activity.textContent = status.unread ? '●' : '○';
             dom.activity.classList.toggle('unread', status.unread);
