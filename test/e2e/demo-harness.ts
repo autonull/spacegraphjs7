@@ -72,6 +72,10 @@ export const noErrors = (errors: string[]): void =>
 export const htmlDemos = DEMOS.filter((entry) => entry.kind === 'html');
 export const htmlDemoIds = htmlDemos.map((entry) => entry.id);
 
+// ============================================================================
+// Typed demo API interfaces (matching the published window.__sgDemo.api.* surfaces)
+// ============================================================================
+
 export interface Explorer {
     axes(): string[];
     config(): Record<string, string>;
@@ -92,6 +96,32 @@ export interface Explorer {
     transition(): { t: number; done: boolean };
     matrix(): { axes: string[]; cells: { values: Record<string, string> }[] };
     hash(): string;
+    negotiation(): {
+        contractVersion: string;
+        surfaceSupported: boolean;
+        capabilities: readonly string[];
+        flags: readonly string[];
+    };
+    settings(): readonly {
+        readonly axis: string;
+        readonly requested: string | undefined;
+        readonly effective: string | undefined;
+        readonly status: string;
+    }[];
+    presets(): readonly string[];
+    source(): string | undefined;
+    emphasisSupport(): readonly string[];
+    widgets(): readonly string[];
+    widgetOpacity(): number | undefined;
+    world(): {
+        features: string[];
+        representation: string;
+        sensory: string;
+    };
+    sensorySupport(): boolean;
+    playMotion(): void;
+    model(): unknown;
+    exportConfig(): string;
 }
 
 export type Settings = Record<string, string>;
@@ -140,15 +170,234 @@ export const BASE: Settings = {
     sceneFeature: 'none',
 };
 
-export const call = <T>(page: Page, method: keyof Explorer, ...args: unknown[]) =>
+export interface Hardening {
+    get zoomEvents(): number;
+    cycle(count: number): { instances: number; canvases: number };
+    disposeMain(): void;
+}
+
+export interface InnerLayoutDemo {
+    modes(): readonly string[];
+    mode(): string;
+    set(mode: string): string;
+    positions(): readonly { id: string; x: number; y: number }[];
+    container(): { x: number; y: number; width: number; height: number };
+}
+
+export interface RetroDemo {
+    views(): readonly string[];
+    view(): string;
+    set(next: string): string;
+    setModes(): readonly string[];
+    innerMode(): string;
+    setInnerMode(next: string): string;
+    zoom(value?: number): number;
+    stats(): {
+        nodes: number;
+        edges: number;
+        selected: string;
+        crimson: number;
+    };
+    positionOf(id: string): [number, number, number] | null;
+    focus(id: string): boolean;
+    positions(): readonly { id: string; x: number; y: number }[];
+    container(): { x: number; y: number; width: number; height: number };
+}
+
+export interface Atlas {
+    travel?: { from: string; to: string };
+}
+
+export interface Density {
+    pinned: boolean;
+}
+
+export interface Fold {
+    [key: string]: { folded: boolean; detached: readonly string[] } | undefined;
+}
+
+export interface DemoApi {
+    capabilities(): string[];
+}
+
+export interface ContractDemo {
+    model(): unknown;
+    nodeCount(): number;
+    renderer(): string;
+    projection(): string;
+    selection(): string[];
+    trail(): string[];
+    band(): string;
+    select(id: string): void;
+    clear(): void;
+    back(): void;
+    setRenderer(renderer: string): void;
+    setProjection(projection: string): void;
+    setScene(scene: string): void;
+    setTheme(theme: string): void;
+    setDirection(direction: string): void;
+}
+
+// SpaceGraph core API (window.__sgDemo.sg)
+export interface SpaceGraphApi {
+    projection: string;
+    nodeCount: number;
+    setProjection(projection: string): void;
+    setZoom(zoom: number): void;
+    viewport: { zoom: number };
+    select(id: string): void;
+    selected: string[];
+    graph: {
+        nodes: Map<string, unknown>;
+        edges: Map<string, unknown>;
+    };
+    renderer: {
+        getZoom(): number;
+    };
+    cameraControls?: unknown;
+    events: {
+        on(event: string, handler: () => void): void;
+    };
+    fitView(padding?: number, options?: unknown): void;
+    dispose(): void;
+    zoom: number;
+    init(): void;
+    instances: Set<unknown>;
+}
+
+// ============================================================================
+// Typed helper functions for each API surface
+// ============================================================================
+
+type SgDemoExtended = SgDemo & {
+    api: {
+        explorer?: Explorer;
+        hardening?: Hardening;
+        innerLayoutDemo?: InnerLayoutDemo;
+        retroDemo?: RetroDemo;
+        atlas?: () => Atlas;
+        density?: () => Density;
+        fold?: () => Fold;
+        demo?: DemoApi;
+        contractDemo?: ContractDemo;
+    };
+    sg?: SpaceGraphApi;
+};
+
+export const callExplorer = <T>(page: Page, method: keyof Explorer, ...args: unknown[]) =>
     page.evaluate(
         ({ method, args }) =>
             (
-                (window as unknown as { __sgDemo: { api: { explorer: Explorer } } }).__sgDemo.api
-                    .explorer[method] as (...a: unknown[]) => T
+                (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.explorer![method] as (
+                    ...a: unknown[]
+                ) => T
             )(...args),
         { method, args },
     );
+
+export const callHardening = <T>(page: Page, method: keyof Hardening, ...args: unknown[]) =>
+    page.evaluate(
+        ({ method, args }) =>
+            (
+                (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.hardening![method] as (
+                    ...a: unknown[]
+                ) => T
+            )(...args),
+        { method, args },
+    );
+
+export const callInnerLayout = <T>(
+    page: Page,
+    method: keyof InnerLayoutDemo,
+    ...args: unknown[]
+) =>
+    page.evaluate(
+        ({ method, args }) =>
+            (
+                (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.innerLayoutDemo![
+                    method
+                ] as (...a: unknown[]) => T
+            )(...args),
+        { method, args },
+    );
+
+export const callRetro = <T>(page: Page, method: keyof RetroDemo, ...args: unknown[]) =>
+    page.evaluate(
+        ({ method, args }) =>
+            (
+                (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.retroDemo![method] as (
+                    ...a: unknown[]
+                ) => T
+            )(...args),
+        { method, args },
+    );
+
+export const callAtlas = <T>(page: Page) =>
+    page.evaluate(
+        () =>
+            (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.atlas!() as T,
+    );
+
+export const callDensity = <T>(page: Page) =>
+    page.evaluate(
+        () =>
+            (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.density!() as T,
+    );
+
+export const callFold = <T>(page: Page) =>
+    page.evaluate(
+        () =>
+            (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.fold!() as T,
+    );
+
+export const callDemo = <T>(page: Page, method: keyof DemoApi, ...args: unknown[]) =>
+    page.evaluate(
+        ({ method, args }) =>
+            (
+                (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.demo![method] as (
+                    ...a: unknown[]
+                ) => T
+            )(...args),
+        { method, args },
+    );
+
+export const callContract = <T>(page: Page, method: keyof ContractDemo, ...args: unknown[]) =>
+    page.evaluate(
+        ({ method, args }) =>
+            (
+                (window as unknown as { __sgDemo: SgDemoExtended }).__sgDemo.api.contractDemo![method] as (
+                    ...a: unknown[]
+                ) => T
+            )(...args),
+        { method, args },
+    );
+
+export const callSg = <T>(page: Page, path: string, ...args: unknown[]) =>
+    page.evaluate(
+        ({ path, args }) => {
+            const sg = (
+                window as unknown as { __sgDemo: SgDemoExtended }
+            ).__sgDemo.sg as SpaceGraphApi | undefined;
+            if (!sg) return undefined;
+            const parts = path.split('.');
+            let current: unknown = sg;
+            for (const part of parts) {
+                if (current && typeof current === 'object' && part in current) {
+                    current = (current as Record<string, unknown>)[part];
+                } else {
+                    return undefined;
+                }
+            }
+            if (typeof current === 'function') {
+                return (current as (...a: unknown[]) => T)(...args);
+            }
+            return current as T;
+        },
+        { path, args },
+    );
+
+// Backward compatibility: the original `call` alias for explorer
+export const call = callExplorer;
 
 export const settle = (page: Page) =>
     page.evaluate(
@@ -192,8 +441,9 @@ export async function snapshot(page: Page, shot: Shot) {
         await page.waitForFunction(
             () => {
                 const t = (
-                    window as unknown as { __sgDemo: { api: { explorer: Explorer } } }
-                ).__sgDemo.api.explorer.transition();
+                    (window as unknown as { __sgDemo: { api: { explorer: Explorer } } }).__sgDemo.api
+                        .explorer.transition()
+                );
                 return t.t > 0 && t.t < 1 && !t.done;
             },
             undefined,

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'fs';
 import { resolve } from 'path';
-import { boot, noErrors } from './demo-harness.js';
+import { boot, noErrors, callContract } from './demo-harness.js';
 
 // L1.29 — the non-OpenCode reference demo. Served by the repo vite (`root: demo`), so the page is
 // `/html/core/contract.html`; run `pnpm run dev:demo` first (or set SG_DEMO_URL to a running server).
@@ -10,7 +10,13 @@ const SHOT_DIR =
 
 async function waitForRenderer(page: Page, id: string) {
     await page.waitForFunction(
-        (wanted) => (window as any).__sgDemo?.api?.contractDemo?.renderer() === wanted,
+        (wanted) => {
+            const renderer = (
+                (window as unknown as { __sgDemo: { api: { contractDemo: { renderer: () => string } } } })
+                    .__sgDemo.api.contractDemo.renderer()
+            );
+            return renderer === wanted;
+        },
         id,
     );
 }
@@ -21,9 +27,7 @@ test.describe('renderer contract demo (L1.29)', () => {
 
         await expect(page.locator('[data-renderer="spacegraph"]')).toBeVisible();
         await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
-        expect(
-            await page.evaluate(() => (window as any).__sgDemo?.api?.contractDemo.nodeCount()),
-        ).toBe(14);
+        expect(await callContract<number>(page, 'nodeCount')).toBe(14);
         await expect(page.locator('.demo-card', { hasText: 'grep' })).toContainText('totals');
         await expect(page.locator('#detail h2')).toHaveText('Reconcile invoice totals');
         await expect(page.locator('#band')).toContainText('Band:');
@@ -37,18 +41,14 @@ test.describe('renderer contract demo (L1.29)', () => {
         await page.locator('#renderer-cytoscape').click();
         await waitForRenderer(page, 'cytoscape');
         await expect(page.locator('#canvas canvas').first()).toBeVisible({ timeout: 10_000 });
-        expect(
-            await page.evaluate(() => (window as any).__sgDemo?.api?.contractDemo.nodeCount()),
-        ).toBe(14);
+        expect(await callContract<number>(page, 'nodeCount')).toBe(14);
         await expect(page.locator('#projection-3d')).toBeDisabled();
         await expect(page.locator('#projection-2d')).toHaveAttribute('aria-pressed', 'true');
 
         await page.locator('#renderer-spacegraph').click();
         await waitForRenderer(page, 'spacegraph');
         await page.locator('#projection-3d').click();
-        expect(
-            await page.evaluate(() => (window as any).__sgDemo?.api?.contractDemo.projection()),
-        ).toBe('3d');
+        expect(await callContract<string>(page, 'projection')).toBe('3d');
 
         await page.locator('#renderer-svg').click();
         await waitForRenderer(page, 'svg');
@@ -75,15 +75,13 @@ test.describe('renderer contract demo (L1.29)', () => {
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('Enter');
         await expect(page.locator('#detail h2')).toHaveText('grep');
-        expect(
-            await page.evaluate(() => (window as any).__sgDemo?.api?.contractDemo.selection()),
-        ).toEqual(['search']);
+        expect(await callContract<string[]>(page, 'selection')).toEqual(['search']);
 
         await page.keyboard.press('Escape');
         await expect(page.locator('#detail')).toContainText('Select a node to inspect it.');
 
         // Verify the failing call, follow its structural evidence edge, and check the confidence label.
-        await page.evaluate(() => (window as any).__sgDemo?.api?.contractDemo.select('verify'));
+        await callContract(page, 'select', 'verify');
         await page.locator('#detail .connection[data-id="failure"]').click();
         await expect(page.locator('#detail h2')).toHaveText('expected 12 to equal 13');
         await expect(page.locator('#detail .connection[data-id="retry"]')).toHaveAttribute(
@@ -93,9 +91,7 @@ test.describe('renderer contract demo (L1.29)', () => {
         await page.locator('#detail .connection[data-id="retry"]').click();
         await expect(page.locator('#detail h2')).toHaveText('retry #1');
 
-        expect(
-            await page.evaluate(() => (window as any).__sgDemo?.api?.contractDemo.trail()),
-        ).toEqual([
+        expect(await callContract<string[]>(page, 'trail')).toEqual([
             'Reconcile invoice totals',
             'grep',
             'test billing',
@@ -114,9 +110,7 @@ test.describe('renderer contract demo (L1.29)', () => {
 
         await page.locator('#scene-host').click();
         await expect(page.locator('#detail h2')).toHaveText('Refactor billing');
-        expect(
-            await page.evaluate(() => (window as any).__sgDemo?.api?.contractDemo.nodeCount()),
-        ).toBe(8);
+        expect(await callContract<number>(page, 'nodeCount')).toBe(8);
         await expect(page.locator('#canvas .spacegraph-html-node')).toHaveCount(4);
         await expect(page.locator('#canvas')).toContainText('grep invoices');
 

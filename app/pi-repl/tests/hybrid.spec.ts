@@ -5,7 +5,9 @@ import { boot } from './helpers';
 expect.configure({ timeout: 15_000 });
 
 const hybrid = (page: import('@playwright/test').Page) =>
-    page.evaluate(() => (window as { __piHybrid?: Record<string, (...args: never[]) => unknown> }).__piHybrid);
+    page.evaluate(
+        () => (window as { __piHybrid?: Record<string, (...args: never[]) => unknown> }).__piHybrid,
+    );
 
 test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands retemplate', async ({
     page,
@@ -16,45 +18,50 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     const api = await hybrid(page);
     expect(api).toBeTruthy();
 
-    const before = (await page.evaluate(() => (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes())).length;
+    const before = (
+        await page.evaluate(() =>
+            (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes(),
+        )
+    ).length;
     expect(before).toBeGreaterThan(10);
     // No decorative spine edges: sequence is layout, edges mean relation.
     // The only boot edges are constellation relations (task sleeps-on signal).
     expect(
-        await page.evaluate(
-            () => (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges(),
+        await page.evaluate(() =>
+            (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges(),
         ),
     ).toEqual(['constellation:sleeps-on:d:1:task:2:d:1:signal:approve']);
 
     await page.evaluate(() =>
-        (window as never as { __piHybrid: { toggleExpand: (id: string) => void } }).__piHybrid.toggleExpand(
-            'd:1:entry:1-answer',
-        ),
+        (
+            window as never as { __piHybrid: { toggleExpand: (id: string) => void } }
+        ).__piHybrid.toggleExpand('d:1:entry:1-answer'),
     );
     // Default Inline style: facts grow inside the line node — no new graph nodes.
     await expect
         .poll(() =>
             page.evaluate(
                 () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .length,
+                    (
+                        window as never as { __piHybrid: { nodes: () => string[] } }
+                    ).__piHybrid.nodes().length,
             ),
         )
         .toBe(before);
 
     // Below style: a separate detail node attaches with exactly one edge.
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setStyle: (s: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setStyle: (s: string) => void } })
+            .__piHybrid;
         api.setStyle('below');
     });
     await expect
         .poll(() =>
             page.evaluate(
                 () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .length,
+                    (
+                        window as never as { __piHybrid: { nodes: () => string[] } }
+                    ).__piHybrid.nodes().length,
             ),
         )
         .toBeGreaterThan(before);
@@ -67,29 +74,30 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     expect(edgeCount).toBeLessThan(5);
 
     await page.evaluate(() =>
-        (window as never as { __piHybrid: { setZoomBand: (b: string) => void } }).__piHybrid.setZoomBand('dot'),
+        (
+            window as never as { __piHybrid: { setZoomBand: (b: string) => void } }
+        ).__piHybrid.setZoomBand('dot'),
     );
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { band: () => string } }).__piHybrid.band(),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { band: () => string } }).__piHybrid.band(),
             ),
         )
         .toBe('dot');
 
     // Inline style: facts live inside the line node, no detached detail node.
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setStyle: (s: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setStyle: (s: string) => void } })
+            .__piHybrid;
         api.setStyle('inline');
     });
     await expect
         .poll(() =>
             page.evaluate(
                 () =>
-                    !(window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
+                    !(window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid
+                        .nodes()
                         .some((id: string) => id.includes('#detail')),
             ),
         )
@@ -112,25 +120,23 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     await expect(page.locator('#sheet [data-meta-font-readout]')).toHaveText('14px');
     await expect(page.locator('#frame-font-readout')).toHaveText('13px');
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setStyle: (s: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setStyle: (s: string) => void } })
+            .__piHybrid;
         api.setStyle('below');
     });
 
     // Satellites: facts become small chips clustered at the line.
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setStyle: (s: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setStyle: (s: string) => void } })
+            .__piHybrid;
         api.setStyle('satellites');
     });
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .some((id: string) => id.includes('#fact')),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid
+                    .nodes()
+                    .some((id: string) => id.includes('#fact')),
             ),
         )
         .toBe(true);
@@ -146,33 +152,30 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
 
     // Segments layout: chapters become horizontal columns with header nodes.
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
         api.setLayout('segments');
     });
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .some((id: string) => id.startsWith('chapter:')),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid
+                    .nodes()
+                    .some((id: string) => id.startsWith('chapter:')),
             ),
         )
         .toBe(true);
 
     // Organic layout: force-directed settle moves nodes off the spine grid.
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
         api.setLayout('organic');
     });
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { layout: () => string } }).__piHybrid.layout(),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { layout: () => string } }).__piHybrid.layout(),
             ),
         )
         .toBe('organic');
@@ -183,16 +186,17 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
                     window as never as {
                         __piHybrid: { positions: () => Array<[string, number, number]> };
                     }
-                ).__piHybrid.positions().find(([id]) => id === 'd:1:entry:1-answer');
+                ).__piHybrid
+                    .positions()
+                    .find(([id]) => id === 'd:1:entry:1-answer');
                 if (!before || !now) return false;
                 return Math.hypot(now[1] - before[1], now[2] - before[2]) > 2;
             }, spineAnswer),
         )
         .toBe(true);
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
         api.setLayout('spine');
     });
 
@@ -213,8 +217,9 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         .poll(() =>
             page.evaluate(
                 () =>
-                    (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
-                        .length,
+                    (
+                        window as never as { __piHybrid: { edges: () => string[] } }
+                    ).__piHybrid.edges().length,
             ),
         )
         .toBeGreaterThan(0);
@@ -231,9 +236,9 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         });
     const comfortable = await spacing();
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setDensity: (d: string) => void } }).__piHybrid.setDensity(
-            'roomy',
-        );
+        (
+            window as never as { __piHybrid: { setDensity: (d: string) => void } }
+        ).__piHybrid.setDensity('roomy');
     });
     await expect.poll(spacing).toBeGreaterThan(comfortable);
     await page.evaluate(() => {
@@ -249,9 +254,8 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
 
     // Constellation: non-line facts (task, usage, config) are graph nodes too.
     expect(
-        await page.evaluate(
-            () =>
-                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes(),
+        await page.evaluate(() =>
+            (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes(),
         ),
     ).toContain('d:1:task:2');
 
@@ -259,17 +263,19 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     await page.locator('#checkpoint-button').click();
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .some((id: string) => id.startsWith('checkpoint:')),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid
+                    .nodes()
+                    .some((id: string) => id.startsWith('checkpoint:')),
             ),
         )
         .toBe(true);
     await page.locator('#timeline').click({ position: { x: 120, y: 15 } });
     await expect(page.locator('#asof-badge')).toContainText('read-only');
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(9999);
+        (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(
+            9999,
+        );
     });
 
     // Salience by role: boundary slots shrink, user slots grow.
@@ -283,9 +289,9 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         return Math.abs(y('d:1:tool:1-lookup') - y('d:1:tool:1-format'));
     });
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setSalience: (s: string) => void } }).__piHybrid.setSalience(
-            'role',
-        );
+        (
+            window as never as { __piHybrid: { setSalience: (s: string) => void } }
+        ).__piHybrid.setSalience('role');
     });
     await expect
         .poll(() =>
@@ -301,19 +307,19 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
         )
         .toBeLessThan(uniformGap);
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setSalience: (s: string) => void } }).__piHybrid.setSalience(
-            'uniform',
-        );
+        (
+            window as never as { __piHybrid: { setSalience: (s: string) => void } }
+        ).__piHybrid.setSalience('uniform');
     });
 
     await page.fill('#prompt-input', 'Reply with exactly: ready.');
     await page.click('#send');
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .includes('d:1:entry:local-1-assistant'),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid
+                    .nodes()
+                    .includes('d:1:entry:local-1-assistant'),
             ),
         )
         .toBe(true);
@@ -323,10 +329,10 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     await page.click('#send');
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
-                        .some((id: string) => id.startsWith('ref:') && id.endsWith(':d:1:usage')),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid
+                    .edges()
+                    .some((id: string) => id.startsWith('ref:') && id.endsWith(':d:1:usage')),
             ),
         )
         .toBe(true);
@@ -356,7 +362,9 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     await page.waitForTimeout(300);
     const opacities = await page.evaluate(() => {
         const read = (id: string): number => {
-            const el = document.querySelector<HTMLElement>(`.sg-terminal-line[data-node-id="${id}"]`);
+            const el = document.querySelector<HTMLElement>(
+                `.sg-terminal-line[data-node-id="${id}"]`,
+            );
             return el ? Number.parseFloat(el.style.opacity || '1') : 1;
         };
         return {
@@ -369,25 +377,25 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     await page.locator('#chapter-bar button').last().click();
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { selected: () => string | undefined } })
-                        .__piHybrid.selected(),
+            page.evaluate(() =>
+                (
+                    window as never as { __piHybrid: { selected: () => string | undefined } }
+                ).__piHybrid.selected(),
             ),
         )
         .toContain(':entry:');
 
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setAllTabs: (v: boolean) => void } }).__piHybrid.setAllTabs(
-            true,
-        );
+        (
+            window as never as { __piHybrid: { setAllTabs: (v: boolean) => void } }
+        ).__piHybrid.setAllTabs(true);
     });
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .some((id: string) => id.startsWith('2:d:2:')),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid
+                    .nodes()
+                    .some((id: string) => id.startsWith('2:d:2:')),
             ),
         )
         .toBe(true);
@@ -404,7 +412,9 @@ test('hybrid experiments: lanes, radial, wrapped, edges modes, themes', async ({
                     window as never as {
                         __piHybrid: { positions: () => Array<[string, number, number]> };
                     }
-                ).__piHybrid.positions().find(([n]) => n === target) ?? null,
+                ).__piHybrid
+                    .positions()
+                    .find(([n]) => n === target) ?? null,
             id,
         );
 
@@ -458,8 +468,9 @@ test('hybrid experiments: lanes, radial, wrapped, edges modes, themes', async ({
         .poll(() =>
             page.evaluate(
                 () =>
-                    (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
-                        .length,
+                    (
+                        window as never as { __piHybrid: { edges: () => string[] } }
+                    ).__piHybrid.edges().length,
             ),
         )
         .toBe(0);
@@ -468,8 +479,9 @@ test('hybrid experiments: lanes, radial, wrapped, edges modes, themes', async ({
         .poll(() =>
             page.evaluate(
                 () =>
-                    (window as never as { __piHybrid: { edges: () => string[] } }).__piHybrid.edges()
-                        .length,
+                    (
+                        window as never as { __piHybrid: { edges: () => string[] } }
+                    ).__piHybrid.edges().length,
             ),
         )
         .toBeGreaterThan(3);
@@ -527,10 +539,10 @@ test('hybrid experiments 2: focus spacing, ghost future, expandable constellatio
     });
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .includes('d:1:entry:1-resume'),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid
+                    .nodes()
+                    .includes('d:1:entry:1-resume'),
             ),
         )
         .toBe(true);
@@ -556,16 +568,16 @@ test('hybrid experiments 2: focus spacing, ghost future, expandable constellatio
 
     // Constellation nodes expand too: the task gains a detail card.
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { toggleExpand: (id: string) => void } }).__piHybrid.toggleExpand(
-            'd:1:task:2',
-        );
+        (
+            window as never as { __piHybrid: { toggleExpand: (id: string) => void } }
+        ).__piHybrid.toggleExpand('d:1:task:2');
     });
     await expect
         .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid.nodes()
-                        .includes('d:1:task:2#detail'),
+            page.evaluate(() =>
+                (window as never as { __piHybrid: { nodes: () => string[] } }).__piHybrid
+                    .nodes()
+                    .includes('d:1:task:2#detail'),
             ),
         )
         .toBe(true);
@@ -581,7 +593,9 @@ test('hybrid interactions: context menu, peek, pin, multi-select', async ({ page
             (target) =>
                 (
                     window as never as {
-                        __piHybrid: { screenOf: (t: string) => { x: number; y: number } | undefined };
+                        __piHybrid: {
+                            screenOf: (t: string) => { x: number; y: number } | undefined;
+                        };
                     }
                 ).__piHybrid.screenOf(target),
             id,
@@ -607,9 +621,9 @@ test('hybrid interactions: context menu, peek, pin, multi-select', async ({ page
 
     // Pin the selected line to the tray.
     await page.evaluate(() => {
-        (
-            window as never as { __piHybrid: { select: (id: string) => void } }
-        ).__piHybrid.select('d:1:entry:1-answer');
+        (window as never as { __piHybrid: { select: (id: string) => void } }).__piHybrid.select(
+            'd:1:entry:1-answer',
+        );
     });
     await page.keyboard.press('p');
     await expect(page.locator('#pin-tray')).toContainText('Paris');
@@ -635,14 +649,17 @@ test('transcript frame moves, resizes, and keeps its own font size', async ({ pa
     const frame = page.locator('#transcript-frame');
     await expect(frame).toBeVisible();
     // Metaframe chrome is invisible until a pointer hovers its handles.
-    await expect
-        .poll(() => frame.evaluate((el) => getComputedStyle(el).opacity))
-        .toBe('0');
+    await expect.poll(() => frame.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
     await expect(page.locator('.metaframe.on')).toHaveCount(0);
     const screenOf = async (id: string) => {
         const box = await page.locator('#graph canvas').boundingBox();
         const pos = await page.evaluate(
-            (t) => (window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }).__piHybrid.screenOf(t),
+            (t) =>
+                (
+                    window as never as {
+                        __piHybrid: { screenOf: (t: string) => { x: number; y: number } };
+                    }
+                ).__piHybrid.screenOf(t),
             id,
         );
         return { x: box!.x + pos.x, y: box!.y + pos.y };
@@ -661,21 +678,18 @@ test('transcript frame moves, resizes, and keeps its own font size', async ({ pa
     for (let i = 0; i < 25; i++) {
         await page.waitForTimeout(400);
         const next = await screenOf('d:1:entry:1-answer');
-        const stable =
-            Math.abs(next.x - beforePos.x) < 1 && Math.abs(next.y - beforePos.y) < 1;
+        const stable = Math.abs(next.x - beforePos.x) < 1 && Math.abs(next.y - beforePos.y) < 1;
         beforePos = next;
         if (stable) break;
     }
     const headBox = await page.locator('#frame-head').boundingBox();
     expect(headBox).toBeTruthy();
     await page.mouse.move(headBox!.x + 40, headBox!.y + 10);
-    await expect
-        .poll(() => frame.evaluate((el) => getComputedStyle(el).opacity))
-        .toBe('1');
+    await expect.poll(() => frame.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
     await expect(page.locator('.metaframe[data-affordance="move"]')).toBeVisible();
-    await expect(
-        page.locator('.metaframe[data-affordance="move"] .metaframe-label'),
-    ).toHaveText('✋');
+    await expect(page.locator('.metaframe[data-affordance="move"] .metaframe-label')).toHaveText(
+        '✋',
+    );
     await page.mouse.down();
     await page.mouse.move(headBox!.x + 130, headBox!.y + 25, { steps: 8 });
     await page.mouse.up();
@@ -701,9 +715,7 @@ test('transcript frame moves, resizes, and keeps its own font size', async ({ pa
 
     await page.reload();
     await page.waitForFunction(
-        () =>
-            (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
-            true,
+        () => (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() === true,
     );
     await expect(page.locator('#frame-font-readout')).toHaveText('14px');
     expect(errors).toEqual([]);
@@ -771,7 +783,13 @@ test('metaframes: hover-only, color-coded, pooled per pointer', async ({ page })
     await page.evaluate(() => {
         document
             .querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-guide"]')!
-            .dispatchEvent(new PointerEvent('pointerup', { pointerId: 302, pointerType: 'touch', bubbles: true }));
+            .dispatchEvent(
+                new PointerEvent('pointerup', {
+                    pointerId: 302,
+                    pointerType: 'touch',
+                    bubbles: true,
+                }),
+            );
     });
     await expect(page.locator('.metaframe.on')).toHaveCount(2);
     await expect(page.locator('.metaframe[data-pointer-id="303"]')).toBeVisible();
@@ -782,9 +800,8 @@ test('composite layout: turn plates, iterative settle, zoom-to-group', async ({ 
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
         api.setLayout('composite');
     });
     await expect(page.locator('.group-plate').first()).toBeVisible();
@@ -796,7 +813,11 @@ test('composite layout: turn plates, iterative settle, zoom-to-group', async ({ 
         const api = (
             window as never as {
                 __piHybrid: {
-                    compositeStats: () => { residual: number; displaced: number; iterations: number };
+                    compositeStats: () => {
+                        residual: number;
+                        displaced: number;
+                        iterations: number;
+                    };
                     groups: () => string[];
                 };
             }
@@ -861,9 +882,8 @@ test('pinch-to-frame: two touch pointers on one plate zoom toward it', async ({ 
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
         api.setLayout('composite');
     });
     await expect(page.locator('.group-plate').first()).toBeVisible();
@@ -960,7 +980,9 @@ test('features: parts toggle independently, gate selects, and persist', async ({
         page.evaluate(
             ([featureId, enabled]) => {
                 const api = (
-                    window as never as { __piHybrid: { setFeature: (id: string, on: boolean) => void } }
+                    window as never as {
+                        __piHybrid: { setFeature: (id: string, on: boolean) => void };
+                    }
                 ).__piHybrid;
                 api.setFeature(featureId, enabled);
             },
@@ -1020,14 +1042,11 @@ test('features: parts toggle independently, gate selects, and persist', async ({
     await setFeature('affordance-zoom', false);
     await page.reload();
     await page.waitForFunction(
-        () =>
-            (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
-            true,
+        () => (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() === true,
     );
     const persisted = await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { features: () => Record<string, boolean> } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { features: () => Record<string, boolean> } })
+            .__piHybrid;
         return api.features();
     });
     expect(persisted['affordance-zoom']).toBe(false);
@@ -1043,9 +1062,8 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
     // Select an early line, then split its pane: the new pane starts right
     // after it (the answer line lands in pane 2).
     await page.evaluate(() => {
-        const hybrid = (
-            window as never as { __piHybrid: { select: (id: string) => void } }
-        ).__piHybrid;
+        const hybrid = (window as never as { __piHybrid: { select: (id: string) => void } })
+            .__piHybrid;
         hybrid.select('d:1:entry:1-guide');
     });
     await page.locator('#frame-head [data-act="split"]').click();
@@ -1128,9 +1146,7 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
     await expect(page.locator('.pane-frame')).toHaveCount(2);
     await page.reload();
     await page.waitForFunction(
-        () =>
-            (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
-            true,
+        () => (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() === true,
     );
     await expect(page.locator('.pane-frame')).toHaveCount(2);
     expect(errors).toEqual([]);
@@ -1153,15 +1169,23 @@ test('hover-zoom: wheel over a line zooms toward it; off means untouched', async
             const answer = api.positions().find(([id]) => id === 'd:1:entry:1-answer');
             const center = api.debug().center;
             const dist =
-                answer && center ? Math.hypot(answer[1] - center[0], answer[2] - center[1]) : Infinity;
+                answer && center
+                    ? Math.hypot(answer[1] - center[0], answer[2] - center[1])
+                    : Infinity;
             return { zoom: api.zoom(), dist };
         });
     const before = await probe();
     await page.evaluate(() => {
-        const line = document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!;
-        line.dispatchEvent(new WheelEvent('wheel', { deltaY: -420, bubbles: true, cancelable: true }));
+        const line = document.querySelector(
+            '.sg-terminal-line[data-node-id="d:1:entry:1-answer"]',
+        )!;
+        line.dispatchEvent(
+            new WheelEvent('wheel', { deltaY: -420, bubbles: true, cancelable: true }),
+        );
     });
-    await expect.poll(async () => (await probe()).zoom, { timeout: 10_000 }).toBeGreaterThan(before.zoom);
+    await expect
+        .poll(async () => (await probe()).zoom, { timeout: 10_000 })
+        .toBeGreaterThan(before.zoom);
     const after = await probe();
     expect(after.dist).toBeLessThan(before.dist);
 
@@ -1173,8 +1197,12 @@ test('hover-zoom: wheel over a line zooms toward it; off means untouched', async
     });
     const offDist = (await probe()).dist;
     await page.evaluate(() => {
-        const line = document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!;
-        line.dispatchEvent(new WheelEvent('wheel', { deltaY: -420, bubbles: true, cancelable: true }));
+        const line = document.querySelector(
+            '.sg-terminal-line[data-node-id="d:1:entry:1-answer"]',
+        )!;
+        line.dispatchEvent(
+            new WheelEvent('wheel', { deltaY: -420, bubbles: true, cancelable: true }),
+        );
     });
     await page.waitForTimeout(400);
     // Off: the core's own cursor-zoom may pull in slightly, but our 35%
@@ -1221,7 +1249,12 @@ test('batch orchestration: multi-select Fork and Approve', async ({ page }) => {
     const screenOf = async (id: string) => {
         const box = await page.locator('#graph canvas').boundingBox();
         const pos = await page.evaluate(
-            (t) => (window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }).__piHybrid.screenOf(t),
+            (t) =>
+                (
+                    window as never as {
+                        __piHybrid: { screenOf: (t: string) => { x: number; y: number } };
+                    }
+                ).__piHybrid.screenOf(t),
             id,
         );
         return { x: box!.x + pos.x, y: box!.y + pos.y };
@@ -1255,7 +1288,12 @@ test('user groups: group a selection, focus dims the rest, ungroup', async ({ pa
     const screenOf = async (id: string) => {
         const box = await page.locator('#graph canvas').boundingBox();
         const pos = await page.evaluate(
-            (t) => (window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }).__piHybrid.screenOf(t),
+            (t) =>
+                (
+                    window as never as {
+                        __piHybrid: { screenOf: (t: string) => { x: number; y: number } };
+                    }
+                ).__piHybrid.screenOf(t),
             id,
         );
         return { x: box!.x + pos.x, y: box!.y + pos.y };
@@ -1307,9 +1345,7 @@ test('user groups: group a selection, focus dims the rest, ungroup', async ({ pa
     await page.mouse.click(plateBox!.x + 5, plateBox!.y + 5, { button: 'right' });
     await page.locator('#ctx-menu button', { hasText: 'Ungroup' }).click();
     const after = await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { userGroups: () => unknown[] } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { userGroups: () => unknown[] } }).__piHybrid;
         return api.userGroups();
     });
     expect(after).toHaveLength(0);
@@ -1339,15 +1375,12 @@ test('view permalink: layout, panes, features, and selection survive the link', 
     });
     await page.waitForTimeout(600);
     await page.evaluate(() => {
-        const api = (window as never as { __piHybrid: { viewString: () => string } })
-            .__piHybrid;
+        const api = (window as never as { __piHybrid: { viewString: () => string } }).__piHybrid;
         location.hash = `view=${api.viewString()}`;
     });
     await page.reload();
     await page.waitForFunction(
-        () =>
-            (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() ===
-            true,
+        () => (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() === true,
     );
     await page.waitForTimeout(800);
     const restored = await page.evaluate(() => {
@@ -1405,7 +1438,12 @@ test('user groups: dragging the plate moves its members as a unit', async ({ pag
     const screenOf = async (id: string) => {
         const box = await page.locator('#graph canvas').boundingBox();
         const pos = await page.evaluate(
-            (t) => (window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }).__piHybrid.screenOf(t),
+            (t) =>
+                (
+                    window as never as {
+                        __piHybrid: { screenOf: (t: string) => { x: number; y: number } };
+                    }
+                ).__piHybrid.screenOf(t),
             id,
         );
         return { x: box!.x + pos.x, y: box!.y + pos.y };
@@ -1445,8 +1483,8 @@ test('zoom trail: wheel dives record history, back/forward revisit', async ({ pa
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
     const zoom = () =>
-        page.evaluate(
-            () => (window as never as { __piHybrid: { zoom: () => number } }).__piHybrid.zoom(),
+        page.evaluate(() =>
+            (window as never as { __piHybrid: { zoom: () => number } }).__piHybrid.zoom(),
         );
     const wheelOnAnswer = () =>
         page.evaluate(() => {
@@ -1510,8 +1548,8 @@ test('fluid zoom: sizes interpolate within a band instead of snapping', async ({
             .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
             .evaluate((el) => el.getBoundingClientRect().height);
     const band = () =>
-        page.evaluate(
-            () => (window as never as { __piHybrid: { band: () => string } }).__piHybrid.band(),
+        page.evaluate(() =>
+            (window as never as { __piHybrid: { band: () => string } }).__piHybrid.band(),
         );
     await page.waitForTimeout(900);
     const before = await lineHeight();
@@ -1538,15 +1576,15 @@ test('auto density adapts spacing to transcript length', async ({ page }) => {
                     __piHybrid: { positions: () => Array<[string, number, number]> };
                 }
             ).__piHybrid;
-            const y = (id: string) =>
-                api.positions().find(([n]) => n === id)?.[2] ?? 0;
+            const y = (id: string) => api.positions().find(([n]) => n === id)?.[2] ?? 0;
             return Math.abs(y('d:1:tool:1-lookup') - y('d:1:tool:1-format'));
         });
     const setDensity = (d: string) =>
         page.evaluate(
             (value) =>
-                (window as never as { __piHybrid: { setDensity: (d: string) => void } })
-                    .__piHybrid.setDensity(value),
+                (
+                    window as never as { __piHybrid: { setDensity: (d: string) => void } }
+                ).__piHybrid.setDensity(value),
             d,
         );
     await setDensity('compact');
@@ -1556,5 +1594,74 @@ test('auto density adapts spacing to transcript length', async ({ page }) => {
     await page.waitForTimeout(600);
     // basic-turn is short, so auto resolves roomier than compact.
     await expect.poll(spacing, { timeout: 10_000 }).toBeGreaterThan(compact + 4);
+    expect(errors).toEqual([]);
+});
+
+test('color tour: grid/cascade/wave layouts, aurora theme, paint dimension', async ({ page }) => {
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    const spread = () =>
+        page.evaluate(() => {
+            const api = (
+                window as never as {
+                    __piHybrid: {
+                        positions: () => Array<[string, number, number]>;
+                        layout: () => string;
+                    };
+                }
+            ).__piHybrid;
+            const xs = api
+                .positions()
+                .filter(([id]) => id.includes(':entry:') || id.includes(':tool:'))
+                .map(([, x]) => x);
+            return { layout: api.layout(), spread: Math.max(...xs) - Math.min(...xs) };
+        });
+    const setLayout = (m: string) =>
+        page.evaluate(
+            (value) =>
+                (
+                    window as never as { __piHybrid: { setLayout: (m: string) => void } }
+                ).__piHybrid.setLayout(value),
+            m,
+        );
+
+    await setLayout('spine');
+    await page.waitForTimeout(700);
+    const spine = await spread();
+    expect(spine.layout).toBe('spine');
+    expect(spine.spread).toBeLessThan(2);
+
+    await setLayout('grid');
+    await page.waitForTimeout(700);
+    const grid = await spread();
+    expect(grid.layout).toBe('grid');
+    expect(grid.spread).toBeGreaterThan(900);
+
+    await setLayout('cascade');
+    await page.waitForTimeout(700);
+    const cascade = await spread();
+    expect(cascade.layout).toBe('cascade');
+    expect(cascade.spread).toBeGreaterThan(250);
+
+    await setLayout('wave');
+    await page.waitForTimeout(700);
+    const wave = await spread();
+    expect(wave.layout).toBe('wave');
+    expect(wave.spread).toBeGreaterThan(300);
+
+    // Vivid themes + paint land on body datasets and the generated selects.
+    await page.evaluate(() => {
+        const api = (
+            window as never as {
+                __piHybrid: { setTheme: (t: string) => void; setPaint: (p: string) => void };
+            }
+        ).__piHybrid;
+        api.setTheme('aurora');
+        api.setPaint('vivid');
+    });
+    expect(await page.evaluate(() => document.body.dataset['theme'])).toBe('aurora');
+    expect(await page.evaluate(() => document.body.dataset['paint'])).toBe('vivid');
+    await expect(page.locator('#paint-mode option[value="vivid"]')).toBeAttached();
+    await expect(page.locator('#theme-mode option[value="ember"]')).toBeAttached();
+    await expect(page.locator('#layout-mode option[value="grid"]')).toBeAttached();
     expect(errors).toEqual([]);
 });

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bootShowcase, settle } from './demo-harness.js';
+import { bootShowcase, settle, callInnerLayout } from './demo-harness.js';
 import type { ReportEntry } from './demo-harness.js';
 
 // Inner-node layouts through a subgraph container. The demo owns the geometry; this spec drives
@@ -10,14 +10,6 @@ import type { ReportEntry } from './demo-harness.js';
 const OUT = process.env.SG_INNER_LAYOUT_DIR ?? resolve('docs/screenshots/inner-layout');
 
 type Position = { id: string; x: number; y: number };
-
-interface InnerLayoutApi {
-    modes(): string[];
-    mode(): string;
-    set(mode: string): string;
-    positions(): Position[];
-    container(): { x: number; y: number; width: number; height: number };
-}
 
 const rounded = (values: number[]) =>
     [...new Set(values.map((value) => Math.round(value)))].sort((a, b) => a - b);
@@ -34,28 +26,19 @@ test.describe('inner-node layouts via subgraphs', () => {
     test('switches grid, column and row layouts inside one container node', async ({ page }) => {
         const errors = await bootShowcase(page, 'inner-layout', 'innerLayoutDemo');
         mkdirSync(OUT, { recursive: true });
-        const modes = await page.evaluate(
-            () => (window as any).__sgDemo.api.innerLayoutDemo.modes() as string[],
-        );
+        const modes = await callInnerLayout<string[]>(page, 'modes');
         expect(modes).toEqual(expect.arrayContaining(['grid', 'column', 'row']));
 
         const entries: ReportEntry[] = [];
         const signatures: Record<string, ReturnType<typeof signature>> = {};
 
         for (const mode of modes) {
-            const applied = await page.evaluate((choice) => {
-                const demo = (window as any).__sgDemo.api.innerLayoutDemo as InnerLayoutApi;
-                return demo.set(choice);
-            }, mode);
+            const applied = await callInnerLayout<string>(page, 'set', mode);
             expect(applied, mode).toBe(mode);
             await settle(page);
 
-            const positions = await page.evaluate(() =>
-                ((window as any).__sgDemo.api.innerLayoutDemo as InnerLayoutApi).positions(),
-            );
-            const container = await page.evaluate(() =>
-                ((window as any).__sgDemo.api.innerLayoutDemo as InnerLayoutApi).container(),
-            );
+            const positions = await callInnerLayout<Position[]>(page, 'positions');
+            const container = await callInnerLayout<{ x: number; y: number; width: number; height: number }>(page, 'container');
             expect(positions.length, mode).toBeGreaterThan(3);
             expect(container.width, mode).toBeGreaterThan(0);
             expect(container.height, mode).toBeGreaterThan(0);

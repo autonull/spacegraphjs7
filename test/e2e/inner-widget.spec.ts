@@ -1,19 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { bootEntry } from './demo-harness.js';
+import { bootEntry, callFold, callSg } from './demo-harness.js';
 import { demoEntry } from '../../app/demo/src/registry.js';
 
 type FoldState = { readonly folded: boolean; readonly detached: readonly string[] };
 
-const edgeIDs = (page: import('@playwright/test').Page) =>
-    page.evaluate(() =>
-        [
-            ...(
-                window as unknown as {
-                    __sgDemo: { sg: { graph: { edges: Map<string, unknown> } } };
-                }
-            ).__sgDemo.sg.graph.edges.keys(),
-        ].filter((id) => id.startsWith('outer-')),
-    );
+const edgeIDs = async (page: import('@playwright/test').Page) => {
+    const sg = await callSg<{ graph: { edges: Map<string, unknown> } }>(page, 'graph');
+    return sg ? [...sg.graph.edges.keys()].filter((id) => id.startsWith('outer-')) : [];
+};
 
 test('foldable node unfolds and refolds while keeping outer edges', async ({ page }) => {
     const errors = await bootEntry(page, demoEntry('fold-unfold')!);
@@ -25,32 +19,14 @@ test('foldable node unfolds and refolds while keeping outer edges', async ({ pag
     const outer = await edgeIDs(page);
     await panel.locator('[data-inner-action="unfold"]').click();
     await expect
-        .poll(() =>
-            page.evaluate(
-                () =>
-                    (
-                        window as unknown as {
-                            __sgDemo: { api: { fold: () => Record<string, FoldState> } };
-                        }
-                    ).__sgDemo.api.fold()['cluster-0']?.folded,
-            ),
-        )
+        .poll(async () => (await callFold<Record<string, FoldState>>(page))['cluster-0']?.folded)
         .toBe(false);
     await expect(page.locator('#state')).toContainText('1 unfolded');
     expect(await edgeIDs(page)).toEqual(outer);
 
     await page.locator('#controls [data-cluster="cluster-0"]').click();
     await expect
-        .poll(() =>
-            page.evaluate(
-                () =>
-                    (
-                        window as unknown as {
-                            __sgDemo: { api: { fold: () => Record<string, FoldState> } };
-                        }
-                    ).__sgDemo.api.fold()['cluster-0']?.folded,
-            ),
-        )
+        .poll(async () => (await callFold<Record<string, FoldState>>(page))['cluster-0']?.folded)
         .toBe(true);
     expect(await edgeIDs(page)).toEqual(outer);
     expect(errors).toEqual([]);
@@ -69,12 +45,9 @@ test('inner widget detaches and reattaches with its contains edge', async ({ pag
     await expect(dashboard.locator('[data-inner-item][data-detached="true"]')).toHaveCount(1);
     const node = page.locator('#app [data-node-id^="inner:dashboard:"]');
     await expect(node).toHaveCount(1);
-    const contains = await page.evaluate(() => {
-        const sg = (
-            window as unknown as { __sgDemo: { sg: { graph: { edges: Map<string, unknown> } } } }
-        ).__sgDemo.sg;
-        return [...sg.graph.edges.keys()].find((id) => id.startsWith('contains:dashboard:'));
-    });
+    const contains = await callSg<{ graph: { edges: Map<string, unknown> } }>(page, 'graph').then(
+        (sg) => sg ? [...sg.graph.edges.keys()].find((id) => id.startsWith('contains:dashboard:')) : undefined,
+    );
     expect(contains).toBeDefined();
 
     await node

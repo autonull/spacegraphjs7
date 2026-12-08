@@ -38,9 +38,11 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await expect(page.locator('#graph canvas')).toBeVisible();
     await page.waitForTimeout(1500);
     await page.evaluate(() => {
-        const api = (window as never as {
-            __piHybrid: { select: (id: string) => void; toggleExpand: (id: string) => void };
-        }).__piHybrid;
+        const api = (
+            window as never as {
+                __piHybrid: { select: (id: string) => void; toggleExpand: (id: string) => void };
+            }
+        ).__piHybrid;
         api.select('d:1:entry:1-answer');
         api.toggleExpand('d:1:entry:1-answer');
     });
@@ -54,9 +56,9 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     ] as const) {
         await page.evaluate(
             (value) =>
-                (window as never as { __piHybrid: { setStyle: (s: string) => void } }).__piHybrid.setStyle(
-                    value,
-                ),
+                (
+                    window as never as { __piHybrid: { setStyle: (s: string) => void } }
+                ).__piHybrid.setStyle(value),
             style,
         );
         await page.waitForTimeout(1400);
@@ -66,16 +68,17 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
         (window as never as { __piHybrid: { setStyle: (s: string) => void } }).__piHybrid.setStyle(
             'below',
         );
-        (window as never as { __piHybrid: { setZoom: (z: number) => void } }).__piHybrid.setZoom(0.18);
+        (window as never as { __piHybrid: { setZoom: (z: number) => void } }).__piHybrid.setZoom(
+            0.18,
+        );
     });
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${OUT}/07-hybrid-dot.png` });
 
     // Satellites: tiny fact chips clustered at the line (zoom in to read them).
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setStyle: (s: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setStyle: (s: string) => void } })
+            .__piHybrid;
         api.setStyle('satellites');
     });
     await page.evaluate(() => {
@@ -88,9 +91,8 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
 
     // Segments: transcript clustered into horizontal turn columns.
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
         api.setLayout('segments');
     });
     await page.waitForTimeout(1800);
@@ -130,9 +132,9 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
 
     // Turn groups at dot band: chapters become backdrop groups.
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setZoomBand: (b: string) => void } }).__piHybrid.setZoomBand(
-            'dot',
-        );
+        (
+            window as never as { __piHybrid: { setZoomBand: (b: string) => void } }
+        ).__piHybrid.setZoomBand('dot');
     });
     await page.waitForTimeout(1400);
     await page.screenshot({ path: `${OUT}/19-hybrid-groups.png` });
@@ -181,18 +183,17 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${OUT}/20-hybrid-agefade.png` });
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setAllTabs: (v: boolean) => void } }).__piHybrid.setAllTabs(
-            true,
-        );
+        (
+            window as never as { __piHybrid: { setAllTabs: (v: boolean) => void } }
+        ).__piHybrid.setAllTabs(true);
     });
     await page.waitForTimeout(1800);
     await page.screenshot({ path: `${OUT}/21-hybrid-alltabs.png` });
 
     // Lanes + radial layouts, wrapped salience, paper theme.
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
         api.setLayout('lanes');
     });
     await page.keyboard.press('0');
@@ -285,21 +286,27 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
         const box = await page.locator('#graph canvas').boundingBox();
         const pos = await page.evaluate(
             (target) =>
-                (window as never as {
-                    __piHybrid: { screenOf: (t: string) => { x: number; y: number } | undefined };
-                }).__piHybrid.screenOf(target),
+                (
+                    window as never as {
+                        __piHybrid: {
+                            screenOf: (t: string) => { x: number; y: number } | undefined;
+                        };
+                    }
+                ).__piHybrid.screenOf(target),
             id,
         );
         if (!box || !pos) throw new Error(`no screen position for ${id}`);
         return { x: box.x + pos.x, y: box.y + pos.y };
     };
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(9999);
+        (window as never as { __piHybrid: { setSeq: (n: number) => void } }).__piHybrid.setSeq(
+            9999,
+        );
     });
     await page.evaluate(() => {
-        (window as never as { __piHybrid: { setSalience: (s: string) => void } }).__piHybrid.setSalience(
-            'uniform',
-        );
+        (
+            window as never as { __piHybrid: { setSalience: (s: string) => void } }
+        ).__piHybrid.setSalience('uniform');
     });
     await page.fill('#prompt-input', '');
     await page.mouse.click(180, 320);
@@ -344,15 +351,13 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
 
     // Composite layout: turn subgraphs settle as organic clusters on plates.
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { setLayout: (m: string) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
+            .__piHybrid;
         api.setLayout('composite');
     });
     await page.evaluate(() => {
-        const api = (
-            window as never as { __piHybrid: { zoomGroup: (i: number) => void } }
-        ).__piHybrid;
+        const api = (window as never as { __piHybrid: { zoomGroup: (i: number) => void } })
+            .__piHybrid;
         api.zoomGroup(1);
     });
     await page.waitForTimeout(1800);
@@ -381,11 +386,7 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     await page.waitForTimeout(1500);
     await page.locator('#frame-head [data-act="split"]').click();
     await page.waitForTimeout(1200);
-    const pane2Head = await page
-        .locator('.pane-frame')
-        .nth(1)
-        .locator('.pane-head')
-        .boundingBox();
+    const pane2Head = await page.locator('.pane-frame').nth(1).locator('.pane-head').boundingBox();
     if (pane2Head) {
         await page.mouse.move(pane2Head.x + 40, pane2Head.y + 10);
         await page.mouse.down();
@@ -470,6 +471,118 @@ test('proof screenshots: hybrid webgl spine at card and dot bands', async ({ pag
     });
     await page.waitForTimeout(1800);
     await page.screenshot({ path: `${OUT}/15-hybrid-cards.png` });
+    expect(errors).toEqual([]);
+});
+
+test('proof screenshots: color tour — vivid themes, paint, grid/cascade/wave', async ({ page }) => {
+    const errors = await boot(page, 'hybrid.html?shot=basic-turn');
+    await expect(page.locator('#graph canvas')).toBeVisible();
+    await page.waitForTimeout(1500);
+    type Api = {
+        setTheme: (s: string) => void;
+        setPaint: (s: string) => void;
+        setLayout: (m: string) => void;
+        setNodeStyle: (s: string) => void;
+        setEdges: (s: string) => void;
+        setSalience: (s: string) => void;
+        setZoomBand: (b: string) => void;
+        select: (id: string) => void;
+        toggleExpand: (id: string) => void;
+    };
+    const apply = (calls: Array<[keyof Api, string | number]>) =>
+        page.evaluate((list) => {
+            const api = (window as never as { __piHybrid: Record<string, (v: never) => void> })
+                .__piHybrid;
+            for (const [key, value] of list) api[key]?.(value as never);
+        }, calls);
+    const shot = async (file: string, fit = true) => {
+        if (fit) await page.keyboard.press('0');
+        await page.waitForTimeout(1600);
+        await page.screenshot({ path: `${OUT}/${file}` });
+    };
+
+    // 36 Aurora + vivid paint on the spine, cards expanded.
+    await apply([
+        ['setTheme', 'aurora'],
+        ['setPaint', 'vivid'],
+        ['setLayout', 'spine'],
+        ['setNodeStyle', 'cards'],
+        ['setEdges', 'relations'],
+        ['select', 'd:1:entry:1-answer'],
+        ['toggleExpand', 'd:1:entry:1-answer'],
+    ]);
+    await shot('36-hybrid-aurora-vivid.png');
+
+    // 37 Ember grid: turn blocks in a 3-column masonry, flat paint.
+    // (Fit after the settle animation finishes, not during it.)
+    await apply([
+        ['setTheme', 'ember'],
+        ['setPaint', 'flat'],
+        ['setNodeStyle', 'rows'],
+        ['setLayout', 'grid'],
+        ['setEdges', 'all'],
+    ]);
+    await page.waitForTimeout(2200);
+    await page.keyboard.press('0');
+    await page.waitForTimeout(1200);
+    await page.mouse.move(640, 400);
+    await page.mouse.wheel(0, -900);
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${OUT}/37-hybrid-ember-grid.png` });
+
+    // 38 Lagoon wash over the wave spine.
+    await apply([
+        ['setTheme', 'lagoon'],
+        ['setPaint', 'wash'],
+        ['setLayout', 'wave'],
+        ['setEdges', 'relations'],
+    ]);
+    await shot('38-hybrid-lagoon-wave.png');
+
+    // 39 Aurora vivid cascade: turns step right like stairs, role salience.
+    await apply([
+        ['setTheme', 'aurora'],
+        ['setPaint', 'vivid'],
+        ['setLayout', 'cascade'],
+        ['setSalience', 'role'],
+        ['setEdges', 'all'],
+    ]);
+    await shot('39-hybrid-cascade.png');
+
+    // 40 Ember vivid wave at card zoom: the S-curve up close.
+    await apply([
+        ['setTheme', 'ember'],
+        ['setPaint', 'vivid'],
+        ['setLayout', 'wave'],
+        ['setSalience', 'uniform'],
+    ]);
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${OUT}/40-hybrid-ember-wave.png` });
+
+    // 41 Lagoon vivid grid at the chip band: macro labels in turn blocks.
+    await apply([
+        ['setTheme', 'lagoon'],
+        ['setLayout', 'grid'],
+        ['setEdges', 'relations'],
+    ]);
+    await page.waitForTimeout(2200);
+    await shot('41-hybrid-grid-chip.png');
+
+    // 42 Paper under wash: the light-theme pastel read.
+    await apply([
+        ['setTheme', 'paper'],
+        ['setPaint', 'wash'],
+        ['setLayout', 'spine'],
+        ['setZoomBand', 'card'],
+    ]);
+    await shot('42-hybrid-paper-wash.png');
+
+    // 43 Midnight vivid: the original theme with role-filled rows.
+    await apply([
+        ['setTheme', 'midnight'],
+        ['setPaint', 'vivid'],
+    ]);
+    await shot('43-hybrid-midnight-vivid.png');
     expect(errors).toEqual([]);
 });
 

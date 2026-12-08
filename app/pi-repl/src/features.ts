@@ -19,10 +19,21 @@ export type FeatureDef = {
     readonly label: string;
     readonly group: string;
     readonly hint?: string;
+    /** Defaults to true; outsider-mounted parts opt in explicitly. */
+    readonly defaultOn?: boolean;
 };
 
-const group = (name: string, parts: ReadonlyArray<readonly [string, string, (string | undefined)?]>): FeatureDef[] =>
-    parts.map(([id, label, hint]) => ({ id, label, group: name, hint }));
+const group = (
+    name: string,
+    parts: ReadonlyArray<readonly [string, string, (string | undefined)?, boolean?]>,
+): FeatureDef[] =>
+    parts.map(([id, label, hint, defaultOn]) => ({
+        id,
+        label,
+        group: name,
+        hint,
+        ...(defaultOn === undefined ? {} : { defaultOn }),
+    }));
 
 const dimensionParts = (dimensionId: string): Array<[string, string]> => {
     const dimension = DIMENSIONS.find((candidate) => candidate.id === dimensionId)!;
@@ -33,15 +44,16 @@ const dimensionParts = (dimensionId: string): Array<[string, string]> => {
 };
 
 const presentationParts = (): Array<[string, string]> =>
-    DIMENSIONS.filter((dimension) => dimension.id !== 'layout' && dimension.id !== 'expand').flatMap(
-        (dimension) =>
-            dimension.values.map(
-                (value) =>
-                    [
-                        `${dimension.featurePrefix}-${value}`,
-                        `${dimension.label} · ${dimension.valueLabels[value] ?? value}`,
-                    ] as [string, string],
-            ),
+    DIMENSIONS.filter(
+        (dimension) => dimension.id !== 'layout' && dimension.id !== 'expand',
+    ).flatMap((dimension) =>
+        dimension.values.map(
+            (value) =>
+                [
+                    `${dimension.featurePrefix}-${value}`,
+                    `${dimension.label} · ${dimension.valueLabels[value] ?? value}`,
+                ] as [string, string],
+        ),
     );
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -49,10 +61,10 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
 export const FEATURES: readonly FeatureDef[] = [
     ...group('Metaframes', [
         ['metaframes', 'Metaframes', 'master switch'],
-        ...(Object.entries(AFFORDANCES).map(
+        ...Object.entries(AFFORDANCES).map(
             ([key, info]) =>
                 [`affordance-${key}`, `${info.icon} ${capitalize(key)}`] as [string, string],
-        )),
+        ),
         ['pinch-zoom', 'Pinch-to-frame zoom'],
     ]),
     ...group('Frames', [
@@ -64,6 +76,7 @@ export const FEATURES: readonly FeatureDef[] = [
     ...group('Layouts', dimensionParts('layout')),
     ...group('Expansions', dimensionParts('expand')),
     ...group('Overlays', [
+        ['terminal-node', 'Terminal node', 'live tui terminal attached to the spine', false],
         ['ghost-future', 'Ghost future'],
         ['all-tabs', 'All tabs'],
         ['orbit', 'Orbit'],
@@ -94,7 +107,7 @@ export type FeatureState = Record<string, boolean>;
 
 export const loadFeatures = (): FeatureState => {
     const state: FeatureState = {};
-    for (const def of FEATURES) state[def.id] = true;
+    for (const def of FEATURES) state[def.id] = def.defaultOn ?? true;
     try {
         const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
         if (parsed !== null && typeof parsed === 'object') {

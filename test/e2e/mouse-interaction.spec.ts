@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { demoEntry } from '../../app/demo/src/registry.js';
-import { bootEntry } from './demo-harness.js';
+import { bootEntry, callSg } from './demo-harness.js';
 
 /**
  * The mouse contract of the demo: the right button pans, the middle button frames a node, the
@@ -9,21 +9,28 @@ import { bootEntry } from './demo-harness.js';
  * The demo pages are served from the `demo` root, so their path carries no `demo/` prefix.
  */
 
-const camera = (page: import('@playwright/test').Page) =>
-    page.evaluate(() => {
-        const controls = (window as any).__sgDemo?.sg.cameraControls;
-        return {
-            target: controls.target.toArray(),
-            zoom: 'zoom' in controls.camera ? controls.camera.zoom : 0,
-        };
-    });
+type CameraControls = { target: { toArray(): number[] }; camera: { zoom: number } };
+type Renderer = { getZoom(): number };
+type GraphNodes = Map<string, { position: { x: number; y: number }; object: { scale: { x: number } }; controlState: string; data: { width: number } }>;
+type Selection = { list: unknown[] };
+
+const camera = async (page: import('@playwright/test').Page) => {
+    const sg = await callSg<{ cameraControls: CameraControls; renderer: Renderer }>(page, 'cameraControls');
+    return {
+        target: sg?.cameraControls.target.toArray() ?? [0, 0, 0],
+        zoom: sg?.cameraControls.camera && 'zoom' in sg.cameraControls.camera ? sg.cameraControls.camera.zoom : 0,
+    };
+};
 
 /**
  * The demo frames the graph with an animation, and a card on the screen changes size while the
  * camera moves. A measurement waits for the camera to hold still.
  */
 async function waitForSettledCamera(page: import('@playwright/test').Page): Promise<void> {
-    const zoom = () => page.evaluate(() => (window as any).__sgDemo?.sg.renderer.getZoom());
+    const zoom = async () => {
+        const sg = await callSg<{ renderer: { getZoom(): number } }>(page, 'renderer');
+        return sg?.renderer.getZoom() ?? 0;
+    };
     let previous = await zoom();
     let stable = 0;
 
@@ -106,7 +113,10 @@ test.describe('The mouse contract', () => {
         await card.click();
 
         await expect
-            .poll(() => page.evaluate(() => (window as any).__sgDemo?.sg.selection.list.length))
+            .poll(async () => {
+                const sg = await callSg<{ selection: Selection }>(page, 'selection');
+                return sg?.selection.list.length ?? 0;
+            })
             .toBeGreaterThan(0);
     });
 
@@ -125,8 +135,8 @@ test.describe('The mouse contract', () => {
 
         const content = page.locator('#node-html-control-center .node-content');
         await content.evaluate((node) => ((node as HTMLElement).dataset.probe = 'keep'));
-        await page.evaluate(() => {
-            (window as any).__sgDemo?.sg.graph.updateNode('control-center', { label: 'Renamed' });
+        await callSg<{ graph: { updateNode(id: string, data: unknown): void } }>(page, 'graph').then((sg) => {
+            sg?.graph.updateNode('control-center', { label: 'Renamed' });
         });
 
         await expect(content).toHaveAttribute('data-probe', 'keep');
@@ -149,18 +159,14 @@ test.describe('The card and the pointer', () => {
 
         // The card is hovered: it draws the hover around itself, and it does not grow.
         await expect
-            .poll(() =>
-                page.evaluate(
-                    () =>
-                        (window as any).__sgDemo?.sg.graph.nodes.get('control-center')!
-                            .controlState,
-                ),
-            )
+            .poll(async () => {
+                const sg = await callSg<{ graph: { nodes: GraphNodes } }>(page, 'graph');
+                return sg?.graph.nodes.get('control-center')?.controlState;
+            })
             .toBe('hovered');
         expect(
-            await page.evaluate(
-                () =>
-                    (window as any).__sgDemo?.sg.graph.nodes.get('control-center')!.object.scale.x,
+            await callSg<{ graph: { nodes: GraphNodes } }>(page, 'graph').then(
+                (sg) => sg?.graph.nodes.get('control-center')?.object.scale.x,
             ),
         ).toBe(1);
 
@@ -173,11 +179,10 @@ test.describe('The card and the pointer', () => {
         page,
     }) => {
         await waitForSettledCamera(page);
-        const position = () =>
-            page.evaluate(() => {
-                const node = (window as any).__sgDemo?.sg.graph.nodes.get('control-center')!;
-                return [node.position.x, node.position.y];
-            });
+        const position = async () =>
+            callSg<{ graph: { nodes: GraphNodes } }>(page, 'graph').then(
+                (sg) => sg?.graph.nodes.get('control-center')?.position,
+            );
 
         const slider = page.locator('#node-html-control-center input[type="range"]');
         const sliderBox = (await slider.boundingBox())!;
@@ -214,9 +219,9 @@ test.describe('The card and the pointer', () => {
         await waitForSettledCamera(page);
         const card = page.locator('#node-html-control-center');
         const before = (await card.boundingBox())!;
-        const width = () =>
-            page.evaluate(
-                () => (window as any).__sgDemo?.sg.graph.nodes.get('control-center')!.data.width,
+        const width = async () =>
+            callSg<{ graph: { nodes: GraphNodes } }>(page, 'graph').then(
+                (sg) => sg?.graph.nodes.get('control-center')?.data.width,
             );
 
         await page.mouse.move(before.x + before.width - 2, before.y + before.height - 2);
@@ -257,7 +262,10 @@ test.describe('The outline of a dragged node', () => {
 
         await page.mouse.click(at.x, at.y);
         await expect
-            .poll(() => page.evaluate(() => (window as any).__sgDemo?.sg.selection.list.length))
+            .poll(async () => {
+                const sg = await callSg<{ selection: Selection }>(page, 'selection');
+                return sg?.selection.list.length ?? 0;
+            })
             .toBe(1);
 
         await page.mouse.move(at.x, at.y);

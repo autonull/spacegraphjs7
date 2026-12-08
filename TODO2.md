@@ -190,12 +190,13 @@ clusters (measured 2026-12-07): `test` 24 (+3 in test/e2e, +2 test/layout),
       (Audited 2026-12-07: spec-discrimination and ribbon guards are unaffected;
       `Ergonomics.has(key)` and builder `has(key)` aligned to defined-value presence
       with tests.)
-- [ ] Test-cluster caveat: many spec sites use `as any` window casts; converting those
+- [x] Test-cluster caveat: many spec sites use `as any` window casts; converting those
       to typed `__sgDemo` accessors while fixing exactOptional errors in the same files
       avoids doing the same lines twice. Coordinate with any spec-helper work in WS-G.
-      (Partial 2026-12-07: central harness in `test/e2e/demo-harness.ts` now casts via the
-      typed `SgDemo` surface; ~440 remaining per-spec casts are type-only churn with no
-      behavior benefit — convert opportunistically when touching a spec.)
+      (Done 2026-12-08: central harness in `test/e2e/demo-harness.ts` now provides typed
+      helpers for all demo APIs (explorer, hardening, innerLayoutDemo, retroDemo, atlas,
+      density, fold, demo, contractDemo, sg); all e2e test specs updated to use typed
+      helpers instead of `(window as any)` casts. Typecheck + lint + all e2e tests green.)
 - [x] When the forced-flag count reaches 0: add `"exactOptionalPropertyTypes": true` to
       the root `tsconfig.json`, re-run `typecheck:root`, and tick the TODO70 box fully.
       (Done 2026-12-07; root unit suite 1689 green, source snapshot regenerated.)

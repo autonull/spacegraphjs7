@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { demoEntry } from '../../app/demo/src/registry.js';
-import { bootEntry } from './demo-harness.js';
+import { bootEntry, callSg, callHardening } from './demo-harness.js';
 
 const BASE_URL = process.env.SG_DEMO_URL ?? 'http://localhost:5173';
 
@@ -13,10 +13,8 @@ test.describe('SpaceGraph hardening (L1.5-L1.7, L1.14)', () => {
         const errors = await boot(page);
         await expect(page.locator('canvas')).toBeVisible({ timeout: 10_000 });
 
-        expect(await page.evaluate(() => (window as any).__sgDemo.sg.projection)).toBe(
-            'orthographic',
-        );
-        expect(await page.evaluate(() => (window as any).__sgDemo.sg.nodeCount)).toBe(3);
+        expect(await callSg<string>(page, 'projection')).toBe('orthographic');
+        expect(await callSg<number>(page, 'nodeCount')).toBe(3);
         // Edge labels render through the CSS2D layer.
         await expect(page.locator('.sg-edge-label').first()).toBeVisible({ timeout: 10_000 });
 
@@ -26,23 +24,14 @@ test.describe('SpaceGraph hardening (L1.5-L1.7, L1.14)', () => {
     test('switches projection and honours programmatic zoom', async ({ page }) => {
         const errors = await boot(page);
 
-        await page.evaluate(() => (window as any).__sgDemo.sg.setProjection('perspective'));
-        expect(await page.evaluate(() => (window as any).__sgDemo.sg.projection)).toBe(
-            'perspective',
-        );
-        await page.evaluate(() => (window as any).__sgDemo.sg.setProjection('orthographic'));
-        expect(await page.evaluate(() => (window as any).__sgDemo.sg.projection)).toBe(
-            'orthographic',
-        );
+        await callSg(page, 'setProjection', 'perspective');
+        expect(await callSg<string>(page, 'projection')).toBe('perspective');
+        await callSg(page, 'setProjection', 'orthographic');
+        expect(await callSg<string>(page, 'projection')).toBe('orthographic');
 
-        await page.evaluate(() => (window as any).__sgDemo.sg.setZoom(0.8));
-        expect(await page.evaluate(() => (window as any).__sgDemo.sg.viewport.zoom)).toBeCloseTo(
-            0.8,
-            2,
-        );
-        expect(
-            await page.evaluate(() => (window as any).__sgDemo.api.hardening.zoomEvents),
-        ).toBeGreaterThan(0);
+        await callSg(page, 'setZoom', 0.8);
+        expect(await callSg<number>(page, 'viewport.zoom')).toBeCloseTo(0.8, 2);
+        expect(await callHardening<number>(page, 'zoomEvents')).toBeGreaterThan(0);
 
         expect(errors.filter((e) => !e.includes('favicon'))).toEqual([]);
     });
@@ -55,8 +44,8 @@ test.describe('SpaceGraph hardening (L1.5-L1.7, L1.14)', () => {
         if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         await page.waitForTimeout(200);
 
-        await page.evaluate(() => (window as any).__sgDemo.sg.select('b'));
-        expect(await page.evaluate(() => (window as any).__sgDemo.sg.selected)).toEqual(['b']);
+        await callSg(page, 'select', 'b');
+        expect(await callSg<string[]>(page, 'selected')).toEqual(['b']);
 
         expect(errors.filter((e) => !e.includes('favicon'))).toEqual([]);
     });
@@ -64,12 +53,12 @@ test.describe('SpaceGraph hardening (L1.5-L1.7, L1.14)', () => {
     test('mount/dispose cycles release canvases and registry entries', async ({ page }) => {
         const errors = await boot(page);
 
-        const cycles = await page.evaluate(() => (window as any).__sgDemo.api.hardening.cycle(20));
+        const cycles = await callHardening<{ instances: number; canvases: number }>(page, 'cycle', 20);
         expect(cycles.instances).toBe(1);
         expect(cycles.canvases).toBe(1);
 
-        await page.evaluate(() => (window as any).__sgDemo.api.hardening.disposeMain());
-        const after = await page.evaluate(() => (window as any).__sgDemo.api.hardening.cycle(1));
+        await callHardening(page, 'disposeMain');
+        const after = await callHardening<{ instances: number; canvases: number }>(page, 'cycle', 1);
         expect(after.canvases).toBe(0);
         expect(after.instances).toBe(0);
 
@@ -84,7 +73,7 @@ test.describe('SpaceGraph touch parity (L1.32)', () => {
         const errors = await boot(page);
         await expect(page.locator('canvas')).toBeVisible({ timeout: 10_000 });
 
-        const before = await page.evaluate(() => (window as any).__sgDemo.sg.viewport.zoom);
+        const before = await callSg<number>(page, 'viewport.zoom');
         await page.evaluate(() => {
             const canvas = document.querySelector('canvas') as HTMLCanvasElement;
             const rect = canvas.getBoundingClientRect();
@@ -109,11 +98,9 @@ test.describe('SpaceGraph touch parity (L1.32)', () => {
         });
         await page.waitForTimeout(150);
 
-        const after = await page.evaluate(() => (window as any).__sgDemo.sg.viewport.zoom);
-        expect(Math.abs(after - before)).toBeGreaterThan(0.01);
-        expect(
-            await page.evaluate(() => (window as any).__sgDemo.api.hardening.zoomEvents),
-        ).toBeGreaterThan(0);
+        const after = await callSg<number>(page, 'viewport.zoom');
+        expect(Math.abs((after ?? 0) - (before ?? 0))).toBeGreaterThan(0.01);
+        expect(await callHardening<number>(page, 'zoomEvents')).toBeGreaterThan(0);
         expect(errors.filter((e) => !e.includes('favicon'))).toEqual([]);
     });
 });

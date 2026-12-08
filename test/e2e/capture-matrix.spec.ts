@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { boot, legibility, sha256 } from './demo-harness.js';
+import { boot, legibility, sha256, callExplorer, settle } from './demo-harness.js';
 
 // P5.1 — cartesian visual evidence. The explorer is the only surface where every declared axis is
 // switchable, so the matrix capture drives it cell by cell. Each cell is one picture, the sample
@@ -16,22 +16,22 @@ const FRAME = '#left-graph';
 const VISIBLE_AXES = new Set(['lod']);
 
 async function applyCell(page: Page, values: Readonly<Record<string, string>>) {
-    await page.evaluate((record) => {
-        for (const [axis, value] of Object.entries(record))
-            (window as any).__sgDemo.api.explorer.set(axis, value);
-    }, values);
-    await page.evaluate(
-        () =>
-            new Promise<void>((done) =>
-                requestAnimationFrame(() => requestAnimationFrame(() => done())),
-            ),
-    );
+    for (const [axis, value] of Object.entries(values)) {
+        await callExplorer(page, 'set', axis, value);
+    }
+    await settle(page);
 }
 
 test.describe('cartesian capture matrix (P5.1)', () => {
     test('captures every sampled cell with distinct, legible frames', async ({ page }) => {
         const errors = await boot(page, '/explorer.html', { viewport: false });
-        const matrix = await page.evaluate(() => (window as any).__sgDemo.api.explorer.matrix());
+        const matrix = await callExplorer<{
+            axes: string[];
+            sampled: number;
+            strategy: string;
+            seed: number;
+            cells: { id: string; values: Record<string, string> }[];
+        }>(page, 'matrix');
         expect(matrix.cells.length).toBeGreaterThan(1);
         expect(matrix.sampled).toBe(matrix.cells.length);
 
@@ -43,16 +43,12 @@ test.describe('cartesian capture matrix (P5.1)', () => {
         for (const [index, cell] of matrix.cells.entries()) {
             await applyCell(page, cell.values);
 
-            const config = await page.evaluate(
-                () => (window as any).__sgDemo.api.explorer.config() as Record<string, string>,
-            );
+            const config = await callExplorer<Record<string, string>>(page, 'config');
             for (const [axis, value] of Object.entries(cell.values)) {
                 expect(config[axis], `${cell.id}: ${axis}`).toBe(value);
             }
 
-            const nodes = await page.evaluate(
-                () => (window as any).__sgDemo.api.explorer.nodes() as number[],
-            );
+            const nodes = await callExplorer<number[]>(page, 'nodes');
             expect(nodes[0], cell.id).toBeGreaterThan(0);
             await expect(page.locator(`${FRAME} svg`)).toBeVisible();
 

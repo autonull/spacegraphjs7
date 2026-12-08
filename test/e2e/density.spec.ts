@@ -1,23 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { bootEntry } from './demo-harness.js';
+import { bootEntry, callSg, callDensity } from './demo-harness.js';
 import { demoEntry } from '../../app/demo/src/registry.js';
 
 test('zoom morph layout uses the shared density panel', async ({ page }) => {
     const errors = await bootEntry(page, demoEntry('morph-layout')!);
     const panel = page.locator('#density .density-panel');
     await expect(panel).toBeVisible();
-    await page.evaluate(() => {
-        (
-            window as unknown as { __sgDemo: { sg: { setZoom(zoom: number): void } } }
-        ).__sgDemo.sg.setZoom(0.2);
-    });
+    await callSg(page, 'setZoom', 0.2);
     await expect(page.locator('#layout-name')).toHaveText('Ring');
 
-    await page.evaluate(() => {
-        (
-            window as unknown as { __sgDemo: { sg: { setZoom(zoom: number): void } } }
-        ).__sgDemo.sg.setZoom(0.5);
-    });
+    await callSg(page, 'setZoom', 0.5);
     await expect(page.locator('#layout-name')).toHaveText('Two columns');
     await expect(panel.locator('[data-density-tool="morph"][data-on="true"]')).toHaveCount(1);
     await expect(panel).toContainText('grid');
@@ -37,16 +29,7 @@ test('vector lens scopes, pins and releases by keyboard', async ({ page }) => {
     await expect(page.locator('#lens-label')).toContainText('hub-0');
     await expect(panel).toContainText('focus hub-0');
     await page.locator('#app').click({ position: { x: 8, y: 8 } });
-    expect(
-        await page.evaluate(
-            () =>
-                (
-                    window as unknown as {
-                        __sgDemo: { api: { density: () => { pinned: boolean } } };
-                    }
-                ).__sgDemo.api.density().pinned,
-        ),
-    ).toBe(true);
+    expect(await callDensity<{ pinned: boolean }>(page).then((d) => d.pinned)).toBe(true);
 
     await page.keyboard.press('Escape');
     await expect(page.locator('#lens')).toHaveAttribute('data-open', 'false');
@@ -76,26 +59,17 @@ test('lasso scope frames a brushed region and clears it', async ({ page }) => {
 
     await panel.locator('[data-density-tool="lasso"]').click();
     await expect
-        .poll(() =>
-            page.evaluate(() =>
-                (
-                    window as unknown as {
-                        __sgDemo: { sg: { graph: { nodes: Map<string, unknown> } } };
-                    }
-                ).__sgDemo.sg.graph.nodes.has('lasso-frame'),
-            ),
-        )
+        .poll(async () => {
+            const sg = await callSg<{ graph: { nodes: Map<string, unknown> } }>(page, 'graph');
+            return sg?.graph.nodes.has('lasso-frame') ?? false;
+        })
         .toBe(true);
     await expect(page.locator('#scope-list')).not.toHaveText('none');
 
     await page.keyboard.press('Escape');
     expect(
-        await page.evaluate(() =>
-            (
-                window as unknown as {
-                    __sgDemo: { sg: { graph: { nodes: Map<string, unknown> } } };
-                }
-            ).__sgDemo.sg.graph.nodes.has('lasso-frame'),
+        await callSg<{ graph: { nodes: Map<string, unknown> } }>(page, 'graph').then(
+            (sg) => sg?.graph.nodes.has('lasso-frame') ?? false,
         ),
     ).toBe(false);
     expect(errors).toEqual([]);

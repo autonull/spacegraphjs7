@@ -1,14 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boot, noErrors } from './demo-harness.js';
+import { boot, noErrors, callExplorer } from './demo-harness.js';
 
 // P0.3 — the config explorer. Served by `root: demo`, so the page is `/explorer.html`; run
 // `pnpm run dev:demo` first. The page owns a window API so the same state can be driven by a test.
 
 const api = <T>(page: Page, call: string, ...args: unknown[]) =>
-    page.evaluate(({ call, args }) => (window as any).__sgDemo.api.explorer[call](...args) as T, {
-        call,
-        args,
-    });
+    callExplorer<T>(page, call as keyof import('./demo-harness.js').Explorer, ...args);
 
 test.describe('configuration explorer (P0.3)', () => {
     test('lists every declared axis and renders the contract fixture', async ({ page }) => {

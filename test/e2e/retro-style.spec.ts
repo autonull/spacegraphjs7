@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bootShowcase, settle } from './demo-harness.js';
+import { bootShowcase, settle, callRetro } from './demo-harness.js';
 import type { ReportEntry } from './demo-harness.js';
 
 // SpaceGraphJ reference-style captures: crimson graph ribbons and a compound widget dashboard that
@@ -10,20 +10,6 @@ import type { ReportEntry } from './demo-harness.js';
 const OUT = process.env.SG_RETRO_DIR ?? resolve('docs/screenshots/retro-style');
 
 type Position = { id: string; x: number; y: number };
-type RetroApi = {
-    views(): string[];
-    view(): string;
-    set(view: string): string;
-    setModes(): string[];
-    innerMode(): string;
-    setInnerMode(mode: string): string;
-    zoom(value?: number): number;
-    stats(): { nodes: number; edges: number; selected: string; crimson: number };
-    positions(): Position[];
-    positionOf(id: string): number[] | null;
-    focus(id: string): boolean;
-    container(): { x: number; y: number; width: number; height: number };
-};
 
 test.describe('SpaceGraphJ reference styles', () => {
     test('captures the crimson graph and the zoomable compound widget subgraph', async ({
@@ -55,9 +41,7 @@ test.describe('SpaceGraphJ reference styles', () => {
         };
 
         // Graph view — near-black canvas, serif cards, crimson ribbons, white selection.
-        const stats = await page.evaluate(() =>
-            ((window as any).__sgDemo.api.retroDemo as RetroApi).stats(),
-        );
+        const stats = await callRetro<{ nodes: number; edges: number; selected: string; crimson: number }>(page, 'stats');
         expect(stats.nodes).toBeGreaterThan(10);
         expect(stats.edges).toBeGreaterThan(3);
         expect(stats.crimson).toBe(0x620025);
@@ -73,11 +57,7 @@ test.describe('SpaceGraphJ reference styles', () => {
             ],
         );
 
-        const zoomed = await page.evaluate(() => {
-            const demo = (window as any).__sgDemo.api.retroDemo as RetroApi;
-            demo.zoom(0.46);
-            return demo.zoom();
-        });
+        const zoomed = await callRetro<number>(page, 'zoom', 0.46);
         expect(zoomed).toBeGreaterThan(0.4);
         await capture(
             'graph-zoom',
@@ -87,22 +67,14 @@ test.describe('SpaceGraphJ reference styles', () => {
         );
 
         // GUI view — compound widgets arranged inside a subgraph container.
-        expect(
-            await page.evaluate(() =>
-                ((window as any).__sgDemo.api.retroDemo as RetroApi).set('gui'),
-            ),
-        ).toBe('gui');
+        expect(await callRetro<string>(page, 'set', 'gui')).toBe('gui');
         await expect(page.locator('.html-node-container').first()).toBeVisible();
-        const dashboardPosition = await page.evaluate(() =>
-            ((window as any).__sgDemo.api.retroDemo as RetroApi).positionOf('dashboard'),
-        );
+        const dashboardPosition = await callRetro<[number, number, number] | null>(page, 'positionOf', 'dashboard');
         expect(
             Math.abs(dashboardPosition?.[0] ?? 9999),
             'dashboard centred for gui view',
         ).toBeLessThan(1);
-        const parkedGlyph = await page.evaluate(() =>
-            ((window as any).__sgDemo.api.retroDemo as RetroApi).positionOf('glyph-0'),
-        );
+        const parkedGlyph = await callRetro<[number, number, number] | null>(page, 'positionOf', 'glyph-0');
         expect(parkedGlyph?.[0] ?? 0, 'graph parked away from gui view').toBeGreaterThan(5000);
         const widgets = await page.locator('.html-node-container').count();
         expect(widgets).toBeGreaterThanOrEqual(4);
@@ -117,11 +89,7 @@ test.describe('SpaceGraphJ reference styles', () => {
             const box = document.querySelector('.html-node-container')?.getBoundingClientRect();
             return box ? { width: box.width, height: box.height } : { width: 0, height: 0 };
         });
-        const midZoom = await page.evaluate(() => {
-            const demo = (window as any).__sgDemo.api.retroDemo as RetroApi;
-            demo.zoom(0.44);
-            return demo.zoom();
-        });
+        const midZoom = await callRetro<number>(page, 'zoom', 0.44);
         await settle(page);
         const after = await page.evaluate(() => {
             const box = document.querySelector('.html-node-container')?.getBoundingClientRect();
@@ -139,7 +107,7 @@ test.describe('SpaceGraphJ reference styles', () => {
             ],
         );
 
-        await page.evaluate(() => (window as any).__sgDemo.api.retroDemo.zoom(3.6));
+        await callRetro(page, 'zoom', 3.6);
         await capture(
             'gui-zoom-close',
             'Compound widget GUI — close-up',
@@ -148,26 +116,16 @@ test.describe('SpaceGraphJ reference styles', () => {
         );
 
         // Inner layout of the widget subgraph.
-        const modes = await page.evaluate(() =>
-            ((window as any).__sgDemo.api.retroDemo as RetroApi).setModes(),
-        );
+        const modes = await callRetro<string[]>(page, 'setModes');
         expect(modes).toEqual(expect.arrayContaining(['grid', 'column', 'row']));
         const signatures = new Set<string>();
         for (const mode of modes) {
-            expect(
-                await page.evaluate(
-                    (choice) =>
-                        ((window as any).__sgDemo.api.retroDemo as RetroApi).setInnerMode(choice),
-                    mode,
-                ),
-            ).toBe(mode);
-            const positions = await page.evaluate(() =>
-                ((window as any).__sgDemo.api.retroDemo as RetroApi).positions(),
-            );
+            expect(await callRetro<string>(page, 'setInnerMode', mode)).toBe(mode);
+            const positions = await callRetro<Position[]>(page, 'positions');
             const columns = new Set(positions.map((position) => Math.round(position.x))).size;
             const rows = new Set(positions.map((position) => Math.round(position.y))).size;
             signatures.add(`${columns}x${rows}`);
-            await page.evaluate(() => (window as any).__sgDemo.api.retroDemo.zoom(1.4));
+            await callRetro(page, 'zoom', 1.4);
             await capture(
                 `gui-inner-${mode}`,
                 `Widget inner layout — ${mode}`,

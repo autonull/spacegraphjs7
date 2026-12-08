@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { bootEntry } from './demo-harness.js';
+import { bootEntry, callAtlas } from './demo-harness.js';
 import { demoEntry } from '../../app/demo/src/registry.js';
 
 test('dev session atlas reuses the scrubber for replay, travel and event windows', async ({
@@ -28,29 +28,13 @@ test('dev session atlas reuses the scrubber for replay, travel and event windows
     await expect(atlas.locator('[data-atlas-action="play"]')).toHaveAttribute('data-on', 'false');
 
     await atlas.locator('[data-atlas-action="travel:event-01|event-02"]').click();
-    expect(
-        await page.evaluate(
-            () =>
-                (
-                    window as unknown as {
-                        __sgDemo: {
-                            api: { atlas: () => { travel?: { from: string; to: string } } };
-                        };
-                    }
-                ).__sgDemo.api.atlas().travel,
-        ),
-    ).toEqual({ from: 'event-01', to: 'event-02' });
+    expect((await callAtlas<{ travel?: { from: string; to: string } }>(page)).travel).toEqual({
+        from: 'event-01',
+        to: 'event-02',
+    });
     await expect
         .poll(
-            () =>
-                page.evaluate(
-                    () =>
-                        (
-                            window as unknown as {
-                                __sgDemo: { api: { atlas: () => { travel?: unknown } } };
-                            }
-                        ).__sgDemo.api.atlas().travel === undefined,
-                ),
+            async () => (await callAtlas<{ travel?: { from: string; to: string } }>(page)).travel === undefined,
             { timeout: 3_000 },
         )
         .toBe(true);

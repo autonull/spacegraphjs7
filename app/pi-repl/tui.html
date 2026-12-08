@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Pi REPL — tui in a space</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                --bg: #0e1013;
+                --panel: #16191d;
+                --line: #30353c;
+                --text: #c7cdd5;
+                --muted: #8b949e;
+                --accent: #7cc4ff;
+                --tg-fg: #c7cdd5;
+                --tg-bg: #16191d;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                height: 100%;
+                margin: 0;
+            }
+            body {
+                display: flex;
+                flex-direction: column;
+                background: var(--bg);
+                color: var(--text);
+                font:
+                    13px/1.5 ui-monospace,
+                    SFMono-Regular,
+                    Menlo,
+                    Consolas,
+                    monospace;
+            }
+            header {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                flex-wrap: wrap;
+                padding: 8px 12px;
+                border-bottom: 1px solid var(--line);
+                background: var(--panel);
+            }
+            header .title {
+                font-weight: 700;
+            }
+            header .hint {
+                color: var(--muted);
+            }
+            header button,
+            header select {
+                font: inherit;
+                color: var(--text);
+                background: #1b1f24;
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                padding: 3px 10px;
+                cursor: pointer;
+            }
+            header button[aria-pressed='true'] {
+                border-color: var(--accent);
+                color: var(--accent);
+            }
+            #graph {
+                flex: 1;
+                min-height: 0;
+                position: relative;
+            }
+            #graph canvas {
+                display: block;
+            }
+            .tg-tui-row {
+                display: block;
+                text-align: left;
+                white-space: pre;
+                height: 100%;
+                background: var(--panel);
+                /* Size and leading inherit from the node's own style (per terminal). */
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+            }
+            .tg-tui-cursor {
+                outline: 1px solid var(--accent);
+                outline-offset: -1px;
+            }
+            .tg-tui-row a {
+                color: #7cc4ff;
+            }
+            .tg-tui-match {
+                background: #fff8c5;
+                color: #1f2328;
+            }
+            .tg-tui-changed {
+                background: color-mix(in srgb, var(--accent) 28%, transparent);
+            }
+            kbd {
+                border: 1px solid var(--line);
+                border-bottom-width: 2px;
+                border-radius: 4px;
+                padding: 0 4px;
+                font-size: 11px;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <span class="title">pi-repl · tui in a space</span>
+            <span class="hint">
+                Every row of the <a href="https://github.com/vercel-labs/tui">tui</a> screen is a
+                node here — pan and zoom, click a row to focus, then <kbd>Tab</kbd> cycles parts,
+                arrows move, <kbd>Enter</kbd> picks, typing goes to the focused part.
+            </span>
+            <label
+                >Scene
+                <select id="scene"></select>
+            </label>
+            <span class="hint" id="scene-hint"></span>
+            <button id="focus-toggle" type="button" aria-pressed="false">Focus TUI</button>
+            <label
+                >Shape
+                <select id="shape">
+                    <option value="84x28" selected>84 × 28</option>
+                    <option value="64x24">64 × 24</option>
+                    <option value="110x34">110 × 34</option>
+                    <option value="48x20">48 × 20</option>
+                </select>
+            </label>
+            <label
+                >Font
+                <select id="font">
+                    <option value="0.85">0.85×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="1.15">1.15×</option>
+                    <option value="1.4">1.4×</option>
+                </select>
+            </label>
+            <label
+                >Theme
+                <select id="theme">
+                    <option value="dark" selected>Dark</option>
+                    <option value="light">Light</option>
+                </select>
+            </label>
+            <label><input id="lod" type="checkbox" /> Semantic zoom</label>
+            <label><input id="broadcast" type="checkbox" /> Broadcast nearby</label>
+            <label><input id="follow" type="checkbox" /> Follow active</label>
+            <button id="fit" type="button">Fit</button>
+            <button id="find-toggle" type="button">Find</button>
+            <button id="add-terminal" type="button" hidden>+ Terminal</button>
+            <button id="remove-terminal" type="button" hidden>− Terminal</button>
+            <span id="find-bar" hidden>
+                <input id="find-input" type="search" placeholder="Find in terminal" />
+                <span id="find-count" class="hint"></span>
+            </span>
+            <span class="hint" id="status">camera free — click Focus TUI or a row to type</span>
+        </header>
+        <main
+            id="graph"
+            role="application"
+            aria-label="SpaceGraph canvas holding the tui screen rows"
+        ></main>
+        <span
+            id="a11y-live"
+            aria-live="polite"
+            style="
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0 0 0 0);
+                white-space: nowrap;
+            "
+        ></span>
+        <script type="module" src="/src/tui.ts"></script>
+    </body>
+</html>

@@ -12,7 +12,11 @@ import {
     type RenderModel,
     type RenderNode,
 } from '@spacegraphjs/renderer';
-import { defaultTokens, themeFromDesignTokens, type DesignTokens } from '@spacegraphjs/shared/tokens';
+import {
+    defaultTokens,
+    themeFromDesignTokens,
+    type DesignTokens,
+} from '@spacegraphjs/shared/tokens';
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import { createViewportController } from 'pi-kit';
 import {
@@ -23,6 +27,7 @@ import {
     type TerminalLine,
 } from 'spacegraphjs/terminal';
 import { localFeed } from 'pi-kit/durable';
+import { mountHybridTerminal, type HybridTerminalHandle } from './hybrid-terminal';
 import { mountMetaWidget } from './meta-widget';
 import { mountMetaframes, type Affordance, type MetaframeHandle } from './metaframe';
 import { loadFeatures, saveFeatures, type FeatureState } from './features';
@@ -33,10 +38,29 @@ import { mountFind } from './ui/find';
 import { mountPanes, type Pane } from './ui/panes';
 import { SCENARIOS, scenarioByID } from 'pi-kit/durable';
 import { forkOps } from 'pi-kit/durable';
-import { attachedOf, dataOf, esc, loadJSON, refold, saveJSON, str, toLine, transcriptLines, TRANSCRIPT_KINDS, EXPANDED_KEY, STATE_KEY } from './transcript';
+import {
+    attachedOf,
+    dataOf,
+    esc,
+    loadJSON,
+    refold,
+    saveJSON,
+    str,
+    toLine,
+    transcriptLines,
+    TRANSCRIPT_KINDS,
+    EXPANDED_KEY,
+    STATE_KEY,
+} from './transcript';
 import type { Checkpoint } from './transcript';
 
-const GRID = terminalGrid({ charWidth: 7.4, lineHeight: 18, gutter: 0, minWidth: 260, maxWidth: 680 });
+const GRID = terminalGrid({
+    charWidth: 7.4,
+    lineHeight: 18,
+    gutter: 0,
+    minWidth: 260,
+    maxWidth: 680,
+});
 
 type Tab = {
     readonly id: string;
@@ -121,11 +145,77 @@ const MONO_TOKENS: DesignTokens = {
         canvasText: '#e6e6e6',
     },
 };
-type ThemeMode = 'midnight' | 'paper' | 'mono';
+const AURORA_TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#160d2b',
+        card: '#221440',
+        muted: '#1c1136',
+        foreground: '#e9e4ff',
+        mutedForeground: '#a79bcf',
+        border: '#4b3a7a',
+        accent: '#22d3ee',
+        success: '#34d399',
+        warning: '#fbbf24',
+        destructive: '#fb7185',
+        edge: '#8b7cc9',
+        edgeMuted: '#3b2d63',
+        selection: '#f472b6',
+        ring: '#f472b6',
+        canvasText: '#e9e4ff',
+    },
+};
+const EMBER_TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#221016',
+        card: '#331a20',
+        muted: '#2a151c',
+        foreground: '#ffe9dd',
+        mutedForeground: '#c99a8a',
+        border: '#6d3a3a',
+        accent: '#fb923c',
+        success: '#a3e635',
+        warning: '#facc15',
+        destructive: '#f87171',
+        edge: '#b4765f',
+        edgeMuted: '#4f2b33',
+        selection: '#fda4af',
+        ring: '#fb923c',
+        canvasText: '#ffe9dd',
+    },
+};
+const LAGOON_TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#04241f',
+        card: '#0b3833',
+        muted: '#092f2b',
+        foreground: '#d9fff6',
+        mutedForeground: '#8fc9bd',
+        border: '#176257',
+        accent: '#2dd4bf',
+        success: '#4ade80',
+        warning: '#fde047',
+        destructive: '#fda4af',
+        edge: '#5aa79a',
+        edgeMuted: '#144d46',
+        selection: '#facc15',
+        ring: '#2dd4bf',
+        canvasText: '#d9fff6',
+    },
+};
+type ThemeMode = 'midnight' | 'paper' | 'mono' | 'aurora' | 'ember' | 'lagoon';
 const THEMES: Record<ThemeMode, typeof THEME> = {
     midnight: THEME,
     paper: themeFromDesignTokens(PAPER_TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } }),
     mono: themeFromDesignTokens(MONO_TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } }),
+    aurora: themeFromDesignTokens(AURORA_TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } }),
+    ember: themeFromDesignTokens(EMBER_TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } }),
+    lagoon: themeFromDesignTokens(LAGOON_TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } }),
 };
 
 const tabs = new Map<string, Tab>();
@@ -148,11 +238,16 @@ type ExpandStyle = 'below' | 'inline' | 'column' | 'sheet' | 'satellites';
 type LayoutMode =
     | 'spine'
     | 'segments'
+    | 'grid'
+    | 'cascade'
+    | 'wave'
     | 'organic'
     | 'focus'
     | 'lanes'
     | 'radial'
     | 'composite';
+type PaintMode = 'flat' | 'vivid' | 'wash';
+let paintMode: PaintMode = loadJSON<PaintMode>('pi-repl:hybrid-paint', 'flat');
 let layoutMode: LayoutMode = loadJSON<LayoutMode>('pi-repl:hybrid-layout', 'spine');
 type Density = 'auto' | 'compact' | 'comfortable' | 'roomy';
 let density: Density = loadJSON<Density>('pi-repl:hybrid-density', 'comfortable');
@@ -176,13 +271,53 @@ let fadeMode: FadeMode = loadJSON<FadeMode>('pi-repl:hybrid-fade', 'uniform');
 let allTabsOn = loadJSON<boolean>('pi-repl:hybrid-alltabs', false);
 let ghostFuture = loadJSON<boolean>('pi-repl:hybrid-ghostfuture', false);
 type TranscriptFrame = { x: number; y: number; scale: number; font: number };
-const frameState: TranscriptFrame = loadJSON<TranscriptFrame>(
-    'pi-repl:hybrid-transcript-frame',
-    { x: 0, y: 0, scale: 1, font: 13 },
-);
+const frameState: TranscriptFrame = loadJSON<TranscriptFrame>('pi-repl:hybrid-transcript-frame', {
+    x: 0,
+    y: 0,
+    scale: 1,
+    font: 13,
+});
 const saveFrame = (): void => saveJSON('pi-repl:hybrid-transcript-frame', frameState);
 const features: FeatureState = loadFeatures();
 const feature = (id: string): boolean => features[id] !== false;
+let terminalNode: HybridTerminalHandle | undefined;
+
+/** Slash commands for the spine terminal; replies render as terminal lines. */
+function runTerminalCommand(command: string): string {
+    const [name = '', ...rest] = command.trim().split(/\s+/);
+    const arg = rest.join(' ');
+    switch (name) {
+        case '/help':
+            return '/checkpoint [label] · /fork · /fit · /tabs · /clear';
+        case '/checkpoint': {
+            const label = arg || `Checkpoint ${checkpoints.length + 1}`;
+            checkpoints.push({
+                id: `cp-${Date.now()}`,
+                label,
+                tabId: activeID,
+                seq: seq ?? active().ops.length,
+                at: Date.now(),
+            });
+            saveCheckpoints();
+            render();
+            return `saved: ${label}`;
+        }
+        case '/fork': {
+            if (!selectedID?.includes(':entry:'))
+                selectedID = transcriptLines(active().kernel).at(-1)?.id;
+            forkSelected();
+            return 'forked tab';
+        }
+        case '/fit':
+            pendingFit = true;
+            render();
+            return 'fitting space';
+        case '/tabs':
+            return [...tabs.keys()].map((id) => (id === activeID ? `[${id}]` : id)).join(' ');
+        default:
+            return `unknown: ${name} — try /help`;
+    }
+}
 const IDENTITY_FRAME: TranscriptFrame = { x: 0, y: 0, scale: 1, font: 13 };
 const activeFrame = (): TranscriptFrame =>
     feature('transcript-frame') && panes[0] ? panes[0] : IDENTITY_FRAME;
@@ -299,7 +434,17 @@ const factsRows = (node: Kernel['nodes'][number]): Array<readonly [string, strin
         ['kind', node.kind],
         ...Object.entries(data)
             .filter(([key]) => key !== 'text')
-            .map(([key, value]) => [key, typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : ''] as const)
+            .map(
+                ([key, value]) =>
+                    [
+                        key,
+                        typeof value === 'string' ||
+                        typeof value === 'number' ||
+                        typeof value === 'boolean'
+                            ? String(value)
+                            : '',
+                    ] as const,
+            )
             .filter((row) => Boolean(row[1])),
     ];
 };
@@ -351,10 +496,16 @@ const viewOps = createViewportController(renderer, { min: 0.001, max: 1000 });
 
 const solveOrganic = (model: RenderModel, lineOrder: readonly string[]): void => {
     const anchors = new Map(
-        model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as [number, number]]),
+        model.nodes.map((node) => [
+            node.id,
+            [node.position[0], node.position[1]] as [number, number],
+        ]),
     );
     const pos = new Map(
-        model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as [number, number]]),
+        model.nodes.map((node) => [
+            node.id,
+            [node.position[0], node.position[1]] as [number, number],
+        ]),
     );
     const hash = (id: string): number => {
         let h = 0;
@@ -443,9 +594,18 @@ const solveOrganic = (model: RenderModel, lineOrder: readonly string[]): void =>
     }
 };
 
-
-type CompositeStats = { iterations: number; residual: number; displaced: number; pinchApplications: number };
-const compositeStats: CompositeStats = { iterations: 0, residual: Infinity, displaced: 0, pinchApplications: 0 };
+type CompositeStats = {
+    iterations: number;
+    residual: number;
+    displaced: number;
+    pinchApplications: number;
+};
+const compositeStats: CompositeStats = {
+    iterations: 0,
+    residual: Infinity,
+    displaced: 0,
+    pinchApplications: 0,
+};
 const compositeWarm = new Map<string, [number, number]>();
 let compositeGroupMembers = new Map<string, string[]>();
 
@@ -484,7 +644,10 @@ const solveComposite = (model: RenderModel, groups: readonly (readonly string[])
     for (const node of model.nodes) {
         const warm = compositeWarm.get(node.id);
         const anchor = anchors.get(node.id)!;
-        pos.set(node.id, warm ?? [anchor[0] + hashOf(node.id, 1) * 1.6, anchor[1] + hashOf(node.id, 11) * 1.6]);
+        pos.set(
+            node.id,
+            warm ?? [anchor[0] + hashOf(node.id, 1) * 1.6, anchor[1] + hashOf(node.id, 11) * 1.6],
+        );
     }
     const springs: Array<{ a: string; b: string; rest: number; k: number }> = [];
     for (const e of model.edges) {
@@ -529,24 +692,38 @@ const solveComposite = (model: RenderModel, groups: readonly (readonly string[])
                 let dx = b[0] - a[0];
                 let dy = b[1] - a[1];
                 let d2 = dx * dx + dy * dy;
-                if (d2 < 1) { dx = 0.5; dy = 0.5; d2 = 0.5; }
+                if (d2 < 1) {
+                    dx = 0.5;
+                    dy = 0.5;
+                    d2 = 0.5;
+                }
                 const dist = Math.sqrt(d2);
-                const same = groupsOfIds.get(ids[i]!) === groupsOfIds.get(ids[j]!) && groupsOfIds.get(ids[i]!)! >= 0;
+                const same =
+                    groupsOfIds.get(ids[i]!) === groupsOfIds.get(ids[j]!) &&
+                    groupsOfIds.get(ids[i]!)! >= 0;
                 const f = Math.min(9000 / d2, 3) * 0.06 * (same ? 0.5 : 1);
                 const ux = (dx / dist) * f;
                 const uy = (dy / dist) * f;
-                force.get(ids[i]!)![0] -= ux; force.get(ids[i]!)![1] -= uy;
-                force.get(ids[j]!)![0] += ux; force.get(ids[j]!)![1] += uy;
+                force.get(ids[i]!)![0] -= ux;
+                force.get(ids[i]!)![1] -= uy;
+                force.get(ids[j]!)![0] += ux;
+                force.get(ids[j]!)![1] += uy;
             }
         }
         for (const spring of springs) {
-            const a = pos.get(spring.a); const b = pos.get(spring.b);
-            const fa = force.get(spring.a); const fb = force.get(spring.b);
+            const a = pos.get(spring.a);
+            const b = pos.get(spring.b);
+            const fa = force.get(spring.a);
+            const fb = force.get(spring.b);
             if (!a || !b || !fa || !fb) continue;
-            const dx = b[0] - a[0]; const dy = b[1] - a[1];
+            const dx = b[0] - a[0];
+            const dy = b[1] - a[1];
             const dist = Math.max(1, Math.hypot(dx, dy));
             const f = ((dist - spring.rest) / dist) * spring.k;
-            fa[0] += dx * f; fa[1] += dy * f; fb[0] -= dx * f; fb[1] -= dy * f;
+            fa[0] += dx * f;
+            fa[1] += dy * f;
+            fb[0] -= dx * f;
+            fb[1] -= dy * f;
         }
         residual = 0;
         for (const id of ids) {
@@ -557,8 +734,12 @@ const solveComposite = (model: RenderModel, groups: readonly (readonly string[])
             let mx = f[0] + (anchor[0] - p[0]) * w * 4;
             let my = f[1] + (anchor[1] - p[1]) * w;
             const m = Math.hypot(mx, my);
-            if (m > 6) { mx = (mx / m) * 6; my = (my / m) * 6; }
-            p[0] += mx; p[1] += my;
+            if (m > 6) {
+                mx = (mx / m) * 6;
+                my = (my / m) * 6;
+            }
+            p[0] += mx;
+            p[1] += my;
             residual = Math.max(residual, Math.hypot(mx, my));
         }
         if (residual < 0.08) break;
@@ -637,14 +818,9 @@ const buildModel = (kernel: Kernel): RenderModel => {
     const salienceBase = (line: TerminalLine): number => {
         if (salience === 'wrapped') {
             const rows = Math.max(1, Math.ceil(line.text.length / 85));
-            return (
-                fluidBase +
-                (rows - 1) * 18 +
-                panelExtra
-            );
+            return fluidBase + (rows - 1) * 18 + panelExtra;
         }
-        if (salience !== 'role')
-            return zoomBand === 'panel' ? fluidBase + 52 : fluidBase;
+        if (salience !== 'role') return zoomBand === 'panel' ? fluidBase + 52 : fluidBase;
         const roleBase =
             line.role === 'user'
                 ? 30
@@ -678,7 +854,9 @@ const buildModel = (kernel: Kernel): RenderModel => {
     const compositeGroups: string[][] = compositeChapters.map((chapter) => {
         const start = termLines.findIndex((line) => line.id === chapter.startID);
         const end = termLines.findIndex((line) => line.id === chapter.endID);
-        return start < 0 || end < start ? [] : termLines.slice(start, end + 1).map((line) => line.id);
+        return start < 0 || end < start
+            ? []
+            : termLines.slice(start, end + 1).map((line) => line.id);
     });
     {
         let cursorY = 0;
@@ -715,11 +893,62 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     dist += h / 2 + DENSITY_GAP[effDensity];
                 }
             });
+        } else if (layoutMode === 'grid') {
+            // Turn ranges as blocks; a singleton chapter (e.g. the leading
+            // boundary note) folds into the next block instead of wasting a cell.
+            const ranges: Array<[number, number]> = terminalChapters(termLines).map((chapter) => [
+                termLines.findIndex((line) => line.id === chapter.startID),
+                termLines.findIndex((line) => line.id === chapter.endID),
+            ]);
+            for (let ri = ranges.length - 1; ri >= 0; ri--) {
+                const [start, end] = ranges[ri]!;
+                if (end - start >= 1 || ranges.length === 1) continue;
+                const next = ranges[ri + 1];
+                const prev = ranges[ri - 1];
+                if (next) next[0] = start;
+                else if (prev) prev[1] = end;
+                ranges.splice(ri, 1);
+            }
+            const cols = 3;
+            const blockGapX = 70;
+            const blockGapY = 44;
+            let rowY = 0;
+            for (let base = 0; base < ranges.length; base += cols) {
+                const row = ranges.slice(base, base + cols);
+                const heights = row.map(([start, end]) => {
+                    let height = 0;
+                    for (let i = Math.max(0, start); i <= end && i >= 0; i++)
+                        height +=
+                            (slotHeights.get(termLines[i]!.id) ?? 24) + DENSITY_GAP[effDensity];
+                    return height;
+                });
+                const rowHeight = Math.max(0, ...heights);
+                row.forEach(([start, end], ci) => {
+                    let y = rowY;
+                    for (let i = Math.max(0, start); i <= end && i >= 0; i++) {
+                        const line = termLines[i]!;
+                        const h = slotHeights.get(line.id) ?? 24;
+                        slotCenters.set(line.id, {
+                            x: ci * (GRID.maxWidth + blockGapX) + GRID.maxWidth / 2,
+                            y: y - h / 2,
+                        });
+                        y -= h + DENSITY_GAP[effDensity];
+                    }
+                });
+                rowY -= rowHeight + blockGapY;
+            }
         } else {
             const selIdx = Math.max(
                 0,
                 termLines.findIndex((line) => line.id === selectedID),
             );
+            const turnOfLine = new Map<string, number>();
+            for (const [ci, chapter] of terminalChapters(termLines).entries()) {
+                const start = termLines.findIndex((line) => line.id === chapter.startID);
+                const end = termLines.findIndex((line) => line.id === chapter.endID);
+                for (let i = Math.max(0, start); i <= end && i >= 0; i++)
+                    turnOfLine.set(termLines[i]!.id, ci);
+            }
             termLines.forEach((line, idx) => {
                 const h = slotHeights.get(line.id) ?? 24;
                 const indent =
@@ -731,12 +960,15 @@ const buildModel = (kernel: Kernel): RenderModel => {
                               : line.role === 'assistant'
                                 ? 90
                                 : 45
-                        : 0;
+                        : layoutMode === 'cascade'
+                          ? ((turnOfLine.get(line.id) ?? 0) % 4) * 150 +
+                            (line.role === 'user' ? 0 : line.kind === 'action' ? 36 : 18)
+                          : layoutMode === 'wave'
+                            ? Math.sin(idx * 0.7) * 280
+                            : 0;
                 const distance = Math.abs(idx - selIdx);
                 const stepH =
-                    layoutMode === 'focus' && distance > 1
-                        ? h / (1 + (distance - 1) * 0.5)
-                        : h;
+                    layoutMode === 'focus' && distance > 1 ? h / (1 + (distance - 1) * 0.5) : h;
                 slotCenters.set(line.id, {
                     x: GRID.maxWidth / 2 + indent,
                     y: cursorY - stepH / 2,
@@ -745,8 +977,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
             });
         }
     }
-    const originY =
-        layoutMode === 'radial' ? 0 : (slotCenters.get(termLines[0]?.id ?? '')?.y ?? 0);
+    const originY = layoutMode === 'radial' ? 0 : (slotCenters.get(termLines[0]?.id ?? '')?.y ?? 0);
     const dy = -1;
     const rawPlace = (id: string): { x: number; y: number } => {
         const center = slotCenters.get(id);
@@ -761,18 +992,17 @@ const buildModel = (kernel: Kernel): RenderModel => {
     const paneLists = new Map<string, string[]>(panes.map((pane) => [pane.id, []]));
     termLines.forEach((line, idx) => {
         const pane =
-            panes.find((candidate) => idx >= candidate.from && (candidate.to === null || idx < candidate.to)) ??
-            panes.at(-1)!;
+            panes.find(
+                (candidate) =>
+                    idx >= candidate.from && (candidate.to === null || idx < candidate.to),
+            ) ?? panes.at(-1)!;
         paneOf.set(line.id, pane);
         paneLists.get(pane.id)!.push(line.id);
     });
     paneLineIds = paneLists;
     const termLineIDs = new Set(termLines.map((line) => line.id));
     userGroupMembers = new Map(
-        userGroups.map((grp) => [
-            grp.id,
-            grp.lineIds.filter((id) => termLineIDs.has(id)),
-        ]),
+        userGroups.map((grp) => [grp.id, grp.lineIds.filter((id) => termLineIDs.has(id))]),
     );
     const groupOfLine = new Map<string, UserGroup>();
     for (const grp of userGroups) {
@@ -906,9 +1136,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                       ? 'BOUNDARY'
                       : 'NOTE';
         const shownText =
-            zoomBand === 'chip' && line.text.length > 34
-                ? `${line.text.slice(0, 34)}…`
-                : line.text;
+            zoomBand === 'chip' && line.text.length > 34 ? `${line.text.slice(0, 34)}…` : line.text;
         const html =
             zoomBand === 'dot'
                 ? terminalLineHTML(line, glyphs, { band: 'dot' })
@@ -949,35 +1177,43 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 ? `<div class="inline-facts">${factsRows(node)
                       .slice(0, 6)
                       .map(([k, v]) => `<div class="card-row">${esc(k)}: ${esc(v)}</div>`)
-                      .join('')}${subgraphParts(node.id).neighbours
-                      .map((other) => `<div class="card-row">↳ ${esc(other.kind)}: ${esc(other.label ?? other.id)}</div>`)
-                      .join('')}${subgraphParts(node.id).deep
-                      .map((other) => `<div class="card-row">↳↳ ${esc(other.kind)}: ${esc(other.label ?? other.id)}</div>`)
+                      .join('')}${subgraphParts(node.id)
+                      .neighbours.map(
+                          (other) =>
+                              `<div class="card-row">↳ ${esc(other.kind)}: ${esc(other.label ?? other.id)}</div>`,
+                      )
+                      .join('')}${subgraphParts(node.id)
+                      .deep.map(
+                          (other) =>
+                              `<div class="card-row">↳↳ ${esc(other.kind)}: ${esc(other.label ?? other.id)}</div>`,
+                      )
                       .join('')}</div>`
                 : '';
         nodes.push({
             id: node.id,
             kind: node.kind,
             label: node.label ?? node.id,
-            html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${
-                [
-                    focusedMembers && !focusedMembers.has(node.id)
-                        ? 'opacity:0.15'
-                        : !viewLineIDs.has(node.id)
-                        ? 'opacity:0.25'
-                        : fadeMode === 'age'
-                          ? `opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}`
-                          : '',
-                    zoomBand === 'card' || zoomBand === 'panel'
-                        ? `font-size:${paneTransform(paneOf.get(node.id)).font}px`
+            html: `<div class="sg-terminal-line turn-${turnIdx % 2}${salience === 'wrapped' ? ' wrap-text' : ''}" data-node-id="${esc(node.id)}" data-kind="${esc(node.kind)}" data-role="${esc(line.role ?? '')}" data-status="${esc(line.status)}" data-selected="${selected}"${[
+                focusedMembers && !focusedMembers.has(node.id)
+                    ? 'opacity:0.15'
+                    : !viewLineIDs.has(node.id)
+                      ? 'opacity:0.25'
+                      : fadeMode === 'age'
+                        ? `opacity:${(0.42 + 0.58 * (lines.length <= 1 ? 1 : lineIndex / (lines.length - 1))).toFixed(2)}`
                         : '',
-                ]
-                    .filter(Boolean)
-                    .map((part) => ` style="${part}"`)
-                    .join('')
-            }>${html}${lineActions}${inlineFacts}${facts}</div>`,
+                zoomBand === 'card' || zoomBand === 'panel'
+                    ? `font-size:${paneTransform(paneOf.get(node.id)).font}px`
+                    : '',
+            ]
+                .filter(Boolean)
+                .map((part) => ` style="${part}"`)
+                .join('')}>${html}${lineActions}${inlineFacts}${facts}</div>`,
             position: [pos.x, nodeY, 0],
-            size: [nodeW * paneTransform(paneOf.get(node.id)).scale, nodeH * paneTransform(paneOf.get(node.id)).scale, 1],
+            size: [
+                nodeW * paneTransform(paneOf.get(node.id)).scale,
+                nodeH * paneTransform(paneOf.get(node.id)).scale,
+                1,
+            ],
             ...(parentByLine.get(node.id) ? { parent: parentByLine.get(node.id) } : {}),
             status: lineStatus(node),
             interactive: true,
@@ -1001,7 +1237,10 @@ const buildModel = (kernel: Kernel): RenderModel => {
                           n.kind !== 'conversation' &&
                           n.kind !== 'run',
                   );
-                  const idx = Math.max(0, constellation.findIndex((n) => n.id === lineID));
+                  const idx = Math.max(
+                      0,
+                      constellation.findIndex((n) => n.id === lineID),
+                  );
                   const maxX = lines.length
                       ? Math.max(...lines.map((line) => place(line.id).x))
                       : 0;
@@ -1057,16 +1296,13 @@ const buildModel = (kernel: Kernel): RenderModel => {
             .map(([k, v]) => `<div class="card-row">${esc(k)}: ${esc(v)}</div>`)
             .join('');
         const slotHeight = (slotHeights.get(lineID) ?? 24) * style.scaleY;
-        const detailY = lineIDs.has(lineID)
-            ? pos.y + dy * (slotHeight / 2 - 52)
-            : pos.y + dy * 76;
+        const detailY = lineIDs.has(lineID) ? pos.y + dy * (slotHeight / 2 - 52) : pos.y + dy * 76;
         nodes.push({
             id: detailID,
             kind: 'detail',
             label: 'facts',
-            html: `<div class="durable-card"><div class="card-title">${esc(node.kind)} facts</div>${rows}</div>`,
-            position:
-                expandStyle === 'column' ? [886, pos.y, 0] : [pos.x, detailY, 0],
+            html: `<div class="durable-card" data-kind="${esc(node.kind)}"><div class="card-title">${esc(node.kind)} facts</div>${rows}</div>`,
+            position: expandStyle === 'column' ? [886, pos.y, 0] : [pos.x, detailY, 0],
             size: [340, 96, 1],
             status: 'neutral',
             interactive: true,
@@ -1079,40 +1315,44 @@ const buildModel = (kernel: Kernel): RenderModel => {
             kind: 'orders',
         });
         const parts = subgraphParts(lineID);
-        [...parts.neighbours, ...parts.deep]
-            .forEach((other, i) => {
-                const nid = other.id;
-                nodes.push({
-                    id: nid,
-                    kind: other.kind,
-                    label: other.label ?? nid,
-                    html: `<div class="durable-card"><div class="card-title">${esc(other.kind)}</div><div class="card-row">${esc(other.label ?? nid)}</div></div>`,
-                    position:
-                        expandStyle === 'column'
-                            ? [886, pos.y + dy * (i + 1) * 100, 0]
-                            : [pos.x, detailY + dy * (i + 1) * 100, 0],
-                    size: [300, 84, 1],
-                    status: lineStatus(other),
-                    interactive: true,
-                    data: { useRawHtml: true },
-                });
-                const edge = kernel.edges.find(
-                    (e) =>
-                        (e.source === lineID && e.target === nid) ||
-                        (e.source === nid && e.target === lineID),
-                );
-                edges.push({
-                    id: `attach:${lineID}:${nid}`,
-                    source: lineID,
-                    target: nid,
-                    kind: edge?.kind ?? 'orders',
-                    directed: true,
-                });
+        [...parts.neighbours, ...parts.deep].forEach((other, i) => {
+            const nid = other.id;
+            nodes.push({
+                id: nid,
+                kind: other.kind,
+                label: other.label ?? nid,
+                html: `<div class="durable-card" data-kind="${esc(other.kind)}"><div class="card-title">${esc(other.kind)}</div><div class="card-row">${esc(other.label ?? nid)}</div></div>`,
+                position:
+                    expandStyle === 'column'
+                        ? [886, pos.y + dy * (i + 1) * 100, 0]
+                        : [pos.x, detailY + dy * (i + 1) * 100, 0],
+                size: [300, 84, 1],
+                status: lineStatus(other),
+                interactive: true,
+                data: { useRawHtml: true },
             });
+            const edge = kernel.edges.find(
+                (e) =>
+                    (e.source === lineID && e.target === nid) ||
+                    (e.source === nid && e.target === lineID),
+            );
+            edges.push({
+                id: `attach:${lineID}:${nid}`,
+                source: lineID,
+                target: nid,
+                kind: edge?.kind ?? 'orders',
+                directed: true,
+            });
+        });
     };
     for (const id of expandedLines)
         if (viewLineIDs.has(id) || kernel.nodes.some((n) => n.id === id)) attachTo(id);
-    if (zoomBand === 'panel' && selectedID && lineIDs.has(selectedID) && !expandedLines.has(selectedID))
+    if (
+        zoomBand === 'panel' &&
+        selectedID &&
+        lineIDs.has(selectedID) &&
+        !expandedLines.has(selectedID)
+    )
         attachTo(selectedID);
 
     if (orbitOn && feature('orbit') && selectedID && lineIDs.has(selectedID)) {
@@ -1122,11 +1362,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
         const seenOrbit = new Set<string>([sel]);
         for (const edge of kernel.edges) {
             const otherID =
-                edge.source === sel
-                    ? edge.target
-                    : edge.target === sel
-                      ? edge.source
-                      : undefined;
+                edge.source === sel ? edge.target : edge.target === sel ? edge.source : undefined;
             if (!otherID || seenOrbit.has(otherID)) continue;
             const other = byID.get(otherID);
             if (!other || other.kind === 'conversation' || other.kind === 'run') continue;
@@ -1205,7 +1441,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                     id: node.id,
                     kind: node.kind,
                     label: node.label ?? node.id,
-                    html: `<div class="constellation-chip"><span class="c-kind">${esc(node.kind)}</span><span>${esc(label)}</span></div>`,
+                    html: `<div class="constellation-chip" data-kind="${esc(node.kind)}"><span class="c-kind">${esc(node.kind)}</span><span>${esc(label)}</span></div>`,
                     position: [cx, firstY + dy * i * 64, 0],
                     size: [240, 44, 1],
                     status: lineStatus(node),
@@ -1317,7 +1553,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
             const prev = lines[i - 1];
             if (!prev) return;
             if (
-                (layoutMode === 'segments' || layoutMode === 'radial') &&
+                (layoutMode === 'segments' || layoutMode === 'radial' || layoutMode === 'grid') &&
                 chapterOf.get(prev.id) !== chapterOf.get(line.id)
             )
                 return;
@@ -1334,7 +1570,11 @@ const buildModel = (kernel: Kernel): RenderModel => {
     lastNodeIds = nodes.map((node) => node.id);
     lastEdgeIds = finalEdges.map((edge) => edge.id);
     const model: RenderModel = { nodes, edges: finalEdges };
-    if (layoutMode === 'organic') solveOrganic(model, lines.map((line) => line.id));
+    if (layoutMode === 'organic')
+        solveOrganic(
+            model,
+            lines.map((line) => line.id),
+        );
     if (layoutMode === 'composite') {
         solveComposite(model, compositeGroups);
         compositeGroupMembers = new Map(
@@ -1452,15 +1692,16 @@ const renderSelection = (kernel: Kernel): void => {
         el('sheet-body').innerHTML = `<dl>${[
             `<dt>id</dt><dd>${esc(node.id)}</dd>`,
             ...factsRows(node).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`),
-            ...(links.length ? [`<dt>links</dt><dd>${links.map((link) => esc(link)).join('<br>')}</dd>`] : []),
+            ...(links.length
+                ? [`<dt>links</dt><dd>${links.map((link) => esc(link)).join('<br>')}</dd>`]
+                : []),
         ].join('')}</dl>`;
     } else {
         sheet.hidden = true;
     }
     const multiBar = el('multi-bar');
     multiBar.hidden = multiSel.size < 2;
-    if (multiSel.size >= 2)
-        el('multi-label').textContent = `${multiSel.size} selected`;
+    if (multiSel.size >= 2) el('multi-label').textContent = `${multiSel.size} selected`;
 };
 
 const togglePin = (id: string): void => {
@@ -1470,9 +1711,7 @@ const togglePin = (id: string): void => {
     else {
         const ghostSep = id.indexOf(':d:');
         const tabId =
-            ghostSep > 0 && tabs.has(id.slice(0, ghostSep))
-                ? id.slice(0, ghostSep)
-                : activeID;
+            ghostSep > 0 && tabs.has(id.slice(0, ghostSep)) ? id.slice(0, ghostSep) : activeID;
         const realID = ghostSep > 0 && tabId !== activeID ? id.slice(ghostSep + 1) : id;
         const tab = tabs.get(tabId);
         const node = tab?.kernel.nodes.find((candidate) => candidate.id === realID);
@@ -1581,8 +1820,7 @@ const animateModel = (
         const t = Math.min(1, frame / frames);
         const e = 1 - Math.pow(1 - t, 3);
         const nodes = target.nodes.map((node) => {
-            const start =
-                from.get(node.id) ?? from.get(node.id.split('#')[0]!) ?? node.position;
+            const start = from.get(node.id) ?? from.get(node.id.split('#')[0]!) ?? node.position;
             return {
                 ...node,
                 position: [
@@ -1697,7 +1935,17 @@ const render = (): void => {
         animateNextModel = true;
     }
     const prevPositions = lastPositions;
-    const model = buildModel(kernel);
+    let model = buildModel(kernel);
+    if (feature('terminal-node')) {
+        terminalNode ??= mountHybridTerminal({
+            onChange: () => render(),
+            onCommand: runTerminalCommand,
+        });
+        model = terminalNode.augment(model);
+    } else if (terminalNode) {
+        terminalNode.destroy();
+        terminalNode = undefined;
+    }
     if (animateNextModel) {
         animateNextModel = false;
         animateModel(model, prevPositions);
@@ -1762,9 +2010,7 @@ const forkSelected = (): void => {
     const entryID = selectedID.split(':entry:')[1];
     if (!entryID) return;
     const childID = String(Math.max(0, ...[...tabs.keys()].map((id) => Number(id) || 0)) + 1);
-    const upto = parent.ops.findIndex(
-        (op) => op.op === 'add-node' && op.node.id === selectedID,
-    );
+    const upto = parent.ops.findIndex((op) => op.op === 'add-node' && op.node.id === selectedID);
     const inherited = upto >= 0 ? parent.ops.slice(0, upto + 1) : parent.ops;
     const ops = [...inherited, ...forkOps(parent.id, childID, entryID)];
     tabs.set(childID, {
@@ -1851,7 +2097,7 @@ const visit = (
     const entry: TrailEntry = {
         zoom: zoomHint ?? vp.zoom,
         center: centerHint
-            ? [...centerHint] as [number, number, number]
+            ? ([...centerHint] as [number, number, number])
             : ([...vp.center] as [number, number, number]),
         label,
     };
@@ -1938,6 +2184,8 @@ const encodeView = (): string => {
         v: 1,
         layout: layoutMode,
         expand: expandStyle,
+        theme: themeMode,
+        paint: paintMode,
         panes,
         features,
         sel: selectedID,
@@ -1962,6 +2210,8 @@ const applyViewHash = (): void => {
         const parsed = JSON.parse(new TextDecoder().decode(bytes)) as {
             layout?: string;
             expand?: string;
+            theme?: string;
+            paint?: string;
             panes?: Pane[];
             features?: Record<string, boolean>;
             sel?: string;
@@ -1975,6 +2225,12 @@ const applyViewHash = (): void => {
             layoutMode = parsed.layout as LayoutMode;
         if (parsed.expand && expandDim?.values.includes(parsed.expand))
             expandStyle = parsed.expand as ExpandStyle;
+        const themeDim = dimensionById('theme');
+        if (parsed.theme && themeDim?.values.includes(parsed.theme))
+            applyDimension('theme', parsed.theme);
+        const paintDim = dimensionById('paint');
+        if (parsed.paint && paintDim?.values.includes(parsed.paint))
+            applyDimension('paint', parsed.paint);
         if (Array.isArray(parsed.panes) && parsed.panes.length) {
             panes.length = 0;
             panes.push(
@@ -2017,7 +2273,13 @@ const moveSelection = (delta: number): void => {
     if (selectedID) {
         const pos = renderer.getNodeScreenPosition?.(selectedID);
         const stage = el('graph');
-        if (!pos || pos.x < 40 || pos.x > stage.clientWidth - 40 || pos.y < 40 || pos.y > stage.clientHeight - 40)
+        if (
+            !pos ||
+            pos.x < 40 ||
+            pos.x > stage.clientWidth - 40 ||
+            pos.y < 40 ||
+            pos.y > stage.clientHeight - 40
+        )
             centerOn(selectedID);
     }
 };
@@ -2040,6 +2302,8 @@ const dimensionValue = (id: string): string => {
             return edgesMode;
         case 'theme':
             return themeMode;
+        case 'paint':
+            return paintMode;
         case 'fade':
             return fadeMode;
         default:
@@ -2077,6 +2341,10 @@ const applyDimension = (id: string, value: string): void => {
             document.body.dataset['theme'] = themeMode;
             renderer.setTheme(THEMES[themeMode]);
             break;
+        case 'paint':
+            paintMode = value as PaintMode;
+            document.body.dataset['paint'] = paintMode;
+            break;
         case 'fade':
             fadeMode = value as FadeMode;
             break;
@@ -2107,6 +2375,7 @@ for (const dim of DIMENSIONS) {
     });
 }
 document.body.dataset['nodes'] = nodeStyle;
+document.body.dataset['paint'] = paintMode;
 
 type BoolToggle = {
     setter: string;
@@ -2204,7 +2473,6 @@ el('new-tab').addEventListener('click', () => {
     render();
 });
 
-
 el('checkpoint-button').addEventListener('click', () => {
     const tab = active();
     const cp: Checkpoint = {
@@ -2275,9 +2543,7 @@ const stepSeq = (delta: number): void => {
     });
     const cur = seq ?? tab.ops.length;
     const target =
-        delta < 0
-            ? [...bounds].reverse().find((b) => b < cur)
-            : bounds.find((b) => b > cur);
+        delta < 0 ? [...bounds].reverse().find((b) => b < cur) : bounds.find((b) => b > cur);
     seq = target === undefined || target >= tab.ops.length ? undefined : target;
     render();
 };
@@ -2293,7 +2559,10 @@ el('step-next').addEventListener('click', () => {
 el<HTMLInputElement>('asof').addEventListener('input', (event) => {
     const value = Number((event.target as HTMLInputElement).value);
     seq = value >= active().ops.length ? undefined : value;
-    if (seq !== undefined && !transcriptLines(viewKernel(active())).some((n) => n.id === selectedID))
+    if (
+        seq !== undefined &&
+        !transcriptLines(viewKernel(active())).some((n) => n.id === selectedID)
+    )
         selectedID = transcriptLines(viewKernel(active())).at(-1)?.id;
     render();
 });
@@ -2351,8 +2620,7 @@ const NODE_ACTIONS: Array<{
     },
     {
         label: () => 'Approve task',
-        when: (ctx) =>
-            ctx.node.kind === 'task' && str(dataOf(ctx.node)['status']) === 'sleeping',
+        when: (ctx) => ctx.node.kind === 'task' && str(dataOf(ctx.node)['status']) === 'sleeping',
         run: (ctx) => void approveTask(ctx.node),
     },
     {
@@ -2438,7 +2706,8 @@ const openCtxMenu = (x: number, y: number, id: string): void => {
     } else if (node) {
         const ctx: NodeActionCtx = { id, realID, node };
         for (const action of NODE_ACTIONS) {
-            if (action.when(ctx)) items.push({ label: action.label(ctx), run: () => action.run(ctx) });
+            if (action.when(ctx))
+                items.push({ label: action.label(ctx), run: () => action.run(ctx) });
         }
     }
     menu.replaceChildren(
@@ -2514,7 +2783,8 @@ document.addEventListener('pointerdown', (event) => {
             ghostSep > 0 && tabs.has(hoverId.slice(0, ghostSep))
                 ? tabs.get(hoverId.slice(0, ghostSep))!
                 : active();
-        const realID = ghostSep > 0 && source.id !== activeID ? hoverId.slice(ghostSep + 1) : hoverId;
+        const realID =
+            ghostSep > 0 && source.id !== activeID ? hoverId.slice(ghostSep + 1) : hoverId;
         const node = source.kernel.nodes.find((candidate) => candidate.id === realID);
         if (!node) {
             peek.hidden = true;
@@ -2667,8 +2937,7 @@ const splitPane = (paneID: string): void => {
     const count = end - pane.from;
     if (count < 2) return;
     const selIdx = current.findIndex((line) => line.id === selectedID);
-    let mid =
-        selIdx >= pane.from && selIdx < end ? selIdx + 1 : pane.from + Math.ceil(count / 2);
+    let mid = selIdx >= pane.from && selIdx < end ? selIdx + 1 : pane.from + Math.ceil(count / 2);
     if (mid <= pane.from || mid >= end) mid = pane.from + Math.ceil(count / 2);
     if (mid <= pane.from || mid >= end) return;
     const right: Pane = {
@@ -2721,7 +2990,11 @@ const updateFrameRect = (): void => panesHandle.refreshRects();
         (event) => {
             if (!feature('hover-zoom')) return;
             const t = event.target instanceof Element ? event.target : null;
-            if (t?.closest('#sheet, #ctx-menu, #peek, #multi-bar, #pin-tray, textarea, input, select')) {
+            if (
+                t?.closest(
+                    '#sheet, #ctx-menu, #peek, #multi-bar, #pin-tray, textarea, input, select',
+                )
+            ) {
                 return;
             }
             const nodeId = t?.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
@@ -2769,9 +3042,7 @@ el('stage-fit').addEventListener('click', () => {
 el('stage-split').addEventListener('click', () => {
     const sel = selectedID ?? '';
     const pane =
-        panes.find((candidate) =>
-            (paneLineIds.get(candidate.id) ?? []).includes(sel),
-        ) ?? panes[0];
+        panes.find((candidate) => (paneLineIds.get(candidate.id) ?? []).includes(sel)) ?? panes[0];
     if (pane) splitPane(pane.id);
 });
 
@@ -2826,9 +3097,10 @@ const gateSelect = (
         const option = [...select.options].find((o) => o.value === fallback);
         if (option) option.disabled = false;
     }
-    const current = feature(`${prefix}-${select.value}`) || select.value === fallback
-        ? select.value
-        : firstEnabled;
+    const current =
+        feature(`${prefix}-${select.value}`) || select.value === fallback
+            ? select.value
+            : firstEnabled;
     select.value = current;
     apply(current);
 };
@@ -2936,13 +3208,7 @@ applyFeatures(false);
             pointer.x = event.clientX;
             pointer.y = event.clientY;
             const [a, b] = [...pinchPointers.values()];
-            if (
-                !feature('pinch-zoom') ||
-                !a ||
-                !b ||
-                !a.key ||
-                a.key !== b.key
-            ) {
+            if (!feature('pinch-zoom') || !a || !b || !a.key || a.key !== b.key) {
                 pinchDist = spans();
                 return;
             }
@@ -3193,7 +3459,10 @@ const init = async (): Promise<void> => {
         // so interpolated sizes track the camera continuously.
         if (feature('fluid-zoom')) {
             const z = renderer.getViewport?.().zoom ?? 0;
-            if (Math.abs(z - lastFluidZoom) / Math.max(z, lastFluidZoom, 0.001) > 0.03 && !fluidQueued) {
+            if (
+                Math.abs(z - lastFluidZoom) / Math.max(z, lastFluidZoom, 0.001) > 0.03 &&
+                !fluidQueued
+            ) {
                 fluidQueued = true;
                 requestAnimationFrame(() => {
                     fluidQueued = false;
@@ -3215,103 +3484,102 @@ const init = async (): Promise<void> => {
     applyViewHash();
     render();
     const hybridApi: Record<string, unknown> = {
-            ready: () => true,
-            nodes: () => [...lastNodeIds],
-            edges: () => [...lastEdgeIds],
-            positions: () => [...lastPositions.entries()].map(([id, pos]) => [id, pos[0], pos[1]]),
-            checkpoints: () => checkpoints.map((cp) => ({ ...cp })),
-            setSeq: (n: number) => {
-                seq = n >= active().ops.length ? undefined : n;
-                render();
-            },
-            fork: () => forkSelected(),
-            selected: () => selectedID,
-            select: (id: string) => {
-                selectedID = id;
-                render();
-            },
-            toggleExpand: (id: string) => toggleExpand(id),
-            setZoomBand: (band: ZoomBand) => {
-                // Move the camera into the band too — bandChange derives
-                // the band from actual zoom and would revert a bare set.
-                const vp = renderer.getViewport?.();
-                if (vp) {
-                    const target = { dot: 0.18, chip: 0.34, card: 0.7, panel: 1.5 }[band];
-                    renderer.setViewport({ zoom: target, center: vp.center });
-                }
-                zoomBand = band;
-                render();
-            },
-            band: () => zoomBand,
-            zoom: () => renderer.getViewport?.().zoom ?? 0,
-            debug: () => ({
-                zoom: renderer.getViewport?.().zoom ?? 0,
-                center: renderer.getViewport?.().center,
-                firstScreen: lastNodeIds[1]
-                    ? renderer.getNodeScreenPosition(lastNodeIds[1])
-                    : undefined,
-                stage: [el('graph').clientWidth, el('graph').clientHeight],
-                band: zoomBand,
-            }),
-            setZoom: (z: number) => {
-                const vp = renderer.getViewport?.();
-                if (vp) renderer.setViewport({ zoom: z, center: vp.center });
-                zoomBand = bandForZoom(z);
-                render();
-            },
-            focus: (id: string) => renderer.focus(id),
-            centerOn: (id: string) => centerOn(id),
-            expandStyle: () => expandStyle,
-            screenOf: (id: string) => renderer.getNodeScreenPosition?.(id),
-            pins: () => pins.map((pin) => ({ ...pin })),
-            multi: () => [...multiSel],
-            metaframes: () => metaframes.active(),
-            panes: () =>
-                panes.map((pane, index) => ({
-                    id: pane.id,
-                    index,
-                    from: pane.from,
-                    to: pane.to,
-                    x: pane.x,
-                    y: pane.y,
-                    scale: pane.scale,
-                    font: pane.font,
-                })),
-            splitPane: (index: number) => {
-                const pane = panes[index];
-                if (pane) splitPane(pane.id);
-            },
-            mergePane: (index: number) => {
-                const pane = panes[index];
-                if (pane) mergePane(pane.id);
-            },
-            features: () => ({ ...features }),
-            setFeature: (id: string, on: boolean) => {
-                features[id] = on;
-                applyFeatures();
-            },
-            zoomGroup: (index: number) => zoomGroup([...compositeGroupMembers.keys()][index] ?? ''),
-            groups: () => [
-                ...compositeGroupMembers.keys(),
-                ...userGroups.map((grp) => `usergroup:${grp.id}`),
-            ],
-            userGroups: () =>
-                userGroups.map((grp) => ({ ...grp, lineIds: [...grp.lineIds] })),
-            focusedGroup: () => focusedGroupId,
-            focusGroup: (id: string) => {
-                const gid = id.replace(/^usergroup:/, '');
-                focusedGroupId = focusedGroupId === gid ? '' : gid;
-                saveUserGroups();
-                render();
-            },
-            viewString: () => encodeView(),
-            trail: () => ({
-                index: trailIndex,
-                size: trail.length,
-                label: trail[trailIndex]?.label,
-            }),
-            compositeStats: () => ({ ...compositeStats }),
-            layout: () => layoutMode,
+        ready: () => true,
+        nodes: () => [...lastNodeIds],
+        edges: () => [...lastEdgeIds],
+        positions: () => [...lastPositions.entries()].map(([id, pos]) => [id, pos[0], pos[1]]),
+        checkpoints: () => checkpoints.map((cp) => ({ ...cp })),
+        setSeq: (n: number) => {
+            seq = n >= active().ops.length ? undefined : n;
+            render();
+        },
+        fork: () => forkSelected(),
+        selected: () => selectedID,
+        select: (id: string) => {
+            selectedID = id;
+            render();
+        },
+        toggleExpand: (id: string) => toggleExpand(id),
+        setZoomBand: (band: ZoomBand) => {
+            // Move the camera into the band too — bandChange derives
+            // the band from actual zoom and would revert a bare set.
+            const vp = renderer.getViewport?.();
+            if (vp) {
+                const target = { dot: 0.18, chip: 0.34, card: 0.7, panel: 1.5 }[band];
+                renderer.setViewport({ zoom: target, center: vp.center });
+            }
+            zoomBand = band;
+            render();
+        },
+        band: () => zoomBand,
+        zoom: () => renderer.getViewport?.().zoom ?? 0,
+        debug: () => ({
+            zoom: renderer.getViewport?.().zoom ?? 0,
+            center: renderer.getViewport?.().center,
+            firstScreen: lastNodeIds[1]
+                ? renderer.getNodeScreenPosition(lastNodeIds[1])
+                : undefined,
+            stage: [el('graph').clientWidth, el('graph').clientHeight],
+            band: zoomBand,
+        }),
+        setZoom: (z: number) => {
+            const vp = renderer.getViewport?.();
+            if (vp) renderer.setViewport({ zoom: z, center: vp.center });
+            zoomBand = bandForZoom(z);
+            render();
+        },
+        focus: (id: string) => renderer.focus(id),
+        centerOn: (id: string) => centerOn(id),
+        expandStyle: () => expandStyle,
+        screenOf: (id: string) => renderer.getNodeScreenPosition?.(id),
+        pins: () => pins.map((pin) => ({ ...pin })),
+        multi: () => [...multiSel],
+        metaframes: () => metaframes.active(),
+        panes: () =>
+            panes.map((pane, index) => ({
+                id: pane.id,
+                index,
+                from: pane.from,
+                to: pane.to,
+                x: pane.x,
+                y: pane.y,
+                scale: pane.scale,
+                font: pane.font,
+            })),
+        splitPane: (index: number) => {
+            const pane = panes[index];
+            if (pane) splitPane(pane.id);
+        },
+        mergePane: (index: number) => {
+            const pane = panes[index];
+            if (pane) mergePane(pane.id);
+        },
+        features: () => ({ ...features }),
+        setFeature: (id: string, on: boolean) => {
+            features[id] = on;
+            applyFeatures();
+        },
+        zoomGroup: (index: number) => zoomGroup([...compositeGroupMembers.keys()][index] ?? ''),
+        groups: () => [
+            ...compositeGroupMembers.keys(),
+            ...userGroups.map((grp) => `usergroup:${grp.id}`),
+        ],
+        userGroups: () => userGroups.map((grp) => ({ ...grp, lineIds: [...grp.lineIds] })),
+        focusedGroup: () => focusedGroupId,
+        focusGroup: (id: string) => {
+            const gid = id.replace(/^usergroup:/, '');
+            focusedGroupId = focusedGroupId === gid ? '' : gid;
+            saveUserGroups();
+            render();
+        },
+        viewString: () => encodeView(),
+        trail: () => ({
+            index: trailIndex,
+            size: trail.length,
+            label: trail[trailIndex]?.label,
+        }),
+        compositeStats: () => ({ ...compositeStats }),
+        layout: () => layoutMode,
     };
     for (const dim of DIMENSIONS) {
         hybridApi[dim.setter] = (value: string) => {

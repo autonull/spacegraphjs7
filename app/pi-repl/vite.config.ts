@@ -25,6 +25,9 @@ export default defineConfig({
                     find: /^@spacegraphjs\/shared\/tokens$/,
                     replacement: resolve(workspace, 'packages/shared/src/tokens.ts'),
                 },
+                // `tui` imports `node:fs` for its real-terminal stdout path only; the
+                // headless app this demo drives never calls it (see src/node-fs-shim.ts).
+                { find: /^node:fs$/, replacement: resolve(root, 'src/node-fs-shim.ts') },
             ],
         ),
     },
@@ -47,6 +50,7 @@ export default defineConfig({
             input: {
                 main: resolve(root, 'index.html'),
                 hybrid: resolve(root, 'hybrid.html'),
+                tui: resolve(root, 'tui.html'),
             },
         },
     },
