@@ -51,8 +51,8 @@ describe('SpaceGraph fluent delegates', () => {
         sg.add({ id: 'c', type: 'ShapeNode', label: 'Verify' });
         expect(sg.getNodesByType('ShapeNode')).toHaveLength(3);
         sg.label('c', 'Test');
-        sg.fill('c', 0xff0000);
-        sg.shift('c', 10, 20);
+        sg.color('c', 0xff0000);
+        sg.translate('c', 10, 20);
         sg.setSize('c', 40, 30);
         expect(sg.must('c').label).toBe('Test');
         expect(sg.must('c').position.x).toBe(10);

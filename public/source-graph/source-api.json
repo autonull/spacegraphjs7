@@ -14672,7 +14672,7 @@
           "name": "ErgonomicDelegate",
           "kind": "type",
           "fileId": "src/SpaceGraph",
-          "line": 563,
+          "line": 551,
           "signature": "export type ErgonomicDelegate = (typeof ERGONOMIC_DELEGATES)[number];",
           "grain": "    'suspend',\n] as const satisfies readonly (keyof ErgonomicsAPI)[];\nexport type ErgonomicDelegate = (typeof ERGONOMIC_DELEGATES)[number];\n// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the merge supplies the delegate members\nexport interface SpaceGraph extends Pick<ErgonomicsAPI, ErgonomicDelegate> {}\nfor (const name of ERGONOMIC_DELEGATES) {\n    Object.defineProperty(SpaceGraph.prototype, name, {\n        value: function (this: SpaceGraph, ...args: unknown[]) {\n            const ergo = this.ergo as unknown as\n                Record<string, (...args: unknown[]) => unkn"
         },
@@ -14680,7 +14680,7 @@
           "name": "SpaceGraph",
           "kind": "interface",
           "fileId": "src/SpaceGraph",
-          "line": 565,
+          "line": 553,
           "signature": "export interface SpaceGraph extends Pick<ErgonomicsAPI, ErgonomicDelegate> {}",
           "grain": "export type ErgonomicDelegate = (typeof ERGONOMIC_DELEGATES)[number];\n// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the merge supplies the delegate members\nexport interface SpaceGraph extends Pick<ErgonomicsAPI, ErgonomicDelegate> {}\nfor (const name of ERGONOMIC_DELEGATES) {\n    Object.defineProperty(SpaceGraph.prototype, name, {\n        value: function (this: SpaceGraph, ...args: unknown[]) {\n            const ergo = this.ergo as unknown as\n                Record<string, (...args: unknown[]) => unknown> | undefined;\n            if (!ergo) throw new Error(`[SpaceGraph]"
         },
@@ -14688,7 +14688,7 @@
           "name": "createSpaceGraph",
           "kind": "const",
           "fileId": "src/SpaceGraph",
-          "line": 580,
+          "line": 568,
           "signature": "createSpaceGraph = (container: HTMLElement, options?: SpaceGraphOptions) =>",
           "grain": "\n// Convenience factory functions\nexport const createSpaceGraph = (container: HTMLElement, options?: SpaceGraphOptions) =>\n    new SpaceGraph(container, options);\n\n// SimpleGraph: minimal entry point for static graph dashboards\n// No chrome, no ergonomics, no physics, no vision — just force layout + HTML nodes + edges + camera + events\nexport interface SimpleGraphOptions extends Omit<SpaceGraphOptions, 'chrome' | 'plugins'> {\n    /** Force layout options */\n    layout?: {\n        spacing?: number;"
         },
@@ -14696,7 +14696,7 @@
           "name": "SimpleGraphOptions",
           "kind": "interface",
           "fileId": "src/SpaceGraph",
-          "line": 585,
+          "line": 573,
           "signature": "export interface SimpleGraphOptions extends Omit<SpaceGraphOptions, 'chrome' | 'plugins'> {",
           "grain": "// SimpleGraph: minimal entry point for static graph dashboards\n// No chrome, no ergonomics, no physics, no vision — just force layout + HTML nodes + edges + camera + events\nexport interface SimpleGraphOptions extends Omit<SpaceGraphOptions, 'chrome' | 'plugins'> {\n    /** Force layout options */\n    layout?: {\n        spacing?: number;\n        iterations?: number;\n        seed?: number;\n    };\n}\n"
         },
@@ -14704,7 +14704,7 @@
           "name": "SimpleGraph",
           "kind": "const",
           "fileId": "src/SpaceGraph",
-          "line": 602,
+          "line": 590,
           "signature": "SimpleGraph = {",
           "grain": " * ```\n */\nexport const SimpleGraph = {\n    async create(\n        container: HTMLElement | string,\n        spec: GraphSpec,\n        options: SimpleGraphOptions = {},\n    ): Promise<SpaceGraph> {\n        const element =\n            typeof container === 'string' ? document.querySelector(container) : container;\n        if (!element) throw new Error(`Container not found: ${container}`);"
         }

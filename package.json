@@ -307,6 +307,7 @@
         "http-server": "^14.1.1",
         "jsdom": "^31.0.1",
         "katex": "^0.19.1",
+        "knip": "^6.53.0",
         "playwright": "^1.65.2",
         "prettier": "^3.10.2",
         "solid-js": "^2.0.5",

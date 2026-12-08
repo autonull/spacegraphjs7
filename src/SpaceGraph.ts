@@ -313,14 +313,6 @@ export class SpaceGraph {
         this.selection.deselect(id);
         return this;
     }
-    show(id: string, visible = true): this {
-        const node = this.graph.nodes.get(id);
-        if (node) node.setVisible(visible);
-        return this;
-    }
-    hide(id: string): this {
-        return this.show(id, false);
-    }
     watch<K extends keyof SpaceGraphEvents>(
         type: K,
         callback: (data: SpaceGraphEvents[K]) => void,
@@ -527,8 +519,6 @@ const ERGONOMIC_DELEGATES = [
     'updateWhere',
     'forNodes',
     'forEdges',
-    'forEach',
-    'each',
     'map',
     'filter',
     'some',
@@ -536,13 +526,10 @@ const ERGONOMIC_DELEGATES = [
     'reduce',
     'move',
     'translate',
-    'shift',
     'label',
     'text',
     'color',
-    'fill',
     'data',
-    'attr',
     'rotate',
     'scale',
     'setSize',
@@ -553,7 +540,8 @@ const ERGONOMIC_DELEGATES = [
     'unpin',
     'draggable',
     'selectable',
-    'visible',
+    'show',
+    'hide',
     'toggle',
     'batch',
     'transaction',

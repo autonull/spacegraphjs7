@@ -113,14 +113,6 @@ export class ErgonomicsAPI {
         this.sg.graph.forEachEdge(callback);
     }
 
-    forEach(callback: (node: Node) => void): void {
-        this.forNodes(callback);
-    }
-
-    each(callback: (node: Node) => void): void {
-        this.forNodes(callback);
-    }
-
     map<T>(callback: (node: Node) => T): T[] {
         return this.sg.graph.mapNodes(callback);
     }
@@ -314,10 +306,6 @@ export class ErgonomicsAPI {
         );
     }
 
-    shift(id: string, dx: number, dy: number, dz = 0): Node | null {
-        return this.translate(id, dx, dy, dz);
-    }
-
     rotate(id: string, x: number, y: number, z: number): Node | null {
         return this.withNode(id, (node) => node.updateSpec({ rotation: [x, y, z] }));
     }
@@ -338,16 +326,8 @@ export class ErgonomicsAPI {
         return this.withNode(id, (node) => node.updateSpec({ data: { color } }));
     }
 
-    fill(id: string, color: string | number): Node | null {
-        return this.color(id, color);
-    }
-
     show(id: string, visible = true): Node | null {
         return this.withNode(id, (node) => node.setVisible(visible));
-    }
-
-    visible(id: string, value = true): Node | null {
-        return this.show(id, value);
     }
 
     hide(id: string): Node | null {
@@ -400,10 +380,6 @@ export class ErgonomicsAPI {
         if (!node) return null;
         node.updateSpec({ data: { ...node.data, [key]: value } });
         return node;
-    }
-
-    attr(id: string, key: string, value?: unknown): unknown {
-        return this.data(id, key, value);
     }
 
     size(id: string, size: number): Node | null {
