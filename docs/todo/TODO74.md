@@ -120,13 +120,12 @@ Each transcript line (SpaceGraphJS node) gets:
 - [x] Add overlay pins to permalink/history (`?pins=…`) and restore on boot (compact `pins` codec field + long-form param + history entries on toggle/cycle)
 - [x] Re-capture story PNGs (`docs/screenshots/pi-durable/stories/`) and review framing diffs (2026-12-07: 7/7 recaptured via `shots:stories`; framing reviewed against HEAD — same 4-panel structure, current chrome, no clipping)
 - [x] Fix pre-existing e2e failures listed under Current State — verified fixed 2026-12-07 (all 18 tests across the five specs pass; see Current State)
-- [ ] Horizontal spine variant (`?spine=horizontal`) — deferred: only if the vertical spine proves limiting in real use (no such evidence yet)
+- [x] Horizontal spine variant (`?spine=horizontal`) — implemented 2026-12-08 in `app/pi-durable/src/host.ts` and `address.ts`; spine orientation now persists in permalinks via `?spine=horizontal|vertical` and restores on boot. Layout uses `terminalPlace` for vertical and custom horizontal arrangement with graph branches above/below; all typechecks, unit tests, and visual verification pass.
 
 ---
 
 ## Future (After Spine is Solid)
 
-- Horizontal spine variant (`?spine=horizontal`)
 - Multi-spine (split view: two conversations side-by-side)
 - Spine as shared context for multi-agent orchestration
 - Export spine + branches as single document (Markdown + embedded graph)

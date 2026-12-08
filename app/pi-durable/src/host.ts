@@ -159,6 +159,7 @@ import {
     terminalDiff,
     terminalExport,
     terminalGrid,
+    terminalLineSize,
     terminalLink,
     terminalConsoleCommands,
     terminalContextMenu,
@@ -176,11 +177,11 @@ import {
     terminalPresentationFromKey,
     terminalPresentationKey,
     terminalGrow,
+    terminalPlace,
     type TerminalGrowth,
     terminalLensRect,
     terminalLineHTML,
     terminalOrder,
-    terminalPlace,
     terminalRangeIDs,
     terminalProfile,
     terminalReadingLens,
@@ -190,6 +191,7 @@ import {
     type TerminalLensRect,
     type TerminalGrid,
     type TerminalLensTarget,
+    type TerminalPlacement,
     type TerminalReadingScope,
     type TerminalSpan,
     type TerminalReplayHandle,
@@ -1020,6 +1022,7 @@ export class DurableHost {
         contextWindow: undefined,
     };
     #viewName: ViewName = 'transcript';
+    #spineOrientation: 'vertical' | 'horizontal' = 'vertical';
     // Durable-model assembly via the shared host core (Slice-3 second consumer): the core
     // owns adapter wiring; presented models stay ephemeral per render (attention/lens
     // state), so builds pass their model + positions/focus/labels as render overrides.
@@ -3279,6 +3282,10 @@ export class DurableHost {
             modules: params.get('modules') ?? undefined,
             policy: params.get('policy') ?? undefined,
             pins: params.get('pins') ?? undefined,
+            spine: ((): 'vertical' | 'horizontal' | undefined => {
+                const s = params.get('spine');
+                return s === 'vertical' || s === 'horizontal' ? s : undefined;
+            })(),
         });
     }
 
@@ -3324,6 +3331,9 @@ export class DurableHost {
                 this.#viewName === 'transcript' && this.#overlayPins.size > 0
                     ? [...this.#overlayPins].join(',')
                     : undefined,
+            spine: this.#viewName === 'spine' && this.#spineOrientation !== 'vertical'
+                ? this.#spineOrientation
+                : undefined,
         };
     }
 
@@ -6347,6 +6357,10 @@ export class DurableHost {
             for (const pin of pins ?? [])
                 this.#overlayPins.add(pin as Exclude<ViewName, 'transcript'>);
         }
+        if (address.spine) {
+            this.#spineOrientation = address.spine;
+            this.refresh();
+        }
         if (address.focus) this.reveal(address.focus);
         else {
             this.patchView({ focus: undefined, selection: undefined });
@@ -8551,21 +8565,205 @@ export class DurableHost {
         // Ensure terminal is initialized to get palette
         this.#terminal();
 
-        // Use terminalPlace for the spine (transcript lines)
-        const lineWidth = this.#consoleGrid.maxWidth;
-        const layout = terminalPlace(visible, this.#consoleGrid, {
-            width: lineWidth,
-            rowGap: 4,
-            trimGutter: true,
-        });
-
+        const isHorizontal = this.#spineOrientation === 'horizontal';
         const glyphs = terminalPalette(this.#terminalController?.palette() ?? 'classic').glyphs;
 
-        // Build spine nodes from transcript lines
-        const spineNodes: RenderNode[] = visible.map((entry) => {
-            const placement = layout.placements.get(entry.id)!;
+        // Layout transcript lines based on orientation
+        let layout: ReturnType<typeof terminalPlace>;
+        let spineNodes: RenderNode[];
+        let spinePositions: Map<string, { x: number; y: number; width: number; height: number }>;
+
+        if (isHorizontal) {
+            // Horizontal spine: lines laid out left-to-right
+            const lineHeight = this.#consoleGrid.lineHeight;
+            const layoutResult = this.#layoutHorizontalSpine(visible, lineHeight);
+            layout = layoutResult.layout;
+            spineNodes = layoutResult.spineNodes;
+            spinePositions = layoutResult.positions;
+        } else {
+            // Vertical spine (default): lines laid out top-to-bottom
+            const lineWidth = this.#consoleGrid.maxWidth;
+            layout = terminalPlace(visible, this.#consoleGrid, {
+                width: lineWidth,
+                rowGap: 4,
+                trimGutter: true,
+            });
+
+            // Build spine nodes from transcript lines
+            spineNodes = visible.map((entry) => {
+                const placement = layout.placements.get(entry.id)!;
+                const [width, height] = placement.size;
+                return {
+                    id: `spine:${entry.id}`,
+                    kind: entry.kind,
+                    label: entry.label,
+                    html: `<div class="sg-terminal-line sg-terminal-wrap" data-kind="${entry.kind}" data-status="${entry.status}">${terminalLineHTML(
+                        entry,
+                        glyphs,
+                        {
+                            direction: document.documentElement.dir as 'ltr' | 'rtl',
+                        },
+                    )}</div>`,
+                    position: [placement.position[0], placement.position[1], 0] as [
+                        number,
+                        number,
+                        number,
+                    ],
+                    size: [width, height + 8, 0] as [number, number, number],
+                    data: { spine: true, lineID: entry.id },
+                };
+            });
+
+            spinePositions = new Map(
+                visible.map((entry) => {
+                    const placement = layout.placements.get(entry.id)!;
+                    return [
+                        entry.id,
+                        {
+                            x: placement.position[0],
+                            y: placement.position[1],
+                            width: placement.size[0],
+                            height: placement.size[1],
+                        },
+                    ] as const;
+                }),
+            );
+        }
+
+        // Build graph nodes that connect to spine entries
+        const entryToGraph = new Map<string, string[]>();
+        for (const edge of kernel.edges) {
+            if (edge.kind === 'orders') {
+                const sourceEntry = kernel.nodes.find((n) => n.id === edge.source);
+                const targetEntry = kernel.nodes.find((n) => n.id === edge.target);
+                if (sourceEntry && targetEntry) {
+                    const sourceLine = sourceEntry.id;
+                    if (!entryToGraph.has(sourceLine)) entryToGraph.set(sourceLine, []);
+                    entryToGraph.get(sourceLine)!.push(targetEntry.id);
+                }
+            }
+        }
+
+        // Position graph nodes around their parent spine entries
+        const graphNodes: RenderNode[] = [];
+        const graphEdges: RenderEdge[] = [];
+
+        for (const [spineId, graphIds] of entryToGraph) {
+            const spinePos = spinePositions.get(spineId);
+            if (!spinePos) continue;
+
+            if (isHorizontal) {
+                // Horizontal: spine goes left-to-right, graph branches up/down
+                const cx = spinePos.x + spinePos.width / 2;
+                const cy = spinePos.y + spinePos.height + 60; // below the line
+                const totalGraphs = graphIds.length;
+                const spacing = 220;
+                const startX = cx - ((totalGraphs - 1) * spacing) / 2;
+
+                graphIds.forEach((graphId, i) => {
+                    const node = kernel.nodes.find((n) => n.id === graphId);
+                    if (!node) return;
+                    const x = startX + i * spacing;
+                    const y = cy;
+                    const nodeId = `spine-graph:${graphId}`;
+                    graphNodes.push({
+                        id: nodeId,
+                        kind: node.kind,
+                        label: node.label ?? graphId,
+                        html: bandCardHtml('', node.kind, node.label ?? graphId),
+                        position: [x, y, 0] as [number, number, number],
+                        size: [200, 80, 0] as [number, number, number],
+                        data: { graphNode: true, originalId: graphId },
+                    });
+                    graphEdges.push({
+                        id: `spine-edge:${spineId}-${graphId}`,
+                        source: `spine:${spineId}`,
+                        target: nodeId,
+                        kind: 'orders',
+                    });
+                });
+            } else {
+                // Vertical: spine goes top-to-bottom, graph branches radially
+                const angleStep = (2 * Math.PI) / 8;
+                const radius = 280;
+                const cx = spinePos.x + spinePos.width + 40;
+                const cy = spinePos.y + spinePos.height / 2;
+
+                graphIds.forEach((graphId, i) => {
+                    const node = kernel.nodes.find((n) => n.id === graphId);
+                    if (!node) return;
+                    const angle = i * angleStep;
+                    const x = cx + Math.cos(angle) * radius;
+                    const y = cy + Math.sin(angle) * radius;
+                    const nodeId = `spine-graph:${graphId}`;
+                    graphNodes.push({
+                        id: nodeId,
+                        kind: node.kind,
+                        label: node.label ?? graphId,
+                        html: bandCardHtml('', node.kind, node.label ?? graphId),
+                        position: [x, y, 0] as [number, number, number],
+                        size: [200, 80, 0] as [number, number, number],
+                        data: { graphNode: true, originalId: graphId },
+                    });
+                    graphEdges.push({
+                        id: `spine-edge:${spineId}-${graphId}`,
+                        source: `spine:${spineId}`,
+                        target: nodeId,
+                        kind: 'orders',
+                    });
+                });
+            }
+        }
+
+        const model: RenderModel = {
+            nodes: [...spineNodes, ...graphNodes],
+            edges: graphEdges,
+        };
+
+        delete el('stage').dataset['loading'];
+        this.renderer.setModel(model);
+        this.announce(
+            `Spine view (${this.#spineOrientation}) — transcript spine with graph branches`,
+        );
+    }
+
+    #layoutHorizontalSpine(
+        visible: readonly TerminalLine[],
+        lineHeight: number,
+    ): {
+        layout: ReturnType<typeof terminalPlace>;
+        spineNodes: RenderNode[];
+        positions: Map<string, { x: number; y: number; width: number; height: number }>;
+    } {
+        const glyphs = terminalPalette(this.#terminalController?.palette() ?? 'classic').glyphs;
+
+        // For horizontal, we place lines left-to-right with fixed height
+        const lineWidth = this.#consoleGrid.maxWidth;
+        const rowGap = 16;
+
+        // Create a custom layout for horizontal arrangement
+        const placements = new Map<string, TerminalPlacement>();
+        const spine: string[] = [];
+        let x = 0;
+
+        for (const entry of visible) {
+            const [width, height] = terminalLineSize(entry.text, this.#consoleGrid, 0);
+            const size: [number, number] = [width, height];
+            placements.set(entry.id, {
+                id: entry.id,
+                position: [x, 0, 0] as [number, number, number],
+                octave: 0,
+                size,
+            });
+            spine.push(entry.id);
+            x += width + rowGap;
+        }
+
+        const layout = { placements, spine };
+
+        const spineNodes = visible.map((entry) => {
+            const placement = placements.get(entry.id)!;
             const [width, height] = placement.size;
-            const number = (terminalOrder(lines).get(entry.id) ?? 0) + 1;
             return {
                 id: `spine:${entry.id}`,
                 kind: entry.kind,
@@ -8587,66 +8785,22 @@ export class DurableHost {
             };
         });
 
-        // Build graph nodes that connect to spine entries
-        const entryToGraph = new Map<string, string[]>();
-        for (const edge of kernel.edges) {
-            if (edge.kind === 'orders') {
-                const sourceEntry = kernel.nodes.find((n) => n.id === edge.source);
-                const targetEntry = kernel.nodes.find((n) => n.id === edge.target);
-                if (sourceEntry && targetEntry) {
-                    const sourceLine = sourceEntry.id;
-                    if (!entryToGraph.has(sourceLine)) entryToGraph.set(sourceLine, []);
-                    entryToGraph.get(sourceLine)!.push(targetEntry.id);
-                }
-            }
-        }
+        const positions = new Map(
+            visible.map((entry) => {
+                const placement = placements.get(entry.id)!;
+                return [
+                    entry.id,
+                    {
+                        x: placement.position[0],
+                        y: placement.position[1],
+                        width: placement.size[0],
+                        height: placement.size[1],
+                    },
+                ] as const;
+            }),
+        );
 
-        // Position graph nodes around their parent spine entries
-        const graphNodes: RenderNode[] = [];
-        const graphEdges: RenderEdge[] = [];
-        const angleStep = (2 * Math.PI) / 8;
-        const radius = 280;
-
-        for (const [spineId, graphIds] of entryToGraph) {
-            const spinePlacement = layout.placements.get(spineId);
-            if (!spinePlacement) continue;
-            const cx = spinePlacement.position[0] + spinePlacement.size[0] + 40;
-            const cy = spinePlacement.position[1] + spinePlacement.size[1] / 2;
-
-            graphIds.forEach((graphId, i) => {
-                const node = kernel.nodes.find((n) => n.id === graphId);
-                if (!node) return;
-                const angle = i * angleStep;
-                const x = cx + Math.cos(angle) * radius;
-                const y = cy + Math.sin(angle) * radius;
-                const nodeId = `spine-graph:${graphId}`;
-                graphNodes.push({
-                    id: nodeId,
-                    kind: node.kind,
-                    label: node.label ?? graphId,
-                    html: bandCardHtml('', node.kind, node.label ?? graphId),
-                    position: [x, y, 0] as [number, number, number],
-                    size: [200, 80, 0] as [number, number, number],
-                    data: { graphNode: true, originalId: graphId },
-                });
-                // Edge from spine to graph node
-                graphEdges.push({
-                    id: `spine-edge:${spineId}-${graphId}`,
-                    source: `spine:${spineId}`,
-                    target: nodeId,
-                    kind: 'orders',
-                });
-            });
-        }
-
-        const model: RenderModel = {
-            nodes: [...spineNodes, ...graphNodes],
-            edges: graphEdges,
-        };
-
-        delete el('stage').dataset['loading'];
-        this.renderer.setModel(model);
-        this.announce('Spine view — transcript spine with graph branches');
+        return { layout, spineNodes, positions };
     }
 
     #renderTranscriptWithOverlays(kernel: Kernel, baseModel: RenderModel): void {

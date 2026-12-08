@@ -63,6 +63,8 @@ export type Address = {
     readonly policy?: string;
     /** Comma-joined transcript overlay pins, from `OVERLAY_PIN_NAMES`. */
     readonly pins?: string;
+    /** Spine orientation for the spine view: 'vertical' (default) or 'horizontal'. */
+    readonly spine?: 'vertical' | 'horizontal';
 };
 
 /** Overlay surfaces pinnable from the transcript home (`g` cycles these). */
@@ -145,6 +147,7 @@ const flatten = (address: Address): ViewStateRecord => ({
     modules: address.modules,
     policy: address.policy,
     pins: address.pins,
+    spine: address.spine,
 });
 
 const parse = (record: ViewStateRecord): Address | undefined => {
@@ -178,6 +181,7 @@ const parse = (record: ViewStateRecord): Address | undefined => {
         modules,
         policy,
         pins,
+        spine,
     } = record;
     if (fractal !== undefined && fractal !== 'on') return undefined;
     if (fzoom !== undefined && (typeof fzoom !== 'number' || !Number.isFinite(fzoom) || fzoom <= 0))
@@ -228,6 +232,8 @@ const parse = (record: ViewStateRecord): Address | undefined => {
         return undefined;
     if (pins !== undefined && (typeof pins !== 'string' || parsePins(pins) === undefined))
         return undefined;
+    if (spine !== undefined && spine !== 'vertical' && spine !== 'horizontal')
+        return undefined;
     return Object.fromEntries(
         Object.entries({
             s,
@@ -260,6 +266,7 @@ const parse = (record: ViewStateRecord): Address | undefined => {
             modules,
             policy,
             pins,
+            spine,
         }).filter(([, value]) => value !== undefined),
     ) as Address;
 };
@@ -298,6 +305,7 @@ const codec = viewStateCodec<Address>({
         'modules',
         'policy',
         'pins',
+        'spine',
         'version',
     ],
     flatten,

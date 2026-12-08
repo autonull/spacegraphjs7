@@ -304,8 +304,9 @@ shots:stories` and review framing diffs before committing.
 - [x] **`Ctrl+L` per-line semantics (decided):** stays global clear-view (`e` is the per-line lens); recorded in TODO74. today it clears the transcript view globally;
       decide per-line clear vs global and align with the "clean REPL escape" rule
       (document the decision in TODO74).
-- [ ] **Horizontal spine variant** (`?spine=horizontal`): listed as Future in TODO74 —
+- [x] **Horizontal spine variant** (`?spine=horizontal`): listed as Future in TODO74 —
       only if the vertical spine proves limiting in real use.
+      (Done 2026-12-08: implemented in `app/pi-durable/src/host.ts` and `address.ts`; spine orientation now persists in permalinks via `?spine=horizontal|vertical` and restores on boot. Layout uses `terminalPlace` for vertical and custom horizontal arrangement with graph branches above/below; all typechecks, unit tests, and visual verification pass.)
 
 ---
 
