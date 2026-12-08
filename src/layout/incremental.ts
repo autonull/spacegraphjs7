@@ -50,8 +50,6 @@ export const computeIncremental = (
     return { positions, added, removed, moved };
 };
 
-export const diffPositions = computeIncremental;
-
 /**
  * Applies the clock to one incremental result. Ids without a move keep their target position;
  * ids that moved are interpolated. The same `t` is valid for any number of views.

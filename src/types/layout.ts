@@ -1,4 +1,4 @@
-// Typed layout options per strategy for type-safe layoutOnce() calls
+// Typed layout options per strategy for type-safe layout() calls
 
 import type { ForceLayoutConfig } from '../plugins/layouts/ForceLayout';
 import type { CircularLayoutOptions } from '../plugins/layouts/CircularLayout';
@@ -37,16 +37,3 @@ export type LayoutOptionsMap = {
 
 /** Extract layout options by layout name */
 export type LayoutOptionsFor<Name extends keyof LayoutOptionsMap> = LayoutOptionsMap[Name];
-
-/** Typed layoutOnce options - pass layout name and corresponding options */
-export type TypedLayoutOptions<Name extends keyof LayoutOptionsMap = keyof LayoutOptionsMap> =
-    { layout: Name; options?: Partial<LayoutOptionsFor<Name>> } | Partial<LayoutOptionsFor<Name>>;
-
-/** Type-safe layoutOnce call signature */
-export interface LayoutOnceOptions {
-    <Name extends keyof LayoutOptionsMap>(
-        layout: Name,
-        options?: Partial<LayoutOptionsFor<Name>>,
-    ): Promise<void>;
-    (layout: string, options?: Record<string, unknown>): Promise<void>;
-}

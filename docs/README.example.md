@@ -145,7 +145,7 @@ const sg = await SpaceGraph.create(
 
 ## Force Layout — Re-runnable & Deterministic
 
-`layoutOnce('force-layout')` can be called multiple times. Each call re-runs the simulation from current positions.
+`layout('force-layout')` can be called multiple times. Each call re-runs the simulation from current positions.
 
 ```ts
 import { SpaceGraph, ForceLayout } from 'spacegraphjs';
@@ -153,7 +153,7 @@ import { SpaceGraph, ForceLayout } from 'spacegraphjs';
 const sg = await SpaceGraph.create('#container', spec, { chrome: true });
 
 // First layout
-await sg.layoutOnce('force-layout', {
+await sg.layout('force-layout', {
     spacing: 120,
     iterations: 200,
     seed: 42,
@@ -165,7 +165,7 @@ sg.loadSpec(newSpec).render();
 
 // ForceLayout resets its internal state automatically on each applyLayout
 // If you need to force randomization again:
-await sg.layoutOnce('force-layout', {
+await sg.layout('force-layout', {
     spacing: 120,
     iterations: 200,
     seed: 123,
@@ -387,7 +387,7 @@ data: {
 
 ## Filter / Rebuild Pattern
 
-Rebuild the graph from filtered data. `layoutOnce` re-runs correctly after `clear()` + `loadSpec()`.
+Rebuild the graph from filtered data. `layout` re-runs correctly after `clear()` + `loadSpec()`.
 
 ```ts
 import { SpaceGraph, SimpleGraph } from 'spacegraphjs';
@@ -412,7 +412,7 @@ async function rebuild(filter: string) {
   sg.loadSpec({ nodes, edges }).render();
 
   // Re-run layout — ForceLayout resets state automatically
-  await sg.layoutOnce('force-layout', {
+  await sg.layout('force-layout', {
     spacing: 120,
     iterations: 200,
     seed: 42,
@@ -584,7 +584,7 @@ sg.import(fullState).render();
 // Or load new spec in place
 sg.clear();
 sg.loadSpec(newSpec).render();
-await sg.layoutOnce('force-layout', { ... });
+await sg.layout('force-layout', { ... });
 ```
 
 ---
@@ -668,23 +668,23 @@ import { SpaceGraph } from 'spacegraphjs/activity';
 
 | Issue                                           | Fix                                                                                                    |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `layoutOnce` doesn't move nodes on 2nd call     | Ensure `randomize: true` or nodes have different positions; ForceLayout now resets state automatically |
+| `layout` doesn't move nodes on 2nd call         | Ensure `randomize: true` or nodes have different positions; ForceLayout now resets state automatically |
 | Edges invisible with HtmlNode                   | Add `type: 'Edge'` (or `CurvedEdge`, etc.) to edge spec; ensure source/target IDs match node IDs       |
 | `theme.nodeColor` / `theme.edgeColor` ignored   | Use `theme: { node: { fill, stroke }, edge: { color } }`                                               |
 | `EdgeData.color` string rejected                | Use hex number: `0x3b82f6` not `'#3b82f6'`                                                             |
 | `setDepth('perspective')` throws                | Use `'orbit'`, `'layered'`, or `'depth-stack'`                                                         |
-| Nodes at (0,0,0) after `clear()` + `loadSpec()` | Call `layoutOnce` after `render()`; ForceLayout now works correctly                                    |
+| Nodes at (0,0,0) after `clear()` + `loadSpec()` | Call `layout` after `render()`; ForceLayout now works correctly                                        |
 | Bundle too large                                | Import from subpaths (`spacegraphjs/nodes`, etc.) or use `spacegraphjs/activity`                       |
 
 ---
 
 ## Migration from v7/v8
 
-| Old                                | New                                                                        |
-| ---------------------------------- | -------------------------------------------------------------------------- |
-| `theme.nodeColor`                  | `theme.node.fill`                                                          |
-| `theme.edgeColor`                  | `theme.edge.color`                                                         |
-| `sg.layout('force', opts)`         | `sg.layoutOnce('force-layout', opts)` or `sg.layout('force-layout', opts)` |
-| `DEFAULT_CHROME_PLUGINS`           | Still exported, but use `chrome: true` in options                          |
-| `DepthMode = 'perspective' \| ...` | `DepthMode = 'flat' \| 'layered' \| 'depth-stack' \| 'orbit'`              |
-| `HtmlNodeData` missing properties  | Now fully typed (see schema above)                                         |
+| Old                                | New                                                           |
+| ---------------------------------- | ------------------------------------------------------------- |
+| `theme.nodeColor`                  | `theme.node.fill`                                             |
+| `theme.edgeColor`                  | `theme.edge.color`                                            |
+| `sg.layout('force', opts)`         | `sg.layout('force-layout', opts)`                             |
+| `DEFAULT_CHROME_PLUGINS`           | Still exported, but use `chrome: true` in options             |
+| `DepthMode = 'perspective' \| ...` | `DepthMode = 'flat' \| 'layered' \| 'depth-stack' \| 'orbit'` |
+| `HtmlNodeData` missing properties  | Now fully typed (see schema above)                            |

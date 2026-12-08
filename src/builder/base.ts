@@ -18,10 +18,6 @@ export abstract class BaseBuilder<T> {
         return this.spec;
     }
 
-    toSpec(): T {
-        return this.spec;
-    }
-
     transform(fn: (spec: T) => T): this {
         this.spec = fn(this.spec);
         return this;

@@ -26,7 +26,7 @@ const DEFAULT_ACTIONS: HoverAction[] = [
 ];
 
 /** Border tint per declared affordance (`node.data.affordances[0]`). */
-export const AFFORDANCE_COLORS: Readonly<Record<string, string>> = {
+const AFFORDANCE_COLORS: Readonly<Record<string, string>> = {
     select: '#5b8cff',
     zoom: '#a678ff',
     move: '#e8a33d',

@@ -99,10 +99,6 @@ export class LifecycleController {
         SpaceGraph.instances.delete(this.sg);
     }
 
-    destroy(): void {
-        this.dispose();
-    }
-
     createCoreObjects(): void {
         this.sg.poolManager = new ObjectPoolManager();
         this.sg.events = new EventEmitter<SpaceGraphEvents>();

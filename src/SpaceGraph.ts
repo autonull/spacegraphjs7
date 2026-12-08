@@ -282,9 +282,6 @@ export class SpaceGraph {
     dispose(): void {
         this.lifecycleController.dispose();
     }
-    destroy(): void {
-        this.lifecycleController.destroy();
-    }
     addNode(spec: NodeSpec | Node): Node | null {
         return this.graph.addNode(spec);
     }
@@ -317,9 +314,8 @@ export class SpaceGraph {
         type: K,
         callback: (data: SpaceGraphEvents[K]) => void,
     ): () => void {
-        const handler = (data: SpaceGraphEvents[K]) => callback(data);
-        this.events.on(type, handler);
-        return () => this.events.off(type, handler);
+        this.events.on(type, callback);
+        return () => this.events.off(type, callback);
     }
     /** Subscribe to a graph event (`sg.on('node:click', …)`); sugar for `watch`, returns unsubscribe. */
     on<K extends keyof SpaceGraphEvents>(
@@ -349,13 +345,6 @@ export class SpaceGraph {
             ).applyLayout(options);
     }
 
-    /** Apply a layout once with typed options (alias for layout) */
-    layoutOnce<Name extends keyof LayoutOptionsMap>(
-        name: Name,
-        options?: Partial<LayoutOptionsFor<Name>>,
-    ): Promise<void> {
-        return this.layout(name, options);
-    }
     setPositions(positions: Record<string, [number, number, number]>): this {
         this.graph.setPositions(positions);
         return this;
@@ -486,9 +475,6 @@ export class SpaceGraph {
 /** Fluent names documented on `SpaceGraph`; their implementation lives in `ErgonomicsAPI`. */
 const ERGONOMIC_DELEGATES = [
     '$',
-    '$$',
-    'at',
-    'must',
     'findNodes',
     'findNode',
     'getNodesByType',
@@ -497,8 +483,6 @@ const ERGONOMIC_DELEGATES = [
     'where',
     'has',
     'neighbors',
-    'adjacent',
-    'connections',
     'inEdges',
     'outEdges',
     'traverse',
@@ -542,11 +526,10 @@ const ERGONOMIC_DELEGATES = [
     'selectable',
     'show',
     'hide',
-    'toggle',
+    'toggleVisibility',
     'batch',
     'transaction',
     'freeze',
-    'suspend',
 ] as const satisfies readonly (keyof ErgonomicsAPI)[];
 export type ErgonomicDelegate = (typeof ERGONOMIC_DELEGATES)[number];
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the merge supplies the delegate members
@@ -609,7 +592,7 @@ export const SimpleGraph = {
 
         // Apply force layout once
         if (spec.nodes && spec.nodes.length > 0) {
-            await sg.layoutOnce('force-layout', {
+            await sg.layout('force-layout', {
                 spacing: layout.spacing ?? SimpleGraphDefaults.FORCE_SPACING,
                 iterations: layout.iterations ?? SimpleGraphDefaults.FORCE_ITERATIONS,
                 seed: layout.seed ?? SimpleGraphDefaults.FORCE_SEED,

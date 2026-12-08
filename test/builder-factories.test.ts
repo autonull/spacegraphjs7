@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { GraphBuilder } from '../src/builder/graph';
 import { NodeFactory } from '../src/builder/factories';
 
 const dataOf = (builder: { build(): { data?: Record<string, unknown> } }) =>
@@ -19,6 +20,17 @@ describe('NodeFactory', () => {
         const picker = NodeFactory.colorPicker('c', '#00ff00');
         expect(picker.has('color')).toBe(true);
         expect(picker.has('missing')).toBe(false);
+    });
+
+    it('clones a graph builder with edge endpoints remapped to the copied nodes', () => {
+        const builder = new GraphBuilder();
+        builder.addNodes(['a', 'b']).connect('a', 'b');
+        const cloned = builder.clone().build();
+        expect(cloned.nodes.map((n) => n.id)).toEqual(['a-copy', 'b-copy']);
+        expect(cloned.edges).toEqual([
+            expect.objectContaining({ id: 'e-a-b-copy', source: 'a-copy', target: 'b-copy' }),
+        ]);
+        expect(builder.build().edges[0]).toMatchObject({ source: 'a', target: 'b' });
     });
 
     it('maps dropdown labels to option objects with matching ids and labels', () => {

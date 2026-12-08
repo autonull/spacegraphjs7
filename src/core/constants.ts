@@ -37,7 +37,7 @@ export const Input = Object.freeze({
     ORBIT_SPEED_FACTOR: 0.005,
 } as const);
 
-export const Interaction = Object.freeze({
+const Interaction = Object.freeze({
     Priority: Object.freeze({
         CAMERA: 40,
         PINCH_ZOOM: 50,

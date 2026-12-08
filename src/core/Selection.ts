@@ -5,7 +5,7 @@ import type { SelectionChangedPayload } from '../types';
  * The payload of a `selection:changed` event. The ids are the selection; the node and edge sets
  * split it, so a consumer can count either without walking the ids.
  */
-export function selectionChanged(
+function selectionChanged(
     nodeIds: Iterable<string>,
     edgeIds: Iterable<string> = [],
 ): SelectionChangedPayload {

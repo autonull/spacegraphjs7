@@ -167,16 +167,6 @@ export class NodeBuilder extends BaseBuilder<NodeSpec> {
         return this.rotation(0, 0, (degrees * Math.PI) / 180);
     }
 
-    /** Set scale - shorthand */
-    scaleTo(x: number, y?: number, z?: number): this {
-        return this.scale(x, y ?? x, z ?? x);
-    }
-
-    /** Set uniform scale */
-    scaleToUniform(s: number): this {
-        return this.scale(s, s, s);
-    }
-
     /** Center at origin (alias: origin, zero) */
     center(): this {
         return this.position(0, 0, 0);
@@ -222,11 +212,6 @@ export class NodeBuilder extends BaseBuilder<NodeSpec> {
     set(key: string, value: unknown): this {
         this.mergeData({ [key]: value });
         return this;
-    }
-
-    /** Get data value */
-    gets(key: string): unknown {
-        return (this.spec as DataSpec).data?.[key];
     }
 
     /** Check if data key carries a value (absent and undefined-valued both read as missing). */

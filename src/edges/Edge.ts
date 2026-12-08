@@ -31,7 +31,7 @@ const isFiniteVector = (vector: THREE.Vector3): boolean =>
 
 const POSITIONS = [0, 0, 0, 0, 0, 0];
 
-export const DEFAULT_EDGE_DATA: EdgeData = Object.freeze({
+const DEFAULT_EDGE_DATA: EdgeData = Object.freeze({
     color: EdgeColors.DEFAULT,
     thickness: Defaults.EDGE_THICKNESS,
     thicknessInstanced: Defaults.INSTANCED_THICKNESS,

@@ -38,7 +38,7 @@ export interface ForceLayoutConfig extends LayoutConfig {
     barnesHutMinCellSize?: number;
 }
 
-export const DEFAULT_FORCE_LAYOUT = {
+const DEFAULT_FORCE_LAYOUT = {
     repulsion: 10000,
     attraction: 0.01,
     damping: 0.9,

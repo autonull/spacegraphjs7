@@ -15,8 +15,7 @@ export const MOTION_VERBS = [
 ] as const;
 export type MotionVerb = (typeof MOTION_VERBS)[number];
 
-export const MOTION_TARGETS = ['emphasis', 'camera'] as const;
-export type MotionTarget = (typeof MOTION_TARGETS)[number];
+export type MotionTarget = 'emphasis' | 'camera';
 
 /** One step of a named motion. `from`/`to` are the channel values the host handler receives. */
 export interface MotionStep {

@@ -491,14 +491,20 @@ export class InputSource {
         }
     }
 
-    private normalizeKeyEvent(e: KeyboardEvent): KeyEventData {
+    private modifiers(e: KeyboardEvent | MouseEvent) {
         return {
-            key: e.key,
-            code: e.code,
             ctrlKey: e.ctrlKey,
             shiftKey: e.shiftKey,
             altKey: e.altKey,
             metaKey: e.metaKey,
+        };
+    }
+
+    private normalizeKeyEvent(e: KeyboardEvent): KeyEventData {
+        return {
+            key: e.key,
+            code: e.code,
+            ...this.modifiers(e),
             repeat: e.repeat,
         };
     }
@@ -509,10 +515,7 @@ export class InputSource {
             y: e.clientY,
             button: e.button,
             buttons: e.buttons,
-            ctrlKey: e.ctrlKey,
-            shiftKey: e.shiftKey,
-            altKey: e.altKey,
-            metaKey: e.metaKey,
+            ...this.modifiers(e),
             target: e.target as HTMLElement | null,
         };
     }

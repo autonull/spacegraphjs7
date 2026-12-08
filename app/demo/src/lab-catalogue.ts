@@ -76,9 +76,9 @@ const EXPERIMENTS: readonly Omit<LabExperiment, 'status' | 'reason'>[] = [
         id: 'morph-layout',
         application: 'Scale & density',
         metaphor: 'Layout is a continuous function of zoom.',
-        job: 'An explorer zooms between ring, columns and lanes; proof: interpolated positions move only the ids reported by diffPositions.',
+        job: 'An explorer zooms between ring, columns and lanes; proof: interpolated positions move only the ids reported by computeIncremental.',
         lift: ['ZoomMorphLayout'],
-        primitives: 'diffPositions, interpolatedPositions, playRepresentationChanges',
+        primitives: 'computeIncremental, interpolatedPositions, playRepresentationChanges',
     },
     {
         id: 'vector-lens',
@@ -94,7 +94,7 @@ const EXPERIMENTS: readonly Omit<LabExperiment, 'status' | 'reason'>[] = [
         metaphor: 'Attention is geometry, not a color overlay.',
         job: 'An operator hovers one node among many and sees neighbours gather; proof: moving away restores the committed layout.',
         lift: ['GatherFocus'],
-        primitives: 'diffPositions, playRepresentationChanges',
+        primitives: 'computeIncremental, playRepresentationChanges',
     },
     {
         id: 'lasso-scope',

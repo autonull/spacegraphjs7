@@ -16,7 +16,9 @@ export class ErgonomicsAPI {
     }
 
     get last(): Node | undefined {
-        return [...this.sg.graph.nodes.values()].pop();
+        let last: Node | undefined;
+        for (const node of this.sg.graph.nodes.values()) last = node;
+        return last;
     }
 
     get selected(): Node[] {
@@ -30,29 +32,8 @@ export class ErgonomicsAPI {
         return this.sg.graph.nodes.size === 0;
     }
 
-    get bounds(): { min: Node; max: Node } | null {
-        const arr = [...this.sg.graph.nodes.values()];
-        if (!arr.length) return null;
-        return { min: arr[0], max: arr[arr.length - 1] };
-    }
     $(id: string): Node | undefined {
         return this.sg.graph.queryEngine.getNode(id);
-    }
-
-    $$(id: string): Node {
-        return this.require(id);
-    }
-
-    at(id: string): Node | undefined {
-        return this.$(id);
-    }
-
-    must(id: string): Node {
-        return this.require(id);
-    }
-
-    $optional(id: string): Node | null {
-        return this.sg.graph.queryEngine.getNode(id) ?? null;
     }
     findNodes(predicate: NodePredicate): Node[] {
         return this.sg.graph.query(predicate);
@@ -74,10 +55,6 @@ export class ErgonomicsAPI {
         return this.sg.graph.getEdgesForNode(nodeId);
     }
 
-    connections(nodeId: string): Edge[] {
-        return this.getEdgesForNode(nodeId);
-    }
-
     where(key: string, value: unknown): Node[] {
         return this.sg.graph.query((n: Node) => (n.data as Record<string, unknown>)[key] === value);
     }
@@ -92,10 +69,6 @@ export class ErgonomicsAPI {
 
     neighbors(nodeId: string): Node[] {
         return this.sg.graph.getNeighbors(nodeId);
-    }
-
-    adjacent(nodeId: string): Node[] {
-        return this.neighbors(nodeId);
     }
 
     inEdges(nodeId: string): Edge[] {
@@ -140,12 +113,6 @@ export class ErgonomicsAPI {
         return this.sg.graph.addNodes(specs);
     }
 
-    create(spec: string | NodeSpec): Node | null {
-        return typeof spec === 'string'
-            ? this.sg.graph.addNode({ id: spec, type: 'ShapeNode' })
-            : this.sg.graph.addNode(spec);
-    }
-
     remove(id: string): boolean {
         if (!this.sg.graph.nodes.has(id)) return false;
         this.sg.graph.removeNode(id);
@@ -184,7 +151,9 @@ export class ErgonomicsAPI {
     }
 
     disconnect(source: string, target: string): boolean {
-        this.sg.graph.removeEdge(`edge-${source}-${target}`);
+        const id = `edge-${source}-${target}`;
+        if (!this.sg.graph.edges.has(id)) return false;
+        this.sg.graph.removeEdge(id);
         return true;
     }
 
@@ -225,10 +194,6 @@ export class ErgonomicsAPI {
 
     freeze(): { release: () => void } {
         return { release: this.#paused() };
-    }
-
-    suspend(): { resume: () => void } {
-        return { resume: this.#paused() };
     }
 
     transaction(updates: (sg: SpaceGraph) => void): void {
@@ -341,10 +306,6 @@ export class ErgonomicsAPI {
         node.setVisible(visible);
         return visible;
     }
-    toggle(id: string): boolean {
-        return this.toggleVisibility(id);
-    }
-
     opacity(id: string, opacity: number): Node | null {
         return this.#writeFlag(id, 'opacity', opacity);
     }
@@ -393,10 +354,6 @@ export class ErgonomicsAPI {
     height(id: string, height: number): Node | null {
         return this.#writeFlag(id, 'height', height);
     }
-    position(id: string, x: number, y: number, z = 0): Node | null {
-        return this.move(id, x, y, z);
-    }
-
     cx(id: string, x: number): Node | null {
         return this.withNode(id, (node) =>
             node.updatePosition(x, node.position.y, node.position.z),
@@ -450,10 +407,6 @@ export class ErgonomicsAPI {
         callback(this);
         return this;
     }
-    edge(source: string, target: string, data?: Record<string, unknown>): Edge | null {
-        return this.connect(source, target, data);
-    }
-
     arrow(source: string, target: string): Edge | null {
         return this.connect(source, target, { arrowhead: true });
     }
@@ -466,11 +419,6 @@ export class ErgonomicsAPI {
     }
     fit(padding = 100): this {
         this.sg.fitView(padding);
-        return this;
-    }
-
-    zoom(): this {
-        this.sg.fitView();
         return this;
     }
 

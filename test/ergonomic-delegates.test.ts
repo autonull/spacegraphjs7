@@ -34,15 +34,14 @@ describe('SpaceGraph fluent delegates', () => {
     it('queries through the documented names on the main instance', () => {
         const sg = host();
         expect(sg.$('a')?.id).toBe('a');
-        expect(sg.at('b')?.label).toBe('Build');
-        expect(sg.must('a').id).toBe('a');
+        expect(sg.$('b')?.label).toBe('Build');
+        expect(sg.require('a').id).toBe('a');
         expect(sg.findNodes((node) => node.label === 'Plan').map((node) => node.id)).toEqual(['a']);
         expect(sg.where('lane', 'two').map((node) => node.id)).toEqual(['b']);
         expect(sg.has('lane').map((node) => node.id)).toEqual(['a', 'b']);
         expect(sg.has('missing')).toEqual([]);
         expect(sg.neighbors('a').map((node) => node.id)).toEqual(['b']);
-        expect(sg.adjacent('a').map((node) => node.id)).toEqual(['b']);
-        expect(sg.connections('a').map((edge) => edge.id)).toEqual(['e1']);
+        expect(sg.getEdgesForNode('a').map((edge) => edge.id)).toEqual(['e1']);
         expect(sg.map((node) => node.id)).toEqual(['a', 'b']);
     });
 
@@ -54,18 +53,19 @@ describe('SpaceGraph fluent delegates', () => {
         sg.color('c', 0xff0000);
         sg.translate('c', 10, 20);
         sg.setSize('c', 40, 30);
-        expect(sg.must('c').label).toBe('Test');
-        expect(sg.must('c').position.x).toBe(10);
-        expect(sg.must('c').data.color).toBe(0xff0000);
+        expect(sg.require('c').label).toBe('Test');
+        expect(sg.require('c').position.x).toBe(10);
+        expect(sg.require('c').data.color).toBe(0xff0000);
         expect(sg.removeWhere((node) => node.id === 'c')).toBe(1);
         expect(sg.hasNode('c')).toBe(false);
     });
 
     it('removes and toggles nodes through the documented names', () => {
         const sg = host();
-        expect(sg.toggle('a')).toBe(false);
+        expect(sg.toggleVisibility('a')).toBe(false);
         expect(sg.$('a')!.visible).toBe(false);
-        expect(sg.toggle('a')).toBe(true);
+        expect(sg.toggleVisibility('a')).toBe(true);
+        expect(sg.disconnect('a', 'b')).toBe(false);
         expect(sg.remove('a')).toBe(true);
         expect(sg.remove('a')).toBe(false);
         expect(sg.hasNode('a')).toBe(false);

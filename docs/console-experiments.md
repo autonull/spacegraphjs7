@@ -101,7 +101,7 @@ rest of the graph system.
 
 ## 8. Morph layout — `html/layout/morph-layout.html`
 
-Zoom selects one of three pure layouts — ring, two columns, chapter lanes. `diffPositions` reports
+Zoom selects one of three pure layouts — ring, two columns, chapter lanes. `computeIncremental` reports
 only the ids that moved, and `playRepresentationChanges` drives `interpolatedPositions` into
 `sg.setPositions` each frame. Reduced motion snaps to the final frame.
 
@@ -130,7 +130,7 @@ attach to a container node. Useful whenever a graph must show both a summary and
 ## 11. Gravity focus — `html/interaction/gravity-focus.html`
 
 Hovering a node rewrites geometry: the node moves to the centre, its one-hop neighbours gather
-around it, and unrelated nodes drift outward and dim. `diffPositions` plus shared playback animates
+around it, and unrelated nodes drift outward and dim. `computeIncremental` plus shared playback animates
 the transition; the committed graph is unchanged.
 
 **Lift:** a `GatherFocus` policy — attention as a layout input rather than a color overlay. This is
@@ -305,7 +305,7 @@ kernel facts; none introduces a second store.
 | `Trail`                                             | 2, 5            | yes (`src/navigation`)      |
 | `extractSubgraph`                                   | 2               | yes (`src/overlays`)        |
 | `ScaleDomain`, `terminalLODFor`, `terminalFidelity` | 1, 6, 7         | yes                         |
-| `diffPositions`, `interpolatedPositions`            | 8               | yes (`src/layout`)          |
+| `computeIncremental`, `interpolatedPositions`       | 8               | yes (`src/layout`)          |
 | `playRepresentationChanges`, `drivePlayback`        | 8, 10, 11, 17   | yes (`src/representations`) |
 | `escapeHtml`, `svgElement`, `prefersReducedMotion`  | 1, 6–17         | yes (`spacegraphjs/utils`)  |
 | `worldToScreen`, `screenToWorld`                    | 9, 12           | yes (`spacegraphjs/utils`)  |

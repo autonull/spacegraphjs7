@@ -373,9 +373,6 @@ function makeSpaceGraph() {
             await (plugin as any).applyLayout(options);
         }
     };
-    const layoutOnce = function (this: any, name: string, options?: Record<string, unknown>) {
-        return layout.call(this, name, options);
-    };
     const setProjection = function (this: any, projection: any) {
         this.renderer.setProjection(projection, this.cameraControls?.target);
         this.cameraControls?.setCamera(this.renderer.camera);
@@ -427,7 +424,6 @@ function makeSpaceGraph() {
             setPositions,
             pinAll,
             layout,
-            layoutOnce,
             get projection() {
                 return sg.renderer?.projection;
             },
@@ -455,7 +451,6 @@ function makeSpaceGraph() {
         setPositions,
         pinAll,
         layout,
-        layoutOnce,
         setProjection,
     };
 

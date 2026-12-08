@@ -223,10 +223,6 @@ export class GraphBuilder {
         return { nodes: this.#nodes, edges: this.#edges };
     }
 
-    toSpec(): GraphSpec & Required<Pick<GraphSpec, 'nodes' | 'edges'>> {
-        return this.build();
-    }
-
     async create(
         container: string | HTMLElement,
         options?: SpaceGraphOptions,
@@ -242,15 +238,19 @@ export class GraphBuilder {
 
     clone(): GraphBuilder {
         const builder = new GraphBuilder();
+        const copied = new Set(this.#nodes.map((n) => n.id));
+        const remap = (id: string) => (copied.has(id) ? `${id}-copy` : id);
         builder.#nodes = this.#nodes.map((n) => ({
             ...n,
             data: { ...n.data },
-            id: `${n.id}-copy`,
+            id: remap(n.id),
         }));
         builder.#edges = this.#edges.map((e) => ({
             ...e,
             data: { ...e.data },
             id: `${e.id}-copy`,
+            source: remap(e.source),
+            target: remap(e.target),
         }));
         return builder;
     }

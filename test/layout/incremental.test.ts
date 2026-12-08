@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
     computeIncremental,
-    diffPositions,
     interpolatePosition,
     interpolatedPositions,
 } from '../../src/layout/incremental';
@@ -70,7 +69,7 @@ describe('incremental layout', () => {
     });
 
     test('one moved set interpolates any number of views with the same clock', () => {
-        const incremental = diffPositions(
+        const incremental = computeIncremental(
             new Map([['a', position(40, 0)]]),
             new Map([['a', position(0, 0)]]),
         );
@@ -82,7 +81,7 @@ describe('incremental layout', () => {
     });
 
     test('the spatial index follows interpolated positions mid-flight', () => {
-        const incremental = diffPositions(
+        const incremental = computeIncremental(
             new Map([
                 ['a', position(100, 0)],
                 ['b', position(0, 0)],
@@ -107,7 +106,7 @@ describe('incremental layout', () => {
     });
 
     test('a budget keeps a protected node and the index finds it mid-flight', () => {
-        const incremental = diffPositions(
+        const incremental = computeIncremental(
             new Map([
                 ['a', position(100, 0)],
                 ['b', position(0, 0)],

@@ -61,15 +61,17 @@ export class HoverManager {
         if (node) this.enterNode(node, pointerId, pointer);
     }
 
+    private hoverEvent(pointerId: number, pointer?: HoverPointer) {
+        return { event: pointer?.event as MouseEvent, pointerId, timestamp: Date.now() };
+    }
+
     private enterNode(node: Node, pointerId: number, pointer?: HoverPointer): void {
         const refs = (this.nodeRefs.get(node) ?? 0) + 1;
         this.nodeRefs.set(node, refs);
         if (node.object) {
             this.sg.events.emit('node:pointerenter', {
                 node,
-                event: pointer?.event as MouseEvent,
-                pointerId,
-                timestamp: Date.now(),
+                ...this.hoverEvent(pointerId, pointer),
             });
             if (refs === 1) {
                 if (node.scalesOnHover) {
@@ -88,9 +90,7 @@ export class HoverManager {
         if (node.object) {
             this.sg.events.emit('node:pointerleave', {
                 node,
-                event: pointer?.event as MouseEvent,
-                pointerId,
-                timestamp: Date.now(),
+                ...this.hoverEvent(pointerId, pointer),
             });
             if (refs <= 0) {
                 if (node.scalesOnHover) {
@@ -103,19 +103,18 @@ export class HoverManager {
     }
 
     getHoveredNode(): Node | null {
-        return (
-            this.byPointer.get(this.lastPointerId)?.node ??
-            [...this.byPointer.values()].find((entry) => entry.node)?.node ??
-            null
-        );
+        return this.#hovered('node');
     }
 
     getHoveredEdge(): Edge | null {
-        return (
-            this.byPointer.get(this.lastPointerId)?.edge ??
-            [...this.byPointer.values()].find((entry) => entry.edge)?.edge ??
-            null
-        );
+        return this.#hovered('edge');
+    }
+
+    #hovered<K extends 'node' | 'edge'>(key: K): HoverTarget[K] {
+        const last = this.byPointer.get(this.lastPointerId)?.[key];
+        if (last) return last;
+        for (const entry of this.byPointer.values()) if (entry[key]) return entry[key];
+        return null;
     }
 
     /** Forget one pointer's hover (e.g. a touch finger lifting). */
@@ -157,9 +156,7 @@ export class HoverManager {
         this.edgeRefs.set(edge, (this.edgeRefs.get(edge) ?? 0) + 1);
         this.sg.events.emit('edge:pointerenter', {
             edge,
-            event: pointer?.event as MouseEvent,
-            pointerId,
-            timestamp: Date.now(),
+            ...this.hoverEvent(pointerId, pointer),
         });
     }
 
@@ -169,9 +166,7 @@ export class HoverManager {
         else this.edgeRefs.set(edge, refs);
         this.sg.events.emit('edge:pointerleave', {
             edge,
-            event: pointer?.event as MouseEvent,
-            pointerId,
-            timestamp: Date.now(),
+            ...this.hoverEvent(pointerId, pointer),
         });
     }
 }

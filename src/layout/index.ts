@@ -36,7 +36,6 @@ export * from './scope-simulation';
 export * from './strategies';
 export {
     computeIncremental,
-    diffPositions,
     interpolatePosition,
     interpolatedPositions,
     type IncrementalLayout,
