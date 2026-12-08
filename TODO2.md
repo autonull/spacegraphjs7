@@ -425,7 +425,17 @@ collapsed to pi-durable.
 implemented in `app/pi-durable/src/host.ts` and `address.ts`; spine orientation persists
 in permalinks and restores on boot. All typechecks, unit tests (170 pi-durable, 1695
 total), and visual verification pass. **All in-repo actionable work complete.**
+
+**2026-12-08 full verification re-run:** All commands in §Global final verification exit 0:
+- `typecheck:root && lint`: clean
+- `check:demos && check:labs && check:generated`: clean
+- `test` (1695 tests): 238 files passed
+- `demo test` (64), `pi test` (193), `pi-durable test` (170), `composition test` (24): all pass
+- `test:demo-errors` (63 e2e): all pass
+- `verify:visual` (explorer-captures, demo-capture, inner-layout, retro-style): all pass
+
 Remaining items: WS-F (external/human-gated: participant study, npm release, flagship
 URL), WS-G (catalogue stubs need library change, perf budget needs hardware), TS 7 bump
-(upstream blocked). Pi-durable morph/emphasis refactor explicitly deferred (pipeline
-functionally correct, visually verified).
+(upstream blocked: typescript-eslint 8.75 peer still `typescript <6.1.0`). Pi-durable
+morph/emphasis refactor explicitly deferred (pipeline functionally correct, visually verified;
+multi-tab architecture would require significant core/controller integration — no urgency).
