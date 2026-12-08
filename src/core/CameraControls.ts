@@ -9,8 +9,6 @@ import { fitOrthoFrustum, visibleWorldExtent } from '../utils/CameraUtils';
 import { Animation, Input, Zoom } from './constants';
 import { isEditableTarget } from '../utils/DOMUtils';
 import { clamp, lerp } from '../utils/math';
-import type { Surface } from './Surface';
-
 // The flight curve. gsap's `power2.out` is the cubic-out curve the camera has always used.
 const cubicOut = gsap.parseEase('power2.out');
 
@@ -389,10 +387,6 @@ export class CameraControls {
         return false;
     }
 
-    panBy(dx: number, dy: number): void {
-        this.applyPan(dx, dy);
-    }
-
     /** Shift the camera sideways and upwards, along the camera's own axes. */
     private applyPan(dx: number, dy: number): void {
         this.shiftTarget(-dx, dy);
@@ -428,13 +422,6 @@ export class CameraControls {
         zoom?: number,
     ): void {
         this.zoomToPoint(target, distance, duration, zoom);
-    }
-
-    zoomToSurface3D(surface: Surface, duration: number = Animation.Duration.LAYOUT): void {
-        if (!surface.bounds3D) return;
-        const bounds = surface.bounds3D;
-        const maxDim = Math.max(bounds.size.x, bounds.size.y, bounds.size.z);
-        this.zoomToPoint(bounds.center, maxDim * 2.5, duration);
     }
 
     /** Move the camera to a point, remembering where it came from so a zoom-out returns there. */

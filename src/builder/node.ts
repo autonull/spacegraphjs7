@@ -93,35 +93,6 @@ export class NodeBuilder extends BaseBuilder<NodeSpec> {
         return this;
     }
 
-    /** Quick shape presets */
-    box(): this {
-        return this.shape('box');
-    }
-
-    sphere(): this {
-        return this.shape('sphere');
-    }
-
-    circle(): this {
-        return this.shape('circle');
-    }
-
-    plane(): this {
-        return this.shape('plane');
-    }
-
-    cone(): this {
-        return this.shape('cone');
-    }
-
-    cylinder(): this {
-        return this.shape('cylinder');
-    }
-
-    torus(): this {
-        return this.shape('torus');
-    }
-
     /** Set node type */
     type(type: string): this {
         this.spec.type = type;
@@ -140,41 +111,9 @@ export class NodeBuilder extends BaseBuilder<NodeSpec> {
         return this;
     }
 
-    /** Hide the node */
-    hidden(): this {
-        this.mergeData({ visible: false });
-        return this;
-    }
-
     /** Set pinned state (alias: pin, unpin) */
     pinned(pinned: boolean): this {
         this.mergeData({ pinned });
-        return this;
-    }
-
-    /** Set position - shorthand (alias: pos, xy, xyz) */
-    at(x: number, y: number, z?: number): this {
-        return this.position(x, y, z ?? 0);
-    }
-
-    /** Set rotation - shorthand (alias: rot) */
-    rotate(x: number, y: number, z?: number): this {
-        return this.rotation(x, y, z ?? 0);
-    }
-
-    /** Rotate around Z axis in degrees */
-    rotateZ(degrees: number): this {
-        return this.rotation(0, 0, (degrees * Math.PI) / 180);
-    }
-
-    /** Center at origin (alias: origin, zero) */
-    center(): this {
-        return this.position(0, 0, 0);
-    }
-
-    /** Set CSS class name (alias: cls) */
-    className(cls: string): this {
-        this.mergeData({ className: cls });
         return this;
     }
 
@@ -238,11 +177,6 @@ export class NodeBuilder extends BaseBuilder<NodeSpec> {
     focusable(focusable = true): this {
         this.mergeData({ focusable });
         return this;
-    }
-
-    /** Pipe builder through a function */
-    pipe<T>(fn: (builder: this) => T): T {
-        return fn(this);
     }
 }
 

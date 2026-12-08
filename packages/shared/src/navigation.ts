@@ -59,7 +59,7 @@ export interface MinimapOptions {
  * flipped (the graph grows upwards, the box grows downwards), and a single point stays centred
  * because the offsets use the raw span while the scale clamps a zero span to one pixel.
  */
-export function project(options: MinimapOptions): MinimapProjection {
+function project(options: MinimapOptions): MinimapProjection {
     // Scalar fold: hosts recompute this per viewport frame over every placed node, so no
     // intermediate arrays (and no 20k-argument spreads) on the way to the bounds.
     let minX = Infinity;

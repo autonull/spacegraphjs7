@@ -1,7 +1,6 @@
 // builder/edge.ts - Edge builder
 import type { EdgeSpec } from '../types';
 import { BaseBuilder } from './base';
-import type { GraphBuilder } from './graph';
 
 export class EdgeBuilder extends BaseBuilder<EdgeSpec> {
     constructor(id: string, source: string, target: string, type = 'Edge') {
@@ -52,44 +51,6 @@ export class EdgeBuilder extends BaseBuilder<EdgeSpec> {
 
     arrowSize(size: number): this {
         this.mergeData({ arrowheadSize: size });
-        return this;
-    }
-
-    /** Add reverse edge for bidirectional connection */
-    bidirectional(builder: GraphBuilder): GraphBuilder {
-        builder.addEdge(this.spec);
-        builder.addEdge({
-            id: `reverse-${this.spec.source}-${this.spec.target}`,
-            source: this.spec.target,
-            target: this.spec.source,
-            ...(this.spec.type !== undefined ? { type: this.spec.type } : {}),
-            ...(this.spec.data !== undefined ? { data: this.spec.data } : {}),
-        });
-        return builder;
-    }
-
-    curved(): this {
-        this.spec.type = 'CurvedEdge';
-        return this;
-    }
-
-    flow(): this {
-        this.spec.type = 'FlowEdge';
-        return this;
-    }
-
-    animated(): this {
-        this.spec.type = 'AnimatedEdge';
-        return this;
-    }
-
-    bundled(): this {
-        this.spec.type = 'BundledEdge';
-        return this;
-    }
-
-    labeled(): this {
-        this.spec.type = 'LabeledEdge';
         return this;
     }
 }

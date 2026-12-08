@@ -9,9 +9,7 @@ import {
     createBounds3D,
     rectOf,
 } from '../core/Surface';
-import { Animation } from '../core/constants';
 import { resolveTheme, applyNodeTheme, type ResolvedTheme } from '../core/theme';
-import { projectToNdc } from '../utils/projection';
 import { safeClone } from '../utils/math';
 import type { ControlState } from '../plugins/interaction/ControlStateBorder';
 import type { SpaceGraph } from '../SpaceGraph';
@@ -409,14 +407,6 @@ export abstract class Node extends Surface {
         this.updatePosition(this.position.x, this.position.y, this.position.z);
     }
 
-    moveBy(dx: number, dy: number, dz = 0): this {
-        return this.updatePosition(
-            this.position.x + dx,
-            this.position.y + dy,
-            this.position.z + dz,
-        );
-    }
-
     /** Shared move path: snap when animation is off or unavailable, otherwise tween. */
     private movePosition(
         target: THREE.Vector3,
@@ -438,24 +428,6 @@ export abstract class Node extends Surface {
 
     moveTo(target: THREE.Vector3, animate = true, duration = 0.5): this {
         return this.movePosition(target, animate, duration);
-    }
-
-    centerAt(x: number, y: number, z = 0): this {
-        const bounds = this.bounds3D;
-        const center = bounds.center;
-        this.position.set(x - center.x, y - center.y, z - center.z);
-        this.object?.position.copy(this.position);
-        return this;
-    }
-
-    scaleUniform(s: number): this {
-        this.object.scale.set(s, s, s);
-        return this;
-    }
-
-    scaleBy(factor: number): this {
-        this.object.scale.multiplyScalar(factor);
-        return this;
     }
 
     isDraggable(_localPos?: THREE.Vector3): boolean {
@@ -580,64 +552,9 @@ export abstract class Node extends Surface {
         return this;
     }
 
-    scaleTween(target: number, options: { duration?: number; ease?: string } = {}): this {
-        const { duration = 0.5, ease = 'power2.out' } = options;
-        gsap.to(this.object.scale, { x: target, y: target, z: target, duration, ease });
-        return this;
-    }
-
-    fade(opacity: number, duration: number = Animation.Duration.FAST): this {
-        gsap.to(this.object, {
-            duration,
-            onUpdate: () => {
-                this.object.traverse((child) => {
-                    if ('material' in child) {
-                        const mat = (
-                            child as { material: { opacity: number; transparent: boolean } }
-                        ).material;
-                        if (mat) {
-                            mat.opacity = opacity;
-                            mat.transparent = opacity < 1;
-                        }
-                    }
-                });
-            },
-        });
-        return this;
-    }
-
     lookAt(target: THREE.Vector3 | Node): this {
         this.object.lookAt(positionOf(target));
         return this;
-    }
-
-    getDistanceTo(other: Node | THREE.Vector3): number {
-        return this.position.distanceTo(positionOf(other));
-    }
-
-    getAngleTo(other: Node | THREE.Vector3): number {
-        const dir = positionOf(other).clone().sub(this.position);
-        return Math.atan2(dir.y, dir.x);
-    }
-
-    isFullyVisible(): boolean {
-        return this.visible && this.object.visible;
-    }
-
-    isOffscreen(camera: THREE.Camera, threshold = 0): boolean {
-        this.object.updateMatrixWorld();
-        const pos = projectToNdc(this.object.position, camera);
-        const bounds = 1 + threshold;
-        return pos.x < -bounds || pos.x > bounds || pos.y < -bounds || pos.y > bounds;
-    }
-
-    getScreenPosition(camera: THREE.Camera): { x: number; y: number; visible: boolean } {
-        const pos = projectToNdc(this.position, camera);
-        return {
-            x: (pos.x + 1) / 2,
-            y: (-pos.y + 1) / 2,
-            visible: pos.z < 1,
-        };
     }
 
     enable(): this {

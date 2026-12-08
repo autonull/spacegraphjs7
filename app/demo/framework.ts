@@ -16,7 +16,7 @@ declare global {
 }
 
 /** Publish the live graph (and optional named APIs) on the page's `__sgDemo` surface. */
-export function publishDemo(sg: unknown, api?: Record<string, unknown>): void {
+function publishDemo(sg: unknown, api?: Record<string, unknown>): void {
     const demo = sgDemo();
     demo.sg = sg;
     if (api) Object.assign(demo.api, api);

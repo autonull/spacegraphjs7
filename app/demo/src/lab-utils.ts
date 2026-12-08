@@ -18,11 +18,6 @@ export const reducedMotion = prefersReducedMotion;
 
 export const LADDER = ['dot', 'glyph', 'card', 'detail'] as const;
 
-export const announce = (message: string, id = 'announcer'): void => {
-    const region = el(id);
-    if (region) region.textContent = message;
-};
-
 export const eventID = (event: {
     readonly id?: unknown;
     readonly node?: { readonly id?: unknown };

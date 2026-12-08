@@ -271,16 +271,6 @@ export class Edge extends Surface {
     }
 
     // Ergonomic convenience methods
-    highlight(): this {
-        this.setHighlight(true);
-        return this;
-    }
-
-    unhighlight(): this {
-        this.setHighlight(false);
-        return this;
-    }
-
     setThickness(thickness: number): this {
         this.data.thickness = thickness;
         this.line.material.linewidth = thickness;
@@ -315,15 +305,11 @@ export class Edge extends Surface {
         return this.source.id === nodeId || this.target.id === nodeId;
     }
 
-    swap(): void {
+    reverse(): this {
         const temp = this.source;
         this.source = this.target;
         this.target = temp;
         this.update();
-    }
-
-    reverse(): this {
-        this.swap();
         return this;
     }
 

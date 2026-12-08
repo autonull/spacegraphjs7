@@ -14,7 +14,7 @@ export interface ShotGroup {
 }
 
 /** Run one playwright spec group; empty groups are skipped. Returns false on failure. */
-export function runShotGroup(root: string, group: ShotGroup): boolean {
+function runShotGroup(root: string, group: ShotGroup): boolean {
     if (group.ids.length === 0) return true;
     return (
         spawnSync(

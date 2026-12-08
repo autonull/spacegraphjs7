@@ -52,7 +52,7 @@ export function shortLabels(paths: readonly string[]): ReadonlyMap<string, strin
     return new Map(paths.map((path, index) => [path, labels[index]!]));
 }
 /** Hard ceilings for the rendered graph; filters may narrow further, never widen past these. */
-export const SOURCE_VISUAL_LIMITS = { nodes: 300, edges: 600 } as const;
+const SOURCE_VISUAL_LIMITS = { nodes: 300, edges: 600 } as const;
 export interface GraphBudget {
     readonly totalNodes: number;
     readonly totalEdges: number;

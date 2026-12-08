@@ -813,6 +813,8 @@ export const mountTerminalTui = <Model = GraphSpec>(
         send();
         refreshFromApp();
     };
+    const sendInput = (data: string): void =>
+        forward(() => app.input(data), { type: 'input', data });
     refreshFromApp();
     return {
         ...controller,
@@ -821,33 +823,30 @@ export const mountTerminalTui = <Model = GraphSpec>(
         refreshFromApp,
         press: (shortcut) => forward(() => app.press(shortcut), { type: 'press', shortcut }),
         type: (text) => forward(() => app.type(text), { type: 'type', text }),
-        input: (data) => forward(() => app.input(data), { type: 'input', data }),
+        input: (data) => sendInput(data),
         key: (input) => {
             const data = terminalTuiKeyEscape(input);
             if (data === undefined) return false;
-            forward(() => app.input(data), { type: 'input', data });
+            sendInput(data);
             return true;
         },
         keyup: (input) => {
             const data = terminalTuiKeyReleaseEscape(input);
             if (data === undefined) return false;
-            forward(() => app.input(data), { type: 'input', data });
+            sendInput(data);
             return true;
         },
         clickCell: (x, y) => forward(() => app.click(x, y), { type: 'click', x, y }),
         wheelCell: (x, y, direction) =>
             forward(() => app.wheel(x, y, direction), { type: 'wheel', x, y, direction }),
         mouseDown: (x, y, button) => {
-            const data = terminalTuiMouseEscape(x, y, button, 'press');
-            forward(() => app.input(data), { type: 'input', data });
+            sendInput(terminalTuiMouseEscape(x, y, button, 'press'));
         },
         mouseUp: (x, y, button) => {
-            const data = terminalTuiMouseEscape(x, y, button, 'release');
-            forward(() => app.input(data), { type: 'input', data });
+            sendInput(terminalTuiMouseEscape(x, y, button, 'release'));
         },
         mouseMove: (x, y, button) => {
-            const data = terminalTuiMouseEscape(x, y, button ?? 'none', button ? 'drag' : 'move');
-            forward(() => app.input(data), { type: 'input', data });
+            sendInput(terminalTuiMouseEscape(x, y, button ?? 'none', button ? 'drag' : 'move'));
         },
         copied: () => [...(app.copied?.() ?? [])],
         focusPart: (id) => {
