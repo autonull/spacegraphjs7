@@ -292,6 +292,11 @@ shots:stories` and review framing diffs before committing.
 - [ ] **Dedicated flagship URL:** host `flagship.html` somewhere stable (GitHub Pages
       currently deploys the demo bundle); the shareable-delivery remainder from
       docs/todo/TODO1.md.
+      (In-repo delivery complete 2026-12-07: `flagship.html` ships in the Pages artifact
+      (`dist-demo/flagship.html`) on every push to main via `deploy-demo.yml`. Remaining
+      is a human repo setting: Pages is not enabled on `autonull/spacegraphjs7` (intended
+      URL `https://autonull.github.io/spacegraphjs7/flagship.html` returns 404 today);
+      enabling Pages (and any custom domain) needs repo admin.
 
 ---
 
@@ -302,6 +307,11 @@ shots:stories` and review framing diffs before committing.
       type in the library) and the 13 gallery capability stubs (pipeline model has no
       nodes of the measured kinds). Each promotion = library/model change first, then
       delete `status: 'stub'` + reason and run `check:demos`.
+      (Particle half done 2026-12-07: library `ParticleNode` landed (seeded, stateless
+      `setTime(t)` drift in a bounded volume, registered in `DEFAULT_NODE_TYPES`), both
+      demos implemented and browser-verified via `demo:tune`, stubs removed — catalogue
+      now 0 module stubs. The 13 gallery capability stubs remain: they need pipeline-model
+      nodes of the measured kinds, a separate library change.)
 - [x] **Vision gates silently skipping (diagnosed + fixed):** structural — `getReport()` returns a score-0 empty report with no instance and tours swallowed the error. `visionRecordOrNull` keeps the reason; `failVisionSkipInCI` fails CI loudly, local skips are logged + annotated. tours/matrix log "Vision system not available"
       and skip when `record()` fails in headless runs. Diagnose (SwiftShader vs missing
       ONNX session) and either restore the gates or make the skip fail loudly in CI so

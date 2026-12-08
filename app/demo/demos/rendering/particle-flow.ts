@@ -1,152 +1,91 @@
-import { createDemoWithNodes, type SpaceGraph, seededRandom } from '../../framework';
+import { createDemoWithNodes, type SpaceGraph } from '../../framework';
+import type { ParticleNode } from 'spacegraphjs/nodes';
 
-interface ParticleFlowNode {
-    id: string;
-    type: 'ShapeNode' | 'ParticleNode';
-    position: [number, number, number];
-    data: {
-        shape?: string;
-        color?: number;
-        particleCount?: number;
-        flowSpeed?: number;
-        flowDirection?: [number, number, number];
-        emitterRadius?: number;
-        particleSize?: number;
-        particleLifetime?: number;
-        colorGradient?: number[];
-    };
-}
-
-interface ParticleFlowEdge {
-    id: string;
-    source: string;
-    target: string;
-    type: 'FlowEdge';
-    data: {
-        flowSpeed: number;
-        particleCount: number;
-        color: number;
-        thickness: number;
-    };
-}
-
-const PARTICLE_COLORS = [
-    0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181, 0xaa96da, 0xfcbad3, 0xa8d0e6, 0xffd3b6,
-    0xffaaa5,
-];
-
-function createEmitter(
-    id: string,
-    position: [number, number, number],
-    rand: () => number,
-    index: number,
-): ParticleFlowNode {
-    const color = PARTICLE_COLORS[index % PARTICLE_COLORS.length];
-    return {
-        id,
-        type: 'ShapeNode',
-        position,
-        data: {
-            shape: 'sphere',
-            color,
-            particleCount: 200 + Math.floor(rand() * 300),
-            flowSpeed: 0.5 + rand() * 2,
-            flowDirection: [(rand() - 0.5) * 2, (rand() - 0.5) * 2, (rand() - 0.5) * 2],
-            emitterRadius: 20 + rand() * 40,
-            particleSize: 1 + rand() * 3,
-            particleLifetime: 2 + rand() * 4,
-            colorGradient: [color, 0xffffff, color],
-        },
-    };
-}
-
-function createFlowNode(
-    id: string,
-    position: [number, number, number],
-    rand: () => number,
-): ParticleFlowNode {
-    return {
-        id,
-        type: 'ParticleNode',
-        position,
-        data: {
-            particleCount: 100 + Math.floor(rand() * 200),
-            flowSpeed: 0.3 + rand() * 1.5,
-            particleSize: 0.5 + rand() * 2,
-            particleLifetime: 1 + rand() * 3,
-            colorGradient: [PARTICLE_COLORS[Math.floor(rand() * PARTICLE_COLORS.length)], 0xffffff],
-        },
-    };
-}
-
+/**
+ * Particle Flow: three emitter clouds drift between hub nodes while flow edges carry the
+ * throughput story. Particle motion is `ParticleNode.setTime(t)` — a pure function of
+ * (seed, time) — driven here by one rAF clock shared by every emitter.
+ */
 export default async function particleFlowDemo(): Promise<SpaceGraph> {
-    const nodes: ParticleFlowNode[] = [];
-    const edges: ParticleFlowEdge[] = [];
-    const count = 50;
-    const rand = seededRandom(12345);
+    const hubs = [
+        { id: 'source', position: [-320, 0, 0] as [number, number, number], color: 0x4ecdc4 },
+        { id: 'mixer', position: [0, 80, 0] as [number, number, number], color: 0xaa96da },
+        { id: 'sink', position: [320, 0, 0] as [number, number, number], color: 0xff6b6b },
+    ];
+    const emitters = [
+        { id: 'emit-source', at: hubs[0]!, color: 0x4ecdc4, seed: 11 },
+        { id: 'emit-mixer', at: hubs[1]!, color: 0xaa96da, seed: 23 },
+        { id: 'emit-sink', at: hubs[2]!, color: 0xff6b6b, seed: 37 },
+    ];
 
-    const centerX = 0;
-    const centerY = 0;
-    const centerZ = 0;
-    const radius = 800;
-
-    for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2;
-        const spiralRadius = radius * (0.3 + 0.7 * (i / count));
-        const height = (rand() - 0.5) * 400;
-
-        const x = centerX + spiralRadius * Math.cos(angle + rand() * 0.5);
-        const y = centerY + height;
-        const z = centerZ + spiralRadius * Math.sin(angle + rand() * 0.5);
-
-        if (i % 5 === 0) {
-            nodes.push(createEmitter(`emitter-${i}`, [x, y, z], rand, i));
-        } else {
-            nodes.push(createFlowNode(`flow-${i}`, [x, y, z], rand));
-        }
-
-        if (i > 0 && rand() > 0.4) {
-            const targetIndex = Math.floor(rand() * i);
-            edges.push({
-                id: `flow-edge-${i}`,
-                source: `emitter-${targetIndex}`,
-                target: nodes[i].id,
-                type: 'FlowEdge',
+    const graph = await createDemoWithNodes(
+        [
+            ...hubs.map((hub) => ({
+                id: hub.id,
+                type: 'ShapeNode',
+                position: hub.position,
+                data: { color: hub.color, size: 90 },
+            })),
+            ...emitters.map((emitter) => ({
+                id: emitter.id,
+                type: 'ParticleNode',
+                position: emitter.at.position,
                 data: {
-                    flowSpeed: 0.5 + rand() * 2,
-                    particleCount: 50 + Math.floor(rand() * 150),
-                    color: PARTICLE_COLORS[targetIndex % PARTICLE_COLORS.length],
-                    thickness: 1 + rand() * 3,
+                    count: 260,
+                    seed: emitter.seed,
+                    spread: 190,
+                    speed: 14,
+                    color: emitter.color,
+                    size: 2.2,
+                    opacity: 0.75,
                 },
-            });
-        }
-    }
-
-    for (let i = 0; i < 5; i++) {
-        const emitterId = `emitter-${i * 5}`;
-        const targetId = `emitter-${((i + 1) * 5) % count}`;
-        if (nodes.some((n) => n.id === emitterId) && nodes.some((n) => n.id === targetId)) {
-            edges.push({
-                id: `main-flow-${i}`,
-                source: emitterId,
-                target: targetId,
+            })),
+        ],
+        [
+            {
+                id: 'flow-1',
+                source: 'source',
+                target: 'mixer',
                 type: 'FlowEdge',
-                data: {
-                    flowSpeed: 1.5 + rand() * 1.5,
-                    particleCount: 300 + Math.floor(rand() * 200),
-                    color: 0xffffff,
-                    thickness: 4 + rand() * 4,
-                },
-            });
-        }
-    }
+                data: { color: 0x4ecdc4 },
+            },
+            {
+                id: 'flow-2',
+                source: 'mixer',
+                target: 'sink',
+                type: 'FlowEdge',
+                data: { color: 0xff6b6b },
+            },
+            {
+                id: 'flow-3',
+                source: 'source',
+                target: 'sink',
+                type: 'FlowEdge',
+                data: { color: 0xaa96da },
+            },
+        ],
+    );
 
-    const graph = await createDemoWithNodes(nodes as any, edges as any);
+    const particles = [...graph.graph.getNodes()].filter(
+        (node): node is ParticleNode => node.type === 'ParticleNode',
+    );
+    const clock = performance.now();
+    const tick = () => {
+        const t = (performance.now() - clock) / 1000;
+        for (const particle of particles) particle.setTime(t);
+        graph.render();
+        requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
 
-    const canvas = document.querySelector('#canvas canvas');
-    if (canvas) {
-        canvas.style.background = 'radial-gradient(ellipse at center, #0a0a1a 0%, #000000 100%)';
-    }
+    const legend = document.createElement('div');
+    legend.style.cssText =
+        'position:fixed;left:12px;bottom:12px;background:rgba(10,12,16,.82);color:#dfe6f2;' +
+        'padding:10px 14px;border-radius:10px;font:13px system-ui;z-index:10';
+    legend.innerHTML =
+        '<strong>Particle Flow</strong><br>Three seeded emitter clouds (260 particles each)<br>' +
+        'drift through hub volumes; one clock drives every `setTime(t)` reposition.';
+    document.body.appendChild(legend);
 
     return graph;
 }

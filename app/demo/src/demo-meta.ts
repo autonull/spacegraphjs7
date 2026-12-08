@@ -57,15 +57,4 @@ export const DEMO_META: Readonly<Record<string, DemoMeta>> = {
     'html/layout/graph-ide.html': { tune: true },
     // live: HUD animates on the library clock; no scan literals in the page source.
     'html/rendering/complex-hud-layout.html': { live: true },
-
-    // The library has no particle node type; both demos spec fictional
-    // ParticleNode/ParticleSystemNode types and cannot load until one exists.
-    'demos/rendering/particle-flow.ts': {
-        status: 'stub',
-        reason: 'no particle node type in the library yet',
-    },
-    'demos/rendering/webgl-particle-system.ts': {
-        status: 'stub',
-        reason: 'no particle system node type in the library yet',
-    },
 };

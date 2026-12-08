@@ -17939,7 +17939,7 @@
           "name": "PluginCtor",
           "kind": "type",
           "fileId": "src/core/defaults",
-          "line": 83,
+          "line": 84,
           "signature": "export type PluginCtor = new () => Plugin;",
           "grain": "import type { EdgeSpec, GraphSpec, NodeConstructor, NodeSpec } from '../types';\n\nexport type PluginCtor = new () => Plugin;\n\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES: NodeConstructor[] = [\n    AudioNode,\n    BorderNode,\n    ButtonNode,\n    CanvasNode,\n    ChartNode,"
         },
@@ -17947,7 +17947,7 @@
           "name": "DEFAULT_NODE_TYPES",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 86,
+          "line": 87,
           "signature": "DEFAULT_NODE_TYPES: NodeConstructor[] = [",
           "grain": "\n// Default node types - automatically registered (alphabetically organized)\nexport const DEFAULT_NODE_TYPES: NodeConstructor[] = [\n    AudioNode,\n    BorderNode,\n    ButtonNode,\n    CanvasNode,\n    ChartNode,\n    CodeEditorNode,\n    ColorPickerNode,\n    DataNode,"
         },
@@ -17955,7 +17955,7 @@
           "name": "nodeTypeName",
           "kind": "function",
           "fileId": "src/core/defaults",
-          "line": 131,
+          "line": 133,
           "signature": "export function nodeTypeName(cls: { name: string; typeName?: string }): string {",
           "grain": "// subclass without its own (MermaidNode extends HtmlNode) would otherwise register under — and\n// replace — its parent's constructor.\nexport function nodeTypeName(cls: { name: string; typeName?: string }): string {\n    return Object.prototype.hasOwnProperty.call(cls, 'typeName') && cls.typeName\n        ? cls.typeName\n        : cls.name;\n}\n\n// Default edge types - automatically registered (alphabetically organized)\nexport const DEFAULT_EDGE_TYPES = [\n    AnimatedEdge,"
         },
@@ -17963,7 +17963,7 @@
           "name": "DEFAULT_EDGE_TYPES",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 138,
+          "line": 140,
           "signature": "DEFAULT_EDGE_TYPES = [",
           "grain": "\n// Default edge types - automatically registered (alphabetically organized)\nexport const DEFAULT_EDGE_TYPES = [\n    AnimatedEdge,\n    BundledEdge,\n    CurvedEdge,\n    DynamicThicknessEdge,\n    Edge,\n    FlowEdge,\n    FluxEdge,\n    InterGraphEdge,"
         },
@@ -17971,7 +17971,7 @@
           "name": "DEFAULT_LAYOUT_PLUGINS",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 155,
+          "line": 157,
           "signature": "DEFAULT_LAYOUT_PLUGINS: [PluginCtor, string][] = [",
           "grain": "// Default layout plugins - automatically registered by their plugin `id` (kebab-case)\n// This is the single source of truth for layout lookup names.\nexport const DEFAULT_LAYOUT_PLUGINS: [PluginCtor, string][] = [\n    [CircularLayout, 'circular-layout'],\n    [ClusterLayout, 'cluster-layout'],\n    [ForceLayout, 'force-layout'],\n    [GeoLayout, 'geo-layout'],\n    [GridLayout, 'grid-layout'],\n    [HierarchicalLayout, 'hierarchical-layout'],\n    [RadialLayout, 'radial-layout'],\n    [SpectralLayout, 'spectral-layout'],"
         },
@@ -17979,7 +17979,7 @@
           "name": "DEFAULT_CHROME_PLUGINS",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 177,
+          "line": 179,
           "signature": "DEFAULT_CHROME_PLUGINS: [PluginCtor, string][] = [",
           "grain": "// Chrome plugins render host-level affordances: HUD telemetry, minimap, zoom indicator and hint.\n// Embedded graphs opt in with `chrome: true`; the default stays canvas plus CSS3D layer only.\nexport const DEFAULT_CHROME_PLUGINS: [PluginCtor, string][] = [\n    [ZoomBandsPlugin, 'ZoomBandsPlugin'],\n    [ZoomUIPlugin, 'ZoomUIPlugin'],\n    [MinimapPlugin, 'MinimapPlugin'],\n    [HUDPlugin, 'HUDPlugin'],\n];\n\n// Default system plugins - automatically registered (alphabetically organized)\nexport const DEFAULT_SYSTEM_PLUGINS: [PluginCtor, string][] = ["
         },
@@ -17987,7 +17987,7 @@
           "name": "DEFAULT_SYSTEM_PLUGINS",
           "kind": "const",
           "fileId": "src/core/defaults",
-          "line": 185,
+          "line": 187,
           "signature": "DEFAULT_SYSTEM_PLUGINS: [PluginCtor, string][] = [",
           "grain": "\n// Default system plugins - automatically registered (alphabetically organized)\nexport const DEFAULT_SYSTEM_PLUGINS: [PluginCtor, string][] = [\n    [AutoColorPlugin, 'AutoColorPlugin'],\n    [AutoLayoutPlugin, 'AutoLayoutPlugin'],\n    [ErgonomicsPlugin, 'ErgonomicsPlugin'],\n    [HistoryPlugin, 'HistoryPlugin'],\n    [InteractionPlugin, 'InteractionPlugin'],\n    [LODPlugin, 'LODPlugin'],\n    [PhysicsPlugin, 'PhysicsPlugin'],\n];"
         },
@@ -17995,7 +17995,7 @@
           "name": "QuickGraphNode",
           "kind": "type",
           "fileId": "src/core/defaults",
-          "line": 195,
+          "line": 197,
           "signature": "export type QuickGraphNode = {",
           "grain": "];\n\nexport type QuickGraphNode = {\n    id: string;\n    label?: string;\n    position?: [number, number, number];\n    data?: Record<string, unknown>;\n};\n\nexport type QuickGraphEdge = { id: string; source: string; target: string };\n"
         },
@@ -18003,7 +18003,7 @@
           "name": "QuickGraphEdge",
           "kind": "type",
           "fileId": "src/core/defaults",
-          "line": 202,
+          "line": 204,
           "signature": "export type QuickGraphEdge = { id: string; source: string; target: string };",
           "grain": "};\n\nexport type QuickGraphEdge = { id: string; source: string; target: string };\n\n// Quick graph specification builder\nexport function createQuickGraphSpec(\n    nodes: readonly QuickGraphNode[],\n    edges?: readonly QuickGraphEdge[],\n): GraphSpec {\n    return {\n        nodes: nodes.map((n) => ({"
         },
@@ -18011,7 +18011,7 @@
           "name": "createQuickGraphSpec",
           "kind": "function",
           "fileId": "src/core/defaults",
-          "line": 205,
+          "line": 207,
           "signature": "export function createQuickGraphSpec(",
           "grain": "\n// Quick graph specification builder\nexport function createQuickGraphSpec(\n    nodes: readonly QuickGraphNode[],\n    edges?: readonly QuickGraphEdge[],\n): GraphSpec {\n    return {\n        nodes: nodes.map((n) => ({\n            id: n.id,\n            type: 'ShapeNode',\n            label: n.label,"
         }
@@ -18071,6 +18071,7 @@
             "MeterNode",
             "NoteNode",
             "PanelNode",
+            "ParticleNode",
             "PortNode",
             "ProcessNode",
             "ProgressBarNode",
@@ -21161,6 +21162,7 @@
             "ChartNodeData",
             "MarkdownNodeData",
             "GlobeNodeData",
+            "ParticleNodeData",
             "SceneNodeData",
             "AudioNodeData",
             "MathNodeData",
@@ -26545,6 +26547,58 @@
       "grain": "// SpaceGraphJS - PanelNode\n// Draggable window panel with move/resize fingerings, inspired by SGJ's Windo\n\nimport { Vector3 } from 'three';\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { NodeSpec } from '../types';\nimport {"
     },
     {
+      "id": "src/nodes/ParticleNode",
+      "path": "src/nodes/ParticleNode.ts",
+      "packageId": "spacegraphjs",
+      "symbols": [
+        {
+          "name": "ParticleNode",
+          "kind": "class",
+          "fileId": "src/nodes/ParticleNode",
+          "line": 22,
+          "signature": "export class ParticleNode extends Node {",
+          "doc": "A cloud of points drifting through a bounded volume. Positions are a pure function of",
+          "grain": " * count is fixed at construction; color/size/opacity/spread/speed update live via spec.\n */\nexport class ParticleNode extends Node {\n    static readonly typeName: string = 'ParticleNode';\n    readonly _object = new Group();\n    readonly particleCount: number;\n    private readonly points: Points;\n    private readonly origins: Float32Array;\n    private readonly directions: Float32Array;\n    private readonly speeds: Float32Array;\n    private spread: number;"
+        }
+      ],
+      "imports": [
+        {
+          "specifier": "../SpaceGraph",
+          "fileId": "src/SpaceGraph",
+          "names": [
+            "SpaceGraph"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../types",
+          "fileId": "src/types",
+          "names": [
+            "NodeSpec",
+            "ParticleNodeData"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "../utils/math",
+          "fileId": "src/utils/math",
+          "names": [
+            "seededRandom"
+          ],
+          "kind": "import"
+        },
+        {
+          "specifier": "./Node",
+          "fileId": "src/nodes/Node",
+          "names": [
+            "Node"
+          ],
+          "kind": "import"
+        }
+      ],
+      "grain": "import {\n    AdditiveBlending,\n    BufferAttribute,\n    BufferGeometry,\n    Group,\n    Points,\n    PointsMaterial,\n    type Object3D,\n} from 'three';\n\nimport type { SpaceGraph } from '../SpaceGraph';\nimport type { NodeSpec, ParticleNodeData"
+    },
+    {
       "id": "src/nodes/PortNode",
       "path": "src/nodes/PortNode.ts",
       "packageId": "spacegraphjs",
@@ -27732,6 +27786,14 @@
           "fileId": "src/nodes/PanelNode",
           "names": [
             "PanelNode"
+          ],
+          "kind": "export"
+        },
+        {
+          "specifier": "./ParticleNode",
+          "fileId": "src/nodes/ParticleNode",
+          "names": [
+            "ParticleNode"
           ],
           "kind": "export"
         },
@@ -36944,10 +37006,18 @@
           "grain": "}\n\nexport interface GlobeNodeData extends CoreNodeData {\n    radius?: number;\n    resolution?: number;\n    textureUrl?: string;\n    markers?: {\n        lat: number;\n        lng: number;\n        size?: number;\n        color?: number | string;"
         },
         {
-          "name": "SceneNodeData",
+          "name": "ParticleNodeData",
           "kind": "interface",
           "fileId": "src/types/node-data",
           "line": 135,
+          "signature": "export interface ParticleNodeData extends CoreNodeData {",
+          "grain": "}\n\nexport interface ParticleNodeData extends CoreNodeData {\n    /** Particle count, fixed at construction. */\n    count?: number;\n    /** Deterministic seed for origins/directions/speeds. */\n    seed?: number;\n    /** Cubic volume the cloud drifts through (world units per axis). */\n    spread?: number;\n    /** Drift speed in world units per second at speed factor 1. */\n    speed?: number;"
+        },
+        {
+          "name": "SceneNodeData",
+          "kind": "interface",
+          "fileId": "src/types/node-data",
+          "line": 149,
           "signature": "export interface SceneNodeData extends CoreNodeData {",
           "grain": "}\n\nexport interface SceneNodeData extends CoreNodeData {\n    url?: string;\n    targetSize?: number;\n    autoCenter?: boolean;\n}\n\nexport interface AudioNodeData extends CoreNodeData {\n    src?: string;\n    autoplay?: boolean;"
         },
@@ -36955,7 +37025,7 @@
           "name": "AudioNodeData",
           "kind": "interface",
           "fileId": "src/types/node-data",
-          "line": 141,
+          "line": 155,
           "signature": "export interface AudioNodeData extends CoreNodeData {",
           "grain": "}\n\nexport interface AudioNodeData extends CoreNodeData {\n    src?: string;\n    autoplay?: boolean;\n    loop?: boolean;\n}\n\nexport interface MathNodeData extends CoreNodeData {\n    math?: string;\n    fontSize?: number;"
         },
@@ -36963,7 +37033,7 @@
           "name": "MathNodeData",
           "kind": "interface",
           "fileId": "src/types/node-data",
-          "line": 147,
+          "line": 161,
           "signature": "export interface MathNodeData extends CoreNodeData {",
           "grain": "}\n\nexport interface MathNodeData extends CoreNodeData {\n    math?: string;\n    fontSize?: number;\n}\n\nexport interface ProcessNodeData extends CoreNodeData {\n    pid?: string | number;\n    name?: string;\n    cpu?: number;"
         },
@@ -36971,7 +37041,7 @@
           "name": "ProcessNodeData",
           "kind": "interface",
           "fileId": "src/types/node-data",
-          "line": 152,
+          "line": 166,
           "signature": "export interface ProcessNodeData extends CoreNodeData {",
           "grain": "}\n\nexport interface ProcessNodeData extends CoreNodeData {\n    pid?: string | number;\n    name?: string;\n    cpu?: number;\n    memory?: number;\n}\n\nexport interface CodeEditorNodeData extends CoreNodeData {\n    code?: string;"
         },
@@ -36979,7 +37049,7 @@
           "name": "CodeEditorNodeData",
           "kind": "interface",
           "fileId": "src/types/node-data",
-          "line": 159,
+          "line": 173,
           "signature": "export interface CodeEditorNodeData extends CoreNodeData {",
           "grain": "}\n\nexport interface CodeEditorNodeData extends CoreNodeData {\n    code?: string;\n    language?: string;\n    theme?: string;\n}\n\nexport interface InstancedShapeNodeData extends CoreNodeData {\n    shape?: 'box' | 'sphere' | 'circle' | 'plane';\n    size?: number;"
         },
@@ -36987,7 +37057,7 @@
           "name": "InstancedShapeNodeData",
           "kind": "interface",
           "fileId": "src/types/node-data",
-          "line": 165,
+          "line": 179,
           "signature": "export interface InstancedShapeNodeData extends CoreNodeData {",
           "grain": "}\n\nexport interface InstancedShapeNodeData extends CoreNodeData {\n    shape?: 'box' | 'sphere' | 'circle' | 'plane';\n    size?: number;\n}\n\nexport interface DOMNodeData extends CoreNodeData {\n    /** Adopt a caller-supplied element instead of creating one. Never replaced on update. */\n    element?: HTMLElement;\n}"
         },
@@ -36995,7 +37065,7 @@
           "name": "DOMNodeData",
           "kind": "interface",
           "fileId": "src/types/node-data",
-          "line": 170,
+          "line": 184,
           "signature": "export interface DOMNodeData extends CoreNodeData {",
           "grain": "}\n\nexport interface DOMNodeData extends CoreNodeData {\n    /** Adopt a caller-supplied element instead of creating one. Never replaced on update. */\n    element?: HTMLElement;\n}\n\n// Unified Widget Data\nexport interface WidgetNodeData extends CoreNodeData {\n    disabled?: boolean;\n    tabIndex?: number;"
         },
@@ -37003,7 +37073,7 @@
           "name": "WidgetNodeData",
           "kind": "interface",
           "fileId": "src/types/node-data",
-          "line": 176,
+          "line": 190,
           "signature": "export interface WidgetNodeData extends CoreNodeData {",
           "grain": "\n// Unified Widget Data\nexport interface WidgetNodeData extends CoreNodeData {\n    disabled?: boolean;\n    tabIndex?: number;\n    ariaLabel?: string;\n}\n\n// Unified SpaceGraph Node Data - union of all node data types\nexport type NodeData =\n    | ShapeNodeData"
         },
@@ -37011,7 +37081,7 @@
           "name": "NodeData",
           "kind": "type",
           "fileId": "src/types/node-data",
-          "line": 183,
+          "line": 197,
           "signature": "export type NodeData =",
           "grain": "\n// Unified SpaceGraph Node Data - union of all node data types\nexport type NodeData =\n    | ShapeNodeData\n    | HtmlNodeData\n    | ImageNodeData\n    | GroupNodeData\n    | NoteNodeData\n    | CanvasNodeData\n    | TextMeshNodeData\n    | DataNodeData"
         },
@@ -37019,7 +37089,7 @@
           "name": "SpaceGraphNodeData",
           "kind": "type",
           "fileId": "src/types/node-data",
-          "line": 207,
+          "line": 222,
           "signature": "export type SpaceGraphNodeData = NodeData & HtmlNodeData;",
           "grain": "\n// For backwards compatibility - combines NodeData with HtmlNodeData\nexport type SpaceGraphNodeData = NodeData & HtmlNodeData;\n"
         }

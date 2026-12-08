@@ -132,6 +132,20 @@ export interface GlobeNodeData extends CoreNodeData {
     }[];
 }
 
+export interface ParticleNodeData extends CoreNodeData {
+    /** Particle count, fixed at construction. */
+    count?: number;
+    /** Deterministic seed for origins/directions/speeds. */
+    seed?: number;
+    /** Cubic volume the cloud drifts through (world units per axis). */
+    spread?: number;
+    /** Drift speed in world units per second at speed factor 1. */
+    speed?: number;
+    color?: number;
+    size?: number;
+    opacity?: number;
+}
+
 export interface SceneNodeData extends CoreNodeData {
     url?: string;
     targetSize?: number;
@@ -194,6 +208,7 @@ export type NodeData =
     | ChartNodeData
     | MarkdownNodeData
     | GlobeNodeData
+    | ParticleNodeData
     | SceneNodeData
     | AudioNodeData
     | MathNodeData

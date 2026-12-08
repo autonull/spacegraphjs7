@@ -52,6 +52,7 @@ export type {
     ChartNodeData,
     MarkdownNodeData,
     GlobeNodeData,
+    ParticleNodeData,
     SceneNodeData,
     AudioNodeData,
     MathNodeData,
