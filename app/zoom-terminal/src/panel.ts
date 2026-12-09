@@ -196,6 +196,30 @@ export const mountPanels = (host: PanelsHost): PanelsHandle => {
         });
 
         host.stage.append(el);
+        // Forward Ctrl+wheel to the renderer's canvas so camera zoom works over panels.
+        el.addEventListener('wheel', (event) => {
+            if (event.ctrlKey) {
+                const canvas = host.stage.querySelector('canvas');
+                if (canvas) {
+                    const forwarded = new WheelEvent('wheel', {
+                        deltaX: event.deltaX,
+                        deltaY: event.deltaY,
+                        deltaZ: event.deltaZ,
+                        deltaMode: event.deltaMode,
+                        clientX: event.clientX,
+                        clientY: event.clientY,
+                        ctrlKey: true,
+                        shiftKey: event.shiftKey,
+                        altKey: event.altKey,
+                        metaKey: event.metaKey,
+                        bubbles: true,
+                        cancelable: true,
+                        composed: true,
+                    });
+                    canvas.dispatchEvent(forwarded);
+                }
+            }
+        }, { passive: false });
         return el;
     };
 
