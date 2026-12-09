@@ -65,12 +65,15 @@ const MIN_NOTE_HEIGHT = 80;
 
 type FrameDom = {
     frame: HTMLElement;
+    head: HTMLElement;
     title: HTMLElement;
     size: HTMLElement;
     scale: HTMLElement;
     activity: HTMLElement;
     idle: HTMLElement;
     scroll: HTMLElement;
+    /** The head's height, measured once: every frame must not reflow for it. */
+    lift?: number;
 };
 
 export const mountFrames = (host: FramesHost): FramesHandle => {
@@ -112,6 +115,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         host.stage.append(frame);
         const dom: FrameDom = {
             frame,
+            head: frame.querySelector<HTMLElement>('.pane-head')!,
             title: frame.querySelector<HTMLElement>('.pane-title')!,
             size: frame.querySelector<HTMLElement>('.pane-size') ?? document.createElement('span'),
             scale:
@@ -123,7 +127,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 frame.querySelector<HTMLElement>('.zt-scroll') ?? document.createElement('span'),
         };
         doms.set(key, dom);
-        const head = frame.querySelector<HTMLElement>('.pane-head')!;
+        const head = dom.head;
 
         let drag: { x: number; y: number; moved: boolean } | undefined;
         head.addEventListener('pointerdown', (event) => {
@@ -264,10 +268,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             dom.frame.style.height = `${rect.height}px`;
             // The pill floats above the surface; near the top edge it would be
             // clipped by the viewport, so it tucks inside instead. The lift is
-            // the pill's own measured height — chrome sizing, not world geometry.
-            const head = dom.frame.querySelector<HTMLElement>('.pane-head');
-            const lift = head ? head.offsetHeight + 8 : 0;
-            dom.frame.classList.toggle('head-inside', rect.top < lift);
+            // the pill's own height, measured once: reading it on every camera
+            // frame would force a synchronous layout of every plate.
+            dom.lift ??= dom.head.offsetHeight + 8;
+            dom.frame.classList.toggle('head-inside', rect.top < dom.lift);
             if (dom.frame.dataset['mfActive'] === 'true') anyActive = true;
         }
         for (const [key, dom] of [...doms]) {

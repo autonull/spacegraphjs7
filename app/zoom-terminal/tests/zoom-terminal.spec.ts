@@ -29,8 +29,48 @@ type Zt = {
     cwd(key: string): string | undefined;
     selection(): { key: string; text: string } | undefined;
     copy(): void;
+    capabilities(): string[];
     metaframes(): { active(): { affordance: string }[] };
 };
+
+/** Every capability this build had before the plan; it may only grow. */
+const CAPABILITIES = [
+    'pty',
+    'focus',
+    'broadcast',
+    'chords',
+    'paste',
+    'ime',
+    'selection',
+    'copy',
+    'wheel',
+    'mouse-report',
+    'move',
+    'grid-resize',
+    'font-resize',
+    'dive',
+    'fit',
+    'tile',
+    'notes',
+    'frames',
+    'metaframes',
+    'unread',
+    'busy',
+    'idle',
+    'scroll',
+    'size',
+    'scale',
+    'layout',
+    'persistence',
+    'cwd',
+    'close',
+    'exit',
+    'commands',
+    'api',
+    'zoom',
+    'pan',
+    'matrix',
+];
 
 declare global {
     interface Window {
@@ -125,6 +165,12 @@ test('boots four framed shells in one space', async ({ page }) => {
     await expect(page.locator('[data-zt-key="build"] .pane-title')).toHaveText('build');
     expect(await modeOf(page)).toBe('pty');
     expect((await defsOf(page)).every((def) => def.kind === 'pty')).toBe(true);
+});
+
+test('capabilities are a superset of today, so no workstream can drop one', async ({ page }) => {
+    const capabilities = await page.evaluate(() => window.__zt.capabilities());
+    expect(capabilities).toEqual(expect.arrayContaining(CAPABILITIES));
+    expect(new Set(capabilities).size).toBe(capabilities.length);
 });
 
 test('hovering a head lights the move metaframe; corner lights resize', async ({ page }) => {
@@ -434,6 +480,38 @@ test('one matrix node per window draws no row boxes to seam', async ({ page }) =
     );
     for (const { key, dx, dy, dw, dh } of pairs) {
         expect(Math.max(dx, dy, dw, dh), key).toBeLessThan(1.5);
+    }
+});
+
+test('the matrix fills its node, so the glyphs and cells are not clipped', async ({ page }) => {
+    // A redraw streams in over several frames; measure once every window has
+    // glyphs, so a mid-redraw blank screen cannot fake a clipped matrix.
+    await page.waitForFunction(
+        () =>
+            [...document.querySelectorAll('.zt-matrix-node pre.zt-text')].every(
+                (pre) => (pre.textContent ?? '').trim().length > 0,
+            ),
+        undefined,
+        { timeout: 5000 },
+    );
+    const boxes = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.zt-matrix-node')].map((node) => {
+            const matrix = node.querySelector<HTMLElement>('.zt-matrix')!;
+            const pre = node.querySelector<HTMLElement>('pre.zt-text')!;
+            return {
+                key: node.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'] ?? '?',
+                node: node.getBoundingClientRect().height,
+                matrix: matrix.getBoundingClientRect().height,
+                pre: pre.getBoundingClientRect().height,
+                text: pre.textContent?.trim().length ?? 0,
+            };
+        }),
+    );
+    expect(boxes).toHaveLength(4);
+    for (const box of boxes) {
+        expect(box.text, box.key).toBeGreaterThan(0);
+        expect(Math.abs(box.matrix - box.node)).toBeLessThan(1.5);
+        expect(Math.abs(box.pre - box.matrix)).toBeLessThan(1.5);
     }
 });
 

@@ -155,7 +155,6 @@ export const createShellApp = (
     };
 
     /** Draws the next frame now: a command's output must show before the host reads it. */
-    let settle: (() => void) | undefined;
     const run = (raw: string): void => {
         const line = raw.trim();
         push(`$ ${line}`);
@@ -298,7 +297,7 @@ export const createShellApp = (
         },
     });
 
-    settle = () => testApp.settle();
+    const settle = (): void => testApp.settle();
 
     return {
         app: testApp,

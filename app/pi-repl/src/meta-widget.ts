@@ -43,18 +43,29 @@ export const mountMetaWidget = (
         readonly defaultHeight?: number;
         /** Geometry for a first mount, before the instance has any stored state. */
         readonly initial?: Partial<MetaWidgetState>;
+        /** Caller-owned state: the panel uses it and never touches storage. */
+        readonly state?: MetaWidgetState;
+        /** Caller-owned persistence: called instead of writing storage. */
+        readonly onChange?: (state: MetaWidgetState) => void;
     },
 ): MetaWidgetHandle => {
+    const external = opts.state;
     const storageKey = `pi-repl:metawidget:${opts.key}`;
     const minWidth = opts.minWidth ?? 260;
     const minHeight = opts.minHeight ?? 110;
-    const state: MetaWidgetState = loadState(storageKey, {
-        width: opts.defaultWidth ?? root.offsetWidth ?? 520,
-        height: opts.defaultHeight ?? root.offsetHeight ?? 190,
-        font: 13,
-        ...opts.initial,
-    });
+    const state: MetaWidgetState =
+        external ??
+        loadState(storageKey, {
+            width: opts.defaultWidth ?? root.offsetWidth ?? 520,
+            height: opts.defaultHeight ?? root.offsetHeight ?? 190,
+            font: 13,
+            ...opts.initial,
+        });
     const save = (): void => {
+        if (external) {
+            opts.onChange?.(state);
+            return;
+        }
         try {
             localStorage.setItem(storageKey, JSON.stringify(state));
         } catch {
@@ -156,15 +167,13 @@ export const mountMetaWidget = (
         });
     }
 
-    root
-        .querySelector('[data-meta-font-up]')
-        ?.addEventListener('click', () => setFont(state.font + 1));
-    root
-        .querySelector('[data-meta-font-down]')
-        ?.addEventListener('click', () => setFont(state.font - 1));
-    root
-        .querySelector('[data-meta-collapse]')
-        ?.addEventListener('click', () => toggleCollapse());
+    root.querySelector('[data-meta-font-up]')?.addEventListener('click', () =>
+        setFont(state.font + 1),
+    );
+    root.querySelector('[data-meta-font-down]')?.addEventListener('click', () =>
+        setFont(state.font - 1),
+    );
+    root.querySelector('[data-meta-collapse]')?.addEventListener('click', () => toggleCollapse());
 
     return { state, setFont, toggleCollapse };
 };

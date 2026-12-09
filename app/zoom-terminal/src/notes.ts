@@ -1,5 +1,11 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { mountMetaWidget } from '../../pi-repl/src/meta-widget';
+import {
+    NOTE_HEIGHT as DEFAULT_HEIGHT,
+    NOTE_WIDTH as DEFAULT_WIDTH,
+    settings,
+    type SavedNote,
+} from './settings';
 
 /**
  * Notes: free text in the space, one concept with two homes.
@@ -17,15 +23,7 @@ export type NoteRect = {
     readonly height: number;
 };
 
-type Note = {
-    n: number;
-    text: string;
-    pinned: boolean;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-};
+type Note = SavedNote;
 
 export type NotesHost = {
     readonly stage: HTMLElement;
@@ -57,10 +55,6 @@ export type NotesController = {
     count(): number;
 };
 
-const STORAGE_KEY = 'zoom-terminal:notes-v2';
-const LEGACY_KEY = 'zoom-terminal:notes-v1';
-const DEFAULT_WIDTH = 300;
-const DEFAULT_HEIGHT = 160;
 const MIN_WIDTH = 160;
 const MIN_HEIGHT = 80;
 const STAGGER = 26;
@@ -68,17 +62,47 @@ const STAGGER = 26;
 const noteKey = (n: number): string => `note:${n}`;
 const nOf = (key: string): number => Number(key.slice('note:'.length));
 
+/** World → screen: the exact widget geometry the meta frame mounts with. */
+export const pinToScreen = (
+    host: Pick<NotesHost, 'projectWorld'>,
+    rect: NoteRect,
+): { left: number; top: number; width: number; height: number } | undefined => {
+    const topLeft = host.projectWorld([rect.x, rect.y + rect.height, 0]);
+    const bottomRight = host.projectWorld([rect.x + rect.width, rect.y, 0]);
+    if (!topLeft || !bottomRight) return undefined;
+    return {
+        left: Math.round(Math.min(topLeft.x, bottomRight.x)),
+        top: Math.round(Math.min(topLeft.y, bottomRight.y)),
+        width: Math.round(Math.abs(bottomRight.x - topLeft.x)),
+        height: Math.round(Math.abs(bottomRight.y - topLeft.y)),
+    };
+};
+
+/** Screen → world: the widget's centre becomes the node's centre. */
+export const unpinToWorld = (
+    host: Pick<NotesHost, 'worldAt' | 'pxPerUnit'>,
+    screen: {
+        readonly left: number;
+        readonly top: number;
+        readonly width: number;
+        readonly height: number;
+    },
+): NoteRect | undefined => {
+    const scale = host.pxPerUnit();
+    const centre = host.worldAt(screen.left + screen.width / 2, screen.top + screen.height / 2);
+    if (!centre || !scale) return undefined;
+    const width = Math.max(MIN_WIDTH, Math.abs(screen.width / scale.sx));
+    const height = Math.max(MIN_HEIGHT, Math.abs(screen.height / scale.sy));
+    return { x: centre.x - width / 2, y: centre.y - height / 2, width, height };
+};
+
 export const mountNotes = (host: NotesHost): NotesController => {
     const notes: Note[] = [];
     const widgets = new Map<number, { root: HTMLElement; dispose: () => void }>();
     let counter = 0;
 
     const save = (): void => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-        } catch {
-            // Persistence is a convenience; notes still work in-session.
-        }
+        settings.save({ notes });
     };
 
     const changed = (): void => {
@@ -156,34 +180,25 @@ export const mountNotes = (host: NotesHost): NotesController => {
         if (!note) return;
         if (!note.pinned) {
             // World → screen: keep the note where the eye left it.
-            const tl = host.projectWorld([note.x, note.y + note.height, 0]);
-            const br = host.projectWorld([note.x + note.width, note.y, 0]);
+            const screen = pinToScreen(host, {
+                x: note.x,
+                y: note.y,
+                width: note.width,
+                height: note.height,
+            });
             note.pinned = true;
             widgets.get(note.n)?.dispose();
             widgets.delete(note.n);
-            mountWidget(
-                note,
-                tl && br
-                    ? {
-                          left: Math.round(Math.min(tl.x, br.x)),
-                          top: Math.round(Math.min(tl.y, br.y)),
-                          width: Math.round(Math.abs(br.x - tl.x)),
-                          height: Math.round(Math.abs(br.y - tl.y)),
-                      }
-                    : undefined,
-            );
+            mountWidget(note, screen);
         } else {
             // Screen → world: the widget's centre becomes the node's centre.
             const rect = widgetRect(note.n);
-            const scale = host.pxPerUnit();
-            const centre = rect
-                ? host.worldAt(rect.left + rect.width / 2, rect.top + rect.height / 2)
-                : undefined;
-            if (rect && centre && scale) {
-                note.width = Math.max(MIN_WIDTH, Math.abs(rect.width / scale.sx));
-                note.height = Math.max(MIN_HEIGHT, Math.abs(rect.height / scale.sy));
-                note.x = centre.x - note.width / 2;
-                note.y = centre.y - note.height / 2;
+            const world = rect ? unpinToWorld(host, rect) : undefined;
+            if (world) {
+                note.width = world.width;
+                note.height = world.height;
+                note.x = world.x;
+                note.y = world.y;
             }
             note.pinned = false;
             widgets.get(note.n)?.dispose();
@@ -229,40 +244,13 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const restore = (): void => {
-        const load = (key: string): unknown => {
-            try {
-                return JSON.parse(localStorage.getItem(key) ?? 'null');
-            } catch {
-                return undefined;
-            }
-        };
-        const parsed = load(STORAGE_KEY);
-        if (Array.isArray(parsed)) {
-            for (const note of parsed as Note[]) {
+        const saved = settings.load().notes;
+        if (saved) {
+            for (const note of saved) {
                 notes.push(note);
                 counter = Math.max(counter, note.n);
                 if (note.pinned) mountWidget(note);
             }
-            return;
-        }
-        // v1 notes were fixed HUD widgets with no geometry of their own.
-        const legacy = load(LEGACY_KEY);
-        if (Array.isArray(legacy) && legacy.length) {
-            for (const note of legacy as { n: number; text: string }[]) {
-                const restored: Note = {
-                    n: note.n,
-                    text: note.text,
-                    pinned: true,
-                    x: 0,
-                    y: 0,
-                    width: DEFAULT_WIDTH,
-                    height: DEFAULT_HEIGHT,
-                };
-                notes.push(restored);
-                counter = Math.max(counter, note.n);
-                mountWidget(restored);
-            }
-            save();
             return;
         }
         counter = 1;
