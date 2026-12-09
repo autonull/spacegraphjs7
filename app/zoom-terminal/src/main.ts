@@ -849,7 +849,10 @@ const liveIDs = (): string[] => [
 // the title bars (which sit above each surface) clear of the menubar.
 const fitAll = (duration?: number): void => zoom.fitAll(liveIDs(), duration);
 
-const fitTerminal = (key: string, duration?: number): void => zoom.fitTerminal(key, duration);
+const fitTerminal = (key: string, duration?: number): void => {
+    console.log('[main] fitTerminal called for', key, 'duration:', duration);
+    zoom.fitTerminal(key, duration);
+};
 
 /** Frame a terminal together with its pop-out panel (both are graph nodes). */
 const fitPanel = (key: string, duration?: number): void =>

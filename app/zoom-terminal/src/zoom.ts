@@ -5,7 +5,7 @@
  */
 
 import type { FitInsets, GraphRenderer } from '@spacegraphjs/renderer';
-import type { SurfacesHandle } from './surfaces';
+import type { Rect, SurfacesHandle } from './surfaces';
 
 export type ZoomView = {
     readonly center: [number, number, number];
@@ -38,6 +38,8 @@ export type ZoomHandle = {
     applyWallRange(): void;
     /** Reset the navigation trail (used after initial layout). */
     resetTrail(): void;
+    /** Fly to frame an arbitrary world rect, forcing zoom to fit at 92% fill. */
+    fitRect(rect: Rect, duration?: number): void;
 };
 
 export const mountZoom = (
@@ -45,15 +47,9 @@ export const mountZoom = (
     surfaces: SurfacesHandle,
     duration = FLIGHT_SECONDS,
 ): ZoomHandle => {
-    // Fit a terminal by its world rect (more reliable than renderer.fit for single nodes).
-    const fitTerminalByRect = (key: string, flight?: number): void => {
-        const surface = surfaces.get(`${key}:screen`);
-        if (!surface) return;
-        const { x, y, width, height } = surface.world;
-        fitRect({ x, y, width, height }, flight);
-    };
     const trail: ZoomView[] = [];
     let cursor = -1;
+    let forwardTarget: ZoomView | undefined;
 
     const remember = (): void => {
         const viewport = renderer.getViewport?.();
@@ -62,6 +58,14 @@ export const mountZoom = (
         trail.push({ center: [...viewport.center], zoom: viewport.zoom });
         if (trail.length > TRAIL_LIMIT) trail.splice(0, trail.length - TRAIL_LIMIT);
         cursor = trail.length - 1;
+    };
+
+    const setForwardTarget = (viewport: ZoomView): void => {
+        forwardTarget = viewport;
+    };
+
+    const clearForwardTarget = (): void => {
+        forwardTarget = undefined;
     };
 
     /** Zoom framing a world rect at `fill` of the viewport, from the current extent. */
@@ -79,7 +83,14 @@ export const mountZoom = (
     /** The zoom fitting the whole wall at 80% of the viewport. */
     const wallFitZoom = (): number | undefined => {
         const bounds = surfaces.worldBounds();
-        return bounds ? fitZoomOf(bounds.width, bounds.height, 0.8) : undefined;
+        if (!bounds || bounds.width <= 0 || bounds.height <= 0) return undefined;
+        const viewport = renderer.getViewport?.();
+        if (!viewport?.extent?.width || !viewport.zoom) return undefined;
+        return (
+            Math.min(viewport.extent.width / bounds.width, viewport.extent.height / bounds.height) *
+            viewport.zoom *
+            0.8
+        );
     };
 
     const applyWallRange = (): void => {
@@ -105,11 +116,41 @@ export const mountZoom = (
     // trail[cursor] and forward on trail[cursor + 1]; the current view is the
     // result of the last fit and is never stored.
     const travel = (step: number): boolean => {
-        const index = step < 0 ? cursor : cursor + 1;
-        if (index < 0 || index >= trail.length) return false;
-        cursor = step < 0 ? index - 1 : index;
-        renderer.flyToViewport(trail[index]!, { duration });
-        return true;
+        if (step < 0) {
+            // Back: save current viewport as forward target, then go to previous
+            const viewport = renderer.getViewport?.();
+            if (viewport) setForwardTarget({ center: [...viewport.center], zoom: viewport.zoom });
+            if (cursor < 0) return false;
+            const view = trail[cursor];
+            cursor--;
+            renderer.flyToViewport(view, { duration });
+            return true;
+        } else {
+            // Forward: use saved forward target if available, else trail
+            if (forwardTarget) {
+                renderer.flyToViewport(forwardTarget, { duration });
+                clearForwardTarget();
+                cursor++;
+                return true;
+            }
+            const index = cursor + 1;
+            if (index >= trail.length) return false;
+            cursor = index;
+            renderer.flyToViewport(trail[index]!, { duration });
+            return true;
+        }
+    };
+
+    /** Fly to frame an arbitrary world rect, forcing zoom to fit at 92% fill. */
+    const fitRect = (rect: Rect, flight?: number): void => {
+        const zoom = fitZoomOf(rect.width, rect.height, 0.92);
+        if (zoom === undefined) return;
+        console.log('[zoom] fitRect called:', { rect, zoom, flight });
+        remember();
+        renderer.flyToViewport(
+            { center: [rect.x + rect.width / 2, rect.y + rect.height / 2, 0], zoom },
+            { duration: flight ?? duration },
+        );
     };
 
     return {
@@ -120,7 +161,15 @@ export const mountZoom = (
                 insets: FIT_ALL_INSETS,
                 ...(flight !== undefined ? { duration: flight } : {}),
             }),
-        fitTerminal: (key, flight) => fitTerminalByRect(key, flight),
+        fitTerminal: (key, flight) => {
+            console.log('[zoom] fitTerminal called for', key);
+            console.log('[zoom] surfaces keys:', surfaces.keys());
+            const surface = surfaces.get(key);
+            if (!surface) { console.log('[zoom] no surface for', key); return; }
+            const { x, y, width, height } = surface.world;
+            console.log('[zoom] fitRect called with', { x, y, width, height });
+            fitRect({ x, y, width, height }, flight);
+        },
         fitKey: (key, padding = 48) =>
             frame({
                 ids: [key],
@@ -134,5 +183,6 @@ export const mountZoom = (
             trail.length = 0;
             cursor = -1;
         },
+        fitRect,
     };
 };
