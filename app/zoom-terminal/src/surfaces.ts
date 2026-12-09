@@ -19,7 +19,7 @@ export type ScreenRect = {
     readonly height: number;
 };
 export type CellPoint = { readonly x: number; readonly y: number };
-export type SurfaceKind = 'terminal' | 'note';
+export type SurfaceKind = 'terminal' | 'note' | 'panel';
 export type SurfaceHome = 'world' | 'screen';
 
 export type Surface = {
@@ -41,6 +41,11 @@ export type Surface = {
     readonly cellH: number;
     /** Elevation for z-order: higher = front. Updated by elevate(). */
     readonly order?: number;
+    /** Terminal appearance, carried so the renderer needs no second lookup. */
+    readonly leading?: number;
+    readonly opacity?: number;
+    readonly contrast?: number;
+    readonly tint?: string;
 };
 
 export type SurfacesHost = {
@@ -78,9 +83,11 @@ export type SurfacesHandle = {
     elevate(key: string): number | undefined;
     /** Get surfaces sorted by order (front to back). */
     ordered(): readonly Surface[];
+    /** Screen point → world point, from the renderer's own projection. */
+    worldAt(clientX: number, clientY: number): { x: number; y: number } | undefined;
 };
 
-const clamp = (value: number, min: number, max: number): number =>
+export const clamp = (value: number, min: number, max: number): number =>
     Math.min(max, Math.max(min, value));
 
 /**
@@ -266,5 +273,6 @@ export const mountSurfaces = (host: SurfacesHost): SurfacesHandle => {
         hit,
         elevate,
         ordered,
+        worldAt,
     };
 };

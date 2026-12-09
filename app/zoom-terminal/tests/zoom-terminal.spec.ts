@@ -24,6 +24,9 @@ type Zt = {
     text(key: string): string;
     setFocused(key: string | undefined): void;
     notes(): string[];
+    panels(): string[];
+    togglePanel(key: string): void;
+    fitPanel(key: string): void;
     fitAll(): void;
     fitTerminal(key: string): void;
     history(key: string): { offset: number; total: number } | undefined;
@@ -78,6 +81,7 @@ const CAPABILITIES = [
     'zoom',
     'pan',
     'matrix',
+    'panel',
 ];
 
 declare global {
@@ -344,7 +348,10 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     );
 
     const before = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
-    const head = await centerOf(page, `[data-zt-key="${key}"] .pane-head`);
+    // Grab the title end of the head: at this width the head's exact centre
+    // falls on the pin button, which (correctly) refuses to start a drag.
+    const headBox = await page.locator(`[data-zt-key="${key}"] .pane-head`).boundingBox();
+    const head = { x: headBox!.x + 14, y: headBox!.y + headBox!.height / 2 };
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.move(head.x + 120, head.y + 70, { steps: 10 });
@@ -776,16 +783,75 @@ test('tile settles on the same pitch and offsets, twice in a row', async ({ page
     await page.locator('#tile').click();
     await page.waitForTimeout(550);
     const first = await defsOf(page);
-    expect(first.every((def) => def.columns === first[0]!.columns)).toBe(true);
-    expect(first.every((def) => def.rows === first[0]!.rows)).toBe(true);
+    // Grid fills each cell at the window's own font scale: scales and grids
+    // stay per-terminal instead of collapsing to one uniform pitch.
+    expect(new Set(first.map((def) => def.scale)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(first.map((def) => def.columns)).size).toBeGreaterThan(1);
 
     await page.locator('#tile').click();
     await page.waitForTimeout(550);
     const second = await defsOf(page);
     expect(second.map((def) => def.offset)).toEqual(first.map((def) => def.offset));
-    expect(second.map((def) => [def.columns, def.rows])).toEqual(
-        first.map((def) => [def.columns, def.rows]),
+    expect(second.map((def) => [def.columns, def.rows, def.scale])).toEqual(
+        first.map((def) => [def.columns, def.rows, def.scale]),
     );
+});
+
+test('seeds span font scales and grid shapes, with panels popped out', async ({ page }) => {
+    const defs = await defsOf(page);
+    expect(new Set(defs.map((def) => def.scale)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(defs.map((def) => def.columns)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(defs.map((def) => def.rows)).size).toBeGreaterThanOrEqual(3);
+    expect(await page.evaluate(() => window.__zt.panels())).toEqual(
+        expect.arrayContaining(['shell', 'logs']),
+    );
+    await expect(page.locator('.zt-panel[data-zt-panel="shell"]')).toBeAttached();
+    await expect(page.locator('.zt-panel[data-zt-panel="logs"]')).toBeAttached();
+});
+
+test('panel sliders size one terminal and leave the others alone', async ({ page }) => {
+    const before = await defsOf(page);
+    await page.locator('[data-zt-key="build"] [data-act="panel"]').click();
+    await page.waitForTimeout(400);
+    const panel = page.locator('.zt-panel[data-zt-panel="build"]');
+    await expect(panel).toBeVisible();
+
+    const setSlider = async (field: string, value: number): Promise<void> => {
+        await page
+            .locator(`.zt-panel[data-zt-panel="build"] input[data-field="${field}"]`)
+            .evaluate(
+                (el: HTMLInputElement, v: number) => {
+                    el.value = String(v);
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                },
+                value,
+            );
+        await page.waitForTimeout(300);
+    };
+    await setSlider('scale', 1.4);
+    await setSlider('columns', 90);
+
+    const after = await defsOf(page);
+    const build = after.find((def) => def.key === 'build')!;
+    const shell = after.find((def) => def.key === 'shell')!;
+    const shellBefore = before.find((def) => def.key === 'shell')!;
+    expect(build.scale).toBeCloseTo(1.4, 1);
+    expect(build.columns).toBe(90);
+    expect(shell.scale).toBe(shellBefore.scale);
+    expect(shell.columns).toBe(shellBefore.columns);
+
+    // The panel stays up while another terminal is typed in.
+    const row = await cellCenter(page, 'shell', 0, 2);
+    await page.mouse.click(row.x, row.y);
+    await page.keyboard.type('echo ZT_PANEL');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    await expect(panel).toBeVisible();
+
+    await panel.locator('[data-act="close"]').click();
+    await page.waitForTimeout(300);
+    await expect(panel).toBeHidden();
 });
 
 test('the anchored wheel keeps the cell under the pointer', async ({ page }) => {

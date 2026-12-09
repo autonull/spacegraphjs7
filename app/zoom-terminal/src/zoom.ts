@@ -4,8 +4,8 @@
  * where the eye was, and returns there.
  */
 
-import type { FitInsets, GraphRenderer, RendererViewport } from '@spacegraphjs/renderer';
-import type { Surface, SurfacesHandle } from './surfaces';
+import type { FitInsets, GraphRenderer } from '@spacegraphjs/renderer';
+import type { SurfacesHandle } from './surfaces';
 
 export type ZoomView = {
     readonly center: [number, number, number];
@@ -43,7 +43,6 @@ export type ZoomHandle = {
 export const mountZoom = (
     renderer: GraphRenderer,
     surfaces: SurfacesHandle,
-    pxPerUnit: () => { readonly sx: number; readonly sy: number } | undefined,
     duration = FLIGHT_SECONDS,
 ): ZoomHandle => {
     const trail: ZoomView[] = [];
@@ -58,29 +57,22 @@ export const mountZoom = (
         cursor = trail.length - 1;
     };
 
-    /** Calculate the zoom that fits the entire wall (all world surfaces). */
+    /** Zoom framing a world rect at `fill` of the viewport, from the current extent. */
+    const fitZoomOf = (width: number, height: number, fill: number): number | undefined => {
+        const viewport = renderer.getViewport?.();
+        if (width <= 0 || height <= 0 || !viewport?.extent?.width || !viewport.extent.height || !viewport.zoom)
+            return undefined;
+        return (
+            Math.min(viewport.extent.width / width, viewport.extent.height / height) *
+            viewport.zoom *
+            fill
+        );
+    };
+
+    /** The zoom fitting the whole wall at 80% of the viewport. */
     const wallFitZoom = (): number | undefined => {
         const bounds = surfaces.worldBounds();
-        const viewport = renderer.getViewport?.();
-        const scale = pxPerUnit();
-        if (!bounds || !viewport?.extent || !scale || !viewport.zoom) return undefined;
-        const wallW = bounds.width;
-        const wallH = bounds.height;
-        const extentW = viewport.extent.width;
-        const extentH = viewport.extent.height;
-        const currentZoom = viewport.zoom;
-        if (wallW <= 0 || wallH <= 0) return undefined;
-        // The wall fits when its world size equals the viewport extent at that zoom.
-        // viewport.extent = screenSize / (basePixelsPerWorldUnit * zoom)
-        // wallW = extentW_at_Z * 0.8  =>  wallW = (screenW / (baseSx * Z)) * 0.8
-        // Z = (screenW * 0.8) / (wallW * baseSx)
-        // screenW = extentW * sx, baseSx = sx / currentZoom
-        // Z = (extentW * sx * 0.8) / (wallW * (sx / currentZoom)) = (extentW * 0.8 * currentZoom) / wallW
-        const fitZoom = Math.min(
-            (extentW / wallW) * currentZoom * 0.8,
-            (extentH / wallH) * currentZoom * 0.8,
-        );
-        return fitZoom;
+        return bounds ? fitZoomOf(bounds.width, bounds.height, 0.8) : undefined;
     };
 
     const applyWallRange = (): void => {
@@ -102,29 +94,15 @@ export const mountZoom = (
         });
     };
 
+    // The trail stores the viewport before each fit, so back lands on
+    // trail[cursor] and forward on trail[cursor + 1]; the current view is the
+    // result of the last fit and is never stored.
     const travel = (step: number): boolean => {
-        // trail stores viewports BEFORE each fit: [before_fit1, before_fit2, before_fit3]
-        // cursor points to the viewport before the CURRENT fit.
-        // Current viewport = result of last fit (not in trail).
-        // Result of fit N = trail[N] (viewport before fit N+1).
-        // back (step=-1): go to result of previous fit = trail[cursor], then cursor--.
-        // forward (step=1): go to result of next fit = trail[cursor+1], then cursor++.
-        if (step < 0) {
-            // back
-            if (cursor < 0) return false;
-            const view = trail[cursor];
-            cursor--;
-            renderer.flyToViewport(view, { duration });
-            return true;
-        } else {
-            // forward
-            const next = cursor + 1;
-            if (next >= trail.length) return false;
-            cursor = next;
-            const view = trail[cursor];
-            renderer.flyToViewport(view, { duration });
-            return true;
-        }
+        const index = step < 0 ? cursor : cursor + 1;
+        if (index < 0 || index >= trail.length) return false;
+        cursor = step < 0 ? index - 1 : index;
+        renderer.flyToViewport(trail[index]!, { duration });
+        return true;
     };
 
     return {

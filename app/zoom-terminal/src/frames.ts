@@ -10,6 +10,7 @@
  * This module owns DOM and pointer wiring only.
  */
 import type { WallConfig } from './settings';
+import { clamp } from './surfaces';
 
 export type FrameKind = 'terminal' | 'note';
 
@@ -24,7 +25,7 @@ export type FrameStatus = {
     readonly scroll?: { readonly offset: number; readonly total: number };
 };
 
-export type FrameAction = 'focus' | 'close' | 'pin' | 'bottom';
+export type FrameAction = 'focus' | 'close' | 'pin' | 'bottom' | 'panel';
 
 export type FramesHost = {
     readonly stage: HTMLElement;
@@ -52,6 +53,8 @@ export type FramesHost = {
     readonly wallConfig?: () => WallConfig;
     /** Check if a window/note is pinned (screen-fixed). */
     readonly isPinned?: (key: string) => boolean;
+    /** Whether this terminal's pop-out panel is open (head button state). */
+    readonly isPanelOpen?: (key: string) => boolean;
     onMove(key: string, dxWorld: number, dyWorld: number): void;
     /** A title bar was grabbed: this window is the one being worked with. */
     onGrab?(key: string): void;
@@ -73,9 +76,6 @@ export type FramesHandle = {
     /** Show/hide drag guides. */
     setGuides(guides: { x?: number; y?: number }[] | null): void;
 };
-
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(max, Math.max(min, value));
 
 const MIN_NOTE_HEIGHT = 80;
 
@@ -109,6 +109,15 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     `;
     host.stage.append(guideLayer);
     const guides: HTMLElement[] = [];
+
+    /** Show snap guides for a dragged rect, when the wall asks for them. */
+    const showGuides = (
+        dragKey: string,
+        dragRect: { left: number; top: number; width: number; height: number },
+        px: { sx: number; sy: number },
+    ): void => {
+        if (host.wallConfig?.()?.guides) setGuides(findSnapGuides(dragKey, dragRect, px));
+    };
 
     /** Find snap guides for a dragged rect against other surfaces. */
     const findSnapGuides = (
@@ -173,6 +182,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                   `<span class="pane-spacer"></span><span class="pane-scale" title="Font size" hidden></span>` +
                   `<span class="pane-size" title="Grid size"></span>` +
                   `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
+                  `<button type="button" data-act="panel" title="Terminal controls — pop-out panel" aria-pressed="false">⚙</button>` +
                   `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>` +
                   `<button type="button" data-act="pin" title="${pinTitle}">${pinIcon}</button>`
                 : `<span class="pane-spacer"></span>` +
@@ -241,15 +251,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             if (dx || dy) {
                 host.onMove(key, dx, dy);
                 drag = { x: event.clientX, y: event.clientY, moved: true };
-                // Draw snap guides
-                const wall = host.wallConfig?.();
-                if (wall?.guides) {
-                    const rect = host.rectOf(key);
-                    if (rect) {
-                        const guides = findSnapGuides(key, rect, scale);
-                        setGuides(guides);
-                    }
-                }
+                const rect = host.rectOf(key);
+                if (rect) showGuides(key, rect, scale);
                 requestAnimationFrame(() => refreshRects());
             }
         });
@@ -310,30 +313,19 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             // World Y projects screen-up (sy < 0): pulling the corner down-screen grows the window.
             if (kind === 'note') {
                 // World units grow with the pointer's screen travel at this zoom.
-                host.onNoteResize(
-                    key,
-                    rDrag.noteWidth + (event.clientX - rDrag.x) / Math.abs(px.sx),
-                    Math.max(
-                        MIN_NOTE_HEIGHT,
-                        rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
-                    ),
+                const noteWidth = rDrag.noteWidth + (event.clientX - rDrag.x) / Math.abs(px.sx);
+                const noteHeight = Math.max(
+                    MIN_NOTE_HEIGHT,
+                    rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
                 );
-                // Draw snap guides for note resize
-                const wall = host.wallConfig?.();
-                if (wall?.guides) {
-                    const rect = host.rectOf(key);
-                    if (rect) {
-                        // Calculate projected rect after resize
-                        const newWidth = rDrag.noteWidth + (event.clientX - rDrag.x) / Math.abs(px.sx);
-                        const newHeight = Math.max(
-                            MIN_NOTE_HEIGHT,
-                            rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
-                        );
-                        const projectedRect = { ...rect, width: newWidth * px.sx, height: newHeight * Math.abs(px.sy) };
-                        const guides = findSnapGuides(key, projectedRect, px);
-                        setGuides(guides);
-                    }
-                }
+                host.onNoteResize(key, noteWidth, noteHeight);
+                const rect = host.rectOf(key);
+                if (rect)
+                    showGuides(
+                        key,
+                        { ...rect, width: noteWidth * Math.abs(px.sx), height: noteHeight * Math.abs(px.sy) },
+                        px,
+                    );
                 requestAnimationFrame(() => refreshRects());
                 return;
             }
@@ -350,19 +342,17 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             );
             if (columns !== host.sizeOf(key).columns || rows !== host.sizeOf(key).rows) {
                 host.onResize(key, columns, rows);
-                // Draw snap guides for terminal resize
-                const wall = host.wallConfig?.();
-                if (wall?.guides) {
-                    const rect = host.rectOf(key);
-                    if (rect) {
-                        // Estimate projected rect after resize
-                        const newWidth = (columns * cell.charW) * px.sx;
-                        const newHeight = (rows * cell.lineH) * Math.abs(px.sy);
-                        const projectedRect = { ...rect, width: newWidth, height: newHeight };
-                        const guides = findSnapGuides(key, projectedRect, px);
-                        setGuides(guides);
-                    }
-                }
+                const rect = host.rectOf(key);
+                if (rect)
+                    showGuides(
+                        key,
+                        {
+                            ...rect,
+                            width: columns * cell.charW * Math.abs(px.sx),
+                            height: rows * cell.lineH * Math.abs(px.sy),
+                        },
+                        px,
+                    );
                 requestAnimationFrame(() => refreshRects());
             }
         });
@@ -377,7 +367,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset[
                 'act'
             ];
-            if (act === 'focus' || act === 'close' || act === 'pin' || act === 'bottom')
+            if (act === 'focus' || act === 'close' || act === 'pin' || act === 'bottom' || act === 'panel')
                 host.onAction(key, act);
         });
         return dom;
@@ -515,6 +505,9 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 pinButton.textContent = pinned ? '⇱' : '⇲';
                 pinButton.title = pinned ? 'Drop into the space' : 'Pin over the screen';
             }
+            const panelButton = dom.head.querySelector<HTMLButtonElement>('[data-act="panel"]');
+            if (panelButton)
+                panelButton.setAttribute('aria-pressed', String(host.isPanelOpen?.(key) ?? false));
         }
         refreshRects();
     };

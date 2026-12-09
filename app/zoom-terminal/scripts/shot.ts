@@ -94,6 +94,9 @@ const main = async (): Promise<void> => {
         });
         await page.goto(URL);
         await ready(page);
+        await page.evaluate(() =>
+            (window as unknown as { __zt: { fitAll(): void } }).__zt.fitAll(),
+        );
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '01-overview.png') });
 
@@ -124,6 +127,25 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '05-dive.png') });
 
+        // Pop-out panel up close: one slider grows only its own terminal.
+        await page.evaluate(() =>
+            (window as unknown as { __zt: { fitPanel(k: string): void } }).__zt.fitPanel('shell'),
+        );
+        await page.waitForTimeout(900);
+        await page
+            .locator('.zt-panel[data-zt-panel="shell"] input[data-field="scale"]')
+            .evaluate((el: HTMLInputElement) => {
+                el.value = '1.35';
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        await page.waitForTimeout(700);
+        await page.evaluate(() =>
+            (window as unknown as { __zt: { fitPanel(k: string): void } }).__zt.fitPanel('shell'),
+        );
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: resolve(out, '06b-control-panel.png') });
+
         // Composed grid, framed.
         await page.locator('#tile').click();
         await page.waitForTimeout(400);
@@ -132,6 +154,7 @@ const main = async (): Promise<void> => {
         );
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '06-tiled.png') });
+
 
         // Deep zoom: prove nothing sits between the lines.
         await page.evaluate(() =>

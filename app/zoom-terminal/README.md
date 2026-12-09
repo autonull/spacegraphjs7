@@ -20,6 +20,18 @@ looking at, ready to type into. Drag its head to move it, pull its corner to
 resize it, `⇲` pins it over the screen as a fixed widget, `⇱` drops it back
 into the space.
 
+Every terminal also carries a pop-out control panel (the `⚙` head button, or
+`Ctrl+Shift+P` for the focused window): a docked world surface beside the
+window with sliders for font size, columns, rows, line height, panel width,
+surface opacity and contrast, plus tint, panel side, and the output-flash
+toggle. The panel is part of the space, so it packs tight at overview zoom
+and spreads comfortable up close; it stays visible while you type next to
+it, and dragging its head moves the whole assembly. `Fit both` frames the
+terminal and its panel together, `Duplicate` clones the window with its
+settings, and `Reset look` restores defaults. Sizes are per-window and
+persist with the layout — the seeded windows deliberately span scales and
+shapes (a wide large-print banner, a tall dim log column) to show it.
+
 ## Run
 
 ```sh
@@ -51,6 +63,7 @@ with `ZOOM_TERMINAL_SCROLLBACK` (default 5000 lines).
 | drag a title bar             | move the window in the space                             |
 | pull the corner              | resize the grid (notes: resize the note)                 |
 | `Shift`+pull the corner      | change the font size, leaving the grid alone             |
+| `⚙` head button / `Ctrl+Shift+P` | pop out (or away) the focused window's control panel |
 | double-click a title bar     | dive the camera into that window                         |
 | double-click inside a window | select the word under the pointer                        |
 | `Ctrl`+`Shift`+`T`           | new terminal, in the focused window's directory          |
@@ -104,6 +117,10 @@ ask it for a shell.
   affordance frames re-pinned during camera motion.
 - `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or
   pinned screen widgets, one toggle between the two.
+- `src/panel.ts` — per-terminal pop-out panels: world surfaces docked beside
+  their window (left or right), glued to their projected rects like the frame
+  chrome, so the control stack scales with the camera while sliders stay
+  live. All writes go through the same host paths as the frame grips.
 - `src/shell-app.ts` — simulated shell fallback (same session surface).
 
 ## Checks

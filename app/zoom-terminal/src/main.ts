@@ -21,8 +21,9 @@ import { mountNotes, type NotesController } from './notes';
 import { mountDomRender, type TerminalRender } from './render/dom';
 import { animatePositions, prefersReducedMotion } from './motion';
 import { mountMinimap, type MinimapHandle } from './minimap';
+import { mountPanels, type PanelField, type PanelsHandle } from './panel';
 import { settings, wallOf, type SavedTerm, type WallConfig, type WallPreset, type LayoutMode } from './settings';
-import { mountSurfaces, type Surface, topOf } from './surfaces';
+import { clamp, mountSurfaces, type Surface, topOf } from './surfaces';
 import { mountZoom } from './zoom';
 
 /**
@@ -32,8 +33,6 @@ import { mountZoom } from './zoom';
  */
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(max, Math.max(min, value));
 
 const DARK_TOKENS: DesignTokens = {
     ...defaultTokens,
@@ -86,7 +85,19 @@ type TermDef = {
     screenRect?: { left: number; top: number; width: number; height: number };
     /** A per-window wall override, merged over the global config. */
     wall?: Partial<WallConfig>;
+    /** Appearance: line-height multiplier, surface opacity/contrast/tint. */
+    leading: number;
+    opacity: number;
+    contrast: number;
+    tint: string;
+    /** Pop-out control panel (world surface docked beside this window). */
+    panelOpen: boolean;
+    panelSide: 'left' | 'right';
+    panelWidth: number;
 };
+
+/** World gap between a terminal and its pop-out panel. */
+const PANEL_GAP = 18;
 
 // v2: `offset` used to be the first row's centre; it is now the matrix's
 // top-left. The settings store migrates it.
@@ -95,51 +106,86 @@ const loadSaved = (): SavedTerm[] | undefined => {
     return layout ? [...layout] : undefined;
 };
 
-type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt' | 'pinned' | 'screenRect'> & {
+type SeedDef = Omit<
+    TermDef,
+    | 'shell'
+    | 'kind'
+    | 'unread'
+    | 'lastOutputAt'
+    | 'pinned'
+    | 'screenRect'
+    | 'leading'
+    | 'opacity'
+    | 'contrast'
+    | 'tint'
+    | 'panelOpen'
+    | 'panelSide'
+    | 'panelWidth'
+    | 'wall'
+> & {
     readonly boot: readonly string[];
     readonly worker?: boolean;
     pinned: boolean;
+    leading?: number;
+    opacity?: number;
+    contrast?: number;
+    tint?: string;
+    panelOpen?: boolean;
+    panelSide?: 'left' | 'right';
+    panelWidth?: number;
 };
 
+// Seeds deliberately span font scales and grid shapes — wide banner, tall
+// column, main shell, small scratch — so the opening frame shows that font
+// size and grid size are independent, per-window choices.
 const seedDefs = (): SeedDef[] => [
     {
         key: 'build',
         title: 'build',
-        columns: 72,
-        rows: 20,
-        scale: 1,
-        offset: [-660, 190],
+        columns: 64,
+        rows: 9,
+        scale: 1.45,
+        leading: 1.15,
+        tint: '#1b2634',
+        offset: [-720, 430],
         pinned: false,
         boot: ['zoom-shell — build host', 'type `build` to stream a build, `help` for commands'],
     },
     {
         key: 'shell',
         title: 'shell',
-        columns: 64,
-        rows: 18,
+        columns: 68,
+        rows: 16,
         scale: 1,
-        offset: [170, 260],
+        panelOpen: true,
+        panelSide: 'left',
+        offset: [-720, 90],
         pinned: false,
         boot: ['zoom-shell — main shell', 'try: ls · cd src · cat ../README.md'],
     },
     {
         key: 'logs',
         title: 'logs',
-        columns: 84,
-        rows: 16,
-        scale: 1,
-        offset: [-600, -300],
+        columns: 44,
+        rows: 27,
+        scale: 0.65,
+        opacity: 0.88,
+        contrast: 1.12,
+        panelOpen: true,
+        panelSide: 'right',
+        offset: [60, 430],
         pinned: false,
         worker: true,
-        boot: ['zoom-shell — log tail', 'worker heartbeat streams here even when you zoom away'],
+        boot: ['zoom-shell — log tail', 'worker heartbeats stream here'],
     },
     {
         key: 'notes',
         title: 'notes',
-        columns: 52,
-        rows: 22,
-        scale: 0.9,
-        offset: [280, -170],
+        columns: 56,
+        rows: 13,
+        scale: 0.8,
+        tint: '#211a26',
+        offset: [40, 90],
         pinned: false,
         boot: ['zoom-shell — scratch', 'cat README.md · mkdir drafts · the frame head moves me'],
     },
@@ -156,6 +202,7 @@ let counter = 0;
 const renderer = new SpaceGraphRenderer();
 // Minimap handle, initialized in boot
 let minimap: MinimapHandle | undefined;
+let panels: PanelsHandle | undefined;
 
 // ---------------------------------------------------------------------------
 // The wall: an optional status layer. The URL beats storage; the header button
@@ -199,6 +246,14 @@ const saveLayout = (): void => {
             scale: def.scale,
             offset: def.offset,
             pinned: def.pinned,
+            leading: def.leading,
+            opacity: def.opacity,
+            contrast: def.contrast,
+            tint: def.tint,
+            panelOpen: def.panelOpen,
+            panelSide: def.panelSide,
+            panelWidth: def.panelWidth,
+            ...(def.wall ? { wall: def.wall } : {}),
             ...def.shell.snapshotState(),
         })),
     });
@@ -260,7 +315,7 @@ const setLayoutMode = (mode: LayoutMode): void => {
     layoutMode = mode;
     settings.save({ layoutMode: mode });
     el('graph').dataset['layout'] = mode;
-    tileAll();
+    layoutWall(mode);
 };
 
 const cycleLayout = (): void => {
@@ -271,121 +326,89 @@ const cycleLayout = (): void => {
     el<HTMLButtonElement>('layout').textContent = `layout:${next}`;
 };
 
-/** Shelf pack: pack rectangles by height, wrapping at visible extent. */
-const shelfPack = (rects: { key: string; width: number; height: number }[], extentWidth: number) => {
-    const rows: { y: number; height: number; x: number; items: { key: string; width: number; height: number }[] }[] = [];
+/** Move a window so its top-left corner sits at (left, top); world Y grows up. */
+const placeDef = (def: TermDef, left: number, top: number): void => {
+    def.offset = [left, top];
+    renderer.setPositions({ [`${def.key}:screen`]: centeredAt(def, def.offset) });
+};
+
+type ShelfRect = { key: string; width: number; height: number };
+
+/** Pack rectangles into shelves, wrapping at `extentWidth`. */
+const shelfPack = (rects: readonly ShelfRect[], extentWidth: number) => {
+    const rows: { height: number; x: number; items: ShelfRect[] }[] = [];
     for (const rect of rects) {
-        let placed = false;
-        for (const row of rows) {
-            if (row.x + rect.width <= extentWidth) {
-                row.items.push(rect);
-                row.x += rect.width;
-                row.height = Math.max(row.height, rect.height);
-                placed = true;
-                break;
-            }
-        }
-        if (!placed) {
-            rows.push({
-                y: rows.length === 0 ? 0 : rows[rows.length - 1].y + rows[rows.length - 1].height + 20,
-                height: rect.height,
-                x: rect.width,
-                items: [rect],
-            });
+        const row = rows.find((candidate) => candidate.x + rect.width <= extentWidth);
+        if (!row) rows.push({ height: rect.height, x: rect.width, items: [rect] });
+        else {
+            row.items.push(rect);
+            row.x += rect.width;
+            row.height = Math.max(row.height, rect.height);
         }
     }
     return rows;
 };
 
-/** Layout all windows according to the current mode. */
+/** Layout all terminal windows according to the current mode. Notes stay put. */
 const layoutWall = (mode: LayoutMode): void => {
-    const worldSurfaces = surfaces.worldKeys().map((key) => surfaces.get(key)).filter(Boolean) as Surface[];
-    if (worldSurfaces.length === 0) return;
-
+    const pairs = surfaces.worldKeys().flatMap((key) => {
+        const surface = surfaces.get(key);
+        const def = surface && defOf(key);
+        return surface && def ? [{ surface, def }] : [];
+    });
     const bounds = surfaces.worldBounds();
-    const extentWidth = bounds?.width ?? 1000;
-    const centerX = bounds ? bounds.x + bounds.width / 2 : 0;
-    const centerY = bounds ? bounds.y - bounds.height / 2 : 0;
+    if (!pairs.length || !bounds) return;
+    const sizeOfDef = (def: TermDef): { width: number; height: number } => ({
+        width: def.columns * cellWidth(def.scale),
+        height: def.rows * cellHeight(def.scale, def.leading),
+    });
 
     switch (mode) {
         case 'grid': {
-            // Current uniform pitch behavior: resize all to uniform size, then grid
             const view = renderer.getViewport?.();
             if (!view?.extent) break;
-            const from = windowPositions();
-            const pad = 12;
-            const usableW = Math.max(1, view.extent.width - pad * 2);
-            const usableH = Math.max(1, view.extent.height - pad * 2);
             const gap = 14;
-            const columns = Math.max(1, Math.ceil(Math.sqrt(worldSurfaces.length)));
-            const rows = Math.max(1, Math.ceil(worldSurfaces.length / columns));
-
-            const cellW = usableW / columns;
+            const usableW = Math.max(1, view.extent.width - 24);
+            const usableH = Math.max(1, view.extent.height - 24);
+            const cols = Math.max(1, Math.ceil(Math.sqrt(pairs.length)));
+            const rows = Math.max(1, Math.ceil(pairs.length / cols));
+            const cellW = usableW / cols;
             const cellH = usableH / rows;
-            const maxCols = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(1)));
-            const maxRows = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(1)));
-
             const left = view.center[0] - usableW / 2;
             const top = view.center[1] + usableH / 2;
-            // One size for every window: a grid, not a mosaic. Cell scale stays per
-            // terminal; the grid pitch is computed from the largest scale in play.
-            const scale = Math.max(...worldSurfaces.map((s) => s.scale));
-            const columnsFit = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(scale)));
-            const rowsFit = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(scale)));
-            const uniformColumns = Math.min(maxCols, columnsFit);
-            const uniformRows = Math.min(maxRows, rowsFit);
-
-            worldSurfaces.forEach((surface, index) => {
-                const col = index % columns;
-                const row = Math.floor(index / columns);
-                const def = defOf(surface.key);
-                if (!def) return;
-                def.columns = uniformColumns;
-                def.rows = uniformRows;
-                const width = def.columns * cellWidth(def.scale);
-                const height = def.rows * cellHeight(def.scale);
-                const cellLeft = left + col * cellW + (cellW - width) / 2;
-                const cellTop = top - row * cellH - (cellH - height) / 2;
-                // World Y grows upward: the offset is the block's top-left corner.
-                def.offset = [cellLeft, cellTop];
+            // Each window fills its cell at its own font scale: the boxes align,
+            // the grids and glyph sizes stay per-window.
+            pairs.forEach(({ def }, index) => {
+                def.columns = clamp(Math.floor((cellW - gap * 2) / cellWidth(def.scale)), 12, 400);
+                def.rows = clamp(
+                    Math.floor((cellH - gap * 2) / cellHeight(def.scale, def.leading)),
+                    4,
+                    200,
+                );
+                const { width, height } = sizeOfDef(def);
+                const col = index % cols;
+                const row = Math.floor(index / cols);
+                placeDef(
+                    def,
+                    left + col * cellW + (cellW - width) / 2,
+                    top - row * cellH - (cellH - height) / 2,
+                );
                 space?.resize(def.key, def.columns, def.rows);
-                const surface2 = surfaces.get(def.key);
-                if (surface2) {
-                    const position: [number, number, number] = [
-                        cellLeft + surface2.world.width / 2,
-                        cellTop - surface2.world.height / 2,
-                        0,
-                    ];
-                    renderer.setPositions({ [`${def.key}:screen`]: position });
-                }
             });
             break;
         }
         case 'shelf': {
-            // Pack by width/height, wrapping at visible extent
-            const rects = worldSurfaces.map((s) => ({
-                key: s.key,
-                width: s.world.width,
-                height: s.world.height,
+            const rects = pairs.map(({ surface }) => ({
+                key: surface.key,
+                width: surface.world.width,
+                height: surface.world.height,
             }));
-            const rows = shelfPack(rects, extentWidth);
-            let y = bounds?.y ?? 0;
-            for (const row of rows) {
-                let x = bounds?.x ?? 0;
+            let y = bounds.y + bounds.height;
+            for (const row of shelfPack(rects, bounds.width)) {
+                let x = bounds.x;
                 for (const rect of row.items) {
                     const def = defOf(rect.key);
-                    if (def) {
-                        def.offset = [x, y + rect.height];
-                        const surface = surfaces.get(def.key);
-                        if (surface) {
-                            const position: [number, number, number] = [
-                                x + surface.world.width / 2,
-                                y + surface.world.height / 2,
-                                0,
-                            ];
-                            renderer.setPositions({ [`${def.key}:screen`]: position });
-                        }
-                    }
+                    if (def) placeDef(def, x, y);
                     x += rect.width + 20;
                 }
                 y -= row.height + 20;
@@ -393,54 +416,36 @@ const layoutWall = (mode: LayoutMode): void => {
             break;
         }
         case 'focus': {
-            // Focused window at readable size in center, others around it
-            const focusedDef = focusedKey ? defOf(focusedKey) : null;
-            const focusedSurface = focusedKey ? surfaces.get(focusedKey) : null;
-            const others = worldSurfaces.filter((s) => s.key !== focusedKey);
-
-            if (focusedDef && focusedSurface) {
-                // Center the focused window
-                const fx = centerX - focusedSurface.world.width / 2;
-                const fy = centerY + focusedSurface.world.height / 2;
-                focusedDef.offset = [fx, fy];
-                const position: [number, number, number] = [
-                    centerX,
-                    centerY,
-                    0,
-                ];
-                renderer.setPositions({ [`${focusedKey}:screen`]: position });
-            }
-
-            // Arrange others around the focused one
-            const pitchX = extentWidth / Math.max(1, Math.ceil(Math.sqrt(others.length)));
-            const pitchY = pitchX * 0.6;
-            others.forEach((surface, index) => {
-                const col = index % Math.ceil(Math.sqrt(others.length));
-                const row = Math.floor(index / Math.ceil(Math.sqrt(others.length)));
-                const x = (bounds?.x ?? 0) + col * pitchX;
-                const y = (bounds?.y ?? 0) - row * pitchY;
-                const def = defOf(surface.key);
-                if (def) {
-                    def.offset = [x, y + surface.world.height];
-                    const surface2 = surfaces.get(def.key);
-                    if (surface2) {
-                        const position: [number, number, number] = [
-                            x + surface2.world.width / 2,
-                            y + surface2.world.height / 2,
-                            0,
-                        ];
-                        renderer.setPositions({ [`${def.key}:screen`]: position });
-                    }
-                }
+            const others = pairs.filter(({ def }) => def.key !== focusedKey);
+            const cols = Math.max(1, Math.ceil(Math.sqrt(others.length)));
+            const rows = Math.max(1, Math.ceil(others.length / cols));
+            const cellW = bounds.width / cols;
+            const cellH = bounds.height / rows;
+            others.forEach(({ def }, index) => {
+                const { width, height } = sizeOfDef(def);
+                const col = index % cols;
+                const row = Math.floor(index / cols);
+                placeDef(
+                    def,
+                    bounds.x + col * cellW + (cellW - width) / 2,
+                    bounds.y + bounds.height - row * cellH - (cellH - height) / 2,
+                );
             });
+            const focused = pairs.find(({ def }) => def.key === focusedKey);
+            if (focused) {
+                const { width, height } = sizeOfDef(focused.def);
+                placeDef(
+                    focused.def,
+                    bounds.x + (bounds.width - width) / 2,
+                    bounds.y + (bounds.height + height) / 2,
+                );
+            }
             break;
         }
     }
     syncSurfaces();
     relayout();
 };
-
-/** The tile button remains the grid preset (WS-5). */
 const tileAll = (): void => layoutWall('grid');
 
 // ---------------------------------------------------------------------------
@@ -481,39 +486,51 @@ let lastSpecs: readonly GraphSpec[] = [];
  * geometry. The table itself is never written by a view.
  */
 const syncSurfaces = (): void => {
-    const list: Surface[] = defs.map((def) => {
+    const list: Surface[] = defs.flatMap((def) => {
         const [left, top] = def.offset;
         const width = def.columns * cellWidth(def.scale);
-        const height = def.rows * cellHeight(def.scale);
-        if (def.pinned && def.screenRect) {
-            // Pinned terminal: fixed screen position, reuses the session.
-            return {
-                key: def.key,
-                kind: 'terminal',
-                label: def.title,
-                home: 'screen',
-                world: { x: left, y: top - height, width, height },
-                screen: def.screenRect,
-                columns: def.columns,
-                rows: def.rows,
-                scale: def.scale,
-                cellW: cellWidth(def.scale),
-                cellH: cellHeight(def.scale),
-            };
-        }
-        return {
+        const height = def.rows * cellHeight(def.scale, def.leading);
+        const pinned = def.pinned && def.screenRect ? def.screenRect : undefined;
+        const terminal: Surface = {
             key: def.key,
             kind: 'terminal',
             label: def.title,
-            home: 'world',
+            // A pinned terminal keeps its session but lives at a fixed screen rect.
+            home: pinned ? ('screen' as const) : ('world' as const),
             // World Y grows upward: the offset is the block's top-left corner.
             world: { x: left, y: top - height, width, height },
+            ...(pinned ? { screen: pinned } : {}),
             columns: def.columns,
             rows: def.rows,
             scale: def.scale,
             cellW: cellWidth(def.scale),
-            cellH: cellHeight(def.scale),
+            cellH: cellHeight(def.scale, def.leading),
+            leading: def.leading,
+            opacity: def.opacity,
+            contrast: def.contrast,
+            tint: def.tint,
         };
+        if (!def.panelOpen || pinned) return [terminal];
+        // The pop-out panel docks beside the window, inside the same world:
+        // a small region at overview, a full control stack up close.
+        const panel: Surface = {
+            key: `${def.key}:panel`,
+            kind: 'panel',
+            label: `${def.title} controls`,
+            home: 'world',
+            world: {
+                x: def.panelSide === 'right' ? left + width + PANEL_GAP : left - PANEL_GAP - def.panelWidth,
+                y: top - height,
+                width: def.panelWidth,
+                height,
+            },
+            columns: 1,
+            rows: 1,
+            scale: 1,
+            cellW: cellWidth(1),
+            cellH: cellHeight(1),
+        };
+        return [terminal, panel];
     });
     for (const key of notes?.keys() ?? []) {
         const rect = notes?.rectOf(key);
@@ -546,6 +563,33 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
                 : []),
             // Notes live in the same space: they pan, zoom and count in `fit`.
             ...(notes?.nodes() ?? []),
+            // Panel placeholders: invisible nodes at each open panel's rect, so
+            // the renderer's own fit frames terminal + panel together. The
+            // visible controls are the DOM panel glued to the same rect.
+            ...defs.flatMap((def) => {
+                const surface = surfaces.get(`${def.key}:panel`);
+                if (!surface) return [];
+                const { x, y, width, height } = surface.world;
+                return [
+                    {
+                        id: `${def.key}:panel`,
+                        kind: 'panel',
+                        label: `${def.title} controls`,
+                        position: [x + width / 2, y + height / 2, 0] as [number, number, number],
+                        size: [width, height, 1] as [number, number, number],
+                        shape: 'card' as const,
+                        interactive: false,
+                        html: '<div aria-hidden="true" style="width:100%;height:100%"></div>',
+                        data: {
+                            useRawHtml: true,
+                            showControls: false,
+                            minWidth: 1,
+                            minHeight: 1,
+                            style: { opacity: '0', background: 'transparent', border: 'none', boxShadow: 'none' },
+                        },
+                    },
+                ];
+            }),
         ],
         // Windows are independent: no edges unless something real relates two
         // of them (a note pointing at a shell, a shared working directory).
@@ -562,6 +606,7 @@ const reproject = (): void => {
 const relayout = (): void => {
     reproject();
     frames?.refreshRects();
+    panels?.refreshRects();
     paintOverlays();
 };
 
@@ -606,7 +651,7 @@ const surfaces = mountSurfaces({
 });
 
 // Initialize zoom after surfaces and pxPerUnit are available
-const zoom = mountZoom(renderer, surfaces, pxPerUnit);
+const zoom = mountZoom(renderer, surfaces);
 
 /** Screen pixels per world pixel, published once per camera change for CSS. */
 let screenScale = 0;
@@ -617,36 +662,25 @@ const syncScreenScale = (): void => {
     el('graph').style.setProperty('--zt-scale', String(scale.sx));
 };
 
-/**
- * Screen point → world point, derived from the renderer's own projection
- * (world origin plus unit vectors). No element measurements anywhere.
- */
-const worldAt = (clientX: number, clientY: number) => {
-    const origin = renderer.projectWorld?.([0, 0, 0]);
-    const scale = pxPerUnit();
-    if (!origin || !scale) return undefined;
-    return { x: (clientX - origin.x) / scale.sx, y: (clientY - origin.y) / scale.sy };
-};
+/** Screen point → world point: the surface table's own projection. */
+const worldAt = surfaces.worldAt;
 
 const cellWidth = (scale: number): number => scale * advanceEm() * EM;
-const cellHeight = (scale: number): number => scale * LEADING * EM;
+const cellHeight = (scale: number, leading = 1): number => scale * LEADING * EM * leading;
 
 /** A window's node centre at a given world offset, before the model sees it. */
 const centeredAt = (def: TermDef, offset: readonly [number, number]): [number, number, number] => [
     offset[0] + (def.columns * cellWidth(def.scale)) / 2,
-    offset[1] - (def.rows * cellHeight(def.scale)) / 2,
+    offset[1] - (def.rows * cellHeight(def.scale, def.leading)) / 2,
     0,
 ];
-
-/** Every window's node position, for a positions-only move. */
-const windowPositions = (): Record<string, [number, number, number]> =>
-    Object.fromEntries(defs.map((def) => [`${def.key}:screen`, centeredAt(def, def.offset)]));
 
 const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
 /** Every live node id: one matrix node per window, plus the world notes. */
 const liveIDs = (): string[] => [
     ...defs.map((def) => `${def.key}:screen`),
+    ...defs.filter((def) => def.panelOpen && !def.pinned).map((def) => `${def.key}:panel`),
     ...(notes?.keys() ?? []),
 ];
 
@@ -656,6 +690,82 @@ const liveIDs = (): string[] => [
 const fitAll = (duration?: number): void => zoom.fitAll(liveIDs(), duration);
 
 const fitTerminal = (key: string, duration?: number): void => zoom.fitTerminal(key, duration);
+
+/** Frame a terminal together with its pop-out panel (both are graph nodes). */
+const fitPanel = (key: string, duration?: number): void =>
+    zoom.fitAll([`${key}:screen`, `${key}:panel`], duration);
+
+const togglePanel = (key: string): void => {
+    const def = defOf(key);
+    if (!def) return;
+    def.panelOpen = !def.panelOpen;
+    if (def.panelOpen && def.pinned) {
+        def.panelOpen = false;
+        status(`${def.title}: unpin the terminal to pop out its panel`);
+        return;
+    }
+    saveLayout();
+    syncSurfaces();
+    panels?.sync();
+    frames?.syncChrome();
+    relayout();
+    status(`${def.title} panel ${def.panelOpen ? 'open' : 'closed'}`);
+    if (def.panelOpen) fitPanel(key);
+};
+
+/** One panel slider, live: the same paths the frame grips already use. */
+const applyPanelField = (key: string, field: PanelField, value: number): void => {
+    const def = defOf(key);
+    if (!def) return;
+    switch (field) {
+        case 'scale':
+            def.scale = clamp(value, 0.55, 1.9);
+            break;
+        case 'columns':
+            def.columns = clamp(Math.round(value), 24, 180);
+            break;
+        case 'rows':
+            def.rows = clamp(Math.round(value), 8, 60);
+            break;
+        case 'leading':
+            def.leading = clamp(value, 1, 1.6);
+            break;
+        case 'panelWidth':
+            def.panelWidth = clamp(Math.round(value), 170, 380);
+            break;
+        case 'opacity':
+            def.opacity = clamp(value, 0.35, 1);
+            break;
+        case 'contrast':
+            def.contrast = clamp(value, 0.7, 1.6);
+            break;
+    }
+    if (field === 'columns' || field === 'rows') space?.resize(key, def.columns, def.rows);
+    render.invalidate(key);
+    relayout();
+    panels?.sync();
+    zoom?.applyWallRange();
+};
+
+const resetPanelLook = (key: string): void => {
+    const def = defOf(key);
+    if (!def) return;
+    def.scale = 1;
+    def.leading = 1;
+    def.opacity = 1;
+    def.contrast = 1;
+    def.tint = '#16191d';
+    def.columns = 68;
+    def.rows = 20;
+    def.panelWidth = 252;
+    space?.resize(key, def.columns, def.rows);
+    render.invalidate(key);
+    relayout();
+    panels?.sync();
+    saveLayout();
+    zoom?.applyWallRange();
+    status(`${def.title}: size and look reset`);
+};
 
 // ---------------------------------------------------------------------------
 // Terminal lifecycle
@@ -681,54 +791,60 @@ const makeSimSession = (
         onExit: () => removeTerminal(key),
     });
 
-const makeDef = (
-    key: string,
-    title: string,
-    columns: number,
-    rows: number,
-    scale: number,
-    offset: [number, number],
-    boot: readonly string[],
-    worker = false,
-    command?: string,
-    cwd?: string,
-    pinned = false,
-): TermDef => {
-    if (sessionMode === 'pty') {
-        const shell = createPtySession(columns, rows, {
-            ...(command ? { command } : {}),
-            ...(cwd ? { cwd } : {}),
-        });
-        pendingReady.set(key, shell.ready);
-        return {
-            key,
-            title,
-            columns,
-            rows,
-            scale,
-            offset,
-            shell,
-            kind: 'pty',
-            command,
-            unread: false,
-            lastOutputAt: Date.now(),
-            pinned,
-            screenRect: undefined,
-        };
-    }
+type MakeDefOpts = {
+    key: string;
+    title: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    offset: [number, number];
+    boot: readonly string[];
+    worker?: boolean;
+    command?: string;
+    cwd?: string;
+    pinned?: boolean;
+    leading?: number;
+    opacity?: number;
+    contrast?: number;
+    tint?: string;
+    panelOpen?: boolean;
+    panelSide?: 'left' | 'right';
+    panelWidth?: number;
+    wall?: Partial<WallConfig>;
+};
+
+const makeDef = (opts: MakeDefOpts): TermDef => {
+    const { key, columns, rows, boot, worker = false, command, cwd } = opts;
+    const pty =
+        sessionMode === 'pty'
+            ? createPtySession(columns, rows, {
+                  ...(command ? { command } : {}),
+                  ...(cwd ? { cwd } : {}),
+              })
+            : undefined;
+    if (pty) pendingReady.set(key, pty.ready);
     return {
-        key,
-        title,
+        key: opts.key,
+        title: opts.title,
         columns,
         rows,
-        scale,
-        offset,
-        shell: makeSimSession(key, columns, rows, boot, worker),
-        kind: 'sim',
+        scale: opts.scale,
+        offset: opts.offset,
+        shell: pty ?? makeSimSession(key, columns, rows, boot, worker),
+        kind: sessionMode,
+        ...(command ? { command } : {}),
         unread: false,
         lastOutputAt: Date.now(),
-        pinned,
+        pinned: opts.pinned ?? false,
         screenRect: undefined,
+        ...(opts.wall ? { wall: opts.wall } : {}),
+        leading: opts.leading ?? 1,
+        opacity: opts.opacity ?? 1,
+        contrast: opts.contrast ?? 1,
+        tint: opts.tint ?? '#16191d',
+        panelOpen: opts.panelOpen ?? false,
+        panelSide: opts.panelSide ?? 'right',
+        panelWidth: opts.panelWidth ?? 252,
     };
 };
 
@@ -776,7 +892,7 @@ const nextTermNumber = (): number =>
         return suffix ? Math.max(max, Number(suffix)) : max;
     }, defs.length);
 
-const addTerminal = (afterKey?: string): TermDef | undefined => {
+const addTerminal = (afterKey?: string, source?: TermDef): TermDef | undefined => {
     if (!space) return undefined;
     counter = nextTermNumber() + 1;
     const key = `term-${counter}`;
@@ -784,18 +900,23 @@ const addTerminal = (afterKey?: string): TermDef | undefined => {
     const offset: [number, number] = anchor
         ? [anchor.offset[0] + 90, anchor.offset[1] + 120]
         : [0, 0];
-    const def = makeDef(
+    const def = makeDef({
         key,
-        `term ${counter}`,
-        68,
-        20,
-        1,
+        title: `term ${counter}`,
+        columns: source?.columns ?? 68,
+        rows: source?.rows ?? 20,
+        scale: source?.scale ?? 1,
         offset,
-        BOOT_BANNER(`terminal ${counter}`),
-        false,
-        undefined,
-        anchor?.shell.cwd?.(),
-    );
+        boot: BOOT_BANNER(`terminal ${counter}`),
+        cwd: anchor?.shell.cwd?.(),
+        leading: source?.leading,
+        opacity: source?.opacity,
+        contrast: source?.contrast,
+        tint: source?.tint,
+        panelSide: source?.panelSide,
+        panelWidth: source?.panelWidth,
+        wall: source?.wall,
+    });
     defs.push(def);
     if (!space.addTerminal(toSpaceTerminal(def))) {
         defs.splice(defs.indexOf(def), 1);
@@ -919,7 +1040,7 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
     // Window chrome (pills, grips, notes) is not terminal content, even where
     // it floats inside a block's rect.
     const target = event.target as HTMLElement | null;
-    if (target?.closest?.('.pane-head, .pane-resize, .meta-widget, .metaframe, header'))
+    if (target?.closest?.('.pane-head, .pane-resize, .zt-panel, .meta-widget, .metaframe, header'))
         return undefined;
     const surface = surfaces.hit(event.clientX, event.clientY);
     if (!surface || surface.kind !== 'terminal') return undefined;
@@ -1207,6 +1328,9 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     w: closeFocused,
     n: addNote,
     b: toggleBroadcast,
+    p: () => {
+        if (focusedKey) togglePanel(focusedKey);
+    },
     '0': () => fitAll(),
 };
 
@@ -1249,6 +1373,8 @@ document.addEventListener(
                 return;
             }
         }
+        // A panel control owns its keys (arrows move sliders, Space toggles).
+        if ((event.target as HTMLElement)?.closest?.('.zt-panel')) return;
         if (!focusedKey || !space) return;
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -1480,6 +1606,7 @@ const frames: FramesHandle | undefined = mountFrames({
         // re-serialised and the window follows the pointer at frame rate.
         renderer.setPositions({ [`${def.key}:screen`]: position });
         frames?.refreshRects();
+        panels?.refreshRects();
         paintOverlays();
     },
     onResize: (key, columns, rows) => {
@@ -1510,12 +1637,17 @@ const frames: FramesHandle | undefined = mountFrames({
         if (def) return def.pinned;
         return notes?.isPinned?.(key) ?? false;
     },
+    isPanelOpen: (key) => defOf(key)?.panelOpen ?? false,
     onSettled: () => {
         saveLayout();
         frames?.refreshRects();
     },
     onAction: (key, action: FrameAction) => {
         const def = defOf(key);
+        if (action === 'panel') {
+            togglePanel(key);
+            return;
+        }
         if (action === 'close') {
             if (def) removeTerminal(key);
             else notes?.remove(key);
@@ -1531,23 +1663,13 @@ const frames: FramesHandle | undefined = mountFrames({
                         def.screenRect = screenRect;
                     }
                 } else {
-                    const host = {
-                        project: (point: readonly [number, number, number]) => renderer.projectWorld?.(point),
-                        pxPerUnit: pxPerUnit,
-                        worldAt: (clientX: number, clientY: number) => {
-                            const origin = renderer.projectWorld?.([0, 0, 0]);
-                            const scale = pxPerUnit();
-                            if (!origin || !scale) return undefined;
-                            return { x: (clientX - origin.x) / scale.sx, y: (clientY - origin.y) / scale.sy };
-                        },
-                    };
                     const screen = def.screenRect;
                     if (screen) {
-                        const topLeft = host.worldAt(screen.left, screen.top);
-                        const bottomRight = host.worldAt(screen.left + screen.width, screen.top + screen.height);
+                        const topLeft = worldAt(screen.left, screen.top);
+                        const bottomRight = worldAt(screen.left + screen.width, screen.top + screen.height);
                         const surface = surfaces.get(def.key);
                         const cellW = surface?.cellW ?? cellWidth(def.scale);
-                        const cellH = surface?.cellH ?? cellHeight(def.scale);
+                        const cellH = surface?.cellH ?? cellHeight(def.scale, def.leading);
                         if (topLeft && bottomRight) {
                             const width = Math.max(1, Math.abs(bottomRight.x - topLeft.x) / cellW);
                             const height = Math.max(1, Math.abs(bottomRight.y - topLeft.y) / cellH);
@@ -1590,19 +1712,26 @@ const buildInitialDefs = (): TermDef[] => {
     if (saved?.length) {
         counter = saved.length;
         return saved.map((entry, index) => {
-            const def = makeDef(
-                entry.key,
-                entry.title,
-                entry.columns,
-                entry.rows,
-                entry.scale,
-                entry.offset,
-                BOOT_BANNER(entry.title),
-                false,
-                index === 0 ? programParam : undefined,
-                entry.cwd,
-                entry.pinned ?? false,
-            );
+            const def = makeDef({
+                key: entry.key,
+                title: entry.title,
+                columns: entry.columns,
+                rows: entry.rows,
+                scale: entry.scale,
+                offset: entry.offset,
+                boot: BOOT_BANNER(entry.title),
+                command: index === 0 ? programParam : undefined,
+                cwd: entry.cwd,
+                pinned: entry.pinned ?? false,
+                leading: entry.leading,
+                opacity: entry.opacity,
+                contrast: entry.contrast,
+                tint: entry.tint,
+                panelOpen: entry.panelOpen,
+                panelSide: entry.panelSide,
+                panelWidth: entry.panelWidth,
+                wall: entry.wall,
+            });
             // A PTY session re-runs the program in the saved directory; only the
             // simulated shell can take its scrollback back.
             if (def.kind === 'sim') def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
@@ -1614,19 +1743,11 @@ const buildInitialDefs = (): TermDef[] => {
         });
     }
     return seedDefs().map((seed, index) =>
-        makeDef(
-            seed.key,
-            seed.title,
-            seed.columns,
-            seed.rows,
-            seed.scale,
-            seed.offset,
-            seed.boot,
-            seed.worker,
-            index === 0 ? programParam : undefined,
-            undefined,
-            seed.pinned,
-        ),
+        makeDef({
+            ...seed,
+            boot: seed.boot,
+            command: index === 0 ? programParam : undefined,
+        }),
     );
 };
 
@@ -1673,6 +1794,7 @@ const CAPABILITIES = [
     'matrix',
     'wall',
     'motion',
+    'panel',
 ] as const;
 
 const boot = async (): Promise<void> => {
@@ -1709,6 +1831,85 @@ const boot = async (): Promise<void> => {
     // Update minimap visibility from wall config
     minimap.setVisible(wall.minimap);
 
+    // Pop-out panels: mounted once; sync() follows the open set, rects follow
+    // the camera like every other surface chrome.
+    panels = mountPanels({
+        stage: el('graph'),
+        keys: () => defs.filter((def) => def.panelOpen && !def.pinned).map((def) => def.key),
+        rectOf: (key) => surfaces.screen(`${key}:panel`),
+        orderOf: (key) => surfaces.get(`${key}:panel`)?.order,
+        pxPerUnit,
+        stateOf: (key) => {
+            const def = defOf(key);
+            return def
+                ? {
+                      title: def.title,
+                      scale: def.scale,
+                      columns: def.columns,
+                      rows: def.rows,
+                      leading: def.leading,
+                      panelWidth: def.panelWidth,
+                      opacity: def.opacity,
+                      contrast: def.contrast,
+                      tint: def.tint,
+                      panelSide: def.panelSide,
+                      flash: def.wall?.flash ?? wall.flash,
+                  }
+                : undefined;
+        },
+        onField: applyPanelField,
+        onFieldSettled: (key) => {
+            saveLayout();
+            panels?.sync();
+            zoom?.applyWallRange();
+            const def = defOf(key);
+            if (def) status(`${def.title} ${def.columns}×${def.rows} at ${def.scale.toFixed(2)}×`);
+        },
+        onTint: (key, tint) => {
+            const def = defOf(key);
+            if (!def) return;
+            def.tint = tint;
+            render.invalidate(key);
+            relayout();
+            panels?.sync();
+            saveLayout();
+        },
+        onSide: (key, side) => {
+            const def = defOf(key);
+            if (!def) return;
+            def.panelSide = side;
+            saveLayout();
+            syncSurfaces();
+            panels?.sync();
+            relayout();
+            fitPanel(key);
+        },
+        onFlash: (key, flash) => {
+            const def = defOf(key);
+            if (!def) return;
+            def.wall = { ...def.wall, flash };
+            frames?.syncChrome();
+            saveLayout();
+        },
+        onMove: (key, dx, dy) => {
+            const def = defOf(key);
+            if (!def) return;
+            def.offset = [def.offset[0] + dx, def.offset[1] + dy];
+            syncSurfaces();
+            renderer.setPositions({ [`${key}:screen`]: centeredAt(def, def.offset) });
+            panels?.refreshRects();
+            frames?.refreshRects();
+        },
+        onSettled: () => saveLayout(),
+        onFit: (key) => fitPanel(key),
+        onDive: (key) => fitTerminal(key),
+        onDuplicate: (key) => {
+            addTerminal(key, defOf(key));
+        },
+        onReset: resetPanelLook,
+        onClose: (key) => togglePanel(key),
+    });
+
     // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
     if (modeParam !== 'sim') {
         sessionMode = 'pty';
@@ -1739,6 +1940,7 @@ const boot = async (): Promise<void> => {
     // The space was not bound during its first fragment render: project now.
     reproject();
     for (const def of defs) wireScreen(def);
+    panels?.sync();
     status(
         sessionMode === 'pty'
             ? 'real shells via pty host — click a terminal to type'
@@ -1755,6 +1957,7 @@ const boot = async (): Promise<void> => {
         syncScreenScale();
         metaframes?.refresh();
         frames?.refreshRects();
+        panels?.refreshRects();
         // Update minimap (WS-5)
         minimap?.update(surfaces, viewport);
         // Update floor grid (WS-5)
@@ -1833,6 +2036,9 @@ const boot = async (): Promise<void> => {
         forward: () => zoom.forward(),
         setFocused: (key: string | undefined) => setFocused(key),
         notes: () => notes?.keys() ?? [],
+        panels: () => defs.filter((def) => def.panelOpen).map((def) => def.key),
+        togglePanel: (key: string) => togglePanel(key),
+        fitPanel: (key: string) => fitPanel(key),
         cwd: (key: string) => defOf(key)?.shell.cwd?.(),
         scroll: (key: string, delta: number) => defOf(key)?.shell.scroll?.(delta),
         history: (key: string) => defOf(key)?.shell.history?.(),

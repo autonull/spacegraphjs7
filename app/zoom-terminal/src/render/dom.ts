@@ -31,7 +31,8 @@ const escapeHtml = (text: string): string =>
     text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
 const geometryOf = (surface: Surface): string =>
-    `${surface.columns}x${surface.rows}@${surface.cellW},${surface.cellH}`;
+    `${surface.columns}x${surface.rows}@${surface.cellW},${surface.cellH}` +
+    `|${surface.opacity ?? ''}|${surface.contrast ?? ''}|${surface.tint ?? ''}`;
 
 const placed = (
     node: RenderModel['nodes'][number],
@@ -124,9 +125,13 @@ const matrixNode = (
                 fontFamily: FONT_FAMILY,
                 borderRadius: '0',
                 overflow: 'hidden',
-                background: '#16191d',
+                background: surface.tint ?? '#16191d',
                 fontSize: `${surface.scale}em`,
-                lineHeight: `${LEADING}`,
+                lineHeight: `${LEADING * (surface.leading ?? 1)}`,
+                ...(surface.opacity !== undefined ? { opacity: String(surface.opacity) } : {}),
+                ...(surface.contrast !== undefined
+                    ? { filter: `contrast(${surface.contrast})` }
+                    : {}),
             },
         },
     };

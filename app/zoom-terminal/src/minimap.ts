@@ -30,7 +30,7 @@ export const mountMinimap = (
     let visible = false;
     let currentSurfaces: SurfacesHandle | null = null;
     let currentViewport: RendererViewport | null = null;
-    let dragState: { x: number; y: number; startX: number; startY: number } | null = null;
+    let dragState: { id: number; x: number; y: number; startX: number; startY: number } | null = null;
 
     const createSvg = (): SVGSVGElement => {
         const ns = 'http://www.w3.org/2000/svg';
@@ -59,7 +59,7 @@ export const mountMinimap = (
 
         // Click to center, drag to pan
         svgEl.addEventListener('pointerdown', (e) => {
-            if (e.target !== svgEl && e.target !== vpRect) return;
+            if (!svgEl.contains(e.target as Node)) return;
             const rect = svgEl.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
@@ -69,7 +69,7 @@ export const mountMinimap = (
                 if (world) onCenter(world.x, world.y);
             } else if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
                 // Middle click or Shift+click: start pan drag
-                dragState = { x, y, startX: x, startY: y };
+                dragState = { id: e.pointerId, x, y, startX: x, startY: y };
                 svgEl.setPointerCapture(e.pointerId);
             }
         });
@@ -89,7 +89,7 @@ export const mountMinimap = (
         });
 
         svgEl.addEventListener('pointerup', (e) => {
-            if (dragState && e.pointerId === dragState.x) return; // Not the drag pointer
+            if (dragState && e.pointerId !== dragState.id) return; // Not the drag pointer
             dragState = null;
         });
 
@@ -100,14 +100,20 @@ export const mountMinimap = (
         return svgEl;
     };
 
+    /** World→minimap fit: one scale/offset pair every projection derives from. */
+    const fitFor = (bounds: { width: number; height: number }) => {
+        const scale = Math.min((WIDTH - PADDING * 2) / bounds.width, (HEIGHT - PADDING * 2) / bounds.height);
+        return {
+            scale,
+            offsetX: (WIDTH - bounds.width * scale) / 2,
+            offsetY: (HEIGHT - bounds.height * scale) / 2,
+        };
+    };
+
     const screenToWorld = (sx: number, sy: number): { x: number; y: number } | null => {
         const bounds = currentSurfaces?.worldBounds();
         if (!bounds || bounds.width === 0 || bounds.height === 0) return null;
-        const scaleX = (WIDTH - PADDING * 2) / bounds.width;
-        const scaleY = (HEIGHT - PADDING * 2) / bounds.height;
-        const scale = Math.min(scaleX, scaleY);
-        const offsetX = (WIDTH - bounds.width * scale) / 2;
-        const offsetY = (HEIGHT - bounds.height * scale) / 2;
+        const { scale, offsetX, offsetY } = fitFor(bounds);
         return {
             x: (sx - offsetX) / scale + bounds.x,
             y: (sy - offsetY) / scale + bounds.y,
@@ -115,11 +121,7 @@ export const mountMinimap = (
     };
 
     const worldToScreen = (wx: number, wy: number, bounds: { x: number; y: number; width: number; height: number }) => {
-        const scaleX = (WIDTH - PADDING * 2) / bounds.width;
-        const scaleY = (HEIGHT - PADDING * 2) / bounds.height;
-        const scale = Math.min(scaleX, scaleY);
-        const offsetX = (WIDTH - bounds.width * scale) / 2;
-        const offsetY = (HEIGHT - bounds.height * scale) / 2;
+        const { scale, offsetX, offsetY } = fitFor(bounds);
         return {
             x: (wx - bounds.x) * scale + offsetX,
             y: (wy - bounds.y) * scale + offsetY,
@@ -139,24 +141,26 @@ export const mountMinimap = (
                 surfaceRects.delete(key);
             }
         }
+        const { scale, offsetX, offsetY } = fitFor(bounds);
         // Add/update
         for (const key of live) {
             const surface = surfaces.get(key);
             if (!surface) continue;
             let rect = surfaceRects.get(key);
-            const screen = worldToScreen(surface.world.x, surface.world.y, bounds);
-            const w = surface.world.width * ((WIDTH - PADDING * 2) / bounds.width);
-            const h = surface.world.height * ((HEIGHT - PADDING * 2) / bounds.height);
-            const scale = Math.min((WIDTH - PADDING * 2) / bounds.width, (HEIGHT - PADDING * 2) / bounds.height);
             const rectW = surface.world.width * scale;
             const rectH = surface.world.height * scale;
-            const rectX = (surface.world.x - bounds.x) * scale + (WIDTH - bounds.width * scale) / 2;
-            const rectY = (surface.world.y - bounds.y) * scale + (HEIGHT - bounds.height * scale) / 2;
+            const rectX = (surface.world.x - bounds.x) * scale + offsetX;
+            const rectY = (surface.world.y - bounds.y) * scale + offsetY;
 
             if (!rect) {
                 const ns = 'http://www.w3.org/2000/svg';
                 rect = document.createElementNS(ns, 'rect');
-                rect.setAttribute('fill', surface.kind === 'note' ? 'var(--accent, #7cc4ff)' : 'var(--text, #c7cdd5)');
+                rect.setAttribute(
+                    'fill',
+                    surface.kind === 'terminal'
+                        ? 'var(--text, #c7cdd5)'
+                        : 'var(--accent, #7cc4ff)',
+                );
                 rect.setAttribute('fill-opacity', '0.4');
                 rect.setAttribute('stroke', 'var(--border, #30353c)');
                 rect.setAttribute('stroke-width', '0.5');
@@ -184,12 +188,11 @@ export const mountMinimap = (
         const extentW = extent.width;
         const extentH = extent.height;
 
-        const screen = worldToScreen(center[0], center[1], bounds);
-        const scale = Math.min((WIDTH - PADDING * 2) / bounds.width, (HEIGHT - PADDING * 2) / bounds.height);
-        const rectW = extentW * scale / zoom;
-        const rectH = extentH * scale / zoom;
-        const rectX = (center[0] - bounds.x - extentW / (2 * zoom)) * scale + (WIDTH - bounds.width * scale) / 2;
-        const rectY = (center[1] - bounds.y - extentH / (2 * zoom)) * scale + (HEIGHT - bounds.height * scale) / 2;
+        const { scale, offsetX, offsetY } = fitFor(bounds);
+        const rectW = (extentW * scale) / zoom;
+        const rectH = (extentH * scale) / zoom;
+        const rectX = (center[0] - bounds.x - extentW / (2 * zoom)) * scale + offsetX;
+        const rectY = (center[1] - bounds.y - extentH / (2 * zoom)) * scale + offsetY;
 
         viewportRect.setAttribute('x', String(Math.max(0, rectX)));
         viewportRect.setAttribute('y', String(Math.max(0, rectY)));

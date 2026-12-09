@@ -14,6 +14,19 @@ export type SavedTerm = {
     cwd?: string;
     lines?: readonly string[];
     pinned?: boolean;
+    /** Line-height multiplier over the default leading. */
+    leading?: number;
+    /** Matrix surface opacity, 0.35–1. */
+    opacity?: number;
+    /** Matrix contrast filter, 0.7–1.6. */
+    contrast?: number;
+    /** Matrix background tint (graphite default). */
+    tint?: string;
+    panelOpen?: boolean;
+    panelSide?: 'left' | 'right';
+    /** Pop-out panel width in world units. */
+    panelWidth?: number;
+    wall?: Partial<WallConfig>;
 };
 
 export type SavedNote = {

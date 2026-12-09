@@ -315,11 +315,10 @@ export const mountNotes = (host: NotesHost): NotesController => {
                     ],
                     size: [note.width, note.height, 1] as [number, number, number],
                     shape: 'card' as const,
+                    affordances: ['move', 'resize'] as const,
                     data: {
                         editable: true,
                         content: note.text,
-                        // The frame head moves a note, exactly as it moves a window.
-                        draggable: false,
                         className: 'zt-note',
                         // The card's own box is the note's surface: no status
                         // border, no card shadow, the text left to the stylesheet.
