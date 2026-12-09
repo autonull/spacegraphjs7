@@ -56,4 +56,34 @@ describe('settings', () => {
         const stored: unknown = JSON.parse(localStorage.getItem('zoom-terminal:settings-v3')!);
         expect(stored).toEqual({ version: 3, layout: [], notes: [] });
     });
+
+    it('resolves the wall presets with minimal as the default', async () => {
+        const { wallOf } = await fresh();
+        expect(wallOf(undefined)).toEqual({
+            pip: true,
+            edge: false,
+            flash: true,
+            summary: true,
+            minimap: false,
+            floor: false,
+            guides: false,
+        });
+        expect(wallOf('full')).toEqual({
+            pip: true,
+            edge: true,
+            flash: true,
+            summary: true,
+            minimap: true,
+            floor: true,
+            guides: true,
+        });
+        expect(wallOf('off').pip).toBe(false);
+        // A partial list keeps the minimal defaults it does not mention.
+        expect(wallOf({ edge: true, pip: false })).toMatchObject({
+            edge: true,
+            pip: false,
+            summary: true,
+            minimap: false,
+        });
+    });
 });

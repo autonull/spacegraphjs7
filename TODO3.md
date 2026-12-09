@@ -13,18 +13,19 @@ Every new behavior lands in an existing component that is **repurposed**:
 
 ### Progress
 
-| Workstream | State | Notes |
-| ---------- | ----- | ----- |
+| Workstream       | State    | Notes                                                                                |
+| ---------------- | -------- | ------------------------------------------------------------------------------------ |
 | WS-0 foundations | **done** | `surfaces.ts`, `settings.ts`, `render/dom.ts`, panel helper, `capabilities()`, shots |
-| WS-1 wall status | next | default `minimal`; pip/edge/flash/summary in `frames.ts` |
-| WS-2 motion | pending | renderer `duration` contract + app fly |
-| WS-3 selection | pending | buffer-anchored selection, `topOf` ready |
-| WS-4 render gate | pending | bench first; canvas only behind `?render=canvas` |
-| WS-5 cues/layout | pending | elevation, minimap, floor, guides, shelf |
-| WS-6 zoom range | pending | wall-owned zoom range, trail |
-| WS-7 pin | pending | panel host + `mountMetaWidget` state |
+| WS-1 wall status | **done** | `settings.wall`, pip/edge/flash/summary in `frames.ts`                               |
+| WS-2 motion      | next     | renderer `duration` contract + app fly                                               |
+| WS-3 selection   | pending  | buffer-anchored selection, `topOf` ready                                             |
+| WS-4 render gate | pending  | bench first; canvas only behind `?render=canvas`                                     |
+| WS-5 cues/layout | pending  | elevation, minimap, floor, guides, shelf                                             |
+| WS-6 zoom range  | pending  | wall-owned zoom range, trail                                                         |
+| WS-7 pin         | pending  | panel host + `mountMetaWidget` state                                                 |
 
 WS-0 deviations from revision 2, all deliberate:
+
 - `cellWidth`/`cellHeight` stay in `pi-repl/src/tui-render.ts`: the em ratio is
   measured once from the DOM, so `surfaces.ts` stays pure and unit-testable.
   `Surface` carries `cellW`, `cellH`, `scale` and `label`, so the DOM renderer
@@ -58,7 +59,7 @@ component in §2 instead.
   column (`index.html:109`), so the cell and glyph layers fill the window.
   Regression test: `tests/zoom-terminal.spec.ts` "the matrix fills its node…".
 - Per-terminal node cache + positions-only drag (`src/main.ts:215-260,
-  1323-1350`); a push rebuilds only the terminal that changed.
+1323-1350`); a push rebuilds only the terminal that changed.
 - Fixed advances and screen-space chrome: mono in the spec style,
   `geometricPrecision`, no kerning/ligatures/optical sizing; 1px cursor and
   window hairline via `--zt-scale`; 0.5 world-px cell bleed; head height
@@ -66,7 +67,7 @@ component in §2 instead.
 - **23 e2e tests pass**, `tsc --noEmit` passes, `shots/01…10` regenerate.
 
 ```bash
-pnpm --dir app/zoom-terminal run test:e2e        # 24 passed
+pnpm --dir app/zoom-terminal run test:e2e        # 29 passed
 pnpm --dir app/zoom-terminal run shot            # shots/01…10
 ```
 
@@ -74,26 +75,26 @@ pnpm --dir app/zoom-terminal run shot            # shots/01…10
 
 ## 1. Capability inventory (survive or grow)
 
-| # | Capability (today) | After | Component |
-| - | ------------------ | ----- | --------- |
-| 1 | real PTY per window, simulated fallback | unchanged | `session.ts`, `pty-app.ts`, `shell-app.ts` |
-| 2 | click focus, `Esc`, broadcast, chords, paste | unchanged; `Alt+←/→` added | `main.ts` input |
-| 3 | IME at the cursor cell | unchanged; follows world or pinned | `surfaces.ts`, `main.ts` |
-| 4 | selection + copy | **grows:** survives output and wheel scroll | `surfaces.ts`, `main.ts` |
-| 5 | wheel history, mouse reporting | unchanged | `pty-app.ts`, `main.ts` |
-| 6 | move, grid resize, font resize | unchanged; tweened | `frames.ts`, `motion.ts` |
-| 7 | dive, fit, tile | **grows:** animated, zoom trail, shelf/focus | `zoom.ts`, `motion.ts`, `main.ts` |
-| 8 | notes (world/pinned, editable, movable) | unchanged | `notes.ts` |
-| 9 | pinned terminal | **new** | `notes.ts` + `mountMetaWidget` |
-| 10 | frames, metaframes, affordances | unchanged; decorations grow | `frames.ts` |
-| 11 | unread/busy/idle/scroll/size/scale | **grows:** pip, edge, flash, header summary | `frames.ts`, `main.ts` |
-| 12 | layout and note persistence | **grows:** one store, migrated | `settings.ts` |
-| 13 | cwd, new terminal in cwd, close, exit | unchanged | `main.ts`, `session.ts` |
-| 14 | header commands, `__zt` API | unchanged; new methods | `main.ts` |
-| 15 | camera zoom/pan | **grows:** global range, trail | `zoom.ts`, renderer |
-| 16 | per-cell DOM matrix | **grows:** DOM or one screen canvas | `render/` |
-| 17 | — | **new:** minimap, floor, alignment guides | `surfaces.ts`, `frames.ts`, `main.ts` |
-| 18 | — | hooks only: links, find, images, a11y | `render/` contract |
+| #   | Capability (today)                           | After                                        | Component                                  |
+| --- | -------------------------------------------- | -------------------------------------------- | ------------------------------------------ |
+| 1   | real PTY per window, simulated fallback      | unchanged                                    | `session.ts`, `pty-app.ts`, `shell-app.ts` |
+| 2   | click focus, `Esc`, broadcast, chords, paste | unchanged; `Alt+←/→` added                   | `main.ts` input                            |
+| 3   | IME at the cursor cell                       | unchanged; follows world or pinned           | `surfaces.ts`, `main.ts`                   |
+| 4   | selection + copy                             | **grows:** survives output and wheel scroll  | `surfaces.ts`, `main.ts`                   |
+| 5   | wheel history, mouse reporting               | unchanged                                    | `pty-app.ts`, `main.ts`                    |
+| 6   | move, grid resize, font resize               | unchanged; tweened                           | `frames.ts`, `motion.ts`                   |
+| 7   | dive, fit, tile                              | **grows:** animated, zoom trail, shelf/focus | `zoom.ts`, `motion.ts`, `main.ts`          |
+| 8   | notes (world/pinned, editable, movable)      | unchanged                                    | `notes.ts`                                 |
+| 9   | pinned terminal                              | **new**                                      | `notes.ts` + `mountMetaWidget`             |
+| 10  | frames, metaframes, affordances              | unchanged; decorations grow                  | `frames.ts`                                |
+| 11  | unread/busy/idle/scroll/size/scale           | **grows:** pip, edge, flash, header summary  | `frames.ts`, `main.ts`                     |
+| 12  | layout and note persistence                  | **grows:** one store, migrated               | `settings.ts`                              |
+| 13  | cwd, new terminal in cwd, close, exit        | unchanged                                    | `main.ts`, `session.ts`                    |
+| 14  | header commands, `__zt` API                  | unchanged; new methods                       | `main.ts`                                  |
+| 15  | camera zoom/pan                              | **grows:** global range, trail               | `zoom.ts`, renderer                        |
+| 16  | per-cell DOM matrix                          | **grows:** DOM or one screen canvas          | `render/`                                  |
+| 17  | —                                            | **new:** minimap, floor, alignment guides    | `surfaces.ts`, `frames.ts`, `main.ts`      |
+| 18  | —                                            | hooks only: links, find, images, a11y        | `render/` contract                         |
 
 Every capability in rows 1–14 has an existing e2e test or is covered by the
 `__zt` API; §6 requires the full suite green after every workstream.
@@ -104,21 +105,21 @@ Every capability in rows 1–14 has an existing e2e test or is covered by the
 
 ### 2.1 Modules and one responsibility each
 
-| Module | Responsibility | Replaces / repurposes |
-| ------ | -------------- | --------------------- |
-| `src/main.ts` | composition root: `defs`, sessions, projection, input routing, boot | keeps `defs`, leaves geometry/pin/persist to the modules below |
-| `src/surfaces.ts` | **one** geometry table: world rect, screen rect, cells, hit test, elevation, fit bounds | `worldRects`, `worldRectToScreen`, `cellScreenRect`, `cellIn`, `keyAtPointer` math |
-| `src/frames.ts` | **one** screen-space chrome for every window: plate/head/status/grip + pip/edge/flash/guides; mounts `minimap.ts` | grows; no new `wall.ts` or `chrome.ts` |
-| `src/notes.ts` | **one** panel host: note content and pinned terminal content, world ↔ screen pin | grows; no new `pinned.ts` |
-| `src/settings.ts` | **one** versioned persistence store: layout, notes, wall, render, pinned | `LAYOUT_KEY`, notes `STORAGE_KEY`/`LEGACY_KEY` |
-| `src/motion.ts` | **one** rAF tween/fly helper, reduced-motion aware | `requestAnimationFrame` blocks in `tileAll`, pin, etc. |
-| `src/zoom.ts` | **one** camera model: `fitAll`, `fitTerminal`, `dive`, range, trail | fit/trail logic from `main.ts` |
-| `src/render/` | **one** content strategy: `dom.ts` (matrix), `canvas.ts` (screen canvas), `index.ts` chooser | `matrixNode` moves to `render/dom.ts`; no `canvas.ts` at the app root |
-| `src/minimap.ts` | pure presentation of `surfaces.ts` (a view, not a system) | new, 80 lines, reads only the surface table |
-| `src/session.ts` | session contract (unchanged) | — |
-| `src/pty-app.ts`, `src/shell-app.ts` | transports (unchanged) | — |
-| `pi-repl/src/metaframe.ts` | affordance overlay (unchanged) | reused for guides/pinned hit targets |
-| `pi-repl/src/tui-render.ts` | metrics + `rgbaDataUrl` (unchanged) | reused |
+| Module                               | Responsibility                                                                                                    | Replaces / repurposes                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `src/main.ts`                        | composition root: `defs`, sessions, projection, input routing, boot                                               | keeps `defs`, leaves geometry/pin/persist to the modules below                     |
+| `src/surfaces.ts`                    | **one** geometry table: world rect, screen rect, cells, hit test, elevation, fit bounds                           | `worldRects`, `worldRectToScreen`, `cellScreenRect`, `cellIn`, `keyAtPointer` math |
+| `src/frames.ts`                      | **one** screen-space chrome for every window: plate/head/status/grip + pip/edge/flash/guides; mounts `minimap.ts` | grows; no new `wall.ts` or `chrome.ts`                                             |
+| `src/notes.ts`                       | **one** panel host: note content and pinned terminal content, world ↔ screen pin                                  | grows; no new `pinned.ts`                                                          |
+| `src/settings.ts`                    | **one** versioned persistence store: layout, notes, wall, render, pinned                                          | `LAYOUT_KEY`, notes `STORAGE_KEY`/`LEGACY_KEY`                                     |
+| `src/motion.ts`                      | **one** rAF tween/fly helper, reduced-motion aware                                                                | `requestAnimationFrame` blocks in `tileAll`, pin, etc.                             |
+| `src/zoom.ts`                        | **one** camera model: `fitAll`, `fitTerminal`, `dive`, range, trail                                               | fit/trail logic from `main.ts`                                                     |
+| `src/render/`                        | **one** content strategy: `dom.ts` (matrix), `canvas.ts` (screen canvas), `index.ts` chooser                      | `matrixNode` moves to `render/dom.ts`; no `canvas.ts` at the app root              |
+| `src/minimap.ts`                     | pure presentation of `surfaces.ts` (a view, not a system)                                                         | new, 80 lines, reads only the surface table                                        |
+| `src/session.ts`                     | session contract (unchanged)                                                                                      | —                                                                                  |
+| `src/pty-app.ts`, `src/shell-app.ts` | transports (unchanged)                                                                                            | —                                                                                  |
+| `pi-repl/src/metaframe.ts`           | affordance overlay (unchanged)                                                                                    | reused for guides/pinned hit targets                                               |
+| `pi-repl/src/tui-render.ts`          | metrics + `rgbaDataUrl` (unchanged)                                                                               | reused                                                                             |
 
 ### 2.2 Dependency direction
 
@@ -149,7 +150,7 @@ export type Surface = {
     readonly screen: ScreenRect;
     readonly columns: number;
     readonly rows: number;
-    readonly cellW: number;   // world units per cell
+    readonly cellW: number; // world units per cell
     readonly cellH: number;
 };
 ```
@@ -173,16 +174,16 @@ export type Surface = {
 
 ### 2.4 One overlay stack
 
-| z | Layer | Owner |
-| - | ----- | ----- |
-| 0 | floor dot grid (CSS background) | `main`/`frames` via `--zt-floor-*` |
-| 1 | CSS3D world nodes (DOM text/cells) | `render/dom.ts` |
-| 3 | screen canvas (cells + glyphs) | `render/canvas.ts` |
-| 4 | selection blocks | `main` |
-| 5 | window plates: surface, head, grip | `frames.ts` |
-| 6 | pips, edge, flash, guides | `frames.ts` |
-| 7 | IME textarea | `main` |
-| 8 | metaframe affordances | `pi-repl/metaframe.ts` |
+| z   | Layer                              | Owner                              |
+| --- | ---------------------------------- | ---------------------------------- |
+| 0   | floor dot grid (CSS background)    | `main`/`frames` via `--zt-floor-*` |
+| 1   | CSS3D world nodes (DOM text/cells) | `render/dom.ts`                    |
+| 3   | screen canvas (cells + glyphs)     | `render/canvas.ts`                 |
+| 4   | selection blocks                   | `main`                             |
+| 5   | window plates: surface, head, grip | `frames.ts`                        |
+| 6   | pips, edge, flash, guides          | `frames.ts`                        |
+| 7   | IME textarea                       | `main`                             |
+| 8   | metaframe affordances              | `pi-repl/metaframe.ts`             |
 
 The canvas is absent in `dom` mode. Pinned panels are at layer 5/6 through
 `frames.ts`; they are not a separate stage.
@@ -197,7 +198,7 @@ export interface TerminalRender {
     update(surface: Surface, snapshot: TerminalTuiSnapshot): void;
     /** Pinned body: html (dom) or '' when the canvas draws it. */
     body(surface: Surface, snapshot: TerminalTuiSnapshot): string;
-    draw(): void;      // canvas: paint dirty surfaces; dom: no-op
+    draw(): void; // canvas: paint dirty surfaces; dom: no-op
     dispose(): void;
 }
 ```
@@ -238,9 +239,9 @@ export type Settings = {
     version: 3;
     layout: readonly SavedTerm[];
     notes: readonly SavedNote[];
-    wall: WallPreset | Partial<WallConfig>;   // §WS-1
-    render: 'dom' | 'canvas' | 'auto';       // §WS-4
-    pinned: readonly string[];               // terminal keys
+    wall: WallPreset | Partial<WallConfig>; // §WS-1
+    render: 'dom' | 'canvas' | 'auto'; // §WS-4
+    pinned: readonly string[]; // terminal keys
     panels: Readonly<Record<string, MetaWidgetState>>; // §WS-7
 };
 ```
@@ -289,97 +290,93 @@ export const tween = (
 
 ## 3. WS-0 — Foundations first (no behavior change)
 
-Extract before adding features. Each slice leaves the 24 e2e tests and the
+Extract before adding features. Each slice leaves the e2e suite and the
 unit tests green and the screenshots unchanged.
 
 - [x] **0.1 `surfaces.ts`.** One table (`sync`, `get`, `screen`,
-  `cellScreenRect`, `cellAt`, `hit`, `worldBounds`) plus the pure `topOf`.
-  `main.syncSurfaces` fills it from window offsets/scales and note geometry;
-  `frames` reads `rectOf` and `cellOf` from it; selection, IME, the wheel,
-  placement and tiling all resolve cells through it. No visual change.
-  Tests: `tests/surfaces.test.ts` covers `topOf` and `cellAt` on a world and
-  a screen surface, plus projection and bounds. Deviation: the em ratio stays
-  in `tui-render` (it needs a DOM measurement), so `Surface` carries the
-  computed `cellW`/`cellH`/`scale`/`label`.
+      `cellScreenRect`, `cellAt`, `hit`, `worldBounds`) plus the pure `topOf`.
+      `main.syncSurfaces` fills it from window offsets/scales and note geometry;
+      `frames` reads `rectOf` and `cellOf` from it; selection, IME, the wheel,
+      placement and tiling all resolve cells through it. No visual change.
+      Tests: `tests/surfaces.test.ts` covers `topOf` and `cellAt` on a world and
+      a screen surface, plus projection and bounds. Deviation: the em ratio stays
+      in `tui-render` (it needs a DOM measurement), so `Surface` carries the
+      computed `cellW`/`cellH`/`scale`/`label`.
 - [x] **0.2 `settings.ts`.** `zoom-terminal:settings-v3` with
-  `load`/`save(patch)`; migrates `layout-v2`, `notes-v2` and `notes-v1`
-  (v1 becomes pinned notes), leaves the old keys untouched for a rollback.
-  `main` saves layout through it; `notes` saves/restores through it. The
-  welcome note still appears only when no notes key ever existed.
-  Tests: `tests/settings.test.ts` reads v2 layout/notes and v1 pinned notes,
-  keeps an explicit empty list distinct from no notes, and merges saves.
-  Remaining: `subscribe()` when WS-1 adds wall settings; `SavedTerm`/`SavedNote`
-  now live in `settings.ts`.
+      `load`/`save(patch)`; migrates `layout-v2`, `notes-v2` and `notes-v1`
+      (v1 becomes pinned notes), leaves the old keys untouched for a rollback.
+      `main` saves layout through it; `notes` saves/restores through it. The
+      welcome note still appears only when no notes key ever existed.
+      Tests: `tests/settings.test.ts` reads v2 layout/notes and v1 pinned notes,
+      keeps an explicit empty list distinct from no notes, and merges saves.
+      Remaining: `subscribe()` when WS-1 adds wall settings; `SavedTerm`/`SavedNote`
+      now live in `settings.ts`.
 - [x] **0.3 `render/dom.ts`.** The matrix markup and its per-terminal cache
-  moved; it takes a `Surface` + snapshot, and the HTML, metrics, bleed,
-  cursor and CSS stay identical. `main.project` calls `render.nodes`; a push
-  calls `render.invalidate`, and `nodes()` rebuilds only when the snapshot
-  object or geometry changed. No double build on a push (the projection
-  already rebuilt from the source snapshot). No visual change; the matrix
-  tests pass. `body`/`draw` wait for WS-4/WS-7.
+      moved; it takes a `Surface` + snapshot, and the HTML, metrics, bleed,
+      cursor and CSS stay identical. `main.project` calls `render.nodes`; a push
+      calls `render.invalidate`, and `nodes()` rebuilds only when the snapshot
+      object or geometry changed. No double build on a push (the projection
+      already rebuilt from the source snapshot). No visual change; the matrix
+      tests pass. `body`/`draw` wait for WS-4/WS-7.
 - [x] **0.4 Panel helper.** `pinToScreen`/`unpinToWorld` exported from
-  `notes.ts`; `togglePin` uses them. `mountMetaWidget` accepts caller-owned
-  `state`/`onChange` and then never reads or writes storage; existing
-  pi-repl callers are unchanged. Tests: `app/pi-repl/tests/meta-widget.test.ts`
-  covers injected state and the standalone key; the notes e2e test is unchanged.
+      `notes.ts`; `togglePin` uses them. `mountMetaWidget` accepts caller-owned
+      `state`/`onChange` and then never reads or writes storage; existing
+      pi-repl callers are unchanged. Tests: `app/pi-repl/tests/meta-widget.test.ts`
+      covers injected state and the standalone key; the notes e2e test is unchanged.
 - [x] **0.5 Capability guard.** `window.__zt.capabilities()` returns the
-  baseline row names (pty, focus, broadcast, chords, paste, ime, selection,
-  copy, wheel, mouse-report, move, grid-resize, font-resize, dive, fit, tile,
-  notes, frames, metaframes, unread, busy, idle, scroll, size, scale, layout,
-  persistence, cwd, close, exit, commands, api, zoom, pan, matrix). The e2e
-  spec asserts it is a superset with no duplicates. Later workstreams append
-  (`wall`, `motion`, `zoom-range`, `pinned`, `minimap`, `floor`, `guides`,
-  `canvas`) only with tests.
+      baseline row names (pty, focus, broadcast, chords, paste, ime, selection,
+      copy, wheel, mouse-report, move, grid-resize, font-resize, dive, fit, tile,
+      notes, frames, metaframes, unread, busy, idle, scroll, size, scale, layout,
+      persistence, cwd, close, exit, commands, api, zoom, pan, matrix). The e2e
+      spec asserts it is a superset with no duplicates. Later workstreams append
+      (`wall`, `motion`, `zoom-range`, `pinned`, `minimap`, `floor`, `guides`,
+      `canvas`) only with tests.
 - [x] **0.6 Baseline shots.** `shots/01…07` regenerated; the scene is
-  unchanged (the shot script writes 01–07 for this app).
+      unchanged (the shot script writes 01–07 for this app).
 
 **Effort:** 1–1.5 d (spent). **Risk:** low. **Do not** start WS-1…7 before
 0.1–0.3; now start WS-1.
 
 ---
 
-## 4. WS-1 — Wall status (optional, configurable)
+## 4. WS-1 — Wall status (done)
 
 **Goal:** the wall is readable at rest; no hidden head required.
 
-- Config lives in `settings.wall`; no `wall.ts`:
-  ```ts
-  type WallConfig = {
-      pip: boolean; edge: boolean; flash: boolean; summary: boolean;
-      minimap: boolean; floor: boolean; guides: boolean;
-  };
-  type WallPreset = 'full' | 'minimal' | 'off';
-  ```
-- Presets: `full` (all), `minimal` (pip, flash, summary), `off` (none).
-  **Default `minimal`.**
-- `?wall=off|minimal|full` or `?wall=pip,flash`; header `wall` button cycles
-  full → minimal → off; CSS vars `--zt-pip-size` (6px), `--zt-pip-color`,
-  `--zt-flash-ms` (320ms), `--zt-edge-alpha` (0.35); per-window override
-  `def.wall`.
-- **In `frames.ts`, not a new layer:** the frame is now always visible
-  (`opacity:1`), only the head and the resize grip fade
-  (`.pane-head, .pane-resize` opacity 0 → 1 on hover/focus). The plate
-  carries `data-status`; CSS draws the edge and flash from it. A
-  `<span class="zt-pip">` sits inside the frame at the top-right, always
-  visible; `pointerdown` focuses. This removes the planned
-  `.zt-pip-layer` and `.zt-edge` layer.
-- Flash: on output in an unfocused window, set `data-flash` on the frame for
-  `--zt-flash-ms`; CSS animation; reduced motion = no animation, edge stays.
-  The flash animates the pip when `edge` is off.
-- Summary: `<span id="wall-summary">` in the header, updated from
-  `markOutput`/`setFocused`/`syncChrome`; click cycles unread. No
-  `aria-live` (it changes on every output); pips carry `aria-label`.
-- A window scrolled back (`status.scroll.offset > 0`) must never be silent:
-  keep its head visible or show `↑` in the pip, so the wall still says the
-  view is not following the live screen.
-- **Acceptance:** at rest with `minimal`, `logs` shows a filled pip after
-  output and no head; `?wall=off` hides all; `?wall=full` shows edge,
-  minimap, floor and guides; the summary counts change; reduced motion
-  disables the flash animation.
-- **Tests:** e2e output/unread/pip; button cycles three presets; URL >
-  storage precedence; `capabilities()` still superset.
+- [x] Config in `settings.wall`, no `wall.ts`: `WallConfig` and
+      `WallPreset` in `settings.ts`, with `wallOf(preset | partial)` resolving
+      the minimal defaults.
+- [x] Presets: `full` (all), `minimal` (pip, flash, summary), `off` (none).
+      **Default `minimal`.**
+- [x] `?wall=off|minimal|full` or `?wall=pip,flash` beats storage; header
+      `wall` button cycles full → minimal → off and persists; CSS vars
+      `--zt-pip-size` (6px), `--zt-pip-color`, `--zt-flash-ms` (320ms),
+      `--zt-edge-alpha` (0.35); `TermDef.wall` merges a per-window override.
+- [x] In `frames.ts`, not a new layer: the frame is always visible; only
+      `.pane-head` and `.pane-resize` fade 0 → 1 on hover/focus (notes keep
+      their head). The plate carries `data-edge`/`data-status`; the CSS draws the
+      edge from them. `<span class="zt-pip">` sits inside the frame top-right,
+      always visible; `pointerdown` grabs the window. No `.zt-pip-layer` or
+      `.zt-edge` layer.
+- [x] Flash: output in an unfocused window sets `data-flash` on the plate
+      for `--zt-flash-ms`, then clears it; reduced motion suppresses the
+      animation but the edge stays. The pip flashes when `edge` is off.
+- [x] Summary: `<span id="wall-summary">` in the header, updated from
+      `markOutput`/`setFocused`/the 100ms host clock; click focuses the next
+      unread window. No `aria-live`; pips carry `aria-label`.
+- [x] A scrolled-back window shows `↑` in its pip, so the wall never says
+      the view is following the live screen when it is not.
+- [x] `__zt.wall()` returns the resolved config; `capabilities()` adds
+      `wall`.
+- [x] Tests: 5 e2e (rest pip/no head, preset cycle, URL > storage, summary
+      click, reduced motion) plus a unit test for preset/override resolution.
+      The pre-existing capability superset test still passes.
 
-**Effort:** 0.5–1 d. **Risk:** low. **Depends:** WS-0.
+**Deviations:** the minimap, floor and guides flags resolve, persist and
+merge, but their rendering is WS-5. `?wall=full` therefore draws the edge,
+pips and summary and no minimap/floor/guides yet. The summary counts
+terminal windows, not note widgets.
+**Effort:** ~1 d. **Risk:** low. **Depends:** WS-0.
 
 ---
 
@@ -388,14 +385,16 @@ unit tests green and the screenshots unchanged.
 **Goal:** camera and windows move continuously; no hard cuts.
 
 **Contract:**
+
 - `FitOptions.duration?: number` (`0` = instant).
 - `ModelRenderer.flyToViewport(viewport, { duration })` and
   `GraphRenderer`; adapter → `sg.cameraControls.flyTo(center, radius,
-  duration, rawZoom)`, normalized zoom converted with `getOrthoZoomRange()`.
+duration, rawZoom)`, normalized zoom converted with `getOrthoZoomRange()`.
 - `applyFit` → `fitView(padding, duration ?? 0, ids, {...})`; the adapter
   already calls `fitView(..., 0)` at `packages/spacegraph-renderer/src/index.ts:235`.
 
 **App:**
+
 - `zoom.ts`: `fitAll`/`fitTerminal`/`dive` pass `duration: 0.45`; trail
   stores `{center, zoom}` before each, cap 50, once per gesture;
   `Alt+←/→` calls `flyToViewport`; `__zt.back()/forward()`.
@@ -452,14 +451,15 @@ performance fix (it keeps the text parse); D (WebGL) is not justified unless
 C fails at 12 terminals. C is gated behind `?render=canvas` until the budget
 passes; `?render=dom` stays.
 
-| Id | Path | Content update | Zoom | Text | Complexity |
-| -- | ---- | -------------- | ---- | ---- | ---------- |
-| A | DOM `<pre>` + `<i>` cell runs | full html parse per push | CSS3D | crisp | low |
-| B | DOM `<pre>` + canvas cells | text parse remains | pixelated cells | crisp text | medium |
-| **C** | one viewport 2D canvas | O(runs) fillRect/fillText; no parse | redraw at screen scale | crisp every zoom | high |
-| D | WebGL instanced atlas | O(cells) quads | shader | atlas | very high |
+| Id    | Path                          | Content update                      | Zoom                   | Text             | Complexity |
+| ----- | ----------------------------- | ----------------------------------- | ---------------------- | ---------------- | ---------- |
+| A     | DOM `<pre>` + `<i>` cell runs | full html parse per push            | CSS3D                  | crisp            | low        |
+| B     | DOM `<pre>` + canvas cells    | text parse remains                  | pixelated cells        | crisp text       | medium     |
+| **C** | one viewport 2D canvas        | O(runs) fillRect/fillText; no parse | redraw at screen scale | crisp every zoom | high       |
+| D     | WebGL instanced atlas         | O(cells) quads                      | shader                 | atlas            | very high  |
 
 **Gate:**
+
 1. `app/zoom-terminal/scripts/render-bench.ts` (Playwright + rAF deltas):
    one 200×60 at 60fps; 4×200×60 all at 30fps; 8×120×40 all at 30fps;
    camera pan/zoom 60fps with 4. `?stress=1` sim scene fills styled runs.
@@ -484,7 +484,7 @@ idle = no draw.
 selection/copy/IME unchanged in both modes; `render=dom` still boots.
 
 **Effort:** 2 d gate + 2–3 d C. **Risk:** high; keep the flag, the DOM path
-and the 24 tests intact. **Depends:** WS-0.3; start the bench early.
+and the e2e suite intact. **Depends:** WS-0.3; start the bench early.
 
 ---
 
@@ -508,14 +508,14 @@ and the 24 tests intact. **Depends:** WS-0.3; start the bench early.
    1px guides in the same frame; clear on release; off with `wall.guides`.
 5. **Layout growth (repurpose `tileAll`):** `layoutWall(mode)` in
    `main.ts`; `tileAll` remains the `grid` preset. `mode: 'grid' | 'shelf' |
-   'focus'`.
-   - `grid`: current uniform pitch (default, behavior preserved).
-   - `shelf`: measured shelf packing by each surface's width/height, wrapping
-     at the visible extent; mixed `def.scale` no longer wastes cells.
-   - `focus`: the focused window at a readable cell size in the centre, the
-     others around it at their own scale.
-   - `?layout=grid|shelf|focus`; persist in settings; tests: final rects
-     inside, non-overlapping, all keys present.
+'focus'`.
+    - `grid`: current uniform pitch (default, behavior preserved).
+    - `shelf`: measured shelf packing by each surface's width/height, wrapping
+      at the visible extent; mixed `def.scale` no longer wastes cells.
+    - `focus`: the focused window at a readable cell size in the centre, the
+      others around it at their own scale.
+    - `?layout=grid|shelf|focus`; persist in settings; tests: final rects
+      inside, non-overlapping, all keys present.
 6. **Acceptance:** clicking an overlap focuses the front; minimap matches the
    wall; floor parallaxes; guide snaps; shelf packs small and large windows
    without overlap; `grid` output equals today's `tileAll`.
@@ -537,7 +537,7 @@ and the 24 tests intact. **Depends:** WS-0.3; start the bench early.
 - `FitOptions.zoomRangeFit?: number`; `applyFit` calls `fitView` then
   `setOrthoZoomRange(options.zoomRangeFit)`.
 - `zoom.ts`: `wallFitZoom()` = `sx * min(extent.width / wallW,
-  extent.height / wallH)` from `surfaces.worldBounds()`,
+extent.height / wallH)` from `surfaces.worldBounds()`,
   `renderer.getViewport().extent` and `pxPerUnit`, with fit padding;
   `applyWallRange()` after boot, tile/add/remove/layout; `fitAll`,
   `fitTerminal` and the note dive (`zoom.fit(key)`) pass
@@ -560,12 +560,12 @@ and the 24 tests intact. **Depends:** WS-0.3; start the bench early.
   `def.pinned` is stored in `settings.pinned`; geometry is
   `settings.panels[key]`, consumed by the meta-widget `state` hook.
 - `togglePin(key)`:
-  - **World → screen:** reuse `pinToScreen` (the exact `togglePin` math in
-    `notes.ts:154`) to keep the window where the eye left it; hide its world
-    model node; mount a panel via `mountMetaWidget`; body =
-    `render.body(surface, snapshot)` (DOM matrix at `13px`, or canvas region).
-  - **Screen → world:** `unpinToWorld`; remove the panel; restore the world
-    node and surface; re-project.
+    - **World → screen:** reuse `pinToScreen` (the exact `togglePin` math in
+      `notes.ts:154`) to keep the window where the eye left it; hide its world
+      model node; mount a panel via `mountMetaWidget`; body =
+      `render.body(surface, snapshot)` (DOM matrix at `13px`, or canvas region).
+    - **Screen → world:** `unpinToWorld`; remove the panel; restore the world
+      node and surface; re-project.
 - Pinned surface registers in `surfaces` with `home: 'screen'`; selection,
   IME, hit-test and copy use the same `surfaces`/`selection` code; `Esc` does
   not unpin.
@@ -606,16 +606,16 @@ not preclude them, and `capabilities()` must not claim them yet.
 
 ## 12. Sequencing
 
-| Order | Workstream | Depends on | Effort | Risk |
-| ----- | ---------- | ---------- | ------ | ---- |
-| 0 | WS-0 foundations | — | 1–1.5 d | low |
-| 1 | WS-1 wall status | 0 | 0.5–1 d | low |
-| 2 | WS-2 motion | 0 | 1–1.5 d | medium |
-| 3 | WS-3 selection | 0 | 1 d | low–med |
-| 4 | WS-6 zoom range | 0, 2 | 0.5 d | low |
-| 5 | WS-4 render gate | 0 (bench early) | 2 d + 2–3 d | high |
-| 6 | WS-5 cues/layout | 0, 1; minimap after 4 | 2–3 d | low–med |
-| 7 | WS-7 pin | 0, 3, 4 | 2–3 d | high |
+| Order | Workstream       | Depends on            | Effort      | Risk    |
+| ----- | ---------------- | --------------------- | ----------- | ------- |
+| 0     | WS-0 foundations | —                     | 1–1.5 d     | low     |
+| 1     | WS-1 wall status | 0                     | 0.5–1 d     | low     |
+| 2     | WS-2 motion      | 0                     | 1–1.5 d     | medium  |
+| 3     | WS-3 selection   | 0                     | 1 d         | low–med |
+| 4     | WS-6 zoom range  | 0, 2                  | 0.5 d       | low     |
+| 5     | WS-4 render gate | 0 (bench early)       | 2 d + 2–3 d | high    |
+| 6     | WS-5 cues/layout | 0, 1; minimap after 4 | 2–3 d       | low–med |
+| 7     | WS-7 pin         | 0, 3, 4               | 2–3 d       | high    |
 
 Start the WS-4 benchmark early (read-only); implement C only after 1–3 land.
 Commit one workstream at a time, only when asked. Each commit keeps the

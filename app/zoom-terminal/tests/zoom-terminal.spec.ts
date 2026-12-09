@@ -600,3 +600,120 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     await page.waitForTimeout(400);
     expect((await statusOf(page, 'shell')).scroll!.offset).toBeGreaterThan(0);
 });
+
+// ---------------------------------------------------------------------------
+// WS-1 — The wall: status at rest, no hidden head required.
+
+const wallPreset = (page: Page): Promise<string | undefined> =>
+    page.evaluate(() => document.getElementById('graph')?.dataset['wall']);
+
+const visiblePips = (page: Page): Promise<number> =>
+    page.evaluate(
+        () =>
+            [...document.querySelectorAll<HTMLElement>('[data-zt-key] .zt-pip')].filter(
+                (pip) => !pip.hidden,
+            ).length,
+    );
+
+test('the wall reads at rest: output fills a pip while the head is hidden', async ({ page }) => {
+    await typeIn(page, 'logs', 'sleep 1; echo wall-hello');
+    await setFocused(page, 'build');
+    await page.waitForFunction(() => window.__zt.status('logs').unread === true, undefined, {
+        timeout: 8000,
+    });
+    // Park the pointer away from every plate, so nothing is hovered.
+    await page.mouse.move(1, 1);
+    await page.waitForTimeout(250);
+    const wall = await page.evaluate(() => {
+        const frame = document.querySelector<HTMLElement>('[data-zt-key="logs"]')!;
+        const pip = frame.querySelector<HTMLElement>('.zt-pip')!;
+        const head = frame.querySelector<HTMLElement>('.pane-head')!;
+        return {
+            hidden: pip.hidden,
+            unread: pip.classList.contains('unread'),
+            head: getComputedStyle(head).opacity,
+            frame: getComputedStyle(frame).opacity,
+            edge: frame.dataset['edge'],
+            summary: document.getElementById('wall-summary')?.textContent ?? '',
+        };
+    });
+    expect(wall.hidden).toBe(false);
+    expect(wall.unread).toBe(true);
+    expect(wall.frame).toBe('1');
+    expect(Number(wall.head)).toBeLessThan(0.05);
+    expect(wall.edge).toBe('false');
+    expect(wall.summary).toContain('●');
+    expect(await page.evaluate(() => window.__zt.capabilities())).toContain('wall');
+});
+
+test('the wall button cycles full, minimal and off', async ({ page }) => {
+    expect(await wallPreset(page)).toBe('minimal');
+    expect(await visiblePips(page)).toBe(4);
+    await page.locator('#wall').click();
+    expect(await wallPreset(page)).toBe('off');
+    expect(await visiblePips(page)).toBe(0);
+    await page.locator('#wall').click();
+    expect(await wallPreset(page)).toBe('full');
+    expect(await visiblePips(page)).toBe(4);
+    const edge = await page.evaluate(
+        () => document.querySelector<HTMLElement>('[data-zt-key="shell"]')?.dataset['edge'],
+    );
+    expect(edge).toBe('true');
+    await page.locator('#wall').click();
+    expect(await wallPreset(page)).toBe('minimal');
+});
+
+test('the wall URL beats storage, and storage applies without one', async ({ page }) => {
+    // This runs after the beforeEach clear, so it seeds the last value seen.
+    await page.addInitScript(() =>
+        localStorage.setItem(
+            'zoom-terminal:settings-v3',
+            JSON.stringify({ version: 3, wall: 'full' }),
+        ),
+    );
+    await page.goto('/?wall=off');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    expect(await wallPreset(page)).toBe('off');
+    expect(await visiblePips(page)).toBe(0);
+
+    await page.goto('/');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    expect(await wallPreset(page)).toBe('full');
+    expect(await visiblePips(page)).toBe(4);
+});
+
+test('the wall summary focuses the next unread window', async ({ page }) => {
+    // Wait for every boot prompt, then clear the two windows that must not be
+    // the next unread, so only the logs command can be counted.
+    await page.waitForFunction(() =>
+        ['build', 'shell', 'logs'].every((key) => window.__zt.text(key).includes('❯')),
+    );
+    await setFocused(page, 'build');
+    await typeIn(page, 'shell', 'sleep 1; echo wall-summary');
+    await setFocused(page, 'notes');
+    await setFocused(page, 'logs');
+    await page.waitForFunction(() => window.__zt.status('shell').unread === true, undefined, {
+        timeout: 8000,
+    });
+    expect(
+        await page.evaluate(() => document.getElementById('wall-summary')?.textContent ?? ''),
+    ).toContain('●');
+    await page.locator('#wall-summary').click();
+    expect(await focusedOf(page)).toBe('shell');
+});
+
+test('reduced motion kills the flash but keeps the wall', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await typeIn(page, 'logs', 'sleep 1; echo wall-flash');
+    await setFocused(page, 'build');
+    await page.waitForFunction(() => window.__zt.status('logs').unread === true, undefined, {
+        timeout: 8000,
+    });
+    const flashing = await page.evaluate(
+        () => document.querySelector<HTMLElement>('[data-zt-key="logs"]')?.dataset['flash'],
+    );
+    expect(flashing).toBeUndefined();
+    expect(await visiblePips(page)).toBe(4);
+});

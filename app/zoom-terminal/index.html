@@ -16,6 +16,10 @@
                 --accent: #7cc4ff;
                 --tg-fg: #c7cdd5;
                 --tg-bg: #16191d;
+                --zt-pip-size: 6px;
+                --zt-pip-color: var(--accent);
+                --zt-flash-ms: 320ms;
+                --zt-edge-alpha: 0.35;
             }
             * {
                 box-sizing: border-box;
@@ -284,18 +288,29 @@
                 position: absolute;
                 z-index: 5;
                 pointer-events: none;
-                opacity: 0;
-                transition: opacity 0.18s ease;
+                opacity: 1;
             }
-            .pane-frame:hover,
-            .pane-frame:focus-within,
-            .pane-frame[data-mf-active='true'],
-            .pane-frame.zt-focused {
+            /* Only the chrome fades: the plate and the pip stay, so the wall is
+               readable at rest without a hidden head. */
+            .pane-frame .pane-head,
+            .pane-frame .pane-resize {
+                opacity: 0;
+                transition: opacity 0.16s ease;
+            }
+            .pane-frame:hover .pane-head,
+            .pane-frame:focus-within .pane-head,
+            .pane-frame[data-mf-active='true'] .pane-head,
+            .pane-frame.zt-focused .pane-head,
+            .pane-frame:hover .pane-resize,
+            .pane-frame:focus-within .pane-resize,
+            .pane-frame[data-mf-active='true'] .pane-resize,
+            .pane-frame.zt-focused .pane-resize {
                 opacity: 1;
             }
             /* A note's frame is its border: always visible, its head always the
                drag handle, its surface transparent so the text stays editable. */
-            .pane-frame.zt-note-frame {
+            .pane-frame.zt-note-frame .pane-head,
+            .pane-frame.zt-note-frame .pane-resize {
                 opacity: 1;
             }
             .pane-frame.zt-note-frame .pane-surface {
@@ -303,6 +318,86 @@
                 cursor: default;
             }
             .pane-frame[hidden] {
+                display: none;
+            }
+            /* The pip: the status that needs no head. An unread dot is filled;
+               a scrolled-back view shows an arrow instead. */
+            .zt-pip {
+                position: absolute;
+                top: 4px;
+                right: 4px;
+                z-index: 2;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: var(--zt-pip-size);
+                height: var(--zt-pip-size);
+                border-radius: 50%;
+                border: 1px solid color-mix(in srgb, var(--muted) 55%, transparent);
+                background: transparent;
+                pointer-events: auto;
+                cursor: pointer;
+                font-size: 9px;
+                line-height: 1;
+                color: var(--muted);
+            }
+            .zt-pip.unread {
+                background: var(--zt-pip-color);
+                border-color: var(--zt-pip-color);
+                color: var(--bg);
+            }
+            .zt-pip.back {
+                width: auto;
+                min-width: calc(var(--zt-pip-size) + 4px);
+                padding: 0 2px;
+                border-radius: 3px;
+                color: var(--accent);
+                border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+            }
+            /* The edge is the plate's own outline: the wall says "look here"
+               without a title bar. */
+            #graph .pane-frame[data-edge='true'] .pane-surface {
+                box-shadow: inset 0 0 0 1px
+                    color-mix(in srgb, var(--muted) calc(var(--zt-edge-alpha) * 100%), transparent);
+            }
+            #graph .pane-frame[data-edge='true'][data-status='unread'] .pane-surface,
+            #graph .pane-frame[data-edge='true'][data-status='back'] .pane-surface {
+                box-shadow: inset 0 0 0 1px
+                    color-mix(
+                        in srgb,
+                        var(--accent) calc(var(--zt-edge-alpha) * 100% + 20%),
+                        transparent
+                    );
+            }
+            /* Flash: one short animation on the pip (or the plate when the edge
+               is on) per output. Reduced motion disables it; the edge stays. */
+            #graph .pane-frame[data-flash='true'] .zt-pip,
+            #graph .pane-frame[data-flash='true'][data-edge='true'] .pane-surface {
+                animation: zt-flash var(--zt-flash-ms) ease-out;
+            }
+            @keyframes zt-flash {
+                from {
+                    filter: brightness(1.9);
+                }
+                to {
+                    filter: brightness(1);
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                #graph .pane-frame[data-flash='true'] .zt-pip,
+                #graph .pane-frame[data-flash='true'][data-edge='true'] .pane-surface {
+                    animation: none;
+                }
+            }
+            /* The header summary: counts of unread and scrolled-back windows. */
+            #wall-summary {
+                cursor: pointer;
+                font-variant-numeric: tabular-nums;
+            }
+            #wall-summary.unread {
+                color: var(--accent);
+            }
+            #wall-summary[hidden] {
                 display: none;
             }
             /* A hairline shared with the window: screen-space, so it stays one
@@ -540,7 +635,16 @@
             >
                 bcast
             </button>
+            <button
+                id="wall"
+                type="button"
+                aria-pressed="false"
+                title="Cycle the wall: full, minimal, off"
+            >
+                wall:minimal
+            </button>
             <span class="spacer"></span>
+            <span class="hint" id="wall-summary"></span>
             <span class="hint" id="status">starting…</span>
             <button
                 class="help"

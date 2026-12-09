@@ -25,10 +25,59 @@ export type SavedNote = {
     height: number;
 };
 
+export type WallConfig = {
+    readonly pip: boolean;
+    readonly edge: boolean;
+    readonly flash: boolean;
+    readonly summary: boolean;
+    readonly minimap: boolean;
+    readonly floor: boolean;
+    readonly guides: boolean;
+};
+
+export type WallPreset = 'full' | 'minimal' | 'off';
+
+const WALL_PRESETS: Record<WallPreset, WallConfig> = {
+    full: {
+        pip: true,
+        edge: true,
+        flash: true,
+        summary: true,
+        minimap: true,
+        floor: true,
+        guides: true,
+    },
+    minimal: {
+        pip: true,
+        edge: false,
+        flash: true,
+        summary: true,
+        minimap: false,
+        floor: false,
+        guides: false,
+    },
+    off: {
+        pip: false,
+        edge: false,
+        flash: false,
+        summary: false,
+        minimap: false,
+        floor: false,
+        guides: false,
+    },
+};
+
+/** The wall's default is `minimal`: readable at rest, without edge or heads. */
+export const wallOf = (wall: WallPreset | Partial<WallConfig> | undefined): WallConfig => ({
+    ...WALL_PRESETS[typeof wall === 'string' ? wall : 'minimal'],
+    ...(typeof wall === 'object' ? wall : {}),
+});
+
 export type Settings = {
     readonly version: 3;
     readonly layout?: readonly SavedTerm[];
     readonly notes?: readonly SavedNote[];
+    readonly wall?: WallPreset | Partial<WallConfig>;
 };
 
 export const NOTE_WIDTH = 300;

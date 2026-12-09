@@ -9,6 +9,8 @@
  * note (pin toggle); geometry policy stays with the host through callbacks.
  * This module owns DOM and pointer wiring only.
  */
+import type { WallConfig } from './settings';
+
 export type FrameKind = 'terminal' | 'note';
 
 export type FrameStatus = {
@@ -30,6 +32,8 @@ export type FramesHost = {
     readonly kindOf: (key: string) => FrameKind;
     readonly titleOf: (key: string) => string;
     readonly statusOf: (key: string) => FrameStatus;
+    /** The wall at this window: the global config plus its own override. */
+    readonly wallOf: (key: string) => WallConfig;
     /** Terminal grid size. */
     readonly sizeOf: (key: string) => { readonly columns: number; readonly rows: number };
     readonly scaleOf: (key: string) => number;
@@ -56,6 +60,8 @@ export type FramesHandle = {
     refreshRects(): void;
     syncChrome(): void;
     setFocused(key: string | undefined): void;
+    /** Output arrived in an unfocused window: flash its plate, no new layer. */
+    flash(key: string): void;
 };
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -66,6 +72,7 @@ const MIN_NOTE_HEIGHT = 80;
 type FrameDom = {
     frame: HTMLElement;
     head: HTMLElement;
+    pip: HTMLElement;
     title: HTMLElement;
     size: HTMLElement;
     scale: HTMLElement;
@@ -111,11 +118,13 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         frame.innerHTML =
             `<div class="pane-surface"></div>` +
             headFor(kind) +
+            `<span class="zt-pip" aria-hidden="true" hidden></span>` +
             `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize the grid${kind === 'terminal' ? ' · Shift-drag for the font size' : ''}"></div>`;
         host.stage.append(frame);
         const dom: FrameDom = {
             frame,
             head: frame.querySelector<HTMLElement>('.pane-head')!,
+            pip: frame.querySelector<HTMLElement>('.zt-pip')!,
             title: frame.querySelector<HTMLElement>('.pane-title')!,
             size: frame.querySelector<HTMLElement>('.pane-size') ?? document.createElement('span'),
             scale:
@@ -128,6 +137,13 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         };
         doms.set(key, dom);
         const head = dom.head;
+        // The pip is inside the frame at rest, so a window needs no visible
+        // head to say it has output; pressing it makes this window the target.
+        dom.pip.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            host.onGrab?.(key);
+        });
 
         let drag: { x: number; y: number; moved: boolean } | undefined;
         head.addEventListener('pointerdown', (event) => {
@@ -289,6 +305,28 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         }
     };
 
+    const flashTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+    /** Output in an unfocused window: animate its plate, then settle it. */
+    const flash = (key: string): void => {
+        const dom = doms.get(key);
+        if (!dom || !host.wallOf(key).flash) return;
+        // Reduced motion keeps the edge (which still says what changed) but
+        // never animates the plate.
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        dom.frame.dataset['flash'] = 'true';
+        clearTimeout(flashTimers.get(key));
+        const ms =
+            Number.parseFloat(getComputedStyle(dom.frame).getPropertyValue('--zt-flash-ms')) || 320;
+        flashTimers.set(
+            key,
+            setTimeout(() => {
+                delete dom.frame.dataset['flash'];
+                flashTimers.delete(key);
+            }, ms),
+        );
+    };
+
     const syncChrome = (): void => {
         for (const key of host.keys()) {
             const dom = ensureDom(key);
@@ -300,6 +338,36 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             const size = host.sizeOf(key);
             const scale = host.scaleOf(key);
             const status = host.statusOf(key);
+            const wall = host.wallOf(key);
+            const scrolled = (status.scroll?.offset ?? 0) > 0;
+            const state = scrolled
+                ? 'back'
+                : status.unread
+                  ? 'unread'
+                  : status.busy
+                    ? 'busy'
+                    : 'idle';
+            // The plate carries the status: CSS draws the edge and the flash
+            // from it, so the wall has no separate layer.
+            dom.frame.dataset['edge'] = wall.edge ? 'true' : 'false';
+            dom.frame.dataset['status'] = state;
+            // The pip is the always-visible status: a filled dot after output,
+            // an arrow when the view is not following the live screen.
+            dom.pip.hidden = !wall.pip;
+            // A filled pip says "output", a ring says "busy", and an arrow
+            // says "this view is not following the live screen".
+            dom.pip.textContent = scrolled ? '↑' : '';
+            dom.pip.classList.toggle('busy', status.busy && !status.unread && !scrolled);
+            dom.pip.classList.toggle('unread', status.unread);
+            dom.pip.classList.toggle('back', scrolled);
+            dom.pip.title = scrolled
+                ? `${status.scroll?.offset ?? 0} lines back — click for the newest output`
+                : status.unread
+                  ? 'Output since you last looked'
+                  : status.busy
+                    ? 'Producing output'
+                    : 'Idle';
+            dom.pip.setAttribute('aria-label', `${host.titleOf(key)} ${dom.pip.title}`);
             dom.size.textContent = `${size.columns}×${size.rows}`;
             dom.scale.hidden = Math.abs(scale - 1) < 0.01;
             dom.scale.textContent = `${scale.toFixed(2)}×`;
@@ -327,5 +395,6 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             focusedKey = key;
             syncChrome();
         },
+        flash,
     };
 };

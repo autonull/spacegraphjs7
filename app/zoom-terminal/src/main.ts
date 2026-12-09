@@ -19,7 +19,7 @@ import type { TermSession } from './session';
 import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
 import { mountNotes, type NotesController } from './notes';
 import { mountDomRender, type TerminalRender } from './render/dom';
-import { settings, type SavedTerm } from './settings';
+import { settings, wallOf, type SavedTerm, type WallConfig, type WallPreset } from './settings';
 import { mountSurfaces, type Surface } from './surfaces';
 
 /**
@@ -62,6 +62,7 @@ const THEME = themeFromDesignTokens(DARK_TOKENS, {
 const urlParams = new URLSearchParams(location.search);
 const modeParam = urlParams.get('mode');
 const programParam = urlParams.get('program') ?? undefined;
+const wallParam = urlParams.get('wall');
 
 type TermDef = {
     key: string;
@@ -76,6 +77,8 @@ type TermDef = {
     /** Output arrived since this window was last focused. */
     unread: boolean;
     lastOutputAt: number;
+    /** A per-window wall override, merged over the global config. */
+    wall?: Partial<WallConfig>;
 };
 
 // v2: `offset` used to be the first row's centre; it is now the matrix's
@@ -140,6 +143,32 @@ let counter = 0;
 
 const renderer = new SpaceGraphRenderer();
 
+// ---------------------------------------------------------------------------
+// The wall: an optional status layer. The URL beats storage; the header button
+// cycles full → minimal → off; `settings.wall` keeps the choice.
+
+const WALL_KEYS = ['pip', 'edge', 'flash', 'summary', 'minimap', 'floor', 'guides'] as const;
+
+/** `?wall=off|minimal|full` or `?wall=pip,flash`: a preset or a key list. */
+const parseWall = (value: string | null): WallPreset | Partial<WallConfig> | undefined => {
+    if (!value) return undefined;
+    if (value === 'full' || value === 'minimal' || value === 'off') return value;
+    const wanted = new Set(value.split(','));
+    return Object.fromEntries(
+        WALL_KEYS.map((key) => [key, wanted.has(key)]),
+    ) as Partial<WallConfig>;
+};
+
+/** Which preset a config matches: all on is full, none on is off. */
+const presetOf = (wall: WallConfig): WallPreset =>
+    WALL_KEYS.every((key) => wall[key])
+        ? 'full'
+        : WALL_KEYS.some((key) => wall[key])
+          ? 'minimal'
+          : 'off';
+
+let wall: WallConfig = wallOf(parseWall(wallParam) ?? settings.load().wall);
+
 /** The menubar line, mirrored to the polite live region for screen readers. */
 const status = (text: string): void => {
     el('status').textContent = text;
@@ -160,9 +189,50 @@ const saveLayout = (): void => {
     });
 };
 
+/** The header summary counts unread and scrolled-back windows. */
+const updateWall = (): void => {
+    const summary = el('wall-summary');
+    summary.hidden = !wall.summary;
+    const unread = defs.filter((def) => def.unread && def.key !== focusedKey).length;
+    const back = defs.filter((def) => (def.shell.history?.()?.offset ?? 0) > 0).length;
+    const text = `${unread > 0 ? `●${unread}` : '○0'}${back > 0 ? ` · ↑${back}` : ''}`;
+    if (summary.textContent !== text) summary.textContent = text;
+    summary.classList.toggle('unread', unread > 0);
+    summary.title = `${unread} unread · ${back} scrolled back — click for the next unread window`;
+};
+
+const setWall = (value: WallPreset | Partial<WallConfig>): void => {
+    wall = wallOf(value);
+    settings.save({ wall: value });
+    const preset = presetOf(wall);
+    el('graph').dataset['wall'] = preset;
+    const button = el<HTMLButtonElement>('wall');
+    button.textContent = `wall:${preset}`;
+    button.setAttribute('aria-pressed', String(preset !== 'minimal'));
+    updateWall();
+    frames?.syncChrome();
+};
+
+const cycleWall = (): void => {
+    const order: readonly WallPreset[] = ['full', 'minimal', 'off'];
+    const next = order[(order.indexOf(presetOf(wall)) + 1) % order.length]!;
+    setWall(next);
+    status(`wall ${next}`);
+};
+
+const focusNextUnread = (): void => {
+    const start = focusedKey ? defs.findIndex((def) => def.key === focusedKey) + 1 : 0;
+    for (let index = 0; index < defs.length; index += 1) {
+        const def = defs[(start + index) % defs.length]!;
+        if (!def.unread) continue;
+        setFocused(def.key);
+        return;
+    }
+    status('no unread windows');
+};
+
 // ---------------------------------------------------------------------------
 // Sink + projection (host owns offsets; applied once in project())
-
 const pageSink: TerminalSink<RenderModel> = {
     render: (model) => renderer.setModel(model),
     show: () => undefined,
@@ -431,7 +501,11 @@ const swapToSim = (def: TermDef): void => {
 /** Note that a window produced output: it is busy now, and unread unless focused. */
 const markOutput = (def: TermDef): void => {
     def.lastOutputAt = Date.now();
-    if (focusedKey !== def.key) def.unread = true;
+    if (focusedKey === def.key) return;
+    def.unread = true;
+    // The wall says "output" without a head: flash the plate, and count it.
+    frames?.flash(def.key);
+    updateWall();
 };
 
 /** PTY sessions push screens; re-project that terminal on every push. */
@@ -621,6 +695,7 @@ const setFocused = (key: string | undefined): void => {
     if (key) ime.focus({ preventScroll: true });
     else ime.blur();
     frames?.setFocused(key);
+    updateWall();
     paintOverlays();
     status(
         key
@@ -1087,6 +1162,7 @@ const frames: FramesHandle | undefined = mountFrames({
     kindOf: (key) => (key.startsWith('note:') ? 'note' : 'terminal'),
     titleOf: (key) => defOf(key)?.title ?? key.replace('note:', 'note '),
     statusOf,
+    wallOf: (key) => ({ ...wall, ...defOf(key)?.wall }),
     sizeOf: (key) => {
         const def = defOf(key);
         return { columns: def?.columns ?? 68, rows: def?.rows ?? 20 };
@@ -1261,6 +1337,7 @@ const CAPABILITIES = [
     'zoom',
     'pan',
     'matrix',
+    'wall',
 ] as const;
 
 const boot = async (): Promise<void> => {
@@ -1325,6 +1402,8 @@ const boot = async (): Promise<void> => {
         paintOverlays();
     });
     frames.syncChrome();
+    // The URL beats storage; a fresh space defaults to `minimal`.
+    setWall(parseWall(wallParam) ?? settings.load().wall ?? 'minimal');
     fitAll();
     status('camera free — click a terminal to type · hover a head/corner for grips');
 
@@ -1364,6 +1443,7 @@ const boot = async (): Promise<void> => {
             }
         }
         if (chrome) frames?.syncChrome();
+        updateWall();
     }, 100);
 
     (window as unknown as { __zt: unknown }).__zt = {
@@ -1385,6 +1465,7 @@ const boot = async (): Promise<void> => {
         active: () => space?.active() ?? '',
         focused: () => focusedKey,
         capabilities: () => [...CAPABILITIES],
+        wall: () => ({ ...wall }),
         text: (key: string) =>
             (space?.snapshot(key)?.lines ?? []).map((line) => line.text).join('\n'),
         addTerminal: () => addTerminal(),
@@ -1408,5 +1489,7 @@ el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
 el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
 el<HTMLButtonElement>('fit').addEventListener('click', fitAll);
 el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
+el<HTMLButtonElement>('wall').addEventListener('click', cycleWall);
+el('wall-summary').addEventListener('click', focusNextUnread);
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));
