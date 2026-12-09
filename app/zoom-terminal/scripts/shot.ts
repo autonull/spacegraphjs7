@@ -133,11 +133,10 @@ const main = async (): Promise<void> => {
         );
         await page.waitForTimeout(900);
         await page
-            .locator('.zt-panel[data-zt-panel="shell"] input[data-field="scale"]')
+            .locator('[data-node-id="shell:panel"] .node-inner-wrapper input[data-field="scale"]')
             .evaluate((el: HTMLInputElement) => {
                 el.value = '1.35';
-                el.dispatchEvent(new Event('input', { bubbles: true }));
-                el.dispatchEvent(new Event('change', { bubbles: true }));
+                if (el.oninput) el.oninput({ target: el } as any);
             });
         await page.waitForTimeout(700);
         await page.evaluate(() =>

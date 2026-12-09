@@ -21,7 +21,6 @@ import { mountNotes, type NotesController } from './notes';
 import { mountDomRender, type TerminalRender } from './render/dom';
 import { animatePositions, prefersReducedMotion } from './motion';
 import { mountMinimap, type MinimapHandle } from './minimap';
-import { mountPanels, type PanelField, type PanelsHandle } from './panel';
 import { settings, wallOf, type SavedTerm, type WallConfig, type WallPreset, type LayoutMode } from './settings';
 import { clamp, mountSurfaces, type Surface, topOf } from './surfaces';
 import { mountZoom } from './zoom';
@@ -98,6 +97,71 @@ type TermDef = {
 
 /** World gap between a terminal and its pop-out panel. */
 const PANEL_GAP = 18;
+
+type PanelField = 'scale' | 'columns' | 'rows' | 'leading' | 'panelWidth' | 'opacity' | 'contrast';
+
+const FIELDS: readonly {
+    readonly field: PanelField;
+    readonly label: string;
+    readonly min: number;
+    readonly max: number;
+    readonly step: number;
+    readonly format: (value: number) => string;
+}[] = [
+    { field: 'scale', label: 'Font size', min: 0.55, max: 1.9, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
+    { field: 'columns', label: 'Columns', min: 24, max: 180, step: 1, format: (v) => `${Math.round(v)}` },
+    { field: 'rows', label: 'Rows', min: 8, max: 60, step: 1, format: (v) => `${Math.round(v)}` },
+    { field: 'leading', label: 'Line height', min: 1, max: 1.6, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
+    { field: 'panelWidth', label: 'Panel width', min: 170, max: 380, step: 5, format: (v) => `${Math.round(v)}` },
+    { field: 'opacity', label: 'Surface opacity', min: 0.35, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+    { field: 'contrast', label: 'Contrast', min: 0.7, max: 1.6, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
+];
+
+const fieldOf = (field: string): (typeof FIELDS)[number] | undefined =>
+    FIELDS.find((candidate) => candidate.field === field);
+
+const PANEL_TINTS: readonly { readonly name: string; readonly value: string }[] = [
+    { name: 'Graphite', value: '#16191d' },
+    { name: 'Dim', value: '#0b0d10' },
+    { name: 'Slate', value: '#1b2634' },
+    { name: 'Moss', value: '#162019' },
+    { name: 'Plum', value: '#211a26' },
+];
+
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Build the panel HTML for a terminal's graph node (returns string, not DOM). */
+const buildPanelHtml = (def: TermDef): string => {
+    const rows = FIELDS.map((f) =>
+        `<label class="zt-panel-row"><span>${escapeHtml(f.label)}</span><output data-out="${f.field}">${escapeHtml(f.format(def[f.field]))}</output>` +
+        `<input type="range" data-field="${f.field}" min="${f.min}" max="${f.max}" step="${f.step}" value="${def[f.field]}" aria-label="${escapeHtml(f.label)} slider" oninput="window.applyPanelField('${def.key}', '${f.field}', parseFloat(this.value))"></label>`,
+    ).join('');
+    const tintOpts = PANEL_TINTS.map((tint) => `<option value="${tint.value}"${tint.value === def.tint ? ' selected' : ''}>${escapeHtml(tint.name)}</option>`).join('');
+    const side = def.panelSide;
+    return (
+        `<div class="zt-panel" data-zt-panel-key="${def.key}">` +
+        `<div class="zt-panel-head" data-panel-drag>` +
+        `<span class="zt-panel-title">${escapeHtml(def.title)} controls</span>` +
+        `<button type="button" data-act="fit" title="Fit terminal and panel">⛶</button>` +
+        `<button type="button" data-act="close" title="Close panel" onclick="window.togglePanel('${def.key}')">×</button></div>` +
+        `<div class="zt-panel-body">${rows}` +
+        `<label class="zt-panel-row"><span>Tint</span>` +
+        `<select data-field="tint" aria-label="Background tint">${tintOpts}</select></label>` +
+        `<div class="zt-panel-row"><span>Panel side</span>` +
+        `<span class="zt-panel-seg"><button type="button" data-side="left"${side === 'left' ? ' aria-pressed="true"' : ''}>◧ Left</button>` +
+        `<button type="button" data-side="right"${side === 'right' ? ' aria-pressed="true"' : ''}>Right ◨</button></span></div>` +
+        `<label class="zt-panel-row zt-panel-check"><input type="checkbox" data-field="flash"${def.wall?.flash ?? true ? ' checked' : ''}>` +
+        `<span>Flash on output</span></label>` +
+        `</div>` +
+        `<div class="zt-panel-foot">` +
+        `<button type="button" data-act="fit">Fit both</button>` +
+        `<button type="button" data-act="dive">Dive</button>` +
+        `<button type="button" data-act="duplicate">Duplicate</button>` +
+        `<button type="button" data-act="reset">Reset look</button>` +
+        `</div>` +
+        `</div>`
+    );
+};
 
 // v2: `offset` used to be the first row's centre; it is now the matrix's
 // top-left. The settings store migrates it.
@@ -202,7 +266,6 @@ let counter = 0;
 const renderer = new SpaceGraphRenderer();
 // Minimap handle, initialized in boot
 let minimap: MinimapHandle | undefined;
-let panels: PanelsHandle | undefined;
 
 // ---------------------------------------------------------------------------
 // The wall: an optional status layer. The URL beats storage; the header button
@@ -563,10 +626,9 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
                 : []),
             // Notes live in the same space: they pan, zoom and count in `fit`.
             ...(notes?.nodes() ?? []),
-            // Panel placeholders: invisible nodes at each open panel's rect, so
-            // the renderer's own fit frames terminal + panel together. The
-            // visible controls are the DOM panel glued to the same rect.
+            // Panels as interactive HtmlNodes: they pan, zoom, and fit with the camera.
             ...defs.flatMap((def) => {
+                if (!def.panelOpen || def.pinned) return [];
                 const surface = surfaces.get(`${def.key}:panel`);
                 if (!surface) return [];
                 const { x, y, width, height } = surface.world;
@@ -578,14 +640,23 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
                         position: [x + width / 2, y + height / 2, 0] as [number, number, number],
                         size: [width, height, 1] as [number, number, number],
                         shape: 'card' as const,
-                        interactive: false,
-                        html: '<div aria-hidden="true" style="width:100%;height:100%"></div>',
+                        interactive: true,
+                        html: buildPanelHtml(def),
                         data: {
                             useRawHtml: true,
                             showControls: false,
+                            className: 'zt-panel-node',
                             minWidth: 1,
                             minHeight: 1,
-                            style: { opacity: '0', background: 'transparent', border: 'none', boxShadow: 'none' },
+                            style: {
+                                opacity: '1',
+                                background: 'color-mix(in srgb, var(--panel2) 92%, transparent)',
+                                border: '1px solid var(--line)',
+                                borderRadius: '6px',
+                                color: 'var(--text)',
+                                fontSize: 'clamp(9px, 4.2cqw, 13px)',
+                                overflow: 'hidden',
+                            },
                         },
                     },
                 ];
@@ -606,7 +677,6 @@ const reproject = (): void => {
 const relayout = (): void => {
     reproject();
     frames?.refreshRects();
-    panels?.refreshRects();
     paintOverlays();
 };
 
@@ -706,12 +776,14 @@ const togglePanel = (key: string): void => {
     }
     saveLayout();
     syncSurfaces();
-    panels?.sync();
     frames?.syncChrome();
     relayout();
     status(`${def.title} panel ${def.panelOpen ? 'open' : 'closed'}`);
     if (def.panelOpen) fitPanel(key);
 };
+
+// Make togglePanel globally accessible for panel onclick handlers
+(window as any).togglePanel = togglePanel;
 
 /** One panel slider, live: the same paths the frame grips already use. */
 const applyPanelField = (key: string, field: PanelField, value: number): void => {
@@ -743,9 +815,11 @@ const applyPanelField = (key: string, field: PanelField, value: number): void =>
     if (field === 'columns' || field === 'rows') space?.resize(key, def.columns, def.rows);
     render.invalidate(key);
     relayout();
-    panels?.sync();
     zoom?.applyWallRange();
 };
+
+// Make applyPanelField globally accessible for panel oninput handlers
+(window as any).applyPanelField = applyPanelField;
 
 const resetPanelLook = (key: string): void => {
     const def = defOf(key);
@@ -761,7 +835,6 @@ const resetPanelLook = (key: string): void => {
     space?.resize(key, def.columns, def.rows);
     render.invalidate(key);
     relayout();
-    panels?.sync();
     saveLayout();
     zoom?.applyWallRange();
     status(`${def.title}: size and look reset`);
@@ -1606,7 +1679,6 @@ const frames: FramesHandle | undefined = mountFrames({
         // re-serialised and the window follows the pointer at frame rate.
         renderer.setPositions({ [`${def.key}:screen`]: position });
         frames?.refreshRects();
-        panels?.refreshRects();
         paintOverlays();
     },
     onResize: (key, columns, rows) => {
@@ -1831,85 +1903,6 @@ const boot = async (): Promise<void> => {
     // Update minimap visibility from wall config
     minimap.setVisible(wall.minimap);
 
-    // Pop-out panels: mounted once; sync() follows the open set, rects follow
-    // the camera like every other surface chrome.
-    panels = mountPanels({
-        stage: el('graph'),
-        keys: () => defs.filter((def) => def.panelOpen && !def.pinned).map((def) => def.key),
-        rectOf: (key) => surfaces.screen(`${key}:panel`),
-        orderOf: (key) => surfaces.get(`${key}:panel`)?.order,
-        pxPerUnit,
-        stateOf: (key) => {
-            const def = defOf(key);
-            return def
-                ? {
-                      title: def.title,
-                      scale: def.scale,
-                      columns: def.columns,
-                      rows: def.rows,
-                      leading: def.leading,
-                      panelWidth: def.panelWidth,
-                      opacity: def.opacity,
-                      contrast: def.contrast,
-                      tint: def.tint,
-                      panelSide: def.panelSide,
-                      flash: def.wall?.flash ?? wall.flash,
-                  }
-                : undefined;
-        },
-        onField: applyPanelField,
-        onFieldSettled: (key) => {
-            saveLayout();
-            panels?.sync();
-            zoom?.applyWallRange();
-            const def = defOf(key);
-            if (def) status(`${def.title} ${def.columns}×${def.rows} at ${def.scale.toFixed(2)}×`);
-        },
-        onTint: (key, tint) => {
-            const def = defOf(key);
-            if (!def) return;
-            def.tint = tint;
-            render.invalidate(key);
-            relayout();
-            panels?.sync();
-            saveLayout();
-        },
-        onSide: (key, side) => {
-            const def = defOf(key);
-            if (!def) return;
-            def.panelSide = side;
-            saveLayout();
-            syncSurfaces();
-            panels?.sync();
-            relayout();
-            fitPanel(key);
-        },
-        onFlash: (key, flash) => {
-            const def = defOf(key);
-            if (!def) return;
-            def.wall = { ...def.wall, flash };
-            frames?.syncChrome();
-            saveLayout();
-        },
-        onMove: (key, dx, dy) => {
-            const def = defOf(key);
-            if (!def) return;
-            def.offset = [def.offset[0] + dx, def.offset[1] + dy];
-            syncSurfaces();
-            renderer.setPositions({ [`${key}:screen`]: centeredAt(def, def.offset) });
-            panels?.refreshRects();
-            frames?.refreshRects();
-        },
-        onSettled: () => saveLayout(),
-        onFit: (key) => fitPanel(key),
-        onDive: (key) => fitTerminal(key),
-        onDuplicate: (key) => {
-            addTerminal(key, defOf(key));
-        },
-        onReset: resetPanelLook,
-        onClose: (key) => togglePanel(key),
-    });
-
     // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
     if (modeParam !== 'sim') {
         sessionMode = 'pty';
@@ -1940,7 +1933,6 @@ const boot = async (): Promise<void> => {
     // The space was not bound during its first fragment render: project now.
     reproject();
     for (const def of defs) wireScreen(def);
-    panels?.sync();
     status(
         sessionMode === 'pty'
             ? 'real shells via pty host — click a terminal to type'
@@ -1953,11 +1945,51 @@ const boot = async (): Promise<void> => {
     metaframes = mountMetaframes(el('graph'), {
         affordancesForNode: (id) => (id.endsWith(':bg') ? [] : undefined),
     });
+
+    // Panel interaction delegation: buttons, checkbox, select inside panel HtmlNodes.
+    // Sliders use oninput attribute to call global applyPanelField directly.
+    el('graph').addEventListener('change', (event) => {
+        const target = event.target as HTMLElement;
+        const panel = target.closest('[data-node-id$=":panel"]') as HTMLElement | null;
+        const key = panel?.dataset['nodeId']?.replace(':panel', '');
+        if (!key) return;
+        if (target.matches('select[data-field="tint"]')) {
+            const def = defOf(key);
+            if (def) { def.tint = (target as HTMLSelectElement).value; render.invalidate(`${key}:panel`); relayout(); saveLayout(); }
+        } else if (target.matches('input[data-field="flash"]')) {
+            const def = defOf(key);
+            if (def) { def.wall = { ...def.wall, flash: (target as HTMLInputElement).checked }; frames?.syncChrome(); saveLayout(); }
+        } else {
+            saveLayout(); zoom?.applyWallRange(); const def = defOf(key); if (def) status(`${def.title} ${def.columns}×${def.rows} at ${def.scale.toFixed(2)}×`);
+        }
+    });
+    el('graph').addEventListener('click', (event) => {
+        const target = event.target as HTMLElement;
+        const panel = target.closest('[data-node-id$=":panel"]') as HTMLElement | null;
+        if (!panel) return;
+        const button = panel.querySelector<HTMLButtonElement>('[data-act]');
+        if (!button) return;
+        const key = panel.dataset['nodeId']?.replace(':panel', '');
+        if (!key) return;
+        const side = button.dataset['side'];
+        if (side === 'left' || side === 'right') {
+            const def = defOf(key);
+            if (def) { def.panelSide = side; saveLayout(); syncSurfaces(); relayout(); fitPanel(key); }
+            return;
+        }
+        switch (button.dataset['act']) {
+            case 'fit': fitPanel(key); break;
+            case 'dive': fitTerminal(key); break;
+            case 'duplicate': addTerminal(key, defOf(key)); break;
+            case 'reset': resetPanelLook(key); break;
+            case 'close': togglePanel(key); break;
+        }
+    });
+
     renderer.on('viewportChange', (viewport) => {
         syncScreenScale();
         metaframes?.refresh();
         frames?.refreshRects();
-        panels?.refreshRects();
         // Update minimap (WS-5)
         minimap?.update(surfaces, viewport);
         // Update floor grid (WS-5)
@@ -2036,7 +2068,6 @@ const boot = async (): Promise<void> => {
         forward: () => zoom.forward(),
         setFocused: (key: string | undefined) => setFocused(key),
         notes: () => notes?.keys() ?? [],
-        panels: () => defs.filter((def) => def.panelOpen).map((def) => def.key),
         togglePanel: (key: string) => togglePanel(key),
         fitPanel: (key: string) => fitPanel(key),
         cwd: (key: string) => defOf(key)?.shell.cwd?.(),

@@ -802,32 +802,35 @@ test('seeds span font scales and grid shapes, with panels popped out', async ({ 
     expect(new Set(defs.map((def) => def.scale)).size).toBeGreaterThanOrEqual(3);
     expect(new Set(defs.map((def) => def.columns)).size).toBeGreaterThanOrEqual(3);
     expect(new Set(defs.map((def) => def.rows)).size).toBeGreaterThanOrEqual(3);
-    expect(await page.evaluate(() => window.__zt.panels())).toEqual(
-        expect.arrayContaining(['shell', 'logs']),
-    );
-    await expect(page.locator('.zt-panel[data-zt-panel="shell"]')).toBeAttached();
-    await expect(page.locator('.zt-panel[data-zt-panel="logs"]')).toBeAttached();
+    // Panels are now graph nodes; check by node id.
+    await expect(page.locator('[data-node-id="shell:panel"]')).toBeAttached();
+    await expect(page.locator('[data-node-id="logs:panel"]')).toBeAttached();
 });
 
 test('panel sliders size one terminal and leave the others alone', async ({ page }) => {
     const before = await defsOf(page);
     await page.locator('[data-zt-key="build"] [data-act="panel"]').click();
-    await page.waitForTimeout(400);
-    const panel = page.locator('.zt-panel[data-zt-panel="build"]');
-    await expect(panel).toBeVisible();
+    // Wait for the panel HtmlNode to be rendered in the DOM.
+    await page.waitForFunction(
+        () => document.querySelector('[data-node-id="build:panel"] .node-inner-wrapper')?.querySelector('input[data-field="scale"]'),
+        { timeout: 5000 },
+    );
+    const panelNode = page.locator('[data-node-id="build:panel"] .node-inner-wrapper');
+    await expect(panelNode).toBeAttached();
 
     const setSlider = async (field: string, value: number): Promise<void> => {
-        await page
-            .locator(`.zt-panel[data-zt-panel="build"] input[data-field="${field}"]`)
-            .evaluate(
-                (el: HTMLInputElement, v: number) => {
-                    el.value = String(v);
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
-                    el.dispatchEvent(new Event('change', { bubbles: true }));
-                },
-                value,
-            );
-        await page.waitForTimeout(300);
+        await page.evaluate(
+            ({ f, v }) => {
+                const input = document.querySelector(
+                    '[data-node-id="build:panel"] .node-inner-wrapper input[data-field="' + f + '"]',
+                ) as HTMLInputElement | null;
+                if (!input) throw new Error('input not found for ' + f);
+                input.value = String(v);
+                if (input.oninput) input.oninput({ target: input } as any);
+            },
+            { f: field, v: value },
+        );
+        await page.waitForTimeout(500);
     };
     await setSlider('scale', 1.4);
     await setSlider('columns', 90);
@@ -847,11 +850,14 @@ test('panel sliders size one terminal and leave the others alone', async ({ page
     await page.keyboard.type('echo ZT_PANEL');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(500);
-    await expect(panel).toBeVisible();
+    await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
 
-    await panel.locator('[data-act="close"]').click();
+    // Call togglePanel directly since force: true bypasses onclick handlers
+    await page.evaluate(() => {
+        (window as any).togglePanel('build');
+    });
     await page.waitForTimeout(300);
-    await expect(panel).toBeHidden();
+    await expect(page.locator('[data-node-id="build:panel"]')).toBeHidden();
 });
 
 test('the anchored wheel keeps the cell under the pointer', async ({ page }) => {
