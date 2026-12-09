@@ -24,6 +24,8 @@ type Zt = {
     text(key: string): string;
     setFocused(key: string | undefined): void;
     notes(): string[];
+    fitAll(): void;
+    fitTerminal(key: string): void;
     history(key: string): { offset: number; total: number } | undefined;
     status(key: string): Status;
     cwd(key: string): string | undefined;
@@ -31,6 +33,12 @@ type Zt = {
     copy(): void;
     capabilities(): string[];
     metaframes(): { active(): { affordance: string }[] };
+    renderer: {
+        getViewport(): { zoom: number; center: [number, number, number] };
+        getModel(): { nodes: { id: string; position: [number, number, number] }[] } | null;
+    };
+    back(): boolean;
+    forward(): boolean;
 };
 
 /** Every capability this build had before the plan; it may only grow. */
@@ -170,6 +178,7 @@ test('boots four framed shells in one space', async ({ page }) => {
 test('capabilities are a superset of today, so no workstream can drop one', async ({ page }) => {
     const capabilities = await page.evaluate(() => window.__zt.capabilities());
     expect(capabilities).toEqual(expect.arrayContaining(CAPABILITIES));
+    expect(capabilities).toContain('motion');
     expect(new Set(capabilities).size).toBe(capabilities.length);
 });
 
@@ -716,4 +725,94 @@ test('reduced motion kills the flash but keeps the wall', async ({ page }) => {
     );
     expect(flashing).toBeUndefined();
     expect(await visiblePips(page)).toBe(4);
+});
+
+// ---------------------------------------------------------------------------
+// WS-2 — Motion: continuous flights, no hard cuts.
+
+type Viewport = { zoom: number; center: [number, number, number] };
+
+const viewportOf = (page: Page): Promise<Viewport> =>
+    page.evaluate(() => window.__zt.renderer.getViewport());
+
+test('a terminal fit flies through an intermediate frame', async ({ page }) => {
+    await page.evaluate(() => window.__zt.fitAll());
+    await page.waitForTimeout(700);
+    const home = await viewportOf(page);
+    await page.evaluate(() => window.__zt.fitTerminal('build'));
+    await page.waitForTimeout(250);
+    const middle = await viewportOf(page);
+    await page.waitForTimeout(700);
+    const dived = await viewportOf(page);
+    const delta = dived.center[0] - home.center[0];
+    expect(Math.abs(delta)).toBeGreaterThan(1);
+    const travelled = middle.center[0] - home.center[0];
+    expect(travelled).not.toBeCloseTo(0, 1);
+    expect(travelled).not.toBeCloseTo(delta, 1);
+    expect(Math.abs(travelled)).toBeLessThan(Math.abs(delta));
+});
+
+test('Alt+Left returns to the pre-dive view; Alt+Right goes forward again', async ({ page }) => {
+    await page.evaluate(() => window.__zt.fitAll());
+    await page.waitForTimeout(700);
+    const home = await viewportOf(page);
+    await page.evaluate(() => window.__zt.fitTerminal('build'));
+    await page.waitForTimeout(700);
+    const dived = await viewportOf(page);
+    expect(dived.zoom).toBeGreaterThan(home.zoom);
+
+    await page.keyboard.press('Alt+ArrowLeft');
+    await page.waitForTimeout(700);
+    const back = await viewportOf(page);
+    expect(back.zoom).toBeCloseTo(home.zoom, 2);
+    expect(back.center[0]).toBeCloseTo(home.center[0], 0);
+
+    await page.keyboard.press('Alt+ArrowRight');
+    await page.waitForTimeout(700);
+    expect((await viewportOf(page)).zoom).toBeCloseTo(dived.zoom, 2);
+});
+
+test('tile settles on the same pitch and offsets, twice in a row', async ({ page }) => {
+    await page.locator('#tile').click();
+    await page.waitForTimeout(550);
+    const first = await defsOf(page);
+    expect(first.every((def) => def.columns === first[0]!.columns)).toBe(true);
+    expect(first.every((def) => def.rows === first[0]!.rows)).toBe(true);
+
+    await page.locator('#tile').click();
+    await page.waitForTimeout(550);
+    const second = await defsOf(page);
+    expect(second.map((def) => def.offset)).toEqual(first.map((def) => def.offset));
+    expect(second.map((def) => [def.columns, def.rows])).toEqual(
+        first.map((def) => [def.columns, def.rows]),
+    );
+});
+
+test('the anchored wheel keeps the cell under the pointer', async ({ page }) => {
+    await setFocused(page, 'build');
+    await page.waitForTimeout(700);
+    const before = await cellCenter(page, 'build', 4, 4);
+    await page.mouse.move(before.x, before.y);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -180);
+    await page.keyboard.up('Control');
+    await page.waitForTimeout(300);
+    const after = await cellCenter(page, 'build', 4, 4);
+    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(20);
+});
+
+test('reduced motion frames the terminal in one jump', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.evaluate(() => window.__zt.fitAll());
+    await page.waitForTimeout(50);
+    const home = await viewportOf(page);
+    await page.evaluate(() => window.__zt.fitTerminal('build'));
+    await page.waitForTimeout(50);
+    const first = await viewportOf(page);
+    await page.waitForTimeout(500);
+    const settled = await viewportOf(page);
+    expect(first.zoom).toBe(settled.zoom);
+    expect(first.zoom).toBeGreaterThan(home.zoom);
 });

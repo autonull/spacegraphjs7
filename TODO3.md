@@ -1,7 +1,7 @@
 # TODO3 — Zoom-terminal potential, revised architecture
 
-**Status:** in progress (2026-12-08, revision 3). WS-0 foundations are done
-and committed; WS-1…7 are pending.
+**Status:** in progress (2026-12-08, revision 3). WS-0 foundations, WS-1 wall
+status and WS-2 motion are done and committed; WS-3…7 are pending.
 
 **Goal:** close the seven gaps without growing a parallel system for each one.
 Every new behavior lands in an existing component that is **repurposed**:
@@ -17,7 +17,7 @@ Every new behavior lands in an existing component that is **repurposed**:
 | ---------------- | -------- | ------------------------------------------------------------------------------------ |
 | WS-0 foundations | **done** | `surfaces.ts`, `settings.ts`, `render/dom.ts`, panel helper, `capabilities()`, shots |
 | WS-1 wall status | **done** | `settings.wall`, pip/edge/flash/summary in `frames.ts`                               |
-| WS-2 motion      | next     | renderer `duration` contract + app fly                                               |
+| WS-2 motion      | **done** | `motion.ts`, `zoom.ts`, renderer `duration` contract, app flights/trail              |
 | WS-3 selection   | pending  | buffer-anchored selection, `topOf` ready                                             |
 | WS-4 render gate | pending  | bench first; canvas only behind `?render=canvas`                                     |
 | WS-5 cues/layout | pending  | elevation, minimap, floor, guides, shelf                                             |
@@ -67,7 +67,7 @@ component in §2 instead.
 - **23 e2e tests pass**, `tsc --noEmit` passes, `shots/01…10` regenerate.
 
 ```bash
-pnpm --dir app/zoom-terminal run test:e2e        # 29 passed
+pnpm --dir app/zoom-terminal run test:e2e        # 34 passed (WS-0…2)
 pnpm --dir app/zoom-terminal run shot            # shots/01…10
 ```
 
@@ -380,30 +380,31 @@ terminal windows, not note widgets.
 
 ---
 
-## 5. WS-2 — Motion
+## 5. WS-2 — Motion (done)
 
 **Goal:** camera and windows move continuously; no hard cuts.
 
 **Contract:**
 
-- `FitOptions.duration?: number` (`0` = instant).
-- `ModelRenderer.flyToViewport(viewport, { duration })` and
-  `GraphRenderer`; adapter → `sg.cameraControls.flyTo(center, radius,
-duration, rawZoom)`, normalized zoom converted with `getOrthoZoomRange()`.
-- `applyFit` → `fitView(padding, duration ?? 0, ids, {...})`; the adapter
-  already calls `fitView(..., 0)` at `packages/spacegraph-renderer/src/index.ts:235`.
+- [x] `FitOptions.duration?: number` (`0` = instant). The contract default
+      calls `applyFit` with the duration the host passed.
+- [x] `ModelRenderer.flyToViewport(viewport, { duration })` and
+      `GraphRenderer`; the default backend applies the viewport instantly.
+      The SpaceGraph adapter calls the new core `sg.flyToViewport`, which
+      converts normalized zoom with the renderer's raw zoom and flies
+      `cameraControls.flyTo(center, radius, duration, rawZoom)`.
+- [x] `applyFit` → `fitView(padding, duration ?? 0, ids, {...})`.
 
 **App:**
 
-- `zoom.ts`: `fitAll`/`fitTerminal`/`dive` pass `duration: 0.45`; trail
-  stores `{center, zoom}` before each, cap 50, once per gesture;
-  `Alt+←/→` calls `flyToViewport`; `__zt.back()/forward()`.
-- `motion.ts`: `animatePositions` for `tileAll`, `addTerminal`,
-  `removeTerminal`, pin/unpin; 220ms cubic ease-out; cancel on a new target;
-  instant on reduced motion.
-- The anchored wheel is already in the core (`src/input/CameraWheel.ts:31`,
-  `src/SpaceGraph.ts:410`); **do not intercept `Ctrl+wheel`**; add its test.
-- Focus/selection never move the camera; only `dive`/`fit`.
+- [x] `zoom.ts`: `fitAll`/`fitTerminal`/`fitKey` pass `duration: 0.45`; the
+      trail stores `{center, zoom}` before each, cap 50, once per gesture;
+      `Alt+←/→` calls `flyToViewport`; `__zt.back()/forward()`.
+- [x] `motion.ts`: `animatePositions` for `tileAll` and `addTerminal`;
+      220ms cubic ease-out; cancel on a new target; instant on reduced motion.
+- [x] The anchored wheel stays in the core (`src/input/CameraWheel.ts:31`),
+      the app never intercepts `Ctrl+wheel`; e2e covers the anchored cell.
+- [x] Focus/selection never move the camera; only `dive`/`fit`.
 
 **Acceptance:** a dive takes ~0.45s; `Alt+←` restores the pre-dive view;
 `tile` final offsets equal today's `tileAll`; anchored wheel keeps the cell
@@ -411,7 +412,21 @@ under the pointer; reduced motion makes all instant.
 
 **Tests:** intermediate viewports after `fitTerminal`; `Alt+ArrowLeft`
 restores; tile final offsets; anchored wheel cell; `reducedMotion` single
-jump. Renderer package typecheck/tests with the new optional fields.
+jump. Renderer package tests cover the duration pass-through and the instant
+fallback. The app capability list adds `motion`.
+
+**Deviations:**
+
+- The adapter does not reach `cameraControls` directly: the new core
+  `SpaceGraph.flyToViewport` owns the normalized→raw conversion, so the
+  renderer keeps one camera model. Same call, one more core seam.
+- `removeTerminal` stays instant: a removed surface has no target position,
+  and the contract has no opacity channel. Pin/unpin motion lands in WS-7 when
+  a terminal becomes a panel; note pinning re-homes a widget without a node
+  move. Both are recorded for WS-7 rather than inventing a vanish/position
+  target here.
+- Boot calls `fitAll(0)`: an entry flight would race the first suite hit
+  targets, and the plan's motion starts after the wall is readable.
 
 **Effort:** 1–1.5 d. **Risk:** medium (contract, other renderers). Defaults
 keep every caller unchanged.
@@ -619,7 +634,8 @@ not preclude them, and `capabilities()` must not claim them yet.
 
 Start the WS-4 benchmark early (read-only); implement C only after 1–3 land.
 Commit one workstream at a time, only when asked. Each commit keeps the
-`capabilities()` superset and the 23 baseline tests green.
+`capabilities()` superset and the baseline tests green. WS-0, WS-1 and WS-2
+are done; the next workstream is WS-3.
 
 ---
 

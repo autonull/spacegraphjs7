@@ -314,6 +314,8 @@ export type FitOptions = {
     padding?: number;
     /** Screen-space margins the framed content must stay clear of, in CSS pixels. */
     insets?: FitInsets;
+    /** The flight, in seconds; `0` frames instantly, omitted keeps the renderer's own default. */
+    duration?: number;
 };
 
 export type RendererEventMap = {
@@ -354,6 +356,11 @@ export type GraphRenderer = {
     setDepth(depth: DepthMode): void;
     setSelection(ids: readonly string[]): void;
     setViewport(viewport: RendererViewport): void;
+    /**
+     * Fly the camera to a stored viewport. A host that returns to an earlier
+     * frame (a trail, a permalink) passes it back instead of jumping.
+     */
+    flyToViewport(viewport: RendererViewport, options?: { duration?: number }): void;
     /**
      * The camera's current frame. A host that must place the camera exactly — a permalink, a
      * reduced-motion jump, a capture — reads it back instead of guessing. Optional: a renderer that

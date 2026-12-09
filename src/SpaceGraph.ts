@@ -195,6 +195,10 @@ export class SpaceGraph {
     ): SpaceGraph {
         return this.cameraController.fitView(padding, duration, ids, options);
     }
+    /** Fly to a stored viewport: normalized zoom and center, with a `duration` in seconds. */
+    flyToViewport(viewport: Pick<CameraViewport, 'zoom' | 'center'>, duration = 0.45): SpaceGraph {
+        return this.cameraController.flyToViewport(viewport, duration);
+    }
     focusNode(
         id: string,
         padding = CameraDefaults.FOCUS_PADDING,

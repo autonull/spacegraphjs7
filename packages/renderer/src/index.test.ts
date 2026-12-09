@@ -12,7 +12,9 @@ import {
     supportsMotionVerb,
     supportsSceneFeature,
     supportsSensorySeam,
+    type FitOptions,
     type RenderModel,
+    type RendererViewport,
     type RendererCapabilities,
     type RenderTheme,
 } from './index';
@@ -164,5 +166,62 @@ describe('ModelRenderer.setPositions', () => {
         };
         renderer.setModel(model);
         expect(renderer.getModel()).toBe(model);
+    });
+});
+
+describe('ModelRenderer.fit and flyToViewport', () => {
+    class Probe extends ModelRenderer {
+        fits: { ids?: readonly string[]; options?: FitOptions }[] = [];
+        flights: { viewport: RendererViewport; duration?: number }[] = [];
+
+        protected getTheme(): RenderTheme {
+            return DEFAULT_THEME;
+        }
+
+        protected setThemeInternal(): void {}
+
+        protected override applyFit(ids?: readonly string[], options?: FitOptions): void {
+            this.fits.push({ ids, options });
+        }
+
+        protected override applyFlyToViewport(
+            viewport: RendererViewport,
+            options?: { duration?: number },
+        ): void {
+            this.flights.push({ viewport, duration: options?.duration });
+        }
+    }
+
+    test('passes the duration of a fit through to the backend', () => {
+        const renderer = new Probe();
+        renderer.fit(['a'], { padding: 8, duration: 0.45 });
+        expect(renderer.fits).toEqual([{ ids: ['a'], options: { padding: 8, duration: 0.45 } }]);
+    });
+
+    test('flights carry a viewport and a duration', () => {
+        const renderer = new Probe();
+        const viewport: RendererViewport = { zoom: 0.5, center: [1, 2, 3] };
+        renderer.flyToViewport(viewport, { duration: 0.45 });
+        expect(renderer.flights).toEqual([{ viewport, duration: 0.45 }]);
+    });
+
+    test('a backend without a flight applies the viewport instantly', () => {
+        class Instant extends ModelRenderer {
+            views: RendererViewport[] = [];
+
+            protected getTheme(): RenderTheme {
+                return DEFAULT_THEME;
+            }
+
+            protected setThemeInternal(): void {}
+
+            protected override applyViewport(viewport: RendererViewport): void {
+                this.views.push(viewport);
+            }
+        }
+        const renderer = new Instant();
+        const viewport: RendererViewport = { zoom: 0.25, center: [4, 5, 6] };
+        renderer.flyToViewport(viewport, { duration: 1 });
+        expect(renderer.views).toEqual([viewport]);
     });
 });

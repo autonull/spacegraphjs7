@@ -207,6 +207,14 @@ export class WebGLRenderer {
         return this;
     }
 
+    /** The raw camera value (distance or frustum zoom) for a normalized 0..1 zoom. */
+    rawZoom(value: number): number {
+        const v = clamp(value, 0, 1);
+        return this._projection === 'orthographic'
+            ? denormalizeZoom(v, this.#orthoRange())
+            : denormalizeZoom(v, PERSPECTIVE_DISTANCE);
+    }
+
     getViewport(): CameraViewport {
         return { ...this.getCameraState(), extent: this.getWorldExtent() };
     }

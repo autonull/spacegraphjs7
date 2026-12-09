@@ -19,8 +19,10 @@ import type { TermSession } from './session';
 import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
 import { mountNotes, type NotesController } from './notes';
 import { mountDomRender, type TerminalRender } from './render/dom';
+import { animatePositions, prefersReducedMotion } from './motion';
 import { settings, wallOf, type SavedTerm, type WallConfig, type WallPreset } from './settings';
 import { mountSurfaces, type Surface } from './surfaces';
+import { mountZoom } from './zoom';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -142,6 +144,7 @@ let broadcast = false;
 let counter = 0;
 
 const renderer = new SpaceGraphRenderer();
+const zoom = mountZoom(renderer);
 
 // ---------------------------------------------------------------------------
 // The wall: an optional status layer. The URL beats storage; the header button
@@ -400,6 +403,17 @@ const worldAt = (clientX: number, clientY: number) => {
 const cellWidth = (scale: number): number => scale * advanceEm() * EM;
 const cellHeight = (scale: number): number => scale * LEADING * EM;
 
+/** A window's node centre at a given world offset, before the model sees it. */
+const centeredAt = (def: TermDef, offset: readonly [number, number]): [number, number, number] => [
+    offset[0] + (def.columns * cellWidth(def.scale)) / 2,
+    offset[1] - (def.rows * cellHeight(def.scale)) / 2,
+    0,
+];
+
+/** Every window's node position, for a positions-only move. */
+const windowPositions = (): Record<string, [number, number, number]> =>
+    Object.fromEntries(defs.map((def) => [`${def.key}:screen`, centeredAt(def, def.offset)]));
+
 const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
 /** Every live node id: one matrix node per window, plus the world notes. */
@@ -411,14 +425,9 @@ const liveIDs = (): string[] => [
 // Frame exactly the windows that exist: a stale node left in the graph would
 // otherwise inflate the box and pin the camera at a too-far zoom. Insets keep
 // the title bars (which sit above each surface) clear of the menubar.
-const fitAll = (): void =>
-    renderer.fit(liveIDs(), { padding: 16, insets: { top: 44, right: 24, bottom: 24, left: 24 } });
+const fitAll = (duration?: number): void => zoom.fitAll(liveIDs(), duration);
 
-const fitTerminal = (key: string): void =>
-    renderer.fit([`${key}:screen`], {
-        padding: 16,
-        insets: { top: 40, right: 16, bottom: 16, left: 16 },
-    });
+const fitTerminal = (key: string, duration?: number): void => zoom.fitTerminal(key, duration);
 
 // ---------------------------------------------------------------------------
 // Terminal lifecycle
@@ -574,6 +583,18 @@ const addTerminal = (afterKey?: string): TermDef | undefined => {
     }
     setFocused(key);
     frames?.syncChrome();
+    relayout();
+    if (anchor) {
+        const id = `${key}:screen`;
+        renderer.setPositions({ [id]: centeredAt(def, anchor.offset) });
+        animatePositions(
+            renderer,
+            { [id]: centeredAt(def, anchor.offset) },
+            { [id]: centeredAt(def, def.offset) },
+            220,
+            prefersReducedMotion(),
+        );
+    }
     saveLayout();
     status(`added ${key} — typing there now, Esc releases`);
     return def;
@@ -615,6 +636,7 @@ const removeTerminal = (key: string): void => {
 const tileAll = (): void => {
     const view = renderer.getViewport?.();
     if (!view?.extent) return;
+    const from = windowPositions();
     const pad = 12;
     const usableW = Math.max(1, view.extent.width - pad * 2);
     const usableH = Math.max(1, view.extent.height - pad * 2);
@@ -651,6 +673,7 @@ const tileAll = (): void => {
     });
     render.dispose();
     relayout();
+    animatePositions(renderer, from, windowPositions(), 220, prefersReducedMotion());
     saveLayout();
     status(`tiled ${defs.length} terminals`);
 };
@@ -964,7 +987,7 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     w: closeFocused,
     n: addNote,
     b: toggleBroadcast,
-    '0': fitAll,
+    '0': () => fitAll(),
 };
 
 const chordFor = (event: KeyboardEvent): (() => void) | undefined => {
@@ -992,6 +1015,19 @@ document.addEventListener(
             event.stopPropagation();
             chord();
             return;
+        }
+        if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+            const travelled =
+                event.key === 'ArrowLeft'
+                    ? zoom.back()
+                    : event.key === 'ArrowRight'
+                      ? zoom.forward()
+                      : false;
+            if (travelled) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
         }
         if (!focusedKey || !space) return;
         if (event.key === 'Escape') {
@@ -1242,7 +1278,7 @@ const frames: FramesHandle | undefined = mountFrames({
             return;
         }
         if (!def) {
-            if (action === 'focus') renderer.fit([key], { padding: 48 });
+            if (action === 'focus') zoom.fitKey(key);
             return;
         }
         if (action === 'bottom') {
@@ -1338,6 +1374,7 @@ const CAPABILITIES = [
     'pan',
     'matrix',
     'wall',
+    'motion',
 ] as const;
 
 const boot = async (): Promise<void> => {
@@ -1404,7 +1441,7 @@ const boot = async (): Promise<void> => {
     frames.syncChrome();
     // The URL beats storage; a fresh space defaults to `minimal`.
     setWall(parseWall(wallParam) ?? settings.load().wall ?? 'minimal');
-    fitAll();
+    fitAll(0);
     status('camera free — click a terminal to type · hover a head/corner for grips');
 
     // Frame rects need one frame to settle after fit.
@@ -1472,6 +1509,8 @@ const boot = async (): Promise<void> => {
         removeTerminal: (key: string) => removeTerminal(key),
         fitAll: () => fitAll(),
         fitTerminal: (key: string) => fitTerminal(key),
+        back: () => zoom.back(),
+        forward: () => zoom.forward(),
         setFocused: (key: string | undefined) => setFocused(key),
         notes: () => notes?.keys() ?? [],
         cwd: (key: string) => defOf(key)?.shell.cwd?.(),
@@ -1487,7 +1526,7 @@ const boot = async (): Promise<void> => {
 el<HTMLButtonElement>('add-terminal').addEventListener('click', () => addTerminal(focusedKey));
 el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
 el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
-el<HTMLButtonElement>('fit').addEventListener('click', fitAll);
+el<HTMLButtonElement>('fit').addEventListener('click', () => fitAll());
 el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
 el<HTMLButtonElement>('wall').addEventListener('click', cycleWall);
 el('wall-summary').addEventListener('click', focusNextUnread);

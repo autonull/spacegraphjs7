@@ -247,6 +247,22 @@ export abstract class ModelRenderer extends BaseGraphRenderer {
         this.applyViewport(viewport);
     }
 
+    /**
+     * Fly to a stored viewport. A backend without a camera flight applies it
+     * instantly, so a host never branches on renderer identity.
+     */
+    flyToViewport(viewport: RendererViewport, options?: { duration?: number }): void {
+        this.applyFlyToViewport(viewport, options);
+    }
+
+    /** Fly the camera to a viewport. Default: apply it instantly. */
+    protected applyFlyToViewport(
+        viewport: RendererViewport,
+        _options?: { duration?: number },
+    ): void {
+        this.applyViewport(viewport);
+    }
+
     /** Apply viewport to the renderer. Override with renderer-specific logic. */
     protected applyViewport(_viewport: RendererViewport): void {
         // Default: no-op. Override with renderer-specific logic.

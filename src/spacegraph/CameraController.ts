@@ -1,6 +1,6 @@
-import type { FitInsets } from '../types';
+import type { CameraViewport, FitInsets } from '../types';
 import { calculateFitView, focusNodeCamera } from '../utils';
-import type { OrthographicCamera } from 'three';
+import { Vector3, type OrthographicCamera } from 'three';
 import { depthTreatment } from '../depth/DepthCues';
 import type { SpaceGraph } from '../SpaceGraph';
 
@@ -76,6 +76,24 @@ export class CameraController {
             this.reportViewport(true);
             this.sg.requestFrame();
         }
+        return this.sg;
+    }
+
+    /** Fly to a stored viewport: normalized zoom and center. Reduced motion frames instantly. */
+    flyToViewport(viewport: Pick<CameraViewport, 'zoom' | 'center'>, duration = 0.45): SpaceGraph {
+        const controls = this.sg.cameraControls;
+        if (!controls) return this.sg;
+        const raw = this.sg.renderer.rawZoom(viewport.zoom);
+        const orthographic = this.sg.renderer.projection === 'orthographic';
+        const [x, y, z] = viewport.center;
+        controls.flyTo(
+            new Vector3(x, y, z),
+            orthographic ? controls.spherical.radius : raw,
+            this.#effectiveDuration(duration),
+            orthographic ? raw : undefined,
+        );
+        this.reportViewport(true);
+        this.sg.requestFrame();
         return this.sg;
     }
 

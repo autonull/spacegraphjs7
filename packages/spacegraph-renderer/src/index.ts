@@ -195,6 +195,13 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         }
     }
 
+    protected applyFlyToViewport(
+        viewport: RendererViewport,
+        options?: { duration?: number },
+    ): void {
+        this.#sg?.flyToViewport(viewport, options?.duration ?? 0);
+    }
+
     protected readViewport(): RendererViewport | undefined {
         const sg = this.#sg;
         if (!sg) return undefined;
@@ -232,7 +239,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     }
 
     protected applyFit(ids?: readonly string[], options?: FitOptions): void {
-        this.#sg?.fitView(options?.padding ?? 100, 0, ids, {
+        this.#sg?.fitView(options?.padding ?? 100, options?.duration ?? 0, ids, {
             ...(options?.minScale !== undefined ? { minScale: options.minScale } : {}),
             ...(options?.insets
                 ? {

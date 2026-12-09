@@ -89,6 +89,7 @@ export function fakeRenderer() {
             calls.selection.push(ids);
         },
         setViewport() {},
+        flyToViewport() {},
         fit() {},
         focus() {},
         resize() {},
@@ -117,6 +118,7 @@ export function rendererContractCases(
                 renderer.setSelection(['a']);
                 renderer.setProjection('2d');
                 renderer.setViewport({ zoom: 0.5, center: [0, 0, 0] });
+                renderer.flyToViewport({ zoom: 0.5, center: [0, 0, 0] }, { duration: 0.2 });
                 renderer.fit();
                 renderer.focus('a');
                 renderer.resize();
