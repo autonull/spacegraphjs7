@@ -1,7 +1,7 @@
 # TODO3 — Zoom-terminal potential, revised architecture
 
-**Status:** in progress (2026-12-08, revision 3). WS-0 foundations, WS-1 wall
-status, WS-2 motion, WS-3 selection and WS-6 zoom range are done and committed; WS-4, WS-5 and WS-7 are pending.
+**Status:** in progress (2026-12-09, revision 3). WS-0 foundations, WS-1 wall
+status, WS-2 motion, WS-3 selection, WS-4 render gate and WS-6 zoom range are done and committed; WS-5 and WS-7 are pending.
 
 **Goal:** close the seven gaps without growing a parallel system for each one.
 Every new behavior lands in an existing component that is **repurposed**:
@@ -19,7 +19,7 @@ Every new behavior lands in an existing component that is **repurposed**:
 | WS-1 wall status | **done** | `settings.wall`, pip/edge/flash/summary in `frames.ts`                               |
 | WS-2 motion      | **done** | `motion.ts`, `zoom.ts`, renderer `duration` contract, app flights/trail              |
 | WS-3 selection   | **done** | buffer-anchored selection, `topOf` ready; survives output/wheel                      |
-| WS-4 render gate | pending  | bench first; canvas only behind `?render=canvas`                                     |
+| WS-4 render gate | **done** | DOM path A passes budget; canvas (C) not needed; ADR 0019 recorded                   |
 | WS-5 cues/layout | pending  | elevation, minimap, floor, guides, shelf                                             |
 | WS-6 zoom range  | **done** | wall-owned zoom range, trail                                                         |
 | WS-7 pin         | pending  | panel host + `mountMetaWidget` state                                                 |
@@ -596,7 +596,7 @@ extent.height / wallH)` from `surfaces.worldBounds()`,
 - **Tests:** pin → `:screen` node absent, `.zt-pinned`/meta body has text;
   type a marker; unpin → node returns; reload; capabilities still green.
 - **Effort:** 2–3 d. **Risk:** high (two geometry homes, one of them
-  screen). **Depends:** WS-0.4, WS-3, WS-4.
+  screen). **Depends:** WS-0.4, WS-3, WS-5.
 
 ---
 
@@ -628,14 +628,14 @@ not preclude them, and `capabilities()` must not claim them yet.
 | 2     | WS-2 motion      | 0                     | 1–1.5 d     | medium  |
 | 3     | WS-3 selection   | 0                     | 1 d         | low–med |
 | 4     | WS-6 zoom range  | 0, 2                  | 0.5 d       | low     |
-| 5     | WS-4 render gate | 0 (bench early)       | 2 d + 2–3 d | high    |
+| 5     | WS-4 render gate | 0 (bench early)       | 1 d         | high    |
 | 6     | WS-5 cues/layout | 0, 1; minimap after 4 | 2–3 d       | low–med |
-| 7     | WS-7 pin         | 0, 3, 4               | 2–3 d       | high    |
+| 7     | WS-7 pin         | 0, 3, 5               | 2–3 d       | high    |
 
-Start the WS-4 benchmark early (read-only); implement C only after 1–3 land.
+WS-4 benchmark completed; DOM path A passes budget; canvas (C) not needed.
 Commit one workstream at a time, only when asked. Each commit keeps the
-`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2, WS-3 and WS-6
-are done; the next workstream is WS-4.
+`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2, WS-3, WS-4 and WS-6
+are done; the next workstream is WS-5.
 
 ---
 

@@ -1,332 +1,671 @@
-# TODO3 — The Crystallized Plan
+# TODO3 — Zoom-terminal potential, revised architecture
 
-**SpaceGraphJS: from mechanisms to a perfectible spatial-software system.**
-Self-contained. No time estimates. Ordered by dependency, not duration.
+**Status:** in progress (2026-12-09, revision 3). WS-0 foundations, WS-1 wall
+status, WS-2 motion, WS-3 selection, WS-4 render gate and WS-6 zoom range are done and committed; WS-5 and WS-7 are pending.
 
----
+**Goal:** close the seven gaps without growing a parallel system for each one.
+Every new behavior lands in an existing component that is **repurposed**:
+`frames.ts` becomes the wall chrome, `notes.ts` becomes the panel host,
+`worldRects` becomes the surface table, `matrixNode` becomes the DOM renderer,
+`mountMetaWidget` is reused for a pinned terminal. New modules are limited to
+`surfaces.ts`, `settings.ts`, `motion.ts`, `zoom.ts`, `minimap.ts` and
+`render/`; there is no `wall.ts`, `pinned.ts` or `chrome.ts`.
 
-## Progress (updated 2026-11-21 — tenth increment)
+### Progress
 
-**Workstream A — Configuration Spine: implemented.**
+| Workstream       | State    | Notes                                                                                |
+| ---------------- | -------- | ------------------------------------------------------------------------------------ |
+| WS-0 foundations | **done** | `surfaces.ts`, `settings.ts`, `render/dom.ts`, panel helper, `capabilities()`, shots |
+| WS-1 wall status | **done** | `settings.wall`, pip/edge/flash/summary in `frames.ts`                               |
+| WS-2 motion      | **done** | `motion.ts`, `zoom.ts`, renderer `duration` contract, app flights/trail              |
+| WS-3 selection   | **done** | buffer-anchored selection, `topOf` ready; survives output/wheel                      |
+| WS-4 render gate | **done** | DOM path A passes budget; canvas (C) not needed; ADR 0019 recorded                   |
+| WS-5 cues/layout | pending  | elevation, minimap, floor, guides, shelf                                             |
+| WS-6 zoom range  | **done** | wall-owned zoom range, trail                                                         |
+| WS-7 pin         | pending  | panel host + `mountMetaWidget` state                                                 |
 
-| Item                       | Status | Evidence                                                                                                                                                                                                                                                                                                                                |
-| -------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1 policy schema           | done   | `app/pi/src/policy/schema.ts`: 41 typed knobs across all 13 families; each has id, range/options, default, description, rationale link.                                                                                                                                                                                                 |
-| A2 resolution + provenance | done   | `app/pi/src/policy/resolve.ts`: fixed precedence `defaults → preset → experiment → url → panel`, per-knob source, `policy:change` event, merged layers.                                                                                                                                                                                 |
-| A3 live panel              | done   | `app/pi/src/policy/panel.ts` + WidgetLayer `pinned` mount in `host.ts`; auto-generated per-family controls, provenance badges, reset + copy-URL, hot apply with no remount.                                                                                                                                                             |
-| A4 permalink v2            | done   | `PermalinkState.policy` (compact `p1.<base64url>` vector) + `.fixture`; preset gallery data in `policy/presets.ts`; applying a link clears live overrides so the URL wins.                                                                                                                                                              |
-| A5 recorder / replay       | done   | `app/pi/src/recorder.ts`: neutral events stamped with the resolved vector, deterministic replay, `counterfactual()` re-score. `host.ts` records `reveal`, `answer`/`wrong-turn`, `policy:change` with vision scores, exposes `recording()`, `recordEvent()`, `replayRecording()` and `counterfactual()` hooks with an ergonomic scorer. |
+WS-0 deviations from revision 2, all deliberate:
 
-**Workstream B — Ergonomic Navigation & Continuity: core implemented.**
+- `cellWidth`/`cellHeight` stay in `pi-repl/src/tui-render.ts`: the em ratio is
+  measured once from the DOM, so `surfaces.ts` stays pure and unit-testable.
+  `Surface` carries `cellW`, `cellH`, `scale` and `label`, so the DOM renderer
+  and the frame titles read them without computing geometry again.
+- `surfaces.sync(seeds)` replaces per-key `set`/`remove` at call sites: one
+  rebuild from the truth avoids a second state that can drift. `cellScreenRect`
+  and the hit/cell math are the single implementation.
+- `render.update(surface, snapshot)` is `invalidate(key)` plus a snapshot
+  identity check in `nodes()`: a push already re-projects from the source
+  snapshot, so building in `update` as well would serialize each terminal twice.
+- `settings.subscribe()` waits for WS-1 wall config, its first live consumer.
+- `render.body()`/`draw()` wait for WS-4/WS-7; the link/find/graphic hooks
+  stay in the type contract but are not implemented.
+- The panel `state`/`onChange` hook is used by a unit test; notes and pinned
+  panels move onto it in WS-7, so existing pi-repl callers stay unchanged.
 
-| Item                  | Status | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| B1 navigation grammar | done   | `host.ts`: `traverseEdge` (double-click `edgeClick` → `flyTo` over the existing camera handler), `descend`/`ascend`, `trace`, `survey`, `follow`, `returnHome`; keyboard bindings `Enter`, `PgDn`/`PgUp`, `t`, `s`, `Home`/`Esc`. Touch gestures bind through `app/pi/src/touch.ts` (pure `TouchRecognizer` + DOM adapter) to the same verb methods, with `navigation.touch` (`default`/`minimal`/`off`) as preset data. All verbs interruptible, reduced-motion aware and recorded as neutral events. |
-| B2 continuity         | done   | Portal dissolve animates the child frame origin with the policy `flyTo` duration and holds `[data-descending]` on the portal card through repaints. True two-rung compositing: pure `representationLayers` (`src/salience/representation.ts`) yields the two neighbouring rungs with normalized opacity; `composedCardMarkup` (`app/pi/src/adapter.ts`) keeps both in the DOM and crossfades them in place under `ladder.blendMs`. Node ids, glyphs and positions never change.                        |
-| B3 instrumentation    | done   | `recorder.ts` `ERGO_SIGNALS`/`ergonomicCounters`/`ergonomicProfile`; host records zoom reversals, trail backtracks, escape-hatch use, hover dwell, traverse, descend/ascend, trace, survey, and `choices` per reveal; `__pi.ergonomics()` exposes event counts plus derived `time-to-first-relevant`, `choice-count`, `travel-distance`.                                                                                                                                                               |
+**Non-goals:** rung/LOD representation swaps (excluded), links,
+find-in-scrollback, kitty images, exit-corpse/restart, server/PTY changes.
+The render interface must preserve their fields so a later plan can add them.
 
-Every schema knob has a live host consumer: bands → `levelForZoom`, ladder → `representationRung`/`representationWeights` + blur duration, salience → activity decay, emphasis → emphasis caps, camera → flight durations, depth → simulation + renderer, widgets → dock attribute, geometry → `setBaseLayout`/`setForces`, guardrails → budgets/window, surface → surface state, navigation → orientation aids, orchestration → gallery, theme → renderer theme.
-
-**Workstream C — Living Rectangles & Pi Orchestration: core implemented.**
-
-| Item                   | Status | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ---------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1 instrument kit      | done   | Promoted to `src/widgets/instrument-kit.ts` after Graph IDE became the second consumer. Sparkline, meter, status, log-tail, diff, tabs and action controls as `WidgetLayer` `attached` descriptors; DOM APIs only, no raw `innerHTML`, so the widget security gate stays green. Pi mounts it in `#instrument-kit`; Graph IDE mounts it in `#instrument-kit` on the detail rung. `test/boundaries.test.ts` enforces one library definition and two host consumers. |
-| C2 orchestration verbs | done   | `host.ts`: `sendPrompt` (prompt/steer/followUp through the existing `POST /prompt` + SDK `streamingBehavior` seam), `approve`/`reject` as first-class nodes with `gates` edges using only the six kernel ops, `retry`, `compareRuns` via `diffKernels`, plus graph action buttons that set the prompt mode or drive approval. Every action records a neutral event and writes an evidence line for transcript parity.                                             |
-
-**Workstream D — One World & Proliferation: implemented.**
-
-| Item                         | Status | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| World scope composition      | done   | `app/demo/src/world-scopes.ts` builds one root with isolated domain child scopes and one path-qualified id space; `worldTrace` collapses a cross-domain trace into one ordered path for a single camera. Unit test in `app/demo/tests/world-scopes.test.ts`.                                                                                                                                                                                      |
-| D host binding               | done   | `app/demo/src/world-host.ts` composes the four domains into one `ScopeSimulation` and one path-qualified `RenderModel`; cross-domain links are ordinary intra-model edges, never `InterGraphEdge`. `app/demo/src/world-fixture.ts` is the shared four-domain fixture. Demo `app/demo/html/layout/one-world.html` + `app/demo/tests/one-world.spec.ts`; unit tests `world-host.test.ts` (6) and `cross-trace.test.ts` (lift into one camera path). |
-| Born-experimentable scaffold | done   | `create-spacegraph-domain` now emits `host/src/spine.ts` (knobs, resolver with provenance, presets, recorder, permalink codec, auto-generated panel) plus `host/tests/spine.test.ts`, and wires them into the generated host. Templates live in `packages/create-spacegraph/templates/`.                                                                                                                                                          |
-
-D is complete: one canvas holds four isolated domain scopes under one root, one `ScopeSimulation` owns every position, and one camera flies the qualified cross-domain trace. The four-canvas `compositional-wrappers.html` stays as the separate-surface embedding case and now shares the same fixture module; `InterGraphEdge` remains screen-space across two cameras and is never used for the world root.
-
-**Workstream E — Experimentation Program: implemented (three tiers; geometry re-simulation is an optional refinement).**
-
-| Item                                | Status       | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ----------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E1 axes and sampling                | done         | `app/pi/src/policy/experiments.ts`: `sampleExperiment` reuses the seeded pairwise `cartesianMatrix` over any knob families; every sampled cell carries a `p1.` vector that launches exactly that alternative.                                                                                                                                                                                                                                                                                                                                                                     |
-| E2 layers and exposure              | done         | Host `assignExperiment(cell)` writes the `experiment` layer between preset and URL; exposure is a neutral recorded event. Three declared experiments include metrics and decision rules.                                                                                                                                                                                                                                                                                                                                                                                          |
-| E3 decision rules                   | done as data | Each experiment declares a stop rule: graduate only with a recorded comparison and a human decision; negative results publish verbatim. Nothing auto-promotes.                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| E4 measurement tiers + artifacts    | done         | `app/pi/src/policy/measurement.ts`: offline `measureExperiment` replays one recording under every sampled cell, scores with the neutral scorer, and shortlists strict Pareto improvements; `recordDecision` attaches the human decision; `experimentReportMarkdown` publishes the full comparison and negative results verbatim. `exportOnlineOutcomes` exports exposure + outcome counts with no raw prompt text/targets. Wired into host hooks (`measureExperiment`, `experimentReportMarkdown`, `exportOnlineOutcomes`). Unit tests in `app/pi/tests/measurement.test.ts` (5). |
-| E5 simulation-backed offline replay | done         | `app/pi/src/policy/simulate.ts`: `simulateFixture` rebuilds the deterministic fixture under a vector, settles a fresh `ScopeSimulation`, and re-runs the vision-feedback retarget; `simulateAndScore` overrides the scored legibility while success/wrong turns/travel stay tied to the human event. `measureExperiment` takes an injectable `ReplayStrategy`; the host hook uses it and exposes `replaySimulated`. A `geometry-x-depth` experiment is launchable. Tests in `app/pi/tests/simulate.test.ts` (6) and `tests/policy.spec.ts`.                                       |
-
-The offline tier re-simulates the deterministic fixture under every cell: `simulateFixture` (`app/pi/src/policy/simulate.ts`) rebuilds the kernel, settles a fresh `ScopeSimulation` with the variant's geometry/depth knobs, and re-runs the analyze → retarget → analyze vision-feedback seam before scoring. `simulateAndScore` feeds the re-simulated legibility into the neutral event score while success, wrong turns and travel stay tied to the recorded human events; `measureExperiment` accepts it as an injectable replay strategy. Legibility is measured in a flat x/y projection because depth is a renderer capability unavailable offline. Human validation is represented by `recordDecision`; the actual participant study is Workstream G.
-
-**Workstream F — Truth pass: implemented.** `docs/ROADMAP.md` regenerated from reality; `docs/not-decided.md` maps every open question to a knob family, preset and ADR; `Ergonomics.layout` uses plugin ids.
-
-| Item                        | Status         | Evidence                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F1 durable decision records | done           | `docs/adr/`: 13 ADRs promote the settled TODO1/TODO2/not-decided decisions; `docs/adr/README.md` is the index and `docs/not-decided.md` links each open question to its family and preset.                                                                                                                                                                                                  |
-| F2 docs reconciliation      | done           | `docs/ROADMAP.md` regenerated (A–E done, F done, G external; verified test counts); `docs/glossary.md` unifies band / level / rung / scope; `README.md` path drift fixed (`docs/…`, `app/demo`) and `FractalZoomPlugin` marked deprecated; `CHANGELOG.md` added.                                                                                                                            |
-| F3 API stability            | done as policy | `docs/contract-versioning.md` states the freeze rule (additive axes only; `supports(...)` is the sole negotiation path) and separates the published one-minor alias rule from the fork's delete-in-same-bump policy; ADR 0013 records it. `LIBRARY_CONTRACT_VERSION` is `1.4.0`. Naming pass and beta → 1.0 remain with G.                                                                  |
-| F4 truthful gates           | done           | Root `tsc` clean: 95 → 0 errors. Fixed 4 genuine source errors (typed input event names, an orthographic-camera guard, and a real `sizeArea(current.size)` widget bug) and 91 type-only errors in tests and `app/demo` with no runtime behavior change. `.github/workflows/ci.yml` runs `scale` in a dedicated job; `app/pi/scripts/scale.ts` warms up and keeps the fastest of three runs. |
-
-**Workstream G — Proof & delivery: code-side proof surface implemented; participants and release deferred.**
-
-| Item                     | Status   | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| G1 public proof surface  | done     | `app/pi/src/catalog.ts`: pure `buildCatalog` turns `POLICY_PRESETS` and seeded `sampleExperiment` cells into launchable `?preset=` / `?policy=` links with the question and decision rule, never a recommendation; `mountCatalog` renders them into `#catalog` beside the existing capability `#gallery`. `app/pi/index.html` styles both as one catalog. Unit tests `catalog.test.ts` (2) and an e2e assertion cover round-tripping and launch links. |
-| G2 decision seams        | done     | `recordDecision`, `experimentReportMarkdown`, `exportOnlineOutcomes`, `replaySimulated` and `measureExperiment` reach the `__pi` hook surface; no winner is inferred from them.                                                                                                                                                                                                                                                                        |
-| G3 participant study     | deferred | n ≥ 5 counterbalanced participants, raw exports committed and published verbatim (negative included). Not scheduled; no recruitment and no fabricated result.                                                                                                                                                                                                                                                                                          |
-| G4 release & hosted flag | deferred | `test:publish` → build → npm, dedicated hosted URL, README links updated. Not scheduled; no release or deployment is claimed in code.                                                                                                                                                                                                                                                                                                                  |
-| G5 naming pass / 1.0     | deferred | Follows G3/G4 and is deferred with them. Current version is `8.5.0` alpha; `LIBRARY_CONTRACT_VERSION` is `1.4.0`. Contract truth drift was removed from the public docs.                                                                                                                                                                                                                                                                               |
-
-**Verification:** root `pnpm test` 867 passed; `app/pi pnpm test` 89 passed; `app/pi pnpm test:e2e` 61 passed; `app/demo pnpm test` 34 passed; `app/demo pnpm test:e2e` 21 passed; `pnpm run verify:visual` green; `pnpm --filter pi scale` passes (60-turn layout 1015.6 ms against the 1500 ms budget); root `tsc -p tsconfig.json --noEmit` clean (0 errors); package `tsc -p app/pi/tsconfig.json --noEmit` clean after `pnpm run build:lib`.
-
-**Completed this increment:** the deep-focus and density pass. A focused node keeps its world size — `emphasis.focusScale`, `neighborScale` and `contextScale` are opt-in knobs that all default to 1, so no node is enlarged by default and the vision gates keep their headroom. Instead, `?shot=deep-focus` and `?shot=fractal` open a fixed-size host lens anchored through `getNodeScreenPosition`: a bounded neighborhood tree (`innerTree`, `innerPlacements`) with two layout modes, per-chip metadata and signal bars, nested chips at depth 2, and real controls (`center`, `trace`, `follow`, and `approve`/`reject` on approvals) wired back to the existing verbs. Focusing a chip rebuilds the tree, so recursion is navigation rather than infinite DOM. Causal edges now render as faceted ribbons: the host writes a `ribbon` descriptor into the existing `RenderEdge.data` and the SpaceGraph adapter forwards it to core's `DynamicThicknessEdge` with three cylinder segments — an additive data path, not a renderer branch or a contract change; `emphasis.ribbonWidth` sets the width and 0 disables it. Space is reclaimed by progressive disclosure: the catalog and instrument rail are header-toggled drawers (`toggleCatalog`/`toggleRail` hooks and buttons), the empty portal-path block is hidden, and every surface now has square corners. The canvas keeps the freed width; shots configure drawer state as data. Two new presets (`focus-lens`, `fractal`) and two new shots carry the comparison. The host's self-authored card markup remains escaped at every field.
-
-**Previous increment (screenshot studio):** the screenshot-studio and view-palette pass. A shot is pure data in `app/pi/src/shots.ts`: scenario, preset, policy overrides, surface, arrangement and camera framing. `?shot=<id>` launches exactly that view through additive hooks (`shots`, `applyShot`, `frame`, `setViewport`, `shotReady`), so every screenshot is a shareable configuration URL and no capture script encodes a camera path. Ten shots cover the LOD close-up on a failing node (`fit(ids, { minScale })` centers and zooms in one step; the detail card now caps its type, wraps its text and shows a compact telemetry line), the zoom-out dynamic range, three surface arrangements, five view palettes with three backdrops and emissive glow, the light theme, and the proof/policy surfaces. `theme.palette`, `theme.backdrop` and `theme.glow` are live knobs; four new presets (`neon`, `ember`, `aurora`, `circuit`) launch them through host CSS variables and `renderer.setTheme`, with no renderer branch and no contract change. The grayscale HUD is untouched; color belongs to the view. The feedback loop is now `pnpm --filter pi shots:all` or `pnpm --filter pi shot <ids>`, plus `pnpm --filter pi shot --watch`: the spec waits for `shotReady` and a stable viewport, writes all images into `docs/screenshots/`, and a gitignored local contact sheet auto-refreshes after source edits. No stale second image directory was introduced; generated visual-gate output still uses the gitignored subdirectories of the same root.
-
-**Previous increment (view coherence):** the view-coherence pass. The flagship frames its nodes once at startup through the renderer's tested `fit(ids)` seam, with no refit on later interaction. Its startup policy resolves to `depth.mode: flat` and a 40-unit `depth.step` so the framed nodes stay legible; the other depth treatments remain selectable capability-gated data. Nodes carry per-kind footprints, radii and accent colors, and edges distinguish containment, causal flow and reads by style. Label typography is an LOD decision: `ladder.minLabelPx` is a configurable on-screen floor converted to node-space font size using the live viewport extent, so labels stay readable zoomed out and fill the node when room allows. `?scenario=rich&preset=showcase` frames an 18-node multi-turn run for the screenshots without changing the canonical fixture. The transcript is a vertical graph spine with expandable side detail and a tall scroll overview whose drag maps to transcript position — a minimap-like scrollbar without a new renderer seam. Pi's chrome is also a grayscale HUD — black background, neutral surfaces, monospace uppercase labels, transparent panels, only structural dividers, and a corner-bracketed readout over the canvas — so color belongs to the view, not the frame. The transcript is collapsible from its own control and resizable by dragging the edge in side, stacked and floating arrangements; both actions are recorded as neutral events and exposed through hooks. All screenshots now share one root, `docs/screenshots/`: five tracked files (three Pi captures from `app/pi/tests/screenshots.spec.ts` plus two design references) and gitignored generated subdirectories (`atlas/`, `demo-atlas/`, `inner-layout/`, `retro-style/`, `capture/`) fed by the visual gates. 71 stale or reproducible images were removed from five directories. The previous increment delivered the code-side proof surface (launchable preset/experiment catalog) and the contract-truth doc fixes; earlier increments delivered the E geometry re-simulation, the F truth pass, B/C polish, the D one-canvas binding, and the E measurement tiers.
-
-**Remaining work, in order:** none scheduled. All code-side workstreams (A–F) are implemented, G's code-side proof surface is done, and the HUD plus view-coherence passes are complete. No further library work is planned without a measured demand or a recorded experiment.
-
-**Deferred (not scheduled):**
-
-1. **G3 — Participant study:** n ≥ 5 counterbalanced participants on the canonical fixture; commit raw exports and publish verbatim, negative included. Fully deferred: no recruitment is in progress and no result is fabricated.
-2. **G4 — Release and hosting:** `test:publish` → build → npm, a dedicated hosted flagship URL, and updated README links. Fully deferred: no release or deployment is claimed.
-3. **G5 — Naming pass and beta → 1.0:** follows G3/G4, therefore deferred with them. The public contract versioning story is already accurate (`LIBRARY_CONTRACT_VERSION`, `supports(...)`).
-
-**Deliberate non-goals for this increment:** no contract change, no renderer branches, no new domain scheduled, no immersive or visual default promoted (presets remain examples, never recommendations), and no study result, npm release or hosted URL fabricated. The HUD is chrome, not a new representation; the gallery only launches alternatives and shows their questions, never a ranking. Earlier increments added `representationLayers`, `composedCardMarkup`, `TouchRecognizer`/`bindTouchVerbs`, `worldScopes`/`worldTrace`, `createWorldHost`, `ergonomicProfile`, `measureExperiment`/`exportOnlineOutcomes`, `representationRung`/`representationWeights`, `ScopeSimulation.setBaseLayout/setForces`.
+**Rule:** no workstream may add a second geometry registry, a second pin
+mechanism, a second persistence path, a second animation loop, or a second
+renderer for the same content. If a feature seems to need one, extend the
+component in §2 instead.
 
 ---
 
-## 0. Context
-
-SpaceGraphJS is a zoomable UI engine: interfaces are navigable graphs of nodes, edges, and recursive scopes, rendered through a dependency-free contract (`@spacegraphjs/renderer`) over swappable adapters (WebGL 2D/3D, Cytoscape, SVG). Landed and verified: the recursive scope engine (`ScopeSpec → buildScopeTree → layoutScopes → ScopeHost → ScopeSimulation`) with portals, path-qualified IDs, pinning, warm starts, and sleep; representation rungs (`representationRung`); camera verbs (`flyTo`, `trace`); physics play with one position authority (`PhysicsPlaySession`); the opt-in vision loop (`createVisionLoop` → `scopePolicy`); capability-gated sensory/scene/motion seams; incremental patch transport (`createPatchPainter`); four conforming domains (agent, workflow, filesystem, data) built on the six-slot wrapper recipe; full-state permalinks, annotations, audit reports, graph diffs (`diffKernels`); the Pi flagship observatory with a five-task study harness; and a11y/reduced-motion parity. Remaining external items: the participant study, npm release, hosted flagship.
-
-What exists is the **mechanism layer**, complete and disciplined. What remains is not more mechanism. It is: **continuity of experience, ergonomic intuition, living action surfaces, and — above all — the ability to try every alternative without rebuilding anything.** We do not yet know the best bands, ladders, weights, gestures, depths, or defaults. The architecture's job is to make every one of those a runtime decision with recorded consequences, so the system can _find_ its best form rather than freeze a guess.
-
----
-
-## 1. Destination (operational definition of perfection)
-
-Perfection is not a fixed look. It is five capacities plus one evidence rule:
-
-1. **Any configuration is data.** Every aesthetic, geometric, navigational, and behavioral choice is a named, typed, serializable knob — resolvable at runtime, shareable as a URL, swappable without remount.
-2. **Any experiment is a URL.** A scene + a policy vector + a fixture = one link that launches exactly that alternative on any machine.
-3. **Any session is a replay.** Recorded human interaction can be replayed deterministically — including under _different_ policies (counterfactual replay), so alternatives can be compared without re-recruiting humans for each.
-4. **Any domain is six slots.** New application domains remain vocabulary + mapping + selectors + adapter + host policy + verification — never library changes.
-5. **Any surface is alive.** Every rectangle is a portal, an instrument, and (where the domain allows) an action surface; the graph is a cockpit, not a report.
-6. **Every default is evidence.** No immersive mode, ladder, or gesture map becomes a default without a recorded comparison and a human decision. Negative results publish verbatim.
-
-Experiential bar: one unbroken descent through all scales (session → run → turn → tool → artifact → file → symbol) that never strands the user, never pops, never illegible — and always offers one keystroke back to a familiar view.
-
----
-
-## 2. Invariants (the elegance contract)
-
-These are settled; everything below composes them, never re-litigates them.
-
-| #   | Invariant                                                                                                                                                                                   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **One model.** Nodes, edges, scopes. Every rectangle is a portal. Representation is a pure function of `(node, scale, activity, legibility, policy)`.                                       |
-| 2   | **One position authority.** `ScopeSimulation` owns coordinates; physics borrows a bounded set and reconciles at rest.                                                                       |
-| 3   | **One policy source.** All choices resolve through one schema with provenance. No hidden constants inside consumers.                                                                        |
-| 4   | **One clock.** The host frame clock advances simulation, motion, activity decay, vision sampling; sleeps at rest; pauses hidden.                                                            |
-| 5   | **One event log.** Neutral events + the resolved-policy snapshot that produced them. Measurement and replay read the same log.                                                              |
-| 6   | **One direction.** host → domain → kernel → shared. Core never imports the contract. Devices are registered adapters, gated by `supports(...)`, never renderer branches.                    |
-| 7   | **Mechanisms pure, policies data.** Library helpers are headless and testable; hosts own every choice; promotion is pull-only with a real second consumer and unchanged flagship behavior.  |
-| 8   | **Legibility gates spectacle.** Vision assertions gate every new visual state, including intermediate zoom frames. Reduced motion and keyboard parity are first-class, never afterthoughts. |
-
-**Performance stance (explicit):** the existing measured budgets in `scale.ts` remain as _regression smoke gates only_. No new performance work is scheduled. Workerization, text-rendering swaps, and realtime transport are deferred until a measurement or an experiment demands them. Correctness, continuity, and configurability come first; the mechanisms that make them cheap (instancing, LOD, sleep, append-only placement, patch diffs) already exist and are simply used.
-
----
-
-## 3. Workstream A — The Configuration Spine (centerpiece; everything plugs into it)
-
-**Goal:** turn `docs/not-decided.md` from a list of open questions into a runtime instrument. Every question becomes a knob family; every answer becomes a preset; every comparison becomes a recorded experiment.
-
-### A1. The policy schema
-
-A typed, serializable `PolicySchema` (host-side first, in `app/pi/src/policy.ts` grown into a `policy/` module; pure helpers promoted only on second-host consumption). Knob families, mapped to the open questions:
-
-| Family            | Example knobs                                                                          | Open question it answers                             |
-| ----------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| **Bands**         | band edges, hysteresis width, zoom→band mapping (linear / log / scope-depth)           | which scales feel like fractal zoom                  |
-| **Ladder**        | rung thresholds in screen-px, per-kind ladders, blend duration, promote/demote weights | which ladder suits which kind                        |
-| **Salience**      | signals (activity, recency, failure, degree, focus-distance), weights, decay           | which signals matter                                 |
-| **Emphasis**      | channel assignment (size / opacity / edge thickness / color), caps                     | which channel carries emphasis safely                |
-| **Camera**        | verb duration, easing, interruptibility, follow lead/lag, trace sweep speed            | whether flights help or annoy                        |
-| **Depth**         | treatment per axis, fog/parallax/facing params, depth step                             | which depth deserves a default                       |
-| **Widgets**       | slot rules (inside / attached / pinned), density                                       | where widgets belong                                 |
-| **Geometry**      | per-scope strategy, force params, gap/padding multipliers, pinning rules               | layout feel                                          |
-| **Guardrails**    | DOM card budgets, draw window, body caps                                               | budget values (tunable for experiments, not targets) |
-| **Theme**         | full resolved token set, type scale, direction                                         | aesthetics                                           |
-| **Surface**       | log/map/hybrid default, arrangement, transcript coupling                               | ergonomic bridge                                     |
-| **Navigation**    | gesture map (fingering), edge-traversal behavior, breadcrumb/minimap visibility        | intuition                                            |
-| **Orchestration** | which verbs appear at which rung/kind, approval placement                              | cockpit ergonomics                                   |
-
-Each knob: `{ id, type, range/options, default, description, rationale-link }`. The schema is the single source of truth; the control panel, permalinks, presets, and experiment assignments are all _views of it_.
-
-### A2. Resolution with provenance
-
-One pure `resolvePolicy(schema, layers)` with a fixed precedence: **defaults → preset → experiment assignment → URL → live panel**. The resolved vector carries per-knob provenance. Consumers (`representationRung`, `scopePolicy`, motion handlers, salience, adapter card budgets) receive it explicitly — they already are pure functions, so this is threading, not redesign. A `policy:change` event triggers re-resolution and repaint through existing `setModel`/`setTheme`/`setDepth` paths. **Zero contract changes: the entire experimentation system is host policy plus small pure helpers.** That is the elegance test passing.
-
-### A3. The live panel
-
-An auto-generated control widget (mounted via `WidgetLayer`, pinned slot) exposing every knob with its description and current provenance; changes apply hot, no remount; "copy as URL", "save as preset", "reset to default" on every family. The panel is itself policy-gated (hideable, dockable) so it never violates the ergonomics it measures.
-
-### A4. Permalink v2 — the URL is the experiment
-
-Extend `PermalinkState` with the compressed policy vector and fixture ID. Any configuration becomes one shareable link; the existing round-trip unit/e2e gates extend to the full vector. Presets are data files (`presets/*.json`), each a named policy vector + fixture + description — a **preset gallery** where every entry is launchable and every entry declares what question it explores. The evidence-only capability gallery and the preset gallery merge into one catalog: proof surface and experiment launcher.
-
-### A5. The session recorder and counterfactual replay
-
-Generalize the study recorder into a host `SessionRecorder`: neutral interaction events (`surfaceOpen`, `lensSwitch`, `reveal`, `descend`, `why`, `answer`, `wrong-turn`, …) each stamped with the resolved-policy snapshot. Because fixtures are deterministic and simulations seeded, a recorded session can be **replayed under a different policy vector** and re-scored by the vision loop and ergonomic counters — comparing alternatives without new participants. Guided replay already exists; this extends it from "replay the evidence" to "replay the human, counterfactually." Human studies then validate the shortlist that offline replay proposes.
-
-**Gate:** schema round-trips; every knob demonstrably changes behavior hot; two hosts consume the resolver before any promotion; permalink v2 e2e; a recorded session replays byte-identically under its own policy and re-scores under another.
-
-**Corner avoided:** no aesthetic, ladder, gesture, or default is ever baked into code again — only into presets, which are replaceable data.
-
----
-
-## 4. Workstream B — Ergonomic Navigation & Continuity
-
-**Goal:** the interface is intuitive by construction: stable identity, progressive disclosure, always-visible exits, and one continuous scale-space.
-
-### B1. The navigation grammar
-
-A small, closed verb set, mapped consistently across mouse, keyboard, and touch via `InputManager`/`Fingering`, all registered through the existing camera-verb registry:
-
-| Verb                 | Meaning                        | Binding (default preset, configurable)                                                  |
-| -------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| `reveal`             | show me this node's content    | click / Enter                                                                           |
-| `descend` / `ascend` | enter / leave a portal scope   | double-click portal / breadcrumb, `PgDn`/`PgUp`                                         |
-| `traverse`           | cross a relationship spatially | **double-click an edge → fly to its target** (the long-open "semantic edge navigation") |
-| `trace`              | show me how I got here         | existing cinematic provenance walk                                                      |
-| `follow`             | narrate the live stream        | toggle; camera leads/lags per policy                                                    |
-| `survey`             | sweep this scope               | one verb, host-registered                                                               |
-| `return`             | home / back / transcript       | `Esc` to familiar view, Trail back/forward, `Home`                                      |
-
-Every verb is interruptible, reduced-motion-aware, and policy-parameterized. **Never strand the user:** every immersive state has a one-keystroke escape to the hybrid transcript; the transcript stays mounted in every surface.
-
-### B2. Continuity choreography (host-side, over existing geometry)
-
-- **Portal dissolve:** descending animates the child frame's `origin + scale·local` up _through_ the parent rectangle while the parent collapses to its stable glyph; ascending reverses it. The scope engine already provides the geometry — this is camera + opacity choreography, not new mechanism.
-- **Rung crossfade:** representation blends between rungs (weights from a pure extension of `representationRung`) instead of swapping; hysteresis retained; stable glyphs and append-only placement preserve spatial memory throughout.
-- **Orientation aids always available:** breadcrumb, Trail, minimap, "you-are-here" scope highlight — each individually toggleable by policy so experiments can measure their value rather than assume it.
-
-### B3. Ergonomic instrumentation (measure, don't guess)
-
-Extend the recorder with neutral ergonomic signals: time-to-first-relevant-node, wrong turns, zoom oscillation ("lost in space"), trail backtracks, escape-hatch usage, hover dwell. Extend the ergonomics analyzer's vocabulary beyond target size/Fitts to choice count and navigation travel distance. These are _measurements for the experiment program_, never silent auto-fixes.
-
-**Gate:** vision assertions (`createVisionAssert`) on **intermediate** descent frames, not just settled rungs; keyboard-only and reduced-motion e2e for the full verb set; the five-task protocol runnable under any navigation preset.
-
-**Corner avoided:** gestures, bindings, and orientation aids are preset data; no interaction pattern is privileged in code.
-
----
-
-## 5. Workstream C — Living Rectangles & Pi Orchestration
-
-**Goal:** the detail rung is a working panel; the graph is where agency happens.
-
-### C1. Instrument kit
-
-Host-side components rendered as sanitized `RenderNode.html` + `WidgetLayer` slots: sparkline, log-tail, status strip, diff strip, tabs, meter. Built in **Pi and Graph IDE simultaneously** so promotion to the library is pull-legal from day one. No new node classes; the rectangle ladder (overview line → mini-instrument → full panel → portal) becomes the `docs/screenshots/spacegraphj/full_gui.png` reference design realized.
-
-### C2. Orchestration verbs (Pi host policy over the existing server seam)
-
-Commands are events → `KernelOp`s through the mapper; **never `inferred-cause`**; transcript parity for every action.
-
-| Verb              | Surface                                           | Mechanism                                                                        |
-| ----------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- |
-| prompt / delegate | widget slot on run/turn nodes                     | existing `POST /prompt`; delegation subtrees already scoped                      |
-| steer / followUp  | input on the streaming turn                       | SDK `streamingBehavior` (documented, currently unused)                           |
-| interrupt / retry | button affordance → op                            | ordinary `retry` edges                                                           |
-| approve / reject  | **approval as a first-class node** gating a scope | human-in-the-loop; ergonomics analyzer enforces target size                      |
-| follow            | camera narrates the stream                        | motion registry + salience                                                       |
-| compare runs      | root "sessions" scope                             | `GraphHistory` + `diffKernels` — cross-session is host work, zero library change |
-
-Multi-agent orchestration falls out of the scope tree: concurrent runs as sibling scopes, delegation as child scopes, salience promoting the scope that needs a human. **Which verbs appear at which rung/kind is itself a policy family** — cockpit ergonomics stay experimental.
-
-**Gate:** e2e drives prompt → steer → approve → retry entirely from graph affordances with transcript parity; one-way guard, conformance, and study harness stay green; instrument kit promoted only after both hosts consume it.
-
----
-
-## 6. Workstream D — One World & General-Purpose Proliferation
-
-- **World scope:** mount the four domains as child scopes of one root in **one canvas** — the scope engine already gives per-domain solvers and isolation within one graph; kernels stay separate host-side. Cross-domain trace becomes a single camera flight. `InterGraphEdge` remains for genuinely separate surfaces (embedding in other apps). Isolation is preserved by construction, not by canvas count.
-- **Proliferation by recipe, not schedule:** knowledge atlas, incident war room, research notebook, music workspace, GraphOS-style shells remain _host work_ through the six-slot scaffold (`create-spacegraph`). Ship one more exemplar (processes/tools as nodes, filesystem-domain pattern) to keep the OS claim "achievable by construction." The scaffold emits the policy schema, panel, recorder, and preset gallery alongside the existing vision gate — **every new domain is born experimentable.**
-- **Shared scenes:** permalinks v2 + annotations + reports already cover async collaboration. Realtime sync (host-owned, over `RenderModelPatch`) is deferred until a product or experiment demands it — then it is host work, not contract work.
-
----
-
-## 7. Workstream E — The Experimentation Program ("try them all", made tractable)
-
-**Goal:** systematic exploration of the design space with honest decision rules.
-
-1. **Axes and sampling.** The knob families define the space; full cartesian is infeasible, so reuse the study harness's seeded pairwise-coverage sampling (already implemented for surface × depth × arrangement) generalized to any policy families. Every sampled cell is a launchable URL.
-2. **Three measurement tiers.**
-    - _Offline:_ counterfactual replay of recorded sessions under variant policies, scored by the vision loop + ergonomic counters. Cheap, deterministic, proposes a shortlist.
-    - _Online:_ opt-in variant assignment via the resolver's experiment layer; exposure and outcomes logged to the same event log; exportable, privacy-conscious, host-owned.
-    - _Human:_ the five-task protocol (and per-knob successors) validates the shortlist. The original protocol stays intact as the primary product claim; policy exploration is secondary analysis.
-3. **Decision rules (the stop rule, generalized per knob).** A variant graduates to a preset default only if it beats the incumbent on task success and time **without a preference penalty**, with the comparison recorded and a human decision logged. Negative results publish verbatim. The system proposes; humans decide; nothing auto-promotes.
-4. **Vision as online instrument.** `createVisionLoop` scores every variant's settled and intermediate states; legibility/ergonomics scores join task metrics in the experiment record. ONNX weights are trained from the existing capture atlases (heuristics as weak labels, human-verified holdout, model cards) **when the heuristic plateau is measured** — not before; `hybrid` activates only where models beat heuristics on the holdout, strategy recorded per capture.
-
-**Gate:** an experiment is fully specified by `{ families, variants, sampling seed, metrics, decision rule }` as data; any result is reproducible from its URL + recorder export.
-
----
-
-## 8. Workstream F — Elegance & Truth Pass (continuous)
-
-- **Docs reconciliation:** regenerate `docs/ROADMAP.md` from reality; fix `PLAN`/`ROADMAP` path drift; mark/remove deprecated `FractalZoomPlugin` from the README table; one glossary unifying bands / levels / rungs / scopes vocabulary.
-- **Truthful gates:** root `tsc` clean (test-only errors fixed) so it is a real gate; `scale` runs in an isolated CI job — fixing the _measurement_, not optimizing the code.
-- **API stability → freeze:** naming pass, deprecation policy, `CHANGELOG.md`; contract freeze at `LIBRARY_CONTRACT_VERSION` with capability negotiation as the only extension path; beta → 1.0.
-- **Decision records:** promote the settled decisions scattered across TODO1/TODO2/not-decided into durable ADRs; keep `not-decided.md` as the living index of _open_ questions — each now linked to its knob family and experiment.
-- **Pattern discipline:** every mechanism = pure core + thin host binding + conformance test + two consumers before promotion. Delete dead paths rather than deprecating forever.
-
----
-
-## 9. Workstream G — Proof & Delivery (external; start immediately, runs in parallel)
-
-- **Run the study:** n ≥ 5 counterbalanced participants on the canonical fixture; commit raw exports; publish verbatim, negative included; record the defaults decision.
-- **Release:** `test:publish` → build → npm via the existing workflow; dedicated hosted flagship URL; README links updated.
-- **Public proof surface:** the landing page grows the preset gallery and the experiment catalog — the published study, the replayable sessions, and the launchable alternatives _are_ the marketing. Distribution follows evidence.
-
----
-
-## 10. Sequencing (dependencies, not dates)
-
-```
-G (proof/delivery) ──────────────────────────────► runs in parallel throughout
-F (elegance/truth) ──────────────────────────────► continuous
-A (configuration spine) ──► B (ergonomics/continuity) ──► C (living rectangles/orchestration)
-        │                          │                            │
-        └──────────► E (experimentation program) ◄──────────────┘
-                              │
-                     D (one world) ──► defaults decisions (gated by G's study + E's records)
+## 0. Baseline (done — do not redo)
+
+- Matrix visible: the built core drops inline `display`; the node is a CSS flex
+  column (`index.html:109`), so the cell and glyph layers fill the window.
+  Regression test: `tests/zoom-terminal.spec.ts` "the matrix fills its node…".
+- Per-terminal node cache + positions-only drag (`src/main.ts:215-260,
+1323-1350`); a push rebuilds only the terminal that changed.
+- Fixed advances and screen-space chrome: mono in the spec style,
+  `geometricPrecision`, no kerning/ligatures/optical sizing; 1px cursor and
+  window hairline via `--zt-scale`; 0.5 world-px cell bleed; head height
+  measured once (`src/frames.ts`).
+- **23 e2e tests pass**, `tsc --noEmit` passes, `shots/01…10` regenerate.
+
+```bash
+pnpm --dir app/zoom-terminal run test:e2e        # 34 passed (WS-0…2)
+pnpm --dir app/zoom-terminal run shot            # shots/01…10
 ```
 
-A comes first because B, C, D, and E all express their choices through it. Each workstream is independently demonstrable and keeps every existing gate green before the next begins.
+---
+
+## 1. Capability inventory (survive or grow)
+
+| #   | Capability (today)                           | After                                        | Component                                  |
+| --- | -------------------------------------------- | -------------------------------------------- | ------------------------------------------ |
+| 1   | real PTY per window, simulated fallback      | unchanged                                    | `session.ts`, `pty-app.ts`, `shell-app.ts` |
+| 2   | click focus, `Esc`, broadcast, chords, paste | unchanged; `Alt+←/→` added                   | `main.ts` input                            |
+| 3   | IME at the cursor cell                       | unchanged; follows world or pinned           | `surfaces.ts`, `main.ts`                   |
+| 4   | selection + copy                             | **grows:** survives output and wheel scroll  | `surfaces.ts`, `main.ts`                   |
+| 5   | wheel history, mouse reporting               | unchanged                                    | `pty-app.ts`, `main.ts`                    |
+| 6   | move, grid resize, font resize               | unchanged; tweened                           | `frames.ts`, `motion.ts`                   |
+| 7   | dive, fit, tile                              | **grows:** animated, zoom trail, shelf/focus | `zoom.ts`, `motion.ts`, `main.ts`          |
+| 8   | notes (world/pinned, editable, movable)      | unchanged                                    | `notes.ts`                                 |
+| 9   | pinned terminal                              | **new**                                      | `notes.ts` + `mountMetaWidget`             |
+| 10  | frames, metaframes, affordances              | unchanged; decorations grow                  | `frames.ts`                                |
+| 11  | unread/busy/idle/scroll/size/scale           | **grows:** pip, edge, flash, header summary  | `frames.ts`, `main.ts`                     |
+| 12  | layout and note persistence                  | **grows:** one store, migrated               | `settings.ts`                              |
+| 13  | cwd, new terminal in cwd, close, exit        | unchanged                                    | `main.ts`, `session.ts`                    |
+| 14  | header commands, `__zt` API                  | unchanged; new methods                       | `main.ts`                                  |
+| 15  | camera zoom/pan                              | **grows:** global range, trail               | `zoom.ts`, renderer                        |
+| 16  | per-cell DOM matrix                          | **grows:** DOM or one screen canvas          | `render/`                                  |
+| 17  | —                                            | **new:** minimap, floor, alignment guides    | `surfaces.ts`, `frames.ts`, `main.ts`      |
+| 18  | —                                            | hooks only: links, find, images, a11y        | `render/` contract                         |
+
+Every capability in rows 1–14 has an existing e2e test or is covered by the
+`__zt` API; §6 requires the full suite green after every workstream.
 
 ---
 
-## 11. Anti-goals (explicit)
+## 2. Architecture
 
-- No premature optimization: no worker/text-renderer/realtime work without a measured demand; budgets are smoke gates, not targets.
-- No speculative contract fields or library APIs; descriptors wait for an implementing renderer; promotion waits for a second consumer.
-- No ten domains scheduled; the scaffold makes them host work.
-- No library XR/sound/haptics/gamepad defaults; seams stay host-registered and report-only.
-- No second position authority; no `inferred-cause`; no hiding nodes to fix a slow stream without measuring.
-- No immersive default, ladder, or gesture map promoted without a recorded comparison and a human decision; no fabricated study, release, or deployment.
-- No rewrite of the solver, contract, or scope engine — they are the proven foundation.
+### 2.1 Modules and one responsibility each
+
+| Module                               | Responsibility                                                                                                    | Replaces / repurposes                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `src/main.ts`                        | composition root: `defs`, sessions, projection, input routing, boot                                               | keeps `defs`, leaves geometry/pin/persist to the modules below                     |
+| `src/surfaces.ts`                    | **one** geometry table: world rect, screen rect, cells, hit test, elevation, fit bounds                           | `worldRects`, `worldRectToScreen`, `cellScreenRect`, `cellIn`, `keyAtPointer` math |
+| `src/frames.ts`                      | **one** screen-space chrome for every window: plate/head/status/grip + pip/edge/flash/guides; mounts `minimap.ts` | grows; no new `wall.ts` or `chrome.ts`                                             |
+| `src/notes.ts`                       | **one** panel host: note content and pinned terminal content, world ↔ screen pin                                  | grows; no new `pinned.ts`                                                          |
+| `src/settings.ts`                    | **one** versioned persistence store: layout, notes, wall, render, pinned                                          | `LAYOUT_KEY`, notes `STORAGE_KEY`/`LEGACY_KEY`                                     |
+| `src/motion.ts`                      | **one** rAF tween/fly helper, reduced-motion aware                                                                | `requestAnimationFrame` blocks in `tileAll`, pin, etc.                             |
+| `src/zoom.ts`                        | **one** camera model: `fitAll`, `fitTerminal`, `dive`, range, trail                                               | fit/trail logic from `main.ts`                                                     |
+| `src/render/`                        | **one** content strategy: `dom.ts` (matrix), `canvas.ts` (screen canvas), `index.ts` chooser                      | `matrixNode` moves to `render/dom.ts`; no `canvas.ts` at the app root              |
+| `src/minimap.ts`                     | pure presentation of `surfaces.ts` (a view, not a system)                                                         | new, 80 lines, reads only the surface table                                        |
+| `src/session.ts`                     | session contract (unchanged)                                                                                      | —                                                                                  |
+| `src/pty-app.ts`, `src/shell-app.ts` | transports (unchanged)                                                                                            | —                                                                                  |
+| `pi-repl/src/metaframe.ts`           | affordance overlay (unchanged)                                                                                    | reused for guides/pinned hit targets                                               |
+| `pi-repl/src/tui-render.ts`          | metrics + `rgbaDataUrl` (unchanged)                                                                               | reused                                                                             |
+
+### 2.2 Dependency direction
+
+```text
+main ──► surfaces, settings, frames, notes, render, zoom, motion, sessions
+frames ──► surfaces, motion, settings
+notes ──► surfaces, settings, motion, (meta-widget)
+render ──► surfaces
+zoom ──► surfaces, renderer contract
+motion ──► (none: timers only)
+settings ──► (none: storage only)
+surfaces ──► (none: pure geometry + injected projection)
+```
+
+No module imports `main.ts`; no cycle. `render/` must not read `settings`;
+`main` chooses the mode and passes it in.
+
+### 2.3 One surface table
+
+```ts
+export type Rect = { x: number; y: number; width: number; height: number };
+export type ScreenRect = { left: number; top: number; width: number; height: number };
+export type Surface = {
+    readonly key: string;
+    readonly kind: 'terminal' | 'note';
+    readonly home: 'world' | 'screen';
+    readonly world?: Rect;
+    readonly screen: ScreenRect;
+    readonly columns: number;
+    readonly rows: number;
+    readonly cellW: number; // world units per cell
+    readonly cellH: number;
+};
+```
+
+- `mountSurfaces(host)` fills the table from the definitions, notes and pinned
+  panels; `host` supplies `projectWorld`, `pxPerUnit`, `stageRect`.
+- `surfaces` is a **derived index**, not a second state: `def.offset/scale`,
+  note geometry and pinned state stay the truth; the table is refreshed when
+  they change. Views never mutate it.
+- `set(key, surface)`, `remove(key)`, `get(key)`, `keys()`, `worldKeys()`,
+  `worldBounds()`, `screen(key)`, `cellAt(key, clientX, clientY)`,
+  `hit(clientX, clientY)`, `elevate(key)`, `order(key)`.
+- Pure helpers live here too: `cellWidth`, `cellHeight`, `cellScreenRect`,
+  `topOf(session)` = `history.total - history.offset`.
+- Every existing consumer moves onto this table: `frames.rectOf`,
+  `frames.cellOf`, `main.cellAtPointer`, `main.placeIme`,
+  `main.paintOverlays`, `main.selectionText`, `zoom.fitAll`, `minimap`,
+  `tileAll`, guides.
+- **Fit, hit-test, selection, IME and chrome never compute the same geometry
+  twice.** They call `surfaces`.
+
+### 2.4 One overlay stack
+
+| z   | Layer                              | Owner                              |
+| --- | ---------------------------------- | ---------------------------------- |
+| 0   | floor dot grid (CSS background)    | `main`/`frames` via `--zt-floor-*` |
+| 1   | CSS3D world nodes (DOM text/cells) | `render/dom.ts`                    |
+| 3   | screen canvas (cells + glyphs)     | `render/canvas.ts`                 |
+| 4   | selection blocks                   | `main`                             |
+| 5   | window plates: surface, head, grip | `frames.ts`                        |
+| 6   | pips, edge, flash, guides          | `frames.ts`                        |
+| 7   | IME textarea                       | `main`                             |
+| 8   | metaframe affordances              | `pi-repl/metaframe.ts`             |
+
+The canvas is absent in `dom` mode. Pinned panels are at layer 5/6 through
+`frames.ts`; they are not a separate stage.
+
+### 2.5 One content strategy
+
+```ts
+export interface TerminalRender {
+    /** World nodes for `project` (world surfaces only): visible matrix nodes (dom) or invisible bounds (canvas). */
+    nodes(surfaces: readonly Surface[]): RenderModel['nodes'];
+    /** A push changed this surface: update its html (dom) or mark it dirty (canvas). */
+    update(surface: Surface, snapshot: TerminalTuiSnapshot): void;
+    /** Pinned body: html (dom) or '' when the canvas draws it. */
+    body(surface: Surface, snapshot: TerminalTuiSnapshot): string;
+    draw(): void; // canvas: paint dirty surfaces; dom: no-op
+    dispose(): void;
+}
+```
+
+- `render/dom.ts` is the current `matrixNode` moved (cell bleed,
+  1px cursor, `fontSize: scale em`, `FONT_FAMILY`). It preserves every style:
+  bold, dim, italic, underline, strikethrough, inverse, cursor, link field,
+  graphic placeholder. It keeps the per-terminal node cache, and geometry
+  stays in `surfaces`; the renderer never writes a rect.
+- `render/canvas.ts` draws the same `Surface` + `TerminalTuiSnapshot` into one
+  2D canvas at `devicePixelRatio`; `fillRect` for backgrounds,
+  `fillText` for runs, `fillRect` for underline/strikethrough, `globalAlpha`
+  for dim, fg/bg swap for inverse, a 1px screen cursor. It returns invisible
+  world nodes (transparent, `pointerEvents:'none'`) so `fit`/`hit` survive.
+- Selection, copy and IME never read the DOM text; they read
+  `surfaces` + `snapshot`, so both renderers share them.
+- Growth hooks: `link` (DOM `<a>` / canvas link regions), `matches` (find),
+  `graphic`/`imageUrl` (images). The interface must not drop these fields;
+  implementing them is a later plan.
+
+### 2.6 One panel host (notes + pinned terminals)
+
+- `notes.ts` keeps the note list and the panel list; a pinned terminal is a
+  panel whose body is the terminal matrix at a fixed em.
+- `mountMetaWidget` is **reused** for drag, resize and font; its geometry is
+  persisted through the settings store via the `state`/`onChange` hook.
+  `notes.ts` already wraps it. The only new work is the body provider and the
+  world↔screen conversion, which moves into one helper
+  `pinToScreen`/`unpinToWorld` used by both notes and terminals.
+- A pinned terminal's content comes from the active `TerminalRender`
+  (`body()`); the same snapshot, selection and IME are used.
+- No `pinned.ts`, no second drag/resize, no second persisted geometry.
+
+### 2.7 One settings store
+
+```ts
+export type Settings = {
+    version: 3;
+    layout: readonly SavedTerm[];
+    notes: readonly SavedNote[];
+    wall: WallPreset | Partial<WallConfig>; // §WS-1
+    render: 'dom' | 'canvas' | 'auto'; // §WS-4
+    pinned: readonly string[]; // terminal keys
+    panels: Readonly<Record<string, MetaWidgetState>>; // §WS-7
+};
+```
+
+- `load()`, `save(patch)`, `subscribe()`; one key
+  `zoom-terminal:settings-v3`.
+- Migration: read `zoom-terminal:layout-v2` and `zoom-terminal:notes-v2` /
+  `-v1`, merge, write v3, keep the old keys untouched for one release.
+- `main`, `notes`, `frames` read/write through this store; no ad-hoc
+  `localStorage` in a feature module. `mountMetaWidget` gains an optional
+  `state`/`onChange` pair: with it, the panel uses the caller's state and does
+  not read or write its own key; `notes.ts` supplies `settings.panels[key]`
+  and saves through the store. Existing pi-repl callers omit it and keep
+  their current behavior.
+
+### 2.8 One motion helper
+
+```ts
+export const tween = (
+    durationMs: number,
+    update: (progress: number) => void,
+    reducedMotion?: boolean,
+): { cancel(): void };
+```
+
+- One rAF loop per tween, cubic ease-out; `durationMs: 0` or reduced motion
+  runs `update(1)` once.
+- `animatePositions(renderer, from, to, ms)` uses `tween` +
+  `renderer.setPositions`; used by tile/add/remove/pin.
+- Camera flight uses the renderer's `flyToViewport`/`fit({duration})`; no
+  app-side camera rAF.
+- Flash is CSS only (no timer loop); `prefers-reduced-motion` disables it.
+
+### 2.9 One zoom model
+
+- `wallFitZoom()` from `surfaces.worldBounds()` and
+  `renderer.getViewport().extent`; `applyWallRange()` calls
+  `renderer.setZoomRange(wallFitZoom())`.
+- `fitAll`/`fitTerminal` pass `duration` and `zoomRangeFit`.
+- Trail: `View[]`, cap 50, push once per gesture; `back`/`forward` through
+  `renderer.flyToViewport`.
+- The anchored wheel is already in the core (`zoomCameraOnWheel`,
+  `src/SpaceGraph.ts:410`); do not intercept it.
 
 ---
 
-## 12. Definition of done
+## 3. WS-0 — Foundations first (no behavior change)
 
-The system is "perfect" in the only sense available to a design space this open:
+Extract before adding features. Each slice leaves the e2e suite and the
+unit tests green and the screenshots unchanged.
 
-- Every choice in `not-decided.md` is a live knob with a preset, an experiment, and a recorded comparison.
-- One continuous, legible, interruptible descent through all scales, with a one-keystroke escape, on every input modality.
-- Pi is a cockpit: the full agent loop (prompt → steer → approve → retry → compare) driven from the graph, transcript parity intact.
-- One world canvas, isolated domains, single-flight cross-domain trace; any new domain born experimentable from the scaffold.
-- Any configuration = a URL; any session = a replay; any alternative = a counterfactual; any default = evidence.
-- The study is published (either outcome), the release is live, the docs are true, the gates are green — and the architecture can still become anything the experiments discover next.
+- [x] **0.1 `surfaces.ts`.** One table (`sync`, `get`, `screen`,
+      `cellScreenRect`, `cellAt`, `hit`, `worldBounds`) plus the pure `topOf`.
+      `main.syncSurfaces` fills it from window offsets/scales and note geometry;
+      `frames` reads `rectOf` and `cellOf` from it; selection, IME, the wheel,
+      placement and tiling all resolve cells through it. No visual change.
+      Tests: `tests/surfaces.test.ts` covers `topOf` and `cellAt` on a world and
+      a screen surface, plus projection and bounds. Deviation: the em ratio stays
+      in `tui-render` (it needs a DOM measurement), so `Surface` carries the
+      computed `cellW`/`cellH`/`scale`/`label`.
+- [x] **0.2 `settings.ts`.** `zoom-terminal:settings-v3` with
+      `load`/`save(patch)`; migrates `layout-v2`, `notes-v2` and `notes-v1`
+      (v1 becomes pinned notes), leaves the old keys untouched for a rollback.
+      `main` saves layout through it; `notes` saves/restores through it. The
+      welcome note still appears only when no notes key ever existed.
+      Tests: `tests/settings.test.ts` reads v2 layout/notes and v1 pinned notes,
+      keeps an explicit empty list distinct from no notes, and merges saves.
+      Remaining: `subscribe()` when WS-1 adds wall settings; `SavedTerm`/`SavedNote`
+      now live in `settings.ts`.
+- [x] **0.3 `render/dom.ts`.** The matrix markup and its per-terminal cache
+      moved; it takes a `Surface` + snapshot, and the HTML, metrics, bleed,
+      cursor and CSS stay identical. `main.project` calls `render.nodes`; a push
+      calls `render.invalidate`, and `nodes()` rebuilds only when the snapshot
+      object or geometry changed. No double build on a push (the projection
+      already rebuilt from the source snapshot). No visual change; the matrix
+      tests pass. `body`/`draw` wait for WS-4/WS-7.
+- [x] **0.4 Panel helper.** `pinToScreen`/`unpinToWorld` exported from
+      `notes.ts`; `togglePin` uses them. `mountMetaWidget` accepts caller-owned
+      `state`/`onChange` and then never reads or writes storage; existing
+      pi-repl callers are unchanged. Tests: `app/pi-repl/tests/meta-widget.test.ts`
+      covers injected state and the standalone key; the notes e2e test is unchanged.
+- [x] **0.5 Capability guard.** `window.__zt.capabilities()` returns the
+      baseline row names (pty, focus, broadcast, chords, paste, ime, selection,
+      copy, wheel, mouse-report, move, grid-resize, font-resize, dive, fit, tile,
+      notes, frames, metaframes, unread, busy, idle, scroll, size, scale, layout,
+      persistence, cwd, close, exit, commands, api, zoom, pan, matrix). The e2e
+      spec asserts it is a superset with no duplicates. Later workstreams append
+      (`wall`, `motion`, `zoom-range`, `pinned`, `minimap`, `floor`, `guides`,
+      `canvas`) only with tests.
+- [x] **0.6 Baseline shots.** `shots/01…07` regenerated; the scene is
+      unchanged (the shot script writes 01–07 for this app).
 
-**The deliverable is not a finished interface. It is an interface that can finish itself — repeatedly, honestly, and without ever being painted into a corner.**
+**Effort:** 1–1.5 d (spent). **Risk:** low. **Do not** start WS-1…7 before
+0.1–0.3; now start WS-1.
+
+---
+
+## 4. WS-1 — Wall status (done)
+
+**Goal:** the wall is readable at rest; no hidden head required.
+
+- [x] Config in `settings.wall`, no `wall.ts`: `WallConfig` and
+      `WallPreset` in `settings.ts`, with `wallOf(preset | partial)` resolving
+      the minimal defaults.
+- [x] Presets: `full` (all), `minimal` (pip, flash, summary), `off` (none).
+      **Default `minimal`.**
+- [x] `?wall=off|minimal|full` or `?wall=pip,flash` beats storage; header
+      `wall` button cycles full → minimal → off and persists; CSS vars
+      `--zt-pip-size` (6px), `--zt-pip-color`, `--zt-flash-ms` (320ms),
+      `--zt-edge-alpha` (0.35); `TermDef.wall` merges a per-window override.
+- [x] In `frames.ts`, not a new layer: the frame is always visible; only
+      `.pane-head` and `.pane-resize` fade 0 → 1 on hover/focus (notes keep
+      their head). The plate carries `data-edge`/`data-status`; the CSS draws the
+      edge from them. `<span class="zt-pip">` sits inside the frame top-right,
+      always visible; `pointerdown` grabs the window. No `.zt-pip-layer` or
+      `.zt-edge` layer.
+- [x] Flash: output in an unfocused window sets `data-flash` on the plate
+      for `--zt-flash-ms`, then clears it; reduced motion suppresses the
+      animation but the edge stays. The pip flashes when `edge` is off.
+- [x] Summary: `<span id="wall-summary">` in the header, updated from
+      `markOutput`/`setFocused`/the 100ms host clock; click focuses the next
+      unread window. No `aria-live`; pips carry `aria-label`.
+- [x] A scrolled-back window shows `↑` in its pip, so the wall never says
+      the view is following the live screen when it is not.
+- [x] `__zt.wall()` returns the resolved config; `capabilities()` adds
+      `wall`.
+- [x] Tests: 5 e2e (rest pip/no head, preset cycle, URL > storage, summary
+      click, reduced motion) plus a unit test for preset/override resolution.
+      The pre-existing capability superset test still passes.
+
+**Deviations:** the minimap, floor and guides flags resolve, persist and
+merge, but their rendering is WS-5. `?wall=full` therefore draws the edge,
+pips and summary and no minimap/floor/guides yet. The summary counts
+terminal windows, not note widgets.
+**Effort:** ~1 d. **Risk:** low. **Depends:** WS-0.
+
+---
+
+## 5. WS-2 — Motion (done)
+
+**Goal:** camera and windows move continuously; no hard cuts.
+
+**Contract:**
+
+- [x] `FitOptions.duration?: number` (`0` = instant). The contract default
+      calls `applyFit` with the duration the host passed.
+- [x] `ModelRenderer.flyToViewport(viewport, { duration })` and
+      `GraphRenderer`; the default backend applies the viewport instantly.
+      The SpaceGraph adapter calls the new core `sg.flyToViewport`, which
+      converts normalized zoom with the renderer's raw zoom and flies
+      `cameraControls.flyTo(center, radius, duration, rawZoom)`.
+- [x] `applyFit` → `fitView(padding, duration ?? 0, ids, {...})`.
+
+**App:**
+
+- [x] `zoom.ts`: `fitAll`/`fitTerminal`/`fitKey` pass `duration: 0.45`; the
+      trail stores `{center, zoom}` before each, cap 50, once per gesture;
+      `Alt+←/→` calls `flyToViewport`; `__zt.back()/forward()`.
+- [x] `motion.ts`: `animatePositions` for `tileAll` and `addTerminal`;
+      220ms cubic ease-out; cancel on a new target; instant on reduced motion.
+- [x] The anchored wheel stays in the core (`src/input/CameraWheel.ts:31`),
+      the app never intercepts `Ctrl+wheel`; e2e covers the anchored cell.
+- [x] Focus/selection never move the camera; only `dive`/`fit`.
+
+**Acceptance:** a dive takes ~0.45s; `Alt+←` restores the pre-dive view;
+`tile` final offsets equal today's `tileAll`; anchored wheel keeps the cell
+under the pointer; reduced motion makes all instant.
+
+**Tests:** intermediate viewports after `fitTerminal`; `Alt+ArrowLeft`
+restores; tile final offsets; anchored wheel cell; `reducedMotion` single
+jump. Renderer package tests cover the duration pass-through and the instant
+fallback. The app capability list adds `motion`.
+
+**Deviations:**
+
+- The adapter does not reach `cameraControls` directly: the new core
+  `SpaceGraph.flyToViewport` owns the normalized→raw conversion, so the
+  renderer keeps one camera model. Same call, one more core seam.
+- `removeTerminal` stays instant: a removed surface has no target position,
+  and the contract has no opacity channel. Pin/unpin motion lands in WS-7 when
+  a terminal becomes a panel; note pinning re-homes a widget without a node
+  move. Both are recorded for WS-7 rather than inventing a vanish/position
+  target here.
+- Boot calls `fitAll(0)`: an entry flight would race the first suite hit
+  targets, and the plan's motion starts after the wall is readable.
+
+**Effort:** 1–1.5 d. **Risk:** medium (contract, other renderers). Defaults
+keep every caller unchanged.
+
+---
+
+## 6. WS-3 — Buffer-anchored selection (done)
+
+**Goal:** selecting text in a streaming log survives output and scrolling.
+
+- [x] In `surfaces.ts`, `topOf(session)` = `history.total - history.offset`;
+      `surfaces` exposes it for world and pinned surfaces.
+- [x] `Selection` becomes `{ key; anchor: {x; bufferY}; focus: {x; bufferY} }`;
+      start: `bufferY = topOf(key) + cellY`.
+- [x] Paint/copy: `screenY = bufferY - topOf(key)`; visible rows only; keep if
+      some rows remain, else `dropSelection()` + status; trailing blanks trim.
+- [x] `wireScreen` no longer drops the selection on output; it repaints after the
+      screen updates. Wheel scroll during selection moves the highlight with the
+      buffer. Drop only on exit/close or when every row leaves the view.
+- [x] `pty-app.ts` and `shell-app.ts` already report `history()`; no server
+      change. If a session has no history, fall back to screen anchoring.
+- [x] **Acceptance:** in sim, select a `logs` line while the heartbeat streams;
+      the highlight stays on the text; wheel a page and it stays; copy yields it;
+      scrolling fully off drops it with a status.
+- [x] **Tests:** e2e marker + heartbeat + selection survives; wheel; copy; drop.
+      Unit: `topOf` for both sessions; buffer↔screen conversion.
+
+**Effort:** 1 d. **Risk:** low–med. **Depends:** WS-0.1.
+
+---
+
+## 7. WS-4 — Rendering: the measured decision
+
+**Decision:** the highest-performance path is **C, one screen-space 2D canvas**
+for cells + glyphs, with **A (current DOM)** as fallback. B is not a
+performance fix (it keeps the text parse); D (WebGL) is not justified unless
+C fails at 12 terminals. C is gated behind `?render=canvas` until the budget
+passes; `?render=dom` stays.
+
+| Id    | Path                          | Content update                      | Zoom                   | Text             | Complexity |
+| ----- | ----------------------------- | ----------------------------------- | ---------------------- | ---------------- | ---------- |
+| A     | DOM `<pre>` + `<i>` cell runs | full html parse per push            | CSS3D                  | crisp            | low        |
+| B     | DOM `<pre>` + canvas cells    | text parse remains                  | pixelated cells        | crisp text       | medium     |
+| **C** | one viewport 2D canvas        | O(runs) fillRect/fillText; no parse | redraw at screen scale | crisp every zoom | high       |
+| D     | WebGL instanced atlas         | O(cells) quads                      | shader                 | atlas            | very high  |
+
+**Gate:**
+
+1. `app/zoom-terminal/scripts/render-bench.ts` (Playwright + rAF deltas):
+   one 200×60 at 60fps; 4×200×60 all at 30fps; 8×120×40 all at 30fps;
+   camera pan/zoom 60fps with 4. `?stress=1` sim scene fills styled runs.
+   Record p50/p95 frame, script/push, DOM nodes, JS heap.
+2. Budget: p95 ≤ 16.7ms (4-terminal), ≤ 8ms script/push, camera p95 ≤ 8ms,
+   DOM < 2k, no text/selection regression.
+3. If A passes, stop at A (record numbers). If A fails on the text path,
+   implement C in `render/canvas.ts` behind `?render=canvas`.
+4. Flip the default only after the budget and screenshots at 0.2/1/4. Keep
+   `?render=dom` for one release. Record numbers in
+   `docs/adr/0019-terminal-rendering.md`.
+
+**C details:** one canvas at `devicePixelRatio`; sort by
+`surfaces.order`; clip to each projected rect; `fillRect` backgrounds,
+`fillText` runs, underline/strikethrough as `fillRect`, `globalAlpha` for dim,
+inverse fg/bg, 1px screen cursor. `z-index:3`, `pointer-events:none`.
+Invisible world nodes from `render.nodes` keep `fit`/`hit` unchanged.
+Redraw once per rAF on `viewportChange`; on a push redraw that region (or all);
+idle = no draw.
+
+**Acceptance:** budget green; screenshots at 0.2/1/4 crisp and aligned;
+selection/copy/IME unchanged in both modes; `render=dom` still boots.
+
+**Effort:** 2 d gate + 2–3 d C. **Risk:** high; keep the flag, the DOM path
+and the e2e suite intact. **Depends:** WS-0.3; start the bench early.
+
+---
+
+## 8. WS-5 — Spatial cues and layout
+
+**Goal:** a front, a map, and a floor; mixed scales pack without waste.
+
+1. **Elevation/z-order in `surfaces.ts` + `frames.ts`:**
+   `surfaces.elevate(key)` on focus/grab; `order` sorts hit-test and canvas
+   draw. `frames` sets the plate's `z-index`; overlapping windows read as a
+   stack. Drop the entry on close.
+2. **Minimap in `minimap.ts` (pure view):** 176×112 SVG from
+   `surfaces.worldBounds()` + `renderer.getViewport()`; one rect per window +
+   viewport rect; click centers, drag pans; hidden when `wall.minimap` is off;
+   update on `viewportChange`/project.
+3. **Floor** in `frames.ts`: `--zt-floor-size` = `70 * sx` px and
+   `--zt-floor-x/y` from the camera origin, 1–2 writes in the existing
+   `syncScreenScale` path; alpha `--zt-floor-alpha`; off with `wall.floor`.
+4. **Guides** in `frames.ts`: while dragging, compare the dragged surface's
+   edges to other surfaces within `4 / pxPerUnit` world units; snap and draw
+   1px guides in the same frame; clear on release; off with `wall.guides`.
+5. **Layout growth (repurpose `tileAll`):** `layoutWall(mode)` in
+   `main.ts`; `tileAll` remains the `grid` preset. `mode: 'grid' | 'shelf' |
+'focus'`.
+    - `grid`: current uniform pitch (default, behavior preserved).
+    - `shelf`: measured shelf packing by each surface's width/height, wrapping
+      at the visible extent; mixed `def.scale` no longer wastes cells.
+    - `focus`: the focused window at a readable cell size in the centre, the
+      others around it at their own scale.
+    - `?layout=grid|shelf|focus`; persist in settings; tests: final rects
+      inside, non-overlapping, all keys present.
+6. **Acceptance:** clicking an overlap focuses the front; minimap matches the
+   wall; floor parallaxes; guide snaps; shelf packs small and large windows
+   without overlap; `grid` output equals today's `tileAll`.
+7. **Tests:** overlap click; minimap rect count + click; floor vars change;
+   guide appears/snaps; shelf invariants; grid regression.
+
+**Effort:** 1–2 d (items 1–3) + 1 d (shelf) + 0.5 d (guides).
+**Risk:** low–med. **Depends:** WS-0.1, WS-1; minimap after WS-4 if C.
+
+---
+
+## 9. WS-6 — Global zoom range (done)
+
+**Goal:** the wall owns the range; a dive does not shrink the reachable world.
+
+- [x] `ModelRenderer.setZoomRange(fitZoom)` (default no-op);
+      `SpaceGraphRenderer` → `sg.cameraControls.setOrthoZoomRange(fitZoom)` +
+      `sg.requestFrame()`.
+- [x] `FitOptions.zoomRangeFit?: number`; `applyFit` calls `fitView` then
+      `setOrthoZoomRange(options.zoomRangeFit)`.
+- [x] `zoom.ts`: `wallFitZoom()` = `sx * min(extent.width / wallW,
+extent.height / wallH)` from `surfaces.worldBounds()`,
+      `renderer.getViewport().extent` and `pxPerUnit`, with fit padding;
+      `applyWallRange()` after boot, tile/add/remove/layout; `fitAll`,
+      `fitTerminal` and the note dive (`zoom.fit(key)`) pass
+      `zoomRangeFit: wallFitZoom()`.
+- [x] Keep `fitAll` as the range anchor: `[wall/3, wall*2.5]`.
+- [x] **Acceptance:** dive into the smallest window, `Ctrl+wheel` out → all
+      windows visible; the limit is unchanged by the dive; tile/add/remove leave
+      the limit unchanged.
+- [x] **Tests:** wall fit zoom before/after dive; wheel out covers wall; limit
+      within 1%; renderer package test for `zoomRangeFit`.
+- **Effort:** 0.5 d. **Risk:** low. **Depends:** WS-2 (same contract).
+
+---
+
+## 10. WS-7 — Pin a terminal (reuse, do not duplicate)
+
+**Goal:** one terminal stays readable at a fixed size; the same session.
+
+- `notes.ts` panel list: `{ kind: 'note' | 'terminal'; key; … }`.
+  `def.pinned` is stored in `settings.pinned`; geometry is
+  `settings.panels[key]`, consumed by the meta-widget `state` hook.
+- `togglePin(key)`:
+    - **World → screen:** reuse `pinToScreen` (the exact `togglePin` math in
+      `notes.ts:154`) to keep the window where the eye left it; hide its world
+      model node; mount a panel via `mountMetaWidget`; body =
+      `render.body(surface, snapshot)` (DOM matrix at `13px`, or canvas region).
+    - **Screen → world:** `unpinToWorld`; remove the panel; restore the world
+      node and surface; re-project.
+- Pinned surface registers in `surfaces` with `home: 'screen'`; selection,
+  IME, hit-test and copy use the same `surfaces`/`selection` code; `Esc` does
+  not unpin.
+- Head: title, activity, size, scroll, `⇱` unpin, `×` close; drag/resize from
+  the meta-widget; no new `pinned.ts`.
+- Persist `pinned` keys and panel geometry in `settings` under
+  `settings.panels`; archive the pinned surface on reload. A pinned
+  terminal whose program exits closes the panel and the key, exactly like a
+  world window.
+- **Acceptance:** pin `logs`; it stays 80×24 at 13px while the camera dives
+  and pans; typing/selection/copy work; unpin restores the world node at its
+  old offset; reload keeps the pinned state.
+- **Tests:** pin → `:screen` node absent, `.zt-pinned`/meta body has text;
+  type a marker; unpin → node returns; reload; capabilities still green.
+- **Effort:** 2–3 d. **Risk:** high (two geometry homes, one of them
+  screen). **Depends:** WS-0.4, WS-3, WS-5.
+
+---
+
+## 11. Growth (not this plan, but not blocked)
+
+- **Links:** `run.cell.link` is preserved in the render contract; DOM can
+  emit `<a>` again, canvas can store link regions; a click tries the link
+  before the mouse report.
+- **Find:** `matches`/`terminalSearch` (library) can highlight in the DOM or
+  canvas; no model change.
+- **Images:** `run.graphic` + `imageUrl`/`rgbaDataUrl` can draw over
+  placeholder cells in both renderers.
+- **A11y:** a hidden mirror or `aria-label` per surface can be added without
+  changing the visible renderer; pips already carry labels.
+- **Exit corpse:** keep an exited window as a read-only panel with a restart
+  action; it reuses the panel host, not a new window type.
+
+These are deliberately not in the seven workstreams; the architecture must
+not preclude them, and `capabilities()` must not claim them yet.
+
+---
+
+## 12. Sequencing
+
+| Order | Workstream       | Depends on            | Effort      | Risk    |
+| ----- | ---------------- | --------------------- | ----------- | ------- |
+| 0     | WS-0 foundations | —                     | 1–1.5 d     | low     |
+| 1     | WS-1 wall status | 0                     | 0.5–1 d     | low     |
+| 2     | WS-2 motion      | 0                     | 1–1.5 d     | medium  |
+| 3     | WS-3 selection   | 0                     | 1 d         | low–med |
+| 4     | WS-6 zoom range  | 0, 2                  | 0.5 d       | low     |
+| 5     | WS-4 render gate | 0 (bench early)       | 1 d         | high    |
+| 6     | WS-5 cues/layout | 0, 1; minimap after 4 | 2–3 d       | low–med |
+| 7     | WS-7 pin         | 0, 3, 5               | 2–3 d       | high    |
+
+WS-4 benchmark completed; DOM path A passes budget; canvas (C) not needed.
+Commit one workstream at a time, only when asked. Each commit keeps the
+`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2, WS-3, WS-4 and WS-6
+are done; the next workstream is WS-5.
+
+---
+
+## 13. Verification (global)
+
+```bash
+pnpm --dir app/zoom-terminal run test:e2e
+pnpm --dir app/zoom-terminal run shot            # shots/01…07 + new
+pnpm exec eslint app/zoom-terminal/src app/zoom-terminal/tests
+pnpm exec vitest run app/zoom-terminal/tests/surfaces.test.ts
+pnpm exec vitest run app/zoom-terminal/tests/settings.test.ts
+pnpm exec vitest run app/pi-repl/tests/meta-widget.test.ts
+pnpm --dir app/zoom-terminal exec tsc --noEmit
+pnpm --dir app/pi-repl exec tsc --noEmit
+pnpm --dir packages/renderer exec tsc --noEmit
+pnpm --dir packages/spacegraph-renderer exec tsc --noEmit
+pnpm --dir app/zoom-terminal run render-bench     # WS-4 numbers
+```
+
+Acceptance: all green; `shots/` show a readable wall, a smooth dive (two
+frames or a gif), a live selection on a printing log, minimap/floor, a pinned
+terminal, shelf layout, and no cell seams at zoom 0.2/1/4. Every capability
+row in §1 still has a passing test or a `capabilities()` entry.
+`window.__zt` keeps every method it has today; it only adds (`back`,
+`forward`, `wall`, `settings`, `render`, `capabilities`).
+
+## 14. Decisions to record
+
+- `docs/adr/0019-terminal-rendering.md`: WS-4 numbers, chosen path, fallback.
+- This file: WS-0 tick, WS-1 preset default, WS-5 layout default, WS-7 pin
+  geometry.
+- Open: whether `render=canvas` becomes the default in this release or the
+  next; whether shelf becomes the default `tile` (keep grid until measured).

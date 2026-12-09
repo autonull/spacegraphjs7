@@ -9,6 +9,7 @@
         "typecheck": "tsc --noEmit",
         "test:e2e": "playwright test --config playwright.config.ts",
         "shot": "tsx scripts/shot.ts",
+        "render-bench": "tsx scripts/render-bench.ts",
         "dev:ui": "vite --config vite.config.ts --port 5188 --strictPort",
         "server": "tsx server/pty-host.ts"
     },

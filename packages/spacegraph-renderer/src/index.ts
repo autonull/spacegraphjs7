@@ -276,6 +276,11 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         this.#nodeTypes.clear();
     }
 
+    // Expose the animation controller for benchmarking and frame metrics.
+    getAnimationController(): { animate: (timestamp: number) => void } | undefined {
+        return this.#sg?.animationController;
+    }
+
     // The core owns the camera and the cards; the adapter only translates the request.
     setCardFacing(facing: CardFacing): void {
         this.#sg?.setCardFacing(facing);
