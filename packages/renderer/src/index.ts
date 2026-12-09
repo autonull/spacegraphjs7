@@ -316,6 +316,12 @@ export type FitOptions = {
     insets?: FitInsets;
     /** The flight, in seconds; `0` frames instantly, omitted keeps the renderer's own default. */
     duration?: number;
+    /**
+     * If provided, after fitting the content the renderer's zoom range is anchored to this value.
+     * The effective zoom range becomes [value/3, value*2.5], so a dive does not shrink the
+     * reachable world. The wall owns the range.
+     */
+    zoomRangeFit?: number;
 };
 
 export type RendererEventMap = {
@@ -368,6 +374,12 @@ export type GraphRenderer = {
      * a broken camera.
      */
     getViewport?(): RendererViewport;
+    /**
+     * Set the camera's zoom range. A host that wants to anchor the zoom range to a fit
+     * (e.g., the wall fit) calls this after a fit. The renderer stores the range and clamps
+     * future zoom/pan operations to it. Optional: a renderer without a camera leaves it out.
+     */
+    setZoomRange?(range: { min: number; max: number }): void;
     /**
      * Where a node sits on the screen, in pixels from the canvas' top left. A host that anchors a
      * detail surface to a node reads it here instead of projecting the world itself. Optional: a

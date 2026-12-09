@@ -288,6 +288,15 @@ export abstract class ModelRenderer extends BaseGraphRenderer {
         return undefined;
     }
 
+    setZoomRange(range: { min: number; max: number }): void {
+        this.applySetZoomRange(range);
+    }
+
+    /** Set the camera's zoom range. Override with renderer-specific logic. */
+    protected applySetZoomRange(_range: { min: number; max: number }): void {
+        // Default: no-op. Override with renderer-specific logic.
+    }
+
     fit(ids?: readonly string[], options?: FitOptions): void {
         this.applyFit(ids, options);
     }
@@ -295,9 +304,14 @@ export abstract class ModelRenderer extends BaseGraphRenderer {
     /** Apply fit to the renderer. Override with renderer-specific logic. */
     protected applyFit(
         _ids: readonly string[] | undefined,
-        _options: FitOptions | undefined,
+        options: FitOptions | undefined,
     ): void {
         // Default: no-op. Override with renderer-specific logic.
+        // If zoomRangeFit is provided, anchor the zoom range to it.
+        if (options?.zoomRangeFit !== undefined) {
+            const value = options.zoomRangeFit;
+            this.applySetZoomRange({ min: value / 3, max: value * 2.5 });
+        }
     }
 
     focus(id: string): void {

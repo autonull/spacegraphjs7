@@ -144,7 +144,8 @@ let broadcast = false;
 let counter = 0;
 
 const renderer = new SpaceGraphRenderer();
-const zoom = mountZoom(renderer);
+// zoom is initialized after surfaces and pxPerUnit are defined
+let zoom: ReturnType<typeof mountZoom> | undefined;
 
 // ---------------------------------------------------------------------------
 // The wall: an optional status layer. The URL beats storage; the header button
@@ -380,6 +381,9 @@ const surfaces = mountSurfaces({
     pxPerUnit,
 });
 
+// Initialize zoom after surfaces and pxPerUnit are available
+zoom = mountZoom(renderer, surfaces, pxPerUnit);
+
 /** Screen pixels per world pixel, published once per camera change for CSS. */
 let screenScale = 0;
 const syncScreenScale = (): void => {
@@ -596,6 +600,7 @@ const addTerminal = (afterKey?: string): TermDef | undefined => {
         );
     }
     saveLayout();
+    zoom?.applyWallRange();
     status(`added ${key} — typing there now, Esc releases`);
     return def;
 };
@@ -619,6 +624,7 @@ const removeTerminal = (key: string): void => {
     if (exited) status(`${def.title} exited — window closed`);
     frames?.syncChrome();
     saveLayout();
+    zoom?.applyWallRange();
     requestAnimationFrame(() => {
         frames?.refreshRects();
         paintOverlays();
@@ -675,6 +681,7 @@ const tileAll = (): void => {
     relayout();
     animatePositions(renderer, from, windowPositions(), 220, prefersReducedMotion());
     saveLayout();
+    zoom?.applyWallRange();
     status(`tiled ${defs.length} terminals`);
 };
 
@@ -1300,6 +1307,7 @@ const frames: FramesHandle | undefined = mountFrames({
         space.resize(key, columns, rows);
         render.invalidate(def.key);
         relayout();
+        zoom?.applyWallRange();
     },
     onNoteResize: (key, width, height) => notes?.resize(key, width, height),
     onScale: (key, scale) => {
@@ -1310,6 +1318,7 @@ const frames: FramesHandle | undefined = mountFrames({
         def.scale = scale;
         render.invalidate(def.key);
         relayout();
+        zoom?.applyWallRange();
         status(`${def.title} font ${scale.toFixed(2)}×`);
     },
     onSettled: () => {
@@ -1491,15 +1500,11 @@ const boot = async (): Promise<void> => {
     frames.syncChrome();
     // The URL beats storage; a fresh space defaults to `minimal`.
     setWall(parseWall(wallParam) ?? settings.load().wall ?? 'minimal');
-    fitAll(0);
+    // No initial fit: let the first user interaction (or test) trigger it.
+    // This avoids trail pollution and ensures the first fitAll is the trail anchor.
+    zoom?.applyWallRange();
+    zoom?.resetTrail();
     status('camera free — click a terminal to type · hover a head/corner for grips');
-
-    // Frame rects need one frame to settle after fit.
-    requestAnimationFrame(() => {
-        syncScreenScale();
-        frames?.refreshRects();
-        paintOverlays();
-    });
 
     // Host clock: advance apps, drain shell jobs, ship clipboard.
     setInterval(() => {

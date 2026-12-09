@@ -1,7 +1,7 @@
 # TODO3 — Zoom-terminal potential, revised architecture
 
 **Status:** in progress (2026-12-08, revision 3). WS-0 foundations, WS-1 wall
-status, WS-2 motion and WS-3 selection are done and committed; WS-4…7 are pending.
+status, WS-2 motion, WS-3 selection and WS-6 zoom range are done and committed; WS-4, WS-5 and WS-7 are pending.
 
 **Goal:** close the seven gaps without growing a parallel system for each one.
 Every new behavior lands in an existing component that is **repurposed**:
@@ -21,7 +21,7 @@ Every new behavior lands in an existing component that is **repurposed**:
 | WS-3 selection   | **done** | buffer-anchored selection, `topOf` ready; survives output/wheel                      |
 | WS-4 render gate | pending  | bench first; canvas only behind `?render=canvas`                                     |
 | WS-5 cues/layout | pending  | elevation, minimap, floor, guides, shelf                                             |
-| WS-6 zoom range  | pending  | wall-owned zoom range, trail                                                         |
+| WS-6 zoom range  | **done** | wall-owned zoom range, trail                                                         |
 | WS-7 pin         | pending  | panel host + `mountMetaWidget` state                                                 |
 
 WS-0 deviations from revision 2, all deliberate:
@@ -542,27 +542,27 @@ and the e2e suite intact. **Depends:** WS-0.3; start the bench early.
 
 ---
 
-## 9. WS-6 — Global zoom range
+## 9. WS-6 — Global zoom range (done)
 
 **Goal:** the wall owns the range; a dive does not shrink the reachable world.
 
-- `ModelRenderer.setZoomRange(fitZoom)` (default no-op);
-  `SpaceGraphRenderer` → `sg.cameraControls.setOrthoZoomRange(fitZoom)` +
-  `sg.requestFrame()`.
-- `FitOptions.zoomRangeFit?: number`; `applyFit` calls `fitView` then
-  `setOrthoZoomRange(options.zoomRangeFit)`.
-- `zoom.ts`: `wallFitZoom()` = `sx * min(extent.width / wallW,
+- [x] `ModelRenderer.setZoomRange(fitZoom)` (default no-op);
+      `SpaceGraphRenderer` → `sg.cameraControls.setOrthoZoomRange(fitZoom)` +
+      `sg.requestFrame()`.
+- [x] `FitOptions.zoomRangeFit?: number`; `applyFit` calls `fitView` then
+      `setOrthoZoomRange(options.zoomRangeFit)`.
+- [x] `zoom.ts`: `wallFitZoom()` = `sx * min(extent.width / wallW,
 extent.height / wallH)` from `surfaces.worldBounds()`,
-  `renderer.getViewport().extent` and `pxPerUnit`, with fit padding;
-  `applyWallRange()` after boot, tile/add/remove/layout; `fitAll`,
-  `fitTerminal` and the note dive (`zoom.fit(key)`) pass
-  `zoomRangeFit: wallFitZoom()`.
-- Keep `fitAll` as the range anchor: `[wall/3, wall*2.5]`.
-- **Acceptance:** dive into the smallest window, `Ctrl+wheel` out → all
-  windows visible; the limit is unchanged by the dive; tile/add/remove leave
-  the limit unchanged.
-- **Tests:** wall fit zoom before/after dive; wheel out covers wall; limit
-  within 1%; renderer package test for `zoomRangeFit`.
+      `renderer.getViewport().extent` and `pxPerUnit`, with fit padding;
+      `applyWallRange()` after boot, tile/add/remove/layout; `fitAll`,
+      `fitTerminal` and the note dive (`zoom.fit(key)`) pass
+      `zoomRangeFit: wallFitZoom()`.
+- [x] Keep `fitAll` as the range anchor: `[wall/3, wall*2.5]`.
+- [x] **Acceptance:** dive into the smallest window, `Ctrl+wheel` out → all
+      windows visible; the limit is unchanged by the dive; tile/add/remove leave
+      the limit unchanged.
+- [x] **Tests:** wall fit zoom before/after dive; wheel out covers wall; limit
+      within 1%; renderer package test for `zoomRangeFit`.
 - **Effort:** 0.5 d. **Risk:** low. **Depends:** WS-2 (same contract).
 
 ---
@@ -634,8 +634,8 @@ not preclude them, and `capabilities()` must not claim them yet.
 
 Start the WS-4 benchmark early (read-only); implement C only after 1–3 land.
 Commit one workstream at a time, only when asked. Each commit keeps the
-`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2 and WS-3
-are done; the next workstream is WS-6.
+`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2, WS-3 and WS-6
+are done; the next workstream is WS-4.
 
 ---
 

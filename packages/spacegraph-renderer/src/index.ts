@@ -239,6 +239,12 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     }
 
     protected applyFit(ids?: readonly string[], options?: FitOptions): void {
+        // If zoomRangeFit is provided, anchor the zoom range after the fit completes.
+        // We use a microtask to ensure the fit has been applied before setting the range.
+        if (options?.zoomRangeFit !== undefined) {
+            const value = options.zoomRangeFit;
+            queueMicrotask(() => this.applySetZoomRange({ min: value / 3, max: value * 2.5 }));
+        }
         this.#sg?.fitView(options?.padding ?? 100, options?.duration ?? 0, ids, {
             ...(options?.minScale !== undefined ? { minScale: options.minScale } : {}),
             ...(options?.insets
@@ -252,6 +258,12 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
                   }
                 : {}),
         });
+    }
+
+    protected applySetZoomRange(range: { min: number; max: number }): void {
+        const cc = this.#sg?.cameraControls as { setOrthoZoomRange?: (min: number, max: number) => void } | undefined;
+        cc?.setOrthoZoomRange?.(range.min, range.max);
+        this.#sg?.requestFrame();
     }
 
     protected applyFocus(id: string): void {
