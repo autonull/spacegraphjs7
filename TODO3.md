@@ -1,7 +1,7 @@
 # TODO3 — Zoom-terminal potential, revised architecture
 
 **Status:** in progress (2026-12-08, revision 3). WS-0 foundations, WS-1 wall
-status and WS-2 motion are done and committed; WS-3…7 are pending.
+status, WS-2 motion and WS-3 selection are done and committed; WS-4…7 are pending.
 
 **Goal:** close the seven gaps without growing a parallel system for each one.
 Every new behavior lands in an existing component that is **repurposed**:
@@ -18,7 +18,7 @@ Every new behavior lands in an existing component that is **repurposed**:
 | WS-0 foundations | **done** | `surfaces.ts`, `settings.ts`, `render/dom.ts`, panel helper, `capabilities()`, shots |
 | WS-1 wall status | **done** | `settings.wall`, pip/edge/flash/summary in `frames.ts`                               |
 | WS-2 motion      | **done** | `motion.ts`, `zoom.ts`, renderer `duration` contract, app flights/trail              |
-| WS-3 selection   | pending  | buffer-anchored selection, `topOf` ready                                             |
+| WS-3 selection   | **done** | buffer-anchored selection, `topOf` ready; survives output/wheel                      |
 | WS-4 render gate | pending  | bench first; canvas only behind `?render=canvas`                                     |
 | WS-5 cues/layout | pending  | elevation, minimap, floor, guides, shelf                                             |
 | WS-6 zoom range  | pending  | wall-owned zoom range, trail                                                         |
@@ -433,26 +433,26 @@ keep every caller unchanged.
 
 ---
 
-## 6. WS-3 — Buffer-anchored selection
+## 6. WS-3 — Buffer-anchored selection (done)
 
 **Goal:** selecting text in a streaming log survives output and scrolling.
 
-- In `surfaces.ts`, `topOf(session)` = `history.total - history.offset`;
-  `surfaces` exposes it for world and pinned surfaces.
-- `Selection` becomes `{ key; anchor: {x; bufferY}; focus: {x; bufferY} }`;
-  start: `bufferY = topOf(key) + cellY`.
-- Paint/copy: `screenY = bufferY - topOf(key)`; visible rows only; keep if
-  some rows remain, else `dropSelection()` + status; trailing blanks trim.
-- `wireScreen` no longer drops the selection on output; it repaints after the
-  screen updates. Wheel scroll during selection moves the highlight with the
-  buffer. Drop only on exit/close or when every row leaves the view.
-- `pty-app.ts` and `shell-app.ts` already report `history()`; no server
-  change. If a session has no history, fall back to screen anchoring.
-- **Acceptance:** in sim, select a `logs` line while the heartbeat streams;
-  the highlight stays on the text; wheel a page and it stays; copy yields it;
-  scrolling fully off drops it with a status.
-- **Tests:** e2e marker + heartbeat + selection survives; wheel; copy; drop.
-  Unit: `topOf` for both sessions; buffer↔screen conversion.
+- [x] In `surfaces.ts`, `topOf(session)` = `history.total - history.offset`;
+      `surfaces` exposes it for world and pinned surfaces.
+- [x] `Selection` becomes `{ key; anchor: {x; bufferY}; focus: {x; bufferY} }`;
+      start: `bufferY = topOf(key) + cellY`.
+- [x] Paint/copy: `screenY = bufferY - topOf(key)`; visible rows only; keep if
+      some rows remain, else `dropSelection()` + status; trailing blanks trim.
+- [x] `wireScreen` no longer drops the selection on output; it repaints after the
+      screen updates. Wheel scroll during selection moves the highlight with the
+      buffer. Drop only on exit/close or when every row leaves the view.
+- [x] `pty-app.ts` and `shell-app.ts` already report `history()`; no server
+      change. If a session has no history, fall back to screen anchoring.
+- [x] **Acceptance:** in sim, select a `logs` line while the heartbeat streams;
+      the highlight stays on the text; wheel a page and it stays; copy yields it;
+      scrolling fully off drops it with a status.
+- [x] **Tests:** e2e marker + heartbeat + selection survives; wheel; copy; drop.
+      Unit: `topOf` for both sessions; buffer↔screen conversion.
 
 **Effort:** 1 d. **Risk:** low–med. **Depends:** WS-0.1.
 
@@ -634,8 +634,8 @@ not preclude them, and `capabilities()` must not claim them yet.
 
 Start the WS-4 benchmark early (read-only); implement C only after 1–3 land.
 Commit one workstream at a time, only when asked. Each commit keeps the
-`capabilities()` superset and the baseline tests green. WS-0, WS-1 and WS-2
-are done; the next workstream is WS-3.
+`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2 and WS-3
+are done; the next workstream is WS-6.
 
 ---
 

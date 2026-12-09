@@ -21,7 +21,7 @@ import { mountNotes, type NotesController } from './notes';
 import { mountDomRender, type TerminalRender } from './render/dom';
 import { animatePositions, prefersReducedMotion } from './motion';
 import { settings, wallOf, type SavedTerm, type WallConfig, type WallPreset } from './settings';
-import { mountSurfaces, type Surface } from './surfaces';
+import { mountSurfaces, type Surface, topOf } from './surfaces';
 import { mountZoom } from './zoom';
 
 /**
@@ -525,14 +525,14 @@ const wireScreen = (def: TermDef): void => {
         if (cause === 'output') markOutput(def);
         // This terminal's cells changed: the next projection rebuilds it only.
         render.invalidate(def.key);
-        // Output rewrites the visible cells: the selection no longer addresses
-        // text the user could see, so it goes with the old screen.
-        const dropped = selection?.key === def.key;
-        if (dropped) dropSelection();
+        // Selection is buffer-anchored: it survives output and scrolling.
+        // Repaint overlays after the screen updates to keep the highlight
+        // aligned with the buffer content.
         space?.controller(def.key)?.refreshFromApp();
         frames?.syncChrome();
-        // The IME follows the cursor cell, and a dropped selection must go.
-        if (dropped || focusedKey === def.key) paintOverlays();
+        if (selection && selection.key === def.key) paintOverlays();
+        // The IME follows the cursor cell.
+        if (focusedKey === def.key) paintOverlays();
     });
 };
 
@@ -752,11 +752,11 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
 // Both live in screen space over the space (selection) or at the cursor cell
 // (IME), so the terminal grid stays the model's business only.
 
-type CellPoint = { readonly x: number; readonly y: number };
+type BufferPoint = { readonly x: number; readonly bufferY: number };
 type Selection = {
     readonly key: string;
-    readonly anchor: CellPoint;
-    readonly focus: CellPoint;
+    readonly anchor: BufferPoint;
+    readonly focus: BufferPoint;
 };
 
 let selection: Selection | undefined;
@@ -780,14 +780,33 @@ ime.rows = 1;
 el('graph').append(ime);
 let composing = false;
 
+/** Get the history for a session to compute bufferY. */
+const getHistory = (key: string) => {
+    const def = defOf(key);
+    const history = def?.shell.history;
+    return history ? history() : undefined;
+};
+
+/** Convert bufferY to screenY for a given surface. */
+const bufferYToScreenY = (key: string, bufferY: number): number => {
+    const history = getHistory(key);
+    const top = history ? topOf(history) : 0;
+    return bufferY - top;
+};
+
+/** Convert screenY to bufferY for a given surface. */
+const screenYToBufferY = (key: string, screenY: number): number => {
+    const history = getHistory(key);
+    const top = history ? topOf(history) : 0;
+    return top + screenY;
+};
+
 /** Reading order: the earlier cell is the anchor, whatever the drag order was. */
-const selectionOrder = (value: Selection): { from: CellPoint; to: CellPoint } =>
-    value.anchor.y < value.focus.y ||
-    (value.anchor.y === value.focus.y && value.anchor.x <= value.focus.x)
+const selectionOrder = (value: Selection): { from: BufferPoint; to: BufferPoint } =>
+    value.anchor.bufferY < value.focus.bufferY ||
+    (value.anchor.bufferY === value.focus.bufferY && value.anchor.x <= value.focus.x)
         ? { from: value.anchor, to: value.focus }
         : { from: value.focus, to: value.anchor };
-
-/** A cell block's screen rect, from the window's surface and grid metrics. */
 
 /** Word characters for a double-click selection: a path stays one word. */
 const WORD = /[\p{L}\p{N}_./~-]/u;
@@ -809,10 +828,11 @@ const selectionText = (value: Selection): string => {
     if (!snap) return '';
     const { from, to } = selectionOrder(value);
     const lines: string[] = [];
-    for (let y = from.y; y <= to.y; y += 1) {
-        const text = snap.lines[y]?.text ?? '';
-        const start = y === from.y ? from.x : 0;
-        const end = y === to.y ? Math.max(to.x + 1, start) : text.length;
+    for (let bufferY = from.bufferY; bufferY <= to.bufferY; bufferY += 1) {
+        const screenY = bufferYToScreenY(value.key, bufferY);
+        const text = snap.lines[screenY]?.text ?? '';
+        const start = bufferY === from.bufferY ? from.x : 0;
+        const end = bufferY === to.bufferY ? Math.max(to.x + 1, start) : text.length;
         lines.push(text.slice(start, end).trimEnd());
     }
     return lines.join('\n');
@@ -841,13 +861,31 @@ const paintOverlays = (): void => {
     const surface = selection ? surfaces.get(selection.key) : undefined;
     if (surface && selection) {
         const { from, to } = selectionOrder(selection);
-        for (let y = from.y; y <= to.y; y += 1) {
+        // Check if any selected rows are still visible
+        let hasVisibleRows = false;
+        for (let bufferY = from.bufferY; bufferY <= to.bufferY; bufferY += 1) {
+            const screenY = bufferYToScreenY(surface.key, bufferY);
+            if (screenY >= 0 && screenY < surface.rows) {
+                hasVisibleRows = true;
+                break;
+            }
+        }
+        if (!hasVisibleRows) {
+            // All selected rows have scrolled out of view: drop the selection
+            dropSelection();
+            status('selection lost: scrolled out of view');
+            return;
+        }
+        for (let bufferY = from.bufferY; bufferY <= to.bufferY; bufferY += 1) {
+            const screenY = bufferYToScreenY(surface.key, bufferY);
+            // Skip rows that are not currently visible
+            if (screenY < 0 || screenY >= surface.rows) continue;
             // A multi-line selection covers the tail of the first row, whole
             // middle rows, and the head of the last: reading order, not block.
-            const start = y === from.y ? from.x : 0;
-            const end = y === to.y ? to.x + 1 : surface.columns;
+            const start = bufferY === from.bufferY ? from.x : 0;
+            const end = bufferY === to.bufferY ? to.x + 1 : surface.columns;
             if (end <= start) continue;
-            const rect = surfaces.cellScreenRect(surface.key, start, y, end - start, 1);
+            const rect = surfaces.cellScreenRect(surface.key, start, screenY, end - start, 1);
             if (!rect) continue;
             const block = document.createElement('div');
             block.className = 'zt-selection';
@@ -1093,12 +1131,13 @@ el('graph').addEventListener(
         if (event.shiftKey || !def.shell.tracksMouse()) {
             const point = surfaces.cellAt(def.key, event.clientX, event.clientY);
             if (!point) return;
+            const bufferY = screenYToBufferY(def.key, point.y);
             selecting = true;
             selection = {
                 key: cell.key,
                 // Shift extends an existing selection in the same window.
-                anchor: selection?.key === cell.key ? selection.anchor : point,
-                focus: point,
+                anchor: selection?.key === cell.key ? selection.anchor : { x: point.x, bufferY },
+                focus: { x: point.x, bufferY },
             };
             paintOverlays();
         } else {
@@ -1113,9 +1152,12 @@ el('graph').addEventListener(
 window.addEventListener('pointermove', (event) => {
     if (selecting && selection) {
         const def = defOf(selection.key);
-        const point = def ? surfaces.cellAt(def.key, event.clientX, event.clientY) : undefined;
-        if (!point || (point.x === selection.focus.x && point.y === selection.focus.y)) return;
-        selection = { ...selection, focus: point };
+        if (!def) return;
+        const point = surfaces.cellAt(def.key, event.clientX, event.clientY);
+        if (!point) return;
+        const bufferY = screenYToBufferY(def.key, point.y);
+        if (point.x === selection.focus.x && bufferY === selection.focus.bufferY) return;
+        selection = { ...selection, focus: { x: point.x, bufferY } };
         paintOverlays();
         return;
     }
@@ -1130,7 +1172,7 @@ window.addEventListener('pointerup', (event) => {
         if (
             selection &&
             selection.anchor.x === selection.focus.x &&
-            selection.anchor.y === selection.focus.y
+            selection.anchor.bufferY === selection.focus.bufferY
         )
             clearSelection();
         else paintOverlays();
@@ -1152,7 +1194,12 @@ el('graph').addEventListener(
         if (!cell) return;
         const def = defOf(cell.key);
         if (!def) return;
-        clearSelection();
+        // If there's a selection in this window, don't clear it on wheel.
+        // The selection is buffer-anchored and will move with the content.
+        // Only clear if the wheel is not over the selected window.
+        if (selection && selection.key !== cell.key) {
+            clearSelection();
+        }
         const direction = event.deltaY > 0 ? 'down' : 'up';
         // History first: a session that keeps scrollback owns the wheel unless
         // its program claimed it, and Shift always reaches that history even
@@ -1162,6 +1209,8 @@ el('graph').addEventListener(
             def.shell.scroll(direction === 'up' ? lines : -lines);
         else if (!def.shell.wheel?.(cell.x, cell.y, direction, lines))
             cell.target.wheelCell(cell.x, cell.y, direction);
+        // Repaint overlays after scrolling to update selection position
+        if (selection) paintOverlays();
         event.preventDefault();
         event.stopPropagation();
     },
@@ -1175,10 +1224,11 @@ el('graph').addEventListener('dblclick', (event) => {
     if (!cell) return;
     const text = space?.snapshot(cell.key)?.lines[cell.y]?.text ?? '';
     const word = wordAt(text, cell.x);
+    const bufferY = screenYToBufferY(cell.key, cell.y);
     selection = {
         key: cell.key,
-        anchor: { x: word.from, y: cell.y },
-        focus: { x: Math.max(word.from, word.to - 1), y: cell.y },
+        anchor: { x: word.from, bufferY },
+        focus: { x: Math.max(word.from, word.to - 1), bufferY },
     };
     paintOverlays();
     event.preventDefault();
