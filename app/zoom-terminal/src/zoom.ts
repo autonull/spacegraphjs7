@@ -45,6 +45,13 @@ export const mountZoom = (
     surfaces: SurfacesHandle,
     duration = FLIGHT_SECONDS,
 ): ZoomHandle => {
+    // Fit a terminal by its world rect (more reliable than renderer.fit for single nodes).
+    const fitTerminalByRect = (key: string, flight?: number): void => {
+        const surface = surfaces.get(`${key}:screen`);
+        if (!surface) return;
+        const { x, y, width, height } = surface.world;
+        fitRect({ x, y, width, height }, flight);
+    };
     const trail: ZoomView[] = [];
     let cursor = -1;
 
@@ -113,13 +120,7 @@ export const mountZoom = (
                 insets: FIT_ALL_INSETS,
                 ...(flight !== undefined ? { duration: flight } : {}),
             }),
-        fitTerminal: (key, flight) =>
-            frame({
-                ids: [`${key}:screen`],
-                padding: 16,
-                insets: FIT_TERMINAL_INSETS,
-                ...(flight !== undefined ? { duration: flight } : {}),
-            }),
+        fitTerminal: (key, flight) => fitTerminalByRect(key, flight),
         fitKey: (key, padding = 48) =>
             frame({
                 ids: [key],

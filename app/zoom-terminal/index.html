@@ -683,6 +683,54 @@
                 color: var(--accent);
                 border-color: color-mix(in srgb, var(--accent) 45%, transparent);
             }
+            /* Virtual keyboard node */
+            .zt-keyboard-node {
+                z-index: 10000 !important;
+            }
+            .zt-keyboard {
+                display: flex;
+                flex-direction: column;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: clamp(9px, 3.5cqw, 12px);
+            }
+            .zt-keyboard-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 4px 8px;
+                border-bottom: 1px solid var(--line);
+                cursor: grab;
+                touch-action: none;
+                user-select: none;
+            }
+            .zt-keyboard-head:active { cursor: grabbing; }
+            .zt-keyboard-title { font-weight: 600; }
+            .zt-keyboard-body {
+                flex: 1;
+                overflow: hidden;
+                padding: 6px;
+            }
+            .zt-kbd-row {
+                display: flex;
+                gap: 2px;
+                margin: 2px 0;
+            }
+            .zt-kbd-key {
+                flex: 1;
+                min-width: 0;
+                padding: 6px 4px;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+                background: color-mix(in srgb, var(--panel) 85%, transparent);
+                color: var(--text);
+                font: inherit;
+                cursor: pointer;
+                touch-action: none;
+                user-select: none;
+            }
+            .zt-kbd-key:hover { background: color-mix(in srgb, var(--accent) 15%, var(--panel)); }
+            .zt-kbd-key:active { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
+            .zt-kbd-wide { flex: 1.5; }
             .meta-widget.collapsed .meta-body {
                 display: none;
             }

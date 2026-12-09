@@ -93,10 +93,15 @@ type TermDef = {
     panelOpen: boolean;
     panelSide: 'left' | 'right';
     panelWidth: number;
+    /** Virtual keyboard (world surface docked beneath this window). */
+    keyboardOpen: boolean;
+    keyboardWidth: number;
 };
 
 /** World gap between a terminal and its pop-out panel. */
 const PANEL_GAP = 18;
+const PANEL_DEFAULT_FRACTION = 1 / 3; // panel width = 1/3 of terminal width by default
+const KEYBOARD_GAP = 12; // gap between terminal and keyboard
 
 type PanelField = 'scale' | 'columns' | 'rows' | 'leading' | 'panelWidth' | 'opacity' | 'contrast';
 
@@ -163,6 +168,31 @@ const buildPanelHtml = (def: TermDef): string => {
     );
 };
 
+/** Build the keyboard HTML for a terminal's graph node (returns string, not DOM). */
+const buildKeyboardHtml = (def: TermDef): string => {
+    // Simple on-screen keyboard layout
+    const rows = [
+        ['1','2','3','4','5','6','7','8','9','0','⌫'],
+        ['q','w','e','r','t','y','u','i','o','p','\\'],
+        ['a','s','d','f','g','h','j','k','l','⏎'],
+        ['⇧','z','x','c','v','b','n','m',',','.','/','⇧'],
+        ['⌃','⌥','⌘','␣','⌘','⌥','←','↓','↑','→'],
+    ];
+    const keyHtml = rows.map((row) =>
+        `<div class="zt-kbd-row">${row.map((key) =>
+            `<button type="button" class="zt-kbd-key${key.length > 1 ? ' zt-kbd-wide' : ''}" data-key="${escapeHtml(key)}">${escapeHtml(key)}</button>`
+        ).join('')}</div>`
+    ).join('');
+    return (
+        `<div class="zt-keyboard" data-zt-keyboard-key="${def.key}">` +
+        `<div class="zt-keyboard-head" data-keyboard-drag>` +
+        `<span class="zt-keyboard-title">${escapeHtml(def.title)} keyboard</span>` +
+        `<button type="button" data-act="close" title="Close keyboard" onclick="window.toggleKeyboard('${def.key}')">×</button></div>` +
+        `<div class="zt-keyboard-body">${keyHtml}</div>` +
+        `</div>`
+    );
+};
+
 // v2: `offset` used to be the first row's centre; it is now the matrix's
 // top-left. The settings store migrates it.
 const loadSaved = (): SavedTerm[] | undefined => {
@@ -185,6 +215,8 @@ type SeedDef = Omit<
     | 'panelOpen'
     | 'panelSide'
     | 'panelWidth'
+    | 'keyboardOpen'
+    | 'keyboardWidth'
     | 'wall'
 > & {
     readonly boot: readonly string[];
@@ -573,27 +605,51 @@ const syncSurfaces = (): void => {
             contrast: def.contrast,
             tint: def.tint,
         };
-        if (!def.panelOpen || pinned) return [terminal];
-        // The pop-out panel docks beside the window, inside the same world:
-        // a small region at overview, a full control stack up close.
-        const panel: Surface = {
-            key: `${def.key}:panel`,
-            kind: 'panel',
-            label: `${def.title} controls`,
-            home: 'world',
-            world: {
-                x: def.panelSide === 'right' ? left + width + PANEL_GAP : left - PANEL_GAP - def.panelWidth,
-                y: top - height,
-                width: def.panelWidth,
-                height,
-            },
-            columns: 1,
-            rows: 1,
-            scale: 1,
-            cellW: cellWidth(1),
-            cellH: cellHeight(1),
-        };
-        return [terminal, panel];
+        if (!def.panelOpen && !def.keyboardOpen || pinned) return [terminal];
+        const surfaces: Surface[] = [terminal];
+        // The pop-out panel docks beside the window, inside the same world.
+        if (def.panelOpen) {
+            const panel: Surface = {
+                key: `${def.key}:panel`,
+                kind: 'panel',
+                label: `${def.title} controls`,
+                home: 'world',
+                world: {
+                    x: def.panelSide === 'right' ? left + width + PANEL_GAP : left - PANEL_GAP - def.panelWidth,
+                    y: top - height,
+                    width: def.panelWidth,
+                    height,
+                },
+                columns: 1,
+                rows: 1,
+                scale: 1,
+                cellW: cellWidth(1),
+                cellH: cellHeight(1),
+            };
+            surfaces.push(panel);
+        }
+        // The virtual keyboard docks beneath the terminal, same world.
+        if (def.keyboardOpen) {
+            const keyboard: Surface = {
+                key: `${def.key}:keyboard`,
+                kind: 'keyboard',
+                label: `${def.title} keyboard`,
+                home: 'world',
+                world: {
+                    x: left + (width - def.keyboardWidth) / 2,
+                    y: top - height - KEYBOARD_GAP - 180, // 180 = default keyboard height
+                    width: def.keyboardWidth,
+                    height: 180,
+                },
+                columns: 1,
+                rows: 1,
+                scale: 1,
+                cellW: cellWidth(1),
+                cellH: cellHeight(1),
+            };
+            surfaces.push(keyboard);
+        }
+        return surfaces;
     });
     for (const key of notes?.keys() ?? []) {
         const rect = notes?.rectOf(key);
@@ -655,6 +711,40 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
                                 borderRadius: '6px',
                                 color: 'var(--text)',
                                 fontSize: 'clamp(9px, 4.2cqw, 13px)',
+                                overflow: 'hidden',
+                            },
+                        },
+                    },
+                ];
+            }),
+            // Virtual keyboards as interactive HtmlNodes beneath terminals.
+            ...defs.flatMap((def) => {
+                if (!def.keyboardOpen || def.pinned) return [];
+                const surface = surfaces.get(`${def.key}:keyboard`);
+                if (!surface) return [];
+                const { x, y, width, height } = surface.world;
+                return [
+                    {
+                        id: `${def.key}:keyboard`,
+                        kind: 'keyboard',
+                        label: `${def.title} keyboard`,
+                        position: [x + width / 2, y + height / 2, 0] as [number, number, number],
+                        size: [width, height, 1] as [number, number, number],
+                        shape: 'card' as const,
+                        interactive: true,
+                        html: buildKeyboardHtml(def),
+                        data: {
+                            useRawHtml: true,
+                            showControls: false,
+                            className: 'zt-keyboard-node',
+                            minWidth: 1,
+                            minHeight: 1,
+                            style: {
+                                opacity: '1',
+                                background: 'color-mix(in srgb, var(--panel2) 95%, transparent)',
+                                border: '1px solid var(--line)',
+                                borderRadius: '8px',
+                                color: 'var(--text)',
                                 overflow: 'hidden',
                             },
                         },
@@ -821,6 +911,25 @@ const applyPanelField = (key: string, field: PanelField, value: number): void =>
 // Make applyPanelField globally accessible for panel oninput handlers
 (window as any).applyPanelField = applyPanelField;
 
+/** Toggle a terminal's virtual keyboard. */
+const toggleKeyboard = (key: string): void => {
+    const def = defOf(key);
+    if (!def) return;
+    def.keyboardOpen = !def.keyboardOpen;
+    if (def.keyboardOpen && def.pinned) {
+        def.keyboardOpen = false;
+        status(`${def.title}: unpin the terminal to open its keyboard`);
+        return;
+    }
+    saveLayout();
+    syncSurfaces();
+    relayout();
+    status(`${def.title} keyboard ${def.keyboardOpen ? 'open' : 'closed'}`);
+};
+
+// Make toggleKeyboard globally accessible for keyboard onclick handlers
+(window as any).toggleKeyboard = toggleKeyboard;
+
 const resetPanelLook = (key: string): void => {
     const def = defOf(key);
     if (!def) return;
@@ -883,6 +992,8 @@ type MakeDefOpts = {
     panelOpen?: boolean;
     panelSide?: 'left' | 'right';
     panelWidth?: number;
+    keyboardOpen?: boolean;
+    keyboardWidth?: number;
     wall?: Partial<WallConfig>;
 };
 
@@ -917,7 +1028,9 @@ const makeDef = (opts: MakeDefOpts): TermDef => {
         tint: opts.tint ?? '#16191d',
         panelOpen: opts.panelOpen ?? false,
         panelSide: opts.panelSide ?? 'right',
-        panelWidth: opts.panelWidth ?? 252,
+        panelWidth: opts.panelWidth ?? Math.round(columns * cellWidth(opts.scale) * PANEL_DEFAULT_FRACTION),
+        keyboardOpen: opts.keyboardOpen ?? false,
+        keyboardWidth: opts.keyboardWidth ?? Math.round(columns * cellWidth(opts.scale) * PANEL_DEFAULT_FRACTION),
     };
 };
 
@@ -1984,6 +2097,29 @@ const boot = async (): Promise<void> => {
             case 'reset': resetPanelLook(key); break;
             case 'close': togglePanel(key); break;
         }
+    });
+
+    // Keyboard key clicks: send the key to the terminal.
+    el('graph').addEventListener('click', (event) => {
+        const target = event.target as HTMLElement;
+        const keyboard = target.closest('[data-node-id$=":keyboard"]') as HTMLElement | null;
+        if (!keyboard) return;
+        const keyBtn = target.closest<HTMLButtonElement>('[data-key]');
+        if (!keyBtn) return;
+        const key = keyboard.dataset['nodeId']?.replace(':keyboard', '');
+        if (!key) return;
+        const def = defOf(key);
+        if (!def || !space) return;
+        const k = keyBtn.dataset['key'];
+        if (!k) return;
+        // Map special keys to terminal input
+        const map: Record<string, string> = {
+            '⌫': '\x7f', '⏎': '\r', '\\': '\\', '␣': ' ',
+            '⇧': '', '⌃': '', '⌥': '', '⌘': '',
+            '←': '\x1b[D', '→': '\x1b[C', '↑': '\x1b[A', '↓': '\x1b[B',
+        };
+        const input = map[k] ?? k;
+        if (input) space.controller(key)?.input(input);
     });
 
     renderer.on('viewportChange', (viewport) => {

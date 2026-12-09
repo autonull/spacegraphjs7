@@ -19,7 +19,7 @@ export type ScreenRect = {
     readonly height: number;
 };
 export type CellPoint = { readonly x: number; readonly y: number };
-export type SurfaceKind = 'terminal' | 'note' | 'panel';
+export type SurfaceKind = 'terminal' | 'note' | 'panel' | 'keyboard';
 export type SurfaceHome = 'world' | 'screen';
 
 export type Surface = {
