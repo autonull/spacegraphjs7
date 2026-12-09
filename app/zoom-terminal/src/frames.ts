@@ -50,6 +50,8 @@ export type FramesHost = {
     readonly orderOf?: (key: string) => number | undefined;
     /** Global wall config for floor/guides toggles. */
     readonly wallConfig?: () => WallConfig;
+    /** Check if a window/note is pinned (screen-fixed). */
+    readonly isPinned?: (key: string) => boolean;
     onMove(key: string, dxWorld: number, dyWorld: number): void;
     /** A title bar was grabbed: this window is the one being worked with. */
     onGrab?(key: string): void;
@@ -160,19 +162,24 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         return guideLines;
     };
 
-    const headFor = (kind: FrameKind): string =>
-        `<div class="pane-head" data-metaframe-move>` +
-        `<span class="pane-title"></span>` +
-        (kind === 'terminal'
-            ? `<span class="zt-activity" hidden></span><span class="zt-idle"></span>` +
-              `<span class="pane-spacer"></span><span class="pane-scale" title="Font size" hidden></span>` +
-              `<span class="pane-size" title="Grid size"></span>` +
-              `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
-              `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>`
-            : `<span class="pane-spacer"></span>` +
-              `<button type="button" data-act="pin" title="Pin over the screen">⇲</button>`) +
-        `<button type="button" data-act="close" title="Close">×</button>` +
-        `</div>`;
+    const headFor = (kind: FrameKind, key: string): string => {
+        const pinned = host.isPinned?.(key) ?? false;
+        const pinTitle = pinned ? 'Drop the terminal into the space' : 'Pin over the screen';
+        const pinIcon = pinned ? '⇱' : '⇲';
+        return `<div class="pane-head" data-metaframe-move>` +
+            `<span class="pane-title"></span>` +
+            (kind === 'terminal'
+                ? `<span class="zt-activity" hidden></span><span class="zt-idle"></span>` +
+                  `<span class="pane-spacer"></span><span class="pane-scale" title="Font size" hidden></span>` +
+                  `<span class="pane-size" title="Grid size"></span>` +
+                  `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
+                  `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>` +
+                  `<button type="button" data-act="pin" title="${pinTitle}">${pinIcon}</button>`
+                : `<span class="pane-spacer"></span>` +
+                  `<button type="button" data-act="pin" title="${pinTitle}">${pinIcon}</button>`) +
+            `<button type="button" data-act="close" title="Close">×</button>` +
+            `</div>`;
+    };
 
     const ensureDom = (key: string): FrameDom => {
         const existing = doms.get(key);
@@ -189,7 +196,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         // click types, so a tinted "zoom" wash over the text would lie.
         frame.innerHTML =
             `<div class="pane-surface"></div>` +
-            headFor(kind) +
+            headFor(kind, key) +
             `<span class="zt-pip" aria-hidden="true" hidden></span>` +
             `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize the grid${kind === 'terminal' ? ' · Shift-drag for the font size' : ''}"></div>`;
         host.stage.append(frame);
@@ -500,6 +507,13 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             if (scroll && scroll.offset > 0) {
                 dom.scroll.textContent = `↑${scroll.offset}`;
                 dom.scroll.title = `${scroll.offset} lines back — click for the newest output`;
+            }
+            // Update pin button for terminals and notes
+            const pinned = host.isPinned?.(key) ?? false;
+            const pinButton = dom.head.querySelector<HTMLButtonElement>('[data-act="pin"]');
+            if (pinButton) {
+                pinButton.textContent = pinned ? '⇱' : '⇲';
+                pinButton.title = pinned ? 'Drop into the space' : 'Pin over the screen';
             }
         }
         refreshRects();

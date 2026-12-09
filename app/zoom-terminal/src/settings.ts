@@ -13,6 +13,7 @@ export type SavedTerm = {
     offset: [number, number];
     cwd?: string;
     lines?: readonly string[];
+    pinned?: boolean;
 };
 
 export type SavedNote = {

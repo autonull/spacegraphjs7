@@ -52,6 +52,7 @@ export type NotesController = {
     add(at: { x: number; y: number }): void;
     remove(key: string): void;
     togglePin(key: string): void;
+    isPinned(key: string): boolean;
     count(): number;
 };
 
@@ -358,6 +359,10 @@ export const mountNotes = (host: NotesHost): NotesController => {
         add,
         remove,
         togglePin,
+        isPinned: (key: string) => {
+            const note = find(key);
+            return note?.pinned ?? false;
+        },
         count: () => notes.length,
     };
 };

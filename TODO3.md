@@ -1,7 +1,7 @@
 # TODO3 — Zoom-terminal potential, revised architecture
 
 **Status:** in progress (2026-12-09, revision 3). WS-0 foundations, WS-1 wall
-status, WS-2 motion, WS-3 selection, WS-4 render gate, WS-5 cues/layout and WS-6 zoom range are done and committed; WS-7 is pending.
+status, WS-2 motion, WS-3 selection, WS-4 render gate, WS-5 cues/layout, WS-6 zoom range, and WS-7 pin are done and committed.
 
 **Goal:** close the seven gaps without growing a parallel system for each one.
 Every new behavior lands in an existing component that is **repurposed**:
@@ -22,7 +22,7 @@ Every new behavior lands in an existing component that is **repurposed**:
 | WS-4 render gate | **done** | DOM path A passes budget; canvas (C) not needed; ADR 0019 recorded                   |
 | WS-5 cues/layout | **done** | elevation, minimap, floor, guides, shelf, layout modes (grid/shelf/focus)            |
 | WS-6 zoom range  | **done** | wall-owned zoom range, trail                                                         |
-| WS-7 pin         | pending  | panel host + `mountMetaWidget` state                                                 |
+| WS-7 pin         | **done** | `surfaces.ts` screen home, `frames.ts` pin button, `main.ts` togglePin, settings   |
 
 WS-0 deviations from revision 2, all deliberate:
 
@@ -85,7 +85,7 @@ pnpm --dir app/zoom-terminal run shot            # shots/01…10
 | 6   | move, grid resize, font resize               | unchanged; tweened                           | `frames.ts`, `motion.ts`                   |
 | 7   | dive, fit, tile                              | **grows:** animated, zoom trail, shelf/focus | `zoom.ts`, `motion.ts`, `main.ts`          |
 | 8   | notes (world/pinned, editable, movable)      | unchanged                                    | `notes.ts`                                 |
-| 9   | pinned terminal                              | **new**                                      | `notes.ts` + `mountMetaWidget`             |
+| 9   | pinned terminal                              | **done** (reuses `surfaces.ts` screen home)  | `surfaces.ts`, `frames.ts`, `main.ts`      |
 | 10  | frames, metaframes, affordances              | unchanged; decorations grow                  | `frames.ts`                                |
 | 11  | unread/busy/idle/scroll/size/scale           | **grows:** pip, edge, flash, header summary  | `frames.ts`, `main.ts`                     |
 | 12  | layout and note persistence                  | **grows:** one store, migrated               | `settings.ts`                              |
@@ -634,9 +634,10 @@ not preclude them, and `capabilities()` must not claim them yet.
 
 WS-4 benchmark completed; DOM path A passes budget; canvas (C) not needed.
 WS-5: elevation/z-order, minimap, floor, guides, shelf/focus/grid layouts done.
+WS-7: terminal pin/unpin with screen/world toggle, persisted geometry, same session.
 Commit one workstream at a time, only when asked. Each commit keeps the
-`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2, WS-3, WS-4, WS-5 and WS-6
-are done; the next workstream is WS-7.
+`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2, WS-3, WS-4, WS-5, WS-6 and WS-7
+are done.
 
 ---
 

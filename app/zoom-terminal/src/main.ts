@@ -80,6 +80,10 @@ type TermDef = {
     /** Output arrived since this window was last focused. */
     unread: boolean;
     lastOutputAt: number;
+    /** Pinned terminals stay at fixed screen position/size; they reuse the session. */
+    pinned: boolean;
+    /** Screen rect when pinned (stage space). */
+    screenRect?: { left: number; top: number; width: number; height: number };
     /** A per-window wall override, merged over the global config. */
     wall?: Partial<WallConfig>;
 };
@@ -91,9 +95,10 @@ const loadSaved = (): SavedTerm[] | undefined => {
     return layout ? [...layout] : undefined;
 };
 
-type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt'> & {
+type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt' | 'pinned' | 'screenRect'> & {
     readonly boot: readonly string[];
     readonly worker?: boolean;
+    pinned: boolean;
 };
 
 const seedDefs = (): SeedDef[] => [
@@ -104,6 +109,7 @@ const seedDefs = (): SeedDef[] => [
         rows: 20,
         scale: 1,
         offset: [-660, 190],
+        pinned: false,
         boot: ['zoom-shell — build host', 'type `build` to stream a build, `help` for commands'],
     },
     {
@@ -113,6 +119,7 @@ const seedDefs = (): SeedDef[] => [
         rows: 18,
         scale: 1,
         offset: [170, 260],
+        pinned: false,
         boot: ['zoom-shell — main shell', 'try: ls · cd src · cat ../README.md'],
     },
     {
@@ -122,6 +129,7 @@ const seedDefs = (): SeedDef[] => [
         rows: 16,
         scale: 1,
         offset: [-600, -300],
+        pinned: false,
         worker: true,
         boot: ['zoom-shell — log tail', 'worker heartbeat streams here even when you zoom away'],
     },
@@ -132,6 +140,7 @@ const seedDefs = (): SeedDef[] => [
         rows: 22,
         scale: 0.9,
         offset: [280, -170],
+        pinned: false,
         boot: ['zoom-shell — scratch', 'cat README.md · mkdir drafts · the frame head moves me'],
     },
 ];
@@ -190,6 +199,7 @@ const saveLayout = (): void => {
             rows: def.rows,
             scale: def.scale,
             offset: def.offset,
+            pinned: def.pinned,
             ...def.shell.snapshotState(),
         })),
     });
@@ -476,6 +486,22 @@ const syncSurfaces = (): void => {
         const [left, top] = def.offset;
         const width = def.columns * cellWidth(def.scale);
         const height = def.rows * cellHeight(def.scale);
+        if (def.pinned && def.screenRect) {
+            // Pinned terminal: fixed screen position, reuses the session.
+            return {
+                key: def.key,
+                kind: 'terminal',
+                label: def.title,
+                home: 'screen',
+                world: { x: left, y: top - height, width, height },
+                screen: def.screenRect,
+                columns: def.columns,
+                rows: def.rows,
+                scale: def.scale,
+                cellW: cellWidth(def.scale),
+                cellH: cellHeight(def.scale),
+            };
+        }
         return {
             key: def.key,
             kind: 'terminal',
@@ -667,6 +693,7 @@ const makeDef = (
     worker = false,
     command?: string,
     cwd?: string,
+    pinned = false,
 ): TermDef => {
     if (sessionMode === 'pty') {
         const shell = createPtySession(columns, rows, {
@@ -686,6 +713,8 @@ const makeDef = (
             command,
             unread: false,
             lastOutputAt: Date.now(),
+            pinned,
+            screenRect: undefined,
         };
     }
     return {
@@ -699,6 +728,8 @@ const makeDef = (
         kind: 'sim',
         unread: false,
         lastOutputAt: Date.now(),
+        pinned,
+        screenRect: undefined,
     };
 };
 
@@ -1475,6 +1506,11 @@ const frames: FramesHandle | undefined = mountFrames({
         zoom?.applyWallRange();
         status(`${def.title} font ${scale.toFixed(2)}×`);
     },
+    isPinned: (key: string) => {
+        const def = defOf(key);
+        if (def) return def.pinned;
+        return notes?.isPinned?.(key) ?? false;
+    },
     onSettled: () => {
         saveLayout();
         frames?.refreshRects();
@@ -1487,7 +1523,48 @@ const frames: FramesHandle | undefined = mountFrames({
             return;
         }
         if (action === 'pin') {
-            notes?.togglePin(key);
+            if (def) {
+                // World ↔ screen toggle for terminals
+                if (!def.pinned) {
+                    const screenRect = surfaces.screen(def.key);
+                    if (screenRect) {
+                        def.pinned = true;
+                        def.screenRect = screenRect;
+                    }
+                } else {
+                    const host = {
+                        project: (point: readonly [number, number, number]) => renderer.projectWorld?.(point),
+                        pxPerUnit: pxPerUnit,
+                        worldAt: (clientX: number, clientY: number) => {
+                            const origin = renderer.projectWorld?.([0, 0, 0]);
+                            const scale = pxPerUnit();
+                            if (!origin || !scale) return undefined;
+                            return { x: (clientX - origin.x) / scale.sx, y: (clientY - origin.y) / scale.sy };
+                        },
+                    };
+                    const screen = def.screenRect;
+                    if (screen) {
+                        const topLeft = host.worldAt(screen.left, screen.top);
+                        const bottomRight = host.worldAt(screen.left + screen.width, screen.top + screen.height);
+                        const surface = surfaces.get(def.key);
+                        const cellW = surface?.cellW ?? cellWidth(def.scale);
+                        const cellH = surface?.cellH ?? cellHeight(def.scale);
+                        if (topLeft && bottomRight) {
+                            const width = Math.max(1, Math.abs(bottomRight.x - topLeft.x) / cellW);
+                            const height = Math.max(1, Math.abs(bottomRight.y - topLeft.y) / cellH);
+                            def.offset = [topLeft.x, topLeft.y + height];
+                        }
+                        def.pinned = false;
+                        def.screenRect = undefined;
+                    }
+                }
+                saveLayout();
+                syncSurfaces();
+                frames?.refreshRects();
+                relayout();
+            } else {
+                notes?.togglePin(key);
+            }
             return;
         }
         if (!def) {
@@ -1525,10 +1602,15 @@ const buildInitialDefs = (): TermDef[] => {
                 false,
                 index === 0 ? programParam : undefined,
                 entry.cwd,
+                entry.pinned ?? false,
             );
             // A PTY session re-runs the program in the saved directory; only the
             // simulated shell can take its scrollback back.
             if (def.kind === 'sim') def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
+            // Restore screen rect if the terminal was pinned
+            if (entry.pinned) {
+                def.screenRect = { left: 16, top: 16, width: 680, height: 400 };
+            }
             return def;
         });
     }
@@ -1543,6 +1625,8 @@ const buildInitialDefs = (): TermDef[] => {
             seed.boot,
             seed.worker,
             index === 0 ? programParam : undefined,
+            undefined,
+            seed.pinned,
         ),
     );
 };
