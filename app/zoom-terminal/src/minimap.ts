@@ -26,7 +26,7 @@ export const mountMinimap = (
 
     let svg: SVGSVGElement | null = null;
     let viewportRect: SVGRectElement | null = null;
-    let surfaceRects = new Map<string, SVGRectElement>();
+    const surfaceRects = new Map<string, SVGRectElement>();
     let visible = false;
     let currentSurfaces: SurfacesHandle | null = null;
     let currentViewport: RendererViewport | null = null;

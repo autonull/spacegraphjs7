@@ -154,8 +154,7 @@ let broadcast = false;
 let counter = 0;
 
 const renderer = new SpaceGraphRenderer();
-// zoom is initialized after surfaces and pxPerUnit are defined
-let zoom: ReturnType<typeof mountZoom> | undefined;
+// Minimap handle, initialized in boot
 let minimap: MinimapHandle | undefined;
 
 // ---------------------------------------------------------------------------
@@ -607,7 +606,7 @@ const surfaces = mountSurfaces({
 });
 
 // Initialize zoom after surfaces and pxPerUnit are available
-zoom = mountZoom(renderer, surfaces, pxPerUnit);
+const zoom = mountZoom(renderer, surfaces, pxPerUnit);
 
 /** Screen pixels per world pixel, published once per camera change for CSS. */
 let screenScale = 0;
@@ -1692,7 +1691,7 @@ const boot = async (): Promise<void> => {
 
     // Minimap (WS-5)
     const minimapContainer = el('minimap');
-    const minimap = mountMinimap(
+    minimap = mountMinimap(
         (x, y) => {
             // Click centers the camera on the clicked world point
             renderer.flyToViewport({ zoom: renderer.getViewport().zoom, center: [x, y, 0] }, { duration: 0.3 });
