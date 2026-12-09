@@ -20,7 +20,8 @@ import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } fr
 import { mountNotes, type NotesController } from './notes';
 import { mountDomRender, type TerminalRender } from './render/dom';
 import { animatePositions, prefersReducedMotion } from './motion';
-import { settings, wallOf, type SavedTerm, type WallConfig, type WallPreset } from './settings';
+import { mountMinimap, type MinimapHandle } from './minimap';
+import { settings, wallOf, type SavedTerm, type WallConfig, type WallPreset, type LayoutMode } from './settings';
 import { mountSurfaces, type Surface, topOf } from './surfaces';
 import { mountZoom } from './zoom';
 
@@ -146,6 +147,7 @@ let counter = 0;
 const renderer = new SpaceGraphRenderer();
 // zoom is initialized after surfaces and pxPerUnit are defined
 let zoom: ReturnType<typeof mountZoom> | undefined;
+let minimap: MinimapHandle | undefined;
 
 // ---------------------------------------------------------------------------
 // The wall: an optional status layer. The URL beats storage; the header button
@@ -215,6 +217,8 @@ const setWall = (value: WallPreset | Partial<WallConfig>): void => {
     button.setAttribute('aria-pressed', String(preset !== 'minimal'));
     updateWall();
     frames?.syncChrome();
+    // Update minimap visibility (WS-5)
+    minimap?.setVisible(wall.minimap);
 };
 
 const cycleWall = (): void => {
@@ -234,6 +238,201 @@ const focusNextUnread = (): void => {
     }
     status('no unread windows');
 };
+
+// ---------------------------------------------------------------------------
+// Layout modes (grid/shelf/focus) — WS-5
+
+const layoutParam = urlParams.get('layout');
+let layoutMode: LayoutMode =
+    (layoutParam as LayoutMode) ??
+    (settings.load().layoutMode ?? 'grid');
+
+const setLayoutMode = (mode: LayoutMode): void => {
+    layoutMode = mode;
+    settings.save({ layoutMode: mode });
+    el('graph').dataset['layout'] = mode;
+    tileAll();
+};
+
+const cycleLayout = (): void => {
+    const order: readonly LayoutMode[] = ['grid', 'shelf', 'focus'];
+    const next = order[(order.indexOf(layoutMode) + 1) % order.length]!;
+    setLayoutMode(next);
+    status(`layout ${next}`);
+    el<HTMLButtonElement>('layout').textContent = `layout:${next}`;
+};
+
+/** Shelf pack: pack rectangles by height, wrapping at visible extent. */
+const shelfPack = (rects: { key: string; width: number; height: number }[], extentWidth: number) => {
+    const rows: { y: number; height: number; x: number; items: { key: string; width: number; height: number }[] }[] = [];
+    for (const rect of rects) {
+        let placed = false;
+        for (const row of rows) {
+            if (row.x + rect.width <= extentWidth) {
+                row.items.push(rect);
+                row.x += rect.width;
+                row.height = Math.max(row.height, rect.height);
+                placed = true;
+                break;
+            }
+        }
+        if (!placed) {
+            rows.push({
+                y: rows.length === 0 ? 0 : rows[rows.length - 1].y + rows[rows.length - 1].height + 20,
+                height: rect.height,
+                x: rect.width,
+                items: [rect],
+            });
+        }
+    }
+    return rows;
+};
+
+/** Layout all windows according to the current mode. */
+const layoutWall = (mode: LayoutMode): void => {
+    const worldSurfaces = surfaces.worldKeys().map((key) => surfaces.get(key)).filter(Boolean) as Surface[];
+    if (worldSurfaces.length === 0) return;
+
+    const bounds = surfaces.worldBounds();
+    const extentWidth = bounds?.width ?? 1000;
+    const centerX = bounds ? bounds.x + bounds.width / 2 : 0;
+    const centerY = bounds ? bounds.y - bounds.height / 2 : 0;
+
+    switch (mode) {
+        case 'grid': {
+            // Current uniform pitch behavior: resize all to uniform size, then grid
+            const view = renderer.getViewport?.();
+            if (!view?.extent) break;
+            const from = windowPositions();
+            const pad = 12;
+            const usableW = Math.max(1, view.extent.width - pad * 2);
+            const usableH = Math.max(1, view.extent.height - pad * 2);
+            const gap = 14;
+            const columns = Math.max(1, Math.ceil(Math.sqrt(worldSurfaces.length)));
+            const rows = Math.max(1, Math.ceil(worldSurfaces.length / columns));
+
+            const cellW = usableW / columns;
+            const cellH = usableH / rows;
+            const maxCols = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(1)));
+            const maxRows = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(1)));
+
+            const left = view.center[0] - usableW / 2;
+            const top = view.center[1] + usableH / 2;
+            // One size for every window: a grid, not a mosaic. Cell scale stays per
+            // terminal; the grid pitch is computed from the largest scale in play.
+            const scale = Math.max(...worldSurfaces.map((s) => s.scale));
+            const columnsFit = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(scale)));
+            const rowsFit = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(scale)));
+            const uniformColumns = Math.min(maxCols, columnsFit);
+            const uniformRows = Math.min(maxRows, rowsFit);
+
+            worldSurfaces.forEach((surface, index) => {
+                const col = index % columns;
+                const row = Math.floor(index / columns);
+                const def = defOf(surface.key);
+                if (!def) return;
+                def.columns = uniformColumns;
+                def.rows = uniformRows;
+                const width = def.columns * cellWidth(def.scale);
+                const height = def.rows * cellHeight(def.scale);
+                const cellLeft = left + col * cellW + (cellW - width) / 2;
+                const cellTop = top - row * cellH - (cellH - height) / 2;
+                // World Y grows upward: the offset is the block's top-left corner.
+                def.offset = [cellLeft, cellTop];
+                space?.resize(def.key, def.columns, def.rows);
+                const surface2 = surfaces.get(def.key);
+                if (surface2) {
+                    const position: [number, number, number] = [
+                        cellLeft + surface2.world.width / 2,
+                        cellTop - surface2.world.height / 2,
+                        0,
+                    ];
+                    renderer.setPositions({ [`${def.key}:screen`]: position });
+                }
+            });
+            break;
+        }
+        case 'shelf': {
+            // Pack by width/height, wrapping at visible extent
+            const rects = worldSurfaces.map((s) => ({
+                key: s.key,
+                width: s.world.width,
+                height: s.world.height,
+            }));
+            const rows = shelfPack(rects, extentWidth);
+            let y = bounds?.y ?? 0;
+            for (const row of rows) {
+                let x = bounds?.x ?? 0;
+                for (const rect of row.items) {
+                    const def = defOf(rect.key);
+                    if (def) {
+                        def.offset = [x, y + rect.height];
+                        const surface = surfaces.get(def.key);
+                        if (surface) {
+                            const position: [number, number, number] = [
+                                x + surface.world.width / 2,
+                                y + surface.world.height / 2,
+                                0,
+                            ];
+                            renderer.setPositions({ [`${def.key}:screen`]: position });
+                        }
+                    }
+                    x += rect.width + 20;
+                }
+                y -= row.height + 20;
+            }
+            break;
+        }
+        case 'focus': {
+            // Focused window at readable size in center, others around it
+            const focusedDef = focusedKey ? defOf(focusedKey) : null;
+            const focusedSurface = focusedKey ? surfaces.get(focusedKey) : null;
+            const others = worldSurfaces.filter((s) => s.key !== focusedKey);
+
+            if (focusedDef && focusedSurface) {
+                // Center the focused window
+                const fx = centerX - focusedSurface.world.width / 2;
+                const fy = centerY + focusedSurface.world.height / 2;
+                focusedDef.offset = [fx, fy];
+                const position: [number, number, number] = [
+                    centerX,
+                    centerY,
+                    0,
+                ];
+                renderer.setPositions({ [`${focusedKey}:screen`]: position });
+            }
+
+            // Arrange others around the focused one
+            const pitchX = extentWidth / Math.max(1, Math.ceil(Math.sqrt(others.length)));
+            const pitchY = pitchX * 0.6;
+            others.forEach((surface, index) => {
+                const col = index % Math.ceil(Math.sqrt(others.length));
+                const row = Math.floor(index / Math.ceil(Math.sqrt(others.length)));
+                const x = (bounds?.x ?? 0) + col * pitchX;
+                const y = (bounds?.y ?? 0) - row * pitchY;
+                const def = defOf(surface.key);
+                if (def) {
+                    def.offset = [x, y + surface.world.height];
+                    const surface2 = surfaces.get(def.key);
+                    if (surface2) {
+                        const position: [number, number, number] = [
+                            x + surface2.world.width / 2,
+                            y + surface2.world.height / 2,
+                            0,
+                        ];
+                        renderer.setPositions({ [`${def.key}:screen`]: position });
+                    }
+                }
+            });
+            break;
+        }
+    }
+    syncSurfaces();
+    relayout();
+};
+
+/** The tile button remains the grid preset (WS-5). */
+const tileAll = (): void => layoutWall('grid');
 
 // ---------------------------------------------------------------------------
 // Sink + projection (host owns offsets; applied once in project())
@@ -629,60 +828,6 @@ const removeTerminal = (key: string): void => {
         frames?.refreshRects();
         paintOverlays();
     });
-};
-
-// ---------------------------------------------------------------------------
-// Tile arrangement
-
-/**
- * Arrange every window in a grid that fits the visible world region, so one
- * `tile` never needs a camera flight to be readable. All arithmetic is in
- * model units (cell metrics and node sizes); nothing is measured on screen.
- */
-const tileAll = (): void => {
-    const view = renderer.getViewport?.();
-    if (!view?.extent) return;
-    const from = windowPositions();
-    const pad = 12;
-    const usableW = Math.max(1, view.extent.width - pad * 2);
-    const usableH = Math.max(1, view.extent.height - pad * 2);
-    const gap = 14;
-    const columns = Math.max(1, Math.ceil(Math.sqrt(defs.length)));
-    const rows = Math.max(1, Math.ceil(defs.length / columns));
-
-    const cellW = usableW / columns;
-    const cellH = usableH / rows;
-    const maxCols = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(1)));
-    const maxRows = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(1)));
-
-    const left = view.center[0] - usableW / 2;
-    const top = view.center[1] + usableH / 2;
-    // One size for every window: a grid, not a mosaic. Cell scale stays per
-    // terminal; the grid pitch is computed from the largest scale in play.
-    const scale = Math.max(...defs.map((def) => def.scale));
-    const columnsFit = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(scale)));
-    const rowsFit = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(scale)));
-    const uniformColumns = Math.min(maxCols, columnsFit);
-    const uniformRows = Math.min(maxRows, rowsFit);
-    defs.forEach((def, index) => {
-        const column = index % columns;
-        const row = Math.floor(index / columns);
-        def.columns = uniformColumns;
-        def.rows = uniformRows;
-        const width = def.columns * cellWidth(def.scale);
-        const height = def.rows * cellHeight(def.scale);
-        const cellLeft = left + column * cellW + (cellW - width) / 2;
-        const cellTop = top - row * cellH - (cellH - height) / 2;
-        // World Y grows upward: the offset is the block's top-left corner.
-        def.offset = [cellLeft, cellTop];
-        space?.resize(def.key, def.columns, def.rows);
-    });
-    render.dispose();
-    relayout();
-    animatePositions(renderer, from, windowPositions(), 220, prefersReducedMotion());
-    saveLayout();
-    zoom?.applyWallRange();
-    status(`tiled ${defs.length} terminals`);
 };
 
 // ---------------------------------------------------------------------------
@@ -1271,7 +1416,16 @@ const frames: FramesHandle | undefined = mountFrames({
         const rect = surfaces.get(key)?.world;
         return { width: rect?.width ?? 0, height: rect?.height ?? 0 };
     },
+    // Elevation/z-order for stacking
+    orderOf: (key) => {
+        const surface = surfaces.get(key);
+        return surface?.order;
+    },
+    // Global wall config for floor/guides toggles
+    wallConfig: () => wall,
     onGrab: (key) => {
+        // Elevate on grab: bring to front
+        surfaces.elevate(key);
         // Grabbing a note's head moves the note; grabbing a window's head also
         // makes that window the typing target.
         if (defOf(key)) setFocused(key);
@@ -1345,6 +1499,8 @@ const frames: FramesHandle | undefined = mountFrames({
             frames?.syncChrome();
             return;
         }
+        // Elevate on focus action
+        surfaces.elevate(key);
         setFocused(key);
         fitTerminal(key);
     },
@@ -1449,6 +1605,27 @@ const boot = async (): Promise<void> => {
             paintOverlays();
         },
     });
+
+    // Minimap (WS-5)
+    const minimapContainer = el('minimap');
+    const minimap = mountMinimap(
+        (x, y) => {
+            // Click centers the camera on the clicked world point
+            renderer.flyToViewport({ zoom: renderer.getViewport().zoom, center: [x, y, 0] }, { duration: 0.3 });
+        },
+        (dx, dy) => {
+            // Drag pans the camera
+            const viewport = renderer.getViewport();
+            renderer.flyToViewport(
+                { zoom: viewport.zoom, center: [viewport.center[0] + dx, viewport.center[1] + dy, 0] },
+                { duration: 0 },
+            );
+        },
+    );
+    minimap.mount(minimapContainer);
+    // Update minimap visibility from wall config
+    minimap.setVisible(wall.minimap);
+
     // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
     if (modeParam !== 'sim') {
         sessionMode = 'pty';
@@ -1491,10 +1668,15 @@ const boot = async (): Promise<void> => {
     metaframes = mountMetaframes(el('graph'), {
         affordancesForNode: (id) => (id.endsWith(':bg') ? [] : undefined),
     });
-    renderer.on('viewportChange', () => {
+    renderer.on('viewportChange', (viewport) => {
         syncScreenScale();
         metaframes?.refresh();
         frames?.refreshRects();
+        // Update minimap (WS-5)
+        minimap?.update(surfaces, viewport);
+        // Update floor grid (WS-5)
+        const px = pxPerUnit();
+        if (px) frames?.updateFloor(px, { x: viewport.center[0], y: viewport.center[1] });
         paintOverlays();
     });
     frames.syncChrome();
@@ -1584,6 +1766,7 @@ el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
 el<HTMLButtonElement>('fit').addEventListener('click', () => fitAll());
 el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
 el<HTMLButtonElement>('wall').addEventListener('click', cycleWall);
+el<HTMLButtonElement>('layout').addEventListener('click', cycleLayout);
 el('wall-summary').addEventListener('click', focusNextUnread);
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

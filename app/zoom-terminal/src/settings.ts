@@ -35,6 +35,8 @@ export type WallConfig = {
     readonly guides: boolean;
 };
 
+export type LayoutMode = 'grid' | 'shelf' | 'focus';
+
 export type WallPreset = 'full' | 'minimal' | 'off';
 
 const WALL_PRESETS: Record<WallPreset, WallConfig> = {
@@ -78,6 +80,7 @@ export type Settings = {
     readonly layout?: readonly SavedTerm[];
     readonly notes?: readonly SavedNote[];
     readonly wall?: WallPreset | Partial<WallConfig>;
+    readonly layoutMode?: LayoutMode;
 };
 
 export const NOTE_WIDTH = 300;

@@ -39,6 +39,8 @@ export type Surface = {
     /** World units per cell at this surface's own scale. */
     readonly cellW: number;
     readonly cellH: number;
+    /** Elevation for z-order: higher = front. Updated by elevate(). */
+    readonly order?: number;
 };
 
 export type SurfacesHost = {
@@ -72,6 +74,10 @@ export type SurfacesHandle = {
     cellAt(key: string, clientX: number, clientY: number): CellPoint | undefined;
     /** The topmost surface under a screen point. */
     hit(clientX: number, clientY: number): Surface | undefined;
+    /** Elevate a surface to the front (highest order). Returns the new order. */
+    elevate(key: string): number | undefined;
+    /** Get surfaces sorted by order (front to back). */
+    ordered(): readonly Surface[];
 };
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -87,6 +93,7 @@ export const topOf = (
 
 export const mountSurfaces = (host: SurfacesHost): SurfacesHandle => {
     const table = new Map<string, Surface>();
+    let nextOrder = 0;
 
     /** Screen point → world point, from the renderer's own projection. */
     const worldAt = (clientX: number, clientY: number) => {
@@ -148,7 +155,9 @@ export const mountSurfaces = (host: SurfacesHost): SurfacesHandle => {
 
     const hit = (clientX: number, clientY: number): Surface | undefined => {
         const point = worldAt(clientX, clientY);
-        for (const surface of [...table.values()].reverse()) {
+        // Sort by order (front to back) for hit testing
+        const sorted = [...table.values()].sort((a, b) => (b.order ?? 0) - (a.order ?? 0));
+        for (const surface of sorted) {
             if (surface.home === 'screen') {
                 const rect = surface.screen;
                 if (
@@ -166,11 +175,29 @@ export const mountSurfaces = (host: SurfacesHost): SurfacesHandle => {
         return undefined;
     };
 
+    const elevate = (key: string): number | undefined => {
+        const surface = table.get(key);
+        if (!surface) return undefined;
+        nextOrder += 1;
+        const updated: Surface = { ...surface, order: nextOrder };
+        table.set(key, updated);
+        return nextOrder;
+    };
+
+    const ordered = (): readonly Surface[] => {
+        return [...table.values()].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    };
+
     return {
         sync: (surfaces) => {
             const live = new Set(surfaces.map((surface) => surface.key));
             for (const key of table.keys()) if (!live.has(key)) table.delete(key);
-            for (const surface of surfaces) table.set(surface.key, surface);
+            for (const surface of surfaces) {
+                const existing = table.get(surface.key);
+                const order = existing?.order ?? nextOrder + 1;
+                if (order > nextOrder) nextOrder = order;
+                table.set(surface.key, { ...surface, order });
+            }
         },
         get: (key) => table.get(key),
         keys: () => [...table.keys()],
@@ -237,5 +264,7 @@ export const mountSurfaces = (host: SurfacesHost): SurfacesHandle => {
         },
         cellAt,
         hit,
+        elevate,
+        ordered,
     };
 };

@@ -625,7 +625,7 @@
             <span class="title"><b>zoom-terminal</b></span>
             <button id="add-terminal" type="button" title="New terminal">+term</button>
             <button id="add-note" type="button" title="New note">+note</button>
-            <button id="tile" type="button" title="Arrange windows in a grid">tile</button>
+            <button id="tile" type="button" title="Cycle layout: grid, shelf, focus">tile</button>
             <button id="fit" type="button" title="Frame every window">fit</button>
             <button
                 id="broadcast"
@@ -643,6 +643,14 @@
             >
                 wall:minimal
             </button>
+            <button
+                id="layout"
+                type="button"
+                aria-pressed="false"
+                title="Cycle layout mode: grid, shelf, focus"
+            >
+                layout:grid
+            </button>
             <span class="spacer"></span>
             <span class="hint" id="wall-summary"></span>
             <span class="hint" id="status">starting…</span>
@@ -655,6 +663,8 @@
                 ?
             </button>
         </header>
+        <!-- Minimap container (WS-5) -->
+        <div id="minimap" style="position: fixed; bottom: 12px; right: 12px; z-index: 100; display: none;"></div>
         <main id="graph" role="application" aria-label="Space holding terminal windows"></main>
         <span
             id="a11y-live"

@@ -1,7 +1,7 @@
 # TODO3 — Zoom-terminal potential, revised architecture
 
 **Status:** in progress (2026-12-09, revision 3). WS-0 foundations, WS-1 wall
-status, WS-2 motion, WS-3 selection, WS-4 render gate and WS-6 zoom range are done and committed; WS-5 and WS-7 are pending.
+status, WS-2 motion, WS-3 selection, WS-4 render gate, WS-5 cues/layout and WS-6 zoom range are done and committed; WS-7 is pending.
 
 **Goal:** close the seven gaps without growing a parallel system for each one.
 Every new behavior lands in an existing component that is **repurposed**:
@@ -20,7 +20,7 @@ Every new behavior lands in an existing component that is **repurposed**:
 | WS-2 motion      | **done** | `motion.ts`, `zoom.ts`, renderer `duration` contract, app flights/trail              |
 | WS-3 selection   | **done** | buffer-anchored selection, `topOf` ready; survives output/wheel                      |
 | WS-4 render gate | **done** | DOM path A passes budget; canvas (C) not needed; ADR 0019 recorded                   |
-| WS-5 cues/layout | pending  | elevation, minimap, floor, guides, shelf                                             |
+| WS-5 cues/layout | **done** | elevation, minimap, floor, guides, shelf, layout modes (grid/shelf/focus)            |
 | WS-6 zoom range  | **done** | wall-owned zoom range, trail                                                         |
 | WS-7 pin         | pending  | panel host + `mountMetaWidget` state                                                 |
 
@@ -538,7 +538,7 @@ and the e2e suite intact. **Depends:** WS-0.3; start the bench early.
    guide appears/snaps; shelf invariants; grid regression.
 
 **Effort:** 1–2 d (items 1–3) + 1 d (shelf) + 0.5 d (guides).
-**Risk:** low–med. **Depends:** WS-0.1, WS-1; minimap after WS-4 if C.
+**Risk:** low–med. **Depends:** WS-0.1, WS-1; minimap done (C not needed).
 
 ---
 
@@ -630,12 +630,13 @@ not preclude them, and `capabilities()` must not claim them yet.
 | 4     | WS-6 zoom range  | 0, 2                  | 0.5 d       | low     |
 | 5     | WS-4 render gate | 0 (bench early)       | 1 d         | high    |
 | 6     | WS-5 cues/layout | 0, 1; minimap after 4 | 2–3 d       | low–med |
-| 7     | WS-7 pin         | 0, 3, 5               | 2–3 d       | high    |
+| 7     | WS-7 pin         | 0, 3, 6               | 2–3 d       | high    |
 
 WS-4 benchmark completed; DOM path A passes budget; canvas (C) not needed.
+WS-5: elevation/z-order, minimap, floor, guides, shelf/focus/grid layouts done.
 Commit one workstream at a time, only when asked. Each commit keeps the
-`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2, WS-3, WS-4 and WS-6
-are done; the next workstream is WS-5.
+`capabilities()` superset and the baseline tests green. WS-0, WS-1, WS-2, WS-3, WS-4, WS-5 and WS-6
+are done; the next workstream is WS-7.
 
 ---
 
