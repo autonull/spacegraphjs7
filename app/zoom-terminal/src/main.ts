@@ -21,11 +21,10 @@ import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
 import { cellHeight, cellWidth, mountProjection } from './render';
+import { mountOverlays } from './overlays';
 import {
     findMatches,
     sanitizeSavedTerms,
-    selectionOrder,
-    selectionText as selectionTextOf,
     wordAt,
     type CellPoint,
     type FindMatch,
@@ -584,8 +583,8 @@ const wireScreen = (def: TermDef): void => {
         if (cause === 'output') markOutput(def);
         // Output rewrites the visible cells: the selection no longer addresses
         // text the user could see, so it goes with the old screen.
-        const dropped = selection?.key === def.key;
-        if (dropped) dropSelection();
+        const dropped = overlays.getSelection()?.key === def.key;
+        if (dropped) overlays.dropSelection();
         space?.controller(def.key)?.refreshFromApp();
         frames?.syncChrome();
         if (findState?.key === def.key) refreshFind(false);
@@ -740,11 +739,11 @@ const removeTerminal = (key: string): void => {
     def.shell.dispose();
     space.removeTerminal(key);
     worldRects.delete(key);
-    if (selection?.key === key) dropSelection();
+    if (overlays.getSelection()?.key === key) overlays.dropSelection();
     if (focusedKey === key) {
         focusedKey = undefined;
         frames?.setFocused(undefined);
-        ime.blur();
+        overlays.blurIme();
         status('camera free — click a terminal to type');
     }
     if (exited) status(`${def.title} exited — window closed`);
@@ -848,8 +847,8 @@ const setFocused = (key: string | undefined): void => {
     }
     if (key) space?.focusTerminal(key);
     // The IME composes into this textarea: focus follows the typing target.
-    if (key) ime.focus({ preventScroll: true });
-    else ime.blur();
+    if (key) overlays.focusIme();
+    else overlays.blurIme();
     frames?.setFocused(key);
     paintOverlays();
     status(
@@ -929,36 +928,8 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
 };
 
 // ---------------------------------------------------------------------------
-// Selection + composed input: the host's own pointer and IME surfaces.
-// Both live in screen space over the space (selection) or at the cursor cell
-// (IME), so the terminal grid stays the model's business only.
-
-type Selection = {
-    readonly key: string;
-    readonly anchor: CellPoint;
-    readonly focus: CellPoint;
-};
-
-let selection: Selection | undefined;
-let selecting = false;
-
-const selectionLayer = document.createElement('div');
-selectionLayer.className = 'zt-selection-layer';
-stage.append(selectionLayer);
-
-// A caret-anchored textarea is what makes an IME (and dictation, and a mobile
-// keyboard) possible at all: the browser only composes into an editable element,
-// and its position is where the candidate window opens.
-const ime = document.createElement('textarea');
-ime.className = 'zt-ime';
-ime.setAttribute('aria-hidden', 'true');
-ime.tabIndex = -1;
-ime.autocapitalize = 'off';
-ime.autocomplete = 'off';
-ime.spellcheck = false;
-ime.rows = 1;
-stage.append(ime);
-let composing = false;
+// Selection geometry + find-in-terminal. The selection/IME surfaces
+// themselves (layer, caret textarea, painting) live in overlays.ts.
 
 /** A cell block's screen rect, from the window's model rect and grid metrics. */
 const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
@@ -982,30 +953,21 @@ const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | und
     return point && rect && grid ? cellInRect(def, rect, grid, point) : undefined;
 };
 
-/** The characters a selection covers, trailing blanks trimmed as a copy would. */
-const selectionText = (value: Selection): string => {
-    const snap = space?.snapshot(value.key);
-    return snap ? selectionTextOf(snap.lines.map((line) => line.text), value) : '';
-};
-
-/** Anchor the IME at the focused terminal's cursor cell, or hide it. */
-const placeIme = (): void => {
-    const def = focusedKey ? defOf(focusedKey) : undefined;
-    if (!def) {
-        ime.style.left = '-40px';
-        ime.style.top = '-40px';
-        return;
-    }
-    const world = worldRects.get(def.key);
-    const cursor = space?.snapshot(def.key)?.cursor;
-    const rect =
-        (cursor ? cellScreenRect(def, cursor.x, cursor.y, 1, 1) : undefined) ??
-        (world ? worldRectToScreen(world) : undefined);
-    if (!rect) return;
-    ime.style.left = `${rect.left}px`;
-    ime.style.top = `${rect.top}px`;
-    ime.style.height = `${Math.max(1, rect.height)}px`;
-};
+/** Selection + IME surfaces (see overlays.ts); all geometry stays with the host. */
+const overlays = mountOverlays({
+    stage,
+    defOf,
+    focusedDef: () => (focusedKey ? defOf(focusedKey) : undefined),
+    gridOf: (def) => gridOf(def),
+    cellRect: cellScreenRect,
+    defRect: (def) => {
+        const rect = worldRects.get(def.key);
+        return rect ? worldRectToScreen(rect) : undefined;
+    },
+    snapshotOf: (key) => space?.snapshot(key),
+    typeText: (text) => typeText(text),
+    repaint: () => paintOverlays(),
+});
 
 /** Last find scan, reused while the history array, query and case mode are unchanged. */
 let findCache:
@@ -1074,19 +1036,6 @@ const ensureFindVisible = (): void => {
     def.shell.scroll(top - desired);
 };
 
-const overlayBlock = (
-    className: string,
-    rect: { left: number; top: number; width: number; height: number },
-): void => {
-    const block = document.createElement('div');
-    block.className = className;
-    block.style.left = `${rect.left}px`;
-    block.style.top = `${rect.top}px`;
-    block.style.width = `${rect.width}px`;
-    block.style.height = `${rect.height}px`;
-    selectionLayer.append(block);
-};
-
 const paintFindMatches = (): void => {
     if (!findState) return;
     const def = defOf(findState.key);
@@ -1097,55 +1046,28 @@ const paintFindMatches = (): void => {
         if (y < 0 || y >= def.rows) return;
         const rect = cellScreenRect(def, match.x, y, match.len, 1);
         if (rect)
-            overlayBlock(
+            overlays.block(
                 i === findState?.index ? 'zt-find-match zt-find-current' : 'zt-find-match',
                 rect,
             );
     });
 };
 
-const paintOverlays = (): void => {
-    selectionLayer.replaceChildren();
-    const def = selection ? defOf(selection.key) : undefined;
-    const grid = def ? gridOf(def) : undefined;
-    if (def && grid && selection) {
-        const { from, to } = selectionOrder(selection);
-        for (let y = from.y; y <= to.y; y += 1) {
-            // A multi-line selection covers the tail of the first row, whole
-            // middle rows, and the head of the last: reading order, not block.
-            const start = y === from.y ? from.x : 0;
-            const end = y === to.y ? to.x + 1 : grid.columns;
-            if (end <= start) continue;
-            const rect = cellScreenRect(def, start, y, end - start, 1);
-            if (rect) overlayBlock('zt-selection', rect);
-        }
-    }
-    paintFindMatches();
-    placeIme();
-};
-
-const dropSelection = (): void => {
-    selection = undefined;
-    selecting = false;
-};
-
-const clearSelection = (): void => {
-    if (!selection) return;
-    dropSelection();
-    paintOverlays();
-};
+/** Repaint the screen-space overlays: selection, find matches, IME caret. */
+const paintOverlays = (): void => overlays.paintOverlays(paintFindMatches);
 
 const copySelection = (): void => {
-    if (!selection) {
+    const sel = overlays.getSelection();
+    if (!sel) {
         status('select text first: drag inside a window (shift while a program owns the mouse)');
         return;
     }
-    const text = selectionText(selection);
+    const text = overlays.textOf(sel);
     if (!text.trim()) {
         status('nothing selected');
         return;
     }
-    const title = defOf(selection.key)?.title ?? selection.key;
+    const title = defOf(sel.key)?.title ?? sel.key;
     void navigator.clipboard
         ?.writeText(text)
         .then(() => status(`copied ${text.split('\n').length} lines from ${title}`))
@@ -1159,22 +1081,6 @@ const focusedDefs = (): readonly TermDef[] =>
 const typeText = (text: string): void => {
     for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
 };
-
-ime.addEventListener('compositionstart', () => {
-    composing = true;
-});
-ime.addEventListener('compositionend', () => {
-    composing = false;
-});
-ime.addEventListener('input', (event) => {
-    // Preedit updates are composing input: sending them would type romanized
-    // fragments. The commit arrives with `isComposing` false, whatever the
-    // browser's order of `compositionend` and `input`.
-    if ((event as InputEvent).isComposing) return;
-    const text = ime.value;
-    ime.value = '';
-    if (text) typeText(text);
-});
 
 document.addEventListener(
     'click',
@@ -1261,7 +1167,7 @@ const closeFind = (): void => {
     findInput.value = '';
     findCount.textContent = '';
     paintOverlays();
-    if (focusedKey) ime.focus({ preventScroll: true });
+    if (focusedKey) overlays.focusIme();
 };
 
 const stepFind = (step: number): void => {
@@ -1305,7 +1211,7 @@ const closeRename = (commit = false): void => {
         settleLayout();
         status(`renamed to ${title}`);
     }
-    if (focusedKey) ime.focus({ preventScroll: true });
+    if (focusedKey) overlays.focusIme();
 };
 
 let helpOpen = false;
@@ -1376,7 +1282,7 @@ document.addEventListener(
     (event) => {
         // An IME is composing: every key belongs to the candidate window, and
         // Enter there commits the composition, not the shell's line.
-        if (composing || event.isComposing || event.key === 'Process') return;
+        if (overlays.isComposing() || event.isComposing || event.key === 'Process') return;
         // An editable note owns its keys: its own copy and the browser's
         // editing shortcuts are not the app's chords.
         if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
@@ -1403,8 +1309,8 @@ document.addEventListener(
         if (event.key === 'Escape') {
             event.preventDefault();
             // The first Esc only drops the selection; the second frees the camera.
-            if (selection) {
-                clearSelection();
+            if (overlays.getSelection()) {
+                overlays.clearSelection();
                 status('selection cleared');
             } else setFocused(undefined);
             return;
@@ -1467,13 +1373,14 @@ stage.addEventListener(
         if (event.shiftKey || !def.shell.tracksMouse()) {
             const point = cellIn(def, event.clientX, event.clientY);
             if (!point) return;
-            selecting = true;
-            selection = {
+            overlays.setSelecting(true);
+            const current = overlays.getSelection();
+            overlays.setSelection({
                 key: cell.key,
                 // Shift extends an existing selection in the same window.
-                anchor: selection?.key === cell.key ? selection.anchor : point,
+                anchor: current?.key === cell.key ? current.anchor : point,
                 focus: point,
-            };
+            });
             paintOverlays();
         } else {
             mouseDragging = true;
@@ -1485,11 +1392,12 @@ stage.addEventListener(
     true,
 );
 window.addEventListener('pointermove', (event) => {
-    if (selecting && selection) {
-        const def = defOf(selection.key);
+    const current = overlays.getSelection();
+    if (overlays.isSelecting() && current) {
+        const def = defOf(current.key);
         const point = def ? cellIn(def, event.clientX, event.clientY) : undefined;
-        if (!point || (point.x === selection.focus.x && point.y === selection.focus.y)) return;
-        selection = { ...selection, focus: point };
+        if (!point || (point.x === current.focus.x && point.y === current.focus.y)) return;
+        overlays.setSelection({ ...current, focus: point });
         paintOverlays();
         return;
     }
@@ -1498,15 +1406,16 @@ window.addEventListener('pointermove', (event) => {
     if (cell) cell.target.mouseMove(cell.x, cell.y, 'left');
 });
 window.addEventListener('pointerup', (event) => {
-    if (selecting) {
-        selecting = false;
+    if (overlays.isSelecting()) {
+        overlays.setSelecting(false);
+        const current = overlays.getSelection();
         // A click without a drag selects nothing: it only focuses.
         if (
-            selection &&
-            selection.anchor.x === selection.focus.x &&
-            selection.anchor.y === selection.focus.y
+            current &&
+            current.anchor.x === current.focus.x &&
+            current.anchor.y === current.focus.y
         )
-            clearSelection();
+            overlays.clearSelection();
         else paintOverlays();
         return;
     }
@@ -1526,7 +1435,7 @@ stage.addEventListener(
         if (!cell) return;
         const def = defOf(cell.key);
         if (!def) return;
-        clearSelection();
+        overlays.clearSelection();
         const direction = event.deltaY > 0 ? 'down' : 'up';
         // History first: a session that keeps scrollback owns the wheel unless
         // its program claimed it, and Shift always reaches that history even
@@ -1549,11 +1458,11 @@ stage.addEventListener('dblclick', (event) => {
     if (!cell) return;
     const text = space?.snapshot(cell.key)?.lines[cell.y]?.text ?? '';
     const word = wordAt(text, cell.x);
-    selection = {
+    overlays.setSelection({
         key: cell.key,
         anchor: { x: word.from, y: cell.y },
         focus: { x: Math.max(word.from, word.to - 1), y: cell.y },
-    };
+    });
     paintOverlays();
     event.preventDefault();
 });
@@ -1567,11 +1476,11 @@ stage.addEventListener('click', (event) => {
     const def = cell ? defOf(cell.key) : undefined;
     const grid = def ? gridOf(def) : undefined;
     if (!cell || !def || !grid) return;
-    selection = {
+    overlays.setSelection({
         key: cell.key,
         anchor: { x: 0, y: cell.y },
         focus: { x: grid.columns - 1, y: cell.y },
-    };
+    });
     paintOverlays();
     event.preventDefault();
 });
@@ -1938,8 +1847,10 @@ const boot = async (): Promise<void> => {
         scroll: (key: string, delta: number) => defOf(key)?.shell.scroll?.(delta),
         history: (key: string) => defOf(key)?.shell.history?.(),
         status: (key: string) => statusOf(key),
-        selection: () =>
-            selection ? { key: selection.key, text: selectionText(selection) } : undefined,
+        selection: () => {
+            const sel = overlays.getSelection();
+            return sel ? { key: sel.key, text: overlays.textOf(sel) } : undefined;
+        },
         copy: () => copySelection(),
         capabilities,
         toggleBroadcast: () => toggleBroadcast(),
