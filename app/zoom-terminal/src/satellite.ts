@@ -44,6 +44,7 @@ export type SatelliteAct =
     | 'rows-up'
     | 'fit'
     | 'hide'
+    | 'cwd'
     | 'reset'
     | 'side'
     | 'duplicate'
@@ -55,6 +56,8 @@ export type SatelliteHost = DockedHost<SatelliteDef> & {
     duplicate?(key: string): void;
     /** Open the rename prompt for a terminal. */
     rename?(key: string): void;
+    /** Copy the terminal's working directory to the clipboard. */
+    copyCwd?(key: string): void;
 };
 
 export type Satellites = Docked<SatelliteDef> & {
@@ -99,6 +102,7 @@ const buildSatelliteHtml = (def: SatelliteDef): string =>
     `<button type="button" data-zt-act="side" title="Move panel to the other side (also unparks it)" aria-label="Move panel to the other side">Side</button>` +
     `<button type="button" data-zt-act="fit" title="Fit terminal and panel">⛶ Fit</button>` +
     `<button type="button" data-zt-act="duplicate" title="Duplicate this terminal (Ctrl+Shift+D)">Duplicate</button>` +
+    `<button type="button" data-zt-act="cwd" title="Copy this terminal's working directory">Copy cwd</button>` +
     `<button type="button" data-zt-act="reset" title="Reset font and grid">Reset</button>` +
     `</div></div>`;
 
@@ -145,6 +149,9 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
                 break;
             case 'hide':
                 def.panelOpen = false;
+                break;
+            case 'cwd':
+                host.copyCwd?.(key);
                 break;
             case 'fit':
                 break;

@@ -33,7 +33,7 @@ export type FrameStatus = {
     readonly scroll?: { readonly offset: number; readonly total: number };
 };
 
-export type FrameAction = 'focus' | 'close' | 'pin' | 'bottom' | 'panel' | 'keyboard';
+export type FrameAction = 'focus' | 'close' | 'pin' | 'copy' | 'bottom' | 'panel' | 'keyboard';
 
 export type FramesHost = {
     readonly stage: HTMLElement;
@@ -106,6 +106,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
               `<button type="button" data-act="panel" title="Control satellite: font and grid steppers beside the window (Ctrl+Shift+P)" aria-label="Toggle control satellite">⚙</button>` +
               `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>`
             : `<span class="pane-spacer"></span>` +
+              `<button type="button" data-act="copy" title="Copy note text" aria-label="Copy note text">⧉</button>` +
               `<button type="button" data-act="pin" title="Pin over the screen">⇲</button>`) +
         `<button type="button" data-act="close" title="Close">×</button>` +
         `</div>`;

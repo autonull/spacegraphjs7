@@ -394,6 +394,7 @@ const satellites = createSatellites({
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
     duplicate: (key) => duplicateTerminal(key),
     rename: (key) => openRename(key),
+    copyCwd: (key) => copyCwdOf(key),
     pxPerUnit: () => pxPerUnit(),
     fit: (key) => fitPanel(key),
     status,
@@ -1056,6 +1057,14 @@ const paintFindMatches = (): void => {
 /** Repaint the screen-space overlays: selection, find matches, IME caret. */
 const paintOverlays = (): void => overlays.paintOverlays(paintFindMatches);
 
+/** Copy text, announcing `done` (or the block) on the menubar line. */
+const copyText = (text: string, done: string): void => {
+    void navigator.clipboard
+        ?.writeText(text)
+        .then(() => status(done))
+        .catch(() => status('clipboard blocked'));
+};
+
 const copySelection = (): void => {
     const sel = overlays.getSelection();
     if (!sel) {
@@ -1068,10 +1077,19 @@ const copySelection = (): void => {
         return;
     }
     const title = defOf(sel.key)?.title ?? sel.key;
-    void navigator.clipboard
-        ?.writeText(text)
-        .then(() => status(`copied ${text.split('\n').length} lines from ${title}`))
-        .catch(() => status('clipboard blocked'));
+    copyText(text, `copied ${text.split('\n').length} lines from ${title}`);
+};
+
+const copyCwdOf = (key: string): void => {
+    const cwd = defOf(key)?.shell.cwd?.();
+    if (!cwd) status('no working directory to copy');
+    else copyText(cwd, `copied cwd ${cwd}`);
+};
+
+const copyNoteText = (key: string): void => {
+    const text = notes?.textOf(key);
+    if (!text) status('nothing to copy');
+    else copyText(text, `copied note ${key.replace('note:', '')}`);
 };
 
 /** The sessions a paste or composed input goes to: broadcast, else the focused one. */
@@ -1585,6 +1603,10 @@ const frames = mountFrames({
             else notes?.remove(key);
             return;
         }
+        if (action === 'copy') {
+            copyNoteText(key);
+            return;
+        }
         if (action === 'pin') {
             notes?.togglePin(key);
             return;
@@ -1655,6 +1677,7 @@ const boot = async (): Promise<void> => {
             frames?.syncChrome();
             paintOverlays();
         },
+        status,
     });
     // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
     if (modeParam !== 'sim') {
@@ -1758,6 +1781,8 @@ const boot = async (): Promise<void> => {
         'ime',
         'selection',
         'copy',
+        'copy-cwd',
+        'copy-note',
         'wheel',
         'mouse-report',
         'move',

@@ -17,9 +17,9 @@ program asked for the mouse — a plain prompt never sees either.
 
 Notes are part of the same space: `+note` drops one beside whatever you are
 looking at, ready to type into. Drag its head to move it, pull its corner to
-resize it, `⇲` pins it over the screen as a fixed widget, `⇱` drops it back
-into the space. Notes persist across reloads — text, pin state and placement
-— and a pinned welcome note greets a first run.
+resize it, `⧉` copies its text, `⇲` pins it over the screen as a fixed
+widget, `⇱` drops it back into the space. Notes persist across reloads —
+text, pin state and placement — and a pinned welcome note greets a first run.
 
 Terminals also carry an on-screen keyboard satellite (the `⌨` head button, or
 `Ctrl+Shift+K`): a keybed docked beneath the window whose keys type into that
@@ -36,7 +36,8 @@ so it packs tight at overview zoom and spreads comfortable up close;
 dragging its head parks it where you leave it, and toggling `Side` returns
 it to the parked spot beside its window. `⛶ Fit` frames the terminal and
 its satellite together, `Duplicate` clones the window with its settings,
-and `Reset` restores the default font and grid. Sizes are per-window and
+`Copy cwd` puts the window's working directory on the clipboard, and
+`Reset` restores the default font and grid. Sizes are per-window and
 persist with the layout across reloads, along with each window's position,
 title, program/arguments and working directory (simulated shells also keep
 their scrollback;

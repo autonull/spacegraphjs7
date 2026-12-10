@@ -41,6 +41,7 @@ export type NotesHost = {
     readonly pxPerUnit: () => { readonly sx: number; readonly sy: number } | undefined;
     /** Notes changed: re-project them into the space. */
     onChange: () => void;
+    status(text: string): void;
 };
 
 export type NotesController = {
@@ -50,6 +51,8 @@ export type NotesController = {
     keys(): readonly string[];
     /** A note's world rect. */
     rectOf(key: string): NoteRect | undefined;
+    /** A note's text, for copy actions. */
+    textOf(key: string): string | undefined;
     move(key: string, dx: number, dy: number): void;
     resize(key: string, width: number, height: number): void;
     /** Create a note centred on `at` (world), staggered clear of the ones already there. */
@@ -105,6 +108,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             `<div class="meta-head" data-meta-drag data-metaframe-move>` +
             `<span class="pane-title">note ${n}</span>` +
             `<span class="pane-spacer"></span>` +
+            `<button type="button" data-act="copy" title="Copy note text" aria-label="Copy note text">⧉</button>` +
             `<button type="button" data-act="pin" title="Drop the note into the space">⇱</button>` +
             `<button type="button" data-act="close" title="Delete note">×</button>` +
             `</div><div class="meta-body" data-meta-body contenteditable="true" tabindex="0"></div>` +
@@ -139,6 +143,12 @@ export const mountNotes = (host: NotesHost): NotesController => {
             const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset[
                 'act'
             ];
+            if (act === 'copy') {
+                void navigator.clipboard
+                    ?.writeText(note.text)
+                    .then(() => host.status(`copied note ${note.n}`))
+                    .catch(() => host.status('clipboard blocked'));
+            }
             if (act === 'pin') togglePin(noteKey(note.n));
             if (act === 'close') remove(noteKey(note.n));
         });
@@ -379,6 +389,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 ? { x: note.x, y: note.y, width: note.width, height: note.height }
                 : undefined;
         },
+        textOf: (key) => find(key)?.text,
         move: (key, dx, dy) => {
             const note = find(key);
             if (!note) return;

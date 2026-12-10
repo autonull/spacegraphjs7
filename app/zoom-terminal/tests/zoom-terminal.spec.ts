@@ -439,6 +439,33 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     expect(Math.abs(restoredPos![1] - draggedPos![1])).toBeLessThan(25);
 });
 
+test('a note copies its text from the frame head and the pinned widget', async ({
+    page,
+    context,
+}) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.locator('#add-note').click();
+    await page.waitForTimeout(400);
+    const [key] = await notesOf(page);
+    await page.keyboard.type('ship the retry loop');
+    await page.waitForTimeout(400);
+
+    await page.locator(`[data-zt-key="${key}"] [data-act="copy"]`).click();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ship the retry loop');
+    expect(await page.locator('#status').textContent()).toContain('copied note');
+
+    await page.locator(`[data-zt-key="${key}"] [data-act="pin"]`).click();
+    await page.waitForTimeout(400);
+    // Scramble the clipboard, then copy again from the pinned widget.
+    await page.evaluate(() => navigator.clipboard.writeText('stale'));
+    await page
+        .locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] [data-act="copy"]`)
+        .click();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ship the retry loop');
+});
+
 test('clicking a plain prompt types no mouse report', async ({ page }) => {
     const row = await cellCenter(page, 'build', 0, 2);
     await page.mouse.click(row.x, row.y);
@@ -765,6 +792,18 @@ test('the control satellite is a graph node with font and grid steppers', async 
     await page.waitForTimeout(500);
     await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
     expect(await focusedOf(page)).toBe('build');
+});
+
+test('the control satellite copies the terminal working directory', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.evaluate(() => window.__zt.togglePanel('shell'));
+    await page.waitForTimeout(400);
+    await page.locator('[data-node-id="shell:panel"] [data-zt-act="cwd"]').click();
+    await page.waitForTimeout(300);
+    const cwd = await page.evaluate(() => window.__zt.cwd('shell'));
+    expect(cwd).toBeTruthy();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cwd);
+    expect(await page.locator('#status').textContent()).toContain('copied cwd');
 });
 
 test('the on-screen keyboard types with sticky modifiers and survives reload', async ({ page }) => {
