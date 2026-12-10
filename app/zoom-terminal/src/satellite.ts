@@ -46,7 +46,7 @@ export type SatelliteHost = {
     /** Frame terminal + satellite together. */
     fit(key: string): void;
     status(text: string): void;
-    /** Persist layout, re-project, and re-sync chrome after any change. */
+    /** Re-project and re-sync chrome after any change. */
     settled(): void;
 };
 

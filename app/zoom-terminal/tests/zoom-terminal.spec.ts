@@ -75,7 +75,6 @@ const CAPABILITIES = [
     'size',
     'scale',
     'layout',
-    'persistence',
     'cwd',
     'close',
     'exit',
@@ -741,7 +740,7 @@ test('ctrl+shift+= and ctrl+shift+- size the focused terminal font', async ({ pa
     expect((await defOf(page, 'shell')).scale).toBeCloseTo(before, 2);
 });
 
-test('ctrl+shift+z reopens the last closed terminal with its scrollback', async ({ page }) => {
+test('ctrl+shift+z relaunches the last closed terminal fresh (restore disabled)', async ({ page }) => {
     await page.goto('/?mode=sim');
     await page.waitForFunction(() => window.__zt?.ready === true);
     await typeIn(page, 'shell', 'echo ZT_REOPEN_ME');
@@ -757,7 +756,10 @@ test('ctrl+shift+z reopens the last closed terminal with its scrollback', async 
     await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForTimeout(600);
     expect((await defsOf(page)).map((def) => def.key)).toContain('shell');
-    expect(await textOf(page, 'shell')).toContain('ZT_REOPEN_ME');
+    // Restore is disabled for now: fresh boot, no scrollback carried over.
+    const text = await textOf(page, 'shell');
+    expect(text).toContain('zoom-shell — shell');
+    expect(text).not.toContain('ZT_REOPEN_ME');
     expect(await focusedOf(page)).toBe('shell');
 });
 

@@ -57,6 +57,9 @@ export type NotesController = {
     count(): number;
 };
 
+// Persistence is disabled with the rest of restore (TODO6 C3): flip this
+// and main.ts's RESTORE_ENABLED together to re-enable deliberately.
+const RESTORE_ENABLED = false;
 const STORAGE_KEY = 'zoom-terminal:notes-v2';
 const LEGACY_KEY = 'zoom-terminal:notes-v1';
 const DEFAULT_WIDTH = 300;
@@ -74,6 +77,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     let counter = 0;
 
     const save = (): void => {
+        if (!RESTORE_ENABLED) return;
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
         } catch {
@@ -229,6 +233,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const restore = (): void => {
+        if (!RESTORE_ENABLED) return;
         const load = (key: string): unknown => {
             try {
                 return JSON.parse(localStorage.getItem(key) ?? 'null');

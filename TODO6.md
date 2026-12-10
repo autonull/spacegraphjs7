@@ -17,9 +17,10 @@ file is the repo-root zoom-terminal series (TODO1–TODO6 at root).
 This section is how a new *coding* session resumes work on this repo. It is
 not an in-app resume feature, and nothing here may assume the space hosts
 only shells: `mountTerminalTuiSpace` can host arbitrary TUI apps, each with
-its own state. **Generic app-state resume is deferred** (see C3) — a fresh
-session must not design anything that snapshots or restores another app's
-pixels/state generically.
+its own state. **All restore is disabled for now** (see C3): the
+persistence machinery exists in code but is gated off, and a fresh session
+must not design anything that snapshots or restores another app's
+pixels/state generically. Work within one page session.
 
 1. Read this file, then `TODO5.md` (completed history — do not redo it),
    then `app/zoom-terminal/src/main.ts` structure and `TODO5` lessons below.
@@ -48,8 +49,10 @@ pixels/state generically.
   38%×46% of terminal size (capped 248×176), steppers for font/cols/rows,
   side/fit/reset/hide; dive-grown, hidden by default.
 - Find (visible screen only), undo-close (`Ctrl+Shift+Z`, 10-deep),
-  tile/fit/broadcast, notes (world + pinned HUD), layout persistence
-  (`zoom-terminal:layout-v2`, `zoom-terminal:notes-v2`).
+  tile/fit/broadcast, notes (world + pinned HUD). Layout/notes/scrollback
+  restore exists in code (`layout-v2`/`notes-v2` keys, `TermSession.restore`)
+  but is disabled (`RESTORE_ENABLED = false` in main.ts + notes.ts):
+  reload boots seeds fresh, nothing is written.
 - `__zt` API in main is the test contract; `capabilities` is a superset
   list that may only grow (test-enforced).
 
@@ -67,9 +70,10 @@ side-toggle only; no in-app shortcut reference beyond a `title` tooltip.
   daily driver reaches for beat showcase features.
 - **Flexible:** everything in the space is movable, resizable, hideable,
   rescuable. Nothing screen-fixed except the menubar and transient tools
-  (find bar). Resume means *relaunch* (geometry + cwd + command), never
-  app-state restore — unless an app implements restore itself (the sim
-  shell's scrollback is the current, only example).
+  (find bar). No cross-session restore for now (C3): one page load is one
+  session, reload boots seeds fresh, undo-close relaunches fresh
+  in-session. Restore code is retained behind `RESTORE_ENABLED` switches,
+  not deleted.
 - **Reliable:** disconnects and accidents degrade visibly, never silently
   freeze. Pure logic gets fast unit tests; e2e stays behavioural.
 - **Beautiful:** dark graphite, one mono stack, hairlines, no decoration.
@@ -91,7 +95,7 @@ side-toggle only; no in-app shortcut reference beyond a `title` tooltip.
 | # | Item | Change | Done when |
 |---|------|--------|-----------|
 | B1 | Duplicate terminal | Satellite act + `Ctrl+Shift+D`: clone focused terminal (cwd, grid, font, side; satellite starts closed), offset staggered, focused. Reuse the `adoptReady` path. | E2E: duplicate → new def shares cwd/scale/cols, typing there works, original untouched. |
-| B2 | Rename terminal | `Ctrl+Shift+R` (or satellite title click): small screen-space prompt (findbar-style HUD input, owns its keys like find). Title persists in layout; frame head + satellite header follow. | E2E: rename → `defs()` title + pane title updated, survives reload (sim). |
+| B2 | Rename terminal | `Ctrl+Shift+R` (or satellite title click): small screen-space prompt (findbar-style HUD input, owns its keys like find). Title held in-session (layout persistence is disabled, C3); frame head + satellite header follow. | E2E: rename → `defs()` title + pane title updated in-session. |
 | B3 | Clickable URLs | In `matrixNode`, linkify `http(s)://…` runs (per-run wrap in `<a target="_blank" rel="noopener">`; keep cell metrics untouched). | E2E: echoed URL renders an `<a>` with the href; non-URL text unchanged. |
 | B4 | Scrollback find | Find matches over kept history, not just visible rows; stepping to an off-screen match scrolls that window (shell `scroll`/`history` seam) and highlights once visible. | E2E: match older than viewport → step scrolls window, current highlight on screen. |
 | B5 | Shortcut help overlay | `?` button (and `Ctrl+Shift+?` if it binds cleanly) toggles a minimal screen-space card listing chords/gestures; Esc closes. Replaces the tooltip-only discoverability. | E2E: toggle shows/hides; lists font, find, reopen, satellite chords. |
@@ -102,7 +106,7 @@ side-toggle only; no in-app shortcut reference beyond a `title` tooltip.
 |---|------|--------|-----------|
 | C1 | Raise on focus | Focusing a terminal raises its matrix node (project order) above overlapping neighbours; notes/satellites keep their rules. | E2E: overlap two windows, focus the behind one, its surface receives clicks first. |
 | C2 | Satellite free-parking | Dragging a satellite (its head) stores a relative offset from its terminal; side-toggle resets to parked default. Keep `draggable:false` core behaviour compensated by host projection from stored offset. | E2E or shot: moved satellite stays put after terminal move + reload. |
-| C3 | Relaunch, don't resume (replaces camera persistence) | Generic TUI app-state resume is **deferred**: apps are not just shells, and snapshotting foreign state is complicated and brittle. Instead, formalise what already works: every window carries a relaunch descriptor (kind, command if any, cwd, grid, offset, satellite side/open) captured at boot/close; reload and undo-close *relaunch fresh* from it. Camera always `fitAll`s on boot (predictable for any app mix; `fit` remains the way back). App-owned restore (sim scrollback) stays app-internal opt-in via `TermSession.restore`. | E2E: reload relaunches a `?program=` window in its cwd with saved geometry; undo-close after a programmatic (non-shell) window relaunches it fresh; no camera state in storage. |
+| C3 | Restore your apps? No: all restore disabled for now | Generic resume is deferred — the space hosts arbitrary TUI apps, not just shells, and snapshotting foreign state is complicated. Implemented-but-off today: layout save/load (`layout-v2`), notes save/load (`notes-v2`, incl. welcome note), sim scrollback restore on boot/reopen, all behind `RESTORE_ENABLED = false` (main.ts + notes.ts). While off: boot seeds fresh + `fitAll`, nothing written, undo-close relaunches fresh (capture still records cwd/command/geometry for if/when it returns). Re-enable deliberately per surface when ready; never assume shell semantics for other apps. | Flipping both switches on must pass e2e unchanged except the reopen test (scrollback back) + `persistence` capability restored in impl and test list. |
 | C4 | Pin terminal to screen | Evaluate a HUD mode for terminals (like pinned notes) for a log-tail watcher while zoomed elsewhere. Prototype behind the satellite if it earns its place; delete if not. | Decision recorded here + shot; ship only if clearly useful. |
 
 ### Phase D — Beauty review (minimalist hacker aesthetic)
@@ -134,7 +138,7 @@ Recapture all shots and review `01-overview`, `06b-control-panel`,
 ## 4. Architecture map and hard-won lessons
 
 Files (`app/zoom-terminal/`):
-- `src/main.ts` — host: defs/persistence, projection (`project()` is the
+- `src/main.ts` — host: defs (persistence code present but gated off, C3), projection (`project()` is the
   single source of the RenderModel), geometry, input routing, find,
   undo-close, boot, `__zt` API + capabilities.
 - `src/satellite.ts` — per-terminal control nodes (projection, markup,
@@ -163,8 +167,9 @@ Lessons (do not rediscover):
    nodes and let SpaceGraph render. Pinned notes / find bar are HUD by design.
 6. Core hover overlay duplicates metaframe affordances: our nodes set
    `metaWidget:false`; core dashed hover defaults were changed to solid.
-7. Persistence keys: `zoom-terminal:layout-v2` (main), `zoom-terminal:notes-v2`
-   (notes). Old saves may carry dead fields — ignore, never require.
+7. Restore is gated off (`RESTORE_ENABLED = false` in main.ts + notes.ts;
+   keys `zoom-terminal:layout-v2` / `zoom-terminal:notes-v2` retained in
+   code). One page load = one session until deliberately re-enabled.
 8. Selectors: `.pane-head[data-metaframe-move]`, `.pane-resize[data-metaframe-resize]`,
    `[data-node-id="<key>:screen"|"<key>:panel"]`, `[data-zt-key="<key>"]`.
 
@@ -174,7 +179,7 @@ Lessons (do not rediscover):
 |-------|--------|----------|-----------|
 | A — Reliability | not started | — | A1 PTY disconnect, A2 legacy layout test, A3 unit tests |
 | B — Daily drivers | not started | — | B1 duplicate, B2 rename, B3 URLs, B4 scrollback find, B5 help overlay |
-| C — Space control | partially (pre-TODO6) | move/resize/tile/fit/undo-close landed earlier | C1 raise-on-focus, C2 satellite parking, C3 relaunch-by-descriptor (generic resume deferred), C4 pin evaluation |
+| C — Space control | partially (pre-TODO6) | move/resize/tile/fit/undo-close landed earlier; all restore disabled behind switches (2026-12-10) | C1 raise-on-focus, C2 satellite parking, C3 restore re-enable (deferred), C4 pin evaluation |
 | D — Beauty review | partially (pre-TODO6) | shots green at a7752731; dashed borders removed | full shot-by-shot pass per checklist |
 
 Update this table as items land (status, evidence = commit + test names).

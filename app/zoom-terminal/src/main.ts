@@ -25,7 +25,8 @@ import { createSatellites, type SatelliteAct } from './satellite';
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
  * a MetaFrame-owned plate (move head / resize corner), click-to-type routing
- * with Esc release. Layout, notes and shell scrollback persist in localStorage.
+ * with Esc release. Restore (layout/notes/scrollback persistence) is
+ * implemented but disabled — see RESTORE_ENABLED below and TODO6 C3.
  */
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -87,6 +88,16 @@ type TermDef = {
 // v2: `offset` used to be the first row's centre; it is now the matrix's
 // top-left. Old saved offsets would lift every window by half its height.
 const LAYOUT_KEY = 'zoom-terminal:layout-v2';
+
+/**
+ * Restore across reloads is deliberately OFF for now: the space hosts
+ * arbitrary TUI apps, not just shells, and generic app-state restore is
+ * complicated (TODO6 C3). The persistence machinery below is kept intact
+ * behind this switch — flip it (and the matching switch in notes.ts) to
+ * re-enable deliberately, per surface, when ready. While off: boot always
+ * seeds fresh, nothing is written, and undo-close relaunches fresh.
+ */
+const RESTORE_ENABLED = false;
 
 type SavedTerm = {
     key: string;
@@ -191,6 +202,7 @@ const status = (text: string): void => {
 };
 
 const saveLayout = (): void => {
+    if (!RESTORE_ENABLED) return;
     try {
         localStorage.setItem(
             LAYOUT_KEY,
@@ -692,14 +704,16 @@ const reopenClosed = (): void => {
     wireScreen(def);
     // Restore after mounting: the app settles its restored lines into the
     // mounted frame (pre-mount settles are overwritten by the mount render).
-    if (def.kind === 'sim') def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
+    // Disabled with RESTORE_ENABLED (see above): reopen relaunches fresh.
+    if (RESTORE_ENABLED && def.kind === 'sim')
+        def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
     adoptReady(def);
     setFocused(key);
     frames?.syncChrome();
     saveLayout();
     fitTerminal(key);
     status(
-        `reopened ${def.title}${def.kind === 'pty' ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
+        `reopened ${def.title}${RESTORE_ENABLED ? '' : ' (fresh)'}${def.kind === 'pty' && RESTORE_ENABLED ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
     );
 };
 
@@ -1594,7 +1608,7 @@ frames = mountFrames({
 // Boot
 
 const buildInitialDefs = (): TermDef[] => {
-    const saved = loadSaved();
+    const saved = RESTORE_ENABLED ? loadSaved() : undefined;
     if (saved?.length) {
         counter = saved.length;
         return saved.map((entry, index) => {
@@ -1763,7 +1777,6 @@ const boot = async (): Promise<void> => {
         'size',
         'scale',
         'layout',
-        'persistence',
         'cwd',
         'close',
         'exit',
