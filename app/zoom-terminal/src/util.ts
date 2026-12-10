@@ -32,6 +32,10 @@ export const MAX_ROWS = 60;
 export const MIN_SCALE = 0.55;
 export const MAX_SCALE = 1.9;
 
+/** Smallest a note card (world node or pinned widget) can be. */
+export const NOTE_MIN_WIDTH = 160;
+export const NOTE_MIN_HEIGHT = 80;
+
 /** Default grid for a fresh terminal: the satellite Reset look lands here too. */
 export const DEFAULT_COLUMNS = 68;
 export const DEFAULT_ROWS = 20;

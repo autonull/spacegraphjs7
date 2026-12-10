@@ -231,7 +231,9 @@ export const createPtySession = (
         cell: (x, y) => {
             const runs = screen?.lines[y]?.runs ?? [];
             for (const run of runs) {
-                if (x < run.start || x >= run.end) continue;
+                // Runs ascend by start column: past x nothing can match.
+                if (run.start > x) break;
+                if (x >= run.end) continue;
                 const offset = x - run.start;
                 const text = run.text[offset] ?? ' ';
                 return {

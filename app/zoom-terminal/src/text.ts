@@ -113,13 +113,13 @@ export type SavedTerm = {
     panelSide?: 'left' | 'right';
 };
 
-const finite = (value: unknown): number | undefined =>
+export const finiteNumber = (value: unknown): number | undefined =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
 const pairOf = (value: unknown): [number, number] | undefined => {
     if (!Array.isArray(value)) return undefined;
-    const first = finite(value[0]);
-    const second = finite(value[1]);
+    const first = finiteNumber(value[0]);
+    const second = finiteNumber(value[1]);
     return first !== undefined && second !== undefined ? [first, second] : undefined;
 };
 
@@ -139,9 +139,9 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
         const offset = pairOf(raw['offset']);
         const panelOffset = pairOf(raw['panelOffset']);
         const keyboardOffset = pairOf(raw['keyboardOffset']);
-        const columns = finite(raw['columns']);
-        const rows = finite(raw['rows']);
-        const scale = finite(raw['scale']);
+        const columns = finiteNumber(raw['columns']);
+        const rows = finiteNumber(raw['rows']);
+        const scale = finiteNumber(raw['scale']);
         if (
             typeof raw['key'] !== 'string' ||
             !raw['key'] ||

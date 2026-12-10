@@ -72,7 +72,8 @@ const PALETTE16: readonly string[] = [
     '#ffffff',
 ];
 
-const palette256 = (index: number): string => {
+/** The full 256-colour palette, resolved once instead of per cell. */
+const PALETTE256: readonly string[] = Array.from({ length: 256 }, (_, index) => {
     if (index < 16) return PALETTE16[index]!;
     if (index >= 232) {
         const gray = 8 + (index - 232) * 10;
@@ -80,11 +81,8 @@ const palette256 = (index: number): string => {
     }
     const n = index - 16;
     const channel = (v: number): number => (v === 0 ? 0 : 55 + v * 40);
-    const r = channel(Math.floor(n / 36));
-    const g = channel(Math.floor((n % 36) / 6));
-    const b = channel(n % 6);
-    return `rgb(${r},${g},${b})`;
-};
+    return `rgb(${channel(Math.floor(n / 36))},${channel(Math.floor((n % 36) / 6))},${channel(n % 6)})`;
+});
 
 const colorOf = (
     cell: {
@@ -101,7 +99,7 @@ const colorOf = (
     if (isDefault) return 'default';
     const value = side === 'fg' ? cell.getFgColor() : cell.getBgColor();
     const isPalette = side === 'fg' ? cell.isFgPalette() : cell.isBgPalette();
-    if (isPalette) return palette256(value & 0xff);
+    if (isPalette) return PALETTE256[value & 0xff]!;
     const r = (value >> 16) & 0xff;
     const g = (value >> 8) & 0xff;
     const b = value & 0xff;
@@ -109,6 +107,16 @@ const colorOf = (
 };
 
 type CellStyle = Omit<Run, 'start' | 'end' | 'text'>;
+
+const sameStyle = (a: CellStyle, b: CellStyle): boolean =>
+    a.fg === b.fg &&
+    a.bg === b.bg &&
+    a.bold === b.bold &&
+    a.dim === b.dim &&
+    a.italic === b.italic &&
+    a.underline === b.underline &&
+    a.inverse === b.inverse &&
+    a.strike === b.strike;
 
 /** Why a frame was sent: real output, or a reply to a view request. */
 type PushCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
@@ -150,18 +158,7 @@ const snapshot = (
                 inverse: cell.isInverse() === 1,
                 strike: cell.isStrikethrough() === 1,
             };
-            if (
-                previous &&
-                previous.end === x &&
-                previous.fg === style.fg &&
-                previous.bg === style.bg &&
-                previous.bold === style.bold &&
-                previous.dim === style.dim &&
-                previous.italic === style.italic &&
-                previous.underline === style.underline &&
-                previous.inverse === style.inverse &&
-                previous.strike === style.strike
-            ) {
+            if (previous && previous.end === x && sameStyle(previous, style)) {
                 previous.end = x + width;
                 previous.text += chars;
             } else {

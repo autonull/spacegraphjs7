@@ -1,6 +1,7 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { mountMetaWidget } from '../../pi-repl/src/meta-widget';
-import { parseJson, SURFACE } from './util';
+import { finiteNumber } from './text';
+import { NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, parseJson, SURFACE } from './util';
 
 /**
  * Notes: free text in the space, one concept with two homes.
@@ -63,8 +64,6 @@ const STORAGE_KEY = 'zoom-terminal:notes-v2';
 const LEGACY_KEY = 'zoom-terminal:notes-v1';
 const DEFAULT_WIDTH = 300;
 const DEFAULT_HEIGHT = 160;
-const MIN_WIDTH = 160;
-const MIN_HEIGHT = 80;
 const STAGGER = 26;
 
 const noteKey = (n: number): string => `note:${n}`;
@@ -126,8 +125,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
         mountMetaWidget(root, {
             key: `note-${note.n}`,
             stage: host.stage,
-            minWidth: MIN_WIDTH,
-            minHeight: MIN_HEIGHT,
+            minWidth: NOTE_MIN_WIDTH,
+            minHeight: NOTE_MIN_HEIGHT,
             defaultWidth: note.width,
             defaultHeight: note.height,
             ...(initial ? { initial: { ...initial, font: 13 } } : {}),
@@ -189,8 +188,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 ? host.worldAt(rect.left + rect.width / 2, rect.top + rect.height / 2)
                 : undefined;
             if (rect && centre && scale) {
-                note.width = Math.max(MIN_WIDTH, Math.abs(rect.width / scale.sx));
-                note.height = Math.max(MIN_HEIGHT, Math.abs(rect.height / scale.sy));
+                note.width = Math.max(NOTE_MIN_WIDTH, Math.abs(rect.width / scale.sx));
+                note.height = Math.max(NOTE_MIN_HEIGHT, Math.abs(rect.height / scale.sy));
                 note.x = centre.x - note.width / 2;
                 note.y = centre.y - note.height / 2;
             }
@@ -253,8 +252,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             counter = Math.max(counter, note.n);
             if (note.pinned) mountWidget(note);
         };
-        const num = (value: unknown, fallback: number): number =>
-            typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+        const num = (value: unknown, fallback: number): number => finiteNumber(value) ?? fallback;
         const sane = (raw: unknown): Note | undefined => {
             if (!raw || typeof raw !== 'object') return undefined;
             const entry = raw as Record<string, unknown>;
@@ -265,8 +263,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 pinned: entry['pinned'] === true,
                 x: num(entry['x'], 0),
                 y: num(entry['y'], 0),
-                width: Math.max(MIN_WIDTH, num(entry['width'], DEFAULT_WIDTH)),
-                height: Math.max(MIN_HEIGHT, num(entry['height'], DEFAULT_HEIGHT)),
+                width: Math.max(NOTE_MIN_WIDTH, num(entry['width'], DEFAULT_WIDTH)),
+                height: Math.max(NOTE_MIN_HEIGHT, num(entry['height'], DEFAULT_HEIGHT)),
             };
         };
         const parsed = load(STORAGE_KEY);
@@ -370,8 +368,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
                             boxShadow: 'none',
                             color: SURFACE.text,
                         },
-                        minWidth: MIN_WIDTH,
-                        minHeight: MIN_HEIGHT,
+                        minWidth: NOTE_MIN_WIDTH,
+                        minHeight: NOTE_MIN_HEIGHT,
                     },
                 })),
         keys: () => notes.filter((note) => !note.pinned).map((note) => noteKey(note.n)),
@@ -392,8 +390,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
         resize: (key, width, height) => {
             const note = find(key);
             if (!note) return;
-            note.width = Math.max(MIN_WIDTH, width);
-            note.height = Math.max(MIN_HEIGHT, height);
+            note.width = Math.max(NOTE_MIN_WIDTH, width);
+            note.height = Math.max(NOTE_MIN_HEIGHT, height);
             scheduleSave();
             host.onChange();
         },

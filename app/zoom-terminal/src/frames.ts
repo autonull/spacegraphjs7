@@ -17,6 +17,7 @@ import {
     MIN_COLUMNS,
     MIN_ROWS,
     MIN_SCALE,
+    NOTE_MIN_HEIGHT,
 } from './util';
 
 export type FrameKind = 'terminal' | 'note';
@@ -71,8 +72,6 @@ export type FramesHandle = {
     syncChrome(): void;
     setFocused(key: string | undefined): void;
 };
-
-const MIN_NOTE_HEIGHT = 80;
 
 type FrameDom = {
     frame: HTMLElement;
@@ -233,7 +232,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                     key,
                     rDrag.noteWidth + (event.clientX - rDrag.x) / Math.abs(px.sx),
                     Math.max(
-                        MIN_NOTE_HEIGHT,
+                        NOTE_MIN_HEIGHT,
                         rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
                     ),
                 );
@@ -251,7 +250,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 MIN_ROWS,
                 MAX_ROWS,
             );
-            if (columns !== host.sizeOf(key).columns || rows !== host.sizeOf(key).rows) {
+            const current = host.sizeOf(key);
+            if (columns !== current.columns || rows !== current.rows) {
                 host.onResize(key, columns, rows);
                 requestAnimationFrame(() => refreshRects());
             }

@@ -53,6 +53,9 @@ import {
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+/** The graph stage every host module mounts into. */
+const stage = el('graph');
+
 const DARK_TOKENS: DesignTokens = {
     ...defaultTokens,
     colors: {
@@ -226,10 +229,21 @@ let broadcast = false;
 
 const renderer = new SpaceGraphRenderer();
 
+const statusEl = el('status');
+const liveEl = el('a11y-live');
+const findBar = el('findbar');
+const findInput = el<HTMLInputElement>('find-input');
+const findCount = el('find-count');
+const renameBar = el('renamebar');
+const renameInput = el<HTMLInputElement>('rename-input');
+const helpBar = el('helpbar');
+const helpToggle = el('help-toggle');
+const broadcastEl = el('broadcast');
+
 /** The menubar line, mirrored to the polite live region for screen readers. */
 const status = (text: string): void => {
-    el('status').textContent = text;
-    el('a11y-live').textContent = text;
+    statusEl.textContent = text;
+    liveEl.textContent = text;
 };
 
 const saveLayout = (): void => {
@@ -408,9 +422,10 @@ const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['n
     };
 };
 
-/** Terminals in stacking order (raise-on-focus, C1): low projects first. */
-const zAsc = (): TermDef[] => [...defs].sort((a, b) => a.z - b.z);
-const zDesc = (): TermDef[] => [...defs].sort((a, b) => b.z - a.z);
+/** Terminals in stacking order (raise-on-focus, C1); direction picks paint vs hit-test order. */
+const byZ = (direction: 1 | -1): TermDef[] => [...defs].sort((a, b) => (a.z - b.z) * direction);
+const zAsc = (): TermDef[] => byZ(1);
+const zDesc = (): TermDef[] => byZ(-1);
 
 const project = (specs: readonly GraphSpec[]): RenderModel => {
     lastSpecs = specs;
@@ -495,7 +510,7 @@ const termSizeOf = (def: TermDef): { width: number; height: number } => ({
 });
 
 const satellites = createSatellites({
-    stage: el('graph'),
+    stage,
     defOf,
     termSize: termSizeOf,
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
@@ -508,7 +523,7 @@ const satellites = createSatellites({
 });
 
 const keyboards = createKeyboards({
-    stage: el('graph'),
+    stage,
     defOf,
     termSize: termSizeOf,
     input: (key, text) => {
@@ -558,11 +573,12 @@ const liveIDs = (): string[] => [
 // Frame exactly the windows that exist: a stale node left in the graph would
 // otherwise inflate the box and pin the camera at a too-far zoom. Insets keep
 // the title bars (which sit above each surface) clear of the menubar.
-const fitAll = (): void =>
-    renderer.fit(liveIDs(), { padding: 16, insets: { top: 44, right: 24, bottom: 24, left: 24 } });
+const fitIds = (
+    ids: readonly string[],
+    insets = { top: 40, right: 16, bottom: 16, left: 16 },
+): void => renderer.fit(ids, { padding: 16, insets });
 
-const fitIds = (ids: readonly string[]): void =>
-    renderer.fit(ids, { padding: 16, insets: { top: 40, right: 16, bottom: 16, left: 16 } });
+const fitAll = (): void => fitIds(liveIDs(), { top: 44, right: 24, bottom: 24, left: 24 });
 
 const fitTerminal = (key: string): void => fitIds([`${key}:screen`]);
 
@@ -1049,7 +1065,7 @@ let selecting = false;
 
 const selectionLayer = document.createElement('div');
 selectionLayer.className = 'zt-selection-layer';
-el('graph').append(selectionLayer);
+stage.append(selectionLayer);
 
 // A caret-anchored textarea is what makes an IME (and dictation, and a mobile
 // keyboard) possible at all: the browser only composes into an editable element,
@@ -1062,7 +1078,7 @@ ime.autocapitalize = 'off';
 ime.autocomplete = 'off';
 ime.spellcheck = false;
 ime.rows = 1;
-el('graph').append(ime);
+stage.append(ime);
 let composing = false;
 
 /** A cell block's screen rect, from the window's model rect and grid metrics. */
@@ -1112,6 +1128,11 @@ const placeIme = (): void => {
     ime.style.height = `${Math.max(1, rect.height)}px`;
 };
 
+/** Last find scan, reused while the history array and query are unchanged. */
+let findCache:
+    | { lines: readonly string[]; query: string; matches: FindMatch[] }
+    | undefined;
+
 /**
  * Recompute matches for the find query over the window's kept history
  * (absolute line indices), falling back to the visible screen for sessions
@@ -1130,13 +1151,20 @@ const refreshFind = (resetIndex = true): void => {
     const lines =
         history ??
         (space?.snapshot(findState.key)?.lines.map((line) => line.text) ?? []);
-    const found = findMatches(lines, findState.query);
+    // Output frames refresh find on every push; a PTY dump (throttled to 1/s)
+    // keeps its array identity between dumps, so unchanged history + query
+    // reuses the last scan instead of re-matching the whole scrollback.
+    const found =
+        history && findCache?.lines === history && findCache.query === findState.query
+            ? findCache.matches
+            : findMatches(lines, findState.query);
+    if (history) findCache = { lines: history, query: findState.query, matches: found };
     findState.matches = history
         ? found
         : found.map((match) => ({ ...match, y: match.y + viewTop }));
     if (findState.index >= findState.matches.length)
         findState.index = Math.max(0, findState.matches.length - 1);
-    el('find-count').textContent = findState.query
+    findCount.textContent = findState.query
         ? findState.matches.length
             ? `${findState.index + 1}/${findState.matches.length}`
             : '0/0'
@@ -1329,22 +1357,20 @@ const openFind = (): void => {
         return;
     }
     findState = { key: focusedKey, query: '', matches: [], index: 0 };
-    const bar = el('findbar');
-    const input = el<HTMLInputElement>('find-input');
-    bar.hidden = false;
-    input.value = '';
+    findBar.hidden = false;
+    findInput.value = '';
     refreshFind();
     paintOverlays();
-    input.focus();
-    input.select();
+    findInput.focus();
+    findInput.select();
 };
 
 const closeFind = (): void => {
     if (!findState) return;
     findState = undefined;
-    el('findbar').hidden = true;
-    el<HTMLInputElement>('find-input').value = '';
-    el('find-count').textContent = '';
+    findBar.hidden = true;
+    findInput.value = '';
+    findCount.textContent = '';
     paintOverlays();
     if (focusedKey) ime.focus({ preventScroll: true });
 };
@@ -1371,21 +1397,19 @@ const openRename = (key: string = focusedKey ?? ''): void => {
     }
     closeFind();
     renameKey = def.key;
-    const input = el<HTMLInputElement>('rename-input');
-    el('renamebar').hidden = false;
-    input.value = def.title;
-    input.focus();
-    input.select();
+    renameBar.hidden = false;
+    renameInput.value = def.title;
+    renameInput.focus();
+    renameInput.select();
 };
 
 const closeRename = (commit = false): void => {
     if (!renameKey) return;
     const def = defOf(renameKey);
-    const input = el<HTMLInputElement>('rename-input');
-    const title = commit ? input.value.trim() : '';
+    const title = commit ? renameInput.value.trim() : '';
     renameKey = undefined;
-    el('renamebar').hidden = true;
-    input.value = '';
+    renameBar.hidden = true;
+    renameInput.value = '';
     if (def && title && title !== def.title) {
         def.title = title;
         def.titleCustom = true;
@@ -1399,8 +1423,8 @@ let helpOpen = false;
 
 const toggleHelp = (force?: boolean): void => {
     helpOpen = force ?? !helpOpen;
-    el('helpbar').hidden = !helpOpen;
-    el('help-toggle').setAttribute('aria-pressed', String(helpOpen));
+    helpBar.hidden = !helpOpen;
+    helpToggle.setAttribute('aria-pressed', String(helpOpen));
     if (helpOpen) status('shortcuts — Esc closes');
 };
 
@@ -1416,7 +1440,7 @@ const adjustFont = (step: number): void => {
 
 const toggleBroadcast = (): void => {
     broadcast = !broadcast;
-    el('broadcast').setAttribute('aria-pressed', String(broadcast));
+    broadcastEl.setAttribute('aria-pressed', String(broadcast));
     status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
 };
 
@@ -1537,7 +1561,7 @@ document.addEventListener(
 // which terminal's world rect holds the point, then which grid cell inside it.
 
 let mouseDragging = false;
-el('graph').addEventListener(
+stage.addEventListener(
     'pointerdown',
     (event) => {
         const cell = cellAtPointer(event as PointerEvent);
@@ -1601,7 +1625,7 @@ window.addEventListener('pointerup', (event) => {
     const cell = cellAtPointer(event);
     if (cell) cell.target.mouseUp(cell.x, cell.y, 'left');
 });
-el('graph').addEventListener(
+stage.addEventListener(
     'wheel',
     (event) => {
         // Ctrl+wheel is the camera's: over a window that covers the viewport it
@@ -1627,7 +1651,7 @@ el('graph').addEventListener(
     },
     { capture: true, passive: false },
 );
-el('graph').addEventListener('dblclick', (event) => {
+stage.addEventListener('dblclick', (event) => {
     // Double-click the title bar dives (frames.ts); double-click the text
     // selects the word under the pointer, as any terminal does. Diving the
     // camera on a text double-click would lose the word you aimed at.
@@ -1673,7 +1697,7 @@ const frameKeys = (): readonly string[] => [
 ];
 
 frames = mountFrames({
-    stage: el('graph'),
+    stage,
     keys: frameKeys,
     kindOf: (key) => (key.startsWith('note:') ? 'note' : 'terminal'),
     titleOf: (key) => defOf(key)?.title ?? key.replace('note:', 'note '),
@@ -1803,9 +1827,9 @@ const buildInitialDefs = (): TermDef[] => {
 };
 
 const boot = async (): Promise<void> => {
-    await renderer.mount(el('graph'), { theme: THEME, projection: '2d' });
+    await renderer.mount(stage, { theme: THEME, projection: '2d' });
     notes = mountNotes({
-        stage: el('graph'),
+        stage,
         projectWorld: (point) => renderer.projectWorld?.(point),
         worldAt,
         pxPerUnit,
@@ -1854,7 +1878,7 @@ const boot = async (): Promise<void> => {
     // Windows declare their own affordance through the surface element inside
     // each frame; row and backdrop nodes are glyph carriers and surfaces, not
     // framed targets (framing a row drew a rectangle around one line).
-    metaframes = mountMetaframes(el('graph'), {
+    metaframes = mountMetaframes(stage, {
         affordancesForNode: (id) => (id.endsWith(':bg') ? [] : undefined),
     });
     renderer.on('viewportChange', () => {
@@ -2023,9 +2047,8 @@ el<HTMLButtonElement>('add-terminal').addEventListener('click', () => addTermina
 el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
 el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
 el<HTMLButtonElement>('fit').addEventListener('click', fitAll);
-el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
+broadcastEl.addEventListener('click', toggleBroadcast);
 
-const findInput = el<HTMLInputElement>('find-input');
 findInput.addEventListener('input', () => {
     if (!findState) return;
     findState.query = findInput.value;
@@ -2045,7 +2068,6 @@ el<HTMLButtonElement>('find-next').addEventListener('click', () => stepFind(1));
 el<HTMLButtonElement>('find-prev').addEventListener('click', () => stepFind(-1));
 el<HTMLButtonElement>('find-close').addEventListener('click', closeFind);
 
-const renameInput = el<HTMLInputElement>('rename-input');
 renameInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
         event.preventDefault();
@@ -2057,6 +2079,6 @@ renameInput.addEventListener('keydown', (event) => {
 });
 el<HTMLButtonElement>('rename-ok').addEventListener('click', () => closeRename(true));
 el<HTMLButtonElement>('rename-cancel').addEventListener('click', () => closeRename(false));
-el<HTMLButtonElement>('help-toggle').addEventListener('click', () => toggleHelp());
+helpToggle.addEventListener('click', () => toggleHelp());
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

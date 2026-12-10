@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { cellCenter, centerOf, matrixOf } from '../scripts/harness';
 
 type Def = {
     key: string;
@@ -136,12 +137,6 @@ const affordancesOf = (page: Page): Promise<string[]> =>
             .map((frame: { affordance: string }) => frame.affordance),
     );
 
-const centerOf = async (page: Page, selector: string) => {
-    const box = await page.locator(selector).boundingBox();
-    if (!box) throw new Error(`no box for ${selector}`);
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-};
-
 const defOf = async (page: Page, key: string): Promise<Def> => {
     const def = (await defsOf(page)).find((candidate) => candidate.key === key);
     if (!def) throw new Error(`no def ${key}`);
@@ -151,29 +146,6 @@ const defOf = async (page: Page, key: string): Promise<Def> => {
 const boot = async (page: Page): Promise<void> => {
     await page.goto('/');
     await page.waitForFunction(() => window.__zt?.ready === true);
-};
-
-/** A window's one matrix node: its box is exactly the rendered grid. */
-const matrixOf = async (page: Page, key: string) => {
-    const box = await page.locator(`[data-node-id="${key}:screen"]`).boundingBox();
-    if (!box) throw new Error(`no matrix for ${key}`);
-    const def = await defOf(page, key);
-    return {
-        box,
-        columns: Math.max(1, def.columns),
-        rows: Math.max(1, def.rows),
-        width: box.width / Math.max(1, def.columns),
-        height: box.height / Math.max(1, def.rows),
-    };
-};
-
-/** The screen point at the centre of a cell. */
-const cellCenter = async (page: Page, key: string, x: number, y: number) => {
-    const matrix = await matrixOf(page, key);
-    return {
-        x: matrix.box.x + (x + 0.5) * matrix.width,
-        y: matrix.box.y + (y + 0.5) * matrix.height,
-    };
 };
 
 /** A row's screen box, from the matrix's own pitch. */

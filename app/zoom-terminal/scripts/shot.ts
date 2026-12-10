@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { BASE, startVite } from './harness';
+import { BASE, cellCenter, centerOf, matrixOf, startVite } from './harness';
 
 /**
  * Local screenshots for review. Everything is captured from the simulated
@@ -18,47 +18,6 @@ const ready = (page: import('@playwright/test').Page) =>
     page.waitForFunction(() => (window as { __zt?: { ready?: boolean } }).__zt?.ready === true, {
         timeout: 20_000,
     });
-
-const centerOf = async (page: import('@playwright/test').Page, selector: string) => {
-    const box = await page.locator(selector).boundingBox();
-    if (!box) throw new Error(`no box for ${selector}`);
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-};
-
-/** The defs' promised grid; the matrix node's box is that grid. */
-const matrixOf = async (page: import('@playwright/test').Page, key: string) => {
-    const box = await page.locator(`[data-node-id="${key}:screen"]`).boundingBox();
-    if (!box) throw new Error(`no matrix for ${key}`);
-    const def = await page.evaluate(
-        (k) =>
-            (window as { __zt: { defs(): { key: string; columns: number; rows: number }[] } }).__zt
-                .defs()
-                .find((entry) => entry.key === k),
-        key,
-    );
-    if (!def) throw new Error(`no def ${key}`);
-    return {
-        box,
-        columns: def.columns,
-        rows: def.rows,
-        width: box.width / def.columns,
-        height: box.height / def.rows,
-    };
-};
-
-/** The centre of a cell in a window's matrix. */
-const cellCenter = async (
-    page: import('@playwright/test').Page,
-    key: string,
-    x: number,
-    y: number,
-) => {
-    const matrix = await matrixOf(page, key);
-    return {
-        x: matrix.box.x + (x + 0.5) * matrix.width,
-        y: matrix.box.y + (y + 0.5) * matrix.height,
-    };
-};
 
 const main = async (): Promise<void> => {
     mkdirSync(out, { recursive: true });
