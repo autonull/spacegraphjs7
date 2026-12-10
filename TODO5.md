@@ -1,5 +1,11 @@
 # TODO5: Fix zoom-terminal test failures
 
+> **Complete.** Superseded by repo-root `TODO6.md` (2026-12-10) — resume there.
+> This file is kept as the record of how the suite got to 32/32 and why the
+> satellite/monospace/CSS3D decisions were made. (Note: `docs/todo/TODO6.md`
+> is a different, older series.)
+
+
 ## Current State
 
 **Original working code** (commit 66aad200) + panel work, rebuilt 2026-12-10.
