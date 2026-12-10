@@ -168,6 +168,9 @@ itself remains the trust boundary.
   with the space like every other node, so the stepper stack scales with
   the camera. All writes go through the same host paths as the frame grips.
 - `src/shell-app.ts` — simulated shell fallback (same session surface).
+- `src/pointer.ts` — pointer gestures over the space: press-to-focus,
+  drag-select, mouse reports to programs that asked for them, wheel history,
+  and double-/triple-click word/line selection.
 
 ## Checks
 

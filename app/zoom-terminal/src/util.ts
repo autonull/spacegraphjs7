@@ -62,6 +62,30 @@ export const offsetOrZero = (
 export const keyOfNode = (id: string): string =>
     id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
 
+/** Wheel pixels → history lines: one notch is three lines, a flick moves more. */
+export const wheelLines = (deltaY: number, rows: number, page: boolean): number =>
+    page
+        ? Math.max(1, rows - 2)
+        : Math.min(
+              Math.max(1, rows - 2),
+              Math.max(1, Math.round((Math.abs(deltaY) / 100) * 3)),
+          );
+
+/** An event's target as an element (every routing guard starts here). */
+export const targetOf = (event: Event): HTMLElement | null => event.target as HTMLElement | null;
+
+/** True when the event started inside `selector` (the chrome guards). */
+export const insideEvent = (event: Event, selector: string): boolean =>
+    !!targetOf(event)?.closest?.(selector);
+
+/** The graph-node holder element an event started in, when any. */
+export const holderOf = (event: Event): HTMLElement | undefined =>
+    targetOf(event)?.closest<HTMLElement>('[data-node-id]') ?? undefined;
+
+/** The `data-act` value of the actionable ancestor an event started in. */
+export const actOf = (event: Event): string | undefined =>
+    targetOf(event)?.closest<HTMLElement>('[data-act]')?.dataset['act'];
+
 /** Point in a world rect (x/y origin, y up), edges included. */
 export const insideRect = (
     x: number,

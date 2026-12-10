@@ -2,7 +2,7 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import type { TermDef } from './layout';
 import { cellHeight, cellWidth, type WorldRect } from './render';
 import type { CellPoint } from './text';
-import { clamp, insideRect } from './util';
+import { clamp, insideEvent, insideRect } from './util';
 
 /**
  * World/screen geometry for the host: the renderer's projection becomes
@@ -52,7 +52,12 @@ export type Geometry = {
     } | undefined;
 };
 
+/** Window chrome (pills, grips, notes) is not terminal content, even inside a rect. */
+const CHROME_SELECTOR =
+    '.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, .zt-keyboard, .sg-minimap, header';
+
 export const createGeometry = (host: GeometryHost): Geometry => {
+    const rectOf = (key: string): WorldRect | undefined => host.worldRects.get(key);
     const pxPerUnit = (): { sx: number; sy: number } | undefined => {
         const origin = host.projectWorld([0, 0, 0]);
         const unitX = host.projectWorld([100, 0, 0]);
@@ -79,7 +84,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
         const point = worldAt(clientX, clientY);
         if (!point || host.overNote(point)) return undefined;
         for (const def of host.defsDesc()) {
-            const rect = host.worldRects.get(def.key);
+            const rect = rectOf(def.key);
             if (rect && insideRect(point.x, point.y, rect)) return def.key;
         }
         return undefined;
@@ -88,7 +93,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     /** The rendered grid of a window: its node rect divided into whole cells. */
     const gridOf = (
         def: TermDef,
-        rect = host.worldRects.get(def.key),
+        rect = rectOf(def.key),
     ): { readonly columns: number; readonly rows: number } | undefined =>
         rect
             ? {
@@ -114,19 +119,11 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     });
 
     const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
-        // Window chrome (pills, grips, notes) is not terminal content, even where
-        // it floats inside a block's rect.
-        const target = event.target as HTMLElement | null;
-        if (
-            target?.closest?.(
-                '.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, .zt-keyboard, .sg-minimap, header',
-            )
-        )
-            return undefined;
+        if (insideEvent(event, CHROME_SELECTOR)) return undefined;
         const point = worldAt(event.clientX, event.clientY);
         if (!point || host.overNote(point)) return undefined;
         for (const def of host.defsDesc()) {
-            const rect = host.worldRects.get(def.key);
+            const rect = rectOf(def.key);
             const grid = gridOf(def, rect);
             if (!rect || !grid || !insideRect(point.x, point.y, rect)) continue;
             const controller = host.controllerOf(def.key);
@@ -138,7 +135,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
 
     /** A cell block's screen rect, from the window's model rect and grid metrics. */
     const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
-        const rect = host.worldRects.get(def.key);
+        const rect = rectOf(def.key);
         if (!rect) return undefined;
         const cellW = cellWidth(def.scale);
         const cellH = cellHeight(def.scale);
@@ -153,7 +150,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     /** The cell under a screen point, clamped into the rendered grid. */
     const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | undefined => {
         const point = worldAt(clientX, clientY);
-        const rect = host.worldRects.get(def.key);
+        const rect = rectOf(def.key);
         const grid = gridOf(def, rect);
         return point && rect && grid ? cellInRect(def, rect, grid, point) : undefined;
     };

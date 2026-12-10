@@ -8,8 +8,8 @@ import {
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
-import { wheelLines } from './pty-app';
 import { mountFrames, type FrameAction, type FrameStatus } from './frames';
+import { mountPointer } from './pointer';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
@@ -20,11 +20,13 @@ import { bootBanner, createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
 import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
 import { THEME } from './theme';
-import { wordAt, type CellPoint } from './text';
+import type { CellPoint } from './text';
 import {
     copyToClipboard,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
+    holderOf,
+    insideEvent,
     insideRect,
     keyOfNode,
     LIGHT_SCHEME,
@@ -251,15 +253,15 @@ const keyboards = createKeyboards({
     settled: settleLayout,
 });
 
-/** Every live node id: matrix nodes, their open satellites, and the world notes. */
-const liveIDs = (): string[] => [
-    ...terms.defs.flatMap((def) => [
-        `${def.key}:screen`,
-        ...(def.panelOpen ? [`${def.key}:panel`] : []),
-        ...(def.keyboardOpen ? [`${def.key}:keyboard`] : []),
-    ]),
-    ...(notes?.keys() ?? []),
+/** A terminal's live node ids: its matrix plus whichever docked satellites are open. */
+const dockIds = (def: TermDef): string[] => [
+    `${def.key}:screen`,
+    ...(def.panelOpen ? [`${def.key}:panel`] : []),
+    ...(def.keyboardOpen ? [`${def.key}:keyboard`] : []),
 ];
+
+/** Every live node id: matrix nodes, their open satellites, and the world notes. */
+const liveIDs = (): string[] => [...terms.defs.flatMap(dockIds), ...(notes?.keys() ?? [])];
 
 // Frame exactly the windows that exist: a stale node left in the graph would
 // otherwise inflate the box and pin the camera at a too-far zoom. Insets keep
@@ -279,11 +281,7 @@ const fitTerminal = (key: string): void => fitIds([`${key}:screen`]);
 
 const fitPanel = (key: string): void => {
     const def = defOf(key);
-    fitIds([
-        `${key}:screen`,
-        ...(def?.panelOpen ? [`${key}:panel`] : []),
-        ...(def?.keyboardOpen ? [`${key}:keyboard`] : []),
-    ]);
+    fitIds(def ? dockIds(def) : [`${key}:screen`]);
 };
 
 // ---------------------------------------------------------------------------
@@ -321,9 +319,9 @@ const wireScreen = (def: TermDef): void => {
         if (dropped) overlays.dropSelection();
         space?.controller(def.key)?.refreshFromApp();
         frames?.syncChrome();
-        if (find.activeKey() === def.key) find.refresh(false);
+        const found = find.refreshIfActive(def.key);
         // The IME follows the cursor cell, and a dropped selection must go.
-        if (dropped || focusedKey === def.key || find.activeKey() === def.key) paintOverlays();
+        if (dropped || focusedKey === def.key || found) paintOverlays();
     });
 };
 
@@ -473,10 +471,9 @@ const typeText = (text: string): void => {
 document.addEventListener(
     'click',
     (event) => {
-        const target = event.target as HTMLElement | null;
         // The minimap owns its corner: a pan-drag there never refocuses.
-        if (target?.closest('.sg-minimap')) return;
-        const holder = target?.closest<HTMLElement>('[data-node-id]');
+        if (insideEvent(event, '.sg-minimap')) return;
+        const holder = holderOf(event);
         const key =
             (holder?.dataset.nodeId ? keyOfNode(holder.dataset.nodeId) : '') ||
             keyAtPointer(event.clientX, event.clientY) ||
@@ -487,7 +484,7 @@ document.addEventListener(
         }
         if (
             focusedKey &&
-            !target?.closest('.pane-head, .pane-resize, .pane-surface, .meta-widget, header')
+            !insideEvent(event, '.pane-head, .pane-resize, .pane-surface, .meta-widget, header')
         )
             setFocused(undefined);
     },
@@ -614,7 +611,6 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     p: () => {
         if (focusedKey) satellites.toggle(focusedKey);
     },
-    '0': fitAll,
 };
 
 const chordFor = (event: KeyboardEvent): (() => void) | undefined => {
@@ -637,8 +633,7 @@ document.addEventListener(
         if (overlays.isComposing() || event.isComposing || event.key === 'Process') return;
         // An editable note owns its keys: its own copy and the browser's
         // editing shortcuts are not the app's chords.
-        if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
-            return;
+        if (insideEvent(event, '[data-meta-body], [contenteditable="true"]')) return;
         // The help card owns Esc: it closes without releasing the terminal.
         if (helpOpen && event.key === 'Escape') {
             event.preventDefault();
@@ -654,10 +649,9 @@ document.addEventListener(
         }
         // Satellite buttons keep their keys: typing on a focused steppers
         // must not reach the shell behind it.
-        if ((event.target as HTMLElement)?.closest?.('.zt-satellite, .zt-keyboard, .sg-minimap'))
-            return;
+        if (insideEvent(event, '.zt-satellite, .zt-keyboard, .sg-minimap')) return;
         // The find and rename bars own their keys; chords above still apply.
-        if ((event.target as HTMLElement)?.closest?.('#findbar, #renamebar')) return;
+        if (insideEvent(event, '#findbar, #renamebar')) return;
         if (!focusedKey || !space) return;
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -694,9 +688,8 @@ document.addEventListener(
     'paste',
     (event) => {
         if (!focusedKey || !space) return;
-        if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
-            return;
-        if ((event.target as HTMLElement)?.closest?.('#findbar, #renamebar')) return;
+        if (insideEvent(event, '[data-meta-body], [contenteditable="true"]')) return;
+        if (insideEvent(event, '#findbar, #renamebar')) return;
         const text = event.clipboardData?.getData('text');
         if (!text) return;
         // Each session frames the paste only if its program negotiated it.
@@ -706,136 +699,18 @@ document.addEventListener(
     true,
 );
 
-// Mouse + wheel into focused apps. The cell is resolved from model geometry:
-// which terminal's world rect holds the point, then which grid cell inside it.
-
-let mouseDragging = false;
-stage.addEventListener(
-    'pointerdown',
-    (event) => {
-        const cell = cellAtPointer(event as PointerEvent);
-        if (!cell) return;
-        setFocused(cell.key);
-        // A clicked link opens: focus the window, but hand the press to the
-        // anchor instead of swallowing it as selection/mouse input.
-        if ((event.target as HTMLElement).closest?.('.zt-text a')) return;
-        const def = defOf(cell.key);
-        if (!def) return;
-        // A program that tracks the mouse owns the pointer; Shift (or a plain
-        // shell that never asked) selects text instead of reporting a press.
-        if (event.shiftKey || !def.shell.tracksMouse()) {
-            const point = cellIn(def, event.clientX, event.clientY);
-            if (!point) return;
-            overlays.setSelecting(true);
-            const current = overlays.getSelection();
-            overlays.setSelection({
-                key: cell.key,
-                // Shift extends an existing selection in the same window.
-                anchor: current?.key === cell.key ? current.anchor : point,
-                focus: point,
-            });
-            paintOverlays();
-        } else {
-            mouseDragging = true;
-            cell.target.mouseDown(cell.x, cell.y, 'left');
-        }
-        event.preventDefault();
-        event.stopPropagation();
-    },
-    true,
-);
-window.addEventListener('pointermove', (event) => {
-    const current = overlays.getSelection();
-    if (overlays.isSelecting() && current) {
-        const def = defOf(current.key);
-        const point = def ? cellIn(def, event.clientX, event.clientY) : undefined;
-        if (!point || (point.x === current.focus.x && point.y === current.focus.y)) return;
-        overlays.setSelection({ ...current, focus: point });
-        paintOverlays();
-        return;
-    }
-    if (!mouseDragging) return;
-    const cell = cellAtPointer(event);
-    if (cell) cell.target.mouseMove(cell.x, cell.y, 'left');
-});
-window.addEventListener('pointerup', (event) => {
-    if (overlays.isSelecting()) {
-        overlays.setSelecting(false);
-        const current = overlays.getSelection();
-        // A click without a drag selects nothing: it only focuses.
-        if (
-            current &&
-            current.anchor.x === current.focus.x &&
-            current.anchor.y === current.focus.y
-        )
-            overlays.clearSelection();
-        else paintOverlays();
-        return;
-    }
-    if (!mouseDragging) return;
-    mouseDragging = false;
-    const cell = cellAtPointer(event);
-    if (cell) cell.target.mouseUp(cell.x, cell.y, 'left');
-});
-stage.addEventListener(
-    'wheel',
-    (event) => {
-        // Ctrl+wheel is the camera's: over a window that covers the viewport it
-        // is the only way to zoom the space itself. Not consumed here, so the
-        // renderer's own wheel handling still sees it.
-        if (event.ctrlKey) return;
-        const cell = cellAtPointer(event as WheelEvent);
-        if (!cell) return;
-        const def = defOf(cell.key);
-        if (!def) return;
-        overlays.clearSelection();
-        const direction = event.deltaY > 0 ? 'down' : 'up';
-        // History first: a session that keeps scrollback owns the wheel unless
-        // its program claimed it, and Shift always reaches that history even
-        // when the program tracks the mouse. Scrolling never steals focus.
-        const lines = wheelLines(event.deltaY, def.rows, event.shiftKey);
-        if (event.shiftKey && def.shell.scroll)
-            def.shell.scroll(direction === 'up' ? lines : -lines);
-        else if (!def.shell.wheel?.(cell.x, cell.y, direction, lines))
-            cell.target.wheelCell(cell.x, cell.y, direction);
-        event.preventDefault();
-        event.stopPropagation();
-    },
-    { capture: true, passive: false },
-);
-stage.addEventListener('dblclick', (event) => {
-    // Double-click the title bar dives (frames.ts); double-click the text
-    // selects the word under the pointer, as any terminal does. Diving the
-    // camera on a text double-click would lose the word you aimed at.
-    const cell = cellAtPointer(event as unknown as MouseEvent);
-    if (!cell) return;
-    const text = space?.snapshot(cell.key)?.lines[cell.y]?.text ?? '';
-    const word = wordAt(text, cell.x);
-    overlays.setSelection({
-        key: cell.key,
-        anchor: { x: word.from, y: cell.y },
-        focus: { x: Math.max(word.from, word.to - 1), y: cell.y },
-    });
-    paintOverlays();
-    event.preventDefault();
-});
-
-// Triple-click selects the whole line, as in every other terminal. It lands
-// after the third pointerdown has already begun a fresh drag-selection, so
-// it simply overrides whatever that drag (or the double-click) produced.
-stage.addEventListener('click', (event) => {
-    if (event.detail !== 3) return;
-    const cell = cellAtPointer(event);
-    const def = cell ? defOf(cell.key) : undefined;
-    const grid = def ? gridOf(def) : undefined;
-    if (!cell || !def || !grid) return;
-    overlays.setSelection({
-        key: cell.key,
-        anchor: { x: 0, y: cell.y },
-        focus: { x: grid.columns - 1, y: cell.y },
-    });
-    paintOverlays();
-    event.preventDefault();
+// Mouse + wheel gestures live in pointer.ts (selection, mouse reports, wheel
+// history); mounted here so its stage listeners register after the docked
+// satellites' and before the notes' (boot).
+mountPointer({
+    stage,
+    defOf,
+    setFocused,
+    cellAtPointer,
+    cellIn,
+    gridOf,
+    linesOf: (key) => space?.snapshot(key)?.lines.map((line) => line.text),
+    overlays,
 });
 
 // ---------------------------------------------------------------------------
@@ -1070,10 +945,7 @@ const boot = async (): Promise<void> => {
                 controller.refreshFromApp(true);
                 chrome = true;
                 // A redrawn sim view moves find highlights with it (scroll).
-                if (find.activeKey() === def.key) {
-                    find.refresh(false);
-                    paintOverlays();
-                }
+                if (find.refreshIfActive(def.key)) paintOverlays();
             }
             for (const text of controller.copied()) {
                 void copyToClipboard(text);

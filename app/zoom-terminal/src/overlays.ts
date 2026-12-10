@@ -54,7 +54,11 @@ export type OverlaysHost<Def extends OverlayDef> = {
 
 export type Overlays = {
     getSelection(): Selection | undefined;
+    /** Set the selection and repaint (the gesture paths' one-write form). */
+    select(selection: Selection): void;
     setSelection(selection: Selection | undefined): void;
+    /** Repaint every overlay through the host. */
+    repaint(): void;
     isSelecting(): boolean;
     setSelecting(selecting: boolean): void;
     /** Forget the selection without repainting (callers repaint after). */
@@ -144,6 +148,11 @@ export const mountOverlays = <Def extends OverlayDef>(host: OverlaysHost<Def>): 
 
     return {
         getSelection: () => selection,
+        select: (value) => {
+            selection = value;
+            host.repaint();
+        },
+        repaint: () => host.repaint(),
         setSelection: (value) => {
             selection = value;
         },

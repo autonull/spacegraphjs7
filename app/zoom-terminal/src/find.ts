@@ -43,6 +43,8 @@ export type Find = {
     close(): void;
     /** Rescan (or reuse the cached scan); stepping keeps the current match. */
     refresh(resetIndex?: boolean): void;
+    /** Refresh only when `key` is the find window; answers whether it did. */
+    refreshIfActive(key: string): boolean;
     paintMatches(): void;
 };
 
@@ -186,6 +188,11 @@ export const mountFind = <Def extends FindDef>(host: FindHost<Def>): Find => {
         toggle: () => (state ? close() : open()),
         close,
         refresh,
+        refreshIfActive: (key) => {
+            if (state?.key !== key) return false;
+            refresh(false);
+            return true;
+        },
         paintMatches: () => {
             if (!state) return;
             const def = host.defOf(state.key);

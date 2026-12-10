@@ -64,17 +64,6 @@ const DEFAULT_CELL: TerminalTuiCell = {
     link: '',
 };
 
-const WHEEL_STEP = 3;
-
-/** Wheel pixels → history lines: one notch is three lines, a flick moves more. */
-export const wheelLines = (deltaY: number, rows: number, page: boolean): number =>
-    page
-        ? Math.max(1, rows - 2)
-        : Math.min(
-              Math.max(1, rows - 2),
-              Math.max(1, Math.round((Math.abs(deltaY) / 100) * WHEEL_STEP)),
-          );
-
 export type PtySessionHandle = TermSession & { readonly ready: Promise<boolean> };
 
 export const createPtySession = (

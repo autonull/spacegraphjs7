@@ -1,6 +1,6 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
-import { keyOfNode, offsetOrZero, SURFACE } from './util';
+import { holderOf, keyOfNode, offsetOrZero, SURFACE } from './util';
 
 /**
  * Docked satellites: the shared shape of the control panel and the on-screen
@@ -71,8 +71,7 @@ export type DockedConfig<Def extends DockedDef, Hit> = DockedHost<Def> & {
 
 /** The terminal key a pointer event belongs to, when it is over this satellite's node. */
 export const keyFromEvent = (event: Event, suffix: string): string | undefined => {
-    const holder = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-node-id]');
-    const id = holder?.dataset['nodeId'];
+    const id = holderOf(event)?.dataset['nodeId'];
     return id?.endsWith(suffix) ? keyOfNode(id) : undefined;
 };
 
