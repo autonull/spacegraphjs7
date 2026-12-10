@@ -21,6 +21,7 @@ import type { TermSession } from './session';
 import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites, type SatelliteAct } from './satellite';
+import { createKeyboards } from './keyboard';
 import {
     escapeHtml,
     findMatches,
@@ -136,6 +137,9 @@ type TermDef = {
     /** Satellite control node: a graph node beside this terminal. */
     panelOpen: boolean;
     panelSide: 'left' | 'right';
+    /** On-screen keyboard satellite docked beneath this terminal. */
+    keyboardOpen: boolean;
+    keyboardOffset?: [number, number];
     /** World offset of the satellite from its parked spot (head-dragged). */
     panelOffset?: [number, number];
     /** Raise-on-focus stacking: higher projects and hit-tests above. */
@@ -169,7 +173,7 @@ const loadSaved = (): SavedTerm[] | undefined => {
 
 type SeedDef = Omit<
     TermDef,
-    'shell' | 'kind' | 'unread' | 'lastOutputAt' | 'z' | 'titleCustom'
+    'shell' | 'kind' | 'unread' | 'lastOutputAt' | 'z' | 'titleCustom' | 'keyboardOpen'
 > & {
     readonly boot: readonly string[];
     readonly worker?: boolean;
@@ -269,6 +273,8 @@ const saveLayout = (): void => {
                     ...(def.command ? { command: def.command } : {}),
                     ...(def.args?.length ? { args: def.args } : {}),
                     ...(def.titleCustom ? { titleCustom: true } : {}),
+                    ...(def.keyboardOpen ? { keyboardOpen: true } : {}),
+                    ...(def.keyboardOffset ? { keyboardOffset: def.keyboardOffset } : {}),
                     // Scrollback lines are written only for sim sessions:
                     // PTY restore is a no-op, so its lines are never read back.
                     ...(RESTORE_ENABLED && def.kind === 'sim'
@@ -446,8 +452,8 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
     }
 
     // Satellites are ordinary graph nodes in this same projection.
-    nodes.push(...satellites.nodes(defs));
-    const edges: RenderModel['edges'] = [...satellites.edges(defs)];
+    nodes.push(...satellites.nodes(defs), ...keyboards.nodes(defs));
+    const edges: RenderModel['edges'] = [...satellites.edges(defs), ...keyboards.edges(defs)];
 
     // Notes live in the same space: they pan, zoom and count in `fit`.
     if (notes) nodes.push(...notes.nodes());
@@ -499,16 +505,36 @@ const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key =
 // ---------------------------------------------------------------------------
 // Satellites: control nodes parked beside their terminal (see satellite.ts).
 
+const termSizeOf = (def: TermDef): { width: number; height: number } => ({
+    width: def.columns * cellWidth(def.scale),
+    height: def.rows * cellHeight(def.scale),
+});
+
 const satellites = createSatellites({
     stage: el('graph'),
     defOf,
-    termSize: (def) => ({
-        width: def.columns * cellWidth(def.scale),
-        height: def.rows * cellHeight(def.scale),
-    }),
+    termSize: termSizeOf,
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
     duplicate: (key) => duplicateTerminal(key),
     rename: (key) => openRename(key),
+    pxPerUnit: () => pxPerUnit(),
+    fit: (key) => fitPanel(key),
+    status,
+    settled: () => {
+        saveLayout();
+        frames?.syncChrome();
+        relayout();
+    },
+});
+
+const keyboards = createKeyboards({
+    stage: el('graph'),
+    defOf,
+    termSize: termSizeOf,
+    input: (key, text) => {
+        setFocused(key);
+        space?.controller(key)?.input(text);
+    },
     pxPerUnit: () => pxPerUnit(),
     fit: (key) => fitPanel(key),
     status,
@@ -545,9 +571,11 @@ const worldAt = (clientX: number, clientY: number) => {
 
 /** Every live node id: matrix nodes, their open satellites, and the world notes. */
 const liveIDs = (): string[] => [
-    ...defs.flatMap((def) =>
-        def.panelOpen ? [`${def.key}:screen`, `${def.key}:panel`] : [`${def.key}:screen`],
-    ),
+    ...defs.flatMap((def) => [
+        `${def.key}:screen`,
+        ...(def.panelOpen ? [`${def.key}:panel`] : []),
+        ...(def.keyboardOpen ? [`${def.key}:keyboard`] : []),
+    ]),
     ...(notes?.keys() ?? []),
 ];
 
@@ -562,10 +590,14 @@ const fitIds = (ids: readonly string[]): void =>
 
 const fitTerminal = (key: string): void => fitIds([`${key}:screen`]);
 
-const fitPanel = (key: string): void =>
-    fitIds(
-        defOf(key)?.panelOpen ? [`${key}:screen`, `${key}:panel`] : [`${key}:screen`],
-    );
+const fitPanel = (key: string): void => {
+    const def = defOf(key);
+    fitIds([
+        `${key}:screen`,
+        ...(def?.panelOpen ? [`${key}:panel`] : []),
+        ...(def?.keyboardOpen ? [`${key}:keyboard`] : []),
+    ]);
+};
 
 // ---------------------------------------------------------------------------
 // Terminal lifecycle
@@ -603,6 +635,8 @@ type MakeDef = {
     readonly command?: string;
     readonly args?: readonly string[];
     readonly titleCustom?: boolean;
+    readonly keyboardOpen?: boolean;
+    readonly keyboardOffset?: [number, number];
     readonly cwd?: string;
     readonly panelOpen?: boolean;
     readonly panelSide?: 'left' | 'right';
@@ -634,6 +668,8 @@ const makeDef = (opts: MakeDef): TermDef => {
         command: opts.command,
         args: opts.args ? [...opts.args] : undefined,
         titleCustom: opts.titleCustom ?? false,
+        keyboardOpen: opts.keyboardOpen ?? false,
+        keyboardOffset: opts.keyboardOffset,
         unread: false,
         lastOutputAt: Date.now(),
         panelOpen: opts.panelOpen ?? false,
@@ -784,6 +820,8 @@ type ClosedTerm = {
     readonly command?: string;
     readonly args?: readonly string[];
     readonly titleCustom: boolean;
+    readonly keyboardOpen: boolean;
+    readonly keyboardOffset?: [number, number];
     readonly cwd?: string;
     readonly lines?: readonly string[];
 };
@@ -809,6 +847,8 @@ const reopenClosed = (): void => {
         command: closed.command,
         args: closed.args,
         titleCustom: closed.titleCustom,
+        keyboardOpen: closed.keyboardOpen,
+        keyboardOffset: closed.keyboardOffset,
         cwd: closed.cwd,
         panelOpen: closed.panelOpen,
         panelSide: closed.panelSide,
@@ -850,6 +890,8 @@ const removeTerminal = (key: string): void => {
             command: def.command,
             args: def.args,
             titleCustom: def.titleCustom,
+            keyboardOpen: def.keyboardOpen,
+            keyboardOffset: def.keyboardOffset,
             cwd: state.cwd ?? def.shell.cwd?.(),
             lines: state.lines,
         });
@@ -1028,7 +1070,11 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
     // Window chrome (pills, grips, notes) is not terminal content, even where
     // it floats inside a block's rect.
     const target = event.target as HTMLElement | null;
-    if (target?.closest?.('.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, header'))
+    if (
+        target?.closest?.(
+            '.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, .zt-keyboard, header',
+        )
+    )
         return undefined;
     const point = worldAt(event.clientX, event.clientY);
     if (!point || overNote(point)) return undefined;
@@ -1448,6 +1494,9 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     b: toggleBroadcast,
     f: openFind,
     z: reopenClosed,
+    k: () => {
+        if (focusedKey) keyboards.toggle(focusedKey);
+    },
     p: () => {
         if (focusedKey) satellites.toggle(focusedKey);
     },
@@ -1491,7 +1540,7 @@ document.addEventListener(
         }
         // Satellite buttons keep their keys: typing on a focused steppers
         // must not reach the shell behind it.
-        if ((event.target as HTMLElement)?.closest?.('.zt-satellite')) return;
+        if ((event.target as HTMLElement)?.closest?.('.zt-satellite, .zt-keyboard')) return;
         // The find and rename bars own their keys; chords above still apply.
         if ((event.target as HTMLElement)?.closest?.('#findbar, #renamebar')) return;
         if (!focusedKey || !space) return;
@@ -1693,6 +1742,7 @@ frames = mountFrames({
     },
     scaleOf: (key) => defOf(key)?.scale ?? 1,
     panelOpenOf: (key) => defOf(key)?.panelOpen ?? false,
+    keyboardOpenOf: (key) => defOf(key)?.keyboardOpen ?? false,
     rectOf: (key) => {
         const note = noteRect(key);
         if (note) return worldRectToScreen(note);
@@ -1769,6 +1819,10 @@ frames = mountFrames({
             satellites.toggle(key);
             return;
         }
+        if (action === 'keyboard') {
+            keyboards.toggle(key);
+            return;
+        }
         // Diving in is the gesture that wants controls at reading scale:
         // the satellite grows out of the dive. Zooming back out leaves it
         // parked in the space, shrunk with everything else.
@@ -1796,6 +1850,8 @@ const buildInitialDefs = (): TermDef[] => {
                 command: entry.command ?? (index === 0 ? programParam : undefined),
                 args: entry.args ?? (index === 0 ? argsParam : undefined),
                 titleCustom: entry.titleCustom ?? false,
+                keyboardOpen: entry.keyboardOpen ?? false,
+                keyboardOffset: entry.keyboardOffset,
                 cwd: entry.cwd,
                 panelOpen: entry.panelOpen ?? false,
                 panelSide: entry.panelSide ?? 'right',
@@ -1969,6 +2025,7 @@ const boot = async (): Promise<void> => {
         'pan',
         'matrix',
         'panel',
+        'keyboard',
         'find',
         'reopen',
         'duplicate',
@@ -2038,6 +2095,9 @@ const boot = async (): Promise<void> => {
         panels: () => satellites.openKeys(defs),
         panelOpen: (key: string) => defOf(key)?.panelOpen ?? false,
         togglePanel: (key: string) => satellites.toggle(key),
+        keyboards: () => keyboards.openKeys(defs),
+        keyboardOpen: (key: string) => defOf(key)?.keyboardOpen ?? false,
+        toggleKeyboard: (key: string) => keyboards.toggle(key),
     };
 };
 

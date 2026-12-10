@@ -21,6 +21,11 @@ resize it, `⇲` pins it over the screen as a fixed widget, `⇱` drops it back
 into the space. Notes persist across reloads — text, pin state and placement
 — and a pinned welcome note greets a first run.
 
+Terminals also carry an on-screen keyboard satellite (the `⌨` head button, or
+`Ctrl+Shift+K`): a keybed docked beneath the window whose keys type into that
+terminal — sticky `⇧`/`⌃`/`⌥` modifiers included (tap `⌃`, then `C`, for
+Ctrl+C) — for mouse and touch use. Drag its head to park it, `×` hides it.
+
 Every terminal also carries a pop-out control satellite (the `⚙` head button, or
 `Ctrl+Shift+P` for the focused window): a docked world surface beside the
 window with steppers for font size, columns and rows, plus buttons for
@@ -73,6 +78,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | pull the corner              | resize the grid (notes: resize the note)                 |
 | `Shift`+pull the corner      | change the font size, leaving the grid alone             |
 | `⚙` head button / `Ctrl+Shift+P` | pop out (or away) the focused window's control panel |
+| `⌨` head button / `Ctrl+Shift+K` | pop out (or away) the focused window's on-screen keyboard |
 | double-click a title bar     | dive the camera into that window                         |
 | double-click inside a window | select the word under the pointer                        |
 | `Ctrl`+`Shift`+`T`           | new terminal, in the focused window's directory          |

@@ -28,6 +28,9 @@ type Zt = {
     panels(): string[];
     panelOpen(key: string): boolean;
     togglePanel(key: string): void;
+    keyboards(): string[];
+    keyboardOpen(key: string): boolean;
+    toggleKeyboard(key: string): void;
     reopenClosed(): void;
     duplicate(key: string): void;
     severPty(key: string): void;
@@ -105,6 +108,7 @@ const CAPABILITIES = [
     'raise',
     'parking',
     'persistence',
+    'keyboard',
 ];
 
 declare global {
@@ -760,6 +764,45 @@ test('the control satellite is a graph node with font and grid steppers', async 
     await page.waitForTimeout(500);
     await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
     expect(await focusedOf(page)).toBe('build');
+});
+
+test('the on-screen keyboard types with sticky modifiers and survives reload', async ({ page }) => {
+    // The notes terminal docks its keyboard below every seeded window, so
+    // no neighbour frame plate can cover the keys at any viewport.
+    await setFocused(page, 'notes');
+    await page.keyboard.press('Control+Shift+KeyK');
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
+    expect(await page.evaluate(() => window.__zt.keyboards())).toEqual(['notes']);
+    await page.evaluate(() => window.__zt.fitPanel('notes'));
+    await page.waitForTimeout(800);
+
+    // Shift is sticky for one keypress: ⇧ then q types a capital Q.
+    const kb = page.locator('[data-node-id="notes:keyboard"]');
+    await kb.locator('[data-zt-kbd-key="shift"]').click();
+    await page.waitForTimeout(200);
+    await expect(kb.locator('[data-zt-kbd-key="shift"]')).toHaveAttribute('aria-pressed', 'true');
+    await kb.locator('[data-zt-kbd-key="q"]').click();
+    await kb.locator('[data-zt-kbd-key="z"]').click();
+    await kb.locator('[data-zt-kbd-key="z"]').click();
+    await kb.locator('[data-zt-kbd-key="Enter"]').click();
+    await page.waitForTimeout(600);
+    expect(await textOf(page, 'notes')).toContain('Qzz');
+    // The modifier consumed itself.
+    await expect(kb.locator('[data-zt-kbd-key="shift"]')).toHaveAttribute('aria-pressed', 'false');
+
+    // Open state persists with the layout.
+    await page.reload();
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.waitForTimeout(600);
+    await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
+    expect(await page.evaluate(() => window.__zt.keyboardOpen('notes'))).toBe(true);
+
+    await setFocused(page, 'notes');
+    await page.keyboard.press('Control+Shift+KeyK');
+    await page.waitForTimeout(400);
+    await expect(page.locator('[data-node-id="notes:keyboard"]')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__zt.keyboards())).toEqual([]);
 });
 
 test('an unread window shows a pip at rest while its head stays hidden', async ({ page }) => {

@@ -108,6 +108,9 @@ export type SavedTerm = {
     args?: readonly string[];
     /** The user renamed this window; a program-set title must not override. */
     titleCustom?: boolean;
+    keyboardOpen?: boolean;
+    /** Parked keyboard offset from its docked spot, when head-dragged. */
+    keyboardOffset?: [number, number];
     cwd?: string;
     lines?: readonly string[];
     panelOpen?: boolean;
@@ -139,6 +142,7 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
         const raw = entry as Record<string, unknown>;
         const offset = pairOf(raw['offset']);
         const panelOffset = pairOf(raw['panelOffset']);
+        const keyboardOffset = pairOf(raw['keyboardOffset']);
         const columns = finite(raw['columns']);
         const rows = finite(raw['rows']);
         const scale = finite(raw['scale']);
@@ -176,6 +180,8 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
             scale: clamp(scale, 0.4, 2.5),
             offset,
             ...(panelOffset ? { panelOffset } : {}),
+            ...(raw['keyboardOpen'] === true ? { keyboardOpen: true } : {}),
+            ...(keyboardOffset ? { keyboardOffset } : {}),
             ...(typeof raw['cwd'] === 'string' ? { cwd: raw['cwd'] } : {}),
             ...(lines?.length ? { lines } : {}),
             ...(raw['panelOpen'] === true ? { panelOpen: true } : {}),

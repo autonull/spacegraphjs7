@@ -24,7 +24,7 @@ export type FrameStatus = {
     readonly scroll?: { readonly offset: number; readonly total: number };
 };
 
-export type FrameAction = 'focus' | 'close' | 'pin' | 'bottom' | 'panel';
+export type FrameAction = 'focus' | 'close' | 'pin' | 'bottom' | 'panel' | 'keyboard';
 
 export type FramesHost = {
     readonly stage: HTMLElement;
@@ -37,6 +37,8 @@ export type FramesHost = {
     readonly scaleOf: (key: string) => number;
     /** Whether this terminal's control satellite is open (head button state). */
     readonly panelOpenOf?: (key: string) => boolean;
+    /** Whether this terminal's on-screen keyboard is open (head button state). */
+    readonly keyboardOpenOf?: (key: string) => boolean;
     /** A window's rect in the stage's own coordinate space (the canvas origin). */
     readonly rectOf: (
         key: string,
@@ -69,6 +71,7 @@ type FrameDom = {
     head: HTMLElement;
     pip?: HTMLElement;
     panel?: HTMLElement;
+    keyboard?: HTMLElement;
     title: HTMLElement;
     size: HTMLElement;
     scale: HTMLElement;
@@ -92,6 +95,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
               `<span class="pane-spacer"></span><span class="pane-scale" title="Font size" hidden></span>` +
               `<span class="pane-size" title="Grid size"></span>` +
               `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
+              `<button type="button" data-act="keyboard" title="Toggle on-screen keyboard (Ctrl+Shift+K)" aria-label="Toggle on-screen keyboard">⌨</button>` +
               `<button type="button" data-act="panel" title="Control satellite: font and grid steppers beside the window (Ctrl+Shift+P)" aria-label="Toggle control satellite">⚙</button>` +
               `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>`
             : `<span class="pane-spacer"></span>` +
@@ -124,6 +128,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             head,
             pip: frame.querySelector<HTMLElement>('.zt-pip') ?? undefined,
             panel: frame.querySelector<HTMLElement>('[data-act="panel"]') ?? undefined,
+            keyboard: frame.querySelector<HTMLElement>('[data-act="keyboard"]') ?? undefined,
             title: frame.querySelector<HTMLElement>('.pane-title')!,
             size: frame.querySelector<HTMLElement>('.pane-size') ?? document.createElement('span'),
             scale:
@@ -358,6 +363,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             dom.panel?.setAttribute(
                 'aria-pressed',
                 String(host.panelOpenOf?.(key) ?? false),
+            );
+            dom.keyboard?.setAttribute(
+                'aria-pressed',
+                String(host.keyboardOpenOf?.(key) ?? false),
             );
             // The pip is the at-rest status: the head fades, the pip stays.
             if (dom.pip) {

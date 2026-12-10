@@ -725,10 +725,65 @@
             .zt-satellite-foot button {
                 flex: 1 1 auto;
             }
-            .pane-head button[data-act='panel'][aria-pressed='true'] {
+            .pane-head button[data-act='panel'][aria-pressed='true'],
+            .pane-head button[data-act='keyboard'][aria-pressed='true'] {
                 color: var(--accent);
                 border-color: color-mix(in srgb, var(--accent) 45%, transparent);
             }
+            /* On-screen keyboard satellite (keyboard.ts): keys flex with the
+               node, which is exactly the terminal's width. */
+            .zt-keyboard {
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+                font-family:
+                    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: clamp(9px, 2.5cqw, 12px);
+                line-height: 1.25;
+            }
+            .zt-keyboard-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 4px 8px;
+                border-bottom: 1px solid var(--line);
+                cursor: grab;
+                touch-action: none;
+                user-select: none;
+            }
+            .zt-keyboard-head:active { cursor: grabbing; }
+            .zt-keyboard-title { font-weight: 600; }
+            .zt-keyboard-body {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                overflow: hidden;
+                padding: 6px;
+            }
+            .zt-kbd-row {
+                display: flex;
+                gap: 2px;
+                flex: 1;
+            }
+            .zt-kbd-key {
+                flex: 1;
+                min-width: 0;
+                padding: 3px 2px;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+                background: color-mix(in srgb, var(--panel) 85%, transparent);
+                color: var(--text);
+                font: inherit;
+                cursor: pointer;
+                touch-action: none;
+                user-select: none;
+            }
+            .zt-kbd-key:hover { background: color-mix(in srgb, var(--accent) 15%, var(--panel)); }
+            .zt-kbd-key:active { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
+            .zt-kbd-key[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
+            .zt-kbd-wide { flex: 1.5; }
+            .zt-kbd-space { flex: 5; }
             .meta-widget.collapsed .meta-body {
                 display: none;
             }
@@ -839,7 +894,8 @@
                 <dt><kbd>Ctrl+Shift+D</kbd></dt><dd>duplicate focused terminal</dd>
                 <dt><kbd>Ctrl+Shift+R</kbd></dt><dd>rename focused terminal</dd>
                 <dt><kbd>Ctrl+Shift+W</kbd></dt><dd>close focused terminal</dd>
-                <dt><kbd>Ctrl+Shift+Z</kbd></dt><dd>reopen last closed (fresh)</dd>
+                <dt><kbd>Ctrl+Shift+Z</kbd></dt><dd>reopen last closed terminal</dd>
+                <dt><kbd>Ctrl+Shift+K</kbd></dt><dd>on-screen keyboard for focused terminal</dd>
                 <dt><kbd>Ctrl+Shift+F</kbd></dt><dd>find in focused terminal (history)</dd>
                 <dt><kbd>Ctrl+Shift+P</kbd></dt><dd>control satellite</dd>
                 <dt><kbd>Ctrl+Shift+C</kbd></dt><dd>copy selection</dd>

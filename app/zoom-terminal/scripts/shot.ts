@@ -226,6 +226,15 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(400);
         await page.screenshot({ path: resolve(out, '10-selection.png') });
 
+        // On-screen keyboard satellite docked beneath the main shell.
+        await page.evaluate(() => {
+            const zt = (window as { __zt: { toggleKeyboard(k: string): void; fitAll(): void } }).__zt;
+            zt.toggleKeyboard('shell');
+            zt.fitAll();
+        });
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: resolve(out, '12-keyboard.png') });
+
         await browser.close();
         if (errors.length) {
             console.error('page errors:\n' + errors.join('\n'));
