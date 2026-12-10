@@ -11,6 +11,7 @@ import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metafra
 import { mountFrames, type FrameAction, type FrameStatus } from './frames';
 import { mountPointer } from './pointer';
 import { mountBars } from './bars';
+import { mountShortcuts } from './shortcuts';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
@@ -26,10 +27,7 @@ import {
     copyToClipboard,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
-    holderOf,
-    insideEvent,
     insideRect,
-    keyOfNode,
     LIGHT_SCHEME,
     parseJson,
 } from './util';
@@ -233,7 +231,7 @@ const satellites = createSatellites({
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
     duplicate: (key) => terms.duplicateTerminal(key),
     rename: (key) => bars.openRename(key),
-    copyCwd: (key) => copyCwdOf(key),
+    copyCwd: (key) => shortcuts.copyCwdOf(key),
     pxPerUnit: () => pxPerUnit(),
     fit: (key) => fitPanel(key),
     status,
@@ -429,97 +427,12 @@ const find = mountFind({
 /** Repaint the screen-space overlays: selection, find matches, IME caret. */
 const paintOverlays = (): void => overlays.paintOverlays(() => find.paintMatches());
 
-/** Copy text, announcing `done` (or the block) on the menubar line. */
-const copyText = (text: string, done: string): void => {
-    void copyToClipboard(text).then((ok) => status(ok ? done : 'clipboard blocked'));
-};
-
-const copySelection = (): void => {
-    const sel = overlays.getSelection();
-    if (!sel) {
-        status('select text first: drag inside a window (shift while a program owns the mouse)');
-        return;
-    }
-    const text = overlays.textOf(sel);
-    if (!text.trim()) {
-        status('nothing selected');
-        return;
-    }
-    const title = defOf(sel.key)?.title ?? sel.key;
-    copyText(text, `copied ${text.split('\n').length} lines from ${title}`);
-};
-
-const copyCwdOf = (key: string): void => {
-    const cwd = defOf(key)?.shell.cwd?.();
-    if (!cwd) status('no working directory to copy');
-    else copyText(cwd, `copied cwd ${cwd}`);
-};
-
-const copyNoteText = (key: string): void => {
-    const text = notes?.textOf(key);
-    if (!text) status('nothing to copy');
-    else copyText(text, `copied note ${key.replace('note:', '')}`);
-};
-
 /** The sessions a paste or composed input goes to: broadcast, else the focused one. */
 const focusedDefs = (): readonly TermDef[] =>
     broadcast ? terms.defs : terms.defs.filter((def) => def.key === focusedKey);
 
 const typeText = (text: string): void => {
     for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
-};
-
-document.addEventListener(
-    'click',
-    (event) => {
-        // The minimap owns its corner: a pan-drag there never refocuses.
-        if (insideEvent(event, '.sg-minimap')) return;
-        const holder = holderOf(event);
-        const key =
-            (holder?.dataset.nodeId ? keyOfNode(holder.dataset.nodeId) : '') ||
-            keyAtPointer(event.clientX, event.clientY) ||
-            '';
-        if (key && defOf(key)) {
-            setFocused(key);
-            return;
-        }
-        if (
-            focusedKey &&
-            !insideEvent(event, '.pane-head, .pane-resize, .pane-surface, .meta-widget, header')
-        )
-            setFocused(undefined);
-    },
-    true,
-);
-
-const keyTarget = ():
-    | { key: string; target: NonNullable<ReturnType<TerminalTuiSpaceController['controller']>> }
-    | undefined => {
-    if (!focusedKey || !space) return undefined;
-    const target = space.controller(focusedKey);
-    return target ? { key: focusedKey, target } : undefined;
-};
-
-const closeFocused = (): void => {
-    if (focusedKey) terms.removeTerminal(focusedKey);
-    else status('nothing focused to close');
-};
-
-const cycleFocus = (step: number): void => {
-    if (!terms.defs.length) return;
-    const index = terms.defs.findIndex((def) => def.key === focusedKey);
-    const next = terms.defs[(index + step + terms.defs.length) % terms.defs.length];
-    if (next) {
-        setFocused(next.key);
-        fitTerminal(next.key);
-    }
-};
-
-const focusNth = (n: number): void => {
-    const def = terms.defs[n - 1];
-    if (!def) return;
-    setFocused(def.key);
-    fitTerminal(def.key);
 };
 
 const cameraCentre = (): { x: number; y: number } => {
@@ -561,117 +474,30 @@ const toggleBroadcast = (): void => {
     status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
 };
 
-/** Ctrl+Shift chords reach the app; everything else belongs to the terminal.
- * Letters match the layout's own key, digits match the physical number row.
- */
-const CHORDS: Readonly<Record<string, () => void>> = {
-    c: copySelection,
-    t: () => void terms.addTerminal(focusedKey),
-    d: () => {
-        if (focusedKey) terms.duplicateTerminal(focusedKey);
-    },
-    r: () => bars.openRename(),
-    '?': () => bars.toggleHelp(),
-    w: closeFocused,
-    n: addNote,
-    b: toggleBroadcast,
-    f: () => find.toggle(),
-    g: () => terms.tileAll(),
-    z: () => terms.reopenClosed(),
-    k: () => {
-        if (focusedKey) keyboards.toggle(focusedKey);
-    },
-    p: () => {
-        if (focusedKey) satellites.toggle(focusedKey);
-    },
-};
-
-const chordFor = (event: KeyboardEvent): (() => void) | undefined => {
-    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return undefined;
-    if (event.key === 'ArrowRight') return () => cycleFocus(1);
-    if (event.key === 'ArrowLeft') return () => cycleFocus(-1);
-    if (event.code === 'Equal') return () => adjustFont(1);
-    if (event.code === 'Minus') return () => adjustFont(-1);
-    if (event.code === 'Slash') return () => bars.toggleHelp();
-    const digit = /^Digit(\d)$/.exec(event.code);
-    if (digit) return digit[1] === '0' ? fitAll : () => focusNth(Number(digit[1]));
-    return CHORDS[event.key.toLowerCase()];
-};
-
-document.addEventListener(
-    'keydown',
-    (event) => {
-        // An IME is composing: every key belongs to the candidate window, and
-        // Enter there commits the composition, not the shell's line.
-        if (overlays.isComposing() || event.isComposing || event.key === 'Process') return;
-        // An editable note owns its keys: its own copy and the browser's
-        // editing shortcuts are not the app's chords.
-        if (insideEvent(event, '[data-meta-body], [contenteditable="true"]')) return;
-        // The help card owns Esc: it closes without releasing the terminal.
-        if (bars.helpOpen() && event.key === 'Escape') {
-            event.preventDefault();
-            bars.closeHelp();
-            return;
-        }
-        const chord = chordFor(event);
-        if (chord) {
-            event.preventDefault();
-            event.stopPropagation();
-            chord();
-            return;
-        }
-        // Satellite buttons keep their keys: typing on a focused steppers
-        // must not reach the shell behind it.
-        if (insideEvent(event, '.zt-satellite, .zt-keyboard, .sg-minimap')) return;
-        // The find and rename bars own their keys; chords above still apply.
-        if (insideEvent(event, '#findbar, #renamebar')) return;
-        if (!focusedKey || !space) return;
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            // The first Esc only drops the selection; the second frees the camera.
-            if (overlays.getSelection()) {
-                overlays.clearSelection();
-                status('selection cleared');
-            } else setFocused(undefined);
-            return;
-        }
-        const focused = keyTarget();
-        if (!focused) return;
-        if (broadcast) {
-            for (const def of terms.defs) space.controller(def.key)?.key(event);
-            event.preventDefault();
-            return;
-        }
-        if (focused.target.key(event)) event.preventDefault();
-    },
-    true,
-);
-document.addEventListener('keyup', (event) => {
-    if (!focusedKey || !space) return;
-    // Key releases are kitty held-key events: only simulated TUI apps track
-    // them. A real PTY never negotiated release reporting, and fish/bash
-    // re-read the release CSI as a second keypress.
-    if (broadcast) {
-        for (const def of terms.defs) if (def.kind === 'sim') space.controller(def.key)?.keyup(event);
-        return;
-    }
-    if (defOf(focusedKey)?.kind === 'sim') space.controller(focusedKey)?.keyup(event);
+// Click-focus, chords and key forwarding live in shortcuts.ts; mounted here,
+// after the bars it toggles, so its document listeners register in order.
+const shortcuts = mountShortcuts({
+    defOf,
+    focusedKey: () => focusedKey,
+    broadcastOn: () => broadcast,
+    focusedDefs,
+    setFocused,
+    controllerOf: (key) => space?.controller(key),
+    keyAtPointer,
+    status,
+    overlays,
+    terms,
+    find,
+    bars,
+    panel: satellites,
+    keyboard: keyboards,
+    adjustFont,
+    addNote,
+    fitAll,
+    fitTerminal,
+    toggleBroadcast,
+    noteText: (key) => notes?.textOf(key),
 });
-document.addEventListener(
-    'paste',
-    (event) => {
-        if (!focusedKey || !space) return;
-        if (insideEvent(event, '[data-meta-body], [contenteditable="true"]')) return;
-        if (insideEvent(event, '#findbar, #renamebar')) return;
-        const text = event.clipboardData?.getData('text');
-        if (!text) return;
-        // Each session frames the paste only if its program negotiated it.
-        for (const def of focusedDefs()) space.controller(def.key)?.input(def.shell.paste(text));
-        event.preventDefault();
-    },
-    true,
-);
-
 // Mouse + wheel gestures live in pointer.ts (selection, mouse reports, wheel
 // history); mounted here so its stage listeners register after the docked
 // satellites' and before the notes' (boot).
@@ -775,7 +601,7 @@ const frames = mountFrames({
             return;
         }
         if (action === 'copy') {
-            copyNoteText(key);
+            shortcuts.copyNoteText(key);
             return;
         }
         if (action === 'pin') {
@@ -1040,7 +866,7 @@ const boot = async (): Promise<void> => {
             const sel = overlays.getSelection();
             return sel ? { key: sel.key, text: overlays.textOf(sel) } : undefined;
         },
-        copy: () => copySelection(),
+        copy: () => shortcuts.copySelection(),
         capabilities,
         toggleBroadcast: () => toggleBroadcast(),
         addNote: () => addNote(),

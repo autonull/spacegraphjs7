@@ -170,6 +170,9 @@ itself remains the trust boundary.
 - `src/shell-app.ts` — simulated shell fallback (same session surface).
 - `src/bars.ts` — the rename prompt and shortcut help card: transient
   screen-space bars like find, owning their elements and keys.
+- `src/shortcuts.ts` — keyboard and click routing: click-to-focus, the
+  `Ctrl+Shift` chords, key/paste forwarding to the focused (or broadcast)
+  sessions, and clipboard copies.
 - `src/pointer.ts` — pointer gestures over the space: press-to-focus,
   drag-select, mouse reports to programs that asked for them, wheel history,
   and double-/triple-click word/line selection.
