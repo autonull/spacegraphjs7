@@ -8,9 +8,7 @@ import {
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
-import { createShellApp } from './shell-app';
-import { createPtySession, wheelLines } from './pty-app';
-import type { TermSession } from './session';
+import { wheelLines } from './pty-app';
 import { mountFrames, type FrameAction, type FrameStatus } from './frames';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
@@ -18,9 +16,10 @@ import { createKeyboards } from './keyboard';
 import { cellHeight, cellWidth, mountProjection } from './render';
 import { mountOverlays } from './overlays';
 import { mountFind } from './find';
-import { loadSaved, persistLayout, seedDefs, type MakeDef, type TermDef } from './layout';
+import { bootBanner, createTerms, toSpaceTerminal } from './terms';
+import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
 import { THEME } from './theme';
-import { wordAt, type CellPoint, type SavedTerm } from './text';
+import { wordAt, type CellPoint } from './text';
 import {
     clamp,
     copyToClipboard,
@@ -57,8 +56,6 @@ const argsParam = ((): string[] | undefined => {
         : undefined;
 })();
 
-const defs: TermDef[] = [];
-let zCounter = 0;
 let space: TerminalTuiSpaceController | undefined;
 let notes: NotesController | undefined;
 let metaframes: MetaframeHandle | undefined;
@@ -94,8 +91,31 @@ const status = (text: string): void => {
     liveEl.textContent = text;
 };
 
+const terms = createTerms({
+    space: () => space,
+    wireScreen: (def) => wireScreen(def),
+    setFocused: (key) => setFocused(key),
+    syncChrome: () => frames?.syncChrome(),
+    saveLayout: () => saveLayout(),
+    status,
+    fitTerminal: (key) => fitTerminal(key),
+    relayout: () => relayout(),
+    viewport: () => renderer.getViewport?.(),
+    onRemoved: (key) => {
+        worldRects.delete(key);
+        if (overlays.getSelection()?.key === key) overlays.dropSelection();
+        if (focusedKey === key) setFocused(undefined);
+        requestAnimationFrame(() => {
+            frames?.refreshRects();
+            paintOverlays();
+        });
+    },
+});
+
+const defOf = (key: string): TermDef | undefined => terms.defOf(key);
+
 /** Persist the layout (see layout.ts). */
-const saveLayout = (): void => persistLayout(defs);
+const saveLayout = (): void => persistLayout(terms.defs);
 
 // ---------------------------------------------------------------------------
 // Sink + projection (host owns offsets; applied once in project())
@@ -128,12 +148,12 @@ const worldRects = new Map<string, { x: number; y: number; width: number; height
 let lastSpecs: readonly GraphSpec[] = [];
 
 /** Terminals in stacking order (raise-on-focus, C1); direction picks paint vs hit-test order. */
-const byZ = (direction: 1 | -1): TermDef[] => [...defs].sort((a, b) => (a.z - b.z) * direction);
+const byZ = (direction: 1 | -1): TermDef[] => [...terms.defs].sort((a, b) => (a.z - b.z) * direction);
 const zAsc = (): TermDef[] => byZ(1);
 const zDesc = (): TermDef[] => byZ(-1);
 
 const projection = mountProjection({
-    defs: () => defs,
+    defs: () => terms.defs,
     snapshotOf: (key) => space?.snapshot(key),
     // Satellites are ordinary graph nodes in this same projection.
     extraNodes: (list) => [
@@ -169,15 +189,8 @@ const settleLayout = (): void => {
     relayout();
 };
 
-const toSpaceTerminal = (def: TermDef) => ({
-    key: def.key,
-    app: def.shell.app,
-    // Rows are markup only: the host owns every position and size.
-    snapshot: { idPrefix: def.key },
-});
-
 const createSpace = (): void => {
-    space = mountTerminalTuiSpace<RenderModel>(defs.map(toSpaceTerminal), pageSink, {
+    space = mountTerminalTuiSpace<RenderModel>(terms.defs.map(toSpaceTerminal), pageSink, {
         shared: {
             // A generous window keeps every row of a real screen in the
             // fragment, so the matrix is complete at any output rate.
@@ -190,7 +203,6 @@ const createSpace = (): void => {
     });
 };
 
-const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
 // ---------------------------------------------------------------------------
 // Satellites: control nodes parked beside their terminal (see satellite.ts).
@@ -205,7 +217,7 @@ const satellites = createSatellites({
     defOf,
     termSize: termSizeOf,
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
-    duplicate: (key) => duplicateTerminal(key),
+    duplicate: (key) => terms.duplicateTerminal(key),
     rename: (key) => openRename(key),
     copyCwd: (key) => copyCwdOf(key),
     pxPerUnit: () => pxPerUnit(),
@@ -254,7 +266,7 @@ const worldAt = (clientX: number, clientY: number) => {
 
 /** Every live node id: matrix nodes, their open satellites, and the world notes. */
 const liveIDs = (): string[] => [
-    ...defs.flatMap((def) => [
+    ...terms.defs.flatMap((def) => [
         `${def.key}:screen`,
         ...(def.panelOpen ? [`${def.key}:panel`] : []),
         ...(def.keyboardOpen ? [`${def.key}:keyboard`] : []),
@@ -288,72 +300,9 @@ const fitPanel = (key: string): void => {
 };
 
 // ---------------------------------------------------------------------------
-// Terminal lifecycle
-
-const BOOT_BANNER = (title: string): readonly string[] => [
-    `zoom-shell — ${title}`,
-    'type `help` for commands',
-];
-
-let sessionMode: 'sim' | 'pty' = 'sim';
-const pendingReady = new Map<string, Promise<boolean>>();
-
-const makeSimSession = (
-    key: string,
-    columns: number,
-    rows: number,
-    boot: readonly string[],
-    worker = false,
-): TermSession =>
-    createShellApp(key, columns, rows, {
-        boot,
-        worker,
-        onExit: () => removeTerminal(key),
-    });
-
-const makeDef = (opts: MakeDef): TermDef => {
-    const isPty = sessionMode === 'pty';
-    let shell: TermSession;
-    if (isPty) {
-        const pty = createPtySession(opts.columns, opts.rows, {
-            ...(opts.command ? { command: opts.command } : {}),
-            ...(opts.args?.length ? { args: [...opts.args] } : {}),
-            ...(opts.cwd ? { cwd: opts.cwd } : {}),
-        });
-        pendingReady.set(opts.key, pty.ready);
-        shell = pty;
-    } else {
-        shell = makeSimSession(opts.key, opts.columns, opts.rows, opts.boot, opts.worker ?? false);
-    }
-    return {
-        key: opts.key,
-        title: opts.title,
-        columns: opts.columns,
-        rows: opts.rows,
-        scale: opts.scale,
-        offset: opts.offset,
-        shell,
-        kind: isPty ? 'pty' : 'sim',
-        command: opts.command,
-        args: opts.args ? [...opts.args] : undefined,
-        titleCustom: opts.titleCustom ?? false,
-        keyboardOpen: opts.keyboardOpen ?? false,
-        keyboardOffset: opts.keyboardOffset,
-        unread: false,
-        lastOutputAt: Date.now(),
-        panelOpen: opts.panelOpen ?? false,
-        panelSide: opts.panelSide ?? 'right',
-        panelOffset: opts.panelOffset,
-        z: ++zCounter,
-    };
-};
-
-/** Swap a failed PTY session for the simulated shell (pre-space at boot, live after). */
-const swapToSim = (def: TermDef): void => {
-    def.shell.dispose();
-    def.kind = 'sim';
-    def.shell = makeSimSession(def.key, def.columns, def.rows, BOOT_BANNER(def.title));
-};
+// Terminal lifecycle lives in terms.ts (definitions, sessions, close
+// paths); the screen wiring stays here because it paints overlays
+// and find state.
 
 /** Note that a window produced output: it is busy now, and unread unless focused. */
 const markOutput = (def: TermDef): void => {
@@ -391,221 +340,6 @@ const wireScreen = (def: TermDef): void => {
     });
 };
 
-/** The highest `term-N` in play, so a new window never reuses a live key. */
-const nextTermNumber = (): number =>
-    defs.reduce((max, def) => {
-        const suffix = /^term-(\d+)$/.exec(def.key)?.[1];
-        return suffix ? Math.max(max, Number(suffix)) : max;
-    }, defs.length);
-
-/** A PTY session that never came up swaps to the simulated shell. */
-const adoptReady = (def: TermDef): void => {
-    const ready = pendingReady.get(def.key);
-    if (!ready) return;
-    pendingReady.delete(def.key);
-    void ready.then((ok) => {
-        const live = defOf(def.key);
-        if (!ok && live && space) {
-            swapToSim(live);
-            space.removeTerminal(def.key);
-            space.addTerminal(toSpaceTerminal(live));
-            // The replacement session needs its own screen wiring: the PTY
-            // session's listeners died with its transport.
-            wireScreen(live);
-            status(`${def.key}: pty host unreachable — simulated shell instead`);
-        }
-    });
-};
-
-/** Mount a fresh def in the space: register, wire its screen, focus it.
- * Returns false (and unregisters) when the space refuses the terminal. */
-const launch = (def: TermDef): boolean => {
-    if (!space) return false;
-    defs.push(def);
-    if (!space.addTerminal(toSpaceTerminal(def))) {
-        defs.splice(defs.indexOf(def), 1);
-        return false;
-    }
-    wireScreen(def);
-    adoptReady(def);
-    setFocused(def.key);
-    frames?.syncChrome();
-    saveLayout();
-    return true;
-};
-
-const addTerminal = (
-    afterKey?: string,
-    size?: { readonly columns?: number; readonly rows?: number },
-): TermDef | undefined => {
-    if (!space) return undefined;
-    const n = nextTermNumber() + 1;
-    const anchor = afterKey ? defOf(afterKey) : defs.at(-1);
-    const def = makeDef({
-        key: `term-${n}`,
-        title: `term ${n}`,
-        columns: size?.columns ?? DEFAULT_COLUMNS,
-        rows: size?.rows ?? DEFAULT_ROWS,
-        scale: 1,
-        offset: anchor ? [anchor.offset[0] + 90, anchor.offset[1] + 120] : [0, 0],
-        boot: BOOT_BANNER(`terminal ${n}`),
-        cwd: anchor?.shell.cwd?.(),
-    });
-    if (!launch(def)) return undefined;
-    status(`added ${def.key} — typing there now, Esc releases`);
-    return def;
-};
-
-/** Clone a terminal: same cwd/grid/font/side, staggered, focused, panel shut. */
-const duplicateTerminal = (key: string): TermDef | undefined => {
-    if (!space) return undefined;
-    const source = defOf(key);
-    if (!source) return undefined;
-    const def = makeDef({
-        key: `term-${nextTermNumber() + 1}`,
-        title: `${source.title} copy`,
-        columns: source.columns,
-        rows: source.rows,
-        scale: source.scale,
-        offset: [source.offset[0] + 90, source.offset[1] + 120],
-        boot: BOOT_BANNER(`${source.title} copy`),
-        command: source.command,
-        args: source.args,
-        titleCustom: true,
-        cwd: source.shell.cwd?.(),
-        panelSide: source.panelSide,
-    });
-    if (!launch(def)) return undefined;
-    status(`duplicated ${source.title} — ${def.key} focused, typing there`);
-    return def;
-};
-
-/** A closed window, capturable for reopen: the saved-layout shape. */
-type ClosedTerm = SavedTerm & { readonly titleCustom: boolean };
-
-const closedStack: ClosedTerm[] = [];
-
-const reopenClosed = (): void => {
-    const closed = closedStack.pop();
-    if (!closed) {
-        status('nothing to reopen');
-        return;
-    }
-    if (!space) return;
-    const key = defOf(closed.key) ? `term-${nextTermNumber() + 1}` : closed.key;
-    const def = makeDef({ ...closed, key, boot: BOOT_BANNER(closed.title) });
-    if (!launch(def)) {
-        status(`could not reopen ${closed.title}`);
-        return;
-    }
-    // Restore after mounting: the app settles its restored lines into the
-    // mounted frame (pre-mount settles are overwritten by the mount render).
-    // Sim only; PTY reopen relaunches fresh in the captured cwd.
-    if (def.kind === 'sim') def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
-    fitTerminal(key);
-    status(
-        `reopened ${def.title}${def.kind === 'pty' ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
-    );
-};
-const removeTerminal = (key: string): void => {
-    const index = defs.findIndex((def) => def.key === key);
-    if (index < 0 || !space) return;
-    const def = defs[index]!;
-    const exited = def.shell.exited();
-    // An accidental close is recoverable until the stack rolls over; a
-    // program that exited on its own is gone for good.
-    if (!exited) {
-        const state = def.shell.snapshotState();
-        closedStack.push({
-            key: def.key,
-            title: def.title,
-            columns: def.columns,
-            rows: def.rows,
-            scale: def.scale,
-            offset: [...def.offset] as [number, number],
-            panelOpen: def.panelOpen,
-            panelSide: def.panelSide,
-            panelOffset: def.panelOffset,
-            command: def.command,
-            args: def.args,
-            titleCustom: def.titleCustom,
-            keyboardOpen: def.keyboardOpen,
-            keyboardOffset: def.keyboardOffset,
-            cwd: state.cwd ?? def.shell.cwd?.(),
-            lines: state.lines,
-        });
-        if (closedStack.length > 10) closedStack.shift();
-    }
-    defs.splice(index, 1);
-    def.shell.dispose();
-    space.removeTerminal(key);
-    worldRects.delete(key);
-    if (overlays.getSelection()?.key === key) overlays.dropSelection();
-    if (focusedKey === key) {
-        focusedKey = undefined;
-        frames?.setFocused(undefined);
-        overlays.blurIme();
-        status('camera free — click a terminal to type');
-    }
-    if (exited) status(`${def.title} exited — window closed`);
-    else if (def.shell.disconnected?.())
-        status(`${def.title} disconnected — Ctrl+Shift+Z reopens it`);
-    frames?.syncChrome();
-    saveLayout();
-    requestAnimationFrame(() => {
-        frames?.refreshRects();
-        paintOverlays();
-    });
-};
-
-// ---------------------------------------------------------------------------
-// Tile arrangement
-
-/**
- * Arrange every window in a grid that fits the visible world region, so one
- * `tile` never needs a camera flight to be readable. All arithmetic is in
- * model units (cell metrics and node sizes); nothing is measured on screen.
- */
-const tileAll = (): void => {
-    if (!defs.length) return status('no windows to tile');
-    const view = renderer.getViewport?.();
-    if (!view?.extent) return;
-    const pad = 12;
-    const usableW = Math.max(1, view.extent.width - pad * 2);
-    const usableH = Math.max(1, view.extent.height - pad * 2);
-    const gap = 14;
-    const columns = Math.max(1, Math.ceil(Math.sqrt(defs.length)));
-    const rows = Math.max(1, Math.ceil(defs.length / columns));
-
-    const cellW = usableW / columns;
-    const cellH = usableH / rows;
-
-    const left = view.center[0] - usableW / 2;
-    const top = view.center[1] + usableH / 2;
-    // One size for every window: a grid, not a mosaic. Cell scale stays per
-    // terminal; the grid pitch is computed from the largest scale in play, so
-    // every window fits its tile.
-    const scale = Math.max(...defs.map((def) => def.scale));
-    const uniformColumns = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(scale)));
-    const uniformRows = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(scale)));
-    defs.forEach((def, index) => {
-        const column = index % columns;
-        const row = Math.floor(index / columns);
-        def.columns = uniformColumns;
-        def.rows = uniformRows;
-        const width = def.columns * cellWidth(def.scale);
-        const height = def.rows * cellHeight(def.scale);
-        const cellLeft = left + column * cellW + (cellW - width) / 2;
-        const cellTop = top - row * cellH - (cellH - height) / 2;
-        // World Y grows upward: the offset is the block's top-left corner.
-        def.offset = [cellLeft, cellTop];
-        space?.resize(def.key, def.columns, def.rows);
-    });
-    relayout();
-    saveLayout();
-    status(`tiled ${defs.length} terminals`);
-};
-
 // ---------------------------------------------------------------------------
 // Input routing: click focuses (capture), keys forward, Esc releases.
 // (hybrid-terminal.ts pattern, generalized over the space.)
@@ -639,7 +373,7 @@ const setFocused = (key: string | undefined): void => {
         def.unread = false;
         // Raise on focus (C1): the next projection puts this surface above
         // overlapping neighbours, and hit-tests resolve in the same order.
-        def.z = ++zCounter;
+        terms.raise(def);
         // Deferred: re-projecting now would rebuild the node DOM under an
         // in-flight pointerdown and swallow the press this focus came from.
         requestAnimationFrame(() => reproject());
@@ -827,7 +561,7 @@ const copyNoteText = (key: string): void => {
 
 /** The sessions a paste or composed input goes to: broadcast, else the focused one. */
 const focusedDefs = (): readonly TermDef[] =>
-    broadcast ? defs : defs.filter((def) => def.key === focusedKey);
+    broadcast ? terms.defs : terms.defs.filter((def) => def.key === focusedKey);
 
 const typeText = (text: string): void => {
     for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
@@ -866,14 +600,14 @@ const keyTarget = ():
 };
 
 const closeFocused = (): void => {
-    if (focusedKey) removeTerminal(focusedKey);
+    if (focusedKey) terms.removeTerminal(focusedKey);
     else status('nothing focused to close');
 };
 
 const cycleFocus = (step: number): void => {
-    if (!defs.length) return;
-    const index = defs.findIndex((def) => def.key === focusedKey);
-    const next = defs[(index + step + defs.length) % defs.length];
+    if (!terms.defs.length) return;
+    const index = terms.defs.findIndex((def) => def.key === focusedKey);
+    const next = terms.defs[(index + step + terms.defs.length) % terms.defs.length];
     if (next) {
         setFocused(next.key);
         fitTerminal(next.key);
@@ -881,7 +615,7 @@ const cycleFocus = (step: number): void => {
 };
 
 const focusNth = (n: number): void => {
-    const def = defs[n - 1];
+    const def = terms.defs[n - 1];
     if (!def) return;
     setFocused(def.key);
     fitTerminal(def.key);
@@ -959,9 +693,9 @@ const toggleBroadcast = (): void => {
  */
 const CHORDS: Readonly<Record<string, () => void>> = {
     c: copySelection,
-    t: () => void addTerminal(focusedKey),
+    t: () => void terms.addTerminal(focusedKey),
     d: () => {
-        if (focusedKey) duplicateTerminal(focusedKey);
+        if (focusedKey) terms.duplicateTerminal(focusedKey);
     },
     r: () => openRename(),
     '?': () => toggleHelp(),
@@ -969,8 +703,8 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     n: addNote,
     b: toggleBroadcast,
     f: () => find.toggle(),
-    g: tileAll,
-    z: reopenClosed,
+    g: () => terms.tileAll(),
+    z: () => terms.reopenClosed(),
     k: () => {
         if (focusedKey) keyboards.toggle(focusedKey);
     },
@@ -1034,7 +768,7 @@ document.addEventListener(
         const focused = keyTarget();
         if (!focused) return;
         if (broadcast) {
-            for (const def of defs) space.controller(def.key)?.key(event);
+            for (const def of terms.defs) space.controller(def.key)?.key(event);
             event.preventDefault();
             return;
         }
@@ -1048,7 +782,7 @@ document.addEventListener('keyup', (event) => {
     // them. A real PTY never negotiated release reporting, and fish/bash
     // re-read the release CSI as a second keypress.
     if (broadcast) {
-        for (const def of defs) if (def.kind === 'sim') space.controller(def.key)?.keyup(event);
+        for (const def of terms.defs) if (def.kind === 'sim') space.controller(def.key)?.keyup(event);
         return;
     }
     if (defOf(focusedKey)?.kind === 'sim') space.controller(focusedKey)?.keyup(event);
@@ -1297,7 +1031,7 @@ const frames = mountFrames({
     onAction: (key, action: FrameAction) => {
         const def = defOf(key);
         if (action === 'close') {
-            if (def) removeTerminal(key);
+            if (def) terms.removeTerminal(key);
             else notes?.remove(key);
             return;
         }
@@ -1342,9 +1076,9 @@ const buildInitialDefs = (): TermDef[] => {
     const saved = loadSaved();
     if (saved?.length) {
         return saved.map((entry, index) => {
-            const def = makeDef({
+            const def = terms.makeDef({
                 ...entry,
-                boot: BOOT_BANNER(entry.title),
+                boot: bootBanner(entry.title),
                 command: entry.command ?? (index === 0 ? programParam : undefined),
                 args: entry.args ?? (index === 0 ? argsParam : undefined),
             });
@@ -1355,7 +1089,7 @@ const buildInitialDefs = (): TermDef[] => {
         });
     }
     return seedDefs().map((seed, index) =>
-        makeDef({
+        terms.makeDef({
             ...seed,
             command: index === 0 ? programParam : undefined,
             args: index === 0 ? argsParam : undefined,
@@ -1395,37 +1129,15 @@ const boot = async (): Promise<void> => {
         status,
     });
     // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
-    if (modeParam !== 'sim') {
-        sessionMode = 'pty';
-        try {
-            const res = await fetch('/pty-health', { signal: AbortSignal.timeout(1500) });
-            if (!res.ok) sessionMode = 'sim';
-        } catch {
-            sessionMode = 'sim';
-        }
-    }
-    const initial = buildInitialDefs();
-    defs.push(...initial);
-    if (sessionMode === 'pty') {
-        await Promise.all(
-            initial.map(async (def) => {
-                const ready = pendingReady.get(def.key);
-                if (!ready) return;
-                pendingReady.delete(def.key);
-                const ok = await Promise.race([
-                    ready,
-                    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
-                ]);
-                if (!ok) swapToSim(def);
-            }),
-        );
-    }
+    await terms.probePty(modeParam !== 'sim');
+    terms.adoptInitial(buildInitialDefs());
+    await terms.awaitInitialReady();
     createSpace();
     // The space was not bound during its first fragment render: project now.
     reproject();
-    for (const def of defs) wireScreen(def);
+    for (const def of terms.defs) wireScreen(def);
     status(
-        sessionMode === 'pty'
+        terms.mode() === 'pty'
             ? 'real shells via pty host — click a terminal to type'
             : 'pty host offline — simulated shells',
     );
@@ -1456,7 +1168,7 @@ const boot = async (): Promise<void> => {
         if (document.visibilityState !== 'visible' || !space) return;
         const now = Date.now();
         let chrome = false;
-        for (const def of [...defs]) {
+        for (const def of [...terms.defs]) {
             const controller = space.controller(def.key);
             if (!controller) continue;
             const ticked = def.shell.tick(now);
@@ -1480,7 +1192,7 @@ const boot = async (): Promise<void> => {
             // has nothing left to show: close it rather than leave a frozen
             // frame. Disconnected windows stay capturable for undo-close.
             if (def.shell.exited() || def.shell.disconnected?.()) {
-                removeTerminal(def.key);
+                terms.removeTerminal(def.key);
                 chrome = true;
             }
         }
@@ -1549,9 +1261,9 @@ const boot = async (): Promise<void> => {
         renderer,
         space: () => space,
         metaframes: () => metaframes,
-        mode: () => sessionMode,
+        mode: () => terms.mode(),
         defs: () =>
-            defs.map(({ key, title, columns, rows, scale, offset, kind }) => ({
+            terms.defs.map(({ key, title, columns, rows, scale, offset, kind }) => ({
                 key,
                 title,
                 columns,
@@ -1564,8 +1276,8 @@ const boot = async (): Promise<void> => {
         focused: () => focusedKey,
         text: (key: string) =>
             (space?.snapshot(key)?.lines ?? []).map((line) => line.text).join('\n'),
-        addTerminal: (size?: { columns?: number; rows?: number }) => addTerminal(undefined, size),
-        duplicate: (key: string) => duplicateTerminal(key),
+        addTerminal: (size?: { columns?: number; rows?: number }) => terms.addTerminal(undefined, size),
+        duplicate: (key: string) => terms.duplicateTerminal(key),
         rename: (key: string, title: string) => {
             const def = defOf(key);
             if (!def) return;
@@ -1575,13 +1287,13 @@ const boot = async (): Promise<void> => {
         },
         severPty: (key: string) => defOf(key)?.shell.sever?.(),
         toggleHelp: () => toggleHelp(),
-        removeTerminal: (key: string) => removeTerminal(key),
-        reopenClosed: () => reopenClosed(),
-        closedCount: () => closedStack.length,
+        removeTerminal: (key: string) => terms.removeTerminal(key),
+        reopenClosed: () => terms.reopenClosed(),
+        closedCount: () => terms.closedCount(),
         fitAll: () => fitAll(),
         fitTerminal: (key: string) => fitTerminal(key),
         fitPanel: (key: string) => fitPanel(key),
-        tileAll: () => tileAll(),
+        tileAll: () => terms.tileAll(),
         setFocused: (key: string | undefined) => setFocused(key),
         notes: () => notes?.keys() ?? [],
         cwd: (key: string) => defOf(key)?.shell.cwd?.(),
@@ -1596,18 +1308,18 @@ const boot = async (): Promise<void> => {
         capabilities,
         toggleBroadcast: () => toggleBroadcast(),
         addNote: () => addNote(),
-        panels: () => satellites.openKeys(defs),
+        panels: () => satellites.openKeys(terms.defs),
         panelOpen: (key: string) => defOf(key)?.panelOpen ?? false,
         togglePanel: (key: string) => satellites.toggle(key),
-        keyboards: () => keyboards.openKeys(defs),
+        keyboards: () => keyboards.openKeys(terms.defs),
         keyboardOpen: (key: string) => defOf(key)?.keyboardOpen ?? false,
         toggleKeyboard: (key: string) => keyboards.toggle(key),
     };
 };
 
-addTerminalEl.addEventListener('click', () => addTerminal(focusedKey));
+addTerminalEl.addEventListener('click', () => terms.addTerminal(focusedKey));
 addNoteEl.addEventListener('click', addNote);
-tileEl.addEventListener('click', tileAll);
+tileEl.addEventListener('click', () => terms.tileAll());
 fitEl.addEventListener('click', () => fitAll());
 broadcastEl.addEventListener('click', toggleBroadcast);
 

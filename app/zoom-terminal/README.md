@@ -155,6 +155,8 @@ itself remains the trust boundary.
   scrolling to off-screen hits, painted through the overlay layer.
 - `src/layout.ts` — terminal definition shape, seed windows, and layout
   persistence; `src/theme.ts` — the dark/light SpaceGraph token sets.
+- `src/terms.ts` — terminal lifecycle: live definitions, sessions, and
+  the add/duplicate/reopen/tile/remove paths over the host's space.
 - `src/keys.ts` — the one key-sequence table behind the on-screen keyboard
   and the PTY bridge (special keys, Ctrl letters, application-cursor mode).
 - `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or
