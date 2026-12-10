@@ -1,7 +1,7 @@
 import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
 import { controlCharacter, sequenceForToken } from './keys';
 import { escapeHtml } from './text';
-import { clamp, offsetOrZero } from './util';
+import { clamp, offsetOrZero, targetOf } from './util';
 
 /**
  * On-screen keyboard satellites: one optional graph node per terminal,
@@ -42,6 +42,9 @@ const KEYBOARD_MIN_HEIGHT = 185;
 const KEYBOARD_MAX_HEIGHT = 265;
 
 type Mod = 'shift' | 'ctrl' | 'alt';
+
+const MODS: readonly Mod[] = ['shift', 'ctrl', 'alt'];
+const isMod = (token: string): token is Mod => (MODS as readonly string[]).includes(token);
 
 type KbdKey = {
     readonly token: string;
@@ -137,7 +140,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
     /** One keypress: modifiers toggle, others send (consuming sticky mods). */
     const press = (key: string, token: string): void => {
         const state = stateFor(key);
-        if (token === 'shift' || token === 'ctrl' || token === 'alt') {
+        if (isMod(token)) {
             state[token] = !state[token];
             host.settled();
             return;
@@ -176,7 +179,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
 
     type Hit = { key: string; token?: string; close?: boolean };
     const targetFor = (event: Event): Hit | undefined => {
-        const target = event.target as HTMLElement | null;
+        const target = targetOf(event);
         const key = keyFromEvent(event, ':keyboard');
         if (!key) return undefined;
         if (target?.closest('[data-zt-kbd-act="close"]')) return { key, close: true };
@@ -235,8 +238,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 press(hit.key, hit.token);
                 // Modifiers toggle instead of repeating; every other key
                 // (arrows and navigation included) repeats while held.
-                if (hit.token !== 'shift' && hit.token !== 'ctrl' && hit.token !== 'alt')
-                    startRepeat(hit.key, hit.token);
+                if (!isMod(hit.token)) startRepeat(hit.key, hit.token);
             }
         },
     });

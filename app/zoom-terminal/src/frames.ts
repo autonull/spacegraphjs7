@@ -10,7 +10,9 @@
  * This module owns DOM and pointer wiring only.
  */
 import {
+    actOf,
     clamp,
+    targetOf,
     MAX_COLUMNS,
     MAX_ROWS,
     MAX_SCALE,
@@ -131,6 +133,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize the grid${kind === 'terminal' ? ' · Shift-drag for the font size' : ''}"></div>`;
         host.stage.append(frame);
         const head = frame.querySelector<HTMLElement>('.pane-head')!;
+        // Terminal-only spans are absent on notes: an unattached span keeps
+        // the sync path branch-free (it is never appended or read there).
+        const pick = (selector: string): HTMLElement =>
+            frame.querySelector<HTMLElement>(selector) ?? document.createElement('span');
         const dom: FrameDom = {
             frame,
             head,
@@ -138,14 +144,11 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             panel: frame.querySelector<HTMLElement>('[data-act="panel"]') ?? undefined,
             keyboard: frame.querySelector<HTMLElement>('[data-act="keyboard"]') ?? undefined,
             title: frame.querySelector<HTMLElement>('.pane-title')!,
-            size: frame.querySelector<HTMLElement>('.pane-size') ?? document.createElement('span'),
-            scale:
-                frame.querySelector<HTMLElement>('.pane-scale') ?? document.createElement('span'),
-            activity:
-                frame.querySelector<HTMLElement>('.zt-activity') ?? document.createElement('span'),
-            idle: frame.querySelector<HTMLElement>('.zt-idle') ?? document.createElement('span'),
-            scroll:
-                frame.querySelector<HTMLElement>('.zt-scroll') ?? document.createElement('span'),
+            size: pick('.pane-size'),
+            scale: pick('.pane-scale'),
+            activity: pick('.zt-activity'),
+            idle: pick('.zt-idle'),
+            scroll: pick('.zt-scroll'),
         };
         doms.set(key, dom);
         dom.pip?.addEventListener('pointerdown', (event) => {
@@ -155,7 +158,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         });
         let drag: { x: number; y: number; moved: boolean } | undefined;
         head.addEventListener('pointerdown', (event) => {
-            if ((event.target as HTMLElement).closest('button')) return;
+            if (targetOf(event)?.closest('button')) return;
             host.onGrab?.(key);
             drag = { x: event.clientX, y: event.clientY, moved: false };
             head.setPointerCapture(event.pointerId);
@@ -264,9 +267,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         });
 
         frame.addEventListener('click', (event) => {
-            const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset[
-                'act'
-            ] as FrameAction | undefined;
+            const act = actOf(event) as FrameAction | undefined;
             if (act) host.onAction(key, act);
         });
         return dom;

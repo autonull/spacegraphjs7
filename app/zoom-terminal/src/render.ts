@@ -37,8 +37,8 @@ export const cellHeight = (scale: number): number => scale * LEADING * EM;
 
 /** One run's markup: styled spans, with `http(s)://…` runs as real links. */
 const linkedRunHtml = (text: string, style: string): string => {
-    const span = (part: string): string =>
-        `<span${style ? ` style="${style}"` : ''}>${escapeHtml(part)}</span>`;
+    const attr = style ? ` style="${style}"` : '';
+    const span = (part: string): string => `<span${attr}>${escapeHtml(part)}</span>`;
     const urls = urlRuns(text);
     if (!urls.length) return span(text);
     let html = '';
@@ -46,7 +46,7 @@ const linkedRunHtml = (text: string, style: string): string => {
     for (const url of urls) {
         html += span(text.slice(at, url.start));
         html +=
-            `<span${style ? ` style="${style}"` : ''}>` +
+            `<span${attr}>` +
             `<a href="${escapeHtml(url.text)}" target="_blank" rel="noopener">${escapeHtml(url.text)}</a></span>`;
         at = url.end;
     }

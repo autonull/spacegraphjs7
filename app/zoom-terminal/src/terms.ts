@@ -3,7 +3,7 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import { createShellApp } from './shell-app';
 import { createPtySession } from './pty-app';
 import type { TermSession } from './session';
-import type { MakeDef, TermDef } from './layout';
+import { savedTermOf, type MakeDef, type TermDef } from './layout';
 import type { SavedTerm } from './text';
 import { cellHeight, cellWidth } from './render';
 import { DEFAULT_COLUMNS, DEFAULT_ROWS } from './util';
@@ -257,25 +257,7 @@ export const createTerms = (host: TermsHost): Terms => {
         // An accidental close is recoverable until the stack rolls over; a
         // program that exited on its own is gone for good.
         if (!exited) {
-            const state = def.shell.snapshotState();
-            closedStack.push({
-                key: def.key,
-                title: def.title,
-                columns: def.columns,
-                rows: def.rows,
-                scale: def.scale,
-                offset: [...def.offset] as [number, number],
-                panelOpen: def.panelOpen,
-                panelSide: def.panelSide,
-                panelOffset: def.panelOffset,
-                command: def.command,
-                args: def.args,
-                titleCustom: def.titleCustom,
-                keyboardOpen: def.keyboardOpen,
-                keyboardOffset: def.keyboardOffset,
-                cwd: state.cwd ?? def.shell.cwd?.(),
-                lines: state.lines,
-            });
+            closedStack.push({ ...savedTermOf(def), titleCustom: def.titleCustom });
             if (closedStack.length > 10) closedStack.shift();
         }
         defs.splice(index, 1);

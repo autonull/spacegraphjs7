@@ -1,6 +1,6 @@
 import type { TermSession } from './session';
 import { sanitizeSavedTerms, type SavedTerm } from './text';
-import { parseJson } from './util';
+import { storedJson } from './util';
 
 /**
  * Terminal definitions + layout persistence: what a window is, what
@@ -46,15 +46,10 @@ const LAYOUT_KEY = 'zoom-terminal:layout-v2';
  * along; PTY sessions relaunch fresh in their saved cwd (a PTY's
  * `restore()` is a no-op), so only sim lines are written and read back.
  */
-export const loadSaved = (): SavedTerm[] | undefined => {
-    try {
-        // Legacy/corrupt shapes are sanitized, never trusted (see text.ts):
-        // entries without a usable grid/offset are dropped, dead fields go.
-        return sanitizeSavedTerms(parseJson(localStorage.getItem(LAYOUT_KEY)));
-    } catch {
-        return undefined;
-    }
-};
+// Legacy/corrupt shapes are sanitized, never trusted (see text.ts): entries
+// without a usable grid/offset are dropped, dead fields go.
+export const loadSaved = (): SavedTerm[] | undefined =>
+    sanitizeSavedTerms(storedJson(LAYOUT_KEY));
 
 export const seedDefs = (): readonly MakeDef[] => [
     {
@@ -122,33 +117,31 @@ export type MakeDef = {
 
 export const persistLayout = (defs: readonly TermDef[]): void => {
     try {
-        localStorage.setItem(
-            LAYOUT_KEY,
-            JSON.stringify(
-                defs.map((def) => ({
-                    key: def.key,
-                    title: def.title,
-                    columns: def.columns,
-                    rows: def.rows,
-                    scale: def.scale,
-                    offset: def.offset,
-                    panelOpen: def.panelOpen,
-                    panelSide: def.panelSide,
-                    ...(def.panelOffset ? { panelOffset: def.panelOffset } : {}),
-                    ...(def.command ? { command: def.command } : {}),
-                    ...(def.args?.length ? { args: def.args } : {}),
-                    ...(def.titleCustom ? { titleCustom: true } : {}),
-                    ...(def.keyboardOpen ? { keyboardOpen: true } : {}),
-                    ...(def.keyboardOffset ? { keyboardOffset: def.keyboardOffset } : {}),
-                    // Scrollback lines are written only for sim sessions:
-                    // PTY restore is a no-op, so its lines are never read back.
-                    ...(def.kind === 'sim'
-                        ? def.shell.snapshotState()
-                        : { cwd: def.shell.cwd?.() }),
-                })),
-            ),
-        );
+        localStorage.setItem(LAYOUT_KEY, JSON.stringify(defs.map(savedTermOf)));
     } catch {
         // Persistence is a convenience; the space still works in-session.
     }
 };
+
+/**
+ * One def as its saved shape: the layout round-trip and the undo-close
+ * capture are the same mapping. Scrollback lines ride along only for sim
+ * sessions — PTY restore is a no-op, so its lines are never read back.
+ */
+export const savedTermOf = (def: TermDef): SavedTerm => ({
+    key: def.key,
+    title: def.title,
+    columns: def.columns,
+    rows: def.rows,
+    scale: def.scale,
+    offset: def.offset,
+    panelOpen: def.panelOpen,
+    panelSide: def.panelSide,
+    ...(def.panelOffset ? { panelOffset: def.panelOffset } : {}),
+    ...(def.command ? { command: def.command } : {}),
+    ...(def.args?.length ? { args: def.args } : {}),
+    ...(def.titleCustom ? { titleCustom: true } : {}),
+    ...(def.keyboardOpen ? { keyboardOpen: true } : {}),
+    ...(def.keyboardOffset ? { keyboardOffset: def.keyboardOffset } : {}),
+    ...(def.kind === 'sim' ? def.shell.snapshotState() : { cwd: def.shell.cwd?.() }),
+});

@@ -13,6 +13,15 @@ export const SURFACE = LIGHT_SCHEME
 export const clamp = (value: number, min: number, max: number): number =>
     Math.min(max, Math.max(min, value));
 
+/** A saved JSON value from localStorage, answering `undefined` when absent, unreadable or corrupt. */
+export const storedJson = (key: string): unknown => {
+    try {
+        return parseJson(localStorage.getItem(key));
+    } catch {
+        return undefined;
+    }
+};
+
 /** Parse JSON text, answering `undefined` for anything unparseable. */
 export const parseJson = (value: string | null | undefined): unknown => {
     try {

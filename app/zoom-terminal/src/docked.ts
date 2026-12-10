@@ -1,6 +1,6 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
-import { holderOf, keyOfNode, offsetOrZero, SURFACE } from './util';
+import { holderOf, keyOfNode, offsetOrZero, SURFACE, targetOf } from './util';
 
 /**
  * Docked satellites: the shared shape of the control panel and the on-screen
@@ -131,7 +131,7 @@ export const createDocked = <Def extends DockedDef, Hit>(
     cfg.stage.addEventListener(
         'pointerdown',
         (event) => {
-            const target = event.target as HTMLElement | null;
+            const target = targetOf(event);
             const key = keyAt(event);
             if (key && !target?.closest('button') && target?.closest(cfg.headSelector)) {
                 parkDrag = { key, x: event.clientX, y: event.clientY, moved: false };

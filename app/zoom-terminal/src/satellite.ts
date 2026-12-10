@@ -11,6 +11,7 @@ import {
     MIN_COLUMNS,
     MIN_ROWS,
     MIN_SCALE,
+    targetOf,
 } from './util';
 
 /**
@@ -165,9 +166,9 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
     };
 
     const actFor = (event: Event): { key: string; act: SatelliteAct } | undefined => {
-        const action = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-            '[data-zt-act]',
-        )?.dataset['ztAct'] as SatelliteAct | undefined;
+        const action = targetOf(event)?.closest<HTMLElement>('[data-zt-act]')?.dataset['ztAct'] as
+            | SatelliteAct
+            | undefined;
         const key = action ? keyFromEvent(event, ':panel') : undefined;
         return action && key ? { key, act: action } : undefined;
     };
@@ -221,7 +222,7 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         // A title click (that was not a parking drag) renames the terminal.
         headTap: (event, key, moved) => {
             if (moved) return false;
-            if (!(event.target as HTMLElement | null)?.closest('.zt-satellite-title')) return false;
+            if (!targetOf(event)?.closest('.zt-satellite-title')) return false;
             act(key, 'rename');
             return true;
         },

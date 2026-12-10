@@ -1,7 +1,16 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { mountMetaWidget } from '../../pi-repl/src/meta-widget';
 import { finiteNumber } from './text';
-import { copyToClipboard, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, parseJson, SURFACE } from './util';
+import {
+    actOf,
+    copyToClipboard,
+    holderOf,
+    NOTE_MIN_HEIGHT,
+    NOTE_MIN_WIDTH,
+    storedJson,
+    SURFACE,
+    targetOf,
+} from './util';
 
 /**
  * Notes: free text in the space, one concept with two homes.
@@ -99,6 +108,11 @@ export const mountNotes = (host: NotesHost): NotesController => {
 
     const find = (key: string): Note | undefined => notes.find((note) => note.n === nOf(key));
 
+    const disposeWidget = (n: number): void => {
+        widgets.get(n)?.dispose();
+        widgets.delete(n);
+    };
+
     const widgetTemplate = (n: number): HTMLElement => {
         const root = document.createElement('div');
         root.className = 'meta-widget zt-sticky';
@@ -140,9 +154,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             save();
         });
         root.addEventListener('click', (event) => {
-            const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset[
-                'act'
-            ];
+            const act = actOf(event);
             if (act === 'copy') {
                 void copyToClipboard(note.text).then((ok) =>
                     host.status(ok ? `copied note ${note.n}` : 'clipboard blocked'),
@@ -176,8 +188,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             const tl = host.projectWorld([note.x, note.y + note.height, 0]);
             const br = host.projectWorld([note.x + note.width, note.y, 0]);
             note.pinned = true;
-            widgets.get(note.n)?.dispose();
-            widgets.delete(note.n);
+            disposeWidget(note.n);
             mountWidget(
                 note,
                 tl && br
@@ -203,8 +214,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 note.y = centre.y - note.height / 2;
             }
             note.pinned = false;
-            widgets.get(note.n)?.dispose();
-            widgets.delete(note.n);
+            disposeWidget(note.n);
         }
         changed();
     };
@@ -212,8 +222,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     const remove = (key: string): void => {
         const index = notes.findIndex((note) => note.n === nOf(key));
         if (index < 0) return;
-        widgets.get(notes[index]!.n)?.dispose();
-        widgets.delete(notes[index]!.n);
+        disposeWidget(notes[index]!.n);
         notes.splice(index, 1);
         changed();
     };
@@ -246,13 +255,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const restore = (): void => {
-        const load = (key: string): unknown => {
-            try {
-                return parseJson(localStorage.getItem(key));
-            } catch {
-                return undefined;
-            }
-        };
+        const load = storedJson;
         const seen = new Set<number>();
         const adopt = (note: Note): void => {
             if (seen.has(note.n)) return;
@@ -326,20 +329,19 @@ export const mountNotes = (host: NotesHost): NotesController => {
     // World notes are editable graph nodes, not widgets: their text arrives
     // through the stage, so capture it where it is typed and save on idle.
     host.stage.addEventListener('input', (event) => {
-        const target = event.target as HTMLElement | null;
-        const holder = target?.closest<HTMLElement>('[data-node-id]');
+        const holder = holderOf(event);
         if (!holder?.dataset['nodeId']?.startsWith('note:')) return;
         const note = find(holder.dataset['nodeId']);
         if (!note) return;
-        note.text = target?.textContent ?? '';
+        note.text = targetOf(event)?.textContent ?? '';
         scheduleSave();
     });
 
     // A note is all text: pressing anywhere inside it puts the caret where it
     // was pressed, not only on the line the editable's box happens to cover.
     host.stage.addEventListener('pointerdown', (event) => {
-        const target = event.target as HTMLElement | null;
-        const holder = target?.closest<HTMLElement>('[data-node-id]');
+        const target = targetOf(event);
+        const holder = holderOf(event);
         const body = holder?.querySelector<HTMLElement>('.node-content');
         if (!body?.isContentEditable || target === body) return;
         body.focus();
