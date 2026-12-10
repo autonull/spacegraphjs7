@@ -6,6 +6,7 @@ import {
     type DesignTokens,
 } from '@spacegraphjs/shared/tokens';
 import type { GraphSpec } from 'spacegraphjs';
+import { MinimapPlugin } from 'spacegraphjs/plugins/MinimapPlugin';
 import {
     mountTerminalTuiSpace,
     type TerminalSink,
@@ -455,9 +456,13 @@ const liveIDs = (): string[] => [
 const fitIds = (
     ids: readonly string[],
     insets = { top: 40, right: 16, bottom: 16, left: 16 },
-): void => renderer.fit(ids, { padding: 16, insets });
+    // Camera flights glide (the core snaps them under reduced motion);
+    // boot passes 0 so the first frame is already framed.
+    duration = 0.45,
+): void => renderer.fit(ids, { padding: 16, insets, duration });
 
-const fitAll = (): void => fitIds(liveIDs(), { top: 44, right: 24, bottom: 24, left: 24 });
+const fitAll = (duration = 0.45): void =>
+    fitIds(liveIDs(), { top: 44, right: 24, bottom: 24, left: 24 }, duration);
 
 const fitTerminal = (key: string): void => fitIds([`${key}:screen`]);
 
@@ -911,7 +916,7 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
     const target = event.target as HTMLElement | null;
     if (
         target?.closest?.(
-            '.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, .zt-keyboard, header',
+            '.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, .zt-keyboard, .sg-minimap, header',
         )
     )
         return undefined;
@@ -1104,6 +1109,8 @@ document.addEventListener(
     'click',
     (event) => {
         const target = event.target as HTMLElement | null;
+        // The minimap owns its corner: a pan-drag there never refocuses.
+        if (target?.closest('.sg-minimap')) return;
         const holder = target?.closest<HTMLElement>('[data-node-id]');
         const key =
             (holder?.dataset.nodeId ? keyOfNode(holder.dataset.nodeId) : '') ||
@@ -1320,7 +1327,8 @@ document.addEventListener(
         }
         // Satellite buttons keep their keys: typing on a focused steppers
         // must not reach the shell behind it.
-        if ((event.target as HTMLElement)?.closest?.('.zt-satellite, .zt-keyboard')) return;
+        if ((event.target as HTMLElement)?.closest?.('.zt-satellite, .zt-keyboard, .sg-minimap'))
+            return;
         // The find and rename bars own their keys; chords above still apply.
         if ((event.target as HTMLElement)?.closest?.('#findbar, #renamebar')) return;
         if (!focusedKey || !space) return;
@@ -1612,7 +1620,7 @@ const frames = mountFrames({
             return;
         }
         if (!def) {
-            if (action === 'focus') renderer.fit([key], { padding: 48 });
+            if (action === 'focus') renderer.fit([key], { padding: 48, duration: 0.45 });
             return;
         }
         if (action === 'bottom') {
@@ -1667,6 +1675,23 @@ const buildInitialDefs = (): TermDef[] => {
 
 const boot = async (): Promise<void> => {
     await renderer.mount(stage, { theme: THEME, projection: '2d' });
+    // The core minimap: a thumbnail overview whose drag pans this camera,
+    // wheel zooms it and × collapses it to a chip. Its own guards below
+    // keep the host's pointer/key routing out of its corner.
+    const sg = renderer.getSpaceGraph();
+    if (sg) {
+        await sg.pluginManager.use(
+            new MinimapPlugin({
+                position: 'bottom-right',
+                size: 150,
+                margin: 12,
+                zoom: 600,
+                alpha: 0.92,
+                // Theme canvas colour, so the card thumbnails read against it.
+                bgColor: LIGHT_SCHEME ? 0xeceff3 : 0x0e1013,
+            }),
+        );
+    }
     notes = mountNotes({
         stage,
         projectWorld: (point) => renderer.projectWorld?.(point),
@@ -1727,7 +1752,7 @@ const boot = async (): Promise<void> => {
         paintOverlays();
     });
     frames.syncChrome();
-    fitAll();
+    fitAll(0);
     status('camera free — click a terminal to type · hover a head/corner for grips');
 
     // Frame rects need one frame to settle after fit.
@@ -1826,6 +1851,7 @@ const boot = async (): Promise<void> => {
         'parking',
         'motion',
         'wall',
+        'minimap',
     ];
 
     (window as unknown as { __zt: unknown }).__zt = {
@@ -1892,7 +1918,7 @@ const boot = async (): Promise<void> => {
 addTerminalEl.addEventListener('click', () => addTerminal(focusedKey));
 addNoteEl.addEventListener('click', addNote);
 tileEl.addEventListener('click', tileAll);
-fitEl.addEventListener('click', fitAll);
+fitEl.addEventListener('click', () => fitAll());
 broadcastEl.addEventListener('click', toggleBroadcast);
 
 findInput.addEventListener('input', () => {

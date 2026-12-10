@@ -184,6 +184,30 @@ test('boots four framed shells in one space', async ({ page }) => {
     expect((await defsOf(page)).every((def) => def.kind === 'pty')).toBe(true);
 });
 
+test('the minimap pans and zooms the camera from its corner', async ({ page }) => {
+    const minimap = page.locator('.sg-minimap');
+    await expect(minimap).toBeAttached();
+    const viewportOf = () => page.evaluate(() => window.__zt.renderer.getViewport());
+    const box = (await minimap.boundingBox())!;
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+    const before = await viewportOf();
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x + 40, centre.y, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const panned = await viewportOf();
+    expect(Math.abs(panned.center[0] - before.center[0])).toBeGreaterThan(100);
+
+    // The wheel over the minimap zooms the camera.
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(400);
+    const zoomed = await viewportOf();
+    expect(Math.abs(zoomed.zoom - panned.zoom)).toBeGreaterThan(0.01);
+});
+
 test('capabilities are a superset of today, so no workstream can drop one', async ({ page }) => {
     const capabilities = await page.evaluate(() => window.__zt.capabilities());
     expect(capabilities).toEqual(expect.arrayContaining(CAPABILITIES));

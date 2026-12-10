@@ -101,6 +101,12 @@ windows keep their given names (shells like fish retitle on every prompt).
 | `Ctrl`+`Shift`+`1`…`9`       | focus window n                                           |
 | `Ctrl`+`Shift`+`←`/`→`       | cycle windows                                            |
 
+The bottom-right corner carries the core minimap: a thumbnail of the whole
+wall with a viewport rectangle. Drag it to pan the camera, scroll over it
+to zoom, double-click it to fit everything, or `×` it down to a `Map` chip
+(click the chip to bring it back). Camera fits (dive, fit-all, focus
+chords) glide; under a reduced-motion preference they land instantly.
+
 ## Reading the wall at a glance
 
 Each terminal's title bar carries its own state, so you can tell from the
