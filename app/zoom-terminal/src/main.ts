@@ -20,7 +20,7 @@ import {
     themeFromDesignTokens,
     type DesignTokens,
 } from '@spacegraphjs/shared/tokens';
-import type { GraphSpec, NodeSpec } from 'spacegraphjs/types';
+import type { GraphSpec, NodeSpec, EdgeSpec } from 'spacegraphjs/types';
 import { mountTerminalTuiSpace, type TerminalSink, type TerminalTuiSpaceController, type TerminalTuiSpaceTerminal } from 'spacegraphjs/terminal';
 import { terminalSpec, terminalLineHTML, terminalPalette, terminalGrid, type TerminalLine, type TerminalGlyphs } from 'spacegraphjs/terminal';
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
@@ -655,10 +655,53 @@ let paintOverlays: () => void;
 // ---------------------------------------------------------------------------
 // Terminal rendering via SpaceGraph terminal pipeline
 
-const pageSink: TerminalSink<RenderModel> = {
-    render: (model) => renderer.setModel(model),
-    show: () => undefined,
-    select: () => undefined,
+// Convert core NodeSpec to RenderNode
+function nodeSpecToRenderNode(node: NodeSpec): RenderNode {
+    const isHtmlNode = node.type === 'HtmlNode';
+    return {
+        id: node.id,
+        kind: isHtmlNode ? 'panel' : 'card',
+        label: node.label ?? node.id,
+        position: node.position ?? [0, 0, 0],
+        size: [100, 100, 1],
+        shape: isHtmlNode ? 'panel' : 'card',
+        interactive: node.data?.interactive !== false,
+        html: typeof node.data?.html === 'string' ? node.data.html : undefined,
+        data: node.data,
+    };
+}
+
+// Convert core EdgeSpec to RenderEdge
+function edgeSpecToRenderEdge(edge: EdgeSpec): RenderEdge {
+    return {
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        kind: 'curved',
+        data: edge.data,
+    };
+}
+
+const pageSink: TerminalSink<GraphSpec> = {
+    render: (spec) => {
+        // Convert core GraphSpec to RenderModel for the renderer
+        const renderModel: RenderModel = {
+            nodes: (spec.nodes ?? []).map(nodeSpecToRenderNode),
+            edges: (spec.edges ?? []).map(edgeSpecToRenderEdge),
+        };
+        renderer.setModel(renderModel);
+    },
+    show: (id, visible) => {
+        const sg = (renderer as any)._sg;
+        if (sg) visible ? sg.show(id) : sg.hide(id);
+    },
+    select: (target) => {
+        const sg = (renderer as any)._sg;
+        if (sg) {
+            if (target === null || target === undefined) sg.clearSelection();
+            else sg.select([target]);
+        }
+    },
     onNodeClick: (callback) => {
         const off = renderer.on('nodeClick', ({ id }) => callback(id));
         return () => off();
@@ -671,7 +714,6 @@ const pageSink: TerminalSink<RenderModel> = {
                 last = band;
                 callback(band);
             }
-            // Update floor grid
             const pxPerUnit = framesHost.pxPerUnit();
             if (pxPerUnit && center) {
                 framesHost.updateFloor?.(pxPerUnit, { x: center[0], y: center[1] });
@@ -689,7 +731,7 @@ const toSpaceTerminal = (def: TermDef): TerminalTuiSpaceTerminal => ({
 });
 
 const createSpace = (): void => {
-    space = mountTerminalTuiSpace<RenderModel>(defs.map(toSpaceTerminal), pageSink, {
+    space = mountTerminalTuiSpace<GraphSpec>(defs.map(toSpaceTerminal), pageSink, {
         shared: { windowConfig: { size: 240 } },
         project,
         onFocus: (key) => setFocused(key),
@@ -699,15 +741,43 @@ const createSpace = (): void => {
 // ---------------------------------------------------------------------------
 // Project: builds the SpaceGraph model from terminal + panel/keyboard nodes
 
-const project = (specs: readonly GraphSpec[]): RenderModel => {
+const project = (specs: readonly GraphSpec[]): GraphSpec => {
     if (!space) return { nodes: [], edges: [] };
 
-    const nodes: RenderNode[] = [];
-    const edges: RenderEdge[] = [];
+    const nodes: NodeSpec[] = [];
+    const edges: EdgeSpec[] = [];
 
-    // Terminal nodes (one per terminal) - these are created by the terminal pipeline
-    // The terminal pipeline handles creating the nodes from the terminal content
-    // We just need to ensure the offset is applied correctly via TerminalTuiSpaceTerminal
+    // Include terminal fragments from mountTerminalTuiSpace
+    for (const spec of specs) {
+        nodes.push(...(spec.nodes ?? []));
+        edges.push(...(spec.edges ?? []));
+    }
+
+    // Add screen nodes for each terminal (for frames/metaframe integration)
+    // These are HtmlNode containers that the metaframes system can attach to
+    for (const def of defs) {
+        const [left, top] = def.offset;
+        const width = def.columns * cellWidth(def.scale);
+        const height = def.rows * cellHeight(def.scale, def.leading);
+        nodes.push({
+            id: `${def.key}:screen`,
+            type: 'HtmlNode',
+            label: def.title,
+            position: [left + width / 2, top - height / 2, 0],
+            data: {
+                html: `<div class="zt-screen" style="width:${width}px;height:${height}px;background:transparent;border:1px solid transparent;pointer-events:none;"></div>`,
+                pointerEvents: 'auto',
+                width,
+                height,
+                color: 0x16191d,
+                interactive: true,
+                affordances: ['move', 'resize'],
+                className: 'zt-screen-node',
+                useRawHtml: true,
+                showControls: false,
+            },
+        });
+    }
 
     // Notes nodes (unpinned notes as graph nodes)
     nodes.push(...noteNodes());
@@ -722,20 +792,15 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
             const panelY = top - height;
             nodes.push({
                 id: `${def.key}:panel`,
-                kind: 'panel',
+                type: 'HtmlNode',
                 label: `${def.title} controls`,
-                html: buildPanelHtml(def),
                 position: [panelX + def.panelWidth / 2, panelY + height / 2, 0],
-                size: [def.panelWidth, height, 1],
-                interactive: true,
-                shape: 'card',
-                affordances: ['move', 'resize'],
                 data: {
-                    useRawHtml: true,
-                    showControls: false,
-                    className: 'zt-panel-node',
-                    minWidth: 1,
-                    minHeight: 1,
+                    html: buildPanelHtml(def),
+                    pointerEvents: 'auto',
+                    width: def.panelWidth,
+                    height: height,
+                    color: 0x16191d,
                     style: {
                         opacity: '1',
                         background: 'color-mix(in srgb, var(--panel2) 92%, transparent)',
@@ -745,6 +810,11 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
                         fontSize: 'clamp(9px, 4.2cqw, 13px)',
                         overflow: 'hidden',
                     },
+                    interactive: true,
+                    affordances: ['move', 'resize'],
+                    className: 'zt-panel-node',
+                    useRawHtml: true,
+                    showControls: false,
                 },
             });
         }
@@ -758,20 +828,15 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
             const kbY = top - height - KEYBOARD_GAP - 180;
             nodes.push({
                 id: `${def.key}:keyboard`,
-                kind: 'keyboard',
+                type: 'HtmlNode',
                 label: `${def.title} keyboard`,
-                html: buildKeyboardHtml(def),
                 position: [kbX + def.keyboardWidth / 2, kbY + 90, 0],
-                size: [def.keyboardWidth, 180, 1],
-                interactive: true,
-                shape: 'card',
-                affordances: ['move'],
                 data: {
-                    useRawHtml: true,
-                    showControls: false,
-                    className: 'zt-keyboard-node',
-                    minWidth: 1,
-                    minHeight: 1,
+                    html: buildKeyboardHtml(def),
+                    pointerEvents: 'auto',
+                    width: def.keyboardWidth,
+                    height: 180,
+                    color: 0x16191d,
                     style: {
                         opacity: '1',
                         background: 'color-mix(in srgb, var(--panel2) 95%, transparent)',
@@ -780,6 +845,11 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
                         color: 'var(--text)',
                         overflow: 'hidden',
                     },
+                    interactive: true,
+                    affordances: ['move'],
+                    className: 'zt-keyboard-node',
+                    useRawHtml: true,
+                    showControls: false,
                 },
             });
         }
@@ -1023,29 +1093,26 @@ el('graph').addEventListener('pointerdown', (event) => {
 });
 
 // Notes as graph nodes (for project function)
-const noteNodes = (): RenderNode[] =>
+const noteNodes = (): NodeSpec[] =>
     notesState
         .filter((note) => !note.pinned)
         .map((note) => ({
             id: noteKey(note.n),
-            kind: 'note',
+            type: 'HtmlNode',
             label: `note ${note.n}`,
             position: [note.x + note.width / 2, note.y + note.height / 2, 0] as [number, number, number],
-            size: [note.width, note.height, 1] as [number, number, number],
-            shape: 'card' as const,
-            affordances: ['move', 'resize'] as const,
             data: {
-                editable: true,
-                content: note.text,
+                html: `<div class="zt-note" style="white-space:pre-wrap;background:#1a1e24;border:1px solid #30353c;border-radius:2px;color:#c7cdd5;padding:8px;min-width:${MIN_NOTE_WIDTH}px;min-height:${MIN_NOTE_HEIGHT}px">${escapeHtml(note.text)}</div>`,
+                pointerEvents: 'auto',
+                width: note.width,
+                height: note.height,
+                color: 0x1a1e24,
+                style: { color: '#c7cdd5' },
+                interactive: true,
+                affordances: ['move', 'resize'],
                 className: 'zt-note',
-                style: {
-                    whiteSpace: 'pre-wrap',
-                    background: '#1a1e24',
-                    border: '1px solid #30353c',
-                    borderRadius: '2px',
-                    boxShadow: 'none',
-                    color: '#c7cdd5',
-                },
+                useRawHtml: true,
+                showControls: false,
                 minWidth: MIN_NOTE_WIDTH,
                 minHeight: MIN_NOTE_HEIGHT,
             },
@@ -2079,5 +2146,6 @@ function bootOnce(): Promise<void> {
 }
 
 bootOnce();
+// HMR trigger
 // HMR trigger
 // HMR trigger

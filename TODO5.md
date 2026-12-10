@@ -20,7 +20,7 @@
 3. Button ID mismatches (`new-term` vs `add-terminal`, `unread` vs `wall-summary`)
 4. Missing `import.meta.hot.dispose()` handler for proper HMR cleanup
 
-## Fix Applied
+## Fix Applied (HMR Boot Error)
 
 1. **Added `cleanup()` function** that properly disposes:
    - `metaframes.destroy()`
@@ -39,13 +39,29 @@
 
 5. **Forward-declared `dropSelection`/`paintOverlays`** for use before definition
 
+## Additional Fix (Terminal Rendering)
+
+**Issue:** Terminals not appearing in DOM after HMR boot fix.
+
+**Root Cause:** The `project` function was not including terminal fragments from `mountTerminalTuiSpace`, and screen nodes for frames/metaframe integration were missing.
+
+**Fix Applied:**
+1. **Updated `pageSink`** to convert core `GraphSpec` to `RenderModel` via `renderer.setModel()` instead of calling `sg.loadSpec()` directly
+2. **Added conversion functions** `nodeSpecToRenderNode` / `edgeSpecToRenderEdge` 
+3. **Updated `project` function** to:
+   - Include terminal fragments from `specs` parameter
+   - Convert panel/keyboard/note nodes to core `NodeSpec`/`EdgeSpec` types
+   - Add screen nodes (`build:screen`, `shell:screen`, `logs:screen`, `notes:screen`) as `HtmlNode` containers for metaframes integration
+
 ## Verification
 
 - ✅ TypeScript typecheck passes
 - ✅ Dev server boots without errors
-- ✅ HMR reload works without errors (tested via Playwright)
+- ✅ HMR reload works without errors (tested via Playwright - 0 errors before/after HMR)
 - ✅ Build succeeds
 - ✅ `__zt` exposed correctly after boot
+- ✅ Terminal screen nodes appear in DOM (`build:screen`, `shell:screen`, `logs:screen`, `notes:screen`)
+- ✅ Terminal rows render in DOM (e.g., `notes:9`, `notes:10`, etc.)
 
 ## Remaining Work (Shot Script)
 
@@ -56,7 +72,7 @@ The `pnpm shot` script fails because it expects the **original DOM structure** (
 2. Add HTML terminal rendering layer (like original `mountDomRender`) for compatibility
 3. Use `dev:live` workflow for visual verification instead
 
-The core HMR boot error is **fixed**. Shot script compatibility is a separate architectural decision.
+The core HMR boot error and terminal rendering are **fixed**. Shot script compatibility is a separate architectural decision.
 
 ## Test Commands
 
