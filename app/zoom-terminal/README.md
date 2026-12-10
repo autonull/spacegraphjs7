@@ -67,7 +67,14 @@ with `ZOOM_TERMINAL_SCROLLBACK` (default 5000 lines).
 | double-click a title bar     | dive the camera into that window                         |
 | double-click inside a window | select the word under the pointer                        |
 | `Ctrl`+`Shift`+`T`           | new terminal, in the focused window's directory          |
+| `Ctrl`+`Shift`+`D`           | duplicate the focused terminal (also its satellite)      |
+| `Ctrl`+`Shift`+`R`           | rename the focused terminal (or click its satellite title) |
 | `Ctrl`+`Shift`+`W`           | close the focused terminal                               |
+| `Ctrl`+`Shift`+`Z`           | reopen the last closed terminal, fresh                   |
+| `Ctrl`+`Shift`+`F`           | find in the focused terminal, through its whole history  |
+| `Ctrl`+`Shift`+`?`           | shortcut help card (`Esc` closes)                        |
+| drag a satellite's head      | park the satellite; `Side` toggles back to the parked spot |
+| click a URL                  | open it (the window keeps focus)                         |
 | `Ctrl`+`Shift`+`N`           | new note                                                 |
 | `Ctrl`+`Shift`+`B`           | toggle broadcast (keys to every terminal)                |
 | `Ctrl`+`Shift`+`0`           | frame every window                                       |
@@ -86,7 +93,9 @@ overview which window needs you:
 - `64×18` — the grid size
 
 A window whose program exits (`exit`, Ctrl-D) closes itself and says so. Its
-scrollback is gone with it, as it would be with a closed terminal.
+scrollback is gone with it, as it would be with a closed terminal. A window
+whose PTY transport dies instead closes as disconnected — and stays
+reopenable with `Ctrl+Shift+Z`, because the program never ended on its own.
 
 ## Security
 

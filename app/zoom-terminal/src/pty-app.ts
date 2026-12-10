@@ -112,20 +112,45 @@ export const createPtySession = (
     let screen: PtyScreen | undefined;
     let cursor: { x: number; y: number } | null = null;
     let isExited = false;
+    let isDisconnected = false;
+    let disposed = false;
+    let dump: string[] | undefined;
+    let lastDumpAt = 0;
     let lastOutputAt = 0;
     const listeners = new Set<(cause: ScreenCause) => void>();
     const notify = (cause: ScreenCause): void => listeners.forEach((listener) => listener(cause));
 
-    const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
-    const ws = new WebSocket(url);
     let opened = false;
     let settled = false;
+    let resolveReady = (_value: boolean): void => undefined;
+    const done = (value: boolean): void => {
+        if (settled) return;
+        settled = true;
+        resolveReady(value);
+    };
+
+    /**
+     * The transport died under a live program: say so on screen instead of
+     * freezing silently. Mirrors the `exit` path, but `exited()` stays false
+     * so the host captures the window for undo-close rather than dropping it.
+     */
+    const markDisconnected = (): void => {
+        if (disposed || isExited || isDisconnected) return;
+        isDisconnected = true;
+        if (screen) {
+            const lines = [...screen.lines];
+            while (lines.length < rowCount) lines.push({ text: '', runs: [] });
+            lines[Math.min(rowCount - 1, lines.length)] = { text: '[pty disconnected]', runs: [] };
+            screen = { ...screen, lines, cursor: null };
+        }
+        done(opened);
+        notify('exit');
+    };
+
+    const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
+    const ws = new WebSocket(url);
     const ready = new Promise<boolean>((resolve) => {
-        const done = (value: boolean): void => {
-            if (settled) return;
-            settled = true;
-            resolve(value);
-        };
+        resolveReady = resolve;
         ws.addEventListener('open', () => {
             opened = true;
             ws.send(
@@ -155,6 +180,12 @@ export const createPtySession = (
                 notify(msg.cause ?? 'output');
                 return;
             }
+            if (msg.type === 'history') {
+                const raw = (msg as { lines?: unknown }).lines;
+                dump = Array.isArray(raw) ? raw.filter((line): line is string => typeof line === 'string') : [];
+                notify('scroll');
+                return;
+            }
             if (msg.type === 'exit') {
                 isExited = true;
                 if (screen) {
@@ -170,9 +201,11 @@ export const createPtySession = (
                 notify('exit');
             }
         });
-        ws.addEventListener('error', () => done(false));
+        ws.addEventListener('error', () => (opened ? markDisconnected() : done(false)));
         ws.addEventListener('close', () => {
-            if (!opened) done(false);
+            if (disposed) return;
+            if (opened) markDisconnected();
+            else done(false);
         });
     });
 
@@ -180,6 +213,9 @@ export const createPtySession = (
         if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
     };
     const input = (data: string): void => {
+        // A dead transport swallows bytes silently; the window is closing, so
+        // refuse the input instead of pretending the shell heard it.
+        if (isExited || isDisconnected) return;
         // Typing returns to the live screen; the mirror drops its own view.
         if (screen && screen.top < screen.history) {
             screen = { ...screen, top: screen.history, cursor: null };
@@ -261,9 +297,21 @@ export const createPtySession = (
         app,
         ready,
         tick: () => false,
-        busy: () => !isExited && Date.now() - lastOutputAt < 1500,
+        busy: () => !isExited && !isDisconnected && Date.now() - lastOutputAt < 1500,
         exited: () => isExited,
+        disconnected: () => isDisconnected,
+        sever: () => ws.close(),
+        historyLines: () => dump,
+        requestHistory: () => {
+            // Find refreshes on every output frame; a full-buffer dump per
+            // frame would flood the socket. One dump a second is plenty.
+            if (Date.now() - lastDumpAt < 1000) return;
+            lastDumpAt = Date.now();
+            send({ type: 'history' });
+        },
+        viewTop: () => screen?.top,
         dispose: () => {
+            disposed = true;
             send({ type: 'kill' });
             ws.close();
             listeners.clear();

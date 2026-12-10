@@ -1,0 +1,165 @@
+/**
+ * Pure text helpers for the zoom-terminal host: word/selection geometry,
+ * find matching, URL runs and saved-layout validation. No DOM, no space,
+ * no session state — every function maps plain strings to plain values so
+ * the vitest suite can pin the behaviour without a browser.
+ */
+
+export type CellPoint = { readonly x: number; readonly y: number };
+
+export type TextSelection = { readonly anchor: CellPoint; readonly focus: CellPoint };
+
+const clamp = (value: number, min: number, max: number): number =>
+    Math.min(max, Math.max(min, value));
+
+export const escapeHtml = (text: string): string =>
+    text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+
+/** Reading order: the earlier cell is the anchor, whatever the drag order was. */
+export const selectionOrder = (value: TextSelection): { from: CellPoint; to: CellPoint } =>
+    value.anchor.y < value.focus.y ||
+    (value.anchor.y === value.focus.y && value.anchor.x <= value.focus.x)
+        ? { from: value.anchor, to: value.focus }
+        : { from: value.focus, to: value.anchor };
+
+/** The characters a selection covers, trailing blanks trimmed as a copy would. */
+export const selectionText = (lines: readonly string[], value: TextSelection): string => {
+    const { from, to } = selectionOrder(value);
+    const out: string[] = [];
+    for (let y = from.y; y <= to.y; y += 1) {
+        const text = lines[y] ?? '';
+        const start = y === from.y ? from.x : 0;
+        const end = y === to.y ? Math.max(to.x + 1, start) : text.length;
+        out.push(text.slice(start, end).trimEnd());
+    }
+    return out.join('\n');
+};
+
+/** Word characters for a double-click selection: a path stays one word. */
+const WORD = /[\p{L}\p{N}_./~-]/u;
+
+/** The word around column `x` in a row, as a column range. */
+export const wordAt = (text: string, x: number): { readonly from: number; readonly to: number } => {
+    const from = clamp(x, 0, Math.max(0, text.length - 1));
+    if (!WORD.test(text[from] ?? '')) return { from, to: Math.min(text.length, from + 1) };
+    let start = from;
+    while (start > 0 && WORD.test(text[start - 1]!)) start -= 1;
+    let end = from + 1;
+    while (end < text.length && WORD.test(text[end]!)) end += 1;
+    return { from: start, to: end };
+};
+
+export type FindMatch = { readonly x: number; readonly y: number; readonly len: number };
+
+/** Every non-overlapping occurrence of `query`, in reading order. */
+export const findMatches = (lines: readonly string[], query: string): FindMatch[] => {
+    const matches: FindMatch[] = [];
+    if (!query) return matches;
+    lines.forEach((text, y) => {
+        let from = 0;
+        for (;;) {
+            const at = text.indexOf(query, from);
+            if (at < 0) break;
+            matches.push({ x: at, y, len: query.length });
+            from = at + Math.max(1, query.length);
+        }
+    });
+    return matches;
+};
+
+export type UrlRun = { readonly start: number; readonly end: number; readonly text: string };
+
+const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
+const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
+
+/**
+ * `http(s)://…` runs in a line, with sentence punctuation and unbalanced
+ * closers trimmed: `(see https://x.test/a)` links only the URL itself.
+ */
+export const urlRuns = (text: string): UrlRun[] => {
+    const runs: UrlRun[] = [];
+    for (const found of text.matchAll(URL_PATTERN)) {
+        let url = found[0];
+        url = url.replace(TRAILING_PUNCTUATION, '');
+        while (url.endsWith(')') && url.split(')').length - 1 > url.split('(').length - 1)
+            url = url.slice(0, -1);
+        while (
+            url.endsWith(']') &&
+            url.split(']').length - 1 > url.split('[').length - 1
+        )
+            url = url.slice(0, -1);
+        if (url.length > 'https://'.length)
+            runs.push({ start: found.index, end: found.index + url.length, text: url });
+    }
+    return runs;
+};
+
+export type SavedTerm = {
+    key: string;
+    title: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    offset: [number, number];
+    cwd?: string;
+    lines?: readonly string[];
+    panelOpen?: boolean;
+    panelSide?: 'left' | 'right';
+};
+
+const finite = (value: unknown): number | undefined =>
+    typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+/**
+ * Validate a parsed saved layout (the `layout-v2` value, or any older shape
+ * a previous build wrote): entries with a usable key/title/grid/offset
+ * survive with dead fields stripped, the rest are dropped. Booting on a
+ * legacy or corrupt value must always yield sane definitions or `undefined`.
+ */
+export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
+    if (!Array.isArray(value)) return undefined;
+    const terms: SavedTerm[] = [];
+    for (const entry of value) {
+        if (!entry || typeof entry !== 'object') continue;
+        const raw = entry as Record<string, unknown>;
+        const offset = Array.isArray(raw['offset']) ? raw['offset'] : undefined;
+        const ox = offset ? finite(offset[0]) : undefined;
+        const oy = offset ? finite(offset[1]) : undefined;
+        const columns = finite(raw['columns']);
+        const rows = finite(raw['rows']);
+        const scale = finite(raw['scale']);
+        if (
+            typeof raw['key'] !== 'string' ||
+            !raw['key'] ||
+            typeof raw['title'] !== 'string' ||
+            !raw['title'] ||
+            columns === undefined ||
+            rows === undefined ||
+            scale === undefined ||
+            ox === undefined ||
+            oy === undefined ||
+            columns < 1 ||
+            rows < 1 ||
+            scale <= 0
+        )
+            continue;
+        const lines = Array.isArray(raw['lines'])
+            ? raw['lines'].filter((line): line is string => typeof line === 'string')
+            : undefined;
+        terms.push({
+            key: raw['key'],
+            title: raw['title'],
+            columns: Math.round(columns),
+            rows: Math.round(rows),
+            scale,
+            offset: [ox, oy],
+            ...(typeof raw['cwd'] === 'string' ? { cwd: raw['cwd'] } : {}),
+            ...(lines?.length ? { lines } : {}),
+            ...(raw['panelOpen'] === true ? { panelOpen: true } : {}),
+            ...(raw['panelSide'] === 'left' || raw['panelSide'] === 'right'
+                ? { panelSide: raw['panelSide'] }
+                : {}),
+        });
+    }
+    return terms.length ? terms : undefined;
+};

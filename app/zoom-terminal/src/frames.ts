@@ -80,6 +80,7 @@ type FrameDom = {
 export const mountFrames = (host: FramesHost): FramesHandle => {
     const doms = new Map<string, FrameDom>();
     let rectQueued = false;
+    let restackQueued = false;
     let focusedKey: string | undefined;
 
     const headFor = (kind: FrameKind): string =>
@@ -349,6 +350,19 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 dom.scroll.textContent = `↑${scroll.offset}`;
                 dom.scroll.title = `${scroll.offset} lines back — click for the newest output`;
             }
+        }
+        // Raise on focus (C1): the focused plate goes last in the stage, so
+        // its head and surface sit above overlapping neighbours' chrome.
+        // Deferred a frame: moving the plate under an in-flight pointerdown
+        // (focus arrives from the press itself) would swallow that press.
+        const focused = focusedKey ? doms.get(focusedKey) : undefined;
+        if (focused && !restackQueued) {
+            restackQueued = true;
+            requestAnimationFrame(() => {
+                restackQueued = false;
+                const current = focusedKey ? doms.get(focusedKey) : undefined;
+                if (current && current.frame.isConnected) host.stage.append(current.frame);
+            });
         }
         refreshRects();
     };

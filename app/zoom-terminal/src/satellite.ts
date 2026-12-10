@@ -1,5 +1,6 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
+import { escapeHtml } from './text';
 
 /**
  * Satellite control nodes: one optional graph node per terminal, parked
@@ -23,6 +24,8 @@ export type SatelliteDef = {
     offset: [number, number];
     panelOpen: boolean;
     panelSide: 'left' | 'right';
+    /** World offset from the parked spot, set by dragging the satellite head. */
+    panelOffset?: [number, number];
 };
 
 export type SatelliteAct =
@@ -35,7 +38,9 @@ export type SatelliteAct =
     | 'fit'
     | 'hide'
     | 'reset'
-    | 'side';
+    | 'side'
+    | 'duplicate'
+    | 'rename';
 
 export type SatelliteHost = {
     readonly stage: HTMLElement;
@@ -43,6 +48,12 @@ export type SatelliteHost = {
     /** The terminal's world size, for parking a proportional satellite beside it. */
     termSize(def: SatelliteDef): { readonly width: number; readonly height: number };
     resize(key: string, columns: number, rows: number): void;
+    /** Clone a terminal (cwd/grid/font/side); its satellite starts closed. */
+    duplicate?(key: string): void;
+    /** Open the rename prompt for a terminal. */
+    rename?(key: string): void;
+    /** Screen pixels per world unit, for head-drag deltas. */
+    pxPerUnit(): { readonly sx: number; readonly sy: number } | undefined;
     /** Frame terminal + satellite together. */
     fit(key: string): void;
     status(text: string): void;
@@ -70,9 +81,6 @@ const PANEL_MAX_HEIGHT = 176;
 
 const clamp = (value: number, min: number, max: number): number =>
     Math.min(max, Math.max(min, value));
-const escapeHtml = (text: string): string =>
-    text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
-
 /** A node id's owner key: `build:panel` → `build`, `note:3` → `note:3`. */
 const keyOfNode = (id: string): string =>
     id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
@@ -86,7 +94,8 @@ const stepper = (label: string, value: string, down: SatelliteAct, up: Satellite
 /** Satellite markup: buttons only, no inline handlers and no live inputs. */
 const buildSatelliteHtml = (def: SatelliteDef): string =>
     `<div class="zt-satellite" data-zt-satellite="${def.key}">` +
-    `<div class="zt-satellite-head"><span class="zt-satellite-title">${escapeHtml(def.title)} controls</span>` +
+    `<div class="zt-satellite-head"><span class="zt-satellite-title" title="Click to rename · drag the head to park">` +
+    `${escapeHtml(def.title)} controls</span>` +
     `<button type="button" data-zt-act="hide" title="Hide panel" aria-label="Hide panel">×</button></div>` +
     `<div class="zt-satellite-body">` +
     stepper('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up') +
@@ -94,8 +103,9 @@ const buildSatelliteHtml = (def: SatelliteDef): string =>
     stepper('Rows', `${def.rows}`, 'rows-down', 'rows-up') +
     `</div>` +
     `<div class="zt-satellite-foot">` +
-    `<button type="button" data-zt-act="side" title="Move panel to the other side" aria-label="Move panel to the other side">${def.panelSide === 'right' ? '◧' : '◨'}</button>` +
+    `<button type="button" data-zt-act="side" title="Move panel to the other side (also unparks it)" aria-label="Move panel to the other side">Side</button>` +
     `<button type="button" data-zt-act="fit" title="Fit terminal and panel">⛶ Fit</button>` +
+    `<button type="button" data-zt-act="duplicate" title="Duplicate this terminal (Ctrl+Shift+D)">Duplicate</button>` +
     `<button type="button" data-zt-act="reset" title="Reset font and grid">Reset</button>` +
     `</div></div>`;
 
@@ -111,13 +121,18 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         // Terminal offsets are world top-lefts (y grows up): the satellite's
         // left edge sits a gap past the terminal, top-aligned with it.
         const [left, top] = def.offset;
-        const panelX =
+        const parkedX =
             def.panelSide === 'right' ? left + term.width + PANEL_GAP : left - PANEL_GAP - panelWidth;
+        // Free parking (C2): a stored world offset from the parked spot; the
+        // core never drags this node (`draggable:false`), the host projects
+        // the offset instead, so it follows its terminal when that moves.
+        const [offX = 0, offY = 0] = def.panelOffset ?? [0, 0];
+        const panelX = parkedX + offX;
         return {
             id: `${def.key}:panel`,
             kind: 'panel',
             label: `${def.title} controls`,
-            position: [panelX + panelWidth / 2, top - panelHeight / 2, 0],
+            position: [panelX + panelWidth / 2, top - panelHeight / 2 + offY, 0],
             size: [panelWidth, panelHeight, 1],
             interactive: true,
             shape: 'card',
@@ -178,6 +193,14 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
                 break;
             case 'side':
                 def.panelSide = def.panelSide === 'right' ? 'left' : 'right';
+                // Toggling sides is the way back to the parked default (C2).
+                def.panelOffset = undefined;
+                break;
+            case 'duplicate':
+                host.duplicate?.(key);
+                break;
+            case 'rename':
+                host.rename?.(key);
                 break;
             case 'reset':
                 def.scale = 1;
@@ -218,9 +241,31 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         if (!action || !holder?.dataset['nodeId']?.endsWith(':panel')) return undefined;
         return { key: keyOfNode(holder.dataset['nodeId']), act: action };
     };
+    // Free parking (C2): drag the head (not a button) to store a world
+    // offset from the parked spot. The title click renames, but only when
+    // the press did not turn into a drag.
+    let parkDrag:
+        | { key: string; x: number; y: number; moved: boolean }
+        | undefined;
+    let parkMoved = false;
     host.stage.addEventListener(
         'pointerdown',
         (event) => {
+            const target = event.target as HTMLElement | null;
+            const holder = target?.closest<HTMLElement>('[data-node-id]');
+            const inHead = target?.closest('.zt-satellite-head');
+            if (!target?.closest('button') && inHead && holder?.dataset['nodeId']?.endsWith(':panel')) {
+                parkDrag = {
+                    key: keyOfNode(holder.dataset['nodeId']),
+                    x: event.clientX,
+                    y: event.clientY,
+                    moved: false,
+                };
+                parkMoved = false;
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
             const hit = actFor(event);
             if (!hit) return;
             event.preventDefault();
@@ -229,7 +274,35 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         },
         true,
     );
+    window.addEventListener('pointermove', (event) => {
+        if (!parkDrag) return;
+        const def = host.defOf(parkDrag.key);
+        const px = host.pxPerUnit();
+        if (!def || !px) return;
+        const dx = (event.clientX - parkDrag.x) / px.sx;
+        const dy = (event.clientY - parkDrag.y) / px.sy;
+        if (Math.abs(event.clientX - parkDrag.x) + Math.abs(event.clientY - parkDrag.y) > 3)
+            parkDrag.moved = true;
+        if (!dx && !dy) return;
+        const [offX = 0, offY = 0] = def.panelOffset ?? [0, 0];
+        def.panelOffset = [offX + dx, offY + dy];
+        parkDrag.x = event.clientX;
+        parkDrag.y = event.clientY;
+        host.settled();
+    });
+    window.addEventListener('pointerup', () => {
+        if (parkDrag?.moved) parkMoved = true;
+        parkDrag = undefined;
+    });
     host.stage.addEventListener('click', (event) => {
+        // A title click (that was not a parking drag) renames the terminal.
+        const target = event.target as HTMLElement | null;
+        const title = target?.closest<HTMLElement>('.zt-satellite-title');
+        const titleHolder = title?.closest<HTMLElement>('[data-node-id]');
+        if (title && titleHolder?.dataset['nodeId']?.endsWith(':panel') && !parkMoved) {
+            act(keyOfNode(titleHolder.dataset['nodeId']), 'rename');
+            return;
+        }
         if (event.detail > 0) return;
         const hit = actFor(event);
         if (hit) act(hit.key, hit.act);

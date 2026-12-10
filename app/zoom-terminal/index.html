@@ -240,6 +240,100 @@
                 color: var(--accent);
                 border-color: var(--accent);
             }
+            /* Rename prompt: same transient-tool grammar as find, stacked above it. */
+            #renamebar {
+                position: absolute;
+                left: 50%;
+                bottom: 64px;
+                transform: translateX(-50%);
+                z-index: 30;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 8px;
+                background: color-mix(in srgb, var(--panel2) 94%, transparent);
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                font-size: 12px;
+            }
+            #renamebar[hidden] {
+                display: none;
+            }
+            #rename-input {
+                width: 220px;
+                font: inherit;
+                color: var(--text);
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: 3px;
+                padding: 2px 6px;
+                outline: none;
+            }
+            #renamebar button {
+                font: inherit;
+                color: var(--muted);
+                background: transparent;
+                border: 1px solid var(--line);
+                border-radius: 3px;
+                padding: 2px 7px;
+                cursor: pointer;
+            }
+            #renamebar button:hover {
+                color: var(--accent);
+                border-color: var(--accent);
+            }
+            /* Shortcut help card: one screen-space panel, Esc closes. */
+            #helpbar {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                z-index: 40;
+                padding: 14px 18px;
+                background: color-mix(in srgb, var(--panel2) 97%, transparent);
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                font-size: 12px;
+                min-width: 360px;
+                max-width: calc(100vw - 48px);
+            }
+            #helpbar[hidden] {
+                display: none;
+            }
+            #helpbar h2 {
+                font-size: 12px;
+                letter-spacing: 0.06em;
+                color: var(--muted);
+                margin: 0 0 10px;
+            }
+            #helpbar dl {
+                display: grid;
+                grid-template-columns: auto 1fr;
+                gap: 4px 16px;
+                margin: 0;
+            }
+            #helpbar dt {
+                color: var(--accent);
+                white-space: nowrap;
+            }
+            #helpbar dt kbd {
+                border: 1px solid var(--line);
+                border-bottom-width: 2px;
+                padding: 0 4px;
+                font-size: 11px;
+            }
+            #helpbar dd {
+                margin: 0;
+                color: var(--muted);
+            }
+            /* URL runs in the glyph flow: accent colour only, same metrics. */
+            #graph .zt-text a {
+                color: var(--accent);
+                text-decoration: none;
+            }
+            #graph .zt-text a:hover {
+                text-decoration: underline;
+            }
             /* Text selection: painted over the space, below the frames and
                outside them, so it stays visible while a window's chrome fades
                and it tracks the camera with the cells it covers. */
@@ -602,6 +696,12 @@
                 border-bottom: 1px solid var(--line);
                 font-weight: 700;
                 white-space: nowrap;
+                cursor: grab;
+                touch-action: none;
+                user-select: none;
+            }
+            .zt-satellite-head:active {
+                cursor: grabbing;
             }
             .zt-satellite-title {
                 flex: 1 1 auto;
@@ -781,10 +881,12 @@
             <span class="spacer"></span>
             <span class="hint" id="status">starting…</span>
             <button
+                id="help-toggle"
                 class="help"
                 type="button"
-                aria-label="Controls"
-                title="hover a window: drag its title bar to move, pull the corner to resize the grid (shift = font size). click to type, drag inside to select (shift while a program takes the mouse), esc releases. double-click dives in. wheel scrolls history; shift+wheel pages. ctrl+shift+t term · w close · z reopen · c copy · n note · b broadcast · p satellite · f find · =/- font · 0 fit · 1-9 window · ←/→ cycle. the ⚙ button (or ctrl+shift+p) opens a control satellite beside the window: font and grid steppers in the space"
+                aria-label="Keyboard shortcuts"
+                aria-pressed="false"
+                title="Keyboard shortcuts (Ctrl+Shift+?)"
             >
                 ?
             </button>
@@ -797,6 +899,42 @@
             <button id="find-next" type="button" title="Next match (Enter)">↓</button>
             <button id="find-close" type="button" title="Close find (Esc)">×</button>
         </div>
+        <div id="renamebar" hidden role="dialog" aria-label="Rename terminal">
+            <input
+                id="rename-input"
+                type="text"
+                placeholder="terminal name"
+                aria-label="Terminal name"
+            />
+            <button id="rename-ok" type="button" title="Rename (Enter)">ok</button>
+            <button id="rename-cancel" type="button" title="Cancel (Esc)">×</button>
+        </div>
+        <section id="helpbar" hidden aria-label="Keyboard shortcuts and gestures">
+            <h2>SHORTCUTS</h2>
+            <dl>
+                <dt><kbd>Ctrl+Shift+T</kbd></dt><dd>new terminal</dd>
+                <dt><kbd>Ctrl+Shift+D</kbd></dt><dd>duplicate focused terminal</dd>
+                <dt><kbd>Ctrl+Shift+R</kbd></dt><dd>rename focused terminal</dd>
+                <dt><kbd>Ctrl+Shift+W</kbd></dt><dd>close focused terminal</dd>
+                <dt><kbd>Ctrl+Shift+Z</kbd></dt><dd>reopen last closed (fresh)</dd>
+                <dt><kbd>Ctrl+Shift+F</kbd></dt><dd>find in focused terminal (history)</dd>
+                <dt><kbd>Ctrl+Shift+P</kbd></dt><dd>control satellite</dd>
+                <dt><kbd>Ctrl+Shift+C</kbd></dt><dd>copy selection</dd>
+                <dt><kbd>Ctrl+Shift+N</kbd></dt><dd>new note</dd>
+                <dt><kbd>Ctrl+Shift+B</kbd></dt><dd>broadcast keys</dd>
+                <dt><kbd>Ctrl+Shift+=/-</kbd></dt><dd>font size</dd>
+                <dt><kbd>Ctrl+Shift+0</kbd></dt><dd>fit all windows</dd>
+                <dt><kbd>Ctrl+Shift+1-9</kbd></dt><dd>focus window N</dd>
+                <dt><kbd>Ctrl+Shift+←/→</kbd></dt><dd>cycle focus</dd>
+                <dt><kbd>Ctrl+Shift+?</kbd></dt><dd>this card · <kbd>Esc</kbd> closes</dd>
+                <dt>click</dt><dd>type in a terminal · <kbd>Esc</kbd> releases</dd>
+                <dt>drag head</dt><dd>move window · drag satellite head to park it (side toggle unparks)</dd>
+                <dt>drag corner</dt><dd>resize grid · <kbd>Shift</kbd>-drag = font size</dd>
+                <dt>dblclick head</dt><dd>dive to reading scale</dd>
+                <dt>dblclick text</dt><dd>select word</dd>
+                <dt>wheel</dt><dd>scroll history · <kbd>Shift</kbd>+wheel pages</dd>
+            </dl>
+        </section>
         <span
             id="a11y-live"
             aria-live="polite"

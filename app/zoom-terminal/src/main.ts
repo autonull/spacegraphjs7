@@ -21,6 +21,18 @@ import type { TermSession } from './session';
 import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites, type SatelliteAct } from './satellite';
+import {
+    escapeHtml,
+    findMatches,
+    sanitizeSavedTerms,
+    selectionOrder,
+    selectionText as selectionTextOf,
+    urlRuns,
+    wordAt,
+    type CellPoint,
+    type FindMatch,
+    type SavedTerm,
+} from './text';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -83,6 +95,10 @@ type TermDef = {
     /** Satellite control node: a graph node beside this terminal. */
     panelOpen: boolean;
     panelSide: 'left' | 'right';
+    /** World offset of the satellite from its parked spot (head-dragged). */
+    panelOffset?: [number, number];
+    /** Raise-on-focus stacking: higher projects and hit-tests above. */
+    z: number;
 };
 
 // v2: `offset` used to be the first row's centre; it is now the matrix's
@@ -99,29 +115,17 @@ const LAYOUT_KEY = 'zoom-terminal:layout-v2';
  */
 const RESTORE_ENABLED = false;
 
-type SavedTerm = {
-    key: string;
-    title: string;
-    columns: number;
-    rows: number;
-    scale: number;
-    offset: [number, number];
-    cwd?: string;
-    lines?: readonly string[];
-    panelOpen?: boolean;
-    panelSide?: 'left' | 'right';
-};
-
 const loadSaved = (): SavedTerm[] | undefined => {
     try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null');
-        return Array.isArray(parsed) ? (parsed as SavedTerm[]) : undefined;
+        // Legacy/corrupt shapes are sanitized, never trusted (see text.ts):
+        // entries without a usable grid/offset are dropped, dead fields go.
+        return sanitizeSavedTerms(JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null'));
     } catch {
         return undefined;
     }
 };
 
-type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt'> & {
+type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt' | 'z'> & {
     readonly boot: readonly string[];
     readonly worker?: boolean;
 };
@@ -176,17 +180,18 @@ const seedDefs = (): SeedDef[] => [
 ];
 
 const defs: TermDef[] = [];
+let zCounter = 0;
 let space: TerminalTuiSpaceController | undefined;
 let notes: NotesController | undefined;
 let metaframes: MetaframeHandle | undefined;
 let frames: FramesHandle | undefined;
 let focusedKey: string | undefined;
-/** Find-in-terminal state: visible-screen matches for one window. */
+/** Find-in-terminal state: absolute-history matches for one window. */
 let findState:
     | {
           key: string;
           query: string;
-          matches: { x: number; y: number; len: number }[];
+          matches: FindMatch[];
           index: number;
       }
     | undefined;
@@ -259,8 +264,23 @@ const worldRects = new Map<string, { x: number; y: number; width: number; height
 /** The last fragments handed to `project()`: notes re-project through them. */
 let lastSpecs: readonly GraphSpec[] = [];
 
-const escapeHtml = (text: string): string =>
-    text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+/** One run's markup: styled spans, with `http(s)://…` runs as real links. */
+const linkedRunHtml = (text: string, style: string): string => {
+    const span = (part: string): string =>
+        `<span${style ? ` style="${style}"` : ''}>${escapeHtml(part)}</span>`;
+    const urls = urlRuns(text);
+    if (!urls.length) return span(text);
+    let html = '';
+    let at = 0;
+    for (const url of urls) {
+        html += span(text.slice(at, url.start));
+        html +=
+            `<span${style ? ` style="${style}"` : ''}>` +
+            `<a href="${escapeHtml(url.text)}" target="_blank" rel="noopener">${escapeHtml(url.text)}</a></span>`;
+        at = url.end;
+    }
+    return html + span(text.slice(at));
+};
 
 /**
  * One node per terminal: glyphs in one text flow, cell backgrounds as exact
@@ -312,7 +332,7 @@ const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['n
             ]
                 .filter(Boolean)
                 .join(';');
-            runs.push(`<span${style ? ` style="${style}"` : ''}>${escapeHtml(run.text)}</span>`);
+            runs.push(linkedRunHtml(run.text, style));
         }
         lines.push(runs.join(''));
     }
@@ -357,14 +377,19 @@ const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['n
     };
 };
 
+/** Terminals in stacking order (raise-on-focus, C1): low projects first. */
+const zAsc = (): TermDef[] => [...defs].sort((a, b) => a.z - b.z);
+const zDesc = (): TermDef[] => [...defs].sort((a, b) => b.z - a.z);
+
 const project = (specs: readonly GraphSpec[]): RenderModel => {
     lastSpecs = specs;
     worldRects.clear();
     const nodes: RenderNode[] = [];
 
-    // Matrix nodes for each terminal
+    // Matrix nodes for each terminal, bottom-to-top so the raised window
+    // paints (and hit-tests in the renderer's own order) above neighbours.
     if (space) {
-        for (const def of defs) {
+        for (const def of zAsc()) {
             const snapshot = space?.snapshot(def.key);
             if (snapshot?.rows.length) {
                 nodes.push(matrixNode(def, snapshot));
@@ -434,6 +459,9 @@ const satellites = createSatellites({
         height: def.rows * cellHeight(def.scale),
     }),
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
+    duplicate: (key) => duplicateTerminal(key),
+    rename: (key) => openRename(key),
+    pxPerUnit: () => pxPerUnit(),
     fit: (key) => fitPanel(key),
     status,
     settled: () => {
@@ -551,6 +579,7 @@ const makeDef = (
             lastOutputAt: Date.now(),
             panelOpen,
             panelSide,
+            z: ++zCounter,
         };
     }
     return {
@@ -566,6 +595,7 @@ const makeDef = (
         lastOutputAt: Date.now(),
         panelOpen,
         panelSide,
+        z: ++zCounter,
     };
 };
 
@@ -654,6 +684,40 @@ const addTerminal = (afterKey?: string): TermDef | undefined => {
     frames?.syncChrome();
     saveLayout();
     status(`added ${key} — typing there now, Esc releases`);
+    return def;
+};
+
+/** Clone a terminal: same cwd/grid/font/side, staggered, focused, panel shut. */
+const duplicateTerminal = (key: string): TermDef | undefined => {
+    if (!space) return undefined;
+    const source = defOf(key);
+    if (!source) return undefined;
+    counter = nextTermNumber() + 1;
+    const def = makeDef(
+        `term-${counter}`,
+        `${source.title} copy`,
+        source.columns,
+        source.rows,
+        source.scale,
+        [source.offset[0] + 90, source.offset[1] + 120],
+        BOOT_BANNER(`${source.title} copy`),
+        false,
+        source.command,
+        source.shell.cwd?.(),
+        false,
+        source.panelSide,
+    );
+    defs.push(def);
+    if (!space.addTerminal(toSpaceTerminal(def))) {
+        defs.splice(defs.indexOf(def), 1);
+        return undefined;
+    }
+    wireScreen(def);
+    adoptReady(def);
+    setFocused(def.key);
+    frames?.syncChrome();
+    saveLayout();
+    status(`duplicated ${source.title} — ${def.key} focused, typing there`);
     return def;
 };
 
@@ -753,6 +817,8 @@ const removeTerminal = (key: string): void => {
         status('camera free — click a terminal to type');
     }
     if (exited) status(`${def.title} exited — window closed`);
+    else if (def.shell.disconnected?.())
+        status(`${def.title} disconnected — Ctrl+Shift+Z reopens it`);
     frames?.syncChrome();
     saveLayout();
     requestAnimationFrame(() => {
@@ -842,6 +908,12 @@ const setFocused = (key: string | undefined): void => {
     const def = key ? defOf(key) : undefined;
     if (def) {
         def.unread = false;
+        // Raise on focus (C1): the next projection puts this surface above
+        // overlapping neighbours, and hit-tests resolve in the same order.
+        def.z = ++zCounter;
+        // Deferred: re-projecting now would rebuild the node DOM under an
+        // in-flight pointerdown and swallow the press this focus came from.
+        requestAnimationFrame(() => reproject());
         // A simulated shell takes keys in its prompt part; a PTY app reads raw
         // input itself, so only the simulated one needs a focused part.
         if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
@@ -859,11 +931,11 @@ const setFocused = (key: string | undefined): void => {
     );
 };
 
-/** Which terminal's surface holds this point (model-space test). */
+/** Which terminal's surface holds this point (model-space test, topmost first). */
 const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
     const point = worldAt(clientX, clientY);
     if (!point) return undefined;
-    for (const def of defs) {
+    for (const def of zDesc()) {
         const rect = worldRects.get(def.key);
         if (!rect) continue;
         if (
@@ -897,7 +969,7 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
         return undefined;
     const point = worldAt(event.clientX, event.clientY);
     if (!point) return undefined;
-    for (const def of defs) {
+    for (const def of zDesc()) {
         const rect = worldRects.get(def.key);
         const grid = gridOf(def, rect);
         if (!rect || !grid) continue;
@@ -927,7 +999,6 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
 // Both live in screen space over the space (selection) or at the cursor cell
 // (IME), so the terminal grid stays the model's business only.
 
-type CellPoint = { readonly x: number; readonly y: number };
 type Selection = {
     readonly key: string;
     readonly anchor: CellPoint;
@@ -954,13 +1025,6 @@ ime.spellcheck = false;
 ime.rows = 1;
 el('graph').append(ime);
 let composing = false;
-
-/** Reading order: the earlier cell is the anchor, whatever the drag order was. */
-const selectionOrder = (value: Selection): { from: CellPoint; to: CellPoint } =>
-    value.anchor.y < value.focus.y ||
-    (value.anchor.y === value.focus.y && value.anchor.x <= value.focus.x)
-        ? { from: value.anchor, to: value.focus }
-        : { from: value.focus, to: value.anchor };
 
 /** A cell block's screen rect, from the window's model rect and grid metrics. */
 const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
@@ -992,33 +1056,10 @@ const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | und
     };
 };
 
-/** Word characters for a double-click selection: a path stays one word. */
-const WORD = /[\p{L}\p{N}_./~-]/u;
-
-/** The word around column `x` in a row, as a column range. */
-const wordAt = (text: string, x: number): { readonly from: number; readonly to: number } => {
-    const from = clamp(x, 0, Math.max(0, text.length - 1));
-    if (!WORD.test(text[from] ?? '')) return { from, to: Math.min(text.length, from + 1) };
-    let start = from;
-    while (start > 0 && WORD.test(text[start - 1]!)) start -= 1;
-    let end = from + 1;
-    while (end < text.length && WORD.test(text[end]!)) end += 1;
-    return { from: start, to: end };
-};
-
 /** The characters a selection covers, trailing blanks trimmed as a copy would. */
 const selectionText = (value: Selection): string => {
     const snap = space?.snapshot(value.key);
-    if (!snap) return '';
-    const { from, to } = selectionOrder(value);
-    const lines: string[] = [];
-    for (let y = from.y; y <= to.y; y += 1) {
-        const text = snap.lines[y]?.text ?? '';
-        const start = y === from.y ? from.x : 0;
-        const end = y === to.y ? Math.max(to.x + 1, start) : text.length;
-        lines.push(text.slice(start, end).trimEnd());
-    }
-    return lines.join('\n');
+    return snap ? selectionTextOf(snap.lines.map((line) => line.text), value) : '';
 };
 
 /** Anchor the IME at the focused terminal's cursor cell, or hide it. */
@@ -1040,39 +1081,61 @@ const placeIme = (): void => {
     ime.style.height = `${Math.max(1, rect.height)}px`;
 };
 
-/** Recompute visible-screen matches for the find query. */
+/**
+ * Recompute matches for the find query over the window's kept history
+ * (absolute line indices), falling back to the visible screen for sessions
+ * that cannot expose history yet. Stepping to an off-screen match scrolls
+ * the window to it (`ensureFindVisible`); painting maps absolute → visible.
+ */
 const refreshFind = (resetIndex = true): void => {
     if (!findState) return;
     if (resetIndex) findState.index = 0;
-    const query = findState.query;
-    const lines = space?.snapshot(findState.key)?.lines ?? [];
-    const matches: { x: number; y: number; len: number }[] = [];
-    if (query) {
-        lines.forEach((line, y) => {
-            let from = 0;
-            for (;;) {
-                const at = line.text.indexOf(query, from);
-                if (at < 0) break;
-                matches.push({ x: at, y, len: query.length });
-                from = at + Math.max(1, query.length);
-            }
-        });
-    }
-    findState.matches = matches;
-    if (findState.index >= matches.length) findState.index = Math.max(0, matches.length - 1);
-    el('find-count').textContent = query
-        ? matches.length
-            ? `${findState.index + 1}/${matches.length}`
+    const def = defOf(findState.key);
+    if (!def) return;
+    // A PTY dump round-trips; the session throttles re-requests itself.
+    def.shell.requestHistory?.();
+    const history = def.shell.historyLines?.();
+    const viewTop = def.shell.viewTop?.() ?? 0;
+    const lines =
+        history ??
+        (space?.snapshot(findState.key)?.lines.map((line) => line.text) ?? []);
+    const found = findMatches(lines, findState.query);
+    findState.matches = history
+        ? found
+        : found.map((match) => ({ ...match, y: match.y + viewTop }));
+    if (findState.index >= findState.matches.length)
+        findState.index = Math.max(0, findState.matches.length - 1);
+    el('find-count').textContent = findState.query
+        ? findState.matches.length
+            ? `${findState.index + 1}/${findState.matches.length}`
             : '0/0'
         : '';
+    if (resetIndex) ensureFindVisible();
+};
+
+/** Scroll the find window until its current match is on screen. */
+const ensureFindVisible = (): void => {
+    if (!findState) return;
+    const def = defOf(findState.key);
+    const match = findState.matches[findState.index];
+    if (!def || !match || !def.shell.scroll) return;
+    const top = def.shell.viewTop?.() ?? 0;
+    if (match.y >= top && match.y < top + def.rows) return;
+    const maxTop = top + (def.shell.history?.()?.offset ?? 0);
+    const desired = clamp(match.y - (def.rows - 2), 0, maxTop);
+    // Positive scroll goes back through history on both session kinds.
+    def.shell.scroll(top - desired);
 };
 
 const paintFindMatches = (): void => {
     if (!findState) return;
     const def = defOf(findState.key);
     if (!def) return;
+    const top = def.shell.viewTop?.() ?? 0;
     findState.matches.forEach((match, i) => {
-        const rect = cellScreenRect(def, match.x, match.y, match.len, 1);
+        const y = match.y - top;
+        if (y < 0 || y >= def.rows) return;
+        const rect = cellScreenRect(def, match.x, y, match.len, 1);
         if (!rect) return;
         const block = document.createElement('div');
         block.className = i === findState?.index ? 'zt-find-match zt-find-current' : 'zt-find-match';
@@ -1257,8 +1320,57 @@ const stepFind = (step: number): void => {
     const count = findState.matches.length;
     findState.index = (findState.index + step + count) % count;
     refreshFind(false);
+    ensureFindVisible();
     paintOverlays();
 };
+
+// ---------------------------------------------------------------------------
+// Rename prompt + shortcut help: transient screen-space tools like find.
+
+let renameKey: string | undefined;
+
+const openRename = (key: string = focusedKey ?? ''): void => {
+    const def = key ? defOf(key) : undefined;
+    if (!def) {
+        status('focus a terminal first — then rename it');
+        return;
+    }
+    closeFind();
+    renameKey = def.key;
+    const input = el<HTMLInputElement>('rename-input');
+    el('renamebar').hidden = false;
+    input.value = def.title;
+    input.focus();
+    input.select();
+};
+
+const closeRename = (commit = false): void => {
+    if (!renameKey) return;
+    const def = defOf(renameKey);
+    const input = el<HTMLInputElement>('rename-input');
+    const title = commit ? input.value.trim() : '';
+    renameKey = undefined;
+    el('renamebar').hidden = true;
+    input.value = '';
+    if (def && title && title !== def.title) {
+        def.title = title;
+        frames?.syncChrome();
+        relayout();
+        status(`renamed to ${title}`);
+    }
+    if (focusedKey) ime.focus({ preventScroll: true });
+};
+
+let helpOpen = false;
+
+const toggleHelp = (force?: boolean): void => {
+    helpOpen = force ?? !helpOpen;
+    el('helpbar').hidden = !helpOpen;
+    el('help-toggle').setAttribute('aria-pressed', String(helpOpen));
+    if (helpOpen) status('shortcuts — Esc closes');
+};
+
+const closeHelp = (): void => toggleHelp(false);
 
 const adjustFont = (step: number): void => {
     if (!focusedKey) {
@@ -1280,6 +1392,11 @@ const toggleBroadcast = (): void => {
 const CHORDS: Readonly<Record<string, () => void>> = {
     c: copySelection,
     t: () => void addTerminal(focusedKey),
+    d: () => {
+        if (focusedKey) duplicateTerminal(focusedKey);
+    },
+    r: () => openRename(),
+    '?': () => toggleHelp(),
     w: closeFocused,
     n: addNote,
     b: toggleBroadcast,
@@ -1297,6 +1414,7 @@ const chordFor = (event: KeyboardEvent): (() => void) | undefined => {
     if (event.key === 'ArrowLeft') return () => cycleFocus(-1);
     if (event.code === 'Equal') return () => adjustFont(1);
     if (event.code === 'Minus') return () => adjustFont(-1);
+    if (event.code === 'Slash') return () => toggleHelp();
     const digit = /^Digit(\d)$/.exec(event.code);
     if (digit) return digit[1] === '0' ? fitAll : () => focusNth(Number(digit[1]));
     return CHORDS[event.key.toLowerCase()];
@@ -1312,6 +1430,12 @@ document.addEventListener(
         // editing shortcuts are not the app's chords.
         if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
             return;
+        // The help card owns Esc: it closes without releasing the terminal.
+        if (helpOpen && event.key === 'Escape') {
+            event.preventDefault();
+            closeHelp();
+            return;
+        }
         const chord = chordFor(event);
         if (chord) {
             event.preventDefault();
@@ -1322,8 +1446,8 @@ document.addEventListener(
         // Satellite buttons keep their keys: typing on a focused steppers
         // must not reach the shell behind it.
         if ((event.target as HTMLElement)?.closest?.('.zt-satellite')) return;
-        // The find bar owns its keys; chords above still apply.
-        if ((event.target as HTMLElement)?.closest?.('#findbar')) return;
+        // The find and rename bars own their keys; chords above still apply.
+        if ((event.target as HTMLElement)?.closest?.('#findbar, #renamebar')) return;
         if (!focusedKey || !space) return;
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -1362,7 +1486,7 @@ document.addEventListener(
         if (!focusedKey || !space) return;
         if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
             return;
-        if ((event.target as HTMLElement)?.closest?.('#findbar')) return;
+        if ((event.target as HTMLElement)?.closest?.('#findbar, #renamebar')) return;
         const text = event.clipboardData?.getData('text');
         if (!text) return;
         // Each session frames the paste only if its program negotiated it.
@@ -1382,6 +1506,9 @@ el('graph').addEventListener(
         const cell = cellAtPointer(event as PointerEvent);
         if (!cell) return;
         setFocused(cell.key);
+        // A clicked link opens: focus the window, but hand the press to the
+        // anchor instead of swallowing it as selection/mouse input.
+        if ((event.target as HTMLElement).closest?.('.zt-text a')) return;
         const def = defOf(cell.key);
         if (!def) return;
         // A program that tracks the mouse owns the pointer; Shift (or a plain
@@ -1735,14 +1862,20 @@ const boot = async (): Promise<void> => {
             if (ticked || redrawn) {
                 controller.refreshFromApp(true);
                 chrome = true;
+                // A redrawn sim view moves find highlights with it (scroll).
+                if (findState?.key === def.key) {
+                    refreshFind(false);
+                    paintOverlays();
+                }
             }
             for (const text of controller.copied()) {
                 navigator.clipboard?.writeText(text).catch(() => undefined);
                 status(`copied: ${text.slice(0, 48)}`);
             }
-            // A window whose program is gone has nothing left to show: close it
-            // rather than leave a frozen frame behind.
-            if (def.shell.exited()) {
+            // A window whose program is gone — or whose transport died (A1) —
+            // has nothing left to show: close it rather than leave a frozen
+            // frame. Disconnected windows stay capturable for undo-close.
+            if (def.shell.exited() || def.shell.disconnected?.()) {
                 removeTerminal(def.key);
                 chrome = true;
             }
@@ -1788,6 +1921,14 @@ const boot = async (): Promise<void> => {
         'panel',
         'find',
         'reopen',
+        'duplicate',
+        'rename',
+        'links',
+        'scrollback-find',
+        'help',
+        'disconnect',
+        'raise',
+        'parking',
         'motion',
         'wall',
     ];
@@ -1813,6 +1954,16 @@ const boot = async (): Promise<void> => {
         text: (key: string) =>
             (space?.snapshot(key)?.lines ?? []).map((line) => line.text).join('\n'),
         addTerminal: () => addTerminal(),
+        duplicate: (key: string) => duplicateTerminal(key),
+        rename: (key: string, title: string) => {
+            const def = defOf(key);
+            if (!def) return;
+            def.title = title;
+            frames?.syncChrome();
+            relayout();
+        },
+        severPty: (key: string) => defOf(key)?.shell.sever?.(),
+        toggleHelp: () => toggleHelp(),
         removeTerminal: (key: string) => removeTerminal(key),
         reopenClosed: () => reopenClosed(),
         closedCount: () => closedStack.length,
@@ -1863,5 +2014,19 @@ findInput.addEventListener('keydown', (event) => {
 el<HTMLButtonElement>('find-next').addEventListener('click', () => stepFind(1));
 el<HTMLButtonElement>('find-prev').addEventListener('click', () => stepFind(-1));
 el<HTMLButtonElement>('find-close').addEventListener('click', closeFind);
+
+const renameInput = el<HTMLInputElement>('rename-input');
+renameInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        closeRename(true);
+    } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRename(false);
+    }
+});
+el<HTMLButtonElement>('rename-ok').addEventListener('click', () => closeRename(true));
+el<HTMLButtonElement>('rename-cancel').addEventListener('click', () => closeRename(false));
+el<HTMLButtonElement>('help-toggle').addEventListener('click', () => toggleHelp());
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

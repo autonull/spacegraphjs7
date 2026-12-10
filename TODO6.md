@@ -39,16 +39,23 @@ pixels/state generically. Work within one page session.
 
 ## 1. Current state (verified 2026-12-10, commit a7752731+)
 
-- 32/32 e2e passing, typecheck clean, shot script green.
+- 41/41 e2e passing (9 new for A/B/C below), 14/14 vitest unit tests in
+  `tests/text.test.ts`, typecheck clean, shot script green.
 - Terminals: one matrix HtmlNode per window (monospace, cell-exact),
   PTY-first with per-terminal sim fallback, click-to-type + Esc release,
-  selection/copy/IME/paste, wheel history, chords (`Ctrl+Shift+…`).
+  selection/copy/IME/paste, wheel history, chords (`Ctrl+Shift+…`),
+  clickable URLs, duplicate/rename, raise-on-focus. A PTY transport that
+  dies mid-session closes the window as disconnected (never a silent
+  freeze) and stays reopenable via undo-close.
 - Frames: fading head (move/resize/font-shift-drag), at-rest pip
   (unread/busy/scrolled-back), focus aerials via metaframes (solid, no dashes).
 - Satellites (`src/satellite.ts`): per-terminal graph-node controls at
   38%×46% of terminal size (capped 248×176), steppers for font/cols/rows,
-  side/fit/reset/hide; dive-grown, hidden by default.
-- Find (visible screen only), undo-close (`Ctrl+Shift+Z`, 10-deep),
+  side/fit/duplicate/reset/hide; dive-grown, hidden by default. Head-drag
+  free-parks the satellite (offset follows its terminal; `Side` unparks).
+- Find over the whole kept history (absolute matches; stepping scrolls the
+  window to off-screen hits), `?` shortcut-help card, undo-close
+  (`Ctrl+Shift+Z`, 10-deep),
   tile/fit/broadcast, notes (world + pinned HUD). Layout/notes/scrollback
   restore exists in code (`layout-v2`/`notes-v2` keys, `TermSession.restore`)
   but is disabled (`RESTORE_ENABLED = false` in main.ts + notes.ts):
@@ -56,11 +63,12 @@ pixels/state generically. Work within one page session.
 - `__zt` API in main is the test contract; `capabilities` is a superset
   list that may only grow (test-enforced).
 
-Known gaps that motivate §3 (all verified in code, not speculation):
-PTY socket close after open is ignored (frozen terminal, typing swallowed);
-find matches only the visible screen; no duplicate/rename terminal;
-overlapping windows have no raise-on-focus; satellite parking is
-side-toggle only; no in-app shortcut reference beyond a `title` tooltip.
+Known gaps remaining after this pass (see TODO7): restore re-enable is
+still deferred per surface (C3); satellite parking is in-session only
+(persists with C3); no light theme (Phase D stretch, not attempted);
+pinned-terminal HUD decided against for now (C4). Closed this pass: PTY
+disconnect freeze, visible-only find, no duplicate/rename, no
+raise-on-focus, side-toggle-only parking, tooltip-only discoverability.
 
 ## 2. Principles (how the five words apply)
 
@@ -105,9 +113,9 @@ side-toggle only; no in-app shortcut reference beyond a `title` tooltip.
 | # | Item | Change | Done when |
 |---|------|--------|-----------|
 | C1 | Raise on focus | Focusing a terminal raises its matrix node (project order) above overlapping neighbours; notes/satellites keep their rules. | E2E: overlap two windows, focus the behind one, its surface receives clicks first. |
-| C2 | Satellite free-parking | Dragging a satellite (its head) stores a relative offset from its terminal; side-toggle resets to parked default. Keep `draggable:false` core behaviour compensated by host projection from stored offset. | E2E or shot: moved satellite stays put after terminal move + reload. |
+| C2 | Satellite free-parking | Dragging a satellite (its head) stores a relative offset from its terminal; side-toggle resets to parked default. Keep `draggable:false` core behaviour compensated by host projection from stored offset. | E2E: moved satellite keeps its offset after its terminal moves; side-toggle restores the exact parked spot. Reload persistence waits on C3 (restore off). DONE. |
 | C3 | Restore your apps? No: all restore disabled for now | Generic resume is deferred — the space hosts arbitrary TUI apps, not just shells, and snapshotting foreign state is complicated. Implemented-but-off today: layout save/load (`layout-v2`), notes save/load (`notes-v2`, incl. welcome note), sim scrollback restore on boot/reopen, all behind `RESTORE_ENABLED = false` (main.ts + notes.ts). While off: boot seeds fresh + `fitAll`, nothing written, undo-close relaunches fresh (capture still records cwd/command/geometry for if/when it returns). Re-enable deliberately per surface when ready; never assume shell semantics for other apps. | Flipping both switches on must pass e2e unchanged except the reopen test (scrollback back) + `persistence` capability restored in impl and test list. |
-| C4 | Pin terminal to screen | Evaluate a HUD mode for terminals (like pinned notes) for a log-tail watcher while zoomed elsewhere. Prototype behind the satellite if it earns its place; delete if not. | Decision recorded here + shot; ship only if clearly useful. |
+| C4 | Pin terminal to screen | Evaluate a HUD mode for terminals (like pinned notes) for a log-tail watcher while zoomed elsewhere. Prototype behind the satellite if it earns its place; delete if not. | DECISION (2026-12-10): do not ship. The pip already carries the log-tail signal at rest (busy/unread/scrolled-back), and `fit` reaches a `logs` window in one chord; a HUD mirror would duplicate matrix rendering and pointer routing for a signal that is already visible. Revisit only if daily use shows the pip is not enough (TODO7). |
 
 ### Phase D — Beauty review (minimalist hacker aesthetic)
 
@@ -177,10 +185,10 @@ Lessons (do not rediscover):
 
 | Phase | Status | Evidence | Remaining |
 |-------|--------|----------|-----------|
-| A — Reliability | not started | — | A1 PTY disconnect, A2 legacy layout test, A3 unit tests |
-| B — Daily drivers | not started | — | B1 duplicate, B2 rename, B3 URLs, B4 scrollback find, B5 help overlay |
-| C — Space control | partially (pre-TODO6) | move/resize/tile/fit/undo-close landed earlier; all restore disabled behind switches (2026-12-10) | C1 raise-on-focus, C2 satellite parking, C3 restore re-enable (deferred), C4 pin evaluation |
-| D — Beauty review | partially (pre-TODO6) | shots green at a7752731; dashed borders removed | full shot-by-shot pass per checklist |
+| A — Reliability | done | A1: `severed PTY transport … disconnected, reopenable` e2e (`__zt.severPty` seam; `[pty disconnected]` line, capturable close). A2: `boot survives a legacy pre-v2 layout value` e2e + `sanitizeSavedTerms` unit tests (dead fields stripped, broken entries dropped). A3: `src/text.ts` + 14 vitest cases (`pnpm exec vitest run app/zoom-terminal/tests/text.test.ts`, ~1s) | — |
+| B — Daily drivers | done | B1 `duplicate clones …` (chord + satellite act), B2 `rename updates …` (chord/`Ctrl+Shift+R`, satellite title click, Esc cancels), B3 `echoed URLs render as links`, B4 `find steps to a match older than the viewport …` (absolute history matches; PTY `history` dump throttled 1/s), B5 `shortcut help card toggles …` (`?` button, `Ctrl+Shift+?`, Esc) | — |
+| C — Space control | done except C3 (deferred by design) | C1 `focusing an overlapped window raises it` (z-order projection + hit-test + frame restack; restack/reproject deferred a frame so focus-from-press never swallows the press). C2 `a satellite parks where dragged …` (head-drag offset; `Side` unparks to the exact parked spot). C3: restore still OFF behind both `RESTORE_ENABLED` switches (2026-12-10). C4: decided not to ship (see §3 C4 row) | C3 re-enable per surface → TODO7 |
+| D — Beauty review | done (stretch not attempted) | Shots recaptured; 01-overview (pips-only wall, thin menubar, nothing clipped), 06b (satellite legible; foot row now text — `Side/Fit/Duplicate/Reset` replaces ambiguous ◧ glyph), 07-deep-zoom (seamless cells, 1px cursor), 02/05/09 checked (solid affordances, no dashes/purple). Red marks in 06b are the shot script's resting mouse/focus, not at-rest chrome | Light theme stretch → TODO7 |
 
 Update this table as items land (status, evidence = commit + test names).
 
@@ -191,3 +199,6 @@ brittle); shots recaptured and reviewed; UI at rest unchanged or smaller;
 `capabilities` still a superset; this file's §5 updated; TODO5 untouched
 (history). The plan is done when Phases A–D are checked off above — then
 write the next TODO at root (TODO7.md), not by appending wishes here.
+
+Status 2026-12-10: A, B, C1, C2, C4 (decision) and D complete; C3 remains
+deliberately deferred. The deferred remainder lives in `TODO7.md`.

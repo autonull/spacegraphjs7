@@ -16,6 +16,24 @@ export type TermSession = {
     busy(): boolean;
     /** True when the underlying process/app has exited. */
     exited(): boolean;
+    /**
+     * True when the transport died under a still-live program (PTY socket
+     * lost). Distinct from `exited()`: the window closes, but the close is
+     * capturable by undo-close because the program did not end on its own.
+     */
+    disconnected?(): boolean;
+    /** Cut the transport without a kill (PTY): the disconnect seam for tests. */
+    sever?(): void;
+    /**
+     * Every kept history line, oldest first, when the session can expose it
+     * (sim: all output lines; PTY: the last dumped mirror). Absolute indices
+     * into this array are what find matches address.
+     */
+    historyLines?(): readonly string[] | undefined;
+    /** Ask the session to refresh its history dump (PTY round-trip). */
+    requestHistory?(): void;
+    /** Absolute history index of the first visible line. */
+    viewTop?(): number | undefined;
     /** Release resources (PTY kill, socket close). */
     dispose(): void;
     /** Register for server-pushed screen updates (PTY); simulated sessions tick instead. */

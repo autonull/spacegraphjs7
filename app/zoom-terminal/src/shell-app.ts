@@ -342,6 +342,8 @@ export const createShellApp = (
         scroll: (delta) => scrollTo(atOffset() - delta),
         history: () => ({ offset: endOffset() - atOffset(), total: endOffset() }),
         follow: () => scrollTo(endOffset()),
+        historyLines: () => state.lines,
+        viewTop: () => atOffset(),
         dispose: () => undefined,
         onScreen: (listener: (cause: ScreenCause) => void) => {
             screenListeners.add(listener);

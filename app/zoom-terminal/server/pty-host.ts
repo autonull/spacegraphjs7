@@ -11,7 +11,9 @@
  *   client → {type:'input', data} | {type:'resize', cols, rows}
  *   client → {type:'scroll', delta}   // positive = back through history
  *   client → {type:'bottom'}          // follow new output again
+ *   client → {type:'history'}         // dump every kept buffer line (find)
  *   client → {type:'kill'}
+ *   server → {type:'history', lines:[string]}  // absolute buffer lines, oldest first
  *   server → {type:'screen', cols, rows, top, history, altScreen, mouse, bracketedPaste, appCursor, cursor, lines:[{text, runs}]}
  *   server → {type:'exit', code}
  */
@@ -302,6 +304,17 @@ wss.on('connection', (ws: WebSocket) => {
                 viewTop = undefined;
                 push('bottom');
                 return;
+            case 'history': {
+                // Absolute buffer lines for find-in-scrollback: index aligns
+                // with the `top` a screen snapshot reports.
+                const buffer = term?.buffer.active;
+                if (!buffer || ws.readyState !== ws.OPEN) return;
+                const lines: string[] = [];
+                for (let y = 0; y < buffer.baseY + term!.rows; y += 1)
+                    lines.push(buffer.getLine(y)?.translateToString(true) ?? '');
+                ws.send(JSON.stringify({ type: 'history', lines }));
+                return;
+            }
             case 'kill':
                 proc?.kill();
                 return;

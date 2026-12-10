@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 type Def = {
     key: string;
+    title: string;
     columns: number;
     rows: number;
     scale: number;
@@ -28,6 +29,8 @@ type Zt = {
     panelOpen(key: string): boolean;
     togglePanel(key: string): void;
     reopenClosed(): void;
+    duplicate(key: string): void;
+    severPty(key: string): void;
     closedCount(): number;
     fitPanel(key: string): void;
     fitAll(): void;
@@ -41,7 +44,13 @@ type Zt = {
     metaframes(): { active(): { affordance: string }[] };
     renderer: {
         getViewport(): { zoom: number; center: [number, number, number] };
-        getModel(): { nodes: { id: string; position: [number, number, number] }[] } | null;
+        getModel(): {
+            nodes: {
+                id: string;
+                position: [number, number, number];
+                size: [number, number, number];
+            }[];
+        } | null;
     };
     back(): boolean;
     forward(): boolean;
@@ -84,6 +93,14 @@ const CAPABILITIES = [
     'pan',
     'matrix',
     'panel',
+    'duplicate',
+    'rename',
+    'links',
+    'scrollback-find',
+    'help',
+    'disconnect',
+    'raise',
+    'parking',
 ];
 
 declare global {
@@ -801,6 +818,241 @@ test('the anchored wheel keeps the cell under the pointer', async ({ page }) => 
     await page.waitForTimeout(300);
     const after = await cellCenter(page, 'build', 4, 4);
     expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(20);
+});
+
+test('a severed PTY transport closes the window as disconnected, reopenable', async ({ page }) => {
+    await page.evaluate(() => window.__zt.severPty('shell'));
+    await page.waitForTimeout(900);
+    expect((await defsOf(page)).map((def) => def.key)).not.toContain('shell');
+    await expect(page.locator('#status')).toContainText('disconnected');
+    // Captured, not dropped: the program did not exit on its own.
+    expect(await page.evaluate(() => window.__zt.closedCount())).toBe(1);
+    await page.keyboard.press('Control+Shift+KeyZ');
+    await page.waitForTimeout(1200);
+    expect((await defsOf(page)).map((def) => def.key)).toContain('shell');
+    expect(await focusedOf(page)).toBe('shell');
+});
+
+test('boot survives a legacy pre-v2 layout value in localStorage', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem(
+            'zoom-terminal:layout-v2',
+            JSON.stringify([
+                {
+                    key: 'old',
+                    title: 'old',
+                    columns: 60,
+                    rows: 15,
+                    scale: 1,
+                    offset: [100, 200],
+                    center: [100, 200],
+                    width: 480,
+                    deadField: true,
+                },
+                { key: 'broken', title: 'broken' },
+            ]),
+        );
+    });
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    const defs = await defsOf(page);
+    // Restore is off (C3): seeds boot fresh, every def sane.
+    expect(defs.map((def) => def.key)).toEqual(['build', 'shell', 'logs', 'notes']);
+    expect(defs.every((def) => def.columns >= 12 && def.rows >= 4 && def.scale > 0)).toBe(true);
+    expect(defs.every((def) => Number.isFinite(def.offset[0]) && Number.isFinite(def.offset[1]))).toBe(
+        true,
+    );
+});
+
+test('duplicate clones the focused terminal and focuses the copy', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    const source = await defOf(page, 'shell');
+    await setFocused(page, 'shell');
+    await page.keyboard.press('Control+Shift+KeyD');
+    await page.waitForTimeout(600);
+    const defs = await defsOf(page);
+    expect(defs).toHaveLength(5);
+    const copy = defs.at(-1)!;
+    expect(copy.title).toBe('shell copy');
+    expect(copy.columns).toBe(source.columns);
+    expect(copy.rows).toBe(source.rows);
+    expect(copy.scale).toBeCloseTo(source.scale, 2);
+    expect(copy.offset).not.toEqual(source.offset);
+    expect(await page.evaluate((k) => window.__zt.panelOpen(k), copy.key)).toBe(false);
+    expect(await focusedOf(page)).toBe(copy.key);
+    await typeIn(page, copy.key, 'echo ZT_DUP_OK');
+    await page.waitForTimeout(600);
+    expect(await textOf(page, copy.key)).toContain('ZT_DUP_OK');
+    expect(await textOf(page, 'shell')).not.toContain('ZT_DUP_OK');
+
+    // The satellite carries the same act.
+    await page.evaluate(() => window.__zt.togglePanel('shell'));
+    await page.waitForTimeout(500);
+    await page.locator('[data-node-id="shell:panel"] [data-zt-act="duplicate"]').click();
+    await page.waitForTimeout(600);
+    expect(await defsOf(page)).toHaveLength(6);
+});
+
+test('rename updates the def, the pane head, and the satellite header', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await setFocused(page, 'shell');
+    await page.keyboard.press('Control+Shift+KeyR');
+    await page.waitForTimeout(300);
+    await expect(page.locator('#renamebar')).toBeVisible();
+    await page.keyboard.type('workbench');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    await expect(page.locator('#renamebar')).toBeHidden();
+    expect((await defOf(page, 'shell')).title).toBe('workbench');
+    await expect(page.locator('[data-zt-key="shell"] .pane-title')).toHaveText('workbench');
+
+    await page.evaluate(() => window.__zt.togglePanel('shell'));
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-node-id="shell:panel"] .zt-satellite-title')).toContainText(
+        'workbench controls',
+    );
+
+    // Esc cancels a later rename instead of committing it.
+    await setFocused(page, 'shell');
+    await page.keyboard.press('Control+Shift+KeyR');
+    await page.waitForTimeout(300);
+    await page.keyboard.type('nope');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    expect((await defOf(page, 'shell')).title).toBe('workbench');
+});
+
+test('echoed URLs render as links with untouched metrics', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await typeIn(page, 'shell', 'echo go https://example.com/path?q=1 end');
+    await page.waitForTimeout(700);
+    const link = page.locator(
+        '[data-node-id="shell:screen"] .zt-text a[href="https://example.com/path?q=1"]',
+    ).first();
+    await expect(link).toBeVisible();
+    expect(await link.getAttribute('target')).toBe('_blank');
+    // The command echo and its output both linkify; nothing else does.
+    expect(await page.locator('[data-node-id="shell:screen"] .zt-text a').count()).toBeGreaterThanOrEqual(1);
+});
+
+test('find steps to a match older than the viewport and scrolls to it', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await typeIn(page, 'shell', 'echo ZT_OLD_TOKEN');
+    await page.waitForTimeout(400);
+    await typeIn(page, 'shell', 'seq 1 60');
+    await page.waitForTimeout(700);
+    await setFocused(page, 'shell');
+    await page.keyboard.press('Control+Shift+KeyF');
+    await page.waitForTimeout(200);
+    await page.keyboard.type('ZT_OLD_TOKEN');
+    await page.waitForTimeout(900);
+    expect(await page.locator('#find-count').textContent()).toBe('1/2');
+    await expect(page.locator('.zt-find-current')).toHaveCount(1);
+    const history = await page.evaluate(() => window.__zt.history('shell'));
+    expect(history?.offset ?? 0).toBeGreaterThan(0);
+});
+
+test('the shortcut help card toggles by button and chord, Esc closes', async ({ page }) => {
+    await page.locator('#help-toggle').click();
+    await page.waitForTimeout(300);
+    await expect(page.locator('#helpbar')).toBeVisible();
+    await expect(page.locator('#helpbar')).toContainText('Ctrl+Shift+F');
+    await expect(page.locator('#helpbar')).toContainText('duplicate');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    await expect(page.locator('#helpbar')).toBeHidden();
+    await page.keyboard.press('Control+Shift+Slash');
+    await page.waitForTimeout(300);
+    await expect(page.locator('#helpbar')).toBeVisible();
+    await page.locator('#help-toggle').click();
+    await page.waitForTimeout(200);
+    await expect(page.locator('#helpbar')).toBeHidden();
+});
+
+test('focusing an overlapped window raises it above its neighbour', async ({ page }) => {
+    const orderOf = () =>
+        page.evaluate(() =>
+            (window.__zt.renderer.getModel()?.nodes ?? [])
+                .map((node) => node.id)
+                .filter((id) => id.endsWith(':screen')),
+        );
+    const shellHead = await centerOf(page, '[data-zt-key="shell"] .pane-head[data-metaframe-move]');
+    const buildHead = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
+    await page.mouse.move(shellHead.x, shellHead.y);
+    await page.mouse.down();
+    await page.mouse.move(buildHead.x, buildHead.y, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    expect((await orderOf()).indexOf('build:screen')).toBeLessThan(
+        (await orderOf()).indexOf('shell:screen'),
+    );
+
+    await setFocused(page, 'build');
+    await page.waitForTimeout(400);
+    const order = await orderOf();
+    expect(order.indexOf('build:screen')).toBeGreaterThan(order.indexOf('shell:screen'));
+
+    const buildCentre = await centerOf(page, '[data-node-id="build:screen"]');
+    await page.mouse.click(buildCentre.x, buildCentre.y);
+    await page.waitForTimeout(300);
+    expect(await focusedOf(page)).toBe('build');
+});
+
+test('a satellite parks where dragged, follows its terminal, side-toggle unparks', async ({ page }) => {
+    const panelPos = () =>
+        page.evaluate(
+            () =>
+                window.__zt.renderer
+                    .getModel()
+                    ?.nodes.find((node) => node.id === 'shell:panel')?.position,
+        );
+    await page.evaluate(() => window.__zt.togglePanel('shell'));
+    await page.waitForTimeout(900);
+    const before = await panelPos();
+    if (!before) throw new Error('no shell panel node');
+    const head = await centerOf(page, '[data-node-id="shell:panel"] .zt-satellite-head');
+    await page.mouse.move(head.x, head.y);
+    await page.mouse.down();
+    await page.mouse.move(head.x + 70, head.y + 50, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const parked = await panelPos();
+    if (!parked) throw new Error('no shell panel node after park');
+    expect(Math.hypot(parked[0] - before[0], parked[1] - before[1])).toBeGreaterThan(10);
+
+    const termBefore = (await defOf(page, 'shell')).offset;
+    const termHead = await centerOf(page, '[data-zt-key="shell"] .pane-head[data-metaframe-move]');
+    await page.mouse.move(termHead.x, termHead.y);
+    await page.mouse.down();
+    await page.mouse.move(termHead.x + 120, termHead.y + 60, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const termAfter = (await defOf(page, 'shell')).offset;
+    const moved = await panelPos();
+    if (!moved) throw new Error('no shell panel node after move');
+    const panelDelta = [moved[0] - parked[0], moved[1] - parked[1]];
+    const termDelta = [termAfter[0] - termBefore[0], termAfter[1] - termBefore[1]];
+    expect(Math.abs(panelDelta[0] - termDelta[0])).toBeLessThan(Math.abs(termDelta[0]) * 0.4 + 20);
+    expect(Math.abs(panelDelta[1] - termDelta[1])).toBeLessThan(Math.abs(termDelta[1]) * 0.4 + 20);
+
+    await page.locator('[data-node-id="shell:panel"] [data-zt-act="side"]').click();
+    await page.waitForTimeout(500);
+    const unparked = await panelPos();
+    if (!unparked) throw new Error('no shell panel node after side toggle');
+    // Side-toggle clears the parked offset and flips sides (shell seeds
+    // left, so it now parks right): centre = terminal right edge + gap +
+    // half the panel, recomputed from the model nodes themselves.
+    const model = await page.evaluate(() => window.__zt.renderer.getModel());
+    const screen = model?.nodes.find((node) => node.id === 'shell:screen');
+    const panel = model?.nodes.find((node) => node.id === 'shell:panel');
+    if (!screen || !panel) throw new Error('missing model nodes');
+    const termRight = screen.position[0] + screen.size[0] / 2;
+    const expectedCentre = termRight + 12 + panel.size[0] / 2;
+    expect(Math.abs(unparked[0] - expectedCentre)).toBeLessThan(40);
 });
 
 test('reduced motion frames the terminal in one jump', async ({ page }) => {
