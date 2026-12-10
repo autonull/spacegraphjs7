@@ -12,7 +12,14 @@ file is the repo-root zoom-terminal series (TODO1–TODO6 at root).
 
 ---
 
-## 0. Resume protocol
+## 0. Fresh-session protocol (developer, not the apps)
+
+This section is how a new *coding* session resumes work on this repo. It is
+not an in-app resume feature, and nothing here may assume the space hosts
+only shells: `mountTerminalTuiSpace` can host arbitrary TUI apps, each with
+its own state. **Generic app-state resume is deferred** (see C3) — a fresh
+session must not design anything that snapshots or restores another app's
+pixels/state generically.
 
 1. Read this file, then `TODO5.md` (completed history — do not redo it),
    then `app/zoom-terminal/src/main.ts` structure and `TODO5` lessons below.
@@ -60,7 +67,9 @@ side-toggle only; no in-app shortcut reference beyond a `title` tooltip.
   daily driver reaches for beat showcase features.
 - **Flexible:** everything in the space is movable, resizable, hideable,
   rescuable. Nothing screen-fixed except the menubar and transient tools
-  (find bar).
+  (find bar). Resume means *relaunch* (geometry + cwd + command), never
+  app-state restore — unless an app implements restore itself (the sim
+  shell's scrollback is the current, only example).
 - **Reliable:** disconnects and accidents degrade visibly, never silently
   freeze. Pure logic gets fast unit tests; e2e stays behavioural.
 - **Beautiful:** dark graphite, one mono stack, hairlines, no decoration.
@@ -93,7 +102,7 @@ side-toggle only; no in-app shortcut reference beyond a `title` tooltip.
 |---|------|--------|-----------|
 | C1 | Raise on focus | Focusing a terminal raises its matrix node (project order) above overlapping neighbours; notes/satellites keep their rules. | E2E: overlap two windows, focus the behind one, its surface receives clicks first. |
 | C2 | Satellite free-parking | Dragging a satellite (its head) stores a relative offset from its terminal; side-toggle resets to parked default. Keep `draggable:false` core behaviour compensated by host projection from stored offset. | E2E or shot: moved satellite stays put after terminal move + reload. |
-| C3 | Camera persistence | Debounced save of viewport (centre+zoom); boot restores it instead of `fitAll` when present; `fit` button remains the way back. | E2E: move camera, reload, viewport restored; clear-storage boot still fits all. |
+| C3 | Relaunch, don't resume (replaces camera persistence) | Generic TUI app-state resume is **deferred**: apps are not just shells, and snapshotting foreign state is complicated and brittle. Instead, formalise what already works: every window carries a relaunch descriptor (kind, command if any, cwd, grid, offset, satellite side/open) captured at boot/close; reload and undo-close *relaunch fresh* from it. Camera always `fitAll`s on boot (predictable for any app mix; `fit` remains the way back). App-owned restore (sim scrollback) stays app-internal opt-in via `TermSession.restore`. | E2E: reload relaunches a `?program=` window in its cwd with saved geometry; undo-close after a programmatic (non-shell) window relaunches it fresh; no camera state in storage. |
 | C4 | Pin terminal to screen | Evaluate a HUD mode for terminals (like pinned notes) for a log-tail watcher while zoomed elsewhere. Prototype behind the satellite if it earns its place; delete if not. | Decision recorded here + shot; ship only if clearly useful. |
 
 ### Phase D — Beauty review (minimalist hacker aesthetic)
@@ -165,7 +174,7 @@ Lessons (do not rediscover):
 |-------|--------|----------|-----------|
 | A — Reliability | not started | — | A1 PTY disconnect, A2 legacy layout test, A3 unit tests |
 | B — Daily drivers | not started | — | B1 duplicate, B2 rename, B3 URLs, B4 scrollback find, B5 help overlay |
-| C — Space control | partially (pre-TODO6) | move/resize/tile/fit/undo-close landed earlier | C1 raise-on-focus, C2 satellite parking, C3 camera persistence, C4 pin evaluation |
+| C — Space control | partially (pre-TODO6) | move/resize/tile/fit/undo-close landed earlier | C1 raise-on-focus, C2 satellite parking, C3 relaunch-by-descriptor (generic resume deferred), C4 pin evaluation |
 | D — Beauty review | partially (pre-TODO6) | shots green at a7752731; dashed borders removed | full shot-by-shot pass per checklist |
 
 Update this table as items land (status, evidence = commit + test names).
