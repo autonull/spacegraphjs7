@@ -119,7 +119,8 @@ const snapshot = (
     term: Terminal,
     viewTop: number | undefined,
     cwd: string,
-    cause: 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit',
+    winTitle: string,
+    cause: 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title',
 ): Record<string, unknown> => {
     const buffer = term.buffer.active;
     const alternate = buffer.type === 'alternate';
@@ -184,6 +185,7 @@ const snapshot = (
         // The cursor belongs to the live screen only.
         cursor: following ? { x: buffer.cursorX, y: buffer.cursorY } : null,
         cwd,
+        title: winTitle,
         lines,
     };
 };
@@ -217,8 +219,12 @@ wss.on('connection', (ws: WebSocket) => {
     let viewTop: number | undefined;
     /** The program's working directory; read per frame, which is one syscall. */
     let cwd = '';
+    /** Window title the program set via OSC 0/2 (vim, ssh, …); '' = none. */
+    let winTitle = '';
 
-    const push = (cause: 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit'): void => {
+    const push = (
+        cause: 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title',
+    ): void => {
         if (!term || ws.readyState !== ws.OPEN) return;
         if (proc) {
             try {
@@ -227,7 +233,7 @@ wss.on('connection', (ws: WebSocket) => {
                 // Not every platform exposes a process directory; keep the last value.
             }
         }
-        ws.send(JSON.stringify(snapshot(term, viewTop, cwd, cause)));
+        ws.send(JSON.stringify(snapshot(term, viewTop, cwd, winTitle, cause)));
     };
     const schedulePush = (): void => {
         if (pushTimer) return;
@@ -274,6 +280,10 @@ wss.on('connection', (ws: WebSocket) => {
                 });
                 // Mirror replies (capability answers the program queries for).
                 term.onData((data) => proc?.write(data));
+                term.onTitleChange((title) => {
+                    winTitle = title;
+                    push('title');
+                });
                 proc.onData((data) => {
                     if (process.env.ZT_DEBUG)
                         console.log('[pty]', file, data.length, JSON.stringify(data.slice(0, 60)));

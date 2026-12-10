@@ -943,6 +943,40 @@ test('sim scrollback survives reload with the layout', async ({ page }) => {
     expect(text).toContain('ZT_SCROLLBACK_MARKER');
 });
 
+test('a program-set window title names the window head', async ({ page }) => {
+    const code =
+        "import sys,time;sys.stdout.write(chr(27)+']2;ZT_TITLE'+chr(7));sys.stdout.flush();time.sleep(30)";
+    await page.goto(
+        `/?mode=pty&program=/usr/bin/python3&args=${encodeURIComponent(JSON.stringify(['-c', code]))}`,
+    );
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.waitForTimeout(1500);
+    expect((await defsOf(page)).find((def) => def.key === 'build')?.title).toBe('ZT_TITLE');
+});
+
+test('a custom program survives duplicate and reload', async ({ page }) => {
+    await page.goto(
+        `/?mode=pty&program=/usr/bin/python3&args=${encodeURIComponent(JSON.stringify(['-u']))}`,
+    );
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.waitForTimeout(1000);
+    expect(await textOf(page, 'build')).toContain('>>>');
+
+    await page.evaluate(() => window.__zt.duplicate('build'));
+    await page.waitForTimeout(1000);
+    const copy = (await defsOf(page)).find((def) => def.title === 'build copy');
+    expect(copy).toBeTruthy();
+    expect(await textOf(page, copy!.key)).toContain('>>>');
+
+    await page.reload();
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.waitForTimeout(1200);
+    const restored = (await defsOf(page)).find((def) => def.key === copy!.key);
+    expect(restored?.title).toBe('build copy');
+    // The copy still runs python3 after reload: its command persisted.
+    expect(await textOf(page, copy!.key)).toContain('>>>');
+});
+
 test('duplicate clones the focused terminal and focuses the copy', async ({ page }) => {
     await page.goto('/?mode=sim');
     await page.waitForFunction(() => window.__zt?.ready === true);

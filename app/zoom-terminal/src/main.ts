@@ -105,6 +105,17 @@ const THEME = themeFromDesignTokens(LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS, {
 const urlParams = new URLSearchParams(location.search);
 const modeParam = urlParams.get('mode');
 const programParam = urlParams.get('program') ?? undefined;
+/** `?args=["-u"]` — a JSON string array, so arguments may contain spaces. */
+const argsParam = ((): string[] | undefined => {
+    try {
+        const value: unknown = JSON.parse(urlParams.get('args') ?? 'null');
+        return Array.isArray(value) && value.every((arg) => typeof arg === 'string')
+            ? (value as string[])
+            : undefined;
+    } catch {
+        return undefined;
+    }
+})();
 
 type TermDef = {
     key: string;
@@ -116,6 +127,9 @@ type TermDef = {
     shell: TermSession;
     kind: 'sim' | 'pty';
     command?: string;
+    args?: string[];
+    /** User-renamed: a program-set title must not override this. */
+    titleCustom: boolean;
     /** Output arrived since this window was last focused. */
     unread: boolean;
     lastOutputAt: number;
@@ -153,7 +167,10 @@ const loadSaved = (): SavedTerm[] | undefined => {
     }
 };
 
-type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt' | 'z'> & {
+type SeedDef = Omit<
+    TermDef,
+    'shell' | 'kind' | 'unread' | 'lastOutputAt' | 'z' | 'titleCustom'
+> & {
     readonly boot: readonly string[];
     readonly worker?: boolean;
 };
@@ -249,6 +266,9 @@ const saveLayout = (): void => {
                     panelOpen: def.panelOpen,
                     panelSide: def.panelSide,
                     ...(def.panelOffset ? { panelOffset: def.panelOffset } : {}),
+                    ...(def.command ? { command: def.command } : {}),
+                    ...(def.args?.length ? { args: def.args } : {}),
+                    ...(def.titleCustom ? { titleCustom: true } : {}),
                     // Scrollback lines are written only for sim sessions:
                     // PTY restore is a no-op, so its lines are never read back.
                     ...(RESTORE_ENABLED && def.kind === 'sim'
@@ -581,6 +601,8 @@ type MakeDef = {
     readonly boot: readonly string[];
     readonly worker?: boolean;
     readonly command?: string;
+    readonly args?: readonly string[];
+    readonly titleCustom?: boolean;
     readonly cwd?: string;
     readonly panelOpen?: boolean;
     readonly panelSide?: 'left' | 'right';
@@ -592,6 +614,7 @@ const makeDef = (opts: MakeDef): TermDef => {
     if (isPty) {
         const pty = createPtySession(opts.columns, opts.rows, {
             ...(opts.command ? { command: opts.command } : {}),
+            ...(opts.args?.length ? { args: [...opts.args] } : {}),
             ...(opts.cwd ? { cwd: opts.cwd } : {}),
         });
         pendingReady.set(opts.key, pty.ready);
@@ -609,6 +632,8 @@ const makeDef = (opts: MakeDef): TermDef => {
         shell,
         kind: isPty ? 'pty' : 'sim',
         command: opts.command,
+        args: opts.args ? [...opts.args] : undefined,
+        titleCustom: opts.titleCustom ?? false,
         unread: false,
         lastOutputAt: Date.now(),
         panelOpen: opts.panelOpen ?? false,
@@ -632,7 +657,19 @@ const markOutput = (def: TermDef): void => {
 
 /** PTY sessions push screens; re-project that terminal on every push. */
 const wireScreen = (def: TermDef): void => {
+    // A custom program's title (vim, python, …) names its window until the
+    // user renames it; after that the manual title wins. Default-shell
+    // windows never adopt: shells like fish retitle on every prompt
+    // (`~/proj - fish`), which would churn the window's identity. Adopt
+    // once now: a title set during boot must not wait for more output.
+    const adoptTitle = (): void => {
+        const progTitle = def.shell.title?.();
+        if (progTitle && def.command && !def.titleCustom && progTitle !== def.title)
+            def.title = progTitle;
+    };
+    adoptTitle();
     def.shell.onScreen((cause) => {
+        adoptTitle();
         // Only real output counts as activity: a scroll reply redraws the same
         // lines, and re-marking it would make every window look unread.
         if (cause === 'output') markOutput(def);
@@ -724,6 +761,8 @@ const duplicateTerminal = (key: string): TermDef | undefined => {
         offset: [source.offset[0] + 90, source.offset[1] + 120],
         boot: BOOT_BANNER(`${source.title} copy`),
         command: source.command,
+        args: source.args,
+        titleCustom: true,
         cwd: source.shell.cwd?.(),
         panelSide: source.panelSide,
     });
@@ -743,6 +782,8 @@ type ClosedTerm = {
     readonly panelSide: 'left' | 'right';
     readonly panelOffset?: [number, number];
     readonly command?: string;
+    readonly args?: readonly string[];
+    readonly titleCustom: boolean;
     readonly cwd?: string;
     readonly lines?: readonly string[];
 };
@@ -766,6 +807,8 @@ const reopenClosed = (): void => {
         offset: closed.offset,
         boot: BOOT_BANNER(closed.title),
         command: closed.command,
+        args: closed.args,
+        titleCustom: closed.titleCustom,
         cwd: closed.cwd,
         panelOpen: closed.panelOpen,
         panelSide: closed.panelSide,
@@ -805,6 +848,8 @@ const removeTerminal = (key: string): void => {
             panelSide: def.panelSide,
             panelOffset: def.panelOffset,
             command: def.command,
+            args: def.args,
+            titleCustom: def.titleCustom,
             cwd: state.cwd ?? def.shell.cwd?.(),
             lines: state.lines,
         });
@@ -1353,6 +1398,7 @@ const closeRename = (commit = false): void => {
     input.value = '';
     if (def && title && title !== def.title) {
         def.title = title;
+        def.titleCustom = true;
         saveLayout();
         frames?.syncChrome();
         relayout();
@@ -1747,7 +1793,9 @@ const buildInitialDefs = (): TermDef[] => {
                 scale: entry.scale,
                 offset: entry.offset,
                 boot: BOOT_BANNER(entry.title),
-                command: index === 0 ? programParam : undefined,
+                command: entry.command ?? (index === 0 ? programParam : undefined),
+                args: entry.args ?? (index === 0 ? argsParam : undefined),
+                titleCustom: entry.titleCustom ?? false,
                 cwd: entry.cwd,
                 panelOpen: entry.panelOpen ?? false,
                 panelSide: entry.panelSide ?? 'right',
@@ -1771,6 +1819,7 @@ const buildInitialDefs = (): TermDef[] => {
             boot: seed.boot,
             worker: seed.worker,
             command: index === 0 ? programParam : undefined,
+            args: index === 0 ? argsParam : undefined,
             panelOpen: seed.panelOpen,
             panelSide: seed.panelSide,
         }),
@@ -1960,6 +2009,7 @@ const boot = async (): Promise<void> => {
             const def = defOf(key);
             if (!def) return;
             def.title = title;
+            def.titleCustom = true;
             saveLayout();
             frames?.syncChrome();
             relayout();

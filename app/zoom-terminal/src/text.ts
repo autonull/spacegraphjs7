@@ -103,6 +103,11 @@ export type SavedTerm = {
     offset: [number, number];
     /** Parked satellite offset from its default spot, when head-dragged. */
     panelOffset?: [number, number];
+    /** Custom program for a PTY window (absent = the user's shell). */
+    command?: string;
+    args?: readonly string[];
+    /** The user renamed this window; a program-set title must not override. */
+    titleCustom?: boolean;
     cwd?: string;
     lines?: readonly string[];
     panelOpen?: boolean;
@@ -128,6 +133,7 @@ const pairOf = (value: unknown): [number, number] | undefined => {
 export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
     if (!Array.isArray(value)) return undefined;
     const terms: SavedTerm[] = [];
+    const seen = new Set<string>();
     for (const entry of value) {
         if (!entry || typeof entry !== 'object') continue;
         const raw = entry as Record<string, unknown>;
@@ -139,6 +145,9 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
         if (
             typeof raw['key'] !== 'string' ||
             !raw['key'] ||
+            // ':' is the node-id separator (`key:screen`); such a key breaks lookup.
+            raw['key'].includes(':') ||
+            seen.has(raw['key']) ||
             typeof raw['title'] !== 'string' ||
             !raw['title'] ||
             columns === undefined ||
@@ -150,15 +159,21 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
             scale <= 0
         )
             continue;
+        seen.add(raw['key']);
         const lines = Array.isArray(raw['lines'])
             ? raw['lines'].filter((line): line is string => typeof line === 'string')
+            : undefined;
+        const args = Array.isArray(raw['args'])
+            ? raw['args'].filter((arg): arg is string => typeof arg === 'string')
             : undefined;
         terms.push({
             key: raw['key'],
             title: raw['title'],
-            columns: Math.round(columns),
-            rows: Math.round(rows),
-            scale,
+            // Clamp to the mirror's own bounds: a corrupt huge grid must not
+            // allocate a giant matrix (the server clamps its side likewise).
+            columns: clamp(Math.round(columns), 10, 400),
+            rows: clamp(Math.round(rows), 4, 200),
+            scale: clamp(scale, 0.4, 2.5),
             offset,
             ...(panelOffset ? { panelOffset } : {}),
             ...(typeof raw['cwd'] === 'string' ? { cwd: raw['cwd'] } : {}),
@@ -167,6 +182,11 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
             ...(raw['panelSide'] === 'left' || raw['panelSide'] === 'right'
                 ? { panelSide: raw['panelSide'] }
                 : {}),
+            ...(typeof raw['command'] === 'string' && raw['command']
+                ? { command: raw['command'] }
+                : {}),
+            ...(args?.length ? { args } : {}),
+            ...(raw['titleCustom'] === true ? { titleCustom: true } : {}),
         });
     }
     return terms.length ? terms : undefined;

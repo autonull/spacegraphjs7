@@ -51,6 +51,8 @@ export type TermSession = {
     follow?(): void;
     /** The program's working directory, when it can be read. */
     cwd?(): string | undefined;
+    /** Window title set by the program (OSC 0/2), when it sets one. */
+    title?(): string | undefined;
     /** True when the program asked for mouse reports; the host then keeps its pointer. */
     tracksMouse(): boolean;
     /**

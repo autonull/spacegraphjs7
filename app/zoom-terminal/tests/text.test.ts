@@ -145,6 +145,62 @@ describe('sanitizeSavedTerms', () => {
         ).toBeUndefined();
     });
 
+    test('duplicate and colon-bearing keys are dropped, first wins', () => {
+        const base = { title: 'ok', columns: 40, rows: 10, scale: 1, offset: [0, 0] };
+        const terms = sanitizeSavedTerms([
+            { ...base, key: 'ok', panelOffset: [1, 2] },
+            { ...base, key: 'ok', title: 'second' },
+            { ...base, key: 'has:colon' },
+        ]);
+        expect(terms).toHaveLength(1);
+        expect(terms?.[0]).toMatchObject({ key: 'ok', title: 'ok', panelOffset: [1, 2] });
+    });
+
+    test('out-of-range grids clamp to the mirror bounds', () => {
+        const [term] = sanitizeSavedTerms([
+            { key: 'big', title: 'big', columns: 9999, rows: 999, scale: 99, offset: [0, 0] },
+        ])!;
+        expect(term).toMatchObject({ columns: 400, rows: 200, scale: 2.5 });
+    });
+
+    test('command, args and titleCustom survive; junk in them is stripped', () => {
+        const [term] = sanitizeSavedTerms([
+            {
+                key: 'py',
+                title: 'py',
+                columns: 68,
+                rows: 20,
+                scale: 1,
+                offset: [0, 0],
+                command: '/usr/bin/python3',
+                args: ['-u', 42, null],
+                titleCustom: true,
+            },
+        ])!;
+        expect(term).toMatchObject({
+            command: '/usr/bin/python3',
+            args: ['-u'],
+            titleCustom: true,
+        });
+        const [plain] = sanitizeSavedTerms([
+            {
+                key: 'sh',
+                title: 'sh',
+                columns: 68,
+                rows: 20,
+                scale: 1,
+                offset: [0, 0],
+                command: 42,
+                args: 'nope',
+                titleCustom: 'yes',
+            },
+        ])!;
+        expect(plain).toMatchObject({ key: 'sh' });
+        expect(plain?.command).toBeUndefined();
+        expect(plain?.args).toBeUndefined();
+        expect(plain?.titleCustom).toBeUndefined();
+    });
+
     test('non-array and all-invalid values yield undefined', () => {
         expect(sanitizeSavedTerms('nope')).toBeUndefined();
         expect(sanitizeSavedTerms(null)).toBeUndefined();

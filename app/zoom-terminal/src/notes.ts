@@ -248,7 +248,10 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 return undefined;
             }
         };
+        const seen = new Set<number>();
         const adopt = (note: Note): void => {
+            if (seen.has(note.n)) return;
+            seen.add(note.n);
             notes.push(note);
             counter = Math.max(counter, note.n);
             if (note.pinned) mountWidget(note);

@@ -45,9 +45,11 @@ export type PtyScreen = {
     readonly appCursor: boolean;
     /** The program's working directory, as the host reads it. */
     readonly cwd?: string;
+    /** Window title set by the program (OSC 0/2), as the host tracks it. */
+    readonly title?: string;
 };
 
-export type ScreenCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit';
+export type ScreenCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
 
 const DEFAULT_CELL: TerminalTuiCell = {
     text: ' ',
@@ -105,7 +107,7 @@ export type PtySessionHandle = TermSession & { readonly ready: Promise<boolean> 
 export const createPtySession = (
     columns: number,
     rows: number,
-    opts: { readonly cwd?: string; readonly command?: string } = {},
+    opts: { readonly cwd?: string; readonly command?: string; readonly args?: readonly string[] } = {},
 ): PtySessionHandle => {
     let cols = columns;
     let rowCount = rows;
@@ -165,6 +167,7 @@ export const createPtySession = (
                     rows: rowCount,
                     ...(opts.cwd ? { cwd: opts.cwd } : {}),
                     ...(opts.command ? { command: opts.command } : {}),
+                    ...(opts.args?.length ? { args: [...opts.args] } : {}),
                 }),
             );
         });
@@ -330,6 +333,7 @@ export const createPtySession = (
             screen ? { offset: screen.history - screen.top, total: screen.history } : undefined,
         follow: () => send({ type: 'bottom' }),
         cwd: () => screen?.cwd,
+        title: () => screen?.title || undefined,
         tracksMouse: () => screen?.mouse ?? false,
         paste: (text) => (screen?.bracketedPaste ? terminalTuiPaste(text) : text),
         snapshotState: () => ({

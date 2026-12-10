@@ -10,7 +10,7 @@ commands and ports are unchanged (`app/zoom-terminal/`: `pnpm run dev`,
 `pnpm exec vitest run app/zoom-terminal/tests` from the repo root —
 Playwright only matches `*.spec.ts`, unit tests are `*.test.ts`).
 
-Current state at handoff: 44/44 e2e, 15/15 unit tests, typecheck clean,
+Current state at handoff: 46/46 e2e, 18/18 unit tests, typecheck clean,
 shots recaptured and reviewed in both colour schemes. Layout, sim
 scrollback and notes all persist across reloads; PTY sessions relaunch
 fresh in their saved cwd by design.
