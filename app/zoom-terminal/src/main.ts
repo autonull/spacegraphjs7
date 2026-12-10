@@ -1,5 +1,5 @@
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-import { DEFAULT_THEME, type RenderModel, type RenderNode } from '@spacegraphjs/renderer';
+import { DEFAULT_THEME, type RenderModel } from '@spacegraphjs/renderer';
 import {
     defaultTokens,
     themeFromDesignTokens,
@@ -8,13 +8,11 @@ import {
 import type { GraphSpec } from 'spacegraphjs';
 import {
     mountTerminalTuiSpace,
-    terminalTuiColor,
     type TerminalSink,
-    type TerminalTuiSnapshot,
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
-import { advanceEm, EM, FONT_FAMILY, LEADING } from '../../pi-repl/src/tui-render';
+import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
 import { createShellApp } from './shell-app';
 import { createPtySession, wheelLines } from './pty-app';
 import type { TermSession } from './session';
@@ -22,13 +20,12 @@ import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } fr
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
+import { cellHeight, cellWidth, mountProjection } from './render';
 import {
-    escapeHtml,
     findMatches,
     sanitizeSavedTerms,
     selectionOrder,
     selectionText as selectionTextOf,
-    urlRuns,
     wordAt,
     type CellPoint,
     type FindMatch,
@@ -42,7 +39,6 @@ import {
     keyOfNode,
     LIGHT_SCHEME,
     parseJson,
-    SURFACE,
 } from './util';
 
 /**
@@ -239,6 +235,15 @@ const renameInput = el<HTMLInputElement>('rename-input');
 const helpBar = el('helpbar');
 const helpToggle = el('help-toggle');
 const broadcastEl = el('broadcast');
+const addTerminalEl = el<HTMLButtonElement>('add-terminal');
+const addNoteEl = el<HTMLButtonElement>('add-note');
+const tileEl = el<HTMLButtonElement>('tile');
+const fitEl = el<HTMLButtonElement>('fit');
+const findNextEl = el<HTMLButtonElement>('find-next');
+const findPrevEl = el<HTMLButtonElement>('find-prev');
+const findCloseEl = el<HTMLButtonElement>('find-close');
+const renameOkEl = el<HTMLButtonElement>('rename-ok');
+const renameCancelEl = el<HTMLButtonElement>('rename-cancel');
 
 /** The menubar line, mirrored to the polite live region for screen readers. */
 const status = (text: string): void => {
@@ -309,151 +314,27 @@ const worldRects = new Map<string, { x: number; y: number; width: number; height
 /** The last fragments handed to `project()`: notes re-project through them. */
 let lastSpecs: readonly GraphSpec[] = [];
 
-/** One run's markup: styled spans, with `http(s)://…` runs as real links. */
-const linkedRunHtml = (text: string, style: string): string => {
-    const span = (part: string): string =>
-        `<span${style ? ` style="${style}"` : ''}>${escapeHtml(part)}</span>`;
-    const urls = urlRuns(text);
-    if (!urls.length) return span(text);
-    let html = '';
-    let at = 0;
-    for (const url of urls) {
-        html += span(text.slice(at, url.start));
-        html +=
-            `<span${style ? ` style="${style}"` : ''}>` +
-            `<a href="${escapeHtml(url.text)}" target="_blank" rel="noopener">${escapeHtml(url.text)}</a></span>`;
-        at = url.end;
-    }
-    return html + span(text.slice(at));
-};
-
-/**
- * One node per terminal: glyphs in one text flow, cell backgrounds as exact
- * row-height rects under them. An inline background stops at the font box and
- * leaves a gap between rows; these rects are the line pitch exactly.
- */
-const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['nodes'][number] => {
-    const columns = snapshot.columns;
-    const rows = Math.max(1, snapshot.rows.length);
-    const charW = cellWidth(def.scale);
-    const lineH = cellHeight(def.scale);
-    const width = columns * charW;
-    const height = rows * lineH;
-    const [left, top] = def.offset;
-    worldRects.set(def.key, { x: left, y: top - height, width, height });
-    const cells: string[] = [];
-    const lines: string[] = [];
-    for (const row of snapshot.rows) {
-        const runs: string[] = [];
-        for (const run of row.runs) {
-            const inverse = run.cell.inverse;
-            const bg =
-                terminalTuiColor(inverse ? run.cell.fg : run.cell.bg) ??
-                (inverse ? 'var(--tg-fg)' : undefined);
-            const runLeft = run.start * charW;
-            const runWidth = (run.end - run.start) * charW;
-            if (bg)
-                cells.push(
-                    `<i style="left:${runLeft}px;top:${row.y * lineH}px;width:${runWidth}px;height:${lineH}px;background:${bg}"></i>`,
-                );
-            if (run.cursor)
-                cells.push(
-                    `<i class="zt-cell-cursor" style="left:${runLeft}px;top:${row.y * lineH}px;width:${charW}px;height:${lineH}px"></i>`,
-                );
-            if (run.graphic) {
-                runs.push(' '.repeat(run.end - run.start));
-                continue;
-            }
-            const fg =
-                terminalTuiColor(inverse ? run.cell.bg : run.cell.fg) ??
-                (inverse ? 'var(--tg-bg)' : undefined);
-            const style = [
-                fg ? `color:${fg}` : undefined,
-                run.cell.bold ? 'font-weight:700' : undefined,
-                run.cell.dim ? 'opacity:.7' : undefined,
-                run.cell.italic ? 'font-style:italic' : undefined,
-                run.cell.underline ? 'text-decoration:underline' : undefined,
-                run.cell.strikethrough ? 'text-decoration:line-through' : undefined,
-            ]
-                .filter(Boolean)
-                .join(';');
-            runs.push(linkedRunHtml(run.text, style));
-        }
-        lines.push(runs.join(''));
-    }
-    return {
-        id: `${def.key}:screen`,
-        kind: 'tui-screen',
-        label: def.title,
-        // The glyph layer is one pre text flow inside one node: no row box can
-        // seam, alias or drift at fractional zoom.
-        html:
-            `<div class="zt-matrix" data-columns="${columns}" data-rows="${rows}">` +
-            `<div class="zt-cells">${cells.join('')}</div>` +
-            `<pre class="zt-text">${lines.join('\n')}</pre>` +
-            `</div>`,
-        position: [left + width / 2, top - height / 2, 0],
-        size: [width, height, 1],
-        interactive: true,
-        shape: 'card',
-        data: {
-            useRawHtml: true,
-            showControls: false,
-            // The frame/metaframe chrome is this host's hover language;
-            // the core hover overlay would duplicate it (with buttons).
-            metaWidget: false,
-            className: 'zt-matrix-node',
-            // Opt out of HtmlNode's card minimums: the matrix is exactly its
-            // own grid, and a clamped box would distort every cell.
-            minWidth: 1,
-            minHeight: 1,
-            style: {
-                borderRadius: '0',
-                overflow: 'hidden',
-                background: SURFACE.card,
-                // Monospace compounds with the grid maths: cellWidth() measures
-                // this stack, so the node must render in exactly it.
-                fontFamily: FONT_FAMILY,
-                // Font size is the terminal's own em, independent of its grid.
-                fontSize: `${def.scale}em`,
-                lineHeight: `${LEADING}`,
-            },
-        },
-    };
-};
-
 /** Terminals in stacking order (raise-on-focus, C1); direction picks paint vs hit-test order. */
 const byZ = (direction: 1 | -1): TermDef[] => [...defs].sort((a, b) => (a.z - b.z) * direction);
 const zAsc = (): TermDef[] => byZ(1);
 const zDesc = (): TermDef[] => byZ(-1);
 
+const projection = mountProjection({
+    defs: () => defs,
+    snapshotOf: (key) => space?.snapshot(key),
+    // Satellites are ordinary graph nodes in this same projection.
+    extraNodes: (list) => [
+        ...satellites.nodes(list),
+        ...keyboards.nodes(list),
+        ...(notes?.nodes() ?? []),
+    ],
+    extraEdges: (list) => [...satellites.edges(list), ...keyboards.edges(list)],
+    worldRects,
+});
+
 const project = (specs: readonly GraphSpec[]): RenderModel => {
     lastSpecs = specs;
-    worldRects.clear();
-    const nodes: RenderNode[] = [];
-
-    // Matrix nodes for each terminal, bottom-to-top so the raised window
-    // paints (and hit-tests in the renderer's own order) above neighbours.
-    if (space) {
-        for (const def of zAsc()) {
-            const snapshot = space?.snapshot(def.key);
-            if (snapshot?.rows.length) {
-                nodes.push(matrixNode(def, snapshot));
-            }
-        }
-    }
-
-    // Satellites are ordinary graph nodes in this same projection.
-    nodes.push(...satellites.nodes(defs), ...keyboards.nodes(defs));
-    const edges: RenderModel['edges'] = [...satellites.edges(defs), ...keyboards.edges(defs)];
-
-    // Notes live in the same space: they pan, zoom and count in `fit`.
-    if (notes) nodes.push(...notes.nodes());
-
-    return {
-        nodes,
-        edges,
-    };
+    return projection.project();
 };
 
 /** Re-project the space without waiting for a terminal to produce output. */
@@ -495,9 +376,6 @@ const createSpace = (): void => {
         },
     });
 };
-
-const cellWidth = (scale: number): number => scale * advanceEm() * EM;
-const cellHeight = (scale: number): number => scale * LEADING * EM;
 
 const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
@@ -2043,10 +1921,10 @@ const boot = async (): Promise<void> => {
     };
 };
 
-el<HTMLButtonElement>('add-terminal').addEventListener('click', () => addTerminal(focusedKey));
-el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
-el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
-el<HTMLButtonElement>('fit').addEventListener('click', fitAll);
+addTerminalEl.addEventListener('click', () => addTerminal(focusedKey));
+addNoteEl.addEventListener('click', addNote);
+tileEl.addEventListener('click', tileAll);
+fitEl.addEventListener('click', fitAll);
 broadcastEl.addEventListener('click', toggleBroadcast);
 
 findInput.addEventListener('input', () => {
@@ -2064,9 +1942,9 @@ findInput.addEventListener('keydown', (event) => {
         closeFind();
     }
 });
-el<HTMLButtonElement>('find-next').addEventListener('click', () => stepFind(1));
-el<HTMLButtonElement>('find-prev').addEventListener('click', () => stepFind(-1));
-el<HTMLButtonElement>('find-close').addEventListener('click', closeFind);
+findNextEl.addEventListener('click', () => stepFind(1));
+findPrevEl.addEventListener('click', () => stepFind(-1));
+findCloseEl.addEventListener('click', closeFind);
 
 renameInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
@@ -2077,8 +1955,8 @@ renameInput.addEventListener('keydown', (event) => {
         closeRename(false);
     }
 });
-el<HTMLButtonElement>('rename-ok').addEventListener('click', () => closeRename(true));
-el<HTMLButtonElement>('rename-cancel').addEventListener('click', () => closeRename(false));
+renameOkEl.addEventListener('click', () => closeRename(true));
+renameCancelEl.addEventListener('click', () => closeRename(false));
 helpToggle.addEventListener('click', () => toggleHelp());
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));
