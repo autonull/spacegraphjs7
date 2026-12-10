@@ -5,11 +5,12 @@
 **Original working code** (commit 66aad200) + panel work, rebuilt 2026-12-10.
 - Matrix node implementation works correctly (single node per terminal)
 - HTML-string panel **deleted**; control satellites rebuilt as graph nodes (below)
-- 28/28 e2e tests passing; `pnpm typecheck` clean; shot script green
+- Daily-use pass 2026-12-10: pip at rest, font keys, undo-close, find, dive-grown satellite
+- 32/32 e2e tests passing; `pnpm typecheck` clean; shot script green
 
 ## Test Progress Summary
 
-**Passed (28/28):**
+**Passed (32/32):**
 - ✅ boots four framed shells in one space
 - ✅ capabilities are a superset of today
 - ✅ hovering a head lights the move metaframe; corner lights resize
@@ -34,7 +35,11 @@
 - ✅ a title bar grab focuses that window
 - ✅ double-clicking text selects a word; the title bar still dives
 - ✅ simulated fallback keeps the virtual shell working
-- ✅ the control satellite is a graph node with font and grid steppers
+- ✅ the control satellite is a graph node with font and grid steppers (dive grows it)
+- ✅ an unread window shows a pip at rest while its head stays hidden
+- ✅ ctrl+shift+= and ctrl+shift+- size the focused terminal font
+- ✅ ctrl+shift+z reopens the last closed terminal with its scrollback
+- ✅ find highlights matches in the focused terminal and steps through them
 - ✅ terminal glyphs render in a monospace font
 - ✅ the anchored wheel keeps the cell under the pointer
 - ✅ reduced motion frames the terminal in one jump
@@ -47,7 +52,8 @@ The old panel was HTML-string garbage: `buildPanelHtml` with inline
 visible), and `.zt-panel { position: absolute }` with no inset — the weird
 empty boxes. Deleted wholesale.
 
-Replacement, per terminal, in the same space:
+Replacement, per terminal, in the same space (`src/satellite.ts`, extracted
+2026-12-10 in the notes/frames host pattern):
 
 - Each terminal may instance a **satellite node** (`${key}:panel`, kind
   `panel`, a faint `satellite` edge links it to its terminal). SpaceGraph
@@ -57,7 +63,7 @@ Replacement, per terminal, in the same space:
 - Controls are **stepper buttons only** (Font −/+, Cols −/+, Rows −/+,
   side, fit, reset, hide). No sliders, no live inputs: a click lands
   before the re-projection it triggers, so nothing is destroyed
-  mid-gesture, and steppers work at any zoom.
+  mid-gesture, and every control is reachable by keyboard at any zoom.
 - **Pointer capture lesson:** the core captures `pointerdown` on a node
   and retargets the following `click` to the node element — button
   `onclick` inside an HtmlNode therefore never fires (this is what killed
@@ -68,11 +74,37 @@ Replacement, per terminal, in the same space:
   `__zt.togglePanel(key)`. Hidden by default on every seed — no boxes on
   boot. `fit` frames terminal + satellite; `fitAll` includes open
   satellites. Panel state (`panelOpen`, `panelSide`) persists.
-- Font size is also still available via Shift-drag on the corner grip;
-  the satellite makes it discoverable and precise.
+- **Progressive disclosure:** diving on a title bar (double-click or ⤢)
+  grows the satellite out of the dive at reading scale; zooming back out
+  leaves it parked in the space, shrunk with everything else. Font size
+  is also on `Ctrl+Shift+=` / `Ctrl+Shift+-` for the focused terminal.
+- Architecture: `createSatellites(host)` owns projection, markup, acts and
+  the delegated listeners; host supplies defs, geometry, resize, fit,
+  status and the settled (persist + re-project + sync) callback.
 
 `__zt` API: `panels()`, `panelOpen(key)`, `togglePanel(key)`,
 `fitPanel(key)` (existing). `applyPanelField` is gone.
+
+## Daily-use essentials (2026-12-10)
+
+- **Pip at rest:** the frame head fades, so unread/busy/scrolled-back now
+  also show as a tiny pip on the plate itself (filled = unread, ring =
+  busy, ↑ = scrolled back). Clicking it focuses the window. This is the
+  whole wall, reduced to one dot — no header summary, no edge/flash modes.
+- **Undo close:** `Ctrl+Shift+W` captures the window (grid, offset, cwd,
+  scrollback) onto a 10-deep stack; `Ctrl+Shift+Z` reopens it. Programs
+  that exited on their own are not captured. PTY reopens respawn the shell
+  in its cwd (scrollback starts fresh, status says so). Fixed a latent
+  sim-shell bug this exposed: `restore()` replaced lines but never drew
+  them — tui `settle()` is dirty-gated, so restore now forces
+  `frame.redraw()` + settle (post-mount, in the reopen path).
+- **Find:** `Ctrl+Shift+F` opens a small bottom-centre find bar for the
+  focused terminal; matches on the visible screen highlight in the
+  selection layer, Enter/Shift+Enter steps, Esc closes. Visible-screen
+  only for now (scrollback search is a later step).
+- `tile` button tooltip corrected (it claimed a layout cycle that does
+  not exist). Orphaned `settings.ts` deleted (nothing imported it; main
+  and notes own persistence directly).
 
 ## Monospace (fixed 2026-12-10)
 
@@ -109,16 +141,19 @@ recorded here so nobody half-builds it speculatively.
 - HTML-string panel (`buildPanelHtml`, inline handlers, window globals,
   `FIELDS`/`PANEL_TINTS` sliders, dead TermDef fields) — see above.
 - Dead header chrome with no wiring: `#wall`, `#layout`, `#wall-summary`,
-  `#minimap`, plus the orphaned wall CSS (`.zt-pip`, edge, flash).
+  `#minimap`, plus the orphaned wall CSS (edge, flash).
+- Orphaned `src/settings.ts` + its unit test (2026-12-10): nothing
+  imported it; layout/notes persist under their own keys in main/notes.
 - 10 brittle tests from the earlier pass (wall, motion flights, tile
-  timing, old panel sliders) — not re-added; satellite behaviour is
-  covered by the new stepper test instead.
+  timing, old panel sliders) — not re-added; behaviour is covered by the
+  pip/satellite/find/reopen tests instead.
 
 ## Next Steps
 
-1. Re-implement wall feature (WS-1) if needed — `settings.ts` still
-   carries the wall config and its unit test; main does not consume it.
-2. Re-implement motion flights (WS-2) if needed.
+1. Find over scrollback (currently visible screen only); follow-the-match
+   should scroll history when the match is off-screen.
+2. Re-implement wall/motion features (WS-1/WS-2) only if missed in daily
+   use — the pip covers the essential at-rest signal.
 3. WebGL CanvasNode terminal alternative — only on the trigger above.
 4. Satellite drag-to-reposition: currently parked beside the terminal
    (side toggle only); stored relative offset if it ever feels needed.

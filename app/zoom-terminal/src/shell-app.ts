@@ -355,6 +355,13 @@ export const createShellApp = (
         restore: (saved) => {
             if (saved.cwd && state.dirs.has(saved.cwd)) state.cwd = saved.cwd;
             if (saved.lines?.length) state.lines = [...saved.lines];
+            // Restored lines must reach the screen without waiting for a
+            // keystroke: settle() alone is dirty-gated and nothing marked
+            // the loop dirty, so force the draw first.
+            state.redraw = true;
+            testApp.frame.redraw();
+            settle();
+            for (const listener of screenListeners) listener('output');
             if (opts.worker && !state.job) startWorker();
         },
     };

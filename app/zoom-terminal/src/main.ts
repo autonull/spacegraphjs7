@@ -20,6 +20,7 @@ import { createPtySession, wheelLines } from './pty-app';
 import type { TermSession } from './session';
 import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
+import { createSatellites, type SatelliteAct } from './satellite';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -114,9 +115,6 @@ type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt'> & {
     readonly worker?: boolean;
 };
 
-const PANEL_GAP = 18;
-const PANEL_WIDTH = 300;
-const PANEL_HEIGHT = 200;
 
 const seedDefs = (): SeedDef[] => [
     {
@@ -172,6 +170,15 @@ let notes: NotesController | undefined;
 let metaframes: MetaframeHandle | undefined;
 let frames: FramesHandle | undefined;
 let focusedKey: string | undefined;
+/** Find-in-terminal state: visible-screen matches for one window. */
+let findState:
+    | {
+          key: string;
+          query: string;
+          matches: { x: number; y: number; len: number }[];
+          index: number;
+      }
+    | undefined;
 let broadcast = false;
 let counter = 0;
 
@@ -350,26 +357,9 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
         }
     }
 
-    // Satellite control nodes: ordinary graph nodes beside their terminal.
-    // SpaceGraph renders, projects and hit-tests them; this host only
-    // projects them here and answers their button clicks by delegation.
-    const edges: RenderModel['edges'][number][] = [];
-    for (const def of defs) {
-        if (!def.panelOpen) continue;
-        const [left, top] = def.offset;
-        const width = def.columns * cellWidth(def.scale);
-        const panelX =
-            def.panelSide === 'right'
-                ? left + width + PANEL_GAP
-                : left - PANEL_GAP - PANEL_WIDTH;
-        nodes.push(satelliteNode(def, panelX, top));
-        edges.push({
-            id: `${def.key}:satellite-link`,
-            source: `${def.key}:screen`,
-            target: `${def.key}:panel`,
-            kind: 'satellite',
-        });
-    }
+    // Satellites are ordinary graph nodes in this same projection.
+    nodes.push(...satellites.nodes(defs));
+    const edges: RenderModel['edges'] = [...satellites.edges(defs)];
 
     // Notes live in the same space: they pan, zoom and count in `fit`.
     if (notes) nodes.push(...notes.nodes());
@@ -413,139 +403,27 @@ const createSpace = (): void => {
     });
 };
 
+const cellWidth = (scale: number): number => scale * advanceEm() * EM;
+const cellHeight = (scale: number): number => scale * LEADING * EM;
+
+const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
+
 // ---------------------------------------------------------------------------
-// Satellite control nodes: one optional graph node per terminal, parked
-// beside it in the same space. Steppers, not sliders: a button click lands
-// before the re-projection it triggers, so no control is ever destroyed
-// mid-gesture, and every control is reachable by keyboard at any zoom.
+// Satellites: control nodes parked beside their terminal (see satellite.ts).
 
-type SatelliteAct =
-    | 'font-down'
-    | 'font-up'
-    | 'cols-down'
-    | 'cols-up'
-    | 'rows-down'
-    | 'rows-up'
-    | 'fit'
-    | 'hide'
-    | 'reset'
-    | 'side';
-
-const satelliteNode = (
-    def: TermDef,
-    panelX: number,
-    top: number,
-): RenderModel['nodes'][number] => ({
-    id: `${def.key}:panel`,
-    kind: 'panel',
-    label: `${def.title} controls`,
-    // Top-aligned with the terminal: panelX is its left edge, top its top edge.
-    position: [panelX + PANEL_WIDTH / 2, top - PANEL_HEIGHT / 2, 0],
-    size: [PANEL_WIDTH, PANEL_HEIGHT, 1],
-    interactive: true,
-    shape: 'card',
-    affordances: ['activate'],
-    html: buildSatelliteHtml(def),
-    data: {
-        useRawHtml: true,
-        showControls: false,
-        // Parked by projection, never core-dragged: the frame head moves the
-        // terminal and the satellite follows it.
-        draggable: false,
-        className: 'zt-satellite-node',
-        minWidth: PANEL_WIDTH,
-        minHeight: PANEL_HEIGHT,
-        style: {
-            background: '#1b1f24',
-            border: '1px solid #30353c',
-            borderRadius: '6px',
-            overflow: 'hidden',
-            color: '#c7cdd5',
-            fontFamily: FONT_FAMILY,
-        },
+const satellites = createSatellites({
+    stage: el('graph'),
+    defOf,
+    termWidth: (def) => def.columns * cellWidth(def.scale),
+    resize: (key, columns, rows) => space?.resize(key, columns, rows),
+    fit: (key) => fitPanel(key),
+    status,
+    settled: () => {
+        saveLayout();
+        frames?.syncChrome();
+        relayout();
     },
 });
-
-const stepper = (label: string, value: string, down: SatelliteAct, up: SatelliteAct): string =>
-    `<div class="zt-sat-row"><span class="zt-sat-label">${label}</span>` +
-    `<button type="button" data-zt-act="${down}" aria-label="${label} down">−</button>` +
-    `<output>${value}</output>` +
-    `<button type="button" data-zt-act="${up}" aria-label="${label} up">+</button></div>`;
-
-/** Satellite markup: buttons only, no inline handlers and no live inputs. */
-const buildSatelliteHtml = (def: TermDef): string =>
-    `<div class="zt-satellite" data-zt-satellite="${def.key}">` +
-    `<div class="zt-satellite-head"><span class="zt-satellite-title">${escapeHtml(def.title)} controls</span>` +
-    `<button type="button" data-zt-act="hide" title="Hide panel" aria-label="Hide panel">×</button></div>` +
-    `<div class="zt-satellite-body">` +
-    stepper('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up') +
-    stepper('Cols', `${def.columns}`, 'cols-down', 'cols-up') +
-    stepper('Rows', `${def.rows}`, 'rows-down', 'rows-up') +
-    `<div class="zt-sat-row"><span class="zt-sat-label">Grid</span><output>${def.columns}×${def.rows}</output></div>` +
-    `</div>` +
-    `<div class="zt-satellite-foot">` +
-    `<button type="button" data-zt-act="side" title="Move panel to the other side" aria-label="Move panel to the other side">${def.panelSide === 'right' ? '◧ Left' : 'Right ◨'}</button>` +
-    `<button type="button" data-zt-act="fit" title="Fit terminal and panel">⛶ Fit</button>` +
-    `<button type="button" data-zt-act="reset" title="Reset font and grid">Reset</button>` +
-    `</div></div>`;
-
-const togglePanel = (key: string): void => {
-    const def = defOf(key);
-    if (!def) return;
-    def.panelOpen = !def.panelOpen;
-    saveLayout();
-    frames?.syncChrome();
-    relayout();
-    status(`${def.title} panel ${def.panelOpen ? 'open' : 'closed'}`);
-    if (def.panelOpen) fitPanel(key);
-};
-
-const applySatelliteAct = (key: string, act: SatelliteAct): void => {
-    const def = defOf(key);
-    if (!def) return;
-    switch (act) {
-        case 'font-down':
-            def.scale = clamp(Math.round((def.scale - 0.1) * 100) / 100, 0.55, 1.9);
-            break;
-        case 'font-up':
-            def.scale = clamp(Math.round((def.scale + 0.1) * 100) / 100, 0.55, 1.9);
-            break;
-        case 'cols-down':
-            def.columns = clamp(def.columns - 4, 24, 180);
-            break;
-        case 'cols-up':
-            def.columns = clamp(def.columns + 4, 24, 180);
-            break;
-        case 'rows-down':
-            def.rows = clamp(def.rows - 2, 8, 60);
-            break;
-        case 'rows-up':
-            def.rows = clamp(def.rows + 2, 8, 60);
-            break;
-        case 'side':
-            def.panelSide = def.panelSide === 'right' ? 'left' : 'right';
-            break;
-        case 'reset':
-            def.scale = 1;
-            def.columns = 68;
-            def.rows = 20;
-            break;
-        case 'hide':
-            def.panelOpen = false;
-            break;
-        case 'fit':
-            break;
-    }
-    if (act === 'cols-down' || act === 'cols-up' || act === 'rows-down' || act === 'rows-up' || act === 'reset')
-        space?.resize(key, def.columns, def.rows);
-    saveLayout();
-    frames?.syncChrome();
-    relayout();
-    if (act === 'fit') fitPanel(key);
-    else if (act === 'hide') status(`${def.title} panel closed`);
-    else if (act.startsWith('font')) status(`${def.title} font ${def.scale.toFixed(2)}×`);
-    else if (act === 'reset') status(`${def.title}: size and look reset`);
-};
 
 // ---------------------------------------------------------------------------
 // Geometry helpers
@@ -570,11 +448,6 @@ const worldAt = (clientX: number, clientY: number) => {
     if (!origin || !scale) return undefined;
     return { x: (clientX - origin.x) / scale.sx, y: (clientY - origin.y) / scale.sy };
 };
-
-const cellWidth = (scale: number): number => scale * advanceEm() * EM;
-const cellHeight = (scale: number): number => scale * LEADING * EM;
-
-const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
 /** Every live node id: matrix nodes, their open satellites, and the world notes. */
 const liveIDs = (): string[] => [
@@ -703,8 +576,9 @@ const wireScreen = (def: TermDef): void => {
         if (dropped) dropSelection();
         space?.controller(def.key)?.refreshFromApp();
         frames?.syncChrome();
+        if (findState?.key === def.key) refreshFind(false);
         // The IME follows the cursor cell, and a dropped selection must go.
-        if (dropped || focusedKey === def.key) paintOverlays();
+        if (dropped || focusedKey === def.key || findState?.key === def.key) paintOverlays();
     });
 };
 
@@ -714,6 +588,22 @@ const nextTermNumber = (): number =>
         const suffix = /^term-(\d+)$/.exec(def.key)?.[1];
         return suffix ? Math.max(max, Number(suffix)) : max;
     }, defs.length);
+
+/** A PTY session that never came up swaps to the simulated shell. */
+const adoptReady = (def: TermDef): void => {
+    const ready = pendingReady.get(def.key);
+    if (!ready) return;
+    pendingReady.delete(def.key);
+    void ready.then((ok) => {
+        const live = defOf(def.key);
+        if (!ok && live && space) {
+            swapToSim(live);
+            space.removeTerminal(def.key);
+            space.addTerminal(toSpaceTerminal(live));
+            status(`${def.key}: pty host unreachable — simulated shell instead`);
+        }
+    });
+};
 
 const addTerminal = (afterKey?: string): TermDef | undefined => {
     if (!space) return undefined;
@@ -741,18 +631,7 @@ const addTerminal = (afterKey?: string): TermDef | undefined => {
         return undefined;
     }
     wireScreen(def);
-    const ready = pendingReady.get(key);
-    if (ready) {
-        pendingReady.delete(key);
-        void ready.then((ok) => {
-            if (!ok && defOf(key) && space) {
-                swapToSim(def);
-                space.removeTerminal(key);
-                space.addTerminal(toSpaceTerminal(def));
-                status(`${key}: pty host unreachable — simulated shell instead`);
-            }
-        });
-    }
+    adoptReady(def);
     setFocused(key);
     frames?.syncChrome();
     saveLayout();
@@ -760,11 +639,88 @@ const addTerminal = (afterKey?: string): TermDef | undefined => {
     return def;
 };
 
+type ClosedTerm = {
+    readonly key: string;
+    readonly title: string;
+    readonly columns: number;
+    readonly rows: number;
+    readonly scale: number;
+    readonly offset: [number, number];
+    readonly panelOpen: boolean;
+    readonly panelSide: 'left' | 'right';
+    readonly command?: string;
+    readonly cwd?: string;
+    readonly lines?: readonly string[];
+};
+
+const closedStack: ClosedTerm[] = [];
+
+const reopenClosed = (): void => {
+    const closed = closedStack.pop();
+    if (!closed) {
+        status('nothing to reopen');
+        return;
+    }
+    if (!space) return;
+    const key = defOf(closed.key) ? `term-${nextTermNumber() + 1}` : closed.key;
+    const def = makeDef(
+        key,
+        closed.title,
+        closed.columns,
+        closed.rows,
+        closed.scale,
+        closed.offset,
+        BOOT_BANNER(closed.title),
+        false,
+        closed.command,
+        closed.cwd,
+        closed.panelOpen,
+        closed.panelSide,
+    );
+    defs.push(def);
+    if (!space.addTerminal(toSpaceTerminal(def))) {
+        defs.splice(defs.indexOf(def), 1);
+        status(`could not reopen ${closed.title}`);
+        return;
+    }
+    wireScreen(def);
+    // Restore after mounting: the app settles its restored lines into the
+    // mounted frame (pre-mount settles are overwritten by the mount render).
+    if (def.kind === 'sim') def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
+    adoptReady(def);
+    setFocused(key);
+    frames?.syncChrome();
+    saveLayout();
+    fitTerminal(key);
+    status(
+        `reopened ${def.title}${def.kind === 'pty' ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
+    );
+};
+
 const removeTerminal = (key: string): void => {
     const index = defs.findIndex((def) => def.key === key);
     if (index < 0 || !space) return;
     const def = defs[index]!;
     const exited = def.shell.exited();
+    // An accidental close is recoverable until the stack rolls over; a
+    // program that exited on its own is gone for good.
+    if (!exited) {
+        const state = def.shell.snapshotState();
+        closedStack.push({
+            key: def.key,
+            title: def.title,
+            columns: def.columns,
+            rows: def.rows,
+            scale: def.scale,
+            offset: [...def.offset] as [number, number],
+            panelOpen: def.panelOpen,
+            panelSide: def.panelSide,
+            command: def.command,
+            cwd: state.cwd ?? def.shell.cwd?.(),
+            lines: state.lines,
+        });
+        if (closedStack.length > 10) closedStack.shift();
+    }
     defs.splice(index, 1);
     def.shell.dispose();
     space.removeTerminal(key);
@@ -1064,6 +1020,50 @@ const placeIme = (): void => {
     ime.style.height = `${Math.max(1, rect.height)}px`;
 };
 
+/** Recompute visible-screen matches for the find query. */
+const refreshFind = (resetIndex = true): void => {
+    if (!findState) return;
+    if (resetIndex) findState.index = 0;
+    const query = findState.query;
+    const lines = space?.snapshot(findState.key)?.lines ?? [];
+    const matches: { x: number; y: number; len: number }[] = [];
+    if (query) {
+        lines.forEach((line, y) => {
+            let from = 0;
+            for (;;) {
+                const at = line.text.indexOf(query, from);
+                if (at < 0) break;
+                matches.push({ x: at, y, len: query.length });
+                from = at + Math.max(1, query.length);
+            }
+        });
+    }
+    findState.matches = matches;
+    if (findState.index >= matches.length) findState.index = Math.max(0, matches.length - 1);
+    el('find-count').textContent = query
+        ? matches.length
+            ? `${findState.index + 1}/${matches.length}`
+            : '0/0'
+        : '';
+};
+
+const paintFindMatches = (): void => {
+    if (!findState) return;
+    const def = defOf(findState.key);
+    if (!def) return;
+    findState.matches.forEach((match, i) => {
+        const rect = cellScreenRect(def, match.x, match.y, match.len, 1);
+        if (!rect) return;
+        const block = document.createElement('div');
+        block.className = i === findState?.index ? 'zt-find-match zt-find-current' : 'zt-find-match';
+        block.style.left = `${rect.left}px`;
+        block.style.top = `${rect.top}px`;
+        block.style.width = `${rect.width}px`;
+        block.style.height = `${rect.height}px`;
+        selectionLayer.append(block);
+    });
+};
+
 const paintOverlays = (): void => {
     selectionLayer.replaceChildren();
     const def = selection ? defOf(selection.key) : undefined;
@@ -1087,6 +1087,7 @@ const paintOverlays = (): void => {
             selectionLayer.append(block);
         }
     }
+    paintFindMatches();
     placeIme();
 };
 
@@ -1201,6 +1202,52 @@ const cameraCentre = (): { x: number; y: number } => {
 
 const addNote = (): void => notes?.add(cameraCentre());
 
+const openFind = (): void => {
+    if (findState) {
+        closeFind();
+        return;
+    }
+    if (!focusedKey) {
+        status('focus a terminal first — then find in it');
+        return;
+    }
+    findState = { key: focusedKey, query: '', matches: [], index: 0 };
+    const bar = el('findbar');
+    const input = el<HTMLInputElement>('find-input');
+    bar.hidden = false;
+    input.value = '';
+    refreshFind();
+    paintOverlays();
+    input.focus();
+    input.select();
+};
+
+const closeFind = (): void => {
+    if (!findState) return;
+    findState = undefined;
+    el('findbar').hidden = true;
+    el<HTMLInputElement>('find-input').value = '';
+    el('find-count').textContent = '';
+    paintOverlays();
+    if (focusedKey) ime.focus({ preventScroll: true });
+};
+
+const stepFind = (step: number): void => {
+    if (!findState?.matches.length) return;
+    const count = findState.matches.length;
+    findState.index = (findState.index + step + count) % count;
+    refreshFind(false);
+    paintOverlays();
+};
+
+const adjustFont = (step: number): void => {
+    if (!focusedKey) {
+        status('focus a terminal first — then size its font');
+        return;
+    }
+    satellites.act(focusedKey, step > 0 ? 'font-up' : 'font-down');
+};
+
 const toggleBroadcast = (): void => {
     broadcast = !broadcast;
     el('broadcast').setAttribute('aria-pressed', String(broadcast));
@@ -1216,8 +1263,10 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     w: closeFocused,
     n: addNote,
     b: toggleBroadcast,
+    f: openFind,
+    z: reopenClosed,
     p: () => {
-        if (focusedKey) togglePanel(focusedKey);
+        if (focusedKey) satellites.toggle(focusedKey);
     },
     '0': fitAll,
 };
@@ -1226,6 +1275,8 @@ const chordFor = (event: KeyboardEvent): (() => void) | undefined => {
     if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return undefined;
     if (event.key === 'ArrowRight') return () => cycleFocus(1);
     if (event.key === 'ArrowLeft') return () => cycleFocus(-1);
+    if (event.code === 'Equal') return () => adjustFont(1);
+    if (event.code === 'Minus') return () => adjustFont(-1);
     const digit = /^Digit(\d)$/.exec(event.code);
     if (digit) return digit[1] === '0' ? fitAll : () => focusNth(Number(digit[1]));
     return CHORDS[event.key.toLowerCase()];
@@ -1251,6 +1302,8 @@ document.addEventListener(
         // Satellite buttons keep their keys: typing on a focused steppers
         // must not reach the shell behind it.
         if ((event.target as HTMLElement)?.closest?.('.zt-satellite')) return;
+        // The find bar owns its keys; chords above still apply.
+        if ((event.target as HTMLElement)?.closest?.('#findbar')) return;
         if (!focusedKey || !space) return;
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -1289,6 +1342,7 @@ document.addEventListener(
         if (!focusedKey || !space) return;
         if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
             return;
+        if ((event.target as HTMLElement)?.closest?.('#findbar')) return;
         const text = event.clipboardData?.getData('text');
         if (!text) return;
         // Each session frames the paste only if its program negotiated it.
@@ -1406,37 +1460,6 @@ el('graph').addEventListener('dblclick', (event) => {
     event.preventDefault();
 });
 
-// Satellite buttons: delegated at the stage, never wired per-node. The
-// core captures the pointer on pointerdown and retargets the following
-// click to the node element, so mouse/touch acts land here on
-// pointerdown (capture, before the core sees it); keyboard-generated
-// clicks (detail 0: Enter/Space on a focused button) land on click.
-const satelliteActFor = (event: Event): { key: string; act: SatelliteAct } | undefined => {
-    const target = event.target as HTMLElement | null;
-    const act = target?.closest<HTMLElement>('[data-zt-act]')?.dataset['ztAct'] as
-        | SatelliteAct
-        | undefined;
-    const holder = target?.closest<HTMLElement>('[data-node-id]');
-    if (!act || !holder?.dataset['nodeId']?.endsWith(':panel')) return undefined;
-    return { key: keyOfNode(holder.dataset['nodeId']), act };
-};
-el('graph').addEventListener(
-    'pointerdown',
-    (event) => {
-        const hit = satelliteActFor(event);
-        if (!hit) return;
-        event.preventDefault();
-        event.stopPropagation();
-        applySatelliteAct(hit.key, hit.act);
-    },
-    true,
-);
-el('graph').addEventListener('click', (event) => {
-    if (event.detail > 0) return;
-    const hit = satelliteActFor(event);
-    if (hit) applySatelliteAct(hit.key, hit.act);
-});
-
 // ---------------------------------------------------------------------------
 // Frames host
 
@@ -1549,11 +1572,15 @@ frames = mountFrames({
             return;
         }
         if (action === 'panel') {
-            togglePanel(key);
+            satellites.toggle(key);
             return;
         }
+        // Diving in is the gesture that wants controls at reading scale:
+        // the satellite grows out of the dive. Zooming back out leaves it
+        // parked in the space, shrunk with everything else.
+        satellites.setOpen(key, true);
         setFocused(key);
-        fitTerminal(key);
+        fitPanel(key);
     },
 });
 
@@ -1740,6 +1767,8 @@ const boot = async (): Promise<void> => {
         'pan',
         'matrix',
         'panel',
+        'find',
+        'reopen',
         'motion',
         'wall',
     ];
@@ -1766,6 +1795,8 @@ const boot = async (): Promise<void> => {
             (space?.snapshot(key)?.lines ?? []).map((line) => line.text).join('\n'),
         addTerminal: () => addTerminal(),
         removeTerminal: (key: string) => removeTerminal(key),
+        reopenClosed: () => reopenClosed(),
+        closedCount: () => closedStack.length,
         fitAll: () => fitAll(),
         fitTerminal: (key: string) => fitTerminal(key),
         fitPanel: (key: string) => fitPanel(key),
@@ -1782,9 +1813,9 @@ const boot = async (): Promise<void> => {
         capabilities,
         toggleBroadcast: () => toggleBroadcast(),
         addNote: () => addNote(),
-        panels: () => defs.filter((def) => def.panelOpen).map((def) => def.key),
+        panels: () => satellites.openKeys(defs),
         panelOpen: (key: string) => defOf(key)?.panelOpen ?? false,
-        togglePanel: (key: string) => togglePanel(key),
+        togglePanel: (key: string) => satellites.toggle(key),
     };
 };
 
@@ -1793,5 +1824,25 @@ el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
 el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
 el<HTMLButtonElement>('fit').addEventListener('click', fitAll);
 el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
+
+const findInput = el<HTMLInputElement>('find-input');
+findInput.addEventListener('input', () => {
+    if (!findState) return;
+    findState.query = findInput.value;
+    refreshFind();
+    paintOverlays();
+});
+findInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        stepFind(event.shiftKey ? -1 : 1);
+    } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeFind();
+    }
+});
+el<HTMLButtonElement>('find-next').addEventListener('click', () => stepFind(1));
+el<HTMLButtonElement>('find-prev').addEventListener('click', () => stepFind(-1));
+el<HTMLButtonElement>('find-close').addEventListener('click', closeFind);
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

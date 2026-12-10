@@ -67,6 +67,7 @@ const MIN_NOTE_HEIGHT = 80;
 
 type FrameDom = {
     frame: HTMLElement;
+    pip?: HTMLElement;
     panel?: HTMLElement;
     title: HTMLElement;
     size: HTMLElement;
@@ -112,10 +113,12 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         frame.innerHTML =
             `<div class="pane-surface"></div>` +
             headFor(kind) +
+            (kind === 'terminal' ? `<span class="zt-pip" hidden aria-hidden="true"></span>` : ``) +
             `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize the grid${kind === 'terminal' ? ' · Shift-drag for the font size' : ''}"></div>`;
         host.stage.append(frame);
         const dom: FrameDom = {
             frame,
+            pip: frame.querySelector<HTMLElement>('.zt-pip') ?? undefined,
             panel: frame.querySelector<HTMLElement>('[data-act="panel"]') ?? undefined,
             title: frame.querySelector<HTMLElement>('.pane-title')!,
             size: frame.querySelector<HTMLElement>('.pane-size') ?? document.createElement('span'),
@@ -128,6 +131,11 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 frame.querySelector<HTMLElement>('.zt-scroll') ?? document.createElement('span'),
         };
         doms.set(key, dom);
+        dom.pip?.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            host.onGrab?.(key);
+        });
         const head = frame.querySelector<HTMLElement>('.pane-head')!;
 
         let drag: { x: number; y: number; moved: boolean } | undefined;
@@ -311,6 +319,20 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 'aria-pressed',
                 String(host.panelOpenOf?.(key) ?? false),
             );
+            // The pip is the at-rest status: the head fades, the pip stays.
+            if (dom.pip) {
+                const scrolledBack = (status.scroll?.offset ?? 0) > 0;
+                dom.pip.hidden = !(status.unread || status.busy || scrolledBack);
+                dom.pip.textContent = scrolledBack ? '↑' : '';
+                dom.pip.classList.toggle('unread', status.unread);
+                dom.pip.classList.toggle('busy', status.busy && !status.unread && !scrolledBack);
+                dom.pip.classList.toggle('back', scrolledBack);
+                dom.pip.title = scrolledBack
+                    ? `${status.scroll?.offset ?? 0} lines back — click to focus`
+                    : status.unread
+                      ? 'Output since you last looked — click to focus'
+                      : 'Producing output';
+            }
             dom.size.textContent = `${size.columns}×${size.rows}`;
             dom.scale.hidden = Math.abs(scale - 1) < 0.01;
             dom.scale.textContent = `${scale.toFixed(2)}×`;

@@ -1,0 +1,242 @@
+import type { RenderModel } from '@spacegraphjs/renderer';
+import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
+
+/**
+ * Satellite control nodes: one optional graph node per terminal, parked
+ * beside it in the same space. SpaceGraph renders, projects and hit-tests
+ * them; this module only projects them and answers their button acts by
+ * delegation. Steppers, not sliders: a pointer-down lands before the
+ * re-projection it triggers, so no control is ever destroyed mid-gesture,
+ * and every control is reachable by keyboard at any zoom.
+ */
+
+export type SatelliteDef = {
+    key: string;
+    title: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    offset: [number, number];
+    panelOpen: boolean;
+    panelSide: 'left' | 'right';
+};
+
+export type SatelliteAct =
+    | 'font-down'
+    | 'font-up'
+    | 'cols-down'
+    | 'cols-up'
+    | 'rows-down'
+    | 'rows-up'
+    | 'fit'
+    | 'hide'
+    | 'reset'
+    | 'side';
+
+export type SatelliteHost = {
+    readonly stage: HTMLElement;
+    defOf(key: string): SatelliteDef | undefined;
+    /** The terminal's world width, for parking the satellite beside it. */
+    termWidth(def: SatelliteDef): number;
+    resize(key: string, columns: number, rows: number): void;
+    /** Frame terminal + satellite together. */
+    fit(key: string): void;
+    status(text: string): void;
+    /** Persist layout, re-project, and re-sync chrome after any change. */
+    settled(): void;
+};
+
+export type Satellites = {
+    nodes(defs: readonly SatelliteDef[]): RenderModel['nodes'];
+    edges(defs: readonly SatelliteDef[]): RenderModel['edges'];
+    toggle(key: string): void;
+    setOpen(key: string, open: boolean): void;
+    act(key: string, act: SatelliteAct): void;
+    openKeys(defs: readonly SatelliteDef[]): string[];
+};
+
+const PANEL_GAP = 18;
+const PANEL_WIDTH = 300;
+const PANEL_HEIGHT = 200;
+
+const clamp = (value: number, min: number, max: number): number =>
+    Math.min(max, Math.max(min, value));
+const escapeHtml = (text: string): string =>
+    text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+
+/** A node id's owner key: `build:panel` → `build`, `note:3` → `note:3`. */
+const keyOfNode = (id: string): string =>
+    id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
+
+const stepper = (label: string, value: string, down: SatelliteAct, up: SatelliteAct): string =>
+    `<div class="zt-sat-row"><span class="zt-sat-label">${label}</span>` +
+    `<button type="button" data-zt-act="${down}" aria-label="${label} down">−</button>` +
+    `<output>${value}</output>` +
+    `<button type="button" data-zt-act="${up}" aria-label="${label} up">+</button></div>`;
+
+/** Satellite markup: buttons only, no inline handlers and no live inputs. */
+const buildSatelliteHtml = (def: SatelliteDef): string =>
+    `<div class="zt-satellite" data-zt-satellite="${def.key}">` +
+    `<div class="zt-satellite-head"><span class="zt-satellite-title">${escapeHtml(def.title)} controls</span>` +
+    `<button type="button" data-zt-act="hide" title="Hide panel" aria-label="Hide panel">×</button></div>` +
+    `<div class="zt-satellite-body">` +
+    stepper('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up') +
+    stepper('Cols', `${def.columns}`, 'cols-down', 'cols-up') +
+    stepper('Rows', `${def.rows}`, 'rows-down', 'rows-up') +
+    `<div class="zt-sat-row"><span class="zt-sat-label">Grid</span><output>${def.columns}×${def.rows}</output></div>` +
+    `</div>` +
+    `<div class="zt-satellite-foot">` +
+    `<button type="button" data-zt-act="side" title="Move panel to the other side" aria-label="Move panel to the other side">${def.panelSide === 'right' ? '◧ Left' : 'Right ◨'}</button>` +
+    `<button type="button" data-zt-act="fit" title="Fit terminal and panel">⛶ Fit</button>` +
+    `<button type="button" data-zt-act="reset" title="Reset font and grid">Reset</button>` +
+    `</div></div>`;
+
+export const createSatellites = (host: SatelliteHost): Satellites => {
+    const nodeOf = (def: SatelliteDef): RenderModel['nodes'][number] => {
+        const width = host.termWidth(def);
+        // Terminal offsets are world top-lefts (y grows up): the satellite's
+        // left edge sits a gap past the terminal, top-aligned with it.
+        const [left, top] = def.offset;
+        const panelX =
+            def.panelSide === 'right' ? left + width + PANEL_GAP : left - PANEL_GAP - PANEL_WIDTH;
+        return {
+            id: `${def.key}:panel`,
+            kind: 'panel',
+            label: `${def.title} controls`,
+            position: [panelX + PANEL_WIDTH / 2, top - PANEL_HEIGHT / 2, 0],
+            size: [PANEL_WIDTH, PANEL_HEIGHT, 1],
+            interactive: true,
+            shape: 'card',
+            affordances: ['activate'],
+            html: buildSatelliteHtml(def),
+            data: {
+                useRawHtml: true,
+                showControls: false,
+                // Parked by projection, never core-dragged: the frame head
+                // moves the terminal and the satellite follows it.
+                draggable: false,
+                className: 'zt-satellite-node',
+                minWidth: PANEL_WIDTH,
+                minHeight: PANEL_HEIGHT,
+                style: {
+                    background: '#1b1f24',
+                    border: '1px solid #30353c',
+                    borderRadius: '6px',
+                    overflow: 'hidden',
+                    color: '#c7cdd5',
+                    fontFamily: FONT_FAMILY,
+                },
+            },
+        };
+    };
+
+    const setOpen = (key: string, open: boolean): void => {
+        const def = host.defOf(key);
+        if (!def || def.panelOpen === open) return;
+        def.panelOpen = open;
+        host.settled();
+        host.status(`${def.title} panel ${open ? 'open' : 'closed'}`);
+        if (open) host.fit(key);
+    };
+
+    const act = (key: string, action: SatelliteAct): void => {
+        const def = host.defOf(key);
+        if (!def) return;
+        switch (action) {
+            case 'font-down':
+                def.scale = clamp(Math.round((def.scale - 0.1) * 100) / 100, 0.55, 1.9);
+                break;
+            case 'font-up':
+                def.scale = clamp(Math.round((def.scale + 0.1) * 100) / 100, 0.55, 1.9);
+                break;
+            case 'cols-down':
+                def.columns = clamp(def.columns - 4, 24, 180);
+                break;
+            case 'cols-up':
+                def.columns = clamp(def.columns + 4, 24, 180);
+                break;
+            case 'rows-down':
+                def.rows = clamp(def.rows - 2, 8, 60);
+                break;
+            case 'rows-up':
+                def.rows = clamp(def.rows + 2, 8, 60);
+                break;
+            case 'side':
+                def.panelSide = def.panelSide === 'right' ? 'left' : 'right';
+                break;
+            case 'reset':
+                def.scale = 1;
+                def.columns = 68;
+                def.rows = 20;
+                break;
+            case 'hide':
+                def.panelOpen = false;
+                break;
+            case 'fit':
+                break;
+        }
+        if (
+            action === 'cols-down' ||
+            action === 'cols-up' ||
+            action === 'rows-down' ||
+            action === 'rows-up' ||
+            action === 'reset'
+        )
+            host.resize(key, def.columns, def.rows);
+        host.settled();
+        if (action === 'fit') host.fit(key);
+        else if (action === 'hide') host.status(`${def.title} panel closed`);
+        else if (action.startsWith('font')) host.status(`${def.title} font ${def.scale.toFixed(2)}×`);
+        else if (action === 'reset') host.status(`${def.title}: size and look reset`);
+    };
+
+    // Delegated acts. The core captures the pointer on pointerdown and
+    // retargets the following click to the node element, so mouse/touch
+    // acts land on pointerdown (capture, before the core sees it);
+    // keyboard-generated clicks (detail 0) land on click.
+    const actFor = (event: Event): { key: string; act: SatelliteAct } | undefined => {
+        const target = event.target as HTMLElement | null;
+        const action = target?.closest<HTMLElement>('[data-zt-act]')?.dataset['ztAct'] as
+            | SatelliteAct
+            | undefined;
+        const holder = target?.closest<HTMLElement>('[data-node-id]');
+        if (!action || !holder?.dataset['nodeId']?.endsWith(':panel')) return undefined;
+        return { key: keyOfNode(holder.dataset['nodeId']), act: action };
+    };
+    host.stage.addEventListener(
+        'pointerdown',
+        (event) => {
+            const hit = actFor(event);
+            if (!hit) return;
+            event.preventDefault();
+            event.stopPropagation();
+            act(hit.key, hit.act);
+        },
+        true,
+    );
+    host.stage.addEventListener('click', (event) => {
+        if (event.detail > 0) return;
+        const hit = actFor(event);
+        if (hit) act(hit.key, hit.act);
+    });
+
+    return {
+        nodes: (defs) => defs.filter((def) => def.panelOpen).map(nodeOf),
+        edges: (defs) =>
+            defs
+                .filter((def) => def.panelOpen)
+                .map((def) => ({
+                    id: `${def.key}:satellite-link`,
+                    source: `${def.key}:screen`,
+                    target: `${def.key}:panel`,
+                    kind: 'satellite',
+                })),
+        toggle: (key) => {
+            const def = host.defOf(key);
+            if (def) setOpen(key, !def.panelOpen);
+        },
+        setOpen,
+        act,
+        openKeys: (defs) => defs.filter((def) => def.panelOpen).map((def) => def.key),
+    };
+};

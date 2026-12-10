@@ -27,6 +27,8 @@ type Zt = {
     panels(): string[];
     panelOpen(key: string): boolean;
     togglePanel(key: string): void;
+    reopenClosed(): void;
+    closedCount(): number;
     fitPanel(key: string): void;
     fitAll(): void;
     fitTerminal(key: string): void;
@@ -686,6 +688,91 @@ test('the control satellite is a graph node with font and grid steppers', async 
     await page.waitForTimeout(300);
     await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
     expect(await page.evaluate(() => window.__zt.panels())).toEqual([]);
+
+    // Diving on the title bar grows the satellite out of the dive.
+    await page.locator('[data-zt-key="build"] .pane-title').dblclick();
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
+    expect(await focusedOf(page)).toBe('build');
+});
+
+test('an unread window shows a pip at rest while its head stays hidden', async ({ page }) => {
+    await typeIn(page, 'logs', 'sleep 1; echo pip-hello');
+    await setFocused(page, 'build');
+    await page.waitForFunction(() => window.__zt.status('logs').unread === true, undefined, {
+        timeout: 8000,
+    });
+    await page.mouse.move(1, 1);
+    await page.waitForTimeout(250);
+    const pip = page.locator('[data-zt-key="logs"] .zt-pip');
+    await expect(pip).toBeVisible();
+    const state = await pip.evaluate((el) => {
+        const frame = el.closest('.pane-frame')!;
+        const head = frame.querySelector('.pane-head')!;
+        return {
+            hidden: (el as HTMLElement).hidden,
+            unread: el.classList.contains('unread'),
+            head: getComputedStyle(head).opacity,
+        };
+    });
+    expect(state.hidden).toBe(false);
+    expect(state.unread).toBe(true);
+    expect(Number(state.head)).toBeLessThan(0.05);
+
+    await pip.click();
+    await page.waitForTimeout(300);
+    expect(await focusedOf(page)).toBe('logs');
+    expect((await statusOf(page, 'logs')).unread).toBe(false);
+});
+
+test('ctrl+shift+= and ctrl+shift+- size the focused terminal font', async ({ page }) => {
+    await setFocused(page, 'shell');
+    const before = (await defOf(page, 'shell')).scale;
+    await page.keyboard.press('Control+Shift+Equal');
+    await page.waitForTimeout(300);
+    expect((await defOf(page, 'shell')).scale).toBeCloseTo(before + 0.1, 2);
+    await page.keyboard.press('Control+Shift+Minus');
+    await page.waitForTimeout(300);
+    expect((await defOf(page, 'shell')).scale).toBeCloseTo(before, 2);
+});
+
+test('ctrl+shift+z reopens the last closed terminal with its scrollback', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await typeIn(page, 'shell', 'echo ZT_REOPEN_ME');
+    await page.waitForTimeout(600);
+    expect(await textOf(page, 'shell')).toContain('ZT_REOPEN_ME');
+
+    await setFocused(page, 'shell');
+    await page.keyboard.press('Control+Shift+KeyW');
+    await page.waitForTimeout(400);
+    expect((await defsOf(page)).map((def) => def.key)).not.toContain('shell');
+    expect(await page.evaluate(() => window.__zt.closedCount())).toBe(1);
+
+    await page.keyboard.press('Control+Shift+KeyZ');
+    await page.waitForTimeout(600);
+    expect((await defsOf(page)).map((def) => def.key)).toContain('shell');
+    expect(await textOf(page, 'shell')).toContain('ZT_REOPEN_ME');
+    expect(await focusedOf(page)).toBe('shell');
+});
+
+test('find highlights matches in the focused terminal and steps through them', async ({ page }) => {
+    await typeIn(page, 'shell', 'clear; seq 1 12');
+    await page.waitForTimeout(900);
+    await setFocused(page, 'shell');
+    await page.keyboard.press('Control+Shift+KeyF');
+    await page.waitForTimeout(200);
+    await expect(page.locator('#findbar')).toBeVisible();
+    await page.keyboard.type('7');
+    await page.waitForTimeout(300);
+    expect(await page.locator('#find-count').textContent()).toBe('1/1');
+    await expect(page.locator('.zt-find-current')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    expect(await page.locator('#find-count').textContent()).toBe('1/1');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    await expect(page.locator('#findbar')).toBeHidden();
 });
 
 test('terminal glyphs render in a monospace font', async ({ page }) => {

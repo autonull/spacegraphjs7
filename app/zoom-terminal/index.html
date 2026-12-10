@@ -189,6 +189,54 @@
                 background: #fff8c5;
                 color: #1f2328;
             }
+            /* Find bar: a transient screen-space tool, bottom-centre. */
+            #findbar {
+                position: absolute;
+                left: 50%;
+                bottom: 14px;
+                transform: translateX(-50%);
+                z-index: 30;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 8px;
+                background: color-mix(in srgb, var(--panel2) 94%, transparent);
+                border: 1px solid var(--line);
+                border-radius: 6px;
+                font-size: 12px;
+            }
+            #findbar[hidden] {
+                display: none;
+            }
+            #find-input {
+                width: 220px;
+                font: inherit;
+                color: var(--text);
+                background: var(--panel);
+                border: 1px solid var(--line);
+                border-radius: 3px;
+                padding: 2px 6px;
+                outline: none;
+            }
+            #find-count {
+                color: var(--muted);
+                font-variant-numeric: tabular-nums;
+                min-width: 44px;
+                text-align: center;
+            }
+            #findbar button {
+                font: inherit;
+                color: var(--muted);
+                background: transparent;
+                border: 1px solid var(--line);
+                border-radius: 3px;
+                padding: 2px 7px;
+                cursor: pointer;
+            }
+            #findbar button:hover {
+                color: var(--accent);
+                border-color: var(--accent);
+            }
             /* Text selection: painted over the space, below the frames and
                outside them, so it stays visible while a window's chrome fades
                and it tracks the camera with the cells it covers. */
@@ -202,6 +250,14 @@
                 position: absolute;
                 background: color-mix(in srgb, var(--accent) 26%, transparent);
                 border-radius: 1px;
+            }
+            .zt-selection-layer .zt-find-match {
+                background: color-mix(in srgb, var(--accent) 30%, transparent);
+            }
+            .zt-selection-layer .zt-find-current {
+                background: color-mix(in srgb, var(--accent) 55%, transparent);
+                outline: 1px solid var(--accent);
+                outline-offset: -1px;
             }
             /* Composed input is anchored at the terminal's cursor cell, so the
                IME candidate window opens where you are typing. Invisible, but a
@@ -315,6 +371,41 @@
             }
             .pane-frame[hidden] {
                 display: none;
+            }
+            /* The pip: the one status that never fades. A filled dot after
+               unread output, a ring while busy, an arrow when scrolled back. */
+            .zt-pip {
+                position: absolute;
+                top: 5px;
+                right: 5px;
+                z-index: 3;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 11px;
+                height: 11px;
+                border-radius: 50%;
+                border: 1px solid color-mix(in srgb, var(--muted) 60%, transparent);
+                background: transparent;
+                color: var(--accent);
+                font-size: 9px;
+                line-height: 1;
+                pointer-events: auto;
+                cursor: pointer;
+            }
+            .zt-pip[hidden] {
+                display: none;
+            }
+            .zt-pip.unread {
+                background: var(--accent);
+                border-color: var(--accent);
+            }
+            .zt-pip.back {
+                width: auto;
+                min-width: 13px;
+                padding: 0 2px;
+                border-radius: 3px;
+                border-color: color-mix(in srgb, var(--accent) 55%, transparent);
             }
             /* A hairline shared with the window: screen-space, so it stays one
                pixel at any zoom and the wall reads as windows, not blobs. */
@@ -674,7 +765,7 @@
             <span class="title"><b>zoom-terminal</b></span>
             <button id="add-terminal" type="button" title="New terminal">+term</button>
             <button id="add-note" type="button" title="New note">+note</button>
-            <button id="tile" type="button" title="Cycle layout: grid, shelf, focus">tile</button>
+            <button id="tile" type="button" title="Tile all windows into a grid">tile</button>
             <button id="fit" type="button" title="Frame every window">fit</button>
             <button
                 id="broadcast"
@@ -690,12 +781,19 @@
                 class="help"
                 type="button"
                 aria-label="Controls"
-                title="hover a window: drag its title bar to move, pull the corner to resize the grid (shift = font size). click to type, drag inside to select (shift while a program takes the mouse), esc releases. double-click dives in. wheel scrolls history; shift+wheel pages. ctrl+shift+t term · w close · c copy · n note · b broadcast · p satellite · 0 fit · 1-9 window · ←/→ cycle. the ⚙ button (or ctrl+shift+p) opens a control satellite beside the window: font and grid steppers in the space"
+                title="hover a window: drag its title bar to move, pull the corner to resize the grid (shift = font size). click to type, drag inside to select (shift while a program takes the mouse), esc releases. double-click dives in. wheel scrolls history; shift+wheel pages. ctrl+shift+t term · w close · z reopen · c copy · n note · b broadcast · p satellite · f find · =/- font · 0 fit · 1-9 window · ←/→ cycle. the ⚙ button (or ctrl+shift+p) opens a control satellite beside the window: font and grid steppers in the space"
             >
                 ?
             </button>
         </header>
         <main id="graph" role="application" aria-label="Space holding terminal windows"></main>
+        <div id="findbar" hidden role="search">
+            <input id="find-input" type="search" placeholder="find in terminal" aria-label="Find in terminal" />
+            <span id="find-count"></span>
+            <button id="find-prev" type="button" title="Previous match (Shift+Enter)">↑</button>
+            <button id="find-next" type="button" title="Next match (Enter)">↓</button>
+            <button id="find-close" type="button" title="Close find (Esc)">×</button>
+        </div>
         <span
             id="a11y-live"
             aria-live="polite"
