@@ -170,6 +170,8 @@ itself remains the trust boundary.
 - `src/shell-app.ts` — simulated shell fallback (same session surface).
 - `src/bars.ts` — the rename prompt and shortcut help card: transient
   screen-space bars like find, owning their elements and keys.
+- `src/api.ts` — the `__zt` window API (defs, focus, text, fits, copies,
+  satellites, notes) and its capability list, over the host's own seams.
 - `src/shortcuts.ts` — keyboard and click routing: click-to-focus, the
   `Ctrl+Shift` chords, key/paste forwarding to the focused (or broadcast)
   sessions, and clipboard copies.
