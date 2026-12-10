@@ -1,15 +1,13 @@
-import type { RenderModel } from '@spacegraphjs/renderer';
-import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
+import { createDocked, type Docked, type DockedHost } from './docked';
 import { escapeHtml } from './text';
-import { clamp, keyOfNode, SURFACE } from './util';
+import { clamp, keyOfNode } from './util';
 
 /**
  * On-screen keyboard satellites: one optional graph node per terminal,
- * docked beneath it in the same space. Clicking a key sends that keypress
- * to the terminal (and focuses it), so a mouse or touch can type where no
- * hardware keyboard reaches. Shift/Ctrl/Alt are sticky one-shot modifiers:
- * tap ⌃ then C for Ctrl+C. Dragging the head parks the keyboard where it
- * was left, like the control satellite.
+ * docked beneath it in the same space (see docked.ts for the shared
+ * wiring). Clicking a key sends that keypress to the terminal (and focuses
+ * it), so a mouse or touch can type where no hardware keyboard reaches.
+ * Shift/Ctrl/Alt are sticky one-shot modifiers: tap ⌃ then C for Ctrl+C.
  */
 
 export type KeyboardDef = {
@@ -24,29 +22,12 @@ export type KeyboardDef = {
     keyboardOffset?: [number, number];
 };
 
-export type KeyboardHost = {
-    readonly stage: HTMLElement;
-    defOf(key: string): KeyboardDef | undefined;
-    /** The terminal's world size, for docking the keyboard beneath it. */
-    termSize(def: KeyboardDef): { readonly width: number; readonly height: number };
+export type KeyboardHost = DockedHost<KeyboardDef> & {
     /** Send text to a terminal as typed input (focus follows). */
     input(key: string, text: string): void;
-    /** Screen pixels per world unit, for head-drag deltas. */
-    pxPerUnit(): { readonly sx: number; readonly sy: number } | undefined;
-    /** Frame terminal + keyboard together. */
-    fit(key: string): void;
-    status(text: string): void;
-    /** Re-project and save after any change. */
-    settled(): void;
 };
 
-export type Keyboards = {
-    nodes(defs: readonly KeyboardDef[]): RenderModel['nodes'];
-    edges(defs: readonly KeyboardDef[]): RenderModel['edges'];
-    toggle(key: string): void;
-    setOpen(key: string, open: boolean): void;
-    openKeys(defs: readonly KeyboardDef[]): string[];
-};
+export type Keyboards = Docked<KeyboardDef>;
 
 const KEYBOARD_GAP = 12;
 /** Keyboard size as a fraction of its terminal, capped both ways — an
@@ -158,59 +139,6 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 `<div class="zt-kbd-row">${keys.map((keyDef) => keyHtml(def.key, keyDef)).join('')}</div>`,
         ).join('')}</div></div>`;
 
-    const nodeOf = (def: KeyboardDef): RenderModel['nodes'][number] => {
-        const term = host.termSize(def);
-        const kbWidth = clamp(term.width * KEYBOARD_WIDTH_FRACTION, KEYBOARD_MIN_WIDTH, KEYBOARD_MAX_WIDTH);
-        const kbHeight = clamp(kbWidth * 0.5, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
-        const [left, top] = def.offset;
-        const [offX = 0, offY = 0] = def.keyboardOffset ?? [0, 0];
-        return {
-            id: `${def.key}:keyboard`,
-            kind: 'keyboard',
-            label: `${def.title} keyboard`,
-            // Docked beneath the terminal (top-left offsets, y grows up),
-            // centred on its width, plus any free-parking offset.
-            position: [
-                left + term.width / 2 + offX,
-                top - term.height - KEYBOARD_GAP - kbHeight / 2 + offY,
-                0,
-            ],
-            size: [kbWidth, kbHeight, 1],
-            interactive: true,
-            shape: 'card',
-            affordances: ['activate'],
-            html: buildKeyboardHtml(def),
-            data: {
-                useRawHtml: true,
-                showControls: false,
-                metaWidget: false,
-                // Parked by projection, never core-dragged (like the satellite).
-                draggable: false,
-                className: 'zt-keyboard-node',
-                minWidth: kbWidth,
-                minHeight: kbHeight,
-                style: {
-                    background: SURFACE.panel,
-                    border: `1px solid ${SURFACE.line}`,
-                    borderRadius: '6px',
-                    overflow: 'hidden',
-                    color: SURFACE.text,
-                    fontFamily: FONT_FAMILY,
-                },
-            },
-        };
-    };
-
-    const setOpen = (key: string, open: boolean): void => {
-        const def = host.defOf(key);
-        if (!def || def.keyboardOpen === open) return;
-        def.keyboardOpen = open;
-        if (!open) mods.delete(key);
-        host.settled();
-        host.status(`${def.title} keyboard ${open ? 'open' : 'closed'}`);
-        if (open) host.fit(key);
-    };
-
     /** One keypress: modifiers toggle, others send (consuming sticky mods). */
     const press = (key: string, token: string): void => {
         const state = stateFor(key);
@@ -234,10 +162,8 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         }
     };
 
-    // Delegated acts, mirroring the satellite: pointerdown lands before the
-    // re-projection it triggers; keyboard-generated clicks (detail 0) land
-    // on click so a focused key button stays operable from the hardware keys.
-    const targetFor = (event: Event): { key: string; token?: string; close?: boolean } | undefined => {
+    type Hit = { key: string; token?: string; close?: boolean };
+    const targetFor = (event: Event): Hit | undefined => {
         const target = event.target as HTMLElement | null;
         const holder = target?.closest<HTMLElement>('[data-node-id]');
         if (!holder?.dataset['nodeId']?.endsWith(':keyboard')) return undefined;
@@ -246,75 +172,52 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         const token = target?.closest<HTMLElement>('[data-zt-kbd-key]')?.dataset['ztKbdKey'];
         return token ? { key, token } : undefined;
     };
-    // Free parking: drag the head (not a button) to store a world offset
-    // from the docked spot, exactly like the control satellite.
-    let parkDrag: { key: string; x: number; y: number } | undefined;
-    host.stage.addEventListener(
-        'pointerdown',
-        (event) => {
-            const target = event.target as HTMLElement | null;
-            const holder = target?.closest<HTMLElement>('[data-node-id]');
-            const inHead = target?.closest('.zt-keyboard-head');
-            if (
-                !target?.closest('button') &&
-                inHead &&
-                holder?.dataset['nodeId']?.endsWith(':keyboard')
-            ) {
-                parkDrag = { key: keyOfNode(holder.dataset['nodeId']), x: event.clientX, y: event.clientY };
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-            const hit = targetFor(event);
-            if (!hit) return;
-            event.preventDefault();
-            event.stopPropagation();
-            if (hit.close) setOpen(hit.key, false);
+
+    return createDocked<KeyboardDef, Hit>({
+        ...host,
+        suffix: ':keyboard',
+        kind: 'keyboard',
+        edgeId: (key) => `${key}:keyboard-link`,
+        edgeKind: 'keyboard',
+        noun: 'keyboard',
+        labelOf: (def) => `${def.title} keyboard`,
+        className: 'zt-keyboard-node',
+        isOpen: (def) => def.keyboardOpen,
+        setOpenValue: (def, open) => {
+            def.keyboardOpen = open;
+        },
+        onClose: (key) => mods.delete(key),
+        offsetOf: (def) => def.keyboardOffset,
+        setOffset: (def, offset) => {
+            def.keyboardOffset = offset;
+        },
+        headSelector: '.zt-keyboard-head',
+        geometry: (def, term) => {
+            const width = clamp(
+                term.width * KEYBOARD_WIDTH_FRACTION,
+                KEYBOARD_MIN_WIDTH,
+                KEYBOARD_MAX_WIDTH,
+            );
+            const height = clamp(width * 0.5, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
+            const [left, top] = def.offset;
+            const [offX = 0, offY = 0] = def.keyboardOffset ?? [0, 0];
+            // Docked beneath the terminal (top-left offsets, y grows up),
+            // centred on its width, plus any free-parking offset.
+            return {
+                width,
+                height,
+                position: [
+                    left + term.width / 2 + offX,
+                    top - term.height - KEYBOARD_GAP - height / 2 + offY,
+                    0,
+                ],
+            };
+        },
+        html: buildKeyboardHtml,
+        hit: targetFor,
+        act: (hit, api) => {
+            if (hit.close) api.setOpen(hit.key, false);
             else if (hit.token) press(hit.key, hit.token);
         },
-        true,
-    );
-    window.addEventListener('pointermove', (event) => {
-        if (!parkDrag) return;
-        const def = host.defOf(parkDrag.key);
-        const px = host.pxPerUnit();
-        if (!def || !px) return;
-        const dx = (event.clientX - parkDrag.x) / px.sx;
-        const dy = (event.clientY - parkDrag.y) / px.sy;
-        if (!dx && !dy) return;
-        const [offX = 0, offY = 0] = def.keyboardOffset ?? [0, 0];
-        def.keyboardOffset = [offX + dx, offY + dy];
-        parkDrag.x = event.clientX;
-        parkDrag.y = event.clientY;
-        host.settled();
     });
-    window.addEventListener('pointerup', () => {
-        parkDrag = undefined;
-    });
-    host.stage.addEventListener('click', (event) => {
-        if (event.detail > 0) return;
-        const hit = targetFor(event);
-        if (!hit) return;
-        if (hit.close) setOpen(hit.key, false);
-        else if (hit.token) press(hit.key, hit.token);
-    });
-
-    return {
-        nodes: (defs) => defs.filter((def) => def.keyboardOpen).map(nodeOf),
-        edges: (defs) =>
-            defs
-                .filter((def) => def.keyboardOpen)
-                .map((def) => ({
-                    id: `${def.key}:keyboard-link`,
-                    source: `${def.key}:screen`,
-                    target: `${def.key}:keyboard`,
-                    kind: 'keyboard',
-                })),
-        toggle: (key) => {
-            const def = host.defOf(key);
-            if (def) setOpen(key, !def.keyboardOpen);
-        },
-        setOpen,
-        openKeys: (defs) => defs.filter((def) => def.keyboardOpen).map((def) => def.key),
-    };
 };

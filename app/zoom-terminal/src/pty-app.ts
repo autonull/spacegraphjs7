@@ -1,6 +1,7 @@
 import type { TerminalTuiApp, TerminalTuiCell } from 'spacegraphjs/terminal';
 import { terminalTuiPaste } from 'spacegraphjs/terminal';
 import type { TermSession } from './session';
+import { parseJson } from './util';
 
 /**
  * A real shell/program as a `TerminalTuiApp`: the server (server/pty-host.ts)
@@ -172,12 +173,9 @@ export const createPtySession = (
             );
         });
         ws.addEventListener('message', (event) => {
-            let msg: { type?: string; code?: number } & Partial<PtyScreen>;
-            try {
-                msg = JSON.parse(String(event.data)) as typeof msg;
-            } catch {
-                return;
-            }
+            const parsed = parseJson(String(event.data));
+            if (!parsed || typeof parsed !== 'object') return;
+            const msg = parsed as { type?: string; code?: number } & Partial<PtyScreen>;
             if (msg.type === 'screen' && msg.lines) {
                 cols = msg.cols ?? cols;
                 rowCount = msg.rows ?? rowCount;

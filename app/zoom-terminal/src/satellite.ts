@@ -1,19 +1,25 @@
-import type { RenderModel } from '@spacegraphjs/renderer';
-import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
+import { createDocked, type Docked, type DockedHost } from './docked';
 import { escapeHtml } from './text';
-import { clamp, DEFAULT_COLUMNS, DEFAULT_ROWS, keyOfNode, SURFACE } from './util';
+import {
+    clamp,
+    DEFAULT_COLUMNS,
+    DEFAULT_ROWS,
+    keyOfNode,
+    MAX_COLUMNS,
+    MAX_ROWS,
+    MAX_SCALE,
+    MIN_COLUMNS,
+    MIN_ROWS,
+    MIN_SCALE,
+} from './util';
 
 /**
  * Satellite control nodes: one optional graph node per terminal, parked
- * beside it in the same space. SpaceGraph renders, projects and hit-tests
- * them; this module only projects them and answers their button acts by
- * delegation. Steppers, not sliders: a pointer-down lands before the
- * re-projection it triggers, so no control is ever destroyed mid-gesture,
- * and every control is reachable by keyboard at any zoom.
- *
- * Terminals are the top-level concern; satellites attend them at a small
- * fraction of their size (capped both ways), never rivalling them for the
- * space. The space is infinite, but it is not a dumping ground.
+ * beside it in the same space (see docked.ts for the shared wiring).
+ * Steppers, not sliders: a pointer-down lands before the re-projection it
+ * triggers, so no control is ever destroyed mid-gesture, and every control
+ * is reachable by keyboard at any zoom. Satellites attend their terminal at
+ * a small fraction of its size, capped both ways — never rivalling it.
  */
 
 export type SatelliteDef = {
@@ -43,32 +49,16 @@ export type SatelliteAct =
     | 'duplicate'
     | 'rename';
 
-export type SatelliteHost = {
-    readonly stage: HTMLElement;
-    defOf(key: string): SatelliteDef | undefined;
-    /** The terminal's world size, for parking a proportional satellite beside it. */
-    termSize(def: SatelliteDef): { readonly width: number; readonly height: number };
+export type SatelliteHost = DockedHost<SatelliteDef> & {
     resize(key: string, columns: number, rows: number): void;
     /** Clone a terminal (cwd/grid/font/side); its satellite starts closed. */
     duplicate?(key: string): void;
     /** Open the rename prompt for a terminal. */
     rename?(key: string): void;
-    /** Screen pixels per world unit, for head-drag deltas. */
-    pxPerUnit(): { readonly sx: number; readonly sy: number } | undefined;
-    /** Frame terminal + satellite together. */
-    fit(key: string): void;
-    status(text: string): void;
-    /** Re-project and re-sync chrome after any change. */
-    settled(): void;
 };
 
-export type Satellites = {
-    nodes(defs: readonly SatelliteDef[]): RenderModel['nodes'];
-    edges(defs: readonly SatelliteDef[]): RenderModel['edges'];
-    toggle(key: string): void;
-    setOpen(key: string, open: boolean): void;
+export type Satellites = Docked<SatelliteDef> & {
     act(key: string, act: SatelliteAct): void;
-    openKeys(defs: readonly SatelliteDef[]): string[];
 };
 
 const PANEL_GAP = 12;
@@ -113,65 +103,6 @@ const buildSatelliteHtml = (def: SatelliteDef): string =>
     `</div></div>`;
 
 export const createSatellites = (host: SatelliteHost): Satellites => {
-    const nodeOf = (def: SatelliteDef): RenderModel['nodes'][number] => {
-        const term = host.termSize(def);
-        const panelWidth = clamp(term.width * PANEL_WIDTH_FRACTION, PANEL_MIN_WIDTH, PANEL_MAX_WIDTH);
-        const panelHeight = clamp(
-            term.height * PANEL_HEIGHT_FRACTION,
-            PANEL_MIN_HEIGHT,
-            PANEL_MAX_HEIGHT,
-        );
-        // Terminal offsets are world top-lefts (y grows up): the satellite's
-        // left edge sits a gap past the terminal, top-aligned with it.
-        const [left, top] = def.offset;
-        const parkedX =
-            def.panelSide === 'right' ? left + term.width + PANEL_GAP : left - PANEL_GAP - panelWidth;
-        // Free parking (C2): a stored world offset from the parked spot; the
-        // core never drags this node (`draggable:false`), the host projects
-        // the offset instead, so it follows its terminal when that moves.
-        const [offX = 0, offY = 0] = def.panelOffset ?? [0, 0];
-        const panelX = parkedX + offX;
-        return {
-            id: `${def.key}:panel`,
-            kind: 'panel',
-            label: `${def.title} controls`,
-            position: [panelX + panelWidth / 2, top - panelHeight / 2 + offY, 0],
-            size: [panelWidth, panelHeight, 1],
-            interactive: true,
-            shape: 'card',
-            affordances: ['activate'],
-            html: buildSatelliteHtml(def),
-            data: {
-                useRawHtml: true,
-                showControls: false,
-                metaWidget: false,
-                // Parked by projection, never core-dragged: the frame head
-                // moves the terminal and the satellite follows it.
-                draggable: false,
-                className: 'zt-satellite-node',
-                minWidth: panelWidth,
-                minHeight: panelHeight,
-                style: {
-                    background: SURFACE.panel,
-                    border: `1px solid ${SURFACE.line}`,
-                    borderRadius: '6px',
-                    overflow: 'hidden',
-                    color: SURFACE.text,
-                    fontFamily: FONT_FAMILY,
-                },
-            },
-        };
-    };
-
-    const setOpen = (key: string, open: boolean): void => {
-        const def = host.defOf(key);
-        if (!def || def.panelOpen === open) return;
-        def.panelOpen = open;
-        host.settled();
-        host.status(`${def.title} panel ${open ? 'open' : 'closed'}`);
-        if (open) host.fit(key);
-    };
-
     const act = (key: string, action: SatelliteAct): void => {
         const def = host.defOf(key);
         if (!def) return;
@@ -180,17 +111,21 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
             case 'font-up':
                 def.scale = clamp(
                     Math.round((def.scale + (action === 'font-up' ? 0.1 : -0.1)) * 100) / 100,
-                    0.55,
-                    1.9,
+                    MIN_SCALE,
+                    MAX_SCALE,
                 );
                 break;
             case 'cols-down':
             case 'cols-up':
-                def.columns = clamp(def.columns + (action === 'cols-up' ? 4 : -4), 24, 180);
+                def.columns = clamp(
+                    def.columns + (action === 'cols-up' ? 4 : -4),
+                    MIN_COLUMNS,
+                    MAX_COLUMNS,
+                );
                 break;
             case 'rows-down':
             case 'rows-up':
-                def.rows = clamp(def.rows + (action === 'rows-up' ? 2 : -2), 8, 60);
+                def.rows = clamp(def.rows + (action === 'rows-up' ? 2 : -2), MIN_ROWS, MAX_ROWS);
                 break;
             case 'side':
                 def.panelSide = def.panelSide === 'right' ? 'left' : 'right';
@@ -222,10 +157,6 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         else if (action === 'reset') host.status(`${def.title}: size and look reset`);
     };
 
-    // Delegated acts. The core captures the pointer on pointerdown and
-    // retargets the following click to the node element, so mouse/touch
-    // acts land on pointerdown (capture, before the core sees it);
-    // keyboard-generated clicks (detail 0) land on click.
     const actFor = (event: Event): { key: string; act: SatelliteAct } | undefined => {
         const target = event.target as HTMLElement | null;
         const action = target?.closest<HTMLElement>('[data-zt-act]')?.dataset['ztAct'] as
@@ -235,90 +166,61 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         if (!action || !holder?.dataset['nodeId']?.endsWith(':panel')) return undefined;
         return { key: keyOfNode(holder.dataset['nodeId']), act: action };
     };
-    // Free parking (C2): drag the head (not a button) to store a world
-    // offset from the parked spot. The title click renames, but only when
-    // the press did not turn into a drag.
-    let parkDrag:
-        | { key: string; x: number; y: number; moved: boolean }
-        | undefined;
-    let parkMoved = false;
-    host.stage.addEventListener(
-        'pointerdown',
-        (event) => {
-            const target = event.target as HTMLElement | null;
-            const holder = target?.closest<HTMLElement>('[data-node-id]');
-            const inHead = target?.closest('.zt-satellite-head');
-            if (!target?.closest('button') && inHead && holder?.dataset['nodeId']?.endsWith(':panel')) {
-                parkDrag = {
-                    key: keyOfNode(holder.dataset['nodeId']),
-                    x: event.clientX,
-                    y: event.clientY,
-                    moved: false,
-                };
-                parkMoved = false;
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-            const hit = actFor(event);
-            if (!hit) return;
-            event.preventDefault();
-            event.stopPropagation();
-            act(hit.key, hit.act);
+
+    const docked = createDocked<SatelliteDef, { key: string; act: SatelliteAct }>({
+        ...host,
+        suffix: ':panel',
+        kind: 'panel',
+        edgeId: (key) => `${key}:satellite-link`,
+        edgeKind: 'satellite',
+        noun: 'panel',
+        labelOf: (def) => `${def.title} controls`,
+        className: 'zt-satellite-node',
+        isOpen: (def) => def.panelOpen,
+        setOpenValue: (def, open) => {
+            def.panelOpen = open;
         },
-        true,
-    );
-    window.addEventListener('pointermove', (event) => {
-        if (!parkDrag) return;
-        const def = host.defOf(parkDrag.key);
-        const px = host.pxPerUnit();
-        if (!def || !px) return;
-        const dx = (event.clientX - parkDrag.x) / px.sx;
-        const dy = (event.clientY - parkDrag.y) / px.sy;
-        if (Math.abs(event.clientX - parkDrag.x) + Math.abs(event.clientY - parkDrag.y) > 3)
-            parkDrag.moved = true;
-        if (!dx && !dy) return;
-        const [offX = 0, offY = 0] = def.panelOffset ?? [0, 0];
-        def.panelOffset = [offX + dx, offY + dy];
-        parkDrag.x = event.clientX;
-        parkDrag.y = event.clientY;
-        host.settled();
-    });
-    window.addEventListener('pointerup', () => {
-        if (parkDrag?.moved) parkMoved = true;
-        parkDrag = undefined;
-    });
-    host.stage.addEventListener('click', (event) => {
+        offsetOf: (def) => def.panelOffset,
+        setOffset: (def, offset) => {
+            def.panelOffset = offset;
+        },
+        headSelector: '.zt-satellite-head',
+        geometry: (def, term) => {
+            const width = clamp(
+                term.width * PANEL_WIDTH_FRACTION,
+                PANEL_MIN_WIDTH,
+                PANEL_MAX_WIDTH,
+            );
+            const height = clamp(
+                term.height * PANEL_HEIGHT_FRACTION,
+                PANEL_MIN_HEIGHT,
+                PANEL_MAX_HEIGHT,
+            );
+            // Terminal offsets are world top-lefts (y grows up): the satellite's
+            // left edge sits a gap past the terminal, top-aligned with it.
+            // Free parking (C2): a stored world offset from the parked spot,
+            // projected instead of core-dragged, so it follows its terminal.
+            const [left, top] = def.offset;
+            const parkedX =
+                def.panelSide === 'right' ? left + term.width + PANEL_GAP : left - PANEL_GAP - width;
+            const [offX = 0, offY = 0] = def.panelOffset ?? [0, 0];
+            return {
+                width,
+                height,
+                position: [parkedX + offX + width / 2, top - height / 2 + offY, 0],
+            };
+        },
+        html: buildSatelliteHtml,
+        hit: actFor,
+        act: (hit) => act(hit.key, hit.act),
         // A title click (that was not a parking drag) renames the terminal.
-        const target = event.target as HTMLElement | null;
-        const title = target?.closest<HTMLElement>('.zt-satellite-title');
-        const titleHolder = title?.closest<HTMLElement>('[data-node-id]');
-        if (title && titleHolder?.dataset['nodeId']?.endsWith(':panel') && !parkMoved) {
-            act(keyOfNode(titleHolder.dataset['nodeId']), 'rename');
-            return;
-        }
-        if (event.detail > 0) return;
-        const hit = actFor(event);
-        if (hit) act(hit.key, hit.act);
+        headTap: (event, key, moved) => {
+            if (moved) return false;
+            if (!(event.target as HTMLElement | null)?.closest('.zt-satellite-title')) return false;
+            act(key, 'rename');
+            return true;
+        },
     });
 
-    return {
-        nodes: (defs) => defs.filter((def) => def.panelOpen).map(nodeOf),
-        edges: (defs) =>
-            defs
-                .filter((def) => def.panelOpen)
-                .map((def) => ({
-                    id: `${def.key}:satellite-link`,
-                    source: `${def.key}:screen`,
-                    target: `${def.key}:panel`,
-                    kind: 'satellite',
-                })),
-        toggle: (key) => {
-            const def = host.defOf(key);
-            if (def) setOpen(key, !def.panelOpen);
-        },
-        setOpen,
-        act,
-        openKeys: (defs) => defs.filter((def) => def.panelOpen).map((def) => def.key),
-    };
+    return { ...docked, act };
 };

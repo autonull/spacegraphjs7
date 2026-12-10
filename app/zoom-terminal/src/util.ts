@@ -13,6 +13,25 @@ export const SURFACE = LIGHT_SCHEME
 export const clamp = (value: number, min: number, max: number): number =>
     Math.min(max, Math.max(min, value));
 
+/** Parse JSON text, answering `undefined` for anything unparseable. */
+export const parseJson = (value: string | null | undefined): unknown => {
+    try {
+        return JSON.parse(value ?? 'null');
+    } catch {
+        return undefined;
+    }
+};
+
+/** Interactive grid bounds: every resize surface (corner, steppers) agrees. */
+export const MIN_COLUMNS = 24;
+export const MAX_COLUMNS = 180;
+export const MIN_ROWS = 8;
+export const MAX_ROWS = 60;
+
+/** Font-scale bounds, shared by the satellite steppers and the Shift-corner. */
+export const MIN_SCALE = 0.55;
+export const MAX_SCALE = 1.9;
+
 /** Default grid for a fresh terminal: the satellite Reset look lands here too. */
 export const DEFAULT_COLUMNS = 68;
 export const DEFAULT_ROWS = 20;

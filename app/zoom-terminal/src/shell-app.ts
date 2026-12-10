@@ -162,6 +162,10 @@ export const createShellApp = (
         const path = resolvePath(arg);
         return state.dirs.has(path) ? path : undefined;
     };
+    const parentAndName = (path: string): { parent: string; name: string } => ({
+        parent: path.slice(0, path.lastIndexOf('/')) || '/',
+        name: path.slice(path.lastIndexOf('/') + 1),
+    });
 
     /** Draws the next frame now: a command's output must show before the host reads it. */
     const run = (raw: string): void => {
@@ -226,8 +230,7 @@ export const createShellApp = (
             case 'mkdir': {
                 if (!arg) return push('mkdir: usage: mkdir NAME');
                 const path = resolvePath(arg);
-                const name = path.slice(path.lastIndexOf('/') + 1);
-                const parent = path.slice(0, path.lastIndexOf('/')) || '/';
+                const { parent, name } = parentAndName(path);
                 const entries = state.dirs.get(parent);
                 if (!entries) return push(`mkdir: no such directory: ${arg}`);
                 if (!entries.includes(`${name}/`)) entries.push(`${name}/`);
@@ -238,8 +241,7 @@ export const createShellApp = (
             case 'touch': {
                 if (!arg) return push('touch: usage: touch NAME');
                 const path = resolvePath(arg);
-                const name = path.slice(path.lastIndexOf('/') + 1);
-                const parent = path.slice(0, path.lastIndexOf('/')) || '/';
+                const { parent, name } = parentAndName(path);
                 if (!state.files.has(path)) state.files.set(path, '');
                 const entries = state.dirs.get(parent);
                 if (entries && !entries.includes(name)) entries.push(name);

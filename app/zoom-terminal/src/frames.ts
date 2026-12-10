@@ -9,7 +9,15 @@
  * note (pin toggle); geometry policy stays with the host through callbacks.
  * This module owns DOM and pointer wiring only.
  */
-import { clamp } from './util';
+import {
+    clamp,
+    MAX_COLUMNS,
+    MAX_ROWS,
+    MAX_SCALE,
+    MIN_COLUMNS,
+    MIN_ROWS,
+    MIN_SCALE,
+} from './util';
 
 export type FrameKind = 'terminal' | 'note';
 
@@ -215,7 +223,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             if (!px) return;
             if (rDrag.scaleMode) {
                 const ratio = (rDrag.width + (event.clientX - rDrag.x)) / Math.max(1, rDrag.width);
-                host.onScale(key, clamp(rDrag.startScale * ratio, 0.6, 1.8));
+                host.onScale(key, clamp(rDrag.startScale * ratio, MIN_SCALE, MAX_SCALE));
                 return;
             }
             // World Y projects screen-up (sy < 0): pulling the corner down-screen grows the window.
@@ -235,13 +243,13 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             const cell = host.cellOf(key);
             const columns = clamp(
                 Math.round(rDrag.columns + (event.clientX - rDrag.x) / px.sx / cell.charW),
-                24,
-                180,
+                MIN_COLUMNS,
+                MAX_COLUMNS,
             );
             const rows = clamp(
                 Math.round(rDrag.rows + (event.clientY - rDrag.y) / Math.abs(px.sy) / cell.lineH),
-                8,
-                60,
+                MIN_ROWS,
+                MAX_ROWS,
             );
             if (columns !== host.sizeOf(key).columns || rows !== host.sizeOf(key).rows) {
                 host.onResize(key, columns, rows);

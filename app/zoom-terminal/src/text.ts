@@ -71,10 +71,6 @@ export type UrlRun = { readonly start: number; readonly end: number; readonly te
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
 
-/**
- * `http(s)://…` runs in a line, with sentence punctuation and unbalanced
- * closers trimmed: `(see https://x.test/a)` links only the URL itself.
- */
 /** Drop closers that outnumber their openers: `(see https://x.test/a)` links only the URL. */
 const trimCloser = (url: string, open: string, close: string): string => {
     while (url.endsWith(close) && url.split(close).length > url.split(open).length)

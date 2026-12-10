@@ -20,7 +20,7 @@ import { createPtySession, wheelLines } from './pty-app';
 import type { TermSession } from './session';
 import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
-import { createSatellites, type SatelliteAct } from './satellite';
+import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
 import {
     escapeHtml,
@@ -41,14 +41,14 @@ import {
     insideRect,
     keyOfNode,
     LIGHT_SCHEME,
+    parseJson,
     SURFACE,
 } from './util';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
  * a MetaFrame-owned plate (move head / resize corner), click-to-type routing
- * with Esc release. Layout, sim-scrollback and notes persistence are on
- * (TODO7 §1 complete) — see LAYOUT_ENABLED / RESTORE_ENABLED below.
+ * with Esc release. Layout, sim-scrollback and notes persistence are on.
  */
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -108,14 +108,10 @@ const modeParam = urlParams.get('mode');
 const programParam = urlParams.get('program') ?? undefined;
 /** `?args=["-u"]` — a JSON string array, so arguments may contain spaces. */
 const argsParam = ((): string[] | undefined => {
-    try {
-        const value: unknown = JSON.parse(urlParams.get('args') ?? 'null');
-        return Array.isArray(value) && value.every((arg) => typeof arg === 'string')
-            ? (value as string[])
-            : undefined;
-    } catch {
-        return undefined;
-    }
+    const value = parseJson(urlParams.get('args'));
+    return Array.isArray(value) && value.every((arg) => typeof arg === 'string')
+        ? (value as string[])
+        : undefined;
 })();
 
 type TermDef = {
@@ -151,36 +147,22 @@ type TermDef = {
 const LAYOUT_KEY = 'zoom-terminal:layout-v2';
 
 /**
- * Layout restore is ON (TODO7 §1 step 1): saved windows — grid, offset,
- * font, panel side/parking, cwd — boot back across reloads, sanitized by
- * `sanitizeSavedTerms`. Sim scrollback restore is ON too (step 3): PTY
- * sessions still relaunch fresh in their saved cwd (a PTY's `restore()`
- * is a no-op), so only sim lines are written and read back. Notes persistence
- * has its own switch in notes.ts, also on (step 2).
+ * Saved windows — grid, offset, font, panel side/parking, cwd — boot back
+ * across reloads, sanitized by `sanitizeSavedTerms`. Sim scrollback rides
+ * along; PTY sessions relaunch fresh in their saved cwd (a PTY's
+ * `restore()` is a no-op), so only sim lines are written and read back.
  */
-const LAYOUT_ENABLED = true;
-const RESTORE_ENABLED = true;
-
 const loadSaved = (): SavedTerm[] | undefined => {
     try {
         // Legacy/corrupt shapes are sanitized, never trusted (see text.ts):
         // entries without a usable grid/offset are dropped, dead fields go.
-        return sanitizeSavedTerms(JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null'));
+        return sanitizeSavedTerms(parseJson(localStorage.getItem(LAYOUT_KEY)));
     } catch {
         return undefined;
     }
 };
 
-type SeedDef = Omit<
-    TermDef,
-    'shell' | 'kind' | 'unread' | 'lastOutputAt' | 'z' | 'titleCustom' | 'keyboardOpen'
-> & {
-    readonly boot: readonly string[];
-    readonly worker?: boolean;
-};
-
-
-const seedDefs = (): SeedDef[] => [
+const seedDefs = (): readonly MakeDef[] => [
     {
         key: 'build',
         title: 'build',
@@ -189,7 +171,6 @@ const seedDefs = (): SeedDef[] => [
         scale: 1,
         offset: [-660, 190],
         boot: ['zoom-shell — build host', 'type `build` to stream a build, `help` for commands'],
-        panelOpen: false,
         panelSide: 'left',
     },
     {
@@ -200,7 +181,6 @@ const seedDefs = (): SeedDef[] => [
         scale: 1,
         offset: [170, 260],
         boot: ['zoom-shell — main shell', 'try: ls · cd src · cat ../README.md'],
-        panelOpen: false,
         panelSide: 'left',
     },
     {
@@ -212,7 +192,6 @@ const seedDefs = (): SeedDef[] => [
         offset: [-600, -300],
         worker: true,
         boot: ['zoom-shell — log tail', 'worker heartbeat streams here even when you zoom away'],
-        panelOpen: false,
         panelSide: 'right',
     },
     {
@@ -223,7 +202,6 @@ const seedDefs = (): SeedDef[] => [
         scale: 0.9,
         offset: [280, -170],
         boot: ['zoom-shell — scratch', 'cat README.md · mkdir drafts · the frame head moves me'],
-        panelOpen: false,
         panelSide: 'right',
     },
 ];
@@ -255,7 +233,6 @@ const status = (text: string): void => {
 };
 
 const saveLayout = (): void => {
-    if (!LAYOUT_ENABLED) return;
     try {
         localStorage.setItem(
             LAYOUT_KEY,
@@ -277,7 +254,7 @@ const saveLayout = (): void => {
                     ...(def.keyboardOffset ? { keyboardOffset: def.keyboardOffset } : {}),
                     // Scrollback lines are written only for sim sessions:
                     // PTY restore is a no-op, so its lines are never read back.
-                    ...(RESTORE_ENABLED && def.kind === 'sim'
+                    ...(def.kind === 'sim'
                         ? def.shell.snapshotState()
                         : { cwd: def.shell.cwd?.() }),
                 })),
@@ -476,6 +453,13 @@ const relayout = (): void => {
     paintOverlays();
 };
 
+/** Persist the layout and re-sync chrome after a settled change. */
+const settleLayout = (): void => {
+    saveLayout();
+    frames?.syncChrome();
+    relayout();
+};
+
 const toSpaceTerminal = (def: TermDef) => ({
     key: def.key,
     app: def.shell.app,
@@ -520,11 +504,7 @@ const satellites = createSatellites({
     pxPerUnit: () => pxPerUnit(),
     fit: (key) => fitPanel(key),
     status,
-    settled: () => {
-        saveLayout();
-        frames?.syncChrome();
-        relayout();
-    },
+    settled: settleLayout,
 });
 
 const keyboards = createKeyboards({
@@ -538,11 +518,7 @@ const keyboards = createKeyboards({
     pxPerUnit: () => pxPerUnit(),
     fit: (key) => fitPanel(key),
     status,
-    settled: () => {
-        saveLayout();
-        frames?.syncChrome();
-        relayout();
-    },
+    settled: settleLayout,
 });
 
 // ---------------------------------------------------------------------------
@@ -640,6 +616,7 @@ type MakeDef = {
     readonly cwd?: string;
     readonly panelOpen?: boolean;
     readonly panelSide?: 'left' | 'right';
+    readonly panelOffset?: [number, number];
 };
 
 const makeDef = (opts: MakeDef): TermDef => {
@@ -674,6 +651,7 @@ const makeDef = (opts: MakeDef): TermDef => {
         lastOutputAt: Date.now(),
         panelOpen: opts.panelOpen ?? false,
         panelSide: opts.panelSide ?? 'right',
+        panelOffset: opts.panelOffset,
         z: ++zCounter,
     };
 };
@@ -807,24 +785,8 @@ const duplicateTerminal = (key: string): TermDef | undefined => {
     return def;
 };
 
-type ClosedTerm = {
-    readonly key: string;
-    readonly title: string;
-    readonly columns: number;
-    readonly rows: number;
-    readonly scale: number;
-    readonly offset: [number, number];
-    readonly panelOpen: boolean;
-    readonly panelSide: 'left' | 'right';
-    readonly panelOffset?: [number, number];
-    readonly command?: string;
-    readonly args?: readonly string[];
-    readonly titleCustom: boolean;
-    readonly keyboardOpen: boolean;
-    readonly keyboardOffset?: [number, number];
-    readonly cwd?: string;
-    readonly lines?: readonly string[];
-};
+/** A closed window, capturable for reopen: the saved-layout shape. */
+type ClosedTerm = SavedTerm & { readonly titleCustom: boolean };
 
 const closedStack: ClosedTerm[] = [];
 
@@ -836,24 +798,7 @@ const reopenClosed = (): void => {
     }
     if (!space) return;
     const key = defOf(closed.key) ? `term-${nextTermNumber() + 1}` : closed.key;
-    const def = makeDef({
-        key,
-        title: closed.title,
-        columns: closed.columns,
-        rows: closed.rows,
-        scale: closed.scale,
-        offset: closed.offset,
-        boot: BOOT_BANNER(closed.title),
-        command: closed.command,
-        args: closed.args,
-        titleCustom: closed.titleCustom,
-        keyboardOpen: closed.keyboardOpen,
-        keyboardOffset: closed.keyboardOffset,
-        cwd: closed.cwd,
-        panelOpen: closed.panelOpen,
-        panelSide: closed.panelSide,
-    });
-    if (closed.panelOffset) def.panelOffset = closed.panelOffset;
+    const def = makeDef({ ...closed, key, boot: BOOT_BANNER(closed.title) });
     if (!launch(def)) {
         status(`could not reopen ${closed.title}`);
         return;
@@ -861,11 +806,10 @@ const reopenClosed = (): void => {
     // Restore after mounting: the app settles its restored lines into the
     // mounted frame (pre-mount settles are overwritten by the mount render).
     // Sim only; PTY reopen relaunches fresh in the captured cwd.
-    if (RESTORE_ENABLED && def.kind === 'sim')
-        def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
+    if (def.kind === 'sim') def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
     fitTerminal(key);
     status(
-        `reopened ${def.title}${RESTORE_ENABLED ? '' : ' (fresh)'}${def.kind === 'pty' && RESTORE_ENABLED ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
+        `reopened ${def.title}${def.kind === 'pty' ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
     );
 };
 const removeTerminal = (key: string): void => {
@@ -1445,9 +1389,7 @@ const closeRename = (commit = false): void => {
     if (def && title && title !== def.title) {
         def.title = title;
         def.titleCustom = true;
-        saveLayout();
-        frames?.syncChrome();
-        relayout();
+        settleLayout();
         status(`renamed to ${title}`);
     }
     if (focusedKey) ime.focus({ preventScroll: true });
@@ -1836,48 +1778,26 @@ frames = mountFrames({
 // Boot
 
 const buildInitialDefs = (): TermDef[] => {
-    const saved = LAYOUT_ENABLED ? loadSaved() : undefined;
+    const saved = loadSaved();
     if (saved?.length) {
         return saved.map((entry, index) => {
             const def = makeDef({
-                key: entry.key,
-                title: entry.title,
-                columns: entry.columns,
-                rows: entry.rows,
-                scale: entry.scale,
-                offset: entry.offset,
+                ...entry,
                 boot: BOOT_BANNER(entry.title),
                 command: entry.command ?? (index === 0 ? programParam : undefined),
                 args: entry.args ?? (index === 0 ? argsParam : undefined),
-                titleCustom: entry.titleCustom ?? false,
-                keyboardOpen: entry.keyboardOpen ?? false,
-                keyboardOffset: entry.keyboardOffset,
-                cwd: entry.cwd,
-                panelOpen: entry.panelOpen ?? false,
-                panelSide: entry.panelSide ?? 'right',
             });
-            if (entry.panelOffset) def.panelOffset = entry.panelOffset;
             // A PTY session re-runs the program in the saved directory; only the
-            // simulated shell can take its scrollback back (TODO7 §1 step 3).
-            if (RESTORE_ENABLED && def.kind === 'sim')
-                def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
+            // simulated shell can take its scrollback back.
+            if (def.kind === 'sim') def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
             return def;
         });
     }
     return seedDefs().map((seed, index) =>
         makeDef({
-            key: seed.key,
-            title: seed.title,
-            columns: seed.columns,
-            rows: seed.rows,
-            scale: seed.scale,
-            offset: seed.offset,
-            boot: seed.boot,
-            worker: seed.worker,
+            ...seed,
             command: index === 0 ? programParam : undefined,
             args: index === 0 ? argsParam : undefined,
-            panelOpen: seed.panelOpen,
-            panelSide: seed.panelSide,
         }),
     );
 };
@@ -2067,9 +1987,7 @@ const boot = async (): Promise<void> => {
             if (!def) return;
             def.title = title;
             def.titleCustom = true;
-            saveLayout();
-            frames?.syncChrome();
-            relayout();
+            settleLayout();
         },
         severPty: (key: string) => defOf(key)?.shell.sever?.(),
         toggleHelp: () => toggleHelp(),

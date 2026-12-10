@@ -110,6 +110,9 @@ const colorOf = (
 
 type CellStyle = Omit<Run, 'start' | 'end' | 'text'>;
 
+/** Why a frame was sent: real output, or a reply to a view request. */
+type PushCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
+
 /**
  * The client's window over the buffer. `top` is an absolute buffer line; while it
  * equals `baseY` the client follows new output, so a client that never scrolls
@@ -120,7 +123,7 @@ const snapshot = (
     viewTop: number | undefined,
     cwd: string,
     winTitle: string,
-    cause: 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title',
+    cause: PushCause,
 ): Record<string, unknown> => {
     const buffer = term.buffer.active;
     const alternate = buffer.type === 'alternate';
@@ -222,9 +225,7 @@ wss.on('connection', (ws: WebSocket) => {
     /** Window title the program set via OSC 0/2 (vim, ssh, …); '' = none. */
     let winTitle = '';
 
-    const push = (
-        cause: 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title',
-    ): void => {
+    const push = (cause: PushCause): void => {
         if (!term || ws.readyState !== ws.OPEN) return;
         if (proc) {
             try {

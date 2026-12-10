@@ -1,6 +1,6 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { mountMetaWidget } from '../../pi-repl/src/meta-widget';
-import { SURFACE } from './util';
+import { parseJson, SURFACE } from './util';
 
 /**
  * Notes: free text in the space, one concept with two homes.
@@ -57,9 +57,8 @@ export type NotesController = {
     togglePin(key: string): void;
 };
 
-// Notes persistence is ON (TODO7 §1 step 2): text, pin state and geometry
-// survive reloads via the v2 key below, sanitized on load like the layout.
-const RESTORE_ENABLED = true;
+// Text, pin state and geometry survive reloads via the v2 key below,
+// sanitized on load like the layout.
 const STORAGE_KEY = 'zoom-terminal:notes-v2';
 const LEGACY_KEY = 'zoom-terminal:notes-v1';
 const DEFAULT_WIDTH = 300;
@@ -77,7 +76,6 @@ export const mountNotes = (host: NotesHost): NotesController => {
     let counter = 0;
 
     const save = (): void => {
-        if (!RESTORE_ENABLED) return;
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
         } catch {
@@ -240,10 +238,9 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const restore = (): void => {
-        if (!RESTORE_ENABLED) return;
         const load = (key: string): unknown => {
             try {
-                return JSON.parse(localStorage.getItem(key) ?? 'null');
+                return parseJson(localStorage.getItem(key));
             } catch {
                 return undefined;
             }
