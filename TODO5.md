@@ -4,13 +4,14 @@
 
 **Restored original working code** (commit 66aad200) and applied incremental fixes.
 - Original code: 1505 lines
-- Added `__zt` API extensions (capabilities, fitPanel, toggleBroadcast, addNote)
-- Added `fitPanel` function
+- Added panel support (from refactored version)
+- Extended `__zt` API with capabilities, fitPanel, toggleBroadcast, addNote, togglePanel, applyPanelField
+- Added fitPanel, togglePanel, applyPanelField, resetPanelLook functions
 - Matrix node implementation works correctly (single node per terminal)
 
 ## Test Progress Summary
 
-**Passed (19):**
+**Passed (19/36):**
 - ✅ boots four framed shells in one space
 - ✅ capabilities are a superset of today
 - ✅ click focuses typing; Esc releases to the camera
@@ -48,21 +49,28 @@
 - ❌ reduced motion frames terminal in one jump
 - ❌ simulated fallback keeps virtual shell working
 
+## Shot Script
+- ✅ Shot script now runs successfully and generates screenshots
+
 ## Root Cause of Remaining Failures
 
-The failing tests are all related to **frames/metaframes integration** (dragging, resizing, hovering, notes). The original `frames.ts` implementation uses `mountFrames` which appears to have timing issues in the test environment (WebSocket ECONNRESET errors, GPU stalls).
-
-The `frames.ts` was restored from commit 66aad200 but may have incompatibilities with the current test setup.
+The failing tests are all related to **frames/metaframes integration** (dragging, resizing, hovering, notes). The frames are being created (visible in shot script debug output) but the tests timeout when trying to interact with them. This appears to be a timing/integration issue with the frames system in the test environment (WebSocket ECONNRESET errors, GPU stalls).
 
 ## Completed Fixes
 
 - ✅ Restored original working code (commit 66aad200)
-- ✅ Restored deleted `frames.ts` and `notes.ts` files
-- ✅ Extended `__zt` API with capabilities, fitPanel, toggleBroadcast, addNote
-- ✅ Added `fitPanel` function
+- ✅ Added panel support (from refactored version): panelOpen, panelSide, panelWidth, leading, opacity, contrast, tint, pinned, flash
+- ✅ Added panel node creation in project()
+- ✅ Added buildPanelHtml, togglePanel, applyPanelField, resetPanelLook functions
+- ✅ Extended `__zt` API with capabilities, fitPanel, toggleBroadcast, addNote, togglePanel, applyPanelField
+- ✅ Fixed shot script selector (`.meta-head` → `.pane-head`)
+- ✅ Fixed cellHeight to accept leading parameter
+- ✅ Fixed shell-app.ts onScreen callback type (ScreenCause)
+- ✅ Fixed spacegraph-renderer getSpaceGraph() return type
 - ✅ Matrix node tests now pass (correct single-node-per-terminal implementation)
 - ✅ Click focus, wheel scroll, unread status, chords, selection, IME, paste all work
 - ✅ 19/36 tests passing (was 7/36)
+- ✅ Shot script now runs successfully and generates screenshots
 
 ## Next Steps
 

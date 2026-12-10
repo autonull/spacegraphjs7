@@ -106,14 +106,29 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '01-overview.png') });
 
+        // Debug: dump frame-related DOM
+        const frameDebug = await page.evaluate(() => {
+            const frames = document.querySelectorAll('[data-zt-key]');
+            const metaframes = document.querySelectorAll('[data-metaframe-move], [data-metaframe-resize]');
+            const matrixNodes = document.querySelectorAll('[data-node-id$=":screen"]');
+            return {
+                frameCount: frames.length,
+                metaframeCount: metaframes.length,
+                matrixNodeCount: matrixNodes.length,
+                frameKeys: Array.from(frames).map(f => f.getAttribute('data-zt-key')),
+                matrixNodeKeys: Array.from(matrixNodes).map(n => n.getAttribute('data-node-id')),
+            };
+        });
+        console.log('Frame debug:', JSON.stringify(frameDebug, null, 2));
+
         // Amber move metaframe on the head.
-        const head = await centerOf(page, '[data-zt-key="build"] .meta-head[data-metaframe-move]');
+        const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
         await page.mouse.move(head.x, head.y);
         await page.waitForTimeout(450);
         await page.screenshot({ path: resolve(out, '02-metaframe-move.png') });
 
         // Green resize metaframe on the corner grip.
-        const grip = await centerOf(page, '[data-zt-key="shell"] .meta-resize[data-metaframe-resize]');
+        const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
         await page.mouse.move(grip.x, grip.y);
         await page.waitForTimeout(450);
         await page.screenshot({ path: resolve(out, '03-metaframe-resize.png') });

@@ -1,6 +1,7 @@
 import { createTestApp, Input, ScrollArea, split } from 'tui';
 import { terminalTuiPaste } from 'spacegraphjs/terminal';
 import type { TermSession } from './session';
+import type { ScreenCause } from './pty-app';
 
 /**
  * A shell as a headless `tui` app: ScrollArea of lines + Input prompt, the
@@ -111,10 +112,11 @@ export const createShellApp = (
         scroll: undefined,
         redraw: false,
     };
-    const screenListeners = new Set<(cause: string) => void>();
+    const screenListeners = new Set<(cause: ScreenCause) => void>();
     // The scroll view reads its lines by identity: a push replaces the array.
     const push = (...lines: readonly string[]): void => {
         state.lines = [...state.lines, ...lines];
+        for (const listener of screenListeners) listener('output');
     };
     /** The first row that is visible when the view is at the newest line. */
     const endOffset = (): number => Math.max(0, state.lines.length - rows);
@@ -341,7 +343,7 @@ export const createShellApp = (
         history: () => ({ offset: endOffset() - atOffset(), total: endOffset() }),
         follow: () => scrollTo(endOffset()),
         dispose: () => undefined,
-        onScreen: (listener) => {
+        onScreen: (listener: (cause: ScreenCause) => void) => {
             screenListeners.add(listener);
         },
         cwd: () => state.cwd,

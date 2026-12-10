@@ -282,7 +282,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     }
 
     // Expose the underlying SpaceGraph instance for advanced use cases
-    getSpaceGraph(): import('spacegraphjs/activity').SpaceGraph | undefined {
+    getSpaceGraph(): import('spacegraphjs/activity').SpaceGraph | null | undefined {
         return this.#sg;
     }
 

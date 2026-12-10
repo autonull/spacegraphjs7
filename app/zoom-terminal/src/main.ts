@@ -1,5 +1,5 @@
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-import { DEFAULT_THEME, type RenderModel } from '@spacegraphjs/renderer';
+import { DEFAULT_THEME, type RenderModel, type RenderNode } from '@spacegraphjs/renderer';
 import {
     defaultTokens,
     themeFromDesignTokens,
@@ -75,6 +75,18 @@ type TermDef = {
     /** Output arrived since this window was last focused. */
     unread: boolean;
     lastOutputAt: number;
+    /** Panel state */
+    panelOpen: boolean;
+    panelSide: 'left' | 'right';
+    panelWidth: number;
+    leading: number;
+    opacity: number;
+    contrast: number;
+    tint: string;
+    /** Whether the terminal is pinned (fixed position, no frame) */
+    pinned: boolean;
+    /** Wall flash setting for the panel checkbox */
+    flash: boolean;
 };
 
 // v2: `offset` used to be the first row's centre; it is now the matrix's
@@ -90,6 +102,15 @@ type SavedTerm = {
     offset: [number, number];
     cwd?: string;
     lines?: readonly string[];
+    panelOpen?: boolean;
+    panelSide?: 'left' | 'right';
+    panelWidth?: number;
+    leading?: number;
+    opacity?: number;
+    contrast?: number;
+    tint?: string;
+    pinned?: boolean;
+    flash?: boolean;
 };
 
 const loadSaved = (): SavedTerm[] | undefined => {
@@ -106,6 +127,9 @@ type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt'> & {
     readonly worker?: boolean;
 };
 
+const PANEL_DEFAULT_FRACTION = 1 / 3;
+const PANEL_GAP = 18;
+
 const seedDefs = (): SeedDef[] => [
     {
         key: 'build',
@@ -115,6 +139,15 @@ const seedDefs = (): SeedDef[] => [
         scale: 1,
         offset: [-660, 190],
         boot: ['zoom-shell — build host', 'type `build` to stream a build, `help` for commands'],
+        panelOpen: true,
+        panelSide: 'left',
+        panelWidth: Math.round(72 * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
+        leading: 1,
+        opacity: 1,
+        contrast: 1,
+        tint: '#16191d',
+        pinned: false,
+        flash: true,
     },
     {
         key: 'shell',
@@ -124,6 +157,15 @@ const seedDefs = (): SeedDef[] => [
         scale: 1,
         offset: [170, 260],
         boot: ['zoom-shell — main shell', 'try: ls · cd src · cat ../README.md'],
+        panelOpen: true,
+        panelSide: 'left',
+        panelWidth: Math.round(64 * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
+        leading: 1,
+        opacity: 1,
+        contrast: 1,
+        tint: '#16191d',
+        pinned: false,
+        flash: true,
     },
     {
         key: 'logs',
@@ -134,6 +176,15 @@ const seedDefs = (): SeedDef[] => [
         offset: [-600, -300],
         worker: true,
         boot: ['zoom-shell — log tail', 'worker heartbeat streams here even when you zoom away'],
+        panelOpen: false,
+        panelSide: 'right',
+        panelWidth: Math.round(84 * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
+        leading: 1,
+        opacity: 1,
+        contrast: 1,
+        tint: '#16191d',
+        pinned: false,
+        flash: true,
     },
     {
         key: 'notes',
@@ -143,6 +194,15 @@ const seedDefs = (): SeedDef[] => [
         scale: 0.9,
         offset: [280, -170],
         boot: ['zoom-shell — scratch', 'cat README.md · mkdir drafts · the frame head moves me'],
+        panelOpen: false,
+        panelSide: 'right',
+        panelWidth: Math.round(52 * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
+        leading: 1,
+        opacity: 1,
+        contrast: 1,
+        tint: '#16191d',
+        pinned: false,
+        flash: true,
     },
 ];
 
@@ -175,6 +235,14 @@ const saveLayout = (): void => {
                     rows: def.rows,
                     scale: def.scale,
                     offset: def.offset,
+                    panelOpen: def.panelOpen,
+                    panelSide: def.panelSide,
+                    panelWidth: def.panelWidth,
+                    leading: def.leading,
+                    opacity: def.opacity,
+                    contrast: def.contrast,
+                    tint: def.tint,
+                    pinned: def.pinned,
                     ...def.shell.snapshotState(),
                 })),
             ),
@@ -313,21 +381,47 @@ const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['n
 const project = (specs: readonly GraphSpec[]): RenderModel => {
     lastSpecs = specs;
     worldRects.clear();
+    const nodes: RenderNode[] = [];
+
+    // Matrix nodes for each terminal
+    if (space) {
+        for (const def of defs) {
+            const snapshot = space?.snapshot(def.key);
+            if (snapshot?.rows.length) {
+                nodes.push(matrixNode(def, snapshot));
+            }
+        }
+    }
+
+    // Panel nodes for terminals with open panels (not pinned)
+    for (const def of defs) {
+        if (def.panelOpen && !def.pinned) {
+            const [left, top] = def.offset;
+            const width = def.columns * cellWidth(def.scale);
+            const height = def.rows * cellHeight(def.scale, def.leading);
+            const panelX = def.panelSide === 'right' ? left + width + PANEL_GAP : left - PANEL_GAP - def.panelWidth;
+            const panelY = top - height;
+            nodes.push({
+                id: `${def.key}:panel`,
+                kind: 'panel',
+                label: `${def.title} controls`,
+                position: [panelX + def.panelWidth / 2, panelY + height / 2, 0],
+                size: [def.panelWidth, height, 1],
+                interactive: true,
+                html: buildPanelHtml(def),
+                data: {
+                    useRawHtml: true,
+                    showControls: false,
+                },
+            });
+        }
+    }
+
+    // Notes live in the same space: they pan, zoom and count in `fit`.
+    if (notes) nodes.push(...notes.nodes());
+
     return {
-        nodes: [
-            // The space is not bound yet on its very first render; boot
-            // re-projects once it is, from the same fragments.
-            ...(space
-                ? defs.flatMap((def) => {
-                      const snapshot = space?.snapshot(def.key);
-                      return snapshot?.rows.length ? [matrixNode(def, snapshot)] : [];
-                  })
-                : []),
-            // Notes live in the same space: they pan, zoom and count in `fit`.
-            ...(notes?.nodes() ?? []),
-        ],
-        // Windows are independent: no edges unless something real relates two
-        // of them (a note pointing at a shell, a shared working directory).
+        nodes,
         edges: [],
     };
 };
@@ -366,6 +460,139 @@ const createSpace = (): void => {
 };
 
 // ---------------------------------------------------------------------------
+// Panel: graph-node control surfaces (font, grid, tint, etc.)
+
+type PanelField = 'scale' | 'columns' | 'rows' | 'leading' | 'panelWidth' | 'opacity' | 'contrast';
+
+const FIELDS: readonly {
+    readonly field: PanelField;
+    readonly label: string;
+    readonly min: number;
+    readonly max: number;
+    readonly step: number;
+    readonly format: (value: number) => string;
+}[] = [
+    { field: 'scale', label: 'Font size', min: 0.55, max: 1.9, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
+    { field: 'columns', label: 'Columns', min: 24, max: 180, step: 1, format: (v) => `${Math.round(v)}` },
+    { field: 'rows', label: 'Rows', min: 8, max: 60, step: 1, format: (v) => `${Math.round(v)}` },
+    { field: 'leading', label: 'Line height', min: 1, max: 1.6, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
+    { field: 'panelWidth', label: 'Panel width', min: 170, max: 380, step: 5, format: (v) => `${Math.round(v)}` },
+    { field: 'opacity', label: 'Surface opacity', min: 0.35, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+    { field: 'contrast', label: 'Contrast', min: 0.7, max: 1.6, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
+];
+
+const PANEL_TINTS: readonly { readonly name: string; readonly value: string }[] = [
+    { name: 'Graphite', value: '#16191d' },
+    { name: 'Dim', value: '#0b0d10' },
+    { name: 'Slate', value: '#1b2634' },
+    { name: 'Moss', value: '#162019' },
+    { name: 'Plum', value: '#211a26' },
+];
+
+/** Build the panel HTML for a terminal's graph node (returns string, not DOM). */
+const buildPanelHtml = (def: TermDef): string => {
+    const rows = FIELDS.map((f) =>
+        `<label class="zt-panel-row"><span>${escapeHtml(f.label)}</span><output data-out="${f.field}">${escapeHtml(f.format(def[f.field]))}</output>` +
+        `<input type="range" data-field="${f.field}" min="${f.min}" max="${f.max}" step="${f.step}" value="${def[f.field]}" aria-label="${escapeHtml(f.label)} slider" oninput="window.applyPanelField('${def.key}', '${f.field}', parseFloat(this.value))"></label>`,
+    ).join('');
+    const tintOpts = PANEL_TINTS.map((tint) => `<option value="${tint.value}"${tint.value === def.tint ? ' selected' : ''}>${escapeHtml(tint.name)}</option>`).join('');
+    const side = def.panelSide;
+    return (
+        `<div class="zt-panel" data-zt-panel-key="${def.key}">` +
+        `<div class="zt-panel-head" data-panel-drag>` +
+        `<span class="zt-panel-title">${escapeHtml(def.title)} controls</span>` +
+        `<button type="button" data-act="fit" title="Fit terminal and panel">⛶</button>` +
+        `<button type="button" data-act="close" title="Close panel" onclick="window.togglePanel('${def.key}')">×</button></div>` +
+        `<div class="zt-panel-body">${rows}` +
+        `<label class="zt-panel-row"><span>Tint</span>` +
+        `<select data-field="tint" aria-label="Background tint">${tintOpts}</select></label>` +
+        `<div class="zt-panel-row"><span>Panel side</span>` +
+        `<span class="zt-panel-seg"><button type="button" data-side="left"${side === 'left' ? ' aria-pressed="true"' : ''}>◧ Left</button>` +
+        `<button type="button" data-side="right"${side === 'right' ? ' aria-pressed="true"' : ''}>Right ◨</button></span></div>` +
+        `<label class="zt-panel-row zt-panel-check"><input type="checkbox" data-field="flash"${def.flash ? ' checked' : ''}>` +
+        `<span>Flash on output</span></label>` +
+        `</div>` +
+        `<div class="zt-panel-foot">` +
+        `<button type="button" data-act="fit">Fit both</button>` +
+        `<button type="button" data-act="dive">Dive</button>` +
+        `<button type="button" data-act="duplicate">Duplicate</button>` +
+        `<button type="button" data-act="reset">Reset look</button>` +
+        `</div>` +
+        `</div>`
+    );
+};
+
+const togglePanel = (key: string): void => {
+    const def = defOf(key);
+    if (!def) return;
+    def.panelOpen = !def.panelOpen;
+    if (def.panelOpen && def.pinned) {
+        def.panelOpen = false;
+        status(`${def.title}: unpin the terminal to pop out its panel`);
+        return;
+    }
+    saveLayout();
+    frames?.syncChrome();
+    relayout();
+    status(`${def.title} panel ${def.panelOpen ? 'open' : 'closed'}`);
+    if (def.panelOpen) fitPanel(key);
+};
+
+// Make togglePanel globally accessible for panel onclick handlers
+(window as any).togglePanel = togglePanel;
+
+/** One panel slider, live: the same paths the frame grips already use. */
+const applyPanelField = (key: string, field: PanelField, value: number): void => {
+    const def = defOf(key);
+    if (!def) return;
+    switch (field) {
+        case 'scale':
+            def.scale = clamp(value, 0.55, 1.9);
+            break;
+        case 'columns':
+            def.columns = clamp(Math.round(value), 24, 180);
+            break;
+        case 'rows':
+            def.rows = clamp(Math.round(value), 8, 60);
+            break;
+        case 'leading':
+            def.leading = clamp(value, 1, 1.6);
+            break;
+        case 'panelWidth':
+            def.panelWidth = clamp(Math.round(value), 170, 380);
+            break;
+        case 'opacity':
+            def.opacity = clamp(value, 0.35, 1);
+            break;
+        case 'contrast':
+            def.contrast = clamp(value, 0.7, 1.6);
+            break;
+    }
+    if (field === 'columns' || field === 'rows') space?.resize(key, def.columns, def.rows);
+    relayout();
+};
+
+// Make applyPanelField globally accessible for panel oninput handlers
+(window as any).applyPanelField = applyPanelField;
+
+const resetPanelLook = (key: string): void => {
+    const def = defOf(key);
+    if (!def) return;
+    def.scale = 1;
+    def.leading = 1;
+    def.opacity = 1;
+    def.contrast = 1;
+    def.tint = '#16191d';
+    def.columns = 68;
+    def.rows = 20;
+    def.panelWidth = Math.round(def.columns * cellWidth(def.scale) * PANEL_DEFAULT_FRACTION);
+    space?.resize(key, def.columns, def.rows);
+    relayout();
+    saveLayout();
+    status(`${def.title}: size and look reset`);
+};
+
+// ---------------------------------------------------------------------------
 // Geometry helpers
 
 const pxPerUnit = (): { sx: number; sy: number } | undefined => {
@@ -390,7 +617,7 @@ const worldAt = (clientX: number, clientY: number) => {
 };
 
 const cellWidth = (scale: number): number => scale * advanceEm() * EM;
-const cellHeight = (scale: number): number => scale * LEADING * EM;
+const cellHeight = (scale: number, leading = 1): number => scale * LEADING * EM * leading;
 
 const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
@@ -453,6 +680,15 @@ const makeDef = (
     worker = false,
     command?: string,
     cwd?: string,
+    panelOpen = false,
+    panelSide: 'left' | 'right' = 'right',
+    panelWidth = Math.round(columns * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
+    leading = 1,
+    opacity = 1,
+    contrast = 1,
+    tint = '#16191d',
+    pinned = false,
+    flash = true,
 ): TermDef => {
     if (sessionMode === 'pty') {
         const shell = createPtySession(columns, rows, {
@@ -472,6 +708,15 @@ const makeDef = (
             command,
             unread: false,
             lastOutputAt: Date.now(),
+            panelOpen,
+            panelSide,
+            panelWidth,
+            leading,
+            opacity,
+            contrast,
+            tint,
+            pinned,
+            flash,
         };
     }
     return {
@@ -485,6 +730,15 @@ const makeDef = (
         kind: 'sim',
         unread: false,
         lastOutputAt: Date.now(),
+        panelOpen,
+        panelSide,
+        panelWidth,
+        leading,
+        opacity,
+        contrast,
+        tint,
+        pinned,
+        flash,
     };
 };
 
@@ -1344,6 +1598,15 @@ const buildInitialDefs = (): TermDef[] => {
                 false,
                 index === 0 ? programParam : undefined,
                 entry.cwd,
+                entry.panelOpen ?? false,
+                entry.panelSide ?? 'right',
+                entry.panelWidth ?? Math.round(entry.columns * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
+                entry.leading ?? 1,
+                entry.opacity ?? 1,
+                entry.contrast ?? 1,
+                entry.tint ?? '#16191d',
+                entry.pinned ?? false,
+                entry.flash ?? true,
             );
             // A PTY session re-runs the program in the saved directory; only the
             // simulated shell can take its scrollback back.
@@ -1362,6 +1625,16 @@ const buildInitialDefs = (): TermDef[] => {
             seed.boot,
             seed.worker,
             index === 0 ? programParam : undefined,
+            undefined,
+            seed.panelOpen,
+            seed.panelSide,
+            seed.panelWidth,
+            seed.leading,
+            seed.opacity,
+            seed.contrast,
+            seed.tint,
+            seed.pinned,
+            seed.flash,
         ),
     );
 };
@@ -1545,6 +1818,8 @@ const boot = async (): Promise<void> => {
         capabilities,
         toggleBroadcast: () => toggleBroadcast(),
         addNote: () => addNote(),
+        togglePanel: (key: string) => togglePanel(key),
+        applyPanelField: (key: string, field: string, value: number) => applyPanelField(key, field as PanelField, value),
     };
 };
 
