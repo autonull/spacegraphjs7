@@ -40,6 +40,19 @@ export const NOTE_MIN_HEIGHT = 80;
 export const DEFAULT_COLUMNS = 68;
 export const DEFAULT_ROWS = 20;
 
+/** PTY mirror bounds: the server clamp and saved-layout sanitize agree. */
+export const MIRROR_MIN_COLUMNS = 10;
+export const MIRROR_MAX_COLUMNS = 400;
+export const MIRROR_MIN_ROWS = 4;
+export const MIRROR_MAX_ROWS = 200;
+
+/** Write text to the clipboard, answering whether it landed. */
+export const copyToClipboard = (text: string): Promise<boolean> =>
+    navigator.clipboard?.writeText(text).then(
+        () => true,
+        () => false,
+    ) ?? Promise.resolve(false);
+
 /** A node id's owner key: `build:12` → `build`, `note:3` → `note:3`. */
 export const keyOfNode = (id: string): string =>
     id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));

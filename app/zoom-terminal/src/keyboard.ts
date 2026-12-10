@@ -1,6 +1,7 @@
-import { createDocked, type Docked, type DockedHost } from './docked';
+import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
+import { controlCharacter, sequenceForToken } from './keys';
 import { escapeHtml } from './text';
-import { clamp, keyOfNode } from './util';
+import { clamp } from './util';
 
 /**
  * On-screen keyboard satellites: one optional graph node per terminal,
@@ -84,24 +85,6 @@ const ROWS: readonly (readonly KbdKey[])[] = [
     ],
 ];
 
-/** Key tokens whose send text is not the token itself. */
-const SPECIAL: Readonly<Record<string, string>> = {
-    Escape: '\x1b',
-    Backspace: '\x7f',
-    Enter: '\r',
-    Tab: '\t',
-    Space: ' ',
-    ArrowLeft: '\x1b[D',
-    ArrowRight: '\x1b[C',
-    ArrowUp: '\x1b[A',
-    ArrowDown: '\x1b[B',
-    Home: '\x1b[H',
-    End: '\x1b[F',
-    PageUp: '\x1b[5~',
-    PageDown: '\x1b[6~',
-    Delete: '\x1b[3~',
-};
-
 /** Shifted faces for the symbol keys this layout has. */
 const SHIFTED: Readonly<Record<string, string>> = {
     '1': '!',
@@ -159,10 +142,9 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
             host.settled();
             return;
         }
-        let text = SPECIAL[token] ?? token;
+        let text = sequenceForToken(token);
         if (text.length === 1) {
-            if (state.ctrl && /[a-z]/i.test(text))
-                text = String.fromCharCode(text.toUpperCase().charCodeAt(0) - 64);
+            if (state.ctrl && /[a-z]/i.test(text)) text = controlCharacter(text);
             else if (state.ctrl && text === ' ') text = '\x00';
             else if (state.shift) text = SHIFTED[text] ?? text.toUpperCase();
             if (state.alt) text = `\x1b${text}`;
@@ -195,9 +177,8 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
     type Hit = { key: string; token?: string; close?: boolean };
     const targetFor = (event: Event): Hit | undefined => {
         const target = event.target as HTMLElement | null;
-        const holder = target?.closest<HTMLElement>('[data-node-id]');
-        if (!holder?.dataset['nodeId']?.endsWith(':keyboard')) return undefined;
-        const key = keyOfNode(holder.dataset['nodeId']);
+        const key = keyFromEvent(event, ':keyboard');
+        if (!key) return undefined;
         if (target?.closest('[data-zt-kbd-act="close"]')) return { key, close: true };
         const token = target?.closest<HTMLElement>('[data-zt-kbd-key]')?.dataset['ztKbdKey'];
         return token ? { key, token } : undefined;

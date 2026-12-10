@@ -170,7 +170,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             if (dx || dy) {
                 host.onMove(key, dx, dy);
                 drag = { x: event.clientX, y: event.clientY, moved: true };
-                requestAnimationFrame(() => refreshRects());
+                queueRects();
             }
         });
         head.addEventListener('pointerup', () => {
@@ -237,7 +237,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                         rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
                     ),
                 );
-                requestAnimationFrame(() => refreshRects());
+                queueRects();
                 return;
             }
             const cell = host.cellOf(key);
@@ -254,7 +254,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             const current = host.sizeOf(key);
             if (columns !== current.columns || rows !== current.rows) {
                 host.onResize(key, columns, rows);
-                requestAnimationFrame(() => refreshRects());
+                queueRects();
             }
         });
         grip.addEventListener('pointerup', () => {
@@ -306,6 +306,16 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         return `path(evenodd, "${outer}${cuts}")`;
     };
 
+    /** Coalesce rect refreshes into one frame (drags can queue many). */
+    const queueRects = (): void => {
+        if (rectQueued) return;
+        rectQueued = true;
+        requestAnimationFrame(() => {
+            rectQueued = false;
+            refreshRects();
+        });
+    };
+
     const refreshRects = (): void => {
         const live = new Set(host.keys());
         const noteRects = [...live].flatMap((key) => {
@@ -349,13 +359,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 doms.delete(key);
             }
         }
-        if (anyActive && !rectQueued) {
-            rectQueued = true;
-            requestAnimationFrame(() => {
-                rectQueued = false;
-                refreshRects();
-            });
-        }
+        if (anyActive) queueRects();
     };
 
     const syncChrome = (): void => {

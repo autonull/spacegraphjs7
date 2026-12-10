@@ -26,6 +26,14 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import xtermHeadless from '@xterm/headless';
 import type { Terminal } from '@xterm/headless';
 import * as pty from 'node-pty';
+import type { ScreenCause } from '../src/session';
+import {
+    clamp,
+    MIRROR_MAX_COLUMNS,
+    MIRROR_MAX_ROWS,
+    MIRROR_MIN_COLUMNS,
+    MIRROR_MIN_ROWS,
+} from '../src/util';
 
 const { Terminal: TerminalCtor } = xtermHeadless;
 
@@ -36,8 +44,8 @@ const SCROLLBACK = Number(process.env.ZOOM_TERMINAL_SCROLLBACK ?? 5000);
 
 /** Client-requested grid, clamped to what a mirror can hold. */
 const clampSize = (msg: { cols?: number; rows?: number }): { cols: number; rows: number } => ({
-    cols: Math.min(400, Math.max(10, Math.floor(msg.cols ?? 80))),
-    rows: Math.min(200, Math.max(4, Math.floor(msg.rows ?? 24))),
+    cols: clamp(Math.floor(msg.cols ?? 80), MIRROR_MIN_COLUMNS, MIRROR_MAX_COLUMNS),
+    rows: clamp(Math.floor(msg.rows ?? 24), MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
 });
 
 type Run = {
@@ -119,8 +127,8 @@ const sameStyle = (a: CellStyle, b: CellStyle): boolean =>
     a.inverse === b.inverse &&
     a.strike === b.strike;
 
-/** Why a frame was sent: real output, or a reply to a view request. */
-type PushCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
+/** Why a frame was sent, in the client's own vocabulary (see session.ts). */
+type PushCause = ScreenCause;
 
 /**
  * The client's window over the buffer. `top` is an absolute buffer line; while it

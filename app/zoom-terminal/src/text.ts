@@ -5,7 +5,13 @@
  * the vitest suite can pin the behaviour without a browser.
  */
 
-import { clamp } from './util';
+import {
+    clamp,
+    MIRROR_MAX_COLUMNS,
+    MIRROR_MAX_ROWS,
+    MIRROR_MIN_COLUMNS,
+    MIRROR_MIN_ROWS,
+} from './util';
 
 export type CellPoint = { readonly x: number; readonly y: number };
 
@@ -177,8 +183,8 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
             title: raw['title'],
             // Clamp to the mirror's own bounds: a corrupt huge grid must not
             // allocate a giant matrix (the server clamps its side likewise).
-            columns: clamp(Math.round(columns), 10, 400),
-            rows: clamp(Math.round(rows), 4, 200),
+            columns: clamp(Math.round(columns), MIRROR_MIN_COLUMNS, MIRROR_MAX_COLUMNS),
+            rows: clamp(Math.round(rows), MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
             scale: clamp(scale, 0.4, 2.5),
             offset,
             ...(panelOffset ? { panelOffset } : {}),

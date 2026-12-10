@@ -151,6 +151,10 @@ itself remains the trust boundary.
 - `src/frames.ts` — overlay plates glued to each window's rect: head = move
   grip, corner = resize grip, activity/scroll chips, with per-pointer
   affordance frames re-pinned during camera motion.
+- `src/find.ts` — find-in-terminal over kept history: matches, stepping,
+  scrolling to off-screen hits, painted through the overlay layer.
+- `src/keys.ts` — the one key-sequence table behind the on-screen keyboard
+  and the PTY bridge (special keys, Ctrl letters, application-cursor mode).
 - `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or
   pinned screen widgets, one toggle between the two.
 - `src/satellite.ts` — per-terminal control satellites: world surfaces docked

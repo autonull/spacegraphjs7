@@ -1,6 +1,7 @@
 import type { TerminalTuiApp, TerminalTuiCell } from 'spacegraphjs/terminal';
 import { terminalTuiPaste } from 'spacegraphjs/terminal';
-import type { TermSession } from './session';
+import { applicationCursorSequence, controlCharacter, shortcutSequence } from './keys';
+import type { ScreenCause, TermSession } from './session';
 import { parseJson } from './util';
 
 /**
@@ -50,8 +51,6 @@ export type PtyScreen = {
     readonly title?: string;
 };
 
-export type ScreenCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
-
 const DEFAULT_CELL: TerminalTuiCell = {
     text: ' ',
     fg: 'default',
@@ -63,33 +62,6 @@ const DEFAULT_CELL: TerminalTuiCell = {
     inverse: false,
     strikethrough: false,
     link: '',
-};
-
-const SHORTCUTS: Readonly<Record<string, string>> = {
-    enter: '\r',
-    tab: '\t',
-    backspace: '\x7f',
-    delete: '\x1b[3~',
-    escape: '\x1b',
-    space: ' ',
-    up: '\x1b[A',
-    down: '\x1b[B',
-    right: '\x1b[C',
-    left: '\x1b[D',
-    home: '\x1b[H',
-    end: '\x1b[F',
-    pageup: '\x1b[5~',
-    pagedown: '\x1b[6~',
-};
-
-/** DECCKM: a program in application-cursor mode expects SS3 arrows, not CSI. */
-const APPLICATION_CURSOR: Readonly<Record<string, string>> = {
-    '\x1b[A': '\x1bOA',
-    '\x1b[B': '\x1bOB',
-    '\x1b[C': '\x1bOC',
-    '\x1b[D': '\x1bOD',
-    '\x1b[H': '\x1bOH',
-    '\x1b[F': '\x1bOF',
 };
 
 const WHEEL_STEP = 3;
@@ -255,20 +227,21 @@ export const createPtySession = (
             return DEFAULT_CELL;
         },
         press: (shortcut) => {
-            const mapped = SHORTCUTS[shortcut];
-            if (mapped !== undefined) return input(mapped);
+            const sequence = shortcutSequence(shortcut);
+            if (sequence !== undefined) return input(sequence);
             const ctrl = /^ctrl\+([a-z])$/i.exec(shortcut);
-            if (ctrl) return input(String.fromCharCode(ctrl[1]!.toUpperCase().charCodeAt(0) - 64));
+            if (ctrl) return input(controlCharacter(ctrl[1]!));
             const alt = /^alt\+(.+)$/i.exec(shortcut);
             if (alt) return input(`\x1b${alt[1]}`);
             return input(shortcut);
         },
         type: (text) => input(text),
+        // Only bare key sequences are rewritten: a paste carries its own bytes.
         input: (data) =>
             input(
-                // Only bare key sequences are rewritten: a paste carries its own bytes.
-                (screen?.appCursor && data.length === 3 ? APPLICATION_CURSOR[data] : undefined) ??
-                    data,
+                screen?.appCursor && data.length === 3
+                    ? applicationCursorSequence(data)
+                    : data,
             ),
         click: (x, y) => {
             input(`\x1b[<0;${x + 1};${y + 1}M\x1b[<0;${x + 1};${y + 1}m`);

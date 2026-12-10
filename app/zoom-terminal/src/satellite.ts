@@ -1,10 +1,9 @@
-import { createDocked, type Docked, type DockedHost } from './docked';
+import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
 import { escapeHtml } from './text';
 import {
     clamp,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
-    keyOfNode,
     MAX_COLUMNS,
     MAX_ROWS,
     MAX_SCALE,
@@ -165,13 +164,11 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
     };
 
     const actFor = (event: Event): { key: string; act: SatelliteAct } | undefined => {
-        const target = event.target as HTMLElement | null;
-        const action = target?.closest<HTMLElement>('[data-zt-act]')?.dataset['ztAct'] as
-            | SatelliteAct
-            | undefined;
-        const holder = target?.closest<HTMLElement>('[data-node-id]');
-        if (!action || !holder?.dataset['nodeId']?.endsWith(':panel')) return undefined;
-        return { key: keyOfNode(holder.dataset['nodeId']), act: action };
+        const action = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+            '[data-zt-act]',
+        )?.dataset['ztAct'] as SatelliteAct | undefined;
+        const key = action ? keyFromEvent(event, ':panel') : undefined;
+        return action && key ? { key, act: action } : undefined;
     };
 
     const docked = createDocked<SatelliteDef, { key: string; act: SatelliteAct }>({

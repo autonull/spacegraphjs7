@@ -23,16 +23,11 @@ import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
 import { cellHeight, cellWidth, mountProjection } from './render';
 import { mountOverlays } from './overlays';
-import {
-    findMatches,
-    sanitizeSavedTerms,
-    wordAt,
-    type CellPoint,
-    type FindMatch,
-    type SavedTerm,
-} from './text';
+import { mountFind } from './find';
+import { sanitizeSavedTerms, wordAt, type CellPoint, type SavedTerm } from './text';
 import {
     clamp,
+    copyToClipboard,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
     insideRect,
@@ -211,16 +206,6 @@ let space: TerminalTuiSpaceController | undefined;
 let notes: NotesController | undefined;
 let metaframes: MetaframeHandle | undefined;
 let focusedKey: string | undefined;
-/** Find-in-terminal state: absolute-history matches for one window. */
-let findState:
-    | {
-          key: string;
-          query: string;
-          matches: FindMatch[];
-          index: number;
-          insensitive: boolean;
-      }
-    | undefined;
 let broadcast = false;
 
 const renderer = new SpaceGraphRenderer();
@@ -593,9 +578,9 @@ const wireScreen = (def: TermDef): void => {
         if (dropped) overlays.dropSelection();
         space?.controller(def.key)?.refreshFromApp();
         frames?.syncChrome();
-        if (findState?.key === def.key) refreshFind(false);
+        if (find.activeKey() === def.key) find.refresh(false);
         // The IME follows the cursor cell, and a dropped selection must go.
-        if (dropped || focusedKey === def.key || findState?.key === def.key) paintOverlays();
+        if (dropped || focusedKey === def.key || find.activeKey() === def.key) paintOverlays();
     });
 };
 
@@ -617,6 +602,9 @@ const adoptReady = (def: TermDef): void => {
             swapToSim(live);
             space.removeTerminal(def.key);
             space.addTerminal(toSpaceTerminal(live));
+            // The replacement session needs its own screen wiring: the PTY
+            // session's listeners died with its transport.
+            wireScreen(live);
             status(`${def.key}: pty host unreachable — simulated shell instead`);
         }
     });
@@ -772,6 +760,7 @@ const removeTerminal = (key: string): void => {
  * model units (cell metrics and node sizes); nothing is measured on screen.
  */
 const tileAll = (): void => {
+    if (!defs.length) return status('no windows to tile');
     const view = renderer.getViewport?.();
     if (!view?.extent) return;
     const pad = 12;
@@ -934,8 +923,8 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
 };
 
 // ---------------------------------------------------------------------------
-// Selection geometry + find-in-terminal. The selection/IME surfaces
-// themselves (layer, caret textarea, painting) live in overlays.ts.
+// Selection geometry. The selection/IME surfaces themselves (layer, caret
+// textarea, painting) live in overlays.ts; find-in-terminal lives in find.ts.
 
 /** A cell block's screen rect, from the window's model rect and grid metrics. */
 const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
@@ -975,99 +964,31 @@ const overlays = mountOverlays({
     repaint: () => paintOverlays(),
 });
 
-/** Last find scan, reused while the history array, query and case mode are unchanged. */
-let findCache:
-    | { lines: readonly string[]; query: string; insensitive: boolean; matches: FindMatch[] }
-    | undefined;
-
-/**
- * Recompute matches for the find query over the window's kept history
- * (absolute line indices), falling back to the visible screen for sessions
- * that cannot expose history yet. Stepping to an off-screen match scrolls
- * the window to it (`ensureFindVisible`); painting maps absolute → visible.
- */
-const refreshFind = (resetIndex = true): void => {
-    if (!findState) return;
-    if (resetIndex) findState.index = 0;
-    const def = defOf(findState.key);
-    if (!def) return;
-    // A PTY dump round-trips; the session throttles re-requests itself.
-    def.shell.requestHistory?.();
-    const history = def.shell.historyLines?.();
-    const viewTop = def.shell.viewTop?.() ?? 0;
-    const lines =
-        history ??
-        (space?.snapshot(findState.key)?.lines.map((line) => line.text) ?? []);
-    // Output frames refresh find on every push; a PTY dump (throttled to 1/s)
-    // keeps its array identity between dumps, so unchanged history + query
-    // reuses the last scan instead of re-matching the whole scrollback.
-    const found =
-        history &&
-        findCache?.lines === history &&
-        findCache.query === findState.query &&
-        findCache.insensitive === findState.insensitive
-            ? findCache.matches
-            : findMatches(lines, findState.query, findState.insensitive);
-    if (history)
-        findCache = {
-            lines: history,
-            query: findState.query,
-            insensitive: findState.insensitive,
-            matches: found,
-        };
-    findState.matches = history
-        ? found
-        : found.map((match) => ({ ...match, y: match.y + viewTop }));
-    if (findState.index >= findState.matches.length)
-        findState.index = Math.max(0, findState.matches.length - 1);
-    findCount.textContent = findState.query
-        ? findState.matches.length
-            ? `${findState.index + 1}/${findState.matches.length}`
-            : '0/0'
-        : '';
-    if (resetIndex) ensureFindVisible();
-};
-
-/** Scroll the find window until its current match is on screen. */
-const ensureFindVisible = (): void => {
-    if (!findState) return;
-    const def = defOf(findState.key);
-    const match = findState.matches[findState.index];
-    if (!def || !match || !def.shell.scroll) return;
-    const top = def.shell.viewTop?.() ?? 0;
-    if (match.y >= top && match.y < top + def.rows) return;
-    const maxTop = top + (def.shell.history?.()?.offset ?? 0);
-    const desired = clamp(match.y - (def.rows - 2), 0, maxTop);
-    // Positive scroll goes back through history on both session kinds.
-    def.shell.scroll(top - desired);
-};
-
-const paintFindMatches = (): void => {
-    if (!findState) return;
-    const def = defOf(findState.key);
-    if (!def) return;
-    const top = def.shell.viewTop?.() ?? 0;
-    findState.matches.forEach((match, i) => {
-        const y = match.y - top;
-        if (y < 0 || y >= def.rows) return;
-        const rect = cellScreenRect(def, match.x, y, match.len, 1);
-        if (rect)
-            overlays.block(
-                i === findState?.index ? 'zt-find-match zt-find-current' : 'zt-find-match',
-                rect,
-            );
-    });
-};
+/** Find-in-terminal over kept history (see find.ts); geometry stays with the host. */
+const find = mountFind({
+    bar: findBar,
+    input: findInput,
+    count: findCount,
+    caseButton: findCaseEl,
+    prevButton: findPrevEl,
+    nextButton: findNextEl,
+    closeButton: findCloseEl,
+    defOf,
+    focusedKey: () => focusedKey,
+    screenLines: (key) => space?.snapshot(key)?.lines.map((line) => line.text),
+    cellRect: cellScreenRect,
+    block: (className, rect) => overlays.block(className, rect),
+    repaint: () => paintOverlays(),
+    focusIme: () => overlays.focusIme(),
+    status,
+});
 
 /** Repaint the screen-space overlays: selection, find matches, IME caret. */
-const paintOverlays = (): void => overlays.paintOverlays(paintFindMatches);
+const paintOverlays = (): void => overlays.paintOverlays(() => find.paintMatches());
 
 /** Copy text, announcing `done` (or the block) on the menubar line. */
 const copyText = (text: string, done: string): void => {
-    void navigator.clipboard
-        ?.writeText(text)
-        .then(() => status(done))
-        .catch(() => status('clipboard blocked'));
+    void copyToClipboard(text).then((ok) => status(ok ? done : 'clipboard blocked'));
 };
 
 const copySelection = (): void => {
@@ -1166,44 +1087,6 @@ const cameraCentre = (): { x: number; y: number } => {
 
 const addNote = (): void => notes?.add(cameraCentre());
 
-const openFind = (): void => {
-    if (findState) {
-        closeFind();
-        return;
-    }
-    if (!focusedKey) {
-        status('focus a terminal first — then find in it');
-        return;
-    }
-    findState = { key: focusedKey, query: '', matches: [], index: 0, insensitive: false };
-    findCaseEl.setAttribute('aria-pressed', 'false');
-    findBar.hidden = false;
-    findInput.value = '';
-    refreshFind();
-    paintOverlays();
-    findInput.focus();
-    findInput.select();
-};
-
-const closeFind = (): void => {
-    if (!findState) return;
-    findState = undefined;
-    findBar.hidden = true;
-    findInput.value = '';
-    findCount.textContent = '';
-    paintOverlays();
-    if (focusedKey) overlays.focusIme();
-};
-
-const stepFind = (step: number): void => {
-    if (!findState?.matches.length) return;
-    const count = findState.matches.length;
-    findState.index = (findState.index + step + count) % count;
-    refreshFind(false);
-    ensureFindVisible();
-    paintOverlays();
-};
-
 // ---------------------------------------------------------------------------
 // Rename prompt + shortcut help: transient screen-space tools like find.
 
@@ -1215,7 +1098,7 @@ const openRename = (key: string = focusedKey ?? ''): void => {
         status('focus a terminal first — then rename it');
         return;
     }
-    closeFind();
+    find.close();
     renameKey = def.key;
     renameBar.hidden = false;
     renameInput.value = def.title;
@@ -1278,7 +1161,7 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     w: closeFocused,
     n: addNote,
     b: toggleBroadcast,
-    f: openFind,
+    f: () => find.toggle(),
     g: tileAll,
     z: reopenClosed,
     k: () => {
@@ -1777,13 +1660,13 @@ const boot = async (): Promise<void> => {
                 controller.refreshFromApp(true);
                 chrome = true;
                 // A redrawn sim view moves find highlights with it (scroll).
-                if (findState?.key === def.key) {
-                    refreshFind(false);
+                if (find.activeKey() === def.key) {
+                    find.refresh(false);
                     paintOverlays();
                 }
             }
             for (const text of controller.copied()) {
-                navigator.clipboard?.writeText(text).catch(() => undefined);
+                void copyToClipboard(text);
                 status(`copied: ${text.slice(0, 48)}`);
             }
             // A window whose program is gone — or whose transport died (A1) —
@@ -1920,32 +1803,6 @@ addNoteEl.addEventListener('click', addNote);
 tileEl.addEventListener('click', tileAll);
 fitEl.addEventListener('click', () => fitAll());
 broadcastEl.addEventListener('click', toggleBroadcast);
-
-findInput.addEventListener('input', () => {
-    if (!findState) return;
-    findState.query = findInput.value;
-    refreshFind();
-    paintOverlays();
-});
-findInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        stepFind(event.shiftKey ? -1 : 1);
-    } else if (event.key === 'Escape') {
-        event.preventDefault();
-        closeFind();
-    }
-});
-findCaseEl.addEventListener('click', () => {
-    if (!findState) return;
-    findState.insensitive = !findState.insensitive;
-    findCaseEl.setAttribute('aria-pressed', String(findState.insensitive));
-    refreshFind();
-    paintOverlays();
-});
-findNextEl.addEventListener('click', () => stepFind(1));
-findPrevEl.addEventListener('click', () => stepFind(-1));
-findCloseEl.addEventListener('click', closeFind);
 
 renameInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {

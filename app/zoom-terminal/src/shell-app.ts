@@ -1,7 +1,6 @@
 import { createTestApp, Input, ScrollArea, split } from 'tui';
 import { terminalTuiPaste } from 'spacegraphjs/terminal';
-import type { TermSession } from './session';
-import type { ScreenCause } from './pty-app';
+import type { ScreenCause, TermSession } from './session';
 
 /**
  * A shell as a headless `tui` app: ScrollArea of lines + Input prompt, the
@@ -166,6 +165,13 @@ export const createShellApp = (
         parent: path.slice(0, path.lastIndexOf('/')) || '/',
         name: path.slice(path.lastIndexOf('/') + 1),
     });
+    /** List `entry` in `parent` once; false when the parent directory is missing. */
+    const linkEntry = (parent: string, entry: string): boolean => {
+        const entries = state.dirs.get(parent);
+        if (!entries) return false;
+        if (!entries.includes(entry)) entries.push(entry);
+        return true;
+    };
 
     /** Draws the next frame now: a command's output must show before the host reads it. */
     const run = (raw: string): void => {
@@ -231,9 +237,7 @@ export const createShellApp = (
                 if (!arg) return push('mkdir: usage: mkdir NAME');
                 const path = resolvePath(arg);
                 const { parent, name } = parentAndName(path);
-                const entries = state.dirs.get(parent);
-                if (!entries) return push(`mkdir: no such directory: ${arg}`);
-                if (!entries.includes(`${name}/`)) entries.push(`${name}/`);
+                if (!linkEntry(parent, `${name}/`)) return push(`mkdir: no such directory: ${arg}`);
                 state.dirs.set(path, []);
                 push(`mkdir ${arg}`);
                 return;
@@ -243,8 +247,7 @@ export const createShellApp = (
                 const path = resolvePath(arg);
                 const { parent, name } = parentAndName(path);
                 if (!state.files.has(path)) state.files.set(path, '');
-                const entries = state.dirs.get(parent);
-                if (entries && !entries.includes(name)) entries.push(name);
+                linkEntry(parent, name);
                 push(`touch ${arg}`);
                 return;
             }
@@ -254,6 +257,7 @@ export const createShellApp = (
             case 'seq': {
                 const [from, to] = arg
                     .split(/\s+/)
+                    .filter(Boolean)
                     .map(Number)
                     .filter((value) => Number.isFinite(value));
                 const start = to === undefined ? 1 : from!;

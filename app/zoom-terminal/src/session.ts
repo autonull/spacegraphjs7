@@ -1,5 +1,7 @@
 import type { TerminalTuiApp } from 'spacegraphjs/terminal';
-import type { ScreenCause } from './pty-app';
+
+/** Why a pushed screen frame was sent: real output, or a reply to a view request. */
+export type ScreenCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
 
 /**
  * One terminal window's backing session: either a simulated shell TUI app or

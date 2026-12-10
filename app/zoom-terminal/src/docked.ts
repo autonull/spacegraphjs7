@@ -69,6 +69,13 @@ export type DockedConfig<Def extends DockedDef, Hit> = DockedHost<Def> & {
     readonly headSelector: string;
 };
 
+/** The terminal key a pointer event belongs to, when it is over this satellite's node. */
+export const keyFromEvent = (event: Event, suffix: string): string | undefined => {
+    const holder = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-node-id]');
+    const id = holder?.dataset['nodeId'];
+    return id?.endsWith(suffix) ? keyOfNode(id) : undefined;
+};
+
 export const createDocked = <Def extends DockedDef, Hit>(
     cfg: DockedConfig<Def, Hit>,
 ): Docked<Def> => {
@@ -116,11 +123,7 @@ export const createDocked = <Def extends DockedDef, Hit>(
         if (open) cfg.fit(key);
     };
 
-    const keyAt = (event: Event): string | undefined => {
-        const holder = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-node-id]');
-        const id = holder?.dataset['nodeId'];
-        return id?.endsWith(cfg.suffix) ? keyOfNode(id) : undefined;
-    };
+    const keyAt = (event: Event): string | undefined => keyFromEvent(event, cfg.suffix);
 
     // Free parking: drag the head (not a button) to store a world offset
     // from the docked spot.

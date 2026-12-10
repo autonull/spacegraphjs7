@@ -2,17 +2,11 @@ import { chromium } from '@playwright/test';
 import { BASE, startVite } from './harness';
 
 /**
- * WS-4 render benchmark. Measures the current DOM renderer (A) and optionally
- * the canvas renderer (C) behind `?render=canvas`. Run with:
+ * WS-4 render benchmark. Measures the current DOM renderer. Run with:
  *   pnpm --dir app/zoom-terminal run render-bench
- *   pnpm --dir app/zoom-terminal run render-bench -- --render=canvas
+ *   pnpm --dir app/zoom-terminal run render-bench -- --headed
  */
 
-
-interface BenchConfig {
-    render: 'dom' | 'canvas';
-    headless: boolean;
-}
 
 interface FrameMetrics {
     timestamp: number;
@@ -25,7 +19,6 @@ interface FrameMetrics {
 
 interface BenchResult {
     name: string;
-    config: BenchConfig;
     frames: number;
     p50FrameTime: number;
     p95FrameTime: number;
@@ -45,13 +38,7 @@ declare global {
     }
 }
 
-const parseArgs = (): BenchConfig => {
-    const args = process.argv.slice(2);
-    return {
-        render: args.includes('--render=canvas') ? 'canvas' : 'dom',
-        headless: !args.includes('--headed'),
-    };
-};
+const parseHeaded = (): boolean => process.argv.includes('--headed');
 
 
 const MONITOR_SCRIPT = `
@@ -136,7 +123,6 @@ const injectMonitor = async (page: import('@playwright/test').Page): Promise<voi
 
 const runScenario = async (
     page: import('@playwright/test').Page,
-    name: string,
     setup: (page: import('@playwright/test').Page) => Promise<void>,
     durationMs: number,
     allMetrics: FrameMetrics[],
@@ -156,7 +142,7 @@ const runScenario = async (
     return allMetrics.slice(startLen);
 };
 
-const analyzeMetrics = (metrics: FrameMetrics[]): Omit<BenchResult, 'name' | 'config' | 'passed'> => {
+const analyzeMetrics = (metrics: FrameMetrics[]): Omit<BenchResult, 'name' | 'passed'> => {
     if (metrics.length === 0) {
         return {
             frames: 0,
@@ -208,7 +194,7 @@ const checkBudget = (result: BenchResult): boolean => {
 
 const printResult = (result: BenchResult): void => {
     const status = result.passed ? '✅ PASS' : '❌ FAIL';
-    console.log(`\n${result.name} [${result.config.render}] ${status}`);
+    console.log(`\n${result.name} ${status}`);
     console.log(`  Frames: ${result.frames}`);
     console.log(`  Frame time: p50=${result.p50FrameTime.toFixed(2)}ms p95=${result.p95FrameTime.toFixed(2)}ms p99=${result.p99FrameTime.toFixed(2)}ms`);
     console.log(`  Script time: avg=${result.avgScriptTime.toFixed(2)}ms`);
@@ -218,14 +204,14 @@ const printResult = (result: BenchResult): void => {
 };
 
 async function main(): Promise<void> {
-    const config = parseArgs();
-    console.log(`[render-bench] Starting ${config.render} renderer benchmark`);
+    const headless = !parseHeaded();
+    console.log('[render-bench] Starting DOM renderer benchmark');
 
     const proc = await startVite();
 
     try {
 
-        const browser = await chromium.launch({ headless: config.headless });
+        const browser = await chromium.launch({ headless });
         const context = await browser.newContext();
         const page = await context.newPage();
 
@@ -244,7 +230,7 @@ async function main(): Promise<void> {
             allMetrics.push(m);
         });
 
-        const url = `${BASE}?mode=sim&render=${config.render}`;
+        const url = `${BASE}?mode=sim`;
         console.log('[bench] navigating to', url);
         await page.goto(url, { waitUntil: 'networkidle' });
         console.log('[bench] page loaded, waiting for __zt.ready');
@@ -254,30 +240,30 @@ async function main(): Promise<void> {
         const results: BenchResult[] = [];
 
         // Scenario 1: One 200x60 at 60fps
-        const m1 = await runScenario(page, '1-terminal-200x60', async (p) => {
+        const m1 = await runScenario(page, async (p) => {
             await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 200, rows: 60 }));
             await p.waitForTimeout(500);
         }, 5000, allMetrics);
-        const r1 = { name: '1-terminal-200x60', config, ...analyzeMetrics(m1), passed: false };
+        const r1 = { name: '1-terminal-200x60', ...analyzeMetrics(m1), passed: false };
         r1.passed = checkBudget(r1);
         results.push(r1);
         printResult(r1);
 
         // Scenario 2: 4x 200x60 at 30fps
-        const m2 = await runScenario(page, '4-terminal-200x60', async (p) => {
+        const m2 = await runScenario(page, async (p) => {
             for (let i = 0; i < 4; i++) {
                 await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 200, rows: 60 }));
                 await p.waitForTimeout(200);
             }
             await p.waitForTimeout(500);
         }, 5000, allMetrics);
-        const r2 = { name: '4-terminal-200x60', config, ...analyzeMetrics(m2), passed: false };
+        const r2 = { name: '4-terminal-200x60', ...analyzeMetrics(m2), passed: false };
         r2.passed = checkBudget(r2);
         results.push(r2);
         printResult(r2);
 
         // Scenario 3: 8x 120x40 at 30fps
-        const m3 = await runScenario(page, '8-terminal-120x40', async (p) => {
+        const m3 = await runScenario(page, async (p) => {
             await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 120, rows: 40 }));
             for (let i = 1; i < 8; i++) {
                 await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 120, rows: 40 }));
@@ -285,13 +271,13 @@ async function main(): Promise<void> {
             }
             await p.waitForTimeout(500);
         }, 5000, allMetrics);
-        const r3 = { name: '8-terminal-120x40', config, ...analyzeMetrics(m3), passed: false };
+        const r3 = { name: '8-terminal-120x40', ...analyzeMetrics(m3), passed: false };
         r3.passed = checkBudget(r3);
         results.push(r3);
         printResult(r3);
 
         // Scenario 4: Camera pan/zoom with 4 terminals
-        const m4 = await runScenario(page, 'camera-pan-zoom-4-terminal', async (p) => {
+        const m4 = await runScenario(page, async (p) => {
             for (let i = 0; i < 4; i++) {
                 await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 200, rows: 60 }));
                 await p.waitForTimeout(200);
@@ -300,7 +286,7 @@ async function main(): Promise<void> {
             await p.evaluate(() => (window as any).__zt.fitAll());
             await p.waitForTimeout(1000);
         }, 5000, allMetrics);
-        const r4 = { name: 'camera-pan-zoom-4-terminal', config, ...analyzeMetrics(m4), passed: false };
+        const r4 = { name: 'camera-pan-zoom-4-terminal', ...analyzeMetrics(m4), passed: false };
         r4.passed = checkBudget(r4);
         results.push(r4);
         printResult(r4);

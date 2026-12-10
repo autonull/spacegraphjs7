@@ -1,7 +1,7 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { mountMetaWidget } from '../../pi-repl/src/meta-widget';
 import { finiteNumber } from './text';
-import { NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, parseJson, SURFACE } from './util';
+import { copyToClipboard, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, parseJson, SURFACE } from './util';
 
 /**
  * Notes: free text in the space, one concept with two homes.
@@ -144,10 +144,9 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 'act'
             ];
             if (act === 'copy') {
-                void navigator.clipboard
-                    ?.writeText(note.text)
-                    .then(() => host.status(`copied note ${note.n}`))
-                    .catch(() => host.status('clipboard blocked'));
+                void copyToClipboard(note.text).then((ok) =>
+                    host.status(ok ? `copied note ${note.n}` : 'clipboard blocked'),
+                );
             }
             if (act === 'pin') togglePin(noteKey(note.n));
             if (act === 'close') remove(noteKey(note.n));
