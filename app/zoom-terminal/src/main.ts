@@ -714,7 +714,13 @@ const pageSink: TerminalSink<GraphSpec> = {
         }
     },
     onNodeClick: (callback) => {
-        const off = renderer.on('nodeClick', ({ id }) => callback(id));
+        const off = renderer.on('nodeClick', ({ id }) => {
+            console.log('[pageSink.onNodeClick] node clicked:', id);
+            // Screen nodes have IDs like 'notes:screen' - extract terminal key
+            const key = id.endsWith(':screen') ? id.slice(0, -7) : id;
+            console.log('[pageSink.onNodeClick] extracted key:', key);
+            callback(key);
+        });
         return () => off();
     },
     onZoomBand: (callback) => {
@@ -753,8 +759,6 @@ const createSpace = (): void => {
 // Project: builds the SpaceGraph model from terminal + panel/keyboard nodes
 
 const project = (specs: readonly GraphSpec[]): GraphSpec => {
-    if (!space) return { nodes: [], edges: [] };
-
     const nodes: NodeSpec[] = [];
     const edges: EdgeSpec[] = [];
 
@@ -1347,8 +1351,14 @@ const markOutput = (def: TermDef): void => {
 };
 
 const wireScreen = (def: TermDef): void => {
+    console.log('[wireScreen] wiring screen for', def.key);
     def.shell.onScreen((cause) => {
+        console.log('[wireScreen] onScreen cause:', cause, 'for', def.key);
         if (cause === 'output') markOutput(def);
+        if (cause === 'exit') {
+            console.log('[wireScreen] exit cause received, calling removeTerminal for', def.key);
+            removeTerminal(def.key);
+        }
         project([]);
         space?.controller(def.key)?.refreshFromApp?.();
         metaframes?.refresh?.();
@@ -1424,10 +1434,15 @@ const addTerminal = (afterKey?: string, source?: TermDef): TermDef | undefined =
 };
 
 const removeTerminal = (key: string): void => {
+    console.log('[removeTerminal] called for', key);
     const index = defs.findIndex((def) => def.key === key);
-    if (index < 0 || !space) return;
+    if (index < 0 || !space) {
+        console.log('[removeTerminal] not found or no space, index:', index, 'space:', !!space);
+        return;
+    }
     const def = defs[index]!;
     const exited = def.shell.exited();
+    console.log('[removeTerminal] def.shell.exited():', exited);
     defs.splice(index, 1);
     def.shell.dispose();
     space.removeTerminal(key);
@@ -1870,7 +1885,8 @@ function setupScreenNodeDrag(): void {
                     css3dLayer.removeEventListener('pointerup', onUp);
                     css3dLayer.removeEventListener('pointercancel', onUp);
                     if (moved) {
-                        layoutWall(layoutMode);
+                        // Don't call layoutWall - it recalculates grid layout and resets sizes
+                        // Just update the wall and save layout (like panel sliders)
                         updateWall();
                         saveLayout();
                     }
@@ -2044,7 +2060,7 @@ async function boot(): Promise<void> {
             wall: seed.wall,
         });
         defs.push(def);
-        if (def.kind === 'pty') wireScreen(def);
+        wireScreen(def);
     }
 
     console.log('[zoom-terminal] boot: creating space');
@@ -2076,6 +2092,7 @@ async function boot(): Promise<void> {
         }
     }
 
+    console.log('[zoom-terminal] boot: sessionMode:', sessionMode);
     console.log('[zoom-terminal] boot: setting focused');
     setFocused(defs[0]?.key);
     console.log('[zoom-terminal] boot: layout wall');
@@ -2370,9 +2387,6 @@ document.addEventListener('keydown', (e) => {
         toggleBroadcast,
     };
     console.log('[zoom-terminal] boot: __zt set');
-
-    // Trigger initial render to ensure screen/panel/keyboard/note nodes appear
-    pageSink.render({ nodes: [], edges: [] });
 
     // Force renderer to update DOM
     renderer.render?.();

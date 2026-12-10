@@ -975,8 +975,10 @@ export const mountTerminalTuiSpace = <Model = GraphSpec>(
             onNodeClick: (callback) => {
                 clickHandlers.set(terminal.key, callback);
                 clickOff ??= sink.onNodeClick((id) => {
+                    console.log('[tui.ts shim] node clicked:', id);
                     for (const candidate of defs) {
                         if (!id.startsWith(`${prefixOf(candidate)}:`)) continue;
+                        console.log('[tui.ts shim] matched terminal:', candidate.key);
                         activeKey = candidate.key;
                         clickHandlers.get(candidate.key)?.(id);
                         options.onFocus?.(candidate.key, id);

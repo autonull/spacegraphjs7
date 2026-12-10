@@ -111,6 +111,7 @@ export const createShellApp = (
         scroll: undefined,
         redraw: false,
     };
+    const screenListeners = new Set<(cause: string) => void>();
     // The scroll view reads its lines by identity: a push replaces the array.
     const push = (...lines: readonly string[]): void => {
         state.lines = [...state.lines, ...lines];
@@ -250,6 +251,7 @@ export const createShellApp = (
                 state.exited = true;
                 push('logout');
                 opts.onExit?.();
+                screenListeners.forEach((listener) => listener('exit'));
                 return;
             default:
                 push(`shell: command not found: ${cmd} — try \`help\``);
@@ -339,7 +341,9 @@ export const createShellApp = (
         history: () => ({ offset: endOffset() - atOffset(), total: endOffset() }),
         follow: () => scrollTo(endOffset()),
         dispose: () => undefined,
-        onScreen: () => undefined,
+        onScreen: (listener) => {
+            screenListeners.add(listener);
+        },
         cwd: () => state.cwd,
         // The simulated shell is a TUI app mounted with `mouse: true`: it takes
         // the pointer the way a real full-screen program does.

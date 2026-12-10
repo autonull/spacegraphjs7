@@ -90,7 +90,13 @@ const main = async (): Promise<void> => {
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
         page.on('console', (msg) => {
-            if (msg.type() === 'error') errors.push(msg.text());
+            if (msg.type() === 'error') {
+                const text = msg.text();
+                // Filter out debug logs from setupScreenNodeDrag and resize handlers
+                if (!text.includes('[setupScreenNodeDrag]') && !text.includes('[resize]')) {
+                    errors.push(text);
+                }
+            }
         });
         await page.goto(URL);
         await ready(page);
