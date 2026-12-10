@@ -716,10 +716,8 @@ const pageSink: TerminalSink<GraphSpec> = {
     onNodeClick: (callback) => {
         const off = renderer.on('nodeClick', ({ id }) => {
             console.log('[pageSink.onNodeClick] node clicked:', id);
-            // Screen nodes have IDs like 'notes:screen' - extract terminal key
-            const key = id.endsWith(':screen') ? id.slice(0, -7) : id;
-            console.log('[pageSink.onNodeClick] extracted key:', key);
-            callback(key);
+            // Pass the full node ID to the callback (routing callback expects node ID like 'shell:screen')
+            callback(id);
         });
         return () => off();
     },
@@ -778,15 +776,17 @@ const project = (specs: readonly GraphSpec[]): GraphSpec => {
             id: `${def.key}:screen`,
             type: 'HtmlNode',
             label: def.title,
-            position: [left + width / 2, top - height / 2, 0],
+            position: [left + width / 2, top - 15, 0],
             data: {
-                html: `<div class="zt-screen" style="width:${width}px;height:${height}px;background:transparent;border:1px solid transparent;position:relative;" data-zt-key="${def.key}" data-metaframe-owner>` +
-                    `<div class="meta-head" data-meta-drag data-metaframe-move style="pointer-events:auto;"><span class="pane-title">${escapeHtml(def.title)}</span></div>` +
+                // Screen node only covers title bar area (30px at top) so backingMesh doesn't block terminal content clicks
+                // Resize handle positioned absolutely at bottom of terminal via CSS
+                html: `<div class="zt-screen" style="width:${width}px;height:${height}px;background:transparent;border:1px solid transparent;position:relative;overflow:visible;" data-zt-key="${def.key}" data-metaframe-owner>` +
+                    `<div class="meta-head" data-meta-drag data-metaframe-move style="pointer-events:auto;height:30px;background:rgba(0,0,0,0.3);"><span class="pane-title">${escapeHtml(def.title)}</span></div>` +
                     `<div class="meta-resize" data-meta-resize data-metaframe-resize aria-hidden="true" style="pointer-events:auto;position:absolute;right:0;bottom:0;width:16px;height:16px;background:rgba(0,0,0,0.1);border-radius:0 0 4px 0;"></div>` +
                     `</div>`,
                 pointerEvents: 'auto',
                 width,
-                height,
+                height: 30, // Only title bar height for hit testing
                 color: 0x16191d,
                 interactive: true,
                 affordances: ['move', 'resize'],
@@ -1847,9 +1847,44 @@ function setupScreenNodeDrag(): void {
             const moveHandle = target.closest('[data-metaframe-move]') as HTMLElement | null;
             const resizeHandle = target.closest('[data-metaframe-resize]') as HTMLElement | null;
 
+            // If not a handle, forward the event to the canvas for SpaceGraph interaction
+            if (!moveHandle && !resizeHandle) {
+                const sg = renderer.getSpaceGraph();
+                const canvas = sg?.renderer?.renderer?.domElement;
+                if (canvas) {
+                    // Forward pointerdown
+                    canvas.dispatchEvent(new PointerEvent('pointerdown', {
+                        clientX: event.clientX,
+                        clientY: event.clientY,
+                        button: event.button,
+                        buttons: event.buttons,
+                        bubbles: true,
+                    }));
+                }
+                return;
+            }
+
+            // For move handle, verify click is within title bar area (top 30px of screen node)
             if (moveHandle) {
                 const screenNode = moveHandle.closest('[data-zt-key]') as HTMLElement | null;
                 if (!screenNode) return;
+                const rect = screenNode.getBoundingClientRect();
+                // Only handle drag if click is within title bar (top 30px)
+                if (event.clientY > rect.top + 30) {
+                    console.error('[setupScreenNodeDrag] Click below title bar, forwarding to canvas');
+                    const sg = renderer.getSpaceGraph();
+                    const canvas = sg?.renderer?.renderer?.domElement;
+                    if (canvas) {
+                        canvas.dispatchEvent(new PointerEvent('pointerdown', {
+                            clientX: event.clientX,
+                            clientY: event.clientY,
+                            button: event.button,
+                            buttons: event.buttons,
+                            bubbles: true,
+                        }));
+                    }
+                    return;
+                }
                 const key = screenNode.dataset.ztKey;
                 if (!key) return;
 
@@ -2000,6 +2035,22 @@ async function boot(): Promise<void> {
     await rendererReady;
     console.log('[zoom-terminal] boot: renderer ready');
 
+    // Add CSS3D layer as input source so pointer/wheel events on HtmlNodes reach InteractionPlugin
+    const sg = renderer.getSpaceGraph();
+    if (sg) {
+        const css3dLayer = sg.renderer.cssRenderer?.domElement;
+        if (css3dLayer) {
+            // Set pointer-events: none on container so clicks on terminal content pass through to canvas
+            // Children with pointer-events: auto (title bars, resize handles) will still receive events
+            css3dLayer.style.pointerEvents = 'none';
+            const css3dSource = sg.input.addSource({ id: 'css3d', element: css3dLayer });
+            ['pointerdown', 'pointermove', 'pointerup', 'dblclick', 'contextmenu', 'wheel'].forEach((e) =>
+                css3dSource.on(e),
+            );
+            console.log('[zoom-terminal] boot: CSS3D layer added as input source');
+        }
+    }
+
     // Create selection layer and IME after renderer is mounted
     selectionLayer = document.createElement('div');
     selectionLayer.className = 'zt-selection-layer';
@@ -2066,6 +2117,50 @@ async function boot(): Promise<void> {
     console.log('[zoom-terminal] boot: creating space');
     createSpace();
     console.log('[zoom-terminal] boot: space created');
+
+    // Wheel event handling for terminal history scrolling
+    const sg2 = renderer.getSpaceGraph();
+    if (sg2) {
+        const css3dLayer = sg2.renderer.cssRenderer?.domElement;
+        if (css3dLayer) {
+            css3dLayer.addEventListener('wheel', (event: WheelEvent) => {
+                if (!focusedKey) return;
+                const def = defOf(focusedKey);
+                if (!def) return;
+                const target = event.target as HTMLElement;
+                const screenNode = target.closest('[data-zt-key]') as HTMLElement | null;
+                if (!screenNode) return;
+                const key = screenNode.dataset.ztKey;
+                if (key !== focusedKey) return;
+                const session = def.shell;
+                if (session.wheel) {
+                    // Convert wheel delta to lines
+                    const lines = wheelLines(event.deltaY, def.rows, false);
+                    const direction = event.deltaY < 0 ? 'up' : 'down';
+                    // Get cell coordinates within the terminal
+                    const rect = screenNode.getBoundingClientRect();
+                    const x = Math.floor((event.clientX - rect.left) / cellWidth(def.scale));
+                    const y = Math.floor((rect.bottom - event.clientY) / cellHeight(def.scale, def.leading));
+                    session.wheel(x, y, direction, lines);
+                }
+            }, { passive: true });
+
+            // Click handler for screen nodes: focus the terminal when its screen node is clicked
+            css3dLayer.addEventListener('click', (event: MouseEvent) => {
+                const target = event.target as HTMLElement;
+                const screenNode = target.closest('[data-zt-key]') as HTMLElement | null;
+                if (!screenNode) return;
+                const key = screenNode.dataset.ztKey;
+                if (!key) return;
+                const def = defOf(key);
+                if (!def) return;
+                console.log('[zoom-terminal] CSS3D click: focusing terminal', key);
+                space?.focusTerminal(key);
+                setFocused(key);
+            });
+        }
+    }
+
     initMetaframes();
     console.log('[zoom-terminal] boot: metaframes initialized');
     setupScreenNodeDrag();

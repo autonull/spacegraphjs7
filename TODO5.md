@@ -47,6 +47,21 @@
 - ❌ **Panel sliders not working** - panel button not found
 - ❌ **Layout/tile tests failing** - offsets don't match expected values
 - ❌ **Reduced motion tests failing** - zoom values equal instead of greater
+- ❌ **Drag handler intercepting clicks** - drag test fails (offset doesn't change)
+- ❌ **Resize handler** - columns change but rows don't increase
+
+## Test Progress Summary (as of current session)
+
+**Passed (7):**
+- boots four framed shells in one space
+- capabilities are a superset of today
+- hovering a head lights the move metaframe; corner lights resize
+- add terminal spawns a fifth shell
+- a title bar grab focuses that window (NEW - was failing before)
+- a terminal fit flies through an intermediate frame
+- the anchored wheel keeps the cell under the pointer
+
+**Failed (29):** Click focus, matrix nodes, wheel scroll, unread status, panel sliders, layout/tile, reduced motion, drag handler, resize handler, idle status, chords, new terminal cwd, exit handling, notes, selection, IME, paste, sim mode, wall status, wall button, wall URL, alt navigation, tile repeat, seeds, panel sliders timeout, reduced motion frame
 
 ## Reference
 - Original working code: `git show HEAD:app/zoom-terminal/src/main.ts`
