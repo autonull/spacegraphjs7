@@ -59,8 +59,6 @@ type Zt = {
             }[];
         } | null;
     };
-    back(): boolean;
-    forward(): boolean;
 };
 
 /** Every capability this build had before the plan; it may only grow. */

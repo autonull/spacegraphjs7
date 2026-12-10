@@ -144,6 +144,10 @@
                 line-height: inherit;
                 white-space: pre;
                 text-align: left;
+                /* A hairline shared with the window: screen-space, so it stays
+                   one pixel at any zoom and the wall reads as windows. */
+                box-shadow: inset 0 0 0 calc(1px / var(--zt-scale, 1))
+                    color-mix(in srgb, var(--line) 55%, transparent);
             }
             /* Cell backgrounds are row-height rects: an inline background
                would stop at the font box and leave a gap between lines. */
@@ -209,7 +213,11 @@
                 bottom: 64px;
             }
             #findbar[hidden],
-            #renamebar[hidden] {
+            #renamebar[hidden],
+            #helpbar[hidden],
+            .pane-frame[hidden],
+            .zt-pip[hidden],
+            .pane-head button[hidden] {
                 display: none;
             }
             #find-input,
@@ -259,9 +267,6 @@
                 min-width: 360px;
                 max-width: calc(100vw - 48px);
             }
-            #helpbar[hidden] {
-                display: none;
-            }
             #helpbar h2 {
                 font-size: 12px;
                 letter-spacing: 0.06em;
@@ -277,12 +282,6 @@
             #helpbar dt {
                 color: var(--accent);
                 white-space: nowrap;
-            }
-            #helpbar dt kbd {
-                border: 1px solid var(--line);
-                border-bottom-width: 2px;
-                padding: 0 4px;
-                font-size: 11px;
             }
             #helpbar dd {
                 margin: 0;
@@ -408,14 +407,10 @@
                 opacity: 0;
                 transition: opacity 0.16s ease;
             }
-            .pane-frame:hover .pane-head,
-            .pane-frame:focus-within .pane-head,
-            .pane-frame[data-mf-active='true'] .pane-head,
-            .pane-frame.zt-focused .pane-head,
-            .pane-frame:hover .pane-resize,
-            .pane-frame:focus-within .pane-resize,
-            .pane-frame[data-mf-active='true'] .pane-resize,
-            .pane-frame.zt-focused .pane-resize {
+            .pane-frame:hover :is(.pane-head, .pane-resize),
+            .pane-frame:focus-within :is(.pane-head, .pane-resize),
+            .pane-frame[data-mf-active='true'] :is(.pane-head, .pane-resize),
+            .pane-frame.zt-focused :is(.pane-head, .pane-resize) {
                 opacity: 1;
             }
             /* A note's frame is its border: always visible, its head always the
@@ -427,9 +422,6 @@
             .pane-frame.zt-note-frame .pane-surface {
                 pointer-events: none;
                 cursor: default;
-            }
-            .pane-frame[hidden] {
-                display: none;
             }
             /* The pip: the one status that never fades. A filled dot after
                unread output, a ring while busy, an arrow when scrolled back. */
@@ -452,9 +444,6 @@
                 pointer-events: auto;
                 cursor: pointer;
             }
-            .zt-pip[hidden] {
-                display: none;
-            }
             .zt-pip.unread {
                 background: var(--accent);
                 border-color: var(--accent);
@@ -465,12 +454,6 @@
                 padding: 0 2px;
                 border-radius: 3px;
                 border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-            }
-            /* A hairline shared with the window: screen-space, so it stays one
-               pixel at any zoom and the wall reads as windows, not blobs. */
-            #graph .zt-matrix {
-                box-shadow: inset 0 0 0 calc(1px / var(--zt-scale, 1))
-                    color-mix(in srgb, var(--line) 55%, transparent);
             }
             #graph .zt-matrix-node.focused .zt-matrix {
                 box-shadow: inset 0 0 0 calc(1px / var(--zt-scale, 1))
@@ -490,6 +473,24 @@
                 cursor: text;
                 touch-action: none;
             }
+            /* Every head bar is a grab grip: flex row, grab cursor, no text
+               selection while dragging. */
+            .pane-head,
+            .zt-satellite-head,
+            .zt-keyboard-head,
+            .meta-head {
+                display: flex;
+                align-items: center;
+                cursor: grab;
+                touch-action: none;
+                user-select: none;
+            }
+            .pane-head:active,
+            .zt-satellite-head:active,
+            .zt-keyboard-head:active,
+            .meta-head:active {
+                cursor: grabbing;
+            }
             /* A real title bar: flush across the window's width, sitting
                directly on top of the surface (bottom:100% of the frame). */
             .pane-head {
@@ -497,13 +498,8 @@
                 bottom: 100%;
                 left: -1px;
                 right: -1px;
-                display: flex;
                 gap: 8px;
-                align-items: center;
                 pointer-events: auto;
-                cursor: grab;
-                touch-action: none;
-                user-select: none;
                 background: var(--panel2);
                 border: 1px solid var(--line);
                 border-bottom: none;
@@ -515,9 +511,6 @@
             }
             .pane-head .pane-spacer {
                 flex: 1 1 auto;
-            }
-            .pane-head:active {
-                cursor: grabbing;
             }
             .zt-focused .pane-head {
                 border-color: var(--accent);
@@ -567,9 +560,6 @@
                 border-color: var(--accent);
                 color: var(--accent);
             }
-            .pane-head button[hidden] {
-                display: none;
-            }
             .pane-resize {
                 position: absolute;
                 right: -7px;
@@ -580,7 +570,8 @@
                 pointer-events: auto;
                 touch-action: none;
             }
-            .pane-resize::after {
+            .pane-resize::after,
+            .meta-resize::after {
                 content: '';
                 position: absolute;
                 right: 0;
@@ -632,9 +623,6 @@
                 outline: none;
                 caret-color: var(--accent);
             }
-            #graph .zt-note .node-content:focus {
-                outline: none;
-            }
             /* Control satellite: a world surface filling its graph node's
                box exactly (no screen-space positioning of its own), so
                SpaceGraph's projection is the only transform it ever sees. */
@@ -651,19 +639,11 @@
                 background: var(--panel2);
             }
             .zt-satellite-head {
-                display: flex;
-                align-items: center;
                 gap: 4px;
                 padding: 4px 6px;
                 border-bottom: 1px solid var(--line);
                 font-weight: 700;
                 white-space: nowrap;
-                cursor: grab;
-                touch-action: none;
-                user-select: none;
-            }
-            .zt-satellite-head:active {
-                cursor: grabbing;
             }
             .zt-satellite-title {
                 flex: 1 1 auto;
@@ -733,16 +713,10 @@
                 line-height: 1.25;
             }
             .zt-keyboard-head {
-                display: flex;
-                align-items: center;
                 justify-content: flex-end;
                 padding: 4px 8px;
                 border-bottom: 1px solid var(--line);
-                cursor: grab;
-                touch-action: none;
-                user-select: none;
             }
-            .zt-keyboard-head:active { cursor: grabbing; }
             .zt-keyboard-body {
                 flex: 1;
                 display: flex;
@@ -778,17 +752,9 @@
                 display: none;
             }
             .meta-head {
-                cursor: grab;
-                touch-action: none;
-                display: flex;
                 gap: 6px;
-                align-items: center;
                 padding: 4px 8px;
                 border-bottom: 1px solid var(--line);
-                user-select: none;
-            }
-            .meta-head:active {
-                cursor: grabbing;
             }
             .meta-head button {
                 padding: 0 6px;
@@ -813,15 +779,6 @@
                 height: 18px;
                 cursor: nwse-resize;
                 touch-action: none;
-            }
-            .meta-resize::after {
-                content: '';
-                position: absolute;
-                right: 0;
-                bottom: 0;
-                width: 6px;
-                height: 6px;
-                background: var(--line);
             }
             kbd {
                 border: 1px solid var(--line);

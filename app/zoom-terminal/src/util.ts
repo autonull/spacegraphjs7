@@ -53,6 +53,11 @@ export const copyToClipboard = (text: string): Promise<boolean> =>
         () => false,
     ) ?? Promise.resolve(false);
 
+/** A parked offset, or `[0, 0]` when the satellite sits at its docked spot. */
+export const offsetOrZero = (
+    offset: readonly [number, number] | undefined,
+): readonly [number, number] => offset ?? [0, 0];
+
 /** A node id's owner key: `build:12` → `build`, `note:3` → `note:3`. */
 export const keyOfNode = (id: string): string =>
     id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));

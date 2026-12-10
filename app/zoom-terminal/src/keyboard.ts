@@ -1,7 +1,7 @@
 import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
 import { controlCharacter, sequenceForToken } from './keys';
 import { escapeHtml } from './text';
-import { clamp } from './util';
+import { clamp, offsetOrZero } from './util';
 
 /**
  * On-screen keyboard satellites: one optional graph node per terminal,
@@ -214,7 +214,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
             );
             const height = clamp(width * 0.56, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
             const [left, top] = def.offset;
-            const [offX = 0, offY = 0] = def.keyboardOffset ?? [0, 0];
+            const [offX, offY] = offsetOrZero(def.keyboardOffset);
             // Docked beneath the terminal (top-left offsets, y grows up),
             // centred on its width, plus any free-parking offset.
             return {

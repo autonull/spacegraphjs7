@@ -239,57 +239,46 @@ async function main(): Promise<void> {
 
         const results: BenchResult[] = [];
 
-        // Scenario 1: One 200x60 at 60fps
-        const m1 = await runScenario(page, async (p) => {
-            await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 200, rows: 60 }));
-            await p.waitForTimeout(500);
-        }, 5000, allMetrics);
-        const r1 = { name: '1-terminal-200x60', ...analyzeMetrics(m1), passed: false };
-        r1.passed = checkBudget(r1);
-        results.push(r1);
-        printResult(r1);
-
-        // Scenario 2: 4x 200x60 at 30fps
-        const m2 = await runScenario(page, async (p) => {
-            for (let i = 0; i < 4; i++) {
-                await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 200, rows: 60 }));
-                await p.waitForTimeout(200);
+        type Page = import('@playwright/test').Page;
+        const addTerminals = async (page: Page, count: number, columns: number, rows: number) => {
+            for (let i = 0; i < count; i++) {
+                await page.evaluate(
+                    (size) => (window as any).__zt.addTerminal(size),
+                    { columns, rows },
+                );
+                await page.waitForTimeout(200);
             }
-            await p.waitForTimeout(500);
-        }, 5000, allMetrics);
-        const r2 = { name: '4-terminal-200x60', ...analyzeMetrics(m2), passed: false };
-        r2.passed = checkBudget(r2);
-        results.push(r2);
-        printResult(r2);
-
-        // Scenario 3: 8x 120x40 at 30fps
-        const m3 = await runScenario(page, async (p) => {
-            await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 120, rows: 40 }));
-            for (let i = 1; i < 8; i++) {
-                await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 120, rows: 40 }));
-                await p.waitForTimeout(100);
-            }
-            await p.waitForTimeout(500);
-        }, 5000, allMetrics);
-        const r3 = { name: '8-terminal-120x40', ...analyzeMetrics(m3), passed: false };
-        r3.passed = checkBudget(r3);
-        results.push(r3);
-        printResult(r3);
-
-        // Scenario 4: Camera pan/zoom with 4 terminals
-        const m4 = await runScenario(page, async (p) => {
-            for (let i = 0; i < 4; i++) {
-                await p.evaluate(() => (window as any).__zt.addTerminal({ columns: 200, rows: 60 }));
-                await p.waitForTimeout(200);
-            }
-            await p.waitForTimeout(500);
-            await p.evaluate(() => (window as any).__zt.fitAll());
-            await p.waitForTimeout(1000);
-        }, 5000, allMetrics);
-        const r4 = { name: 'camera-pan-zoom-4-terminal', ...analyzeMetrics(m4), passed: false };
-        r4.passed = checkBudget(r4);
-        results.push(r4);
-        printResult(r4);
+            await page.waitForTimeout(500);
+        };
+        const scenarios: { name: string; setup: (page: Page) => Promise<void> }[] = [
+            {
+                name: '1-terminal-200x60',
+                setup: (p) => addTerminals(p, 1, 200, 60),
+            },
+            {
+                name: '4-terminal-200x60',
+                setup: (p) => addTerminals(p, 4, 200, 60),
+            },
+            {
+                name: '8-terminal-120x40',
+                setup: (p) => addTerminals(p, 8, 120, 40),
+            },
+            {
+                name: 'camera-pan-zoom-4-terminal',
+                setup: async (p) => {
+                    await addTerminals(p, 4, 200, 60);
+                    await p.evaluate(() => (window as any).__zt.fitAll());
+                    await p.waitForTimeout(1000);
+                },
+            },
+        ];
+        for (const { name, setup } of scenarios) {
+            const metrics = await runScenario(page, setup, 5000, allMetrics);
+            const result = { name, ...analyzeMetrics(metrics), passed: false };
+            result.passed = checkBudget(result);
+            results.push(result);
+            printResult(result);
+        }
 
         await browser.close();
 

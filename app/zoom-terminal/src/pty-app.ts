@@ -104,11 +104,6 @@ export const createPtySession = (
         resolveReady(value);
     };
 
-    /**
-     * The transport died under a live program: say so on screen instead of
-     * freezing silently. Mirrors the `exit` path, but `exited()` stays false
-     * so the host captures the window for undo-close rather than dropping it.
-     */
     /** Stamp one line over the mirror screen (disconnect / exit notices). */
     const stampScreen = (text: string): void => {
         if (!screen) return;
@@ -118,6 +113,11 @@ export const createPtySession = (
         screen = { ...screen, lines };
     };
 
+    /**
+     * The transport died under a live program: say so on screen instead of
+     * freezing silently. Mirrors the `exit` path, but `exited()` stays false
+     * so the host captures the window for undo-close rather than dropping it.
+     */
     const markDisconnected = (): void => {
         if (disposed || isExited || isDisconnected) return;
         isDisconnected = true;

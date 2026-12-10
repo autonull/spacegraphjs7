@@ -2,6 +2,7 @@ import { createDocked, keyFromEvent, type Docked, type DockedHost } from './dock
 import { escapeHtml } from './text';
 import {
     clamp,
+    offsetOrZero,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
     MAX_COLUMNS,
@@ -207,7 +208,7 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
             const [left, top] = def.offset;
             const parkedX =
                 def.panelSide === 'right' ? left + term.width + PANEL_GAP : left - PANEL_GAP - width;
-            const [offX = 0, offY = 0] = def.panelOffset ?? [0, 0];
+            const [offX, offY] = offsetOrZero(def.panelOffset);
             return {
                 width,
                 height,

@@ -153,6 +153,8 @@ itself remains the trust boundary.
   affordance frames re-pinned during camera motion.
 - `src/find.ts` — find-in-terminal over kept history: matches, stepping,
   scrolling to off-screen hits, painted through the overlay layer.
+- `src/layout.ts` — terminal definition shape, seed windows, and layout
+  persistence; `src/theme.ts` — the dark/light SpaceGraph token sets.
 - `src/keys.ts` — the one key-sequence table behind the on-screen keyboard
   and the PTY bridge (special keys, Ctrl letters, application-cursor mode).
 - `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or
