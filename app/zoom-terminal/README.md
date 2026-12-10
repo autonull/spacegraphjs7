@@ -83,6 +83,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | `⌨` head button / `Ctrl+Shift+K` | pop out (or away) the focused window's on-screen keyboard |
 | double-click a title bar     | dive the camera into that window                         |
 | double-click inside a window | select the word under the pointer                        |
+| triple-click inside a window | select the whole line                                    |
 | `Ctrl`+`Shift`+`T`           | new terminal, in the focused window's directory          |
 | `Ctrl`+`Shift`+`D`           | duplicate the focused terminal (also its satellite)      |
 | `Ctrl`+`Shift`+`R`           | rename the focused terminal (or click its satellite title) |
@@ -95,6 +96,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | `Ctrl`+`Shift`+`N`           | new note                                                 |
 | `Ctrl`+`Shift`+`B`           | toggle broadcast (keys to every terminal)                |
 | `Ctrl`+`Shift`+`0`           | frame every window                                       |
+| `Ctrl`+`Shift`+`G`           | tile every window into a grid                            |
 | `Ctrl`+`Shift`+`1`…`9`       | focus window n                                           |
 | `Ctrl`+`Shift`+`←`/`→`       | cycle windows                                            |
 

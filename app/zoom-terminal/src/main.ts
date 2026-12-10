@@ -1348,6 +1348,7 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     n: addNote,
     b: toggleBroadcast,
     f: openFind,
+    g: tileAll,
     z: reopenClosed,
     k: () => {
         if (focusedKey) keyboards.toggle(focusedKey);
@@ -1552,6 +1553,24 @@ stage.addEventListener('dblclick', (event) => {
         key: cell.key,
         anchor: { x: word.from, y: cell.y },
         focus: { x: Math.max(word.from, word.to - 1), y: cell.y },
+    };
+    paintOverlays();
+    event.preventDefault();
+});
+
+// Triple-click selects the whole line, as in every other terminal. It lands
+// after the third pointerdown has already begun a fresh drag-selection, so
+// it simply overrides whatever that drag (or the double-click) produced.
+stage.addEventListener('click', (event) => {
+    if (event.detail !== 3) return;
+    const cell = cellAtPointer(event);
+    const def = cell ? defOf(cell.key) : undefined;
+    const grid = def ? gridOf(def) : undefined;
+    if (!cell || !def || !grid) return;
+    selection = {
+        key: cell.key,
+        anchor: { x: 0, y: cell.y },
+        focus: { x: grid.columns - 1, y: cell.y },
     };
     paintOverlays();
     event.preventDefault();

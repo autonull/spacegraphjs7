@@ -661,6 +661,35 @@ test('double-clicking text selects a word; the title bar still dives', async ({ 
     expect(await focusedOf(page)).toBe('shell');
 });
 
+test('triple-clicking text selects the whole line', async ({ page }) => {
+    await typeIn(page, 'shell', 'clear; echo alpha_beta-1.md');
+    await page.waitForTimeout(700);
+    const line = await page.evaluate(() =>
+        window.__zt
+            .text('shell')
+            .split('\n')
+            .findIndex((text) => text.includes('alpha_beta-1.md')),
+    );
+    expect(line).toBeGreaterThanOrEqual(0);
+    const text = (await textOf(page, 'shell')).split('\n')[line]!;
+    const matrix = await matrixOf(page, 'shell');
+    const row = await rowBox(page, 'shell', line);
+    await page.mouse.click(row.x + 4 * matrix.width, row.y + row.height / 2, { clickCount: 3 });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__zt.selection()?.text)).toBe(text.trimEnd());
+    expect(await focusedOf(page)).toBe('shell');
+});
+
+test('Ctrl+Shift+G tiles every window into a grid', async ({ page }) => {
+    const before = (await defsOf(page)).map((def) => def.offset);
+    await page.keyboard.press('Control+Shift+KeyG');
+    await page.waitForTimeout(500);
+    const after = (await defsOf(page)).map((def) => def.offset);
+    expect(after).not.toEqual(before);
+    expect(new Set(after.map(([x, y]) => `${x},${y}`)).size).toBe(after.length);
+    expect(await page.locator('#status').textContent()).toContain('tiled 4 terminals');
+});
+
 test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     await page.goto('/?mode=sim');
     await page.waitForFunction(() => window.__zt?.ready === true);
