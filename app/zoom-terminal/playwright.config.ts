@@ -6,7 +6,7 @@ const PTY_PORT = Number(process.env.ZOOM_TERMINAL_PTY_PORT ?? 5190);
 export default browserSuite({
     testDir: './tests',
     port: PORT,
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}`,
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}?mode=pty`,
     retries: 0,
     timeout: 30_000,
     webServer: [

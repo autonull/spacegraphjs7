@@ -281,6 +281,11 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         return this.#sg?.animationController;
     }
 
+    // Expose the underlying SpaceGraph instance for advanced use cases
+    getSpaceGraph(): import('spacegraphjs/activity').SpaceGraph | undefined {
+        return this.#sg;
+    }
+
     // The core owns the camera and the cards; the adapter only translates the request.
     setCardFacing(facing: CardFacing): void {
         this.#sg?.setCardFacing(facing);

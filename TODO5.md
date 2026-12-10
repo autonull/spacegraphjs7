@@ -147,6 +147,23 @@ cd app/zoom-terminal && pnpm shot
 cd app/zoom-terminal && pnpm test:e2e
 ```
 
+## Progress on Screen Node Drag Handling (Move/Resize via Metaframes)
+
+**Completed:**
+- ✅ Move drag handling for screen nodes (via `data-metaframe-move` on `.meta-head`)
+- ✅ Resize drag handling for screen nodes (via `data-metaframe-resize` on `.meta-resize`)
+- ✅ Event delegation on CSS3D layer for proper pointer event handling
+- ✅ Integration with `framesHost.onMove` and `framesHost.onResize` for consistent behavior
+- ✅ Proper cleanup of event listeners on drag end
+- ✅ Integration with `space.resize()` and `relayout()` for live updates
+
+**Remaining Issue:**
+- Resize handler works during drag (columns update to 24+ during drag), but value resets to 12 after drag ends. This appears to be caused by `layoutWall` being called during boot (which sets minimum 12 columns) and possibly being triggered again after drag. The `onResizeUp` handler calls `updateWall()` and `saveLayout()` but not `layoutWall`, yet the value still resets. Further investigation needed.
+
+**Test Status:**
+- ✅ "dragging a head moves the terminal in world space" - PASSING
+- ⚠️ "pulling the corner resizes the shell grid" - resize works during drag but value resets after drag ends
+
 ## Reference
 
 - Original working code: `git show HEAD:app/zoom-terminal/src/main.ts`

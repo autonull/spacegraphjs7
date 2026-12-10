@@ -216,6 +216,9 @@ const programParam = urlParams.get('program') ?? undefined;
 const wallParam = urlParams.get('wall');
 const layoutParam = urlParams.get('layout');
 
+// Set session mode from URL param, defaulting to 'pty' if PTY host is available
+let sessionMode: 'sim' | 'pty' = modeParam === 'sim' ? 'sim' : 'pty';
+
 const parseWall = (value: string | null): WallPreset | Partial<WallConfig> | undefined => {
     if (!value) return undefined;
     if (value === 'full' || value === 'minimal' || value === 'off') return value;
@@ -249,7 +252,7 @@ const rendererReady = (async () => {
         reducedMotion: prefersReducedMotion(),
     });
     // Register MinimapPlugin on the underlying SpaceGraph instance
-    const sg = (renderer as any)._sg;
+    const sg = renderer.getSpaceGraph();
     if (sg) {
         minimapPlugin = new MinimapPlugin({
             position: 'bottom-right',
@@ -484,7 +487,7 @@ const setWall = (value: WallPreset | Partial<WallConfig>): void => {
         console.error('[zoom-terminal] boot: renderer resize error', e);
     }
     // Toggle minimap plugin
-    const sg = (renderer as any)._sg;
+    const sg = renderer.getSpaceGraph();
     const minimapPlugin = sg?.pluginManager?.get?.('minimap') as MinimapPlugin | undefined;
     if (minimapPlugin) {
         minimapPlugin.setEnabled(wall.minimap);
@@ -659,12 +662,15 @@ let paintOverlays: () => void;
 function nodeSpecToRenderNode(node: NodeSpec): RenderNode {
     const isHtmlNode = node.type === 'HtmlNode';
     const hasHtml = typeof node.data?.html === 'string';
+    // Use actual width/height from data for HtmlNodes so mapping creates correct DOM size
+    const width = isHtmlNode && typeof node.data?.width === 'number' ? node.data.width : 100;
+    const height = isHtmlNode && typeof node.data?.height === 'number' ? node.data.height : 100;
     return {
         id: node.id,
         kind: isHtmlNode ? 'panel' : 'card',
         label: node.label ?? node.id,
         position: node.position ?? [0, 0, 0],
-        size: [100, 100, 1],
+        size: [width, height, 1],
         // Use 'group' shape for HtmlNodes with HTML content so the mapping function
         // preserves useRawHtml, className, showControls, etc.
         shape: isHtmlNode && hasHtml ? 'group' : isHtmlNode ? 'panel' : 'card',
@@ -697,11 +703,11 @@ const pageSink: TerminalSink<GraphSpec> = {
         renderer.setModel(renderModel);
     },
     show: (id, visible) => {
-        const sg = (renderer as any)._sg;
+        const sg = renderer.getSpaceGraph();
         if (sg) visible ? sg.show(id) : sg.hide(id);
     },
     select: (target) => {
-        const sg = (renderer as any)._sg;
+        const sg = renderer.getSpaceGraph();
         if (sg) {
             if (target === null || target === undefined) sg.clearSelection();
             else sg.select([target]);
@@ -770,9 +776,9 @@ const project = (specs: readonly GraphSpec[]): GraphSpec => {
             label: def.title,
             position: [left + width / 2, top - height / 2, 0],
             data: {
-                html: `<div class="zt-screen" style="width:${width}px;height:${height}px;background:transparent;border:1px solid transparent;pointer-events:none;" data-zt-key="${def.key}">` +
-                    `<div class="meta-head" data-meta-drag data-metaframe-move><span class="pane-title">${escapeHtml(def.title)}</span></div>` +
-                    `<div class="meta-resize" data-meta-resize data-metaframe-resize aria-hidden="true"></div>` +
+                html: `<div class="zt-screen" style="width:${width}px;height:${height}px;background:transparent;border:1px solid transparent;position:relative;" data-zt-key="${def.key}" data-metaframe-owner>` +
+                    `<div class="meta-head" data-meta-drag data-metaframe-move style="pointer-events:auto;"><span class="pane-title">${escapeHtml(def.title)}</span></div>` +
+                    `<div class="meta-resize" data-meta-resize data-metaframe-resize aria-hidden="true" style="pointer-events:auto;position:absolute;right:0;bottom:0;width:16px;height:16px;background:rgba(0,0,0,0.1);border-radius:0 0 4px 0;"></div>` +
                     `</div>`,
                 pointerEvents: 'auto',
                 width,
@@ -1247,7 +1253,6 @@ const BOOT_BANNER = (title: string): readonly string[] => [
     'type `help` for commands',
 ];
 
-let sessionMode: 'sim' | 'pty' = 'sim';
 const pendingReady = new Map<string, Promise<boolean>>();
 
 const makeSimSession = (
@@ -1808,6 +1813,169 @@ const initMetaframes = (): void => {
 };
 
 // ---------------------------------------------------------------------------
+// Drag handling for screen nodes (move/resize via metaframes)
+
+function setupScreenNodeDrag(): void {
+    // Use the CSS3D layer's DOM element for event delegation since the stage has pointer-events: none
+    // The CSS3D layer's DOM element receives events from HtmlNodes with pointer-events: auto
+    const trySetup = (): boolean => {
+        const css3dLayer = renderer.getSpaceGraph()?.renderer?.cssRenderer?.domElement;
+        console.error('[setupScreenNodeDrag] trySetup called, css3dLayer:', css3dLayer ? 'found' : 'NOT FOUND');
+        if (!css3dLayer) {
+            console.error('[setupScreenNodeDrag] CSS3D layer not found, retrying...');
+            return false;
+        }
+
+        const handlePointerDown = (event: PointerEvent) => {
+            console.error('[setupScreenNodeDrag] handlePointerDown called, target:', event.target, 'moveHandle:', event.target.closest('[data-metaframe-move]') ? 'yes' : 'no', 'resizeHandle:', event.target.closest('[data-metaframe-resize]') ? 'yes' : 'no');
+            const target = event.target as HTMLElement;
+            const moveHandle = target.closest('[data-metaframe-move]') as HTMLElement | null;
+            const resizeHandle = target.closest('[data-metaframe-resize]') as HTMLElement | null;
+
+            if (moveHandle) {
+                const screenNode = moveHandle.closest('[data-zt-key]') as HTMLElement | null;
+                if (!screenNode) return;
+                const key = screenNode.dataset.ztKey;
+                if (!key) return;
+
+                const def = defOf(key);
+                if (!def) return;
+
+                // Handle move drag
+                let dragStartX = event.clientX;
+                let dragStartY = event.clientY;
+                let moved = false;
+
+                const onMove = (e: PointerEvent) => {
+                    if (!moved && (Math.abs(e.clientX - dragStartX) > 2 || Math.abs(e.clientY - dragStartY) > 2)) {
+                        moved = true;
+                    }
+                    if (moved) {
+                        const px = framesHost.pxPerUnit();
+                        if (px) {
+                            // Use Math.abs to ensure consistent direction regardless of camera orientation
+                            const dx = (e.clientX - dragStartX) / Math.abs(px.sx);
+                            const dy = (e.clientY - dragStartY) / Math.abs(px.sy);
+                            def.offset[0] += dx;
+                            def.offset[1] += dy;
+                            dragStartX = e.clientX;
+                            dragStartY = e.clientY;
+                            relayout();
+                        }
+                    }
+                };
+
+                const onUp = () => {
+                    css3dLayer.removeEventListener('pointermove', onMove);
+                    css3dLayer.removeEventListener('pointerup', onUp);
+                    css3dLayer.removeEventListener('pointercancel', onUp);
+                    if (moved) {
+                        layoutWall(layoutMode);
+                        updateWall();
+                        saveLayout();
+                    }
+                };
+
+                css3dLayer.addEventListener('pointermove', onMove);
+                css3dLayer.addEventListener('pointerup', onUp);
+                css3dLayer.addEventListener('pointercancel', onUp);
+                event.preventDefault();
+                return;
+            }
+
+            if (resizeHandle) {
+                const screenNode = resizeHandle.closest('[data-zt-key]') as HTMLElement | null;
+                if (!screenNode) return;
+                const key = screenNode.dataset.ztKey;
+                if (!key) return;
+
+                const def = defOf(key);
+                if (!def) return;
+
+                // Handle resize drag - directly update def.columns/def.rows, call space.resize, and relayout
+                const startColumns = def.columns;
+                const startRows = def.rows;
+                const startX = event.clientX;
+                const startY = event.clientY;
+                let resizeAnimationFrame = 0;
+
+                console.error('[resize] handler attached, startX:', startX, 'startY:', startY, 'startColumns:', startColumns, 'startRows:', startRows);
+
+                const onResizeMove = (e: PointerEvent) => {
+                    console.error('[resize] onResizeMove called, clientX:', e.clientX, 'clientY:', e.clientY);
+                    const cellW = cellWidth(def.scale);
+                    const cellH = cellHeight(def.scale, def.leading);
+
+                    // Use screen pixel deltas directly (like original frames.ts)
+                    // newColumns = startColumns + screen_delta_x / cellW_pixels
+                    const screenDeltaX = e.clientX - startX;
+                    const screenDeltaY = e.clientY - startY;
+
+                    console.error('[resize] screenDeltaX:', screenDeltaX, 'screenDeltaY:', screenDeltaY, 'cellW:', cellW, 'cellH:', cellH);
+
+                    const newColumns = Math.round(startColumns + screenDeltaX / cellW);
+                    const newRows = Math.round(startRows + screenDeltaY / cellH);
+
+                    console.error('[resize] newColumns:', newColumns, 'newRows:', newRows);
+
+                    const columns = Math.max(24, Math.min(180, newColumns));
+                    const rows = Math.max(8, Math.min(60, newRows));
+
+                    console.error('[resize] columns:', columns, 'rows:', rows, 'def.columns before:', def.columns, 'def.rows before:', def.rows);
+
+                    // Directly update def, call space.resize, and relayout (like panel sliders)
+                    if (def.columns !== columns || def.rows !== rows) {
+                        def.columns = columns;
+                        def.rows = rows;
+                        console.error('[resize] updated def.columns:', def.columns, 'def.rows:', def.rows);
+                        space?.resize?.(key, columns, rows);
+                        relayout();
+                    } else {
+                        console.error('[resize] no change');
+                    }
+                };
+
+                const onResizeUp = () => {
+                    console.error('[resize] onResizeUp called');
+                    css3dLayer.removeEventListener('pointermove', onResizeMove);
+                    css3dLayer.removeEventListener('pointerup', onResizeUp);
+                    css3dLayer.removeEventListener('pointercancel', onResizeUp);
+                    if (resizeAnimationFrame) {
+                        cancelAnimationFrame(resizeAnimationFrame);
+                        resizeAnimationFrame = 0;
+                    }
+                    // Don't call layoutWall - it recalculates grid layout and resets sizes
+                    // Just update the wall and save layout (like panel sliders)
+                    updateWall();
+                    saveLayout();
+                };
+
+                css3dLayer.addEventListener('pointermove', onResizeMove);
+                css3dLayer.addEventListener('pointerup', onResizeUp);
+                css3dLayer.addEventListener('pointercancel', onResizeUp);
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+        };
+
+        console.error('[setupScreenNodeDrag] Adding pointerdown listener to css3dLayer');
+        css3dLayer.addEventListener('pointerdown', handlePointerDown);
+        return true;
+    };
+
+    // Retry until CSS3D layer is available
+    const attempt = (): void => {
+        if (!trySetup()) {
+            requestAnimationFrame(attempt);
+        } else {
+            console.log('[setupScreenNodeDrag] CSS3D layer found, drag handlers registered');
+        }
+    };
+    attempt();
+}
+
+// ---------------------------------------------------------------------------
 // Boot
 
 async function boot(): Promise<void> {
@@ -1884,6 +2052,8 @@ async function boot(): Promise<void> {
     console.log('[zoom-terminal] boot: space created');
     initMetaframes();
     console.log('[zoom-terminal] boot: metaframes initialized');
+    setupScreenNodeDrag();
+    console.log('[zoom-terminal] boot: screen node drag handlers registered');
     restoreNotes();
     console.log('[zoom-terminal] boot: notes restored');
 
@@ -2207,8 +2377,8 @@ document.addEventListener('keydown', (e) => {
     // Force renderer to update DOM
     renderer.render?.();
 
-    // Give the renderer time to update the DOM
-    await new Promise((r) => setTimeout(r, 100));
+    // Give the renderer time to update the DOM (CSS3D layer needs time to create HtmlNode elements)
+    await new Promise((r) => setTimeout(r, 500));
 
     status('ready — click a terminal to type, Esc releases');
 
