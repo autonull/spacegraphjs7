@@ -187,12 +187,12 @@ test('capabilities are a superset of today, so no workstream can drop one', asyn
 });
 
 test('hovering a head lights the move metaframe; corner lights resize', async ({ page }) => {
-    const head = await centerOf(page, '[data-zt-key="build"] .pane-head');
+    const head = await centerOf(page, '[data-zt-key="build"] .meta-head[data-metaframe-move]');
     await page.mouse.move(head.x, head.y);
     await page.waitForTimeout(350);
     expect(await affordancesOf(page)).toContain('move');
 
-    const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize');
+    const grip = await centerOf(page, '[data-zt-key="shell"] .meta-resize[data-metaframe-resize]');
     await page.mouse.move(grip.x, grip.y);
     await page.waitForTimeout(350);
     expect(await affordancesOf(page)).toContain('resize');
@@ -200,7 +200,7 @@ test('hovering a head lights the move metaframe; corner lights resize', async ({
 
 test('dragging a head moves the terminal in world space', async ({ page }) => {
     const before = (await defOf(page, 'build')).offset;
-    const head = await centerOf(page, '[data-zt-key="build"] .pane-head');
+    const head = await centerOf(page, '[data-zt-key="build"] .meta-head[data-metaframe-move]');
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.move(head.x + 180, head.y + 90, { steps: 12 });
@@ -213,7 +213,7 @@ test('dragging a head moves the terminal in world space', async ({ page }) => {
 
 test('pulling the corner resizes the shell grid', async ({ page }) => {
     const before = await defOf(page, 'shell');
-    const grip = page.locator('[data-zt-key="shell"] .pane-resize');
+    const grip = page.locator('[data-zt-key="shell"] .meta-resize[data-metaframe-resize]');
     const box = (await grip.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -350,7 +350,7 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     const before = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
     // Grab the title end of the head: at this width the head's exact centre
     // falls on the pin button, which (correctly) refuses to start a drag.
-    const headBox = await page.locator(`[data-zt-key="${key}"] .pane-head`).boundingBox();
+    const headBox = await page.locator(`[data-zt-key="${key}"] .meta-head[data-metaframe-move]`).boundingBox();
     const head = { x: headBox!.x + 14, y: headBox!.y + headBox!.height / 2 };
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
@@ -533,7 +533,7 @@ test('the matrix fills its node, so the glyphs and cells are not clipped', async
 
 test('font size and grid size are independent', async ({ page }) => {
     const before = await defOf(page, 'shell');
-    const grip = page.locator('[data-zt-key="shell"] .pane-resize');
+    const grip = page.locator('[data-zt-key="shell"] .meta-resize[data-metaframe-resize]');
     const box = (await grip.boundingBox())!;
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 
@@ -570,7 +570,7 @@ test('font size and grid size are independent', async ({ page }) => {
 
 test('a title bar grab focuses that window', async ({ page }) => {
     await setFocused(page, 'build');
-    const head = await centerOf(page, '[data-zt-key="shell"] .pane-head');
+    const head = await centerOf(page, '[data-zt-key="shell"] .meta-head[data-metaframe-move]');
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.up();
@@ -643,7 +643,7 @@ test('the wall reads at rest: output fills a pip while the head is hidden', asyn
     const wall = await page.evaluate(() => {
         const frame = document.querySelector<HTMLElement>('[data-zt-key="logs"]')!;
         const pip = frame.querySelector<HTMLElement>('.zt-pip')!;
-        const head = frame.querySelector<HTMLElement>('.pane-head')!;
+        const head = frame.querySelector<HTMLElement>('.meta-head[data-metaframe-move]')!;
         return {
             hidden: pip.hidden,
             unread: pip.classList.contains('unread'),

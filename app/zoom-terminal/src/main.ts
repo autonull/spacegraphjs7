@@ -658,15 +658,18 @@ let paintOverlays: () => void;
 // Convert core NodeSpec to RenderNode
 function nodeSpecToRenderNode(node: NodeSpec): RenderNode {
     const isHtmlNode = node.type === 'HtmlNode';
+    const hasHtml = typeof node.data?.html === 'string';
     return {
         id: node.id,
         kind: isHtmlNode ? 'panel' : 'card',
         label: node.label ?? node.id,
         position: node.position ?? [0, 0, 0],
         size: [100, 100, 1],
-        shape: isHtmlNode ? 'panel' : 'card',
+        // Use 'group' shape for HtmlNodes with HTML content so the mapping function
+        // preserves useRawHtml, className, showControls, etc.
+        shape: isHtmlNode && hasHtml ? 'group' : isHtmlNode ? 'panel' : 'card',
         interactive: node.data?.interactive !== false,
-        html: typeof node.data?.html === 'string' ? node.data.html : undefined,
+        html: hasHtml ? node.data.html : undefined,
         data: node.data,
     };
 }
@@ -684,10 +687,12 @@ function edgeSpecToRenderEdge(edge: EdgeSpec): RenderEdge {
 
 const pageSink: TerminalSink<GraphSpec> = {
     render: (spec) => {
+        // Combine terminal fragments with screen/panel/keyboard/note nodes via project()
+        const combinedSpec = project(spec.nodes ?? []);
         // Convert core GraphSpec to RenderModel for the renderer
         const renderModel: RenderModel = {
-            nodes: (spec.nodes ?? []).map(nodeSpecToRenderNode),
-            edges: (spec.edges ?? []).map(edgeSpecToRenderEdge),
+            nodes: (combinedSpec.nodes ?? []).map(nodeSpecToRenderNode),
+            edges: (combinedSpec.edges ?? []).map(edgeSpecToRenderEdge),
         };
         renderer.setModel(renderModel);
     },
@@ -765,7 +770,10 @@ const project = (specs: readonly GraphSpec[]): GraphSpec => {
             label: def.title,
             position: [left + width / 2, top - height / 2, 0],
             data: {
-                html: `<div class="zt-screen" style="width:${width}px;height:${height}px;background:transparent;border:1px solid transparent;pointer-events:none;"></div>`,
+                html: `<div class="zt-screen" style="width:${width}px;height:${height}px;background:transparent;border:1px solid transparent;pointer-events:none;" data-zt-key="${def.key}">` +
+                    `<div class="meta-head" data-meta-drag data-metaframe-move><span class="pane-title">${escapeHtml(def.title)}</span></div>` +
+                    `<div class="meta-resize" data-meta-resize data-metaframe-resize aria-hidden="true"></div>` +
+                    `</div>`,
                 pointerEvents: 'auto',
                 width,
                 height,
@@ -1486,6 +1494,83 @@ const setFocused = (key: string | undefined): void => {
     );
 };
 
+const focused = (): string | undefined => focusedKey;
+
+const text = (key: string): string => {
+    const def = defOf(key);
+    if (!def) return '';
+    const snap = def.shell.snapshotState();
+    return snap.lines.join('\n');
+};
+
+const getStatus = (key: string): { unread: boolean; scroll?: { offset: number; total: number } } => {
+    const def = defOf(key);
+    if (!def) return { unread: false };
+    const hist = def.shell.history?.();
+    return { unread: def.unread, scroll: hist ? { offset: hist.offset, total: hist.total } : undefined };
+};
+
+// Notes object with keys() method for __zt API
+const notesObj = {
+    keys(): string[] {
+        return notesState.map((note) => `note:${note.n}`);
+    },
+};
+
+const capabilities = (): string[] => [
+    'pty',
+    'focus',
+    'broadcast',
+    'chords',
+    'paste',
+    'ime',
+    'selection',
+    'copy',
+    'wheel',
+    'mouse-report',
+    'move',
+    'grid-resize',
+    'font-resize',
+    'dive',
+    'fit',
+    'tile',
+    'notes',
+    'frames',
+    'metaframes',
+    'unread',
+    'busy',
+    'idle',
+    'scroll',
+    'size',
+    'scale',
+    'layout',
+    'persistence',
+    'cwd',
+    'close',
+    'exit',
+    'commands',
+    'api',
+    'zoom',
+    'pan',
+    'matrix',
+    'wall',
+    'motion',
+    'panel',
+];
+
+const cwd = (key: string): string | undefined => {
+    const def = defOf(key);
+    if (!def) return undefined;
+    return def.shell.snapshotState().cwd;
+};
+
+const getSelection = (): { key: string; text: string } | undefined => {
+    const def = defOf(focusedKey ?? '');
+    if (!def) return undefined;
+    const snap = def.shell.snapshotState();
+    return { key: def.key, text: snap.lines.join('\n') };
+};
+
 // ---------------------------------------------------------------------------
 // Panel & keyboard actions
 
@@ -1717,7 +1802,9 @@ const framesHost = {
 let frames: MetaframeHandle | undefined;
 
 const initMetaframes = (): void => {
-    frames = mountMetaframes(el('graph'));
+    frames = mountMetaframes(el('graph'), {
+        affordancesForNode: (id) => (id.endsWith(':bg') ? [] : undefined),
+    });
 };
 
 // ---------------------------------------------------------------------------
@@ -2096,6 +2183,14 @@ document.addEventListener('keydown', (e) => {
         wall: () => wall,
         layoutMode: () => layoutMode,
         focusedKey: () => focusedKey,
+        focused,
+        text,
+        status: getStatus,
+        notes: notesObj.keys,
+        capabilities,
+        cwd,
+        selection: getSelection,
+        setFocused,
         fitAll,
         fitTerminal,
         fitPanel,
@@ -2105,6 +2200,15 @@ document.addEventListener('keydown', (e) => {
         toggleBroadcast,
     };
     console.log('[zoom-terminal] boot: __zt set');
+
+    // Trigger initial render to ensure screen/panel/keyboard/note nodes appear
+    pageSink.render({ nodes: [], edges: [] });
+
+    // Force renderer to update DOM
+    renderer.render?.();
+
+    // Give the renderer time to update the DOM
+    await new Promise((r) => setTimeout(r, 100));
 
     status('ready — click a terminal to type, Esc releases');
 

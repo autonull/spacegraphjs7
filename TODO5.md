@@ -53,6 +53,8 @@
    - Convert panel/keyboard/note nodes to core `NodeSpec`/`EdgeSpec` types
    - Add screen nodes (`build:screen`, `shell:screen`, `logs:screen`, `notes:screen`) as `HtmlNode` containers for metaframes integration
 
+**Current Status:** Terminal fragments render correctly as WebGL ShapeNodes. Screen nodes (HtmlNodes with `shape: 'group'` and custom HTML for meta-head/meta-resize) are created in the model but **not rendering as DOM elements** in the SpaceGraph renderer. This is a renderer limitation - HtmlNodes with `shape: 'group'` and `html` property are not creating DOM elements despite `domNodes: true` capability.
+
 ## Verification
 
 - ✅ TypeScript typecheck passes
@@ -60,16 +62,26 @@
 - ✅ HMR reload works without errors (tested via Playwright - 0 errors before/after HMR)
 - ✅ Build succeeds
 - ✅ `__zt` exposed correctly after boot
-- ✅ Terminal screen nodes appear in DOM (`build:screen`, `shell:screen`, `logs:screen`, `notes:screen`)
-- ✅ Terminal rows render in DOM (e.g., `notes:9`, `notes:10`, etc.)
+- ⚠️ Terminal screen nodes (`build:screen`, etc.) - DOM rendering issue in SpaceGraph renderer (HtmlNodes with `shape: 'group'` not creating DOM elements)
+- ⚠️ Terminal rows render as WebGL ShapeNodes (working)
+- ✅ Metaframes integration initialized
+- ✅ Capabilities API matches original
+- ✅ Notes API (`notesObj.keys()`) exposed
 
 ## Additional Improvement Opportunities
 
-### 1. Shot Script Compatibility (High Priority)
-The `pnpm shot` script expects original DOM structure (`.pane-head`/`.pane-resize` from `frames.ts`). Options:
-- **Option A:** Update shot script selectors for new DOM structure (`.metaframe[data-affordance="move"]`, `.zt-screen-node`, etc.)
-- **Option B:** Add HTML terminal rendering layer (like original `mountDomRender`) as optional compatibility layer
-- **Option C:** Use `dev:live` workflow for visual verification instead
+### 1. Shot Script / Test Compatibility (High Priority)
+The `pnpm shot` script and Playwright tests expect original DOM structure (`.pane-head`/`.pane-resize`/`.pane-title` from `frames.ts`). The refactored code uses **WebGL-rendered terminals** via `SpaceGraphRenderer` + `mountTerminalTuiSpace`, with `mountMetaframes` providing hover-activated overlays (`.metaframe` elements). Screen nodes (HtmlNodes) should provide DOM elements for metaframes but **are not rendering as DOM elements** due to a renderer limitation.
+
+**Options to restore compatibility:**
+1. **Fix HtmlNode DOM rendering** in SpaceGraph renderer (investigate why `domNodes: true` capability doesn't create DOM for `shape: 'group'` HtmlNodes)
+2. **Add HTML terminal rendering layer** (like original `mountDomRender`) as optional compatibility layer
+3. **Use `dev:live` workflow** for visual verification instead
+
+**Test selector updates applied (partial):**
+- Updated meta-head/meta-resize selectors in `shot.ts` and `zoom-terminal.spec.ts`
+- Added `data-zt-key` to screen node HTML
+- But screen nodes not rendering → tests still fail
 
 ### 2. Terminal Selection Visualization (Medium Priority)
 Current selection rendering uses absolute positioned divs on `selectionLayer`. With WebGL terminals, consider:
@@ -106,16 +118,18 @@ MinimapPlugin registered on core SpaceGraph but not fully integrated:
 - Wrap individual terminal rendering in try/catch to prevent one bad terminal from breaking entire space
 - Add fallback UI for failed terminal fragments
 
-## Remaining Work (Shot Script)
+## Remaining Work (Shot Script / Test Compatibility)
 
-The `pnpm shot` script fails because it expects the **original DOM structure** (HTML-rendered terminals with `.pane-head`/`.pane-resize` frames from `frames.ts`). The refactored code uses **WebGL-rendered terminals** via `SpaceGraphRenderer` + `mountTerminalTuiSpace`, with `mountMetaframes` providing hover-activated overlays (`.metaframe` elements).
+The `pnpm shot` script and Playwright tests fail because they expect the **original DOM structure** (HTML-rendered terminals with `.pane-head`/`.pane-resize`/`.pane-title` from `frames.ts`). The refactored code uses **WebGL-rendered terminals** via `SpaceGraphRenderer` + `mountTerminalTuiSpace`, with `mountMetaframes` providing hover-activated overlays (`.metaframe` elements).
 
-**Options to restore shot script:**
-1. Update shot script selectors for new DOM structure (`.metaframe[data-affordance="move"]` etc.)
-2. Add HTML terminal rendering layer (like original `mountDomRender`) for compatibility
-3. Use `dev:live` workflow for visual verification instead
+**Root cause of test failures:** Screen nodes (HtmlNodes with `shape: 'group'`, custom HTML containing `.meta-head[data-metaframe-move]` and `.meta-resize[data-metaframe-resize]`) are created in the render model but **the SpaceGraph renderer does not create DOM elements for them**, despite advertising `domNodes: true` capability. Terminal fragments render correctly as WebGL ShapeNodes.
 
-The core HMR boot error and terminal rendering are **fixed**. Shot script compatibility is a separate architectural decision.
+**Options to restore compatibility:**
+1. **Fix HtmlNode DOM rendering** in SpaceGraph renderer (investigate why `domNodes: true` capability doesn't create DOM for `shape: 'group'` HtmlNodes with `html` property)
+2. **Add HTML terminal rendering layer** (like original `mountDomRender`) as optional compatibility layer
+3. **Use `dev:live` workflow** for visual verification instead
+
+The core HMR boot error and terminal WebGL rendering are **fixed**. Screen node DOM rendering (for metaframes integration) and test/shot script compatibility are blocked on the HtmlNode DOM rendering issue.
 
 ## Test Commands
 
@@ -126,8 +140,11 @@ cd app/zoom-terminal && pnpm dev --port 5199
 # Build for production
 cd app/zoom-terminal && pnpm build
 
-# Run shot script (currently fails - needs selector updates)
+# Run shot script (fails - screen nodes not rendering as DOM)
 cd app/zoom-terminal && pnpm shot
+
+# Run e2e tests (34/36 fail - screen nodes not rendering as DOM)
+cd app/zoom-terminal && pnpm test:e2e
 ```
 
 ## Reference

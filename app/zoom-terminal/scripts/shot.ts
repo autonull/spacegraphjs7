@@ -101,13 +101,13 @@ const main = async (): Promise<void> => {
         await page.screenshot({ path: resolve(out, '01-overview.png') });
 
         // Amber move metaframe on the head.
-        const head = await centerOf(page, '[data-zt-key="build"] .pane-head');
+        const head = await centerOf(page, '[data-zt-key="build"] .meta-head[data-metaframe-move]');
         await page.mouse.move(head.x, head.y);
         await page.waitForTimeout(450);
         await page.screenshot({ path: resolve(out, '02-metaframe-move.png') });
 
         // Green resize metaframe on the corner grip.
-        const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize');
+        const grip = await centerOf(page, '[data-zt-key="shell"] .meta-resize[data-metaframe-resize]');
         await page.mouse.move(grip.x, grip.y);
         await page.waitForTimeout(450);
         await page.screenshot({ path: resolve(out, '03-metaframe-resize.png') });
