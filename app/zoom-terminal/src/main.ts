@@ -219,6 +219,7 @@ let findState:
           query: string;
           matches: FindMatch[];
           index: number;
+          insensitive: boolean;
       }
     | undefined;
 let broadcast = false;
@@ -242,6 +243,7 @@ const fitEl = el<HTMLButtonElement>('fit');
 const findNextEl = el<HTMLButtonElement>('find-next');
 const findPrevEl = el<HTMLButtonElement>('find-prev');
 const findCloseEl = el<HTMLButtonElement>('find-close');
+const findCaseEl = el<HTMLButtonElement>('find-case');
 const renameOkEl = el<HTMLButtonElement>('rename-ok');
 const renameCancelEl = el<HTMLButtonElement>('rename-cancel');
 
@@ -1006,9 +1008,9 @@ const placeIme = (): void => {
     ime.style.height = `${Math.max(1, rect.height)}px`;
 };
 
-/** Last find scan, reused while the history array and query are unchanged. */
+/** Last find scan, reused while the history array, query and case mode are unchanged. */
 let findCache:
-    | { lines: readonly string[]; query: string; matches: FindMatch[] }
+    | { lines: readonly string[]; query: string; insensitive: boolean; matches: FindMatch[] }
     | undefined;
 
 /**
@@ -1033,10 +1035,19 @@ const refreshFind = (resetIndex = true): void => {
     // keeps its array identity between dumps, so unchanged history + query
     // reuses the last scan instead of re-matching the whole scrollback.
     const found =
-        history && findCache?.lines === history && findCache.query === findState.query
+        history &&
+        findCache?.lines === history &&
+        findCache.query === findState.query &&
+        findCache.insensitive === findState.insensitive
             ? findCache.matches
-            : findMatches(lines, findState.query);
-    if (history) findCache = { lines: history, query: findState.query, matches: found };
+            : findMatches(lines, findState.query, findState.insensitive);
+    if (history)
+        findCache = {
+            lines: history,
+            query: findState.query,
+            insensitive: findState.insensitive,
+            matches: found,
+        };
     findState.matches = history
         ? found
         : found.map((match) => ({ ...match, y: match.y + viewTop }));
@@ -1234,7 +1245,8 @@ const openFind = (): void => {
         status('focus a terminal first — then find in it');
         return;
     }
-    findState = { key: focusedKey, query: '', matches: [], index: 0 };
+    findState = { key: focusedKey, query: '', matches: [], index: 0, insensitive: false };
+    findCaseEl.setAttribute('aria-pressed', 'false');
     findBar.hidden = false;
     findInput.value = '';
     refreshFind();
@@ -1848,7 +1860,9 @@ const boot = async (): Promise<void> => {
         'matrix',
         'panel',
         'keyboard',
+        'keyboard-repeat',
         'find',
+        'find-case',
         'reopen',
         'duplicate',
         'rename',
@@ -1941,6 +1955,13 @@ findInput.addEventListener('keydown', (event) => {
         event.preventDefault();
         closeFind();
     }
+});
+findCaseEl.addEventListener('click', () => {
+    if (!findState) return;
+    findState.insensitive = !findState.insensitive;
+    findCaseEl.setAttribute('aria-pressed', String(findState.insensitive));
+    refreshFind();
+    paintOverlays();
 });
 findNextEl.addEventListener('click', () => stepFind(1));
 findPrevEl.addEventListener('click', () => stepFind(-1));

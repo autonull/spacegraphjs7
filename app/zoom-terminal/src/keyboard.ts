@@ -37,8 +37,8 @@ const KEYBOARD_GAP = 12;
 const KEYBOARD_WIDTH_FRACTION = 0.55;
 const KEYBOARD_MIN_WIDTH = 240;
 const KEYBOARD_MAX_WIDTH = 520;
-const KEYBOARD_MIN_HEIGHT = 165;
-const KEYBOARD_MAX_HEIGHT = 240;
+const KEYBOARD_MIN_HEIGHT = 185;
+const KEYBOARD_MAX_HEIGHT = 265;
 
 type Mod = 'shift' | 'ctrl' | 'alt';
 
@@ -67,6 +67,13 @@ const ROWS: readonly (readonly KbdKey[])[] = [
     ],
     [...row('zxcvbnm'), ...row(',./')],
     [
+        { token: 'Home', label: 'Home', wide: true },
+        { token: 'PageUp', label: 'PgUp', wide: true },
+        { token: 'PageDown', label: 'PgDn', wide: true },
+        { token: 'End', label: 'End', wide: true },
+        { token: 'Delete', label: 'Del', wide: true },
+    ],
+    [
         { token: 'ctrl', label: '⌃', wide: true, mod: 'ctrl' },
         { token: 'alt', label: '⌥', wide: true, mod: 'alt' },
         { token: 'Space', label: '␣', space: true },
@@ -88,6 +95,11 @@ const SPECIAL: Readonly<Record<string, string>> = {
     ArrowRight: '\x1b[C',
     ArrowUp: '\x1b[A',
     ArrowDown: '\x1b[B',
+    Home: '\x1b[H',
+    End: '\x1b[F',
+    PageUp: '\x1b[5~',
+    PageDown: '\x1b[6~',
+    Delete: '\x1b[3~',
 };
 
 /** Shifted faces for the symbol keys this layout has. */
@@ -162,6 +174,24 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         }
     };
 
+    /** Hold-to-repeat: a held key re-presses after a pause, like a real board. */
+    let repeatDelay: ReturnType<typeof setTimeout> | undefined;
+    let repeatTimer: ReturnType<typeof setInterval> | undefined;
+    const stopRepeat = (): void => {
+        clearTimeout(repeatDelay);
+        clearInterval(repeatTimer);
+        repeatDelay = undefined;
+        repeatTimer = undefined;
+    };
+    const startRepeat = (key: string, token: string): void => {
+        stopRepeat();
+        repeatDelay = setTimeout(() => {
+            repeatTimer = setInterval(() => press(key, token), 60);
+        }, 380);
+    };
+    window.addEventListener('pointerup', stopRepeat);
+    window.addEventListener('pointercancel', stopRepeat);
+
     type Hit = { key: string; token?: string; close?: boolean };
     const targetFor = (event: Event): Hit | undefined => {
         const target = event.target as HTMLElement | null;
@@ -186,7 +216,10 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         setOpenValue: (def, open) => {
             def.keyboardOpen = open;
         },
-        onClose: (key) => mods.delete(key),
+        onClose: (key) => {
+            mods.delete(key);
+            stopRepeat();
+        },
         offsetOf: (def) => def.keyboardOffset,
         setOffset: (def, offset) => {
             def.keyboardOffset = offset;
@@ -198,7 +231,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 KEYBOARD_MIN_WIDTH,
                 KEYBOARD_MAX_WIDTH,
             );
-            const height = clamp(width * 0.5, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
+            const height = clamp(width * 0.56, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
             const [left, top] = def.offset;
             const [offX = 0, offY = 0] = def.keyboardOffset ?? [0, 0];
             // Docked beneath the terminal (top-left offsets, y grows up),
@@ -217,7 +250,13 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         hit: targetFor,
         act: (hit, api) => {
             if (hit.close) api.setOpen(hit.key, false);
-            else if (hit.token) press(hit.key, hit.token);
+            else if (hit.token) {
+                press(hit.key, hit.token);
+                // Modifiers toggle instead of repeating; every other key
+                // (arrows and navigation included) repeats while held.
+                if (hit.token !== 'shift' && hit.token !== 'ctrl' && hit.token !== 'alt')
+                    startRepeat(hit.key, hit.token);
+            }
         },
     });
 };

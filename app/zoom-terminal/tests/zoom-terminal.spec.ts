@@ -790,6 +790,35 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     expect(await page.evaluate(() => window.__zt.keyboards())).toEqual([]);
 });
 
+test('the on-screen keyboard navigates the line and repeats held keys', async ({ page }) => {
+    await setFocused(page, 'notes');
+    await page.keyboard.press('Control+Shift+KeyK');
+    await page.waitForTimeout(500);
+    await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
+    await page.evaluate(() => window.__zt.fitPanel('notes'));
+    await page.waitForTimeout(800);
+    const kb = page.locator('[data-node-id="notes:keyboard"]');
+
+    // Home returns to the start of the draft: the z lands before 'echo hi'.
+    await page.keyboard.type('echo hi');
+    await page.waitForTimeout(300);
+    await kb.locator('[data-zt-kbd-key="Home"]').click();
+    await page.keyboard.type('z');
+    await page.waitForTimeout(200);
+    await kb.locator('[data-zt-kbd-key="Enter"]').click();
+    await page.waitForTimeout(600);
+    expect(await textOf(page, 'notes')).toContain('zecho hi');
+
+    // Holding a key repeats it after the initial press.
+    const aBox = (await kb.locator('[data-zt-kbd-key="a"]').boundingBox())!;
+    await page.mouse.move(aBox.x + aBox.width / 2, aBox.y + aBox.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(950);
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    expect(await textOf(page, 'notes')).toMatch(/a{4,}/);
+});
+
 test('an unread window shows a pip at rest while its head stays hidden', async ({ page }) => {
     await typeIn(page, 'logs', 'sleep 1; echo pip-hello');
     await setFocused(page, 'build');
@@ -870,6 +899,27 @@ test('find highlights matches in the focused terminal and steps through them', a
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     await expect(page.locator('#findbar')).toBeHidden();
+});
+
+test('find can match case-insensitively from the find bar', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await typeIn(page, 'shell', 'seq 1 12');
+    await page.waitForTimeout(600);
+    await setFocused(page, 'shell');
+    await page.keyboard.press('Control+Shift+KeyF');
+    await page.waitForTimeout(200);
+    await page.keyboard.type('SEQ');
+    await page.waitForTimeout(300);
+    expect(await page.locator('#find-count').textContent()).toBe('0/0');
+    await page.locator('#find-case').click();
+    await page.waitForTimeout(300);
+    await expect(page.locator('#find-case')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.locator('#find-count').textContent()).toBe('1/1');
+    await expect(page.locator('.zt-find-current')).toHaveCount(1);
+    await page.locator('#find-case').click();
+    await page.waitForTimeout(300);
+    expect(await page.locator('#find-count').textContent()).toBe('0/0');
 });
 
 test('terminal glyphs render in a monospace font', async ({ page }) => {

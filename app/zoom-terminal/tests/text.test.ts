@@ -64,6 +64,14 @@ describe('findMatches', () => {
         expect(findMatches(['abc'], '')).toEqual([]);
         expect(findMatches(['abc', 'def'], 'z')).toEqual([]);
     });
+
+    test('case-insensitive matching folds both sides', () => {
+        expect(findMatches(['AbC aBc'], 'abc', true)).toEqual([
+            { x: 0, y: 0, len: 3 },
+            { x: 4, y: 0, len: 3 },
+        ]);
+        expect(findMatches(['AbC'], 'abc')).toEqual([]);
+    });
 });
 
 describe('urlRuns', () => {

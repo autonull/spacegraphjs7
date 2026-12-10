@@ -24,7 +24,9 @@ into the space. Notes persist across reloads — text, pin state and placement
 Terminals also carry an on-screen keyboard satellite (the `⌨` head button, or
 `Ctrl+Shift+K`): a keybed docked beneath the window whose keys type into that
 terminal — sticky `⇧`/`⌃`/`⌥` modifiers included (tap `⌃`, then `C`, for
-Ctrl+C) — for mouse and touch use. Drag its head to park it, `×` hides it.
+Ctrl+C), a navigation row (Home/PgUp/PgDn/End/Del), and hold-to-repeat on
+every non-modifier key — for mouse and touch use. Drag its head to park
+it, `×` hides it.
 
 Every terminal also carries a pop-out control satellite (the `⚙` head button, or
 `Ctrl+Shift+P` for the focused window): a docked world surface beside the
@@ -86,7 +88,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | `Ctrl`+`Shift`+`R`           | rename the focused terminal (or click its satellite title) |
 | `Ctrl`+`Shift`+`W`           | close the focused terminal                               |
 | `Ctrl`+`Shift`+`Z`           | reopen the last closed terminal, fresh                   |
-| `Ctrl`+`Shift`+`F`           | find in the focused terminal, through its whole history  |
+| `Ctrl`+`Shift`+`F`           | find in the focused terminal, through its whole history (`Aa` in the find bar toggles case-insensitive matching) |
 | `Ctrl`+`Shift`+`?`           | shortcut help card (`Esc` closes)                        |
 | drag a satellite's head      | park the satellite; `Side` toggles back to the parked spot |
 | click a URL                  | open it (the window keeps focus)                         |

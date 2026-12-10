@@ -51,13 +51,19 @@ export const wordAt = (text: string, x: number): { readonly from: number; readon
 export type FindMatch = { readonly x: number; readonly y: number; readonly len: number };
 
 /** Every non-overlapping occurrence of `query`, in reading order. */
-export const findMatches = (lines: readonly string[], query: string): FindMatch[] => {
+export const findMatches = (
+    lines: readonly string[],
+    query: string,
+    caseInsensitive = false,
+): FindMatch[] => {
     const matches: FindMatch[] = [];
     if (!query) return matches;
+    const needle = caseInsensitive ? query.toLowerCase() : query;
     lines.forEach((text, y) => {
+        const haystack = caseInsensitive ? text.toLowerCase() : text;
         let from = 0;
         for (;;) {
-            const at = text.indexOf(query, from);
+            const at = haystack.indexOf(needle, from);
             if (at < 0) break;
             matches.push({ x: at, y, len: query.length });
             from = at + Math.max(1, query.length);
