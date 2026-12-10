@@ -49,8 +49,15 @@ export type Keyboards = {
 };
 
 const KEYBOARD_GAP = 12;
-const KEYBOARD_MIN_HEIGHT = 220;
-const KEYBOARD_MAX_HEIGHT = 320;
+/** Keyboard size as a fraction of its terminal, capped both ways — an
+ * attendant like the control satellite, never a rival surface. At
+ * overview zoom it packs tiny with everything else; dive to it (opening
+ * already frames it) and the keys grow hand-sized with the camera. */
+const KEYBOARD_WIDTH_FRACTION = 0.55;
+const KEYBOARD_MIN_WIDTH = 240;
+const KEYBOARD_MAX_WIDTH = 520;
+const KEYBOARD_MIN_HEIGHT = 165;
+const KEYBOARD_MAX_HEIGHT = 240;
 
 type Mod = 'shift' | 'ctrl' | 'alt';
 
@@ -142,8 +149,9 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
 
     const buildKeyboardHtml = (def: KeyboardDef): string =>
         `<div class="zt-keyboard" data-zt-keyboard="${def.key}">` +
-        `<div class="zt-keyboard-head"><span class="zt-keyboard-title" title="Drag to park">` +
-        `${escapeHtml(def.title)} keyboard</span>` +
+        // No title label: docked directly beneath its terminal, the owner
+        // is obvious. The head bar is the parking grip; × hides it.
+        `<div class="zt-keyboard-head">` +
         `<button type="button" data-zt-kbd-act="close" title="Hide keyboard (Ctrl+Shift+K)" aria-label="Hide keyboard">×</button></div>` +
         `<div class="zt-keyboard-body">${ROWS.map(
             (keys) =>
@@ -152,7 +160,8 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
 
     const nodeOf = (def: KeyboardDef): RenderModel['nodes'][number] => {
         const term = host.termSize(def);
-        const kbHeight = clamp(term.height * 0.6, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
+        const kbWidth = clamp(term.width * KEYBOARD_WIDTH_FRACTION, KEYBOARD_MIN_WIDTH, KEYBOARD_MAX_WIDTH);
+        const kbHeight = clamp(kbWidth * 0.5, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
         const [left, top] = def.offset;
         const [offX = 0, offY = 0] = def.keyboardOffset ?? [0, 0];
         return {
@@ -166,7 +175,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 top - term.height - KEYBOARD_GAP - kbHeight / 2 + offY,
                 0,
             ],
-            size: [term.width, kbHeight, 1],
+            size: [kbWidth, kbHeight, 1],
             interactive: true,
             shape: 'card',
             affordances: ['activate'],
@@ -178,7 +187,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 // Parked by projection, never core-dragged (like the satellite).
                 draggable: false,
                 className: 'zt-keyboard-node',
-                minWidth: term.width,
+                minWidth: kbWidth,
                 minHeight: kbHeight,
                 style: {
                     background: SURFACE.panel,

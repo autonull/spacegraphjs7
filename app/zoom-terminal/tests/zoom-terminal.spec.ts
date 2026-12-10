@@ -776,6 +776,11 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     expect(await page.evaluate(() => window.__zt.keyboards())).toEqual(['notes']);
     await page.evaluate(() => window.__zt.fitPanel('notes'));
     await page.waitForTimeout(800);
+    // The keyboard attends its terminal; it never rivals it for space.
+    const termBox = (await page.locator('[data-node-id="notes:screen"]').boundingBox())!;
+    const kbBox = (await page.locator('[data-node-id="notes:keyboard"]').boundingBox())!;
+    expect(kbBox.width).toBeLessThan(termBox.width * 0.75);
+    expect(kbBox.height).toBeLessThan(termBox.height * 0.6);
 
     // Shift is sticky for one keypress: ⇧ then q types a capital Q.
     const kb = page.locator('[data-node-id="notes:keyboard"]');
@@ -798,7 +803,15 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
     expect(await page.evaluate(() => window.__zt.keyboardOpen('notes'))).toBe(true);
 
+    // The head carries no title label — the × button alone hides it.
+    await page.locator('[data-node-id="notes:keyboard"] [data-zt-kbd-act="close"]').click();
+    await page.waitForTimeout(400);
+    await expect(page.locator('[data-node-id="notes:keyboard"]')).toHaveCount(0);
+
     await setFocused(page, 'notes');
+    await page.keyboard.press('Control+Shift+KeyK');
+    await page.waitForTimeout(400);
+    await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(400);
     await expect(page.locator('[data-node-id="notes:keyboard"]')).toHaveCount(0);
