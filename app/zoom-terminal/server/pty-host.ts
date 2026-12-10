@@ -13,7 +13,8 @@
  *   client → {type:'bottom'}          // follow new output again
  *   client → {type:'history'}         // dump every kept buffer line (find)
  *   client → {type:'kill'}
- *   server → {type:'history', lines:[string]}  // absolute buffer lines, oldest first
+ *   server → {type:'history', rev, lines:[string]}  // absolute buffer lines, oldest first;
+ *                                // unchanged buffer → {type:'history', rev} with no lines
  *   server → {type:'screen', cols, rows, top, history, altScreen, mouse, bracketedPaste, appCursor, cursor, lines:[{text, runs}]}
  *   server → {type:'exit', code}
  */
@@ -221,6 +222,10 @@ wss.on('connection', (ws: WebSocket) => {
     let cwd = '';
     /** Window title the program set via OSC 0/2 (vim, ssh, …); '' = none. */
     let winTitle = '';
+    /** Cached history dump + the buffer revision it was built at. */
+    let historyCache: string[] | undefined;
+    let historyCacheRev = -1;
+    let historyRev = 0;
 
     const push = (cause: PushCause): void => {
         if (!term || ws.readyState !== ws.OPEN) return;
@@ -283,6 +288,7 @@ wss.on('connection', (ws: WebSocket) => {
                     push('title');
                 });
                 proc.onData((data) => {
+                    historyRev += 1;
                     if (process.env.ZT_DEBUG)
                         console.log('[pty]', file, data.length, JSON.stringify(data.slice(0, 60)));
                     term?.write(data, () => schedulePush());
@@ -307,6 +313,7 @@ wss.on('connection', (ws: WebSocket) => {
                 const { cols, rows } = clampSize(msg);
                 term?.resize(cols, rows);
                 proc?.resize(cols, rows);
+                historyRev += 1;
                 push('resize');
                 return;
             }
@@ -328,13 +335,23 @@ wss.on('connection', (ws: WebSocket) => {
                 return;
             case 'history': {
                 // Absolute buffer lines for find-in-scrollback: index aligns
-                // with the `top` a screen snapshot reports.
+                // with the `top` a screen snapshot reports. The dump is
+                // rebuilt only when the buffer changed since the last one
+                // (output or resize bump the revision); an unchanged buffer
+                // answers with the bare revision, and the client keeps its
+                // copy — no rescan, no re-transfer, while find sits idle.
                 const buffer = term?.buffer.active;
                 if (!buffer || ws.readyState !== ws.OPEN) return;
-                const lines: string[] = [];
-                for (let y = 0; y < buffer.baseY + term!.rows; y += 1)
-                    lines.push(buffer.getLine(y)?.translateToString(true) ?? '');
-                ws.send(JSON.stringify({ type: 'history', lines }));
+                if (!historyCache || historyCacheRev !== historyRev) {
+                    const lines: string[] = [];
+                    for (let y = 0; y < buffer.baseY + term!.rows; y += 1)
+                        lines.push(buffer.getLine(y)?.translateToString(true) ?? '');
+                    historyCache = lines;
+                    historyCacheRev = historyRev;
+                    ws.send(JSON.stringify({ type: 'history', rev: historyRev, lines }));
+                } else {
+                    ws.send(JSON.stringify({ type: 'history', rev: historyRev }));
+                }
                 return;
             }
             case 'kill':

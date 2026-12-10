@@ -187,8 +187,11 @@ export const createPtySession = (
                 return;
             }
             if (msg.type === 'history') {
+                // A revision-only reply means the buffer is unchanged: keep
+                // the dump (and its identity, which the find memo keys on).
                 const raw = (msg as { lines?: unknown }).lines;
-                dump = Array.isArray(raw) ? raw.filter((line): line is string => typeof line === 'string') : [];
+                if (Array.isArray(raw))
+                    dump = raw.filter((line): line is string => typeof line === 'string');
                 notify('scroll');
                 return;
             }

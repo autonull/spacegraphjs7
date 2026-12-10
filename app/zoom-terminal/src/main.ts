@@ -16,7 +16,7 @@ import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
 import { createShellApp } from './shell-app';
 import { createPtySession, wheelLines } from './pty-app';
 import type { TermSession } from './session';
-import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
+import { mountFrames, type FrameAction, type FrameStatus } from './frames';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
@@ -210,7 +210,6 @@ let zCounter = 0;
 let space: TerminalTuiSpaceController | undefined;
 let notes: NotesController | undefined;
 let metaframes: MetaframeHandle | undefined;
-let frames: FramesHandle | undefined;
 let focusedKey: string | undefined;
 /** Find-in-terminal state: absolute-history matches for one window. */
 let findState:
@@ -1586,7 +1585,7 @@ const frameKeys = (): readonly string[] => [
     ...(notes?.keys() ?? []),
 ];
 
-frames = mountFrames({
+const frames = mountFrames({
     stage,
     keys: frameKeys,
     kindOf: (key) => (key.startsWith('note:') ? 'note' : 'terminal'),
