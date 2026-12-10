@@ -327,6 +327,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
                     size: [note.width, note.height, 1] as [number, number, number],
                     shape: 'card' as const,
                     data: {
+                        metaWidget: false,
                         editable: true,
                         content: note.text,
                         // The frame head moves a note, exactly as it moves a window.

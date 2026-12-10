@@ -8,6 +8,10 @@ import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
  * delegation. Steppers, not sliders: a pointer-down lands before the
  * re-projection it triggers, so no control is ever destroyed mid-gesture,
  * and every control is reachable by keyboard at any zoom.
+ *
+ * Terminals are the top-level concern; satellites attend them at a small
+ * fraction of their size (capped both ways), never rivalling them for the
+ * space. The space is infinite, but it is not a dumping ground.
  */
 
 export type SatelliteDef = {
@@ -36,8 +40,8 @@ export type SatelliteAct =
 export type SatelliteHost = {
     readonly stage: HTMLElement;
     defOf(key: string): SatelliteDef | undefined;
-    /** The terminal's world width, for parking the satellite beside it. */
-    termWidth(def: SatelliteDef): number;
+    /** The terminal's world size, for parking a proportional satellite beside it. */
+    termSize(def: SatelliteDef): { readonly width: number; readonly height: number };
     resize(key: string, columns: number, rows: number): void;
     /** Frame terminal + satellite together. */
     fit(key: string): void;
@@ -55,9 +59,14 @@ export type Satellites = {
     openKeys(defs: readonly SatelliteDef[]): string[];
 };
 
-const PANEL_GAP = 18;
-const PANEL_WIDTH = 300;
-const PANEL_HEIGHT = 200;
+const PANEL_GAP = 12;
+/** Satellite size as a fraction of its terminal, capped so it stays an attendant. */
+const PANEL_WIDTH_FRACTION = 0.38;
+const PANEL_HEIGHT_FRACTION = 0.46;
+const PANEL_MIN_WIDTH = 168;
+const PANEL_MAX_WIDTH = 248;
+const PANEL_MIN_HEIGHT = 148;
+const PANEL_MAX_HEIGHT = 176;
 
 const clamp = (value: number, min: number, max: number): number =>
     Math.min(max, Math.max(min, value));
@@ -83,28 +92,33 @@ const buildSatelliteHtml = (def: SatelliteDef): string =>
     stepper('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up') +
     stepper('Cols', `${def.columns}`, 'cols-down', 'cols-up') +
     stepper('Rows', `${def.rows}`, 'rows-down', 'rows-up') +
-    `<div class="zt-sat-row"><span class="zt-sat-label">Grid</span><output>${def.columns}×${def.rows}</output></div>` +
     `</div>` +
     `<div class="zt-satellite-foot">` +
-    `<button type="button" data-zt-act="side" title="Move panel to the other side" aria-label="Move panel to the other side">${def.panelSide === 'right' ? '◧ Left' : 'Right ◨'}</button>` +
+    `<button type="button" data-zt-act="side" title="Move panel to the other side" aria-label="Move panel to the other side">${def.panelSide === 'right' ? '◧' : '◨'}</button>` +
     `<button type="button" data-zt-act="fit" title="Fit terminal and panel">⛶ Fit</button>` +
     `<button type="button" data-zt-act="reset" title="Reset font and grid">Reset</button>` +
     `</div></div>`;
 
 export const createSatellites = (host: SatelliteHost): Satellites => {
     const nodeOf = (def: SatelliteDef): RenderModel['nodes'][number] => {
-        const width = host.termWidth(def);
+        const term = host.termSize(def);
+        const panelWidth = clamp(term.width * PANEL_WIDTH_FRACTION, PANEL_MIN_WIDTH, PANEL_MAX_WIDTH);
+        const panelHeight = clamp(
+            term.height * PANEL_HEIGHT_FRACTION,
+            PANEL_MIN_HEIGHT,
+            PANEL_MAX_HEIGHT,
+        );
         // Terminal offsets are world top-lefts (y grows up): the satellite's
         // left edge sits a gap past the terminal, top-aligned with it.
         const [left, top] = def.offset;
         const panelX =
-            def.panelSide === 'right' ? left + width + PANEL_GAP : left - PANEL_GAP - PANEL_WIDTH;
+            def.panelSide === 'right' ? left + term.width + PANEL_GAP : left - PANEL_GAP - panelWidth;
         return {
             id: `${def.key}:panel`,
             kind: 'panel',
             label: `${def.title} controls`,
-            position: [panelX + PANEL_WIDTH / 2, top - PANEL_HEIGHT / 2, 0],
-            size: [PANEL_WIDTH, PANEL_HEIGHT, 1],
+            position: [panelX + panelWidth / 2, top - panelHeight / 2, 0],
+            size: [panelWidth, panelHeight, 1],
             interactive: true,
             shape: 'card',
             affordances: ['activate'],
@@ -112,12 +126,13 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
             data: {
                 useRawHtml: true,
                 showControls: false,
+                metaWidget: false,
                 // Parked by projection, never core-dragged: the frame head
                 // moves the terminal and the satellite follows it.
                 draggable: false,
                 className: 'zt-satellite-node',
-                minWidth: PANEL_WIDTH,
-                minHeight: PANEL_HEIGHT,
+                minWidth: panelWidth,
+                minHeight: panelHeight,
                 style: {
                     background: '#1b1f24',
                     border: '1px solid #30353c',

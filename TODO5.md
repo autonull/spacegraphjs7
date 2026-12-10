@@ -59,7 +59,9 @@ Replacement, per terminal, in the same space (`src/satellite.ts`, extracted
   `panel`, a faint `satellite` edge links it to its terminal). SpaceGraph
   renders, projects, zooms and hit-tests it like any node; the host only
   projects it beside its terminal (top-aligned, left or right) and never
-  positions its DOM.
+  positions its DOM. Satellites are small attendants, never rivals:
+  sized at 38% of terminal width / 46% of height, capped at 248×176
+  world units with a 12-unit gap — terminals own the space.
 - Controls are **stepper buttons only** (Font −/+, Cols −/+, Rows −/+,
   side, fit, reset, hide). No sliders, no live inputs: a click lands
   before the re-projection it triggers, so nothing is destroyed
@@ -84,6 +86,19 @@ Replacement, per terminal, in the same space (`src/satellite.ts`, extracted
 
 `__zt` API: `panels()`, `panelOpen(key)`, `togglePanel(key)`,
 `fitPanel(key)` (existing). `applyPanelField` is gone.
+
+## No dashed borders (2026-12-10)
+
+Dashed hover chrome came from the core, not this host: HoverMetaWidget's
+default `2px dashed` purple overlay (with Focus/Delete buttons duplicating
+the frame head) and ControlStateBorder's dashed+pulsing hovered outline.
+Both core defaults are now solid (hover overlay `1px solid`, control
+hover solid with no pulse). Zoom-terminal nodes additionally set
+`metaWidget: false` (matrix, satellite, notes) — metaframes already draw
+the solid affordance frame — and this host suppresses the core
+control-state outline entirely (`outline: none !important` on
+`.spacegraph-html-node`); the frame head and matrix inset shadow carry
+focus here.
 
 ## Daily-use essentials (2026-12-10)
 

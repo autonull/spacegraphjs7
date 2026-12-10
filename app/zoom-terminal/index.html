@@ -173,6 +173,9 @@
             }
             #graph .spacegraph-html-node {
                 box-shadow: none !important;
+                /* No core control-state outline: the frame head and the
+                   matrix inset shadow carry focus in this host. */
+                outline: none !important;
             }
             #graph .spacegraph-html-node .resize-handle,
             #graph .spacegraph-html-node .node-controls {
@@ -586,16 +589,16 @@
                 height: 100%;
                 font-family:
                     ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-                font-size: 13px;
-                line-height: 1.5;
+                font-size: 11px;
+                line-height: 1.45;
                 color: var(--text);
                 background: var(--panel2);
             }
             .zt-satellite-head {
                 display: flex;
                 align-items: center;
-                gap: 6px;
-                padding: 5px 8px;
+                gap: 4px;
+                padding: 4px 6px;
                 border-bottom: 1px solid var(--line);
                 font-weight: 700;
                 white-space: nowrap;
@@ -609,16 +612,16 @@
                 flex: 1 1 auto;
                 display: flex;
                 flex-direction: column;
-                gap: 8px;
-                padding: 10px 8px;
+                gap: 5px;
+                padding: 6px;
             }
             .zt-sat-row {
                 display: flex;
                 align-items: center;
-                gap: 6px;
+                gap: 4px;
             }
             .zt-sat-label {
-                width: 42px;
+                width: 34px;
                 color: var(--muted);
             }
             .zt-sat-row output {
@@ -632,9 +635,9 @@
                 color: var(--muted);
                 background: transparent;
                 border: 1px solid var(--line);
-                border-radius: 3px;
-                padding: 2px 8px;
-                min-width: 30px;
+                border-radius: 2px;
+                padding: 1px 6px;
+                min-width: 25px;
                 cursor: pointer;
                 white-space: nowrap;
             }
@@ -644,8 +647,8 @@
             }
             .zt-satellite-foot {
                 display: flex;
-                gap: 6px;
-                padding: 6px 8px;
+                gap: 4px;
+                padding: 5px 6px;
                 border-top: 1px solid var(--line);
             }
             .zt-satellite-foot button {

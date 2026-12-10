@@ -66,7 +66,7 @@ export class HoverMetaWidget extends BaseSystemPlugin {
             fadeDelay: options.fadeDelay ?? 3500,
             fadeDuration: options.fadeDuration ?? 700,
             showBorder: options.showBorder ?? true,
-            borderStyle: options.borderStyle ?? '2px dashed rgba(139, 92, 246, 0.75)',
+            borderStyle: options.borderStyle ?? '1px solid rgba(139, 92, 246, 0.6)',
             borderRadius: options.borderRadius ?? '10px',
             defaultActions: options.defaultActions ?? DEFAULT_ACTIONS,
         };

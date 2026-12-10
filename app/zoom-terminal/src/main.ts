@@ -322,6 +322,9 @@ const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['n
         data: {
             useRawHtml: true,
             showControls: false,
+            // The frame/metaframe chrome is this host's hover language;
+            // the core hover overlay would duplicate it (with buttons).
+            metaWidget: false,
             className: 'zt-matrix-node',
             // Opt out of HtmlNode's card minimums: the matrix is exactly its
             // own grid, and a clamped box would distort every cell.
@@ -414,7 +417,10 @@ const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key =
 const satellites = createSatellites({
     stage: el('graph'),
     defOf,
-    termWidth: (def) => def.columns * cellWidth(def.scale),
+    termSize: (def) => ({
+        width: def.columns * cellWidth(def.scale),
+        height: def.rows * cellHeight(def.scale),
+    }),
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
     fit: (key) => fitPanel(key),
     status,

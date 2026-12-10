@@ -668,6 +668,11 @@ test('the control satellite is a graph node with font and grid steppers', async 
     expect(await page.evaluate(() => window.__zt.panels())).toEqual(['build']);
     const model = await page.evaluate(() => window.__zt.renderer.getModel());
     expect(model?.nodes.map((node) => node.id)).toContain('build:panel');
+    // The satellite attends its terminal; it never rivals it for space.
+    const termBox = (await page.locator('[data-node-id="build:screen"]').boundingBox())!;
+    const panelBox = (await page.locator('[data-node-id="build:panel"]').boundingBox())!;
+    expect(panelBox.width).toBeLessThan(termBox.width * 0.6);
+    expect(panelBox.height).toBeLessThan(termBox.height * 0.75);
 
     const before = await defOf(page, 'build');
     await page.locator('[data-node-id="build:panel"] [data-zt-act="font-up"]').click();

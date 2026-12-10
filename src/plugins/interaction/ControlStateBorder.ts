@@ -16,7 +16,7 @@ interface ControlStateStyle {
 const STATE_STYLES: Record<ControlState, ControlStateStyle> = {
     normal: { borderColor: 'transparent', borderWidth: 0, borderStyle: 'solid', animation: 'none' },
     focus: { borderColor: '#8B5CF6', borderWidth: 2, borderStyle: 'solid', animation: 'none' },
-    hovered: { borderColor: '#8B5CF6', borderWidth: 2, borderStyle: 'dashed', animation: 'pulse' },
+    hovered: { borderColor: '#8B5CF6', borderWidth: 2, borderStyle: 'solid', animation: 'none' },
     pressed: { borderColor: '#3B82F6', borderWidth: 3, borderStyle: 'solid', animation: 'none' },
     dragging: {
         borderColor: '#10B981',
