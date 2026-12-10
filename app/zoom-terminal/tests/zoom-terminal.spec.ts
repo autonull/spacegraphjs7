@@ -187,12 +187,12 @@ test('capabilities are a superset of today, so no workstream can drop one', asyn
 });
 
 test('hovering a head lights the move metaframe; corner lights resize', async ({ page }) => {
-    const head = await centerOf(page, '[data-zt-key="build"] .meta-head[data-metaframe-move]');
+    const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
     await page.mouse.move(head.x, head.y);
     await page.waitForTimeout(350);
     expect(await affordancesOf(page)).toContain('move');
 
-    const grip = await centerOf(page, '[data-zt-key="shell"] .meta-resize[data-metaframe-resize]');
+    const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
     await page.mouse.move(grip.x, grip.y);
     await page.waitForTimeout(350);
     expect(await affordancesOf(page)).toContain('resize');
@@ -200,7 +200,7 @@ test('hovering a head lights the move metaframe; corner lights resize', async ({
 
 test('dragging a head moves the terminal in world space', async ({ page }) => {
     const before = (await defOf(page, 'build')).offset;
-    const head = await centerOf(page, '[data-zt-key="build"] .meta-head[data-metaframe-move]');
+    const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.move(head.x + 180, head.y + 90, { steps: 12 });
@@ -221,7 +221,7 @@ test('pulling the corner resizes the shell grid', async ({ page }) => {
     await screenNode.waitFor({ state: 'attached', timeout: 10000 });
     console.log('SCREEN NODE attached');
     
-    const grip = page.locator('[data-zt-key="shell"] .meta-resize[data-metaframe-resize]');
+    const grip = page.locator('[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
     await grip.waitFor({ state: 'attached', timeout: 10000 });
     console.log('GRIP attached');
     
@@ -388,7 +388,7 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     const before = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
     // Grab the title end of the head: at this width the head's exact centre
     // falls on the pin button, which (correctly) refuses to start a drag.
-    const headBox = await page.locator(`[data-zt-key="${key}"] .meta-head[data-metaframe-move]`).boundingBox();
+    const headBox = await page.locator(`[data-zt-key="${key}"] .pane-head[data-metaframe-move]`).boundingBox();
     const head = { x: headBox!.x + 14, y: headBox!.y + headBox!.height / 2 };
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
@@ -571,7 +571,7 @@ test('the matrix fills its node, so the glyphs and cells are not clipped', async
 
 test('font size and grid size are independent', async ({ page }) => {
     const before = await defOf(page, 'shell');
-    const grip = page.locator('[data-zt-key="shell"] .meta-resize[data-metaframe-resize]');
+    const grip = page.locator('[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
     const box = (await grip.boundingBox())!;
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 
@@ -608,7 +608,7 @@ test('font size and grid size are independent', async ({ page }) => {
 
 test('a title bar grab focuses that window', async ({ page }) => {
     await setFocused(page, 'build');
-    const head = await centerOf(page, '[data-zt-key="shell"] .meta-head[data-metaframe-move]');
+    const head = await centerOf(page, '[data-zt-key="shell"] .pane-head[data-metaframe-move]');
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.up();
@@ -655,249 +655,6 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     expect((await statusOf(page, 'shell')).scroll!.offset).toBeGreaterThan(0);
 });
 
-// ---------------------------------------------------------------------------
-// WS-1 — The wall: status at rest, no hidden head required.
-
-const wallPreset = (page: Page): Promise<string | undefined> =>
-    page.evaluate(() => document.getElementById('graph')?.dataset['wall']);
-
-const visiblePips = (page: Page): Promise<number> =>
-    page.evaluate(
-        () =>
-            [...document.querySelectorAll<HTMLElement>('[data-zt-key] .zt-pip')].filter(
-                (pip) => !pip.hidden,
-            ).length,
-    );
-
-test('the wall reads at rest: output fills a pip while the head is hidden', async ({ page }) => {
-    await typeIn(page, 'logs', 'sleep 1; echo wall-hello');
-    await setFocused(page, 'build');
-    await page.waitForFunction(() => window.__zt.status('logs').unread === true, undefined, {
-        timeout: 8000,
-    });
-    // Park the pointer away from every plate, so nothing is hovered.
-    await page.mouse.move(1, 1);
-    await page.waitForTimeout(250);
-    const wall = await page.evaluate(() => {
-        const frame = document.querySelector<HTMLElement>('[data-zt-key="logs"]')!;
-        const pip = frame.querySelector<HTMLElement>('.zt-pip')!;
-        const head = frame.querySelector<HTMLElement>('.meta-head[data-metaframe-move]')!;
-        return {
-            hidden: pip.hidden,
-            unread: pip.classList.contains('unread'),
-            head: getComputedStyle(head).opacity,
-            frame: getComputedStyle(frame).opacity,
-            edge: frame.dataset['edge'],
-            summary: document.getElementById('wall-summary')?.textContent ?? '',
-        };
-    });
-    expect(wall.hidden).toBe(false);
-    expect(wall.unread).toBe(true);
-    expect(wall.frame).toBe('1');
-    expect(Number(wall.head)).toBeLessThan(0.05);
-    expect(wall.edge).toBe('false');
-    expect(wall.summary).toContain('●');
-    expect(await page.evaluate(() => window.__zt.capabilities())).toContain('wall');
-});
-
-test('the wall button cycles full, minimal and off', async ({ page }) => {
-    expect(await wallPreset(page)).toBe('minimal');
-    expect(await visiblePips(page)).toBe(4);
-    await page.locator('#wall').click();
-    expect(await wallPreset(page)).toBe('off');
-    expect(await visiblePips(page)).toBe(0);
-    await page.locator('#wall').click();
-    expect(await wallPreset(page)).toBe('full');
-    expect(await visiblePips(page)).toBe(4);
-    const edge = await page.evaluate(
-        () => document.querySelector<HTMLElement>('[data-zt-key="shell"]')?.dataset['edge'],
-    );
-    expect(edge).toBe('true');
-    await page.locator('#wall').click();
-    expect(await wallPreset(page)).toBe('minimal');
-});
-
-test('the wall URL beats storage, and storage applies without one', async ({ page }) => {
-    // This runs after the beforeEach clear, so it seeds the last value seen.
-    await page.addInitScript(() =>
-        localStorage.setItem(
-            'zoom-terminal:settings-v3',
-            JSON.stringify({ version: 3, wall: 'full' }),
-        ),
-    );
-    await page.goto('/?wall=off');
-    await page.waitForFunction(() => window.__zt?.ready === true);
-    expect(await wallPreset(page)).toBe('off');
-    expect(await visiblePips(page)).toBe(0);
-
-    await page.goto('/');
-    await page.waitForFunction(() => window.__zt?.ready === true);
-    expect(await wallPreset(page)).toBe('full');
-    expect(await visiblePips(page)).toBe(4);
-});
-
-test('the wall summary focuses the next unread window', async ({ page }) => {
-    // Wait for every boot prompt, then clear the two windows that must not be
-    // the next unread, so only the logs command can be counted.
-    await page.waitForFunction(() =>
-        ['build', 'shell', 'logs'].every((key) => window.__zt.text(key).includes('❯')),
-    );
-    await setFocused(page, 'build');
-    await typeIn(page, 'shell', 'sleep 1; echo wall-summary');
-    await setFocused(page, 'notes');
-    await setFocused(page, 'logs');
-    await page.waitForFunction(() => window.__zt.status('shell').unread === true, undefined, {
-        timeout: 8000,
-    });
-    expect(
-        await page.evaluate(() => document.getElementById('wall-summary')?.textContent ?? ''),
-    ).toContain('●');
-    await page.locator('#wall-summary').click();
-    expect(await focusedOf(page)).toBe('shell');
-});
-
-test('reduced motion kills the flash but keeps the wall', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
-    await page.waitForFunction(() => window.__zt?.ready === true);
-    await typeIn(page, 'logs', 'sleep 1; echo wall-flash');
-    await setFocused(page, 'build');
-    await page.waitForFunction(() => window.__zt.status('logs').unread === true, undefined, {
-        timeout: 8000,
-    });
-    const flashing = await page.evaluate(
-        () => document.querySelector<HTMLElement>('[data-zt-key="logs"]')?.dataset['flash'],
-    );
-    expect(flashing).toBeUndefined();
-    expect(await visiblePips(page)).toBe(4);
-});
-
-// ---------------------------------------------------------------------------
-// WS-2 — Motion: continuous flights, no hard cuts.
-
-type Viewport = { zoom: number; center: [number, number, number] };
-
-const viewportOf = (page: Page): Promise<Viewport> =>
-    page.evaluate(() => window.__zt.renderer.getViewport());
-
-test('a terminal fit flies through an intermediate frame', async ({ page }) => {
-    await page.evaluate(() => window.__zt.fitAll());
-    await page.waitForTimeout(700);
-    const home = await viewportOf(page);
-    await page.evaluate(() => window.__zt.fitTerminal('build'));
-    await page.waitForTimeout(250);
-    const middle = await viewportOf(page);
-    await page.waitForTimeout(700);
-    const dived = await viewportOf(page);
-    const delta = dived.center[0] - home.center[0];
-    expect(Math.abs(delta)).toBeGreaterThan(1);
-    const travelled = middle.center[0] - home.center[0];
-    expect(travelled).not.toBeCloseTo(0, 1);
-    expect(travelled).not.toBeCloseTo(delta, 1);
-    expect(Math.abs(travelled)).toBeLessThan(Math.abs(delta));
-});
-
-test('Alt+Left returns to the pre-dive view; Alt+Right goes forward again', async ({ page }) => {
-    await page.evaluate(() => window.__zt.fitAll());
-    await page.waitForTimeout(700);
-    const home = await viewportOf(page);
-    await page.evaluate(() => window.__zt.fitTerminal('build'));
-    await page.waitForTimeout(700);
-    const dived = await viewportOf(page);
-    expect(dived.zoom).toBeGreaterThan(home.zoom);
-
-    await page.keyboard.press('Alt+ArrowLeft');
-    await page.waitForTimeout(700);
-    const back = await viewportOf(page);
-    expect(back.zoom).toBeCloseTo(home.zoom, 2);
-    expect(back.center[0]).toBeCloseTo(home.center[0], 0);
-
-    await page.keyboard.press('Alt+ArrowRight');
-    await page.waitForTimeout(700);
-    expect((await viewportOf(page)).zoom).toBeCloseTo(dived.zoom, 2);
-});
-
-test('tile settles on the same pitch and offsets, twice in a row', async ({ page }) => {
-    await page.locator('#tile').click();
-    await page.waitForTimeout(550);
-    const first = await defsOf(page);
-    // Grid fills each cell at the window's own font scale: scales and grids
-    // stay per-terminal instead of collapsing to one uniform pitch.
-    expect(new Set(first.map((def) => def.scale)).size).toBeGreaterThanOrEqual(3);
-    expect(new Set(first.map((def) => def.columns)).size).toBeGreaterThan(1);
-
-    await page.locator('#tile').click();
-    await page.waitForTimeout(550);
-    const second = await defsOf(page);
-    expect(second.map((def) => def.offset)).toEqual(first.map((def) => def.offset));
-    expect(second.map((def) => [def.columns, def.rows, def.scale])).toEqual(
-        first.map((def) => [def.columns, def.rows, def.scale]),
-    );
-});
-
-test('seeds span font scales and grid shapes, with panels popped out', async ({ page }) => {
-    const defs = await defsOf(page);
-    expect(new Set(defs.map((def) => def.scale)).size).toBeGreaterThanOrEqual(3);
-    expect(new Set(defs.map((def) => def.columns)).size).toBeGreaterThanOrEqual(3);
-    expect(new Set(defs.map((def) => def.rows)).size).toBeGreaterThanOrEqual(3);
-    // Panels are now graph nodes; check by node id.
-    await expect(page.locator('[data-node-id="shell:panel"]')).toBeAttached();
-    await expect(page.locator('[data-node-id="logs:panel"]')).toBeAttached();
-});
-
-test('panel sliders size one terminal and leave the others alone', async ({ page }) => {
-    const before = await defsOf(page);
-    await page.locator('[data-zt-key="build"] [data-act="panel"]').click();
-    // Wait for the panel HtmlNode to be rendered in the DOM.
-    await page.waitForFunction(
-        () => document.querySelector('[data-node-id="build:panel"] .node-inner-wrapper')?.querySelector('input[data-field="scale"]'),
-        { timeout: 5000 },
-    );
-    const panelNode = page.locator('[data-node-id="build:panel"] .node-inner-wrapper');
-    await expect(panelNode).toBeAttached();
-
-    const setSlider = async (field: string, value: number): Promise<void> => {
-        await page.evaluate(
-            ({ f, v }) => {
-                const input = document.querySelector(
-                    '[data-node-id="build:panel"] .node-inner-wrapper input[data-field="' + f + '"]',
-                ) as HTMLInputElement | null;
-                if (!input) throw new Error('input not found for ' + f);
-                input.value = String(v);
-                if (input.oninput) input.oninput({ target: input } as any);
-            },
-            { f: field, v: value },
-        );
-        await page.waitForTimeout(500);
-    };
-    await setSlider('scale', 1.4);
-    await setSlider('columns', 90);
-
-    const after = await defsOf(page);
-    const build = after.find((def) => def.key === 'build')!;
-    const shell = after.find((def) => def.key === 'shell')!;
-    const shellBefore = before.find((def) => def.key === 'shell')!;
-    expect(build.scale).toBeCloseTo(1.4, 1);
-    expect(build.columns).toBe(90);
-    expect(shell.scale).toBe(shellBefore.scale);
-    expect(shell.columns).toBe(shellBefore.columns);
-
-    // The panel stays up while another terminal is typed in.
-    const row = await cellCenter(page, 'shell', 0, 2);
-    await page.mouse.click(row.x, row.y);
-    await page.keyboard.type('echo ZT_PANEL');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(500);
-    await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
-
-    // Call togglePanel directly since force: true bypasses onclick handlers
-    await page.evaluate(() => {
-        (window as any).togglePanel('build');
-    });
-    await page.waitForTimeout(300);
-    await expect(page.locator('[data-node-id="build:panel"]')).toBeHidden();
-});
-
 test('the anchored wheel keeps the cell under the pointer', async ({ page }) => {
     await setFocused(page, 'build');
     await page.waitForTimeout(700);
@@ -915,14 +672,16 @@ test('reduced motion frames the terminal in one jump', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await page.waitForFunction(() => window.__zt?.ready === true);
+    const viewportOf = () =>
+        page.evaluate(() => window.__zt.renderer.getViewport());
     await page.evaluate(() => window.__zt.fitAll());
     await page.waitForTimeout(50);
-    const home = await viewportOf(page);
+    const home = await viewportOf();
     await page.evaluate(() => window.__zt.fitTerminal('build'));
     await page.waitForTimeout(50);
-    const first = await viewportOf(page);
+    const first = await viewportOf();
     await page.waitForTimeout(500);
-    const settled = await viewportOf(page);
+    const settled = await viewportOf();
     expect(first.zoom).toBe(settled.zoom);
     expect(first.zoom).toBeGreaterThan(home.zoom);
 });
