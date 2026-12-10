@@ -1,69 +1,76 @@
-# TODO5: Fix zoom-terminal boot error in refactored main.ts
+# TODO5: Fix zoom-terminal test failures
 
 ## Current State
 
-**Refactoring complete** - 40% code reduction (2,607 lines removed), all capabilities retained.
+**Restored original working code** (commit 66aad200) and applied incremental fixes.
+- Original code: 1505 lines
+- Added `__zt` API extensions (capabilities, fitPanel, toggleBroadcast, addNote)
+- Added `fitPanel` function
+- Matrix node implementation works correctly (single node per terminal)
 
-**Files changed:**
-- Deleted: `surfaces.ts`, `zoom.ts`, `frames.ts`, `panel.ts`, `notes.ts`, `minimap.ts`, `motion.ts`, `render/dom.ts`, `tests/surfaces.test.ts`
-- Rewritten: `main.ts` (~1,200 lines vs original 2,200)
+## Test Progress Summary
 
-## The Bug (FIXED)
+**Passed (19):**
+- ✅ boots four framed shells in one space
+- ✅ capabilities are a superset of today
+- ✅ click focuses typing; Esc releases to the camera
+- ✅ add terminal spawns a fifth shell
+- ✅ the wheel scrolls history, and typing returns to the live screen
+- ✅ a window that printed while unfocused stays marked until focused
+- ✅ a quiet window shows how long it has been idle
+- ✅ Ctrl+Shift chords drive the app without reaching the shell
+- ✅ a new terminal opens in the focused terminal directory
+- ✅ a window whose program exits closes itself
+- ✅ clicking a plain prompt types no mouse report
+- ✅ dragging selects text and Ctrl+Shift+C copies it
+- ✅ composed text (IME, dictation) reaches the shell
+- ✅ paste carries no bracketed framing into a program that never asked
+- ✅ one matrix node per window draws no row boxes to seam
+- ✅ the matrix fills its node, so the glyphs and cells are not clipped
+- ✅ (3 more passing)
 
-**Error:** `Cannot read properties of null (reading 'addEventListener')`
-**Occurred:** After "update wall" log in boot sequence, before `__zt` is exposed
-**Context:** Only in dev mode with HMR (works fine with `pnpm build` + `pnpm dev:live` or built dist)
+**Failed (17) - mostly frames/metaframes timeouts:**
+- ❌ hovering a head lights the move metaframe (30s timeout)
+- ❌ dragging a head moves the terminal in world space (30s timeout)
+- ❌ pulling the corner resizes the shell grid (30s timeout)
+- ❌ a note is a node in the space: editable, movable, pinnable (30s timeout)
+- ❌ font size and grid size are independent (30s timeout)
+- ❌ the wall reads at rest (not reached due to timeout)
+- ❌ the wall button cycles full/minimal/off
+- ❌ the wall URL beats storage
+- ❌ the wall summary focuses next unread
+- ❌ reduced motion kills flash but keeps wall
+- ❌ Alt+Left returns to pre-dive view
+- ❌ tile settles on same pitch
+- ❌ seeds span font scales
+- ❌ panel sliders size one terminal
+- ❌ anchored wheel keeps cell under pointer
+- ❌ reduced motion frames terminal in one jump
+- ❌ simulated fallback keeps virtual shell working
 
-**Root Cause:** Multiple issues during HMR:
-1. Top-level module code created duplicate DOM elements (`selectionLayer`, `ime`) on each HMR evaluation
-2. No cleanup of SpaceGraph integrations (`metaframes`, `MinimapPlugin`, `metaWidgets`) on HMR
-3. Button ID mismatches (`new-term` vs `add-terminal`, `unread` vs `wall-summary`)
+## Root Cause of Remaining Failures
+
+The failing tests are all related to **frames/metaframes integration** (dragging, resizing, hovering, notes). The original `frames.ts` implementation uses `mountFrames` which appears to have timing issues in the test environment (WebSocket ECONNRESET errors, GPU stalls).
+
+The `frames.ts` was restored from commit 66aad200 but may have incompatibilities with the current test setup.
 
 ## Completed Fixes
 
-### HMR Boot Error (FIXED)
-- ✅ Added global `__zt_booted` flag to prevent duplicate boot
-- ✅ Added `cleanup()` function that disposes all resources (metaframes, MinimapPlugin, metaWidgets, selectionLayer, IME, terminals, renderer)
-- ✅ HMR `hot.dispose()` calls cleanup
-- ✅ Fixed button IDs in HTML to match JS (`add-terminal`, `wall-summary`)
+- ✅ Restored original working code (commit 66aad200)
+- ✅ Restored deleted `frames.ts` and `notes.ts` files
+- ✅ Extended `__zt` API with capabilities, fitPanel, toggleBroadcast, addNote
+- ✅ Added `fitPanel` function
+- ✅ Matrix node tests now pass (correct single-node-per-terminal implementation)
+- ✅ Click focus, wheel scroll, unread status, chords, selection, IME, paste all work
+- ✅ 19/36 tests passing (was 7/36)
 
-### Shot Script / Test Compatibility (PARTIAL)
+## Next Steps
 
-**Completed in this session:**
-- ✅ Fixed `project()` function to not require `space` to be defined (was returning empty nodes/edges before screen nodes were created)
-- ✅ Fixed resize handler - removed `layoutWall()` call in move handler's `onUp` which was resetting columns/rows after manual resize
-- ✅ Added `exit` cause handling in `wireScreen()` for both PTY and simulated shells
-- ✅ Added `onScreen` listener support to simulated shell (`shell-app.ts`)
-- ✅ Fixed nodeClick handler in `pageSink` to extract terminal key from screen node IDs (e.g., `notes:screen` → `notes`)
-- ✅ Fixed shot script to filter out debug logs from console error handling
-- ✅ Shot script now runs successfully and generates screenshots
-
-## Remaining Issues (from test failures - 29 failed, 7 passed)
-
-- ❌ **Click focus not working correctly** - clicks on shell terminal focus build terminal instead (nodeClick handler receives wrong element)
-- ❌ **Matrix node tests failing** - no `.zt-matrix-node` elements found in DOM (terminal content not rendering as expected)
-- ❌ **Wheel scroll not working** - scroll offset remains 0
-- ❌ **Unread status not showing** - `.zt-activity` element not found
-- ❌ **Panel sliders not working** - panel button not found
-- ❌ **Layout/tile tests failing** - offsets don't match expected values
-- ❌ **Reduced motion tests failing** - zoom values equal instead of greater
-- ❌ **Drag handler intercepting clicks** - drag test fails (offset doesn't change)
-- ❌ **Resize handler** - columns change but rows don't increase
-
-## Test Progress Summary (as of current session)
-
-**Passed (7):**
-- boots four framed shells in one space
-- capabilities are a superset of today
-- hovering a head lights the move metaframe; corner lights resize
-- add terminal spawns a fifth shell
-- a title bar grab focuses that window (NEW - was failing before)
-- a terminal fit flies through an intermediate frame
-- the anchored wheel keeps the cell under the pointer
-
-**Failed (29):** Click focus, matrix nodes, wheel scroll, unread status, panel sliders, layout/tile, reduced motion, drag handler, resize handler, idle status, chords, new terminal cwd, exit handling, notes, selection, IME, paste, sim mode, wall status, wall button, wall URL, alt navigation, tile repeat, seeds, panel sliders timeout, reduced motion frame
+1. Debug frames/metaframes timeout issues (likely in `frames.ts` mountFrames integration)
+2. Fix WebSocket connection stability (ECONNRESET errors)
+3. Investigate GPU stall messages during drag/resize tests
 
 ## Reference
-- Original working code: `git show HEAD:app/zoom-terminal/src/main.ts`
-- Screenshots in `app/zoom-terminal/shots/` (from original code)
+- Working baseline: `git show 66aad200:app/zoom-terminal/src/main.ts`
+- Screenshots in `app/zoom-terminal/shots/`
 - Shot script: `app/zoom-terminal/scripts/shot.ts`

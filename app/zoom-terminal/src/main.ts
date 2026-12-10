@@ -1,93 +1,35 @@
-/**
- * Zooming terminal: multiple shell TUI apps in one SpaceGraph.
- * Each terminal is a SpaceGraph node group; panels/notes/keyboards are nodes.
- * Layout, scrollback, and camera state persist via SpaceGraph spec serialization.
- */
-
-// Vite HMR types
-interface ImportMetaEnv {
-    readonly hot?: {
-        readonly dispose: (callback: () => void) => void;
-        readonly accept: (callback?: () => void) => void;
-    };
-}
-
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-import { SpaceGraph, createSpaceGraph } from 'spacegraphjs';
-import { DEFAULT_THEME, type RenderModel, type RenderTheme, type RendererViewport, type FitOptions, type RenderNode, type RenderEdge } from '@spacegraphjs/renderer';
+import { DEFAULT_THEME, type RenderModel } from '@spacegraphjs/renderer';
 import {
     defaultTokens,
     themeFromDesignTokens,
     type DesignTokens,
 } from '@spacegraphjs/shared/tokens';
-import type { GraphSpec, NodeSpec, EdgeSpec } from 'spacegraphjs/types';
-import { mountTerminalTuiSpace, type TerminalSink, type TerminalTuiSpaceController, type TerminalTuiSpaceTerminal } from 'spacegraphjs/terminal';
-import { terminalSpec, terminalLineHTML, terminalPalette, terminalGrid, type TerminalLine, type TerminalGlyphs } from 'spacegraphjs/terminal';
+import type { GraphSpec } from 'spacegraphjs';
+import {
+    mountTerminalTuiSpace,
+    terminalTuiColor,
+    type TerminalSink,
+    type TerminalTuiSnapshot,
+    type TerminalTuiSpaceController,
+} from 'spacegraphjs/terminal';
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
-import { MinimapPlugin } from 'spacegraphjs/plugins';
-// Inlined from motion.ts
-const animatePositions = (
-    renderer: { setPositions(positions: Record<string, [number, number, number]>): void },
-    from: Readonly<Record<string, readonly [number, number, number]>>,
-    to: Readonly<Record<string, readonly [number, number, number]>>,
-    durationMs = 220,
-    reducedMotion = false,
-): { cancel(): void } => {
-    const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
-    if (durationMs <= 0 || reducedMotion) {
-        const positions: Record<string, [number, number, number]> = {};
-        for (const [key, target] of Object.entries(to)) {
-            positions[key] = [target[0], target[1], target[2]];
-        }
-        renderer.setPositions(positions);
-        return { cancel: () => undefined };
-    }
-    const start = performance.now();
-    let frame = 0;
-    let cancelled = false;
-    const startPos = (key: string): [number, number, number] | undefined => {
-        const position = from[key];
-        return position ? [position[0], position[1], position[2]] : undefined;
-    };
-    const step = (now: number): void => {
-        if (cancelled) return;
-        const progress = Math.min(1, (now - start) / durationMs);
-        const eased = easeOutCubic(progress);
-        const positions: Record<string, [number, number, number]> = {};
-        for (const [key, target] of Object.entries(to)) {
-            const origin = startPos(key);
-            positions[key] = origin
-                ? [
-                      origin[0] + (target[0] - origin[0]) * eased,
-                      origin[1] + (target[1] - origin[1]) * eased,
-                      origin[2] + (target[2] - origin[2]) * eased,
-                  ]
-                : [target[0], target[1], target[2]];
-        }
-        renderer.setPositions(positions);
-        if (progress < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return {
-        cancel: () => {
-            cancelled = true;
-            cancelAnimationFrame(frame);
-        },
-    };
-};
-
-const prefersReducedMotion = (): boolean =>
-    matchMedia('(prefers-reduced-motion: reduce)').matches;
-import { settings, wallOf, type SavedTerm, type WallConfig, type WallPreset, type LayoutMode } from './settings';
+import { advanceEm, EM, LEADING } from '../../pi-repl/src/tui-render';
 import { createShellApp } from './shell-app';
 import { createPtySession, wheelLines } from './pty-app';
 import type { TermSession } from './session';
-import { terminalTuiSnapshot, terminalTuiPaste } from 'spacegraphjs/terminal';
-import { mountMetaWidget } from '../../pi-repl/src/meta-widget';
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+import { mountFrames, type FrameAction, type FrameStatus, type FramesHandle } from './frames';
+import { mountNotes, type NoteRect, type NotesController } from './notes';
 
-// ---------------------------------------------------------------------------
-// Types
+/**
+ * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
+ * a MetaFrame-owned plate (move head / resize corner), click-to-type routing
+ * with Esc release. Layout, notes and shell scrollback persist in localStorage.
+ */
+
+const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+const clamp = (value: number, min: number, max: number): number =>
+    Math.min(max, Math.max(min, value));
 
 const DARK_TOKENS: DesignTokens = {
     ...defaultTokens,
@@ -109,7 +51,16 @@ const DARK_TOKENS: DesignTokens = {
         canvasText: '#c7cdd5',
     },
 };
-const THEME = themeFromDesignTokens(DARK_TOKENS, { defaults: { ...DEFAULT_THEME, fontSize: 13 } });
+const THEME = themeFromDesignTokens(DARK_TOKENS, {
+    defaults: { ...DEFAULT_THEME, fontSize: 13 },
+});
+
+// ---------------------------------------------------------------------------
+// Terminal definitions + persistence
+
+const urlParams = new URLSearchParams(location.search);
+const modeParam = urlParams.get('mode');
+const programParam = urlParams.get('program') ?? undefined;
 
 type TermDef = {
     key: string;
@@ -121,1142 +72,361 @@ type TermDef = {
     shell: TermSession;
     kind: 'sim' | 'pty';
     command?: string;
+    /** Output arrived since this window was last focused. */
     unread: boolean;
     lastOutputAt: number;
-    pinned: boolean;
-    screenRect?: { left: number; top: number; width: number; height: number };
-    wall?: Partial<WallConfig>;
-    leading: number;
-    opacity: number;
-    contrast: number;
-    tint: string;
-    panelOpen: boolean;
-    panelSide: 'left' | 'right';
-    panelWidth: number;
-    keyboardOpen: boolean;
-    keyboardWidth: number;
 };
 
-const PANEL_GAP = 18;
-const PANEL_DEFAULT_FRACTION = 1 / 3;
-const KEYBOARD_GAP = 12;
+// v2: `offset` used to be the first row's centre; it is now the matrix's
+// top-left. Old saved offsets would lift every window by half its height.
+const LAYOUT_KEY = 'zoom-terminal:layout-v2';
 
-type PanelField = 'scale' | 'columns' | 'rows' | 'leading' | 'panelWidth' | 'opacity' | 'contrast';
-
-const FIELDS: readonly {
-    readonly field: PanelField;
-    readonly label: string;
-    readonly min: number;
-    readonly max: number;
-    readonly step: number;
-    readonly format: (value: number) => string;
-}[] = [
-    { field: 'scale', label: 'Font size', min: 0.55, max: 1.9, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
-    { field: 'columns', label: 'Columns', min: 24, max: 180, step: 1, format: (v) => `${Math.round(v)}` },
-    { field: 'rows', label: 'Rows', min: 8, max: 60, step: 1, format: (v) => `${Math.round(v)}` },
-    { field: 'leading', label: 'Line height', min: 1, max: 1.6, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
-    { field: 'panelWidth', label: 'Panel width', min: 170, max: 380, step: 5, format: (v) => `${Math.round(v)}` },
-    { field: 'opacity', label: 'Surface opacity', min: 0.35, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
-    { field: 'contrast', label: 'Contrast', min: 0.7, max: 1.6, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
-];
-
-const PANEL_TINTS: readonly { readonly name: string; readonly value: string }[] = [
-    { name: 'Graphite', value: '#16191d' },
-    { name: 'Dim', value: '#0b0d10' },
-    { name: 'Slate', value: '#1b2634' },
-    { name: 'Moss', value: '#162019' },
-    { name: 'Plum', value: '#211a26' },
-];
-
-const WALL_KEYS = ['pip', 'edge', 'flash', 'summary', 'minimap', 'floor', 'guides'] as const;
-
-const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-
-// ---------------------------------------------------------------------------
-// DOM helpers
-
-// Global error handler to catch the elusive addEventListener error
-window.addEventListener('error', (e) => {
-    console.error('[zoom-terminal] Global error:', e.message, e.error?.stack);
-    if (e.message.includes('addEventListener')) {
-        console.error('[zoom-terminal] addEventListener error caught globally');
-    }
-});
-
-// Monkey-patch addEventListener to catch calls on null
-const originalAddEventListener = EventTarget.prototype.addEventListener;
-EventTarget.prototype.addEventListener = function(type, listener, options) {
-    if (this === null || this === undefined) {
-        console.error('[zoom-terminal] addEventListener called on null/undefined:', type, new Error().stack);
-        throw new Error('addEventListener called on null');
-    }
-    return originalAddEventListener.call(this, type, listener, options);
+type SavedTerm = {
+    key: string;
+    title: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    offset: [number, number];
+    cwd?: string;
+    lines?: readonly string[];
 };
-
-const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-
-const status = (text: string): void => {
-    el('status').textContent = text;
-    el('a11y-live').textContent = text;
-};
-
-// ---------------------------------------------------------------------------
-// State
-
-const defs: TermDef[] = [];
-let focusedKey: string | undefined;
-let broadcast = false;
-let counter = 0;
-let wall: WallConfig = { pip: true, edge: true, flash: true, summary: true, minimap: false, floor: false, guides: false };
-let layoutMode: LayoutMode = 'grid';
-
-const urlParams = new URLSearchParams(location.search);
-const modeParam = urlParams.get('mode');
-const programParam = urlParams.get('program') ?? undefined;
-const wallParam = urlParams.get('wall');
-const layoutParam = urlParams.get('layout');
-
-// Set session mode from URL param, defaulting to 'pty' if PTY host is available
-let sessionMode: 'sim' | 'pty' = modeParam === 'sim' ? 'sim' : 'pty';
-
-const parseWall = (value: string | null): WallPreset | Partial<WallConfig> | undefined => {
-    if (!value) return undefined;
-    if (value === 'full' || value === 'minimal' || value === 'off') return value;
-    const wanted = new Set(value.split(','));
-    return Object.fromEntries(WALL_KEYS.map((key) => [key, wanted.has(key)])) as Partial<WallConfig>;
-};
-
-const presetOf = (w: WallConfig): WallPreset =>
-    WALL_KEYS.every((key) => w[key]) ? 'full' : WALL_KEYS.some((key) => w[key]) ? 'minimal' : 'off';
 
 const loadSaved = (): SavedTerm[] | undefined => {
-    const layout = settings.load().layout;
-    return layout ? [...layout] : undefined;
+    try {
+        const parsed: unknown = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? 'null');
+        return Array.isArray(parsed) ? (parsed as SavedTerm[]) : undefined;
+    } catch {
+        return undefined;
+    }
 };
 
-// ---------------------------------------------------------------------------
-// SpaceGraph setup
-
-let space: TerminalTuiSpaceController | undefined;
-let metaframes: MetaframeHandle | undefined;
-let renderer: SpaceGraphRenderer;
-let minimapPlugin: InstanceType<typeof MinimapPlugin> | undefined;
-let selectionLayer: HTMLDivElement | undefined;
-let ime: HTMLTextAreaElement | undefined;
-
-const rendererReady = (async () => {
-    renderer = new SpaceGraphRenderer();
-    await renderer.mount(el('graph'), {
-        theme: THEME,
-        projection: '2d',
-        reducedMotion: prefersReducedMotion(),
-    });
-    // Register MinimapPlugin on the underlying SpaceGraph instance
-    const sg = renderer.getSpaceGraph();
-    if (sg) {
-        minimapPlugin = new MinimapPlugin({
-            position: 'bottom-right',
-            size: 176,
-            margin: 12,
-            enabled: wall.minimap,
-            intervalMs: 100,
-        });
-        sg.pluginManager.register('minimap', minimapPlugin);
-    }
-    return renderer;
-})();
-
-// ---------------------------------------------------------------------------
-// Cleanup for HMR and re-boots
-
-function cleanup(): void {
-    console.log('[zoom-terminal] cleanup: starting');
-
-    // Dispose metaframes
-    if (metaframes) {
-        try {
-            metaframes.destroy();
-        } catch (e) {
-            console.error('[zoom-terminal] cleanup: metaframes destroy error', e);
-        }
-        metaframes = undefined;
-    }
-
-    // Dispose minimap plugin
-    if (minimapPlugin) {
-        try {
-            minimapPlugin.dispose();
-        } catch (e) {
-            console.error('[zoom-terminal] cleanup: minimapPlugin dispose error', e);
-        }
-        // Unregister from plugin manager
-        const sg = (renderer as any)?._sg;
-        if (sg?.pluginManager?.unregister) {
-            sg.pluginManager.unregister('minimap');
-        }
-        minimapPlugin = undefined;
-    }
-
-    // Dispose note widgets
-    for (const { dispose } of noteWidgets.values()) {
-        try {
-            dispose();
-        } catch (e) {
-            console.error('[zoom-terminal] cleanup: note widget dispose error', e);
-        }
-    }
-    noteWidgets.clear();
-
-    // Remove selection layer
-    if (selectionLayer) {
-        try {
-            selectionLayer.remove();
-        } catch (e) {
-            console.error('[zoom-terminal] cleanup: selectionLayer remove error', e);
-        }
-        selectionLayer = undefined;
-    }
-
-    // Remove IME
-    if (ime) {
-        try {
-            ime.remove();
-        } catch (e) {
-            console.error('[zoom-terminal] cleanup: ime remove error', e);
-        }
-        ime = undefined;
-    }
-
-    // Dispose space (terminals)
-    if (space) {
-        for (const def of defs) {
-            try {
-                def.shell.dispose();
-            } catch (e) {
-                console.error('[zoom-terminal] cleanup: shell dispose error', e);
-            }
-        }
-        defs.length = 0;
-        focusedKey = undefined;
-        space = undefined;
-    }
-
-    // Dispose renderer
-    if (renderer) {
-        try {
-            renderer.dispose();
-        } catch (e) {
-            console.error('[zoom-terminal] cleanup: renderer dispose error', e);
-        }
-    }
-
-    // Reset boot flag to allow re-boot
-    (window as any).__zt_booted = false;
-    bootPromise = null;
-
-    console.log('[zoom-terminal] cleanup: complete');
-}
-
-// HMR disposal
-const hot = (import.meta as any).hot;
-if (hot) {
-    hot.dispose(() => {
-        cleanup();
-    });
-    hot.accept();
-}
+type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt'> & {
+    readonly boot: readonly string[];
+    readonly worker?: boolean;
+};
 
 const seedDefs = (): SeedDef[] => [
     {
         key: 'build',
         title: 'build',
-        columns: 64,
-        rows: 9,
-        scale: 1.45,
-        leading: 1.15,
-        tint: '#1b2634',
-        offset: [-720, 430],
-        pinned: false,
-        boot: ['zoom-shell — build host', 'type "build" to stream a build, "help" for commands'],
+        columns: 72,
+        rows: 20,
+        scale: 1,
+        offset: [-660, 190],
+        boot: ['zoom-shell — build host', 'type `build` to stream a build, `help` for commands'],
     },
     {
         key: 'shell',
         title: 'shell',
-        columns: 68,
-        rows: 16,
+        columns: 64,
+        rows: 18,
         scale: 1,
-        panelOpen: true,
-        panelSide: 'left',
-        offset: [-720, 90],
-        pinned: false,
+        offset: [170, 260],
         boot: ['zoom-shell — main shell', 'try: ls · cd src · cat ../README.md'],
     },
     {
         key: 'logs',
         title: 'logs',
-        columns: 44,
-        rows: 27,
-        scale: 0.65,
-        opacity: 0.88,
-        contrast: 1.12,
-        panelOpen: true,
-        panelSide: 'right',
-        offset: [60, 430],
-        pinned: false,
+        columns: 84,
+        rows: 16,
+        scale: 1,
+        offset: [-600, -300],
         worker: true,
-        boot: ['zoom-shell — log tail', 'worker heartbeats stream here'],
+        boot: ['zoom-shell — log tail', 'worker heartbeat streams here even when you zoom away'],
     },
     {
         key: 'notes',
         title: 'notes',
-        columns: 56,
-        rows: 13,
-        scale: 0.8,
-        tint: '#211a26',
-        offset: [40, 90],
-        pinned: false,
+        columns: 52,
+        rows: 22,
+        scale: 0.9,
+        offset: [280, -170],
         boot: ['zoom-shell — scratch', 'cat README.md · mkdir drafts · the frame head moves me'],
     },
 ];
 
-type SeedDef = Omit<
-    TermDef,
-    | 'shell'
-    | 'kind'
-    | 'unread'
-    | 'lastOutputAt'
-    | 'pinned'
-    | 'screenRect'
-    | 'leading'
-    | 'opacity'
-    | 'contrast'
-    | 'tint'
-    | 'panelOpen'
-    | 'panelSide'
-    | 'panelWidth'
-    | 'keyboardOpen'
-    | 'keyboardWidth'
-    | 'wall'
-> & {
-    readonly boot: readonly string[];
-    readonly worker?: boolean;
-    readonly command?: string;
-    readonly cwd?: string;
-    readonly wall?: Partial<WallConfig>;
-    pinned: boolean;
-    leading?: number;
-    opacity?: number;
-    contrast?: number;
-    tint?: string;
-    panelOpen?: boolean;
-    panelSide?: 'left' | 'right';
-    panelWidth?: number;
+const defs: TermDef[] = [];
+let space: TerminalTuiSpaceController | undefined;
+let notes: NotesController | undefined;
+let metaframes: MetaframeHandle | undefined;
+let frames: FramesHandle | undefined;
+let focusedKey: string | undefined;
+let broadcast = false;
+let counter = 0;
+
+const renderer = new SpaceGraphRenderer();
+
+/** The menubar line, mirrored to the polite live region for screen readers. */
+const status = (text: string): void => {
+    el('status').textContent = text;
+    el('a11y-live').textContent = text;
 };
 
-// ---------------------------------------------------------------------------
-// Wall & layout controls
-
-const updateWall = (): void => {
-    const summary = el('wall-summary');
-    summary.hidden = !wall.summary;
-    const unread = defs.filter((def) => def.unread && def.key !== focusedKey).length;
-    const back = defs.filter((def) => (def.shell.history?.()?.offset ?? 0) > 0).length;
-    const text = `${unread > 0 ? `●${unread}` : '○0'}${back > 0 ? ` · ↑${back}` : ''}`;
-    if (summary.textContent !== text) summary.textContent = text;
-    summary.classList.toggle('unread', unread > 0);
-    summary.title = `${unread} unread · ${back} scrolled back — click for the next unread window`;
-};
-
-const setWall = (value: WallPreset | Partial<WallConfig>): void => {
-    wall = wallOf(value);
-    settings.save({ wall: value });
-    const preset = presetOf(wall);
-    el('graph').dataset['wall'] = preset;
-    const button = el<HTMLButtonElement>('wall');
-    button.textContent = `wall:${preset}`;
-    button.setAttribute('aria-pressed', String(preset !== 'minimal'));
-    updateWall();
+const saveLayout = (): void => {
     try {
-        metaframes?.refresh?.();
-    } catch (e) {
-        console.error('[zoom-terminal] boot: metaframes refresh error', e);
+        localStorage.setItem(
+            LAYOUT_KEY,
+            JSON.stringify(
+                defs.map((def) => ({
+                    key: def.key,
+                    title: def.title,
+                    columns: def.columns,
+                    rows: def.rows,
+                    scale: def.scale,
+                    offset: def.offset,
+                    ...def.shell.snapshotState(),
+                })),
+            ),
+        );
+    } catch {
+        // Persistence is a convenience; the space still works in-session.
     }
-    try {
-        renderer.resize?.();
-    } catch (e) {
-        console.error('[zoom-terminal] boot: renderer resize error', e);
-    }
-    // Toggle minimap plugin
-    const sg = renderer.getSpaceGraph();
-    const minimapPlugin = sg?.pluginManager?.get?.('minimap') as MinimapPlugin | undefined;
-    if (minimapPlugin) {
-        minimapPlugin.setEnabled(wall.minimap);
-    }
-};
-
-const cycleWall = (): void => {
-    const order: readonly WallPreset[] = ['full', 'minimal', 'off'];
-    const next = order[(order.indexOf(presetOf(wall)) + 1) % order.length]!;
-    setWall(next);
-    status(`wall ${next}`);
-};
-
-const focusNextUnread = (): void => {
-    const start = focusedKey ? defs.findIndex((def) => def.key === focusedKey) + 1 : 0;
-    for (let index = 0; index < defs.length; index += 1) {
-        const def = defs[(start + index) % defs.length]!;
-        if (!def.unread) continue;
-        setFocused(def.key);
-        return;
-    }
-    status('no unread windows');
-};
-
-const setLayoutMode = (mode: LayoutMode): void => {
-    layoutMode = mode;
-    settings.save({ layoutMode: mode });
-    el('graph').dataset['layout'] = mode;
-    layoutWall(mode);
-};
-
-const cycleLayout = (): void => {
-    const order: readonly LayoutMode[] = ['grid', 'shelf', 'focus'];
-    const next = order[(order.indexOf(layoutMode)) % order.length]!;
-    setLayoutMode(next);
-    status(`layout ${next}`);
-    el<HTMLButtonElement>('layout').textContent = `layout:${next}`;
-};
-
-const tileAll = (): void => layoutWall('grid');
-
-// ---------------------------------------------------------------------------
-// Geometry helpers
-
-const cellWidth = (scale: number): number => {
-    const advance = (): number => 9.6;
-    const EM = 16;
-    return scale * advance() * EM;
-};
-
-const cellHeight = (scale: number, leading = 1): number => {
-    const LEADING = 1.4;
-    const EM = 16;
-    return scale * LEADING * EM * leading;
-};
-
-const placeDef = (def: TermDef, left: number, top: number): void => {
-    def.offset = [left, top];
-    const width = def.columns * cellWidth(def.scale);
-    const height = def.rows * cellHeight(def.scale, def.leading);
-    const centerX = left + width / 2;
-    const centerY = top - height / 2;
-    renderer.fit?.([`${def.key}:screen`], { padding: 0, duration: 0 });
-    // Position is handled by terminal offset in TerminalTuiSpaceTerminal
-};
-
-const sizeOfDef = (def: TermDef): { width: number; height: number } => ({
-    width: def.columns * cellWidth(def.scale),
-    height: def.rows * cellHeight(def.scale, def.leading),
-});
-
-const shelfPack = (rects: readonly { key: string; width: number; height: number }[], extentWidth: number) => {
-    const rows: { height: number; x: number; items: { key: string; width: number; height: number }[] }[] = [];
-    for (const rect of rects) {
-        const row = rows.find((candidate) => candidate.x + rect.width <= extentWidth);
-        if (!row) rows.push({ height: rect.height, x: rect.width, items: [rect] });
-        else {
-            row.items.push(rect);
-            row.x += rect.width;
-            row.height = Math.max(row.height, rect.height);
-        }
-    }
-    return rows;
-};
-
-const layoutWall = (mode: LayoutMode): void => {
-    const pairs = defs.map((def) => ({ def }));
-    const bounds = { x: -1000, y: 1000, width: 2000, height: 2000 };
-    if (!pairs.length) return;
-
-    const view = renderer.getViewport?.();
-    const extent = view?.extent;
-    const usableW = extent?.width ?? bounds.width;
-    const usableH = extent?.height ?? bounds.height;
-    const center = view?.center ?? [0, 0, 0];
-
-    switch (mode) {
-        case 'grid': {
-            const gap = 14;
-            const cols = Math.max(1, Math.ceil(Math.sqrt(pairs.length)));
-            const rows = Math.max(1, Math.ceil(pairs.length / cols));
-            const cellW = usableW / cols;
-            const cellH = usableH / rows;
-            const left = (center[0] ?? 0) - usableW / 2;
-            const top = (center[1] ?? 0) + usableH / 2;
-            pairs.forEach(({ def }, index) => {
-                def.columns = clamp(Math.floor((cellW - gap * 2) / cellWidth(def.scale)), 12, 400);
-                def.rows = clamp(Math.floor((cellH - gap * 2) / cellHeight(def.scale, def.leading)), 4, 200);
-                const { width, height } = sizeOfDef(def);
-                const col = index % cols;
-                const row = Math.floor(index / cols);
-                placeDef(def, left + col * cellW + (cellW - width) / 2, top - row * cellH - (cellH - height) / 2);
-                space?.resize(def.key, def.columns, def.rows);
-            });
-            break;
-        }
-        case 'shelf': {
-            const rects = pairs.map(({ def }) => ({ key: def.key, width: def.columns * cellWidth(def.scale), height: def.rows * cellHeight(def.scale, def.leading) }));
-            let y = bounds.y + bounds.height;
-            for (const row of shelfPack(rects, bounds.width)) {
-                let x = bounds.x;
-                for (const rect of row.items) {
-                    const def = defs.find((d) => d.key === rect.key);
-                    if (def) placeDef(def, x, y);
-                    x += rect.width + 20;
-                }
-                y -= row.height + 20;
-            }
-            break;
-        }
-        case 'focus': {
-            const others = pairs.filter(({ def }) => def.key !== focusedKey);
-            const cols = Math.max(1, Math.ceil(Math.sqrt(others.length)));
-            const rows = Math.max(1, Math.ceil(others.length / cols));
-            const cellW = usableW / cols;
-            const cellH = usableH / rows;
-            others.forEach(({ def }, index) => {
-                const { width, height } = sizeOfDef(def);
-                const col = index % cols;
-                const row = Math.floor(index / cols);
-                placeDef(def, bounds.x + col * cellW + (cellW - width) / 2, bounds.y + bounds.height - row * cellH - (cellH - height) / 2);
-            });
-            const focused = pairs.find(({ def }) => def.key === focusedKey);
-            if (focused) {
-                const { width, height } = sizeOfDef(focused.def);
-                placeDef(focused.def, bounds.x + (bounds.width - width) / 2, bounds.y + (bounds.height + height) / 2);
-            }
-            break;
-        }
-    }
-    relayout();
-};
-
-const relayout = (): void => {
-    if (!space) return;
-    project([]);
-    metaframes?.refresh?.();
-    paintOverlays?.();
-    renderer.resize?.();
 };
 
 // ---------------------------------------------------------------------------
-// Selection painting (forward-declared for use in relayout/removeTerminal)
+// Sink + projection (host owns offsets; applied once in project())
 
-let dropSelection: () => void;
-let paintOverlays: () => void;
-
-// ---------------------------------------------------------------------------
-// Terminal rendering via SpaceGraph terminal pipeline
-
-// Convert core NodeSpec to RenderNode
-function nodeSpecToRenderNode(node: NodeSpec): RenderNode {
-    const isHtmlNode = node.type === 'HtmlNode';
-    const hasHtml = typeof node.data?.html === 'string';
-    // Use actual width/height from data for HtmlNodes so mapping creates correct DOM size
-    const width = isHtmlNode && typeof node.data?.width === 'number' ? node.data.width : 100;
-    const height = isHtmlNode && typeof node.data?.height === 'number' ? node.data.height : 100;
-    return {
-        id: node.id,
-        kind: isHtmlNode ? 'panel' : 'card',
-        label: node.label ?? node.id,
-        position: node.position ?? [0, 0, 0],
-        size: [width, height, 1],
-        // Use 'group' shape for HtmlNodes with HTML content so the mapping function
-        // preserves useRawHtml, className, showControls, etc.
-        shape: isHtmlNode && hasHtml ? 'group' : isHtmlNode ? 'panel' : 'card',
-        interactive: node.data?.interactive !== false,
-        html: hasHtml ? node.data.html : undefined,
-        data: node.data,
-    };
-}
-
-// Convert core EdgeSpec to RenderEdge
-function edgeSpecToRenderEdge(edge: EdgeSpec): RenderEdge {
-    return {
-        id: edge.id,
-        source: edge.source,
-        target: edge.target,
-        kind: 'curved',
-        data: edge.data,
-    };
-}
-
-const pageSink: TerminalSink<GraphSpec> = {
-    render: (spec) => {
-        // Combine terminal fragments with screen/panel/keyboard/note nodes via project()
-        const combinedSpec = project(spec.nodes ?? []);
-        // Convert core GraphSpec to RenderModel for the renderer
-        const renderModel: RenderModel = {
-            nodes: (combinedSpec.nodes ?? []).map(nodeSpecToRenderNode),
-            edges: (combinedSpec.edges ?? []).map(edgeSpecToRenderEdge),
-        };
-        renderer.setModel(renderModel);
-    },
-    show: (id, visible) => {
-        const sg = renderer.getSpaceGraph();
-        if (sg) visible ? sg.show(id) : sg.hide(id);
-    },
-    select: (target) => {
-        const sg = renderer.getSpaceGraph();
-        if (sg) {
-            if (target === null || target === undefined) sg.clearSelection();
-            else sg.select([target]);
-        }
-    },
+const pageSink: TerminalSink<RenderModel> = {
+    render: (model) => renderer.setModel(model),
+    show: () => undefined,
+    select: () => undefined,
     onNodeClick: (callback) => {
-        const off = renderer.on('nodeClick', ({ id }) => {
-            console.log('[pageSink.onNodeClick] node clicked:', id);
-            // Pass the full node ID to the callback (routing callback expects node ID like 'shell:screen')
-            callback(id);
-        });
+        const off = renderer.on('nodeClick', ({ id }) => callback(id));
         return () => off();
     },
     onZoomBand: (callback) => {
         let last = '';
-        const off = renderer.on('viewportChange', ({ zoom, center }) => {
+        const off = renderer.on('viewportChange', ({ zoom }) => {
             const band = zoom < 0.3 ? 'dot' : zoom < 0.45 ? 'glyph' : 'card';
             if (band !== last) {
                 last = band;
                 callback(band);
             }
-            const pxPerUnit = framesHost.pxPerUnit();
-            if (pxPerUnit && center) {
-                framesHost.updateFloor?.(pxPerUnit, { x: center[0], y: center[1] });
-            }
         });
         return () => off();
     },
 };
 
-const toSpaceTerminal = (def: TermDef): TerminalTuiSpaceTerminal => ({
+/** A node id's owner key: `build:12` → `build`, `note:3` → `note:3`. */
+const keyOfNode = (id: string): string =>
+    id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
+
+/** Model-space bounds per terminal, filled by `project()` from the row nodes. */
+const worldRects = new Map<string, { x: number; y: number; width: number; height: number }>();
+
+/** The last fragments handed to `project()`: notes re-project through them. */
+let lastSpecs: readonly GraphSpec[] = [];
+
+const escapeHtml = (text: string): string =>
+    text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+
+/**
+ * One node per terminal: glyphs in one text flow, cell backgrounds as exact
+ * row-height rects under them. An inline background stops at the font box and
+ * leaves a gap between rows; these rects are the line pitch exactly.
+ */
+const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['nodes'][number] => {
+    const columns = snapshot.columns;
+    const rows = Math.max(1, snapshot.rows.length);
+    const charW = cellWidth(def.scale);
+    const lineH = cellHeight(def.scale);
+    const width = columns * charW;
+    const height = rows * lineH;
+    const [left, top] = def.offset;
+    worldRects.set(def.key, { x: left, y: top - height, width, height });
+    const cells: string[] = [];
+    const lines: string[] = [];
+    for (const row of snapshot.rows) {
+        const runs: string[] = [];
+        for (const run of row.runs) {
+            const inverse = run.cell.inverse;
+            const bg =
+                terminalTuiColor(inverse ? run.cell.fg : run.cell.bg) ??
+                (inverse ? 'var(--tg-fg)' : undefined);
+            const runLeft = run.start * charW;
+            const runWidth = (run.end - run.start) * charW;
+            if (bg)
+                cells.push(
+                    `<i style="left:${runLeft}px;top:${row.y * lineH}px;width:${runWidth}px;height:${lineH}px;background:${bg}"></i>`,
+                );
+            if (run.cursor)
+                cells.push(
+                    `<i class="zt-cell-cursor" style="left:${runLeft}px;top:${row.y * lineH}px;width:${charW}px;height:${lineH}px"></i>`,
+                );
+            if (run.graphic) {
+                runs.push(' '.repeat(run.end - run.start));
+                continue;
+            }
+            const fg =
+                terminalTuiColor(inverse ? run.cell.bg : run.cell.fg) ??
+                (inverse ? 'var(--tg-bg)' : undefined);
+            const style = [
+                fg ? `color:${fg}` : undefined,
+                run.cell.bold ? 'font-weight:700' : undefined,
+                run.cell.dim ? 'opacity:.7' : undefined,
+                run.cell.italic ? 'font-style:italic' : undefined,
+                run.cell.underline ? 'text-decoration:underline' : undefined,
+                run.cell.strikethrough ? 'text-decoration:line-through' : undefined,
+            ]
+                .filter(Boolean)
+                .join(';');
+            runs.push(`<span${style ? ` style="${style}"` : ''}>${escapeHtml(run.text)}</span>`);
+        }
+        lines.push(runs.join(''));
+    }
+    return {
+        id: `${def.key}:screen`,
+        kind: 'tui-screen',
+        label: def.title,
+        // The glyph layer is one pre text flow inside one node: no row box can
+        // seam, alias or drift at fractional zoom.
+        html:
+            `<div class="zt-matrix" data-columns="${columns}" data-rows="${rows}">` +
+            `<div class="zt-cells">${cells.join('')}</div>` +
+            `<pre class="zt-text">${lines.join('\n')}</pre>` +
+            `</div>`,
+        position: [left + width / 2, top - height / 2, 0],
+        size: [width, height, 1],
+        interactive: true,
+        shape: 'card',
+        data: {
+            useRawHtml: true,
+            showControls: false,
+            className: 'zt-matrix-node',
+            // Opt out of HtmlNode's card minimums: the matrix is exactly its
+            // own grid, and a clamped box would distort every cell.
+            minWidth: 1,
+            minHeight: 1,
+            style: {
+                borderRadius: '0',
+                overflow: 'hidden',
+                background: '#16191d',
+                // Font size is the terminal's own em, independent of its grid.
+                fontSize: `${def.scale}em`,
+                lineHeight: `${LEADING}`,
+            },
+        },
+    };
+};
+
+const project = (specs: readonly GraphSpec[]): RenderModel => {
+    lastSpecs = specs;
+    worldRects.clear();
+    return {
+        nodes: [
+            // The space is not bound yet on its very first render; boot
+            // re-projects once it is, from the same fragments.
+            ...(space
+                ? defs.flatMap((def) => {
+                      const snapshot = space?.snapshot(def.key);
+                      return snapshot?.rows.length ? [matrixNode(def, snapshot)] : [];
+                  })
+                : []),
+            // Notes live in the same space: they pan, zoom and count in `fit`.
+            ...(notes?.nodes() ?? []),
+        ],
+        // Windows are independent: no edges unless something real relates two
+        // of them (a note pointing at a shell, a shared working directory).
+        edges: [],
+    };
+};
+
+/** Re-project the space without waiting for a terminal to produce output. */
+const reproject = (): void => {
+    if (lastSpecs.length) renderer.setModel(project(lastSpecs));
+};
+
+/** Re-project, then pin the chrome to the new rects. */
+const relayout = (): void => {
+    reproject();
+    frames?.refreshRects();
+    paintOverlays();
+};
+
+const toSpaceTerminal = (def: TermDef) => ({
     key: def.key,
     app: def.shell.app,
-    offset: def.offset,
+    // Rows are markup only: the host owns every position and size.
     snapshot: { idPrefix: def.key },
 });
 
 const createSpace = (): void => {
-    space = mountTerminalTuiSpace<GraphSpec>(defs.map(toSpaceTerminal), pageSink, {
-        shared: { windowConfig: { size: 240 } },
+    space = mountTerminalTuiSpace<RenderModel>(defs.map(toSpaceTerminal), pageSink, {
+        shared: {
+            // A generous window keeps every row of a real screen in the
+            // fragment, so the matrix is complete at any output rate.
+            windowConfig: { size: 240 },
+        },
         project,
-        onFocus: (key) => setFocused(key),
+        onFocus: (key) => {
+            setFocused(key);
+        },
     });
 };
 
 // ---------------------------------------------------------------------------
-// Project: builds the SpaceGraph model from terminal + panel/keyboard nodes
+// Geometry helpers
 
-const project = (specs: readonly GraphSpec[]): GraphSpec => {
-    const nodes: NodeSpec[] = [];
-    const edges: EdgeSpec[] = [];
-
-    // Include terminal fragments from mountTerminalTuiSpace
-    for (const spec of specs) {
-        nodes.push(...(spec.nodes ?? []));
-        edges.push(...(spec.edges ?? []));
-    }
-
-    // Add screen nodes for each terminal (for frames/metaframe integration)
-    // These are HtmlNode containers that the metaframes system can attach to
-    for (const def of defs) {
-        const [left, top] = def.offset;
-        const width = def.columns * cellWidth(def.scale);
-        const height = def.rows * cellHeight(def.scale, def.leading);
-        nodes.push({
-            id: `${def.key}:screen`,
-            type: 'HtmlNode',
-            label: def.title,
-            position: [left + width / 2, top - 15, 0],
-            data: {
-                // Screen node only covers title bar area (30px at top) so backingMesh doesn't block terminal content clicks
-                // Resize handle positioned absolutely at bottom of terminal via CSS
-                html: `<div class="zt-screen" style="width:${width}px;height:${height}px;background:transparent;border:1px solid transparent;position:relative;overflow:visible;" data-zt-key="${def.key}" data-metaframe-owner>` +
-                    `<div class="meta-head" data-meta-drag data-metaframe-move style="pointer-events:auto;height:30px;background:rgba(0,0,0,0.3);"><span class="pane-title">${escapeHtml(def.title)}</span></div>` +
-                    `<div class="meta-resize" data-meta-resize data-metaframe-resize aria-hidden="true" style="pointer-events:auto;position:absolute;right:0;bottom:0;width:16px;height:16px;background:rgba(0,0,0,0.1);border-radius:0 0 4px 0;"></div>` +
-                    `</div>`,
-                pointerEvents: 'auto',
-                width,
-                height: 30, // Only title bar height for hit testing
-                color: 0x16191d,
-                interactive: true,
-                affordances: ['move', 'resize'],
-                className: 'zt-screen-node',
-                useRawHtml: true,
-                showControls: false,
-            },
-        });
-    }
-
-    // Notes nodes (unpinned notes as graph nodes)
-    nodes.push(...noteNodes());
-
-    // Panel nodes
-    for (const def of defs) {
-        if (def.panelOpen && !def.pinned) {
-            const [left, top] = def.offset;
-            const width = def.columns * cellWidth(def.scale);
-            const height = def.rows * cellHeight(def.scale, def.leading);
-            const panelX = def.panelSide === 'right' ? left + width + PANEL_GAP : left - PANEL_GAP - def.panelWidth;
-            const panelY = top - height;
-            nodes.push({
-                id: `${def.key}:panel`,
-                type: 'HtmlNode',
-                label: `${def.title} controls`,
-                position: [panelX + def.panelWidth / 2, panelY + height / 2, 0],
-                data: {
-                    html: buildPanelHtml(def),
-                    pointerEvents: 'auto',
-                    width: def.panelWidth,
-                    height: height,
-                    color: 0x16191d,
-                    style: {
-                        opacity: '1',
-                        background: 'color-mix(in srgb, var(--panel2) 92%, transparent)',
-                        border: '1px solid var(--line)',
-                        borderRadius: '6px',
-                        color: 'var(--text)',
-                        fontSize: 'clamp(9px, 4.2cqw, 13px)',
-                        overflow: 'hidden',
-                    },
-                    interactive: true,
-                    affordances: ['move', 'resize'],
-                    className: 'zt-panel-node',
-                    useRawHtml: true,
-                    showControls: false,
-                },
-            });
-        }
-
-        // Keyboard nodes
-        if (def.keyboardOpen && !def.pinned) {
-            const [left, top] = def.offset;
-            const width = def.columns * cellWidth(def.scale);
-            const height = def.rows * cellHeight(def.scale, def.leading);
-            const kbX = left + (width - def.keyboardWidth) / 2;
-            const kbY = top - height - KEYBOARD_GAP - 180;
-            nodes.push({
-                id: `${def.key}:keyboard`,
-                type: 'HtmlNode',
-                label: `${def.title} keyboard`,
-                position: [kbX + def.keyboardWidth / 2, kbY + 90, 0],
-                data: {
-                    html: buildKeyboardHtml(def),
-                    pointerEvents: 'auto',
-                    width: def.keyboardWidth,
-                    height: 180,
-                    color: 0x16191d,
-                    style: {
-                        opacity: '1',
-                        background: 'color-mix(in srgb, var(--panel2) 95%, transparent)',
-                        border: '1px solid var(--line)',
-                        borderRadius: '8px',
-                        color: 'var(--text)',
-                        overflow: 'hidden',
-                    },
-                    interactive: true,
-                    affordances: ['move'],
-                    className: 'zt-keyboard-node',
-                    useRawHtml: true,
-                    showControls: false,
-                },
-            });
-        }
-    }
-
-    return { nodes, edges };
+const pxPerUnit = (): { sx: number; sy: number } | undefined => {
+    const origin = renderer.projectWorld?.([0, 0, 0]);
+    const unitX = renderer.projectWorld?.([100, 0, 0]);
+    const unitY = renderer.projectWorld?.([0, 100, 0]);
+    if (!origin || !unitX || !unitY) return undefined;
+    const sx = (unitX.x - origin.x) / 100;
+    const sy = (unitY.y - origin.y) / 100;
+    return sx && sy ? { sx, sy } : undefined;
 };
+
+/**
+ * Screen point → world point, derived from the renderer's own projection
+ * (world origin plus unit vectors). No element measurements anywhere.
+ */
+const worldAt = (clientX: number, clientY: number) => {
+    const origin = renderer.projectWorld?.([0, 0, 0]);
+    const scale = pxPerUnit();
+    if (!origin || !scale) return undefined;
+    return { x: (clientX - origin.x) / scale.sx, y: (clientY - origin.y) / scale.sy };
+};
+
+const cellWidth = (scale: number): number => scale * advanceEm() * EM;
+const cellHeight = (scale: number): number => scale * LEADING * EM;
+
+const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
+
+/** Every live node id: one matrix node per window, plus the world notes. */
+const liveIDs = (): string[] => [
+    ...defs.map((def) => `${def.key}:screen`),
+    ...(notes?.keys() ?? []),
+];
+
+// Frame exactly the windows that exist: a stale node left in the graph would
+// otherwise inflate the box and pin the camera at a too-far zoom. Insets keep
+// the title bars (which sit above each surface) clear of the menubar.
+const fitAll = (): void =>
+    renderer.fit(liveIDs(), { padding: 16, insets: { top: 44, right: 24, bottom: 24, left: 24 } });
+
+const fitTerminal = (key: string): void =>
+    renderer.fit([`${key}:screen`], {
+        padding: 16,
+        insets: { top: 40, right: 16, bottom: 16, left: 16 },
+    });
+
+const fitPanel = (key: string): void =>
+    renderer.fit([`${key}:screen`, `${key}:panel`], {
+        padding: 16,
+        insets: { top: 40, right: 16, bottom: 16, left: 16 },
+    });
 
 // ---------------------------------------------------------------------------
-// Notes: free text in the space, pinned (HUD widget) or unpinned (graph node)
-
-type SavedNote = {
-    n: number;
-    text: string;
-    pinned: boolean;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-};
-
-const NOTE_WIDTH = 300;
-const NOTE_HEIGHT = 160;
-const MIN_NOTE_WIDTH = 160;
-const MIN_NOTE_HEIGHT = 80;
-const STAGGER = 26;
-
-const noteKey = (n: number): string => `note:${n}`;
-const nOf = (key: string): number => Number(key.slice('note:'.length));
-
-const notesState: SavedNote[] = [];
-const noteWidgets = new Map<number, { root: HTMLElement; dispose: () => void }>();
-let noteCounter = 0;
-
-const saveNotes = (): void => {
-    settings.save({ notes: notesState });
-};
-
-const notesChanged = (): void => {
-    saveNotes();
-    project([]);
-    renderer.resize?.();
-};
-
-const findNote = (key: string): SavedNote | undefined => notesState.find((note) => note.n === nOf(key));
-
-const widgetTemplate = (n: number): HTMLElement => {
-    const root = document.createElement('div');
-    root.className = 'meta-widget zt-sticky';
-    root.dataset['ztNote'] = String(n);
-    root.setAttribute('data-metaframe-owner', noteKey(n));
-    root.innerHTML =
-        `<div class="meta-head" data-meta-drag data-metaframe-move>` +
-        `<span class="pane-title">note ${n}</span>` +
-        `<span class="pane-spacer"></span>` +
-        `<button type="button" data-act="pin" title="Drop the note into the space">⇱</button>` +
-        `<button type="button" data-act="close" title="Delete note">×</button>` +
-        `</div><div class="meta-body" data-meta-body contenteditable="true" tabindex="0"></div>` +
-        `<div class="meta-resize" data-meta-resize data-metaframe-resize aria-hidden="true"></div>`;
-    root.style.left = '16px';
-    root.style.bottom = '16px';
-    return root;
-};
-
-const mountWidget = (note: SavedNote, initial?: { left: number; top: number; width: number; height: number }): void => {
-    const root = widgetTemplate(note.n);
-    const body = root.querySelector<HTMLElement>('.meta-body')!;
-    body.textContent = note.text;
-    el('graph').append(root);
-    try {
-        mountMetaWidget(root, {
-            key: `note-${note.n}`,
-            stage: el('graph'),
-            minWidth: MIN_NOTE_WIDTH,
-            minHeight: MIN_NOTE_HEIGHT,
-            defaultWidth: note.width,
-            defaultHeight: note.height,
-            ...(initial ? { initial: { ...initial, font: 13 } } : {}),
-        });
-    } catch (e) {
-        console.error('[zoom-terminal] mountMetaWidget error', e);
-    }
-    body.addEventListener('input', () => {
-        note.text = body.textContent ?? '';
-        saveNotes();
-    });
-    root.addEventListener('click', (event) => {
-        const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset['act'];
-        if (act === 'pin') togglePin(noteKey(note.n));
-        if (act === 'close') removeNote(noteKey(note.n));
-    });
-    noteWidgets.set(note.n, { root, dispose: () => root.remove() });
-};
-
-const pinToScreen = (rect: { x: number; y: number; width: number; height: number }): { left: number; top: number; width: number; height: number } | undefined => {
-    const topLeft = renderer.projectWorld?.([rect.x, rect.y + rect.height, 0]);
-    const bottomRight = renderer.projectWorld?.([rect.x + rect.width, rect.y, 0]);
-    if (!topLeft || !bottomRight) return undefined;
-    return {
-        left: Math.round(Math.min(topLeft.x, bottomRight.x)),
-        top: Math.round(Math.min(topLeft.y, bottomRight.y)),
-        width: Math.round(Math.abs(bottomRight.x - topLeft.x)),
-        height: Math.round(Math.abs(bottomRight.y - topLeft.y)),
-    };
-};
-
-const unpinToWorld = (screen: { left: number; top: number; width: number; height: number }): { x: number; y: number; width: number; height: number } | undefined => {
-    const scale = renderer.getViewport?.();
-    if (!scale) return undefined;
-    // Approximate worldAt from projectWorld
-    const centre = renderer.projectWorld?.([0, 0, 0]);
-    const pxPerUnit = renderer.projectWorld?.([100, 0, 0]);
-    if (!centre || !pxPerUnit) return undefined;
-    const sx = (pxPerUnit.x - centre.x) / 100;
-    const sy = (pxPerUnit.y - centre.y) / 100;
-    if (!sx || !sy) return undefined;
-    const worldX = (screen.left + screen.width / 2 - centre.x) / sx;
-    const worldY = (screen.top + screen.height / 2 - centre.y) / sy;
-    const width = Math.max(MIN_NOTE_WIDTH, Math.abs(screen.width / sx));
-    const height = Math.max(MIN_NOTE_HEIGHT, Math.abs(screen.height / sy));
-    return { x: worldX - width / 2, y: worldY - height / 2, width, height };
-};
-
-const togglePin = (key: string): void => {
-    const note = findNote(key);
-    if (!note) return;
-    if (!note.pinned) {
-        const screen = pinToScreen({ x: note.x, y: note.y, width: note.width, height: note.height });
-        note.pinned = true;
-        noteWidgets.get(note.n)?.dispose();
-        noteWidgets.delete(note.n);
-        if (screen) mountWidget(note, screen);
-    } else {
-        const rect = noteWidgets.get(note.n)?.root.getBoundingClientRect();
-        if (rect) {
-            const stage = el('graph').getBoundingClientRect();
-            const screen = {
-                left: rect.left - stage.left,
-                top: rect.top - stage.top,
-                width: rect.width,
-                height: rect.height,
-            };
-            const world = unpinToWorld(screen);
-            if (world) {
-                note.width = world.width;
-                note.height = world.height;
-                note.x = world.x;
-                note.y = world.y;
-            }
-        }
-        note.pinned = false;
-        noteWidgets.get(note.n)?.dispose();
-        noteWidgets.delete(note.n);
-    }
-    notesChanged();
-};
-
-const removeNote = (key: string): void => {
-    const index = notesState.findIndex((note) => note.n === nOf(key));
-    if (index < 0) return;
-    noteWidgets.get(notesState[index]!.n)?.dispose();
-    noteWidgets.delete(notesState[index]!.n);
-    notesState.splice(index, 1);
-    notesChanged();
-};
-
-const focusNoteBody = (n: number): void => {
-    requestAnimationFrame(() => {
-        el('graph')
-            .querySelector<HTMLElement>(`[data-node-id="${noteKey(n)}"] [contenteditable="true"]`)
-            ?.focus();
-    });
-};
-
-const addNote = (at: { x: number; y: number }): void => {
-    noteCounter += 1;
-    const shift = notesState.length * STAGGER;
-    notesState.push({
-        n: noteCounter,
-        text: '',
-        pinned: false,
-        x: at.x - NOTE_WIDTH / 2 + shift,
-        y: at.y - NOTE_HEIGHT / 2 - shift,
-        width: NOTE_WIDTH,
-        height: NOTE_HEIGHT,
-    });
-    notesChanged();
-    focusNoteBody(noteCounter);
-};
-
-const restoreNotes = (): void => {
-    const saved = settings.load().notes;
-    if (saved) {
-        for (const note of saved) {
-            notesState.push(note);
-            noteCounter = Math.max(noteCounter, note.n);
-            if (note.pinned) mountWidget(note);
-        }
-        return;
-    }
-    noteCounter = 1;
-    const welcome: SavedNote = {
-        n: 1,
-        text: [
-            'welcome to the zooming terminal',
-            '',
-            'drag my head to move me · pull my corner to resize',
-            '⇱ drops me into the space, where I zoom with it',
-        ].join('\n'),
-        pinned: true,
-        x: 0,
-        y: 0,
-        width: NOTE_WIDTH,
-        height: NOTE_HEIGHT,
-    };
-    notesState.push(welcome);
-    mountWidget(welcome);
-    saveNotes();
-};
-
-// World notes: capture edits on graph nodes
-let noteSaveTimer: ReturnType<typeof setTimeout> | undefined;
-el('graph').addEventListener('input', (event) => {
-    const target = event.target as HTMLElement | null;
-    const holder = target?.closest<HTMLElement>('[data-node-id]');
-    if (!holder?.dataset['nodeId']?.startsWith('note:')) return;
-    const note = findNote(holder.dataset['nodeId']);
-    if (!note) return;
-    note.text = target?.textContent ?? '';
-    clearTimeout(noteSaveTimer);
-    noteSaveTimer = setTimeout(saveNotes, 300);
-});
-
-// Click in note body focuses it
-el('graph').addEventListener('pointerdown', (event) => {
-    const target = event.target as HTMLElement | null;
-    const holder = target?.closest<HTMLElement>('[data-node-id]');
-    const body = holder?.querySelector<HTMLElement>('.node-content');
-    if (!body?.isContentEditable || target === body) return;
-    body.focus();
-});
-
-// Notes as graph nodes (for project function)
-const noteNodes = (): NodeSpec[] =>
-    notesState
-        .filter((note) => !note.pinned)
-        .map((note) => ({
-            id: noteKey(note.n),
-            type: 'HtmlNode',
-            label: `note ${note.n}`,
-            position: [note.x + note.width / 2, note.y + note.height / 2, 0] as [number, number, number],
-            data: {
-                html: `<div class="zt-note" style="white-space:pre-wrap;background:#1a1e24;border:1px solid #30353c;border-radius:2px;color:#c7cdd5;padding:8px;min-width:${MIN_NOTE_WIDTH}px;min-height:${MIN_NOTE_HEIGHT}px">${escapeHtml(note.text)}</div>`,
-                pointerEvents: 'auto',
-                width: note.width,
-                height: note.height,
-                color: 0x1a1e24,
-                style: { color: '#c7cdd5' },
-                interactive: true,
-                affordances: ['move', 'resize'],
-                className: 'zt-note',
-                useRawHtml: true,
-                showControls: false,
-                minWidth: MIN_NOTE_WIDTH,
-                minHeight: MIN_NOTE_HEIGHT,
-            },
-        }));
-
-// Notes controller for frames integration
-const notesController = {
-    nodes: noteNodes,
-    keys: () => notesState.filter((n) => !n.pinned).map((n) => noteKey(n.n)),
-    rectOf: (key: string) => {
-        const note = findNote(key);
-        return note && !note.pinned ? { x: note.x, y: note.y, width: note.width, height: note.height } : undefined;
-    },
-    move: (key: string, dx: number, dy: number) => {
-        const note = findNote(key);
-        if (!note) return;
-        note.x += dx;
-        note.y += dy;
-        notesChanged();
-    },
-    resize: (key: string, width: number, height: number) => {
-        const note = findNote(key);
-        if (!note) return;
-        note.width = Math.max(MIN_NOTE_WIDTH, width);
-        note.height = Math.max(MIN_NOTE_HEIGHT, height);
-        notesChanged();
-    },
-    add: addNote,
-    remove: removeNote,
-    togglePin,
-    isPinned: (key: string) => findNote(key)?.pinned ?? false,
-    count: () => notesState.length,
-};
-
-// ---------------------------------------------------------------------------
-// Panel & keyboard HTML builders
-
-const buildPanelHtml = (def: TermDef): string => {
-    const rows = FIELDS.map((f) =>
-        `<label class="zt-panel-row"><span>${escapeHtml(f.label)}</span><output data-out="${f.field}">${escapeHtml(f.format(def[f.field]))}</output>` +
-        `<input type="range" data-field="${f.field}" min="${f.min}" max="${f.max}" step="${f.step}" value="${def[f.field]}" aria-label="${escapeHtml(f.label)} slider" oninput="window.applyPanelField('${def.key}', '${f.field}', parseFloat(this.value))"></label>`,
-    ).join('');
-    const tintOpts = PANEL_TINTS.map((tint) => `<option value="${tint.value}"${tint.value === def.tint ? ' selected' : ''}>${escapeHtml(tint.name)}</option>`).join('');
-    const side = def.panelSide;
-    return (
-        `<div class="zt-panel" data-zt-panel-key="${def.key}">` +
-        `<div class="zt-panel-head" data-panel-drag>` +
-        `<span class="zt-panel-title">${escapeHtml(def.title)} controls</span>` +
-        `<button type="button" data-act="fit" title="Fit terminal and panel">⛶</button>` +
-        `<button type="button" data-act="close" title="Close panel" onclick="window.togglePanel('${def.key}')">×</button></div>` +
-        `<div class="zt-panel-body">${rows}` +
-        `<label class="zt-panel-row"><span>Tint</span>` +
-        `<select data-field="tint" aria-label="Background tint">${tintOpts}</select></label>` +
-        `<div class="zt-panel-row"><span>Panel side</span>` +
-        `<span class="zt-panel-seg"><button type="button" data-side="left"${side === 'left' ? ' aria-pressed="true"' : ''}>◧ Left</button>` +
-        `<button type="button" data-side="right"${side === 'right' ? ' aria-pressed="true"' : ''}>Right ◨</button></span></div>` +
-        `<label class="zt-panel-row zt-panel-check"><input type="checkbox" data-field="flash"${def.wall?.flash ?? true ? ' checked' : ''}>` +
-        `<span>Flash on output</span></label>` +
-        `</div>` +
-        `<div class="zt-panel-foot">` +
-        `<button type="button" data-act="fit">Fit both</button>` +
-        `<button type="button" data-act="dive">Dive</button>` +
-        `<button type="button" data-act="duplicate">Duplicate</button>` +
-        `<button type="button" data-act="reset">Reset look</button>` +
-        `</div>` +
-        `</div>`
-    );
-};
-
-const buildKeyboardHtml = (def: TermDef): string => {
-    const rows = [
-        ['1','2','3','4','5','6','7','8','9','0','⌫'],
-        ['q','w','e','r','t','y','u','i','o','p','\\'],
-        ['a','s','d','f','g','h','j','k','l','⏎'],
-        ['⇧','z','x','c','v','b','n','m',',','.','/','⇧'],
-        ['⌃','⌥','⌘','␣','⌘','⌥','←','↓','↑','→'],
-    ];
-    const keyHtml = rows.map((row) =>
-        `<div class="zt-kbd-row">${row.map((key) =>
-            `<button type="button" class="zt-kbd-key${key.length > 1 ? ' zt-kbd-wide' : ''}" data-key="${escapeHtml(key)}">${escapeHtml(key)}</button>`
-        ).join('')}</div>`
-    ).join('');
-    return (
-        `<div class="zt-keyboard" data-zt-keyboard-key="${def.key}">` +
-        `<div class="zt-keyboard-head" data-keyboard-drag>` +
-        `<span class="zt-keyboard-title">${escapeHtml(def.title)} keyboard</span>` +
-        `<button type="button" data-act="close" title="Close keyboard" onclick="window.toggleKeyboard('${def.key}')">×</button></div>` +
-        `<div class="zt-keyboard-body">${keyHtml}</div>` +
-        `</div>`
-    );
-};
-
-// ---------------------------------------------------------------------------
-// Persistence
-
-const saveLayout = (): void => {
-    settings.save({
-        layout: defs.map((def) => ({
-            key: def.key,
-            title: def.title,
-            columns: def.columns,
-            rows: def.rows,
-            scale: def.scale,
-            offset: def.offset,
-            pinned: def.pinned,
-            leading: def.leading,
-            opacity: def.opacity,
-            contrast: def.contrast,
-            tint: def.tint,
-            panelOpen: def.panelOpen,
-            panelSide: def.panelSide,
-            panelWidth: def.panelWidth,
-            ...(def.wall ? { wall: def.wall } : {}),
-            ...def.shell.snapshotState(),
-        })),
-    });
-};
-
-// ---------------------------------------------------------------------------
-// Session management
+// Terminal lifecycle
 
 const BOOT_BANNER = (title: string): readonly string[] => [
     `zoom-shell — ${title}`,
     'type `help` for commands',
 ];
 
+let sessionMode: 'sim' | 'pty' = 'sim';
 const pendingReady = new Map<string, Promise<boolean>>();
 
 const makeSimSession = (
@@ -1272,131 +442,109 @@ const makeSimSession = (
         onExit: () => removeTerminal(key),
     });
 
-type MakeDefOpts = {
-    key: string;
-    title: string;
-    columns: number;
-    rows: number;
-    scale: number;
-    offset: [number, number];
-    boot: readonly string[];
-    worker?: boolean;
-    command?: string;
-    cwd?: string;
-    pinned?: boolean;
-    leading?: number;
-    opacity?: number;
-    contrast?: number;
-    tint?: string;
-    panelOpen?: boolean;
-    panelSide?: 'left' | 'right';
-    panelWidth?: number;
-    keyboardOpen?: boolean;
-    keyboardWidth?: number;
-    wall?: Partial<WallConfig>;
-};
-
-const makeDef = (opts: MakeDefOpts): TermDef => {
-    const { key, columns, rows, boot, worker = false, command, cwd } = opts;
-    const usePty = (sessionMode as 'sim' | 'pty') === 'pty';
-    const pty =
-        usePty
-            ? createPtySession(columns, rows, {
-                  ...(command ? { command } : {}),
-                  ...(cwd ? { cwd } : {}),
-              })
-            : undefined;
-    if (pty) pendingReady.set(key, pty.ready);
+const makeDef = (
+    key: string,
+    title: string,
+    columns: number,
+    rows: number,
+    scale: number,
+    offset: [number, number],
+    boot: readonly string[],
+    worker = false,
+    command?: string,
+    cwd?: string,
+): TermDef => {
+    if (sessionMode === 'pty') {
+        const shell = createPtySession(columns, rows, {
+            ...(command ? { command } : {}),
+            ...(cwd ? { cwd } : {}),
+        });
+        pendingReady.set(key, shell.ready);
+        return {
+            key,
+            title,
+            columns,
+            rows,
+            scale,
+            offset,
+            shell,
+            kind: 'pty',
+            command,
+            unread: false,
+            lastOutputAt: Date.now(),
+        };
+    }
     return {
-        key: opts.key,
-        title: opts.title,
+        key,
+        title,
         columns,
         rows,
-        scale: opts.scale,
-        offset: opts.offset,
-        shell: pty ?? makeSimSession(key, columns, rows, boot, worker),
-        kind: sessionMode,
-        ...(command ? { command } : {}),
+        scale,
+        offset,
+        shell: makeSimSession(key, columns, rows, boot, worker),
+        kind: 'sim',
         unread: false,
         lastOutputAt: Date.now(),
-        pinned: opts.pinned ?? false,
-        screenRect: undefined,
-        ...(opts.wall ? { wall: opts.wall } : {}),
-        leading: opts.leading ?? 1,
-        opacity: opts.opacity ?? 1,
-        contrast: opts.contrast ?? 1,
-        tint: opts.tint ?? '#16191d',
-        panelOpen: opts.panelOpen ?? false,
-        panelSide: opts.panelSide ?? 'right',
-        panelWidth: opts.panelWidth ?? Math.round(columns * cellWidth(opts.scale) * PANEL_DEFAULT_FRACTION),
-        keyboardOpen: opts.keyboardOpen ?? false,
-        keyboardWidth: opts.keyboardWidth ?? Math.round(columns * cellWidth(opts.scale) * PANEL_DEFAULT_FRACTION),
     };
 };
 
+/** Swap a failed PTY session for the simulated shell (pre-space at boot, live after). */
 const swapToSim = (def: TermDef): void => {
     def.shell.dispose();
     def.kind = 'sim';
     def.shell = makeSimSession(def.key, def.columns, def.rows, BOOT_BANNER(def.title));
-    project([]);
-    renderer.resize?.();
 };
 
+/** Note that a window produced output: it is busy now, and unread unless focused. */
 const markOutput = (def: TermDef): void => {
     def.lastOutputAt = Date.now();
-    if (focusedKey === def.key) return;
-    def.unread = true;
-    // Metaframe flash would be called here if available
-    updateWall();
+    if (focusedKey !== def.key) def.unread = true;
 };
 
+/** PTY sessions push screens; re-project that terminal on every push. */
 const wireScreen = (def: TermDef): void => {
-    console.log('[wireScreen] wiring screen for', def.key);
     def.shell.onScreen((cause) => {
-        console.log('[wireScreen] onScreen cause:', cause, 'for', def.key);
+        // Only real output counts as activity: a scroll reply redraws the same
+        // lines, and re-marking it would make every window look unread.
         if (cause === 'output') markOutput(def);
-        if (cause === 'exit') {
-            console.log('[wireScreen] exit cause received, calling removeTerminal for', def.key);
-            removeTerminal(def.key);
-        }
-        project([]);
-        space?.controller(def.key)?.refreshFromApp?.();
-        metaframes?.refresh?.();
-        renderer.resize?.();
+        // Output rewrites the visible cells: the selection no longer addresses
+        // text the user could see, so it goes with the old screen.
+        const dropped = selection?.key === def.key;
+        if (dropped) dropSelection();
+        space?.controller(def.key)?.refreshFromApp();
+        frames?.syncChrome();
+        // The IME follows the cursor cell, and a dropped selection must go.
+        if (dropped || focusedKey === def.key) paintOverlays();
     });
 };
 
+/** The highest `term-N` in play, so a new window never reuses a live key. */
 const nextTermNumber = (): number =>
     defs.reduce((max, def) => {
         const suffix = /^term-(\d+)$/.exec(def.key)?.[1];
         return suffix ? Math.max(max, Number(suffix)) : max;
     }, defs.length);
 
-const addTerminal = (afterKey?: string, source?: TermDef): TermDef | undefined => {
+const addTerminal = (afterKey?: string): TermDef | undefined => {
     if (!space) return undefined;
     counter = nextTermNumber() + 1;
     const key = `term-${counter}`;
-    const anchor = afterKey ? defs.find((d) => d.key === afterKey) : defs.at(-1);
+    const anchor = afterKey ? defOf(afterKey) : defs.at(-1);
     const offset: [number, number] = anchor
         ? [anchor.offset[0] + 90, anchor.offset[1] + 120]
         : [0, 0];
-    const def = makeDef({
+    const def = makeDef(
         key,
-        title: `term ${counter}`,
-        columns: source?.columns ?? 68,
-        rows: source?.rows ?? 20,
-        scale: source?.scale ?? 1,
+        `term ${counter}`,
+        68,
+        20,
+        1,
         offset,
-        boot: BOOT_BANNER(`terminal ${counter}`),
-        cwd: anchor?.shell.cwd?.(),
-        leading: source?.leading,
-        opacity: source?.opacity,
-        contrast: source?.contrast,
-        tint: source?.tint,
-        panelSide: source?.panelSide,
-        panelWidth: source?.panelWidth,
-        wall: source?.wall,
-    });
+        BOOT_BANNER(`terminal ${counter}`),
+        false,
+        undefined,
+        anchor?.shell.cwd?.(),
+    );
     defs.push(def);
     if (!space.addTerminal(toSpaceTerminal(def))) {
         defs.splice(defs.indexOf(def), 1);
@@ -1416,66 +564,101 @@ const addTerminal = (afterKey?: string, source?: TermDef): TermDef | undefined =
         });
     }
     setFocused(key);
-    metaframes?.refresh?.();
-    if (anchor) {
-        const id = `${key}:screen`;
-        animatePositions(
-            renderer,
-            { [id]: [anchor.offset[0] + def.columns * cellWidth(def.scale) / 2, anchor.offset[1] - def.rows * cellHeight(def.scale, def.leading) / 2, 0] },
-            { [id]: [def.offset[0] + def.columns * cellWidth(def.scale) / 2, def.offset[1] - def.rows * cellHeight(def.scale, def.leading) / 2, 0] },
-            220,
-            prefersReducedMotion(),
-        );
-    }
+    frames?.syncChrome();
     saveLayout();
-    relayout();
     status(`added ${key} — typing there now, Esc releases`);
     return def;
 };
 
 const removeTerminal = (key: string): void => {
-    console.log('[removeTerminal] called for', key);
     const index = defs.findIndex((def) => def.key === key);
-    if (index < 0 || !space) {
-        console.log('[removeTerminal] not found or no space, index:', index, 'space:', !!space);
-        return;
-    }
+    if (index < 0 || !space) return;
     const def = defs[index]!;
     const exited = def.shell.exited();
-    console.log('[removeTerminal] def.shell.exited():', exited);
     defs.splice(index, 1);
     def.shell.dispose();
     space.removeTerminal(key);
+    worldRects.delete(key);
     if (selection?.key === key) dropSelection();
     if (focusedKey === key) {
         focusedKey = undefined;
-        ime!.blur?.();
+        frames?.setFocused(undefined);
+        ime.blur();
         status('camera free — click a terminal to type');
     }
     if (exited) status(`${def.title} exited — window closed`);
-    metaframes?.refresh?.();
+    frames?.syncChrome();
     saveLayout();
     requestAnimationFrame(() => {
-        metaframes?.refresh?.();
-        paintOverlays?.();
+        frames?.refreshRects();
+        paintOverlays();
     });
 };
 
-const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
+// ---------------------------------------------------------------------------
+// Tile arrangement
+
+/**
+ * Arrange every window in a grid that fits the visible world region, so one
+ * `tile` never needs a camera flight to be readable. All arithmetic is in
+ * model units (cell metrics and node sizes); nothing is measured on screen.
+ */
+const tileAll = (): void => {
+    const view = renderer.getViewport?.();
+    if (!view?.extent) return;
+    const pad = 12;
+    const usableW = Math.max(1, view.extent.width - pad * 2);
+    const usableH = Math.max(1, view.extent.height - pad * 2);
+    const gap = 14;
+    const columns = Math.max(1, Math.ceil(Math.sqrt(defs.length)));
+    const rows = Math.max(1, Math.ceil(defs.length / columns));
+
+    const cellW = usableW / columns;
+    const cellH = usableH / rows;
+    const maxCols = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(1)));
+    const maxRows = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(1)));
+
+    const left = view.center[0] - usableW / 2;
+    const top = view.center[1] + usableH / 2;
+    // One size for every window: a grid, not a mosaic. Cell scale stays per
+    // terminal; the grid pitch is computed from the largest scale in play.
+    const scale = Math.max(...defs.map((def) => def.scale));
+    const columnsFit = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(scale)));
+    const rowsFit = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(scale)));
+    const uniformColumns = Math.min(maxCols, columnsFit);
+    const uniformRows = Math.min(maxRows, rowsFit);
+    defs.forEach((def, index) => {
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        def.columns = uniformColumns;
+        def.rows = uniformRows;
+        const width = def.columns * cellWidth(def.scale);
+        const height = def.rows * cellHeight(def.scale);
+        const cellLeft = left + column * cellW + (cellW - width) / 2;
+        const cellTop = top - row * cellH - (cellH - height) / 2;
+        // World Y grows upward: the offset is the block's top-left corner.
+        def.offset = [cellLeft, cellTop];
+        space?.resize(def.key, def.columns, def.rows);
+    });
+    relayout();
+    saveLayout();
+    status(`tiled ${defs.length} terminals`);
+};
 
 // ---------------------------------------------------------------------------
-// Input routing & selection (minimal, leveraging SpaceGraph events)
+// Input routing: click focuses (capture), keys forward, Esc releases.
+// (hybrid-terminal.ts pattern, generalized over the space.)
 
-let composing = false;
+const IDLE_STATUS: FrameStatus = { unread: false, busy: false, idle: '' };
 
-type BufferPoint = { readonly x: number; readonly bufferY: number };
-type Selection = { readonly key: string; readonly anchor: BufferPoint; readonly focus: BufferPoint };
-let selection: Selection | undefined;
-let selecting = false;
+const formatAge = (ms: number): string => {
+    const seconds = Math.floor(ms / 1000);
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(seconds / 60);
+    return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
+};
 
-const IDLE_STATUS: { unread: false; busy: false; idle: ''; scroll?: { offset: number; total: number } } = { unread: false, busy: false, idle: '' };
-
-const statusOf = (key: string): { unread: boolean; busy: boolean; idle: string; scroll?: { offset: number; total: number } } => {
+const statusOf = (key: string): FrameStatus => {
     const def = defOf(key);
     if (!def) return IDLE_STATUS;
     const busy = def.shell.busy();
@@ -1488,25 +671,21 @@ const statusOf = (key: string): { unread: boolean; busy: boolean; idle: string; 
     };
 };
 
-const formatAge = (ms: number): string => {
-    const seconds = Math.floor(ms / 1000);
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(seconds / 60);
-    return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
-};
-
 const setFocused = (key: string | undefined): void => {
     focusedKey = key;
     const def = key ? defOf(key) : undefined;
     if (def) {
         def.unread = false;
+        // A simulated shell takes keys in its prompt part; a PTY app reads raw
+        // input itself, so only the simulated one needs a focused part.
         if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
     }
     if (key) space?.focusTerminal(key);
-    if (key) ime!.focus({ preventScroll: true });
-    else ime!.blur();
-    updateWall();
-    paintOverlays?.();
+    // The IME composes into this textarea: focus follows the typing target.
+    if (key) ime.focus({ preventScroll: true });
+    else ime.blur();
+    frames?.setFocused(key);
+    paintOverlays();
     status(
         key
             ? `typing in ${def?.title ?? key} — Esc releases${broadcast ? ' · BROADCAST on' : ''}`
@@ -1514,727 +693,143 @@ const setFocused = (key: string | undefined): void => {
     );
 };
 
-const focused = (): string | undefined => focusedKey;
-
-const text = (key: string): string => {
-    const def = defOf(key);
-    if (!def) return '';
-    const snap = def.shell.snapshotState();
-    return snap.lines.join('\n');
+/** Which terminal's surface holds this point (model-space test). */
+const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
+    const point = worldAt(clientX, clientY);
+    if (!point) return undefined;
+    for (const def of defs) {
+        const rect = worldRects.get(def.key);
+        if (!rect) continue;
+        if (
+            point.x >= rect.x &&
+            point.x <= rect.x + rect.width &&
+            point.y >= rect.y &&
+            point.y <= rect.y + rect.height
+        )
+            return def.key;
+    }
+    return undefined;
 };
 
-const getStatus = (key: string): { unread: boolean; scroll?: { offset: number; total: number } } => {
-    const def = defOf(key);
-    if (!def) return { unread: false };
-    const hist = def.shell.history?.();
-    return { unread: def.unread, scroll: hist ? { offset: hist.offset, total: hist.total } : undefined };
-};
+/** The rendered grid of a window: its node rect divided into whole cells. */
+const gridOf = (
+    def: TermDef,
+    rect = worldRects.get(def.key),
+): { readonly columns: number; readonly rows: number } | undefined =>
+    rect
+        ? {
+              columns: Math.max(1, Math.round(rect.width / cellWidth(def.scale))),
+              rows: Math.max(1, Math.round(rect.height / cellHeight(def.scale))),
+          }
+        : undefined;
 
-// Notes object with keys() method for __zt API
-const notesObj = {
-    keys(): string[] {
-        return notesState.map((note) => `note:${note.n}`);
-    },
-};
-
-const capabilities = (): string[] => [
-    'pty',
-    'focus',
-    'broadcast',
-    'chords',
-    'paste',
-    'ime',
-    'selection',
-    'copy',
-    'wheel',
-    'mouse-report',
-    'move',
-    'grid-resize',
-    'font-resize',
-    'dive',
-    'fit',
-    'tile',
-    'notes',
-    'frames',
-    'metaframes',
-    'unread',
-    'busy',
-    'idle',
-    'scroll',
-    'size',
-    'scale',
-    'layout',
-    'persistence',
-    'cwd',
-    'close',
-    'exit',
-    'commands',
-    'api',
-    'zoom',
-    'pan',
-    'matrix',
-    'wall',
-    'motion',
-    'panel',
-];
-
-const cwd = (key: string): string | undefined => {
-    const def = defOf(key);
-    if (!def) return undefined;
-    return def.shell.snapshotState().cwd;
-};
-
-const getSelection = (): { key: string; text: string } | undefined => {
-    const def = defOf(focusedKey ?? '');
-    if (!def) return undefined;
-    const snap = def.shell.snapshotState();
-    return { key: def.key, text: snap.lines.join('\n') };
+const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
+    // Window chrome (pills, grips, notes) is not terminal content, even where
+    // it floats inside a block's rect.
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('.pane-head, .pane-resize, .meta-widget, .metaframe, header'))
+        return undefined;
+    const point = worldAt(event.clientX, event.clientY);
+    if (!point) return undefined;
+    for (const def of defs) {
+        const rect = worldRects.get(def.key);
+        const grid = gridOf(def, rect);
+        if (!rect || !grid) continue;
+        if (
+            point.x < rect.x ||
+            point.x > rect.x + rect.width ||
+            point.y < rect.y ||
+            point.y > rect.y + rect.height
+        )
+            continue;
+        const controller = space?.controller(def.key);
+        if (!controller) return undefined;
+        // World Y grows upward; rows run downward from the block's top edge.
+        const x = clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1);
+        const y = clamp(
+            Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
+            0,
+            grid.rows - 1,
+        );
+        return { x, y, key: def.key, target: controller };
+    }
+    return undefined;
 };
 
 // ---------------------------------------------------------------------------
-// Panel & keyboard actions
+// Selection + composed input: the host's own pointer and IME surfaces.
+// Both live in screen space over the space (selection) or at the cursor cell
+// (IME), so the terminal grid stays the model's business only.
 
-const togglePanel = (key: string): void => {
-    const def = defOf(key);
-    if (!def) return;
-    def.panelOpen = !def.panelOpen;
-    if (def.panelOpen && def.pinned) {
-        def.panelOpen = false;
-        status(`${def.title}: unpin the terminal to pop out its panel`);
-        return;
-    }
-    saveLayout();
-    relayout();
-    status(`${def.title} panel ${def.panelOpen ? 'open' : 'closed'}`);
-    if (def.panelOpen) fitPanel(key);
+type CellPoint = { readonly x: number; readonly y: number };
+type Selection = {
+    readonly key: string;
+    readonly anchor: CellPoint;
+    readonly focus: CellPoint;
 };
 
-const applyPanelField = (key: string, field: PanelField, value: number): void => {
-    const def = defOf(key);
-    if (!def) return;
-    switch (field) {
-        case 'scale': def.scale = clamp(value, 0.55, 1.9); break;
-        case 'columns': def.columns = clamp(Math.round(value), 24, 180); break;
-        case 'rows': def.rows = clamp(Math.round(value), 8, 60); break;
-        case 'leading': def.leading = clamp(value, 1, 1.6); break;
-        case 'panelWidth': def.panelWidth = clamp(Math.round(value), 170, 380); break;
-        case 'opacity': def.opacity = clamp(value, 0.35, 1); break;
-        case 'contrast': def.contrast = clamp(value, 0.7, 1.6); break;
-    }
-    if (field === 'columns' || field === 'rows') space?.resize(key, def.columns, def.rows);
-    project([]);
-    relayout();
-    fitAll?.();
-};
+let selection: Selection | undefined;
+let selecting = false;
 
-const toggleKeyboard = (key: string): void => {
-    const def = defOf(key);
-    if (!def) return;
-    def.keyboardOpen = !def.keyboardOpen;
-    if (def.keyboardOpen && def.pinned) {
-        def.keyboardOpen = false;
-        status(`${def.title}: unpin the terminal to open its keyboard`);
-        return;
-    }
-    saveLayout();
-    relayout();
-    status(`${def.title} keyboard ${def.keyboardOpen ? 'open' : 'closed'}`);
-};
+const selectionLayer = document.createElement('div');
+selectionLayer.className = 'zt-selection-layer';
+el('graph').append(selectionLayer);
 
-const resetPanelLook = (key: string): void => {
-    const def = defOf(key);
-    if (!def) return;
-    def.scale = 1;
-    def.leading = 1;
-    def.opacity = 1;
-    def.contrast = 1;
-    def.tint = '#16191d';
-    def.columns = 68;
-    def.rows = 20;
-    def.panelWidth = 252;
-    space?.resize(key, def.columns, def.rows);
-    project([]);
-    relayout();
-    saveLayout();
-    status(`${def.title}: size and look reset`);
-};
+// A caret-anchored textarea is what makes an IME (and dictation, and a mobile
+// keyboard) possible at all: the browser only composes into an editable element,
+// and its position is where the candidate window opens.
+const ime = document.createElement('textarea');
+ime.className = 'zt-ime';
+ime.setAttribute('aria-hidden', 'true');
+ime.tabIndex = -1;
+ime.autocapitalize = 'off';
+ime.autocomplete = 'off';
+ime.spellcheck = false;
+ime.rows = 1;
+el('graph').append(ime);
+let composing = false;
 
-// ---------------------------------------------------------------------------
-// Camera / zoom via SpaceGraph CameraController (through GraphRenderer)
+/** Reading order: the earlier cell is the anchor, whatever the drag order was. */
+const selectionOrder = (value: Selection): { from: CellPoint; to: CellPoint } =>
+    value.anchor.y < value.focus.y ||
+    (value.anchor.y === value.focus.y && value.anchor.x <= value.focus.x)
+        ? { from: value.anchor, to: value.focus }
+        : { from: value.focus, to: value.anchor };
 
-const fitAll = (duration?: number): void => {
-    const ids = defs.map((d) => `${d.key}:screen`).filter(Boolean);
-    if (ids.length) renderer.fit?.(ids, { padding: 40, duration: duration ?? 0.45 });
-};
-
-const fitTerminal = (key: string, duration?: number): void => {
-    renderer.fit?.([`${key}:screen`], { padding: 40, duration: duration ?? 0.45 });
-};
-
-const fitPanel = (key: string, duration?: number): void => {
-    renderer.fit?.([`${key}:screen`, `${key}:panel`], { padding: 40, duration: duration ?? 0.45 });
-};
-
-// Make functions globally accessible for onclick handlers
-(window as any).togglePanel = togglePanel;
-(window as any).applyPanelField = applyPanelField;
-(window as any).toggleKeyboard = toggleKeyboard;
-
-// ---------------------------------------------------------------------------
-// Metaframes (move/resize handles)
-
-const framesHost = {
-    stage: el('graph'),
-    keys: () => [...defs.map((d) => d.key), ...notesController.keys()],
-    kindOf: (key: string) => key.startsWith('note:') ? 'note' as const : 'terminal' as const,
-    titleOf: (key: string) => key.startsWith('note:') ? `note ${nOf(key)}` : defOf(key)?.title ?? key,
-    statusOf: (key: string) => key.startsWith('note:') ? { unread: false, busy: false, idle: '' } : statusOf(key),
-    wallOf: (key: string) => wall,
-    sizeOf: (key: string) => key.startsWith('note:') ? { columns: 0, rows: 0 } : ({ columns: defOf(key)?.columns ?? 0, rows: defOf(key)?.rows ?? 0 }),
-    scaleOf: (key: string) => key.startsWith('note:') ? 1 : defOf(key)?.scale ?? 1,
-    rectOf: (key: string) => {
-        if (key.startsWith('note:')) {
-            return notesController.rectOf(key);
-        }
-        const def = defOf(key);
-        if (!def) return undefined;
-        const [left, top] = def.offset;
-        const width = def.columns * cellWidth(def.scale);
-        const height = def.rows * cellHeight(def.scale, def.leading);
-        return { left, top: top - height, width, height };
-    },
-    pxPerUnit: () => {
-        const origin = renderer.projectWorld?.([0, 0, 0]);
-        const unitX = renderer.projectWorld?.([100, 0, 0]);
-        const unitY = renderer.projectWorld?.([0, 100, 0]);
-        if (!origin || !unitX || !unitY) return undefined;
-        const sx = (unitX.x - origin.x) / 100;
-        const sy = (unitY.y - origin.y) / 100;
-        return sx && sy ? { sx, sy } : undefined;
-    },
-    cellOf: (key: string) => ({ charW: cellWidth(defOf(key)?.scale ?? 1), lineH: cellHeight(defOf(key)?.scale ?? 1, defOf(key)?.leading ?? 1) }),
-    noteSizeOf: (key: string) => {
-        const note = notesController.rectOf(key);
-        return note ? { width: note.width, height: note.height } : { width: 200, height: 150 };
-    },
-    isPinned: (key: string) => key.startsWith('note:') ? notesController.isPinned(key) : defOf(key)?.pinned ?? false,
-    isPanelOpen: (key: string) => defOf(key)?.panelOpen ?? false,
-    onMove: (key: string, dxWorld: number, dyWorld: number) => {
-        if (key.startsWith('note:')) {
-            notesController.move(key, dxWorld, dyWorld);
-        } else {
-            const def = defOf(key);
-            if (def) {
-                def.offset = [def.offset[0] + dxWorld, def.offset[1] + dyWorld];
-                relayout();
-                saveLayout();
-            }
-        }
-    },
-    onGrab: (key: string) => setFocused(key),
-    onResize: (key: string, columns: number, rows: number) => {
-        if (key.startsWith('note:')) {
-            notesController.resize(key, columns, rows);
-        } else {
-            const def = defOf(key);
-            if (def) {
-                def.columns = columns;
-                def.rows = rows;
-                space?.resize(key, columns, rows);
-                relayout();
-                saveLayout();
-            }
-        }
-    },
-    onPin: (key: string) => {
-        if (key.startsWith('note:')) {
-            notesController.togglePin(key);
-        } else {
-            const def = defOf(key);
-            if (def) {
-                def.pinned = !def.pinned;
-                if (def.pinned) {
-                    def.panelOpen = false;
-                    def.keyboardOpen = false;
-                }
-                saveLayout();
-                relayout();
-            }
-        }
-    },
-    onBottom: (key: string) => {
-        const def = defOf(key);
-        if (def) def.shell.follow?.();
-    },
-    onPanel: (key: string) => togglePanel(key),
-    onClose: (key: string) => {
-        if (key.startsWith('note:')) {
-            notesController.remove(key);
-        } else {
-            removeTerminal(key);
-        }
-    },
-    onFocus: (key: string) => setFocused(key),
-    onDuplicate: (key: string) => {
-        if (key.startsWith('note:')) {
-            const note = notesController.keys().find(k => k === key);
-            // Could duplicate note here
-        } else {
-            addTerminal(key, defOf(key));
-        }
-    },
-    onFit: (key: string) => {
-        if (key.startsWith('note:')) {
-            // Fit note
-        } else {
-            fitTerminal(key);
-        }
-    },
-    onDive: (key: string) => fitTerminal(key),
-    onReset: (key: string) => resetPanelLook(key),
-    wallConfig: () => wall,
-    updateFloor: (pxPerUnit: { sx: number; sy: number }, viewport: { x: number; y: number }) => {
-        if (!wall.floor) {
-            el('graph').style.removeProperty('--zt-floor-size');
-            el('graph').style.removeProperty('--zt-floor-x');
-            el('graph').style.removeProperty('--zt-floor-y');
-            el('graph').style.removeProperty('--zt-floor-alpha');
-            return;
-        }
-        const size = 70 * pxPerUnit.sx;
-        el('graph').style.setProperty('--zt-floor-size', `${size}px`);
-        el('graph').style.setProperty('--zt-floor-x', `${viewport.x}px`);
-        el('graph').style.setProperty('--zt-floor-y', `${viewport.y}px`);
-        el('graph').style.setProperty('--zt-floor-alpha', '0.06');
-    },
-    setGuides: (guideLines: { x?: number; y?: number }[] | null) => {
-        if (!wall.guides) return;
-        // Could implement drag guides here
-    },
-    flash: (key: string) => {
-        if (!wall.flash) return;
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        // The edge flash is handled by CSS on the frame
-        // The pip flash is also handled by CSS
-    },
-};
-
-let frames: MetaframeHandle | undefined;
-
-const initMetaframes = (): void => {
-    frames = mountMetaframes(el('graph'), {
-        affordancesForNode: (id) => (id.endsWith(':bg') ? [] : undefined),
+/** A cell block's screen rect, from the window's model rect and grid metrics. */
+const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
+    const rect = worldRects.get(def.key);
+    if (!rect) return undefined;
+    const cellW = cellWidth(def.scale);
+    const cellH = cellHeight(def.scale);
+    return worldRectToScreen({
+        x: rect.x + x * cellW,
+        y: rect.y + rect.height - (y + rows) * cellH,
+        width: columns * cellW,
+        height: rows * cellH,
     });
 };
 
-// ---------------------------------------------------------------------------
-// Drag handling for screen nodes (move/resize via metaframes)
-
-function setupScreenNodeDrag(): void {
-    // Use the CSS3D layer's DOM element for event delegation since the stage has pointer-events: none
-    // The CSS3D layer's DOM element receives events from HtmlNodes with pointer-events: auto
-    const trySetup = (): boolean => {
-        const css3dLayer = renderer.getSpaceGraph()?.renderer?.cssRenderer?.domElement;
-        console.error('[setupScreenNodeDrag] trySetup called, css3dLayer:', css3dLayer ? 'found' : 'NOT FOUND');
-        if (!css3dLayer) {
-            console.error('[setupScreenNodeDrag] CSS3D layer not found, retrying...');
-            return false;
-        }
-
-        const handlePointerDown = (event: PointerEvent) => {
-            console.error('[setupScreenNodeDrag] handlePointerDown called, target:', event.target, 'moveHandle:', event.target.closest('[data-metaframe-move]') ? 'yes' : 'no', 'resizeHandle:', event.target.closest('[data-metaframe-resize]') ? 'yes' : 'no');
-            const target = event.target as HTMLElement;
-            const moveHandle = target.closest('[data-metaframe-move]') as HTMLElement | null;
-            const resizeHandle = target.closest('[data-metaframe-resize]') as HTMLElement | null;
-
-            // If not a handle, forward the event to the canvas for SpaceGraph interaction
-            if (!moveHandle && !resizeHandle) {
-                const sg = renderer.getSpaceGraph();
-                const canvas = sg?.renderer?.renderer?.domElement;
-                if (canvas) {
-                    // Forward pointerdown
-                    canvas.dispatchEvent(new PointerEvent('pointerdown', {
-                        clientX: event.clientX,
-                        clientY: event.clientY,
-                        button: event.button,
-                        buttons: event.buttons,
-                        bubbles: true,
-                    }));
-                }
-                return;
-            }
-
-            // For move handle, verify click is within title bar area (top 30px of screen node)
-            if (moveHandle) {
-                const screenNode = moveHandle.closest('[data-zt-key]') as HTMLElement | null;
-                if (!screenNode) return;
-                const rect = screenNode.getBoundingClientRect();
-                // Only handle drag if click is within title bar (top 30px)
-                if (event.clientY > rect.top + 30) {
-                    console.error('[setupScreenNodeDrag] Click below title bar, forwarding to canvas');
-                    const sg = renderer.getSpaceGraph();
-                    const canvas = sg?.renderer?.renderer?.domElement;
-                    if (canvas) {
-                        canvas.dispatchEvent(new PointerEvent('pointerdown', {
-                            clientX: event.clientX,
-                            clientY: event.clientY,
-                            button: event.button,
-                            buttons: event.buttons,
-                            bubbles: true,
-                        }));
-                    }
-                    return;
-                }
-                const key = screenNode.dataset.ztKey;
-                if (!key) return;
-
-                const def = defOf(key);
-                if (!def) return;
-
-                // Handle move drag
-                let dragStartX = event.clientX;
-                let dragStartY = event.clientY;
-                let moved = false;
-
-                const onMove = (e: PointerEvent) => {
-                    if (!moved && (Math.abs(e.clientX - dragStartX) > 2 || Math.abs(e.clientY - dragStartY) > 2)) {
-                        moved = true;
-                    }
-                    if (moved) {
-                        const px = framesHost.pxPerUnit();
-                        if (px) {
-                            // Use Math.abs to ensure consistent direction regardless of camera orientation
-                            const dx = (e.clientX - dragStartX) / Math.abs(px.sx);
-                            const dy = (e.clientY - dragStartY) / Math.abs(px.sy);
-                            def.offset[0] += dx;
-                            def.offset[1] += dy;
-                            dragStartX = e.clientX;
-                            dragStartY = e.clientY;
-                            relayout();
-                        }
-                    }
-                };
-
-                const onUp = () => {
-                    css3dLayer.removeEventListener('pointermove', onMove);
-                    css3dLayer.removeEventListener('pointerup', onUp);
-                    css3dLayer.removeEventListener('pointercancel', onUp);
-                    if (moved) {
-                        // Don't call layoutWall - it recalculates grid layout and resets sizes
-                        // Just update the wall and save layout (like panel sliders)
-                        updateWall();
-                        saveLayout();
-                    }
-                };
-
-                css3dLayer.addEventListener('pointermove', onMove);
-                css3dLayer.addEventListener('pointerup', onUp);
-                css3dLayer.addEventListener('pointercancel', onUp);
-                event.preventDefault();
-                return;
-            }
-
-            if (resizeHandle) {
-                const screenNode = resizeHandle.closest('[data-zt-key]') as HTMLElement | null;
-                if (!screenNode) return;
-                const key = screenNode.dataset.ztKey;
-                if (!key) return;
-
-                const def = defOf(key);
-                if (!def) return;
-
-                // Handle resize drag - directly update def.columns/def.rows, call space.resize, and relayout
-                const startColumns = def.columns;
-                const startRows = def.rows;
-                const startX = event.clientX;
-                const startY = event.clientY;
-                let resizeAnimationFrame = 0;
-
-                console.error('[resize] handler attached, startX:', startX, 'startY:', startY, 'startColumns:', startColumns, 'startRows:', startRows);
-
-                const onResizeMove = (e: PointerEvent) => {
-                    console.error('[resize] onResizeMove called, clientX:', e.clientX, 'clientY:', e.clientY);
-                    const cellW = cellWidth(def.scale);
-                    const cellH = cellHeight(def.scale, def.leading);
-
-                    // Use screen pixel deltas directly (like original frames.ts)
-                    // newColumns = startColumns + screen_delta_x / cellW_pixels
-                    const screenDeltaX = e.clientX - startX;
-                    const screenDeltaY = e.clientY - startY;
-
-                    console.error('[resize] screenDeltaX:', screenDeltaX, 'screenDeltaY:', screenDeltaY, 'cellW:', cellW, 'cellH:', cellH);
-
-                    const newColumns = Math.round(startColumns + screenDeltaX / cellW);
-                    const newRows = Math.round(startRows + screenDeltaY / cellH);
-
-                    console.error('[resize] newColumns:', newColumns, 'newRows:', newRows);
-
-                    const columns = Math.max(24, Math.min(180, newColumns));
-                    const rows = Math.max(8, Math.min(60, newRows));
-
-                    console.error('[resize] columns:', columns, 'rows:', rows, 'def.columns before:', def.columns, 'def.rows before:', def.rows);
-
-                    // Directly update def, call space.resize, and relayout (like panel sliders)
-                    if (def.columns !== columns || def.rows !== rows) {
-                        def.columns = columns;
-                        def.rows = rows;
-                        console.error('[resize] updated def.columns:', def.columns, 'def.rows:', def.rows);
-                        space?.resize?.(key, columns, rows);
-                        relayout();
-                    } else {
-                        console.error('[resize] no change');
-                    }
-                };
-
-                const onResizeUp = () => {
-                    console.error('[resize] onResizeUp called');
-                    css3dLayer.removeEventListener('pointermove', onResizeMove);
-                    css3dLayer.removeEventListener('pointerup', onResizeUp);
-                    css3dLayer.removeEventListener('pointercancel', onResizeUp);
-                    if (resizeAnimationFrame) {
-                        cancelAnimationFrame(resizeAnimationFrame);
-                        resizeAnimationFrame = 0;
-                    }
-                    // Don't call layoutWall - it recalculates grid layout and resets sizes
-                    // Just update the wall and save layout (like panel sliders)
-                    updateWall();
-                    saveLayout();
-                };
-
-                css3dLayer.addEventListener('pointermove', onResizeMove);
-                css3dLayer.addEventListener('pointerup', onResizeUp);
-                css3dLayer.addEventListener('pointercancel', onResizeUp);
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
-        };
-
-        console.error('[setupScreenNodeDrag] Adding pointerdown listener to css3dLayer');
-        css3dLayer.addEventListener('pointerdown', handlePointerDown);
-        return true;
+/** The cell under a screen point, clamped into the rendered grid. */
+const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | undefined => {
+    const point = worldAt(clientX, clientY);
+    const rect = worldRects.get(def.key);
+    const grid = gridOf(def, rect);
+    if (!point || !rect || !grid) return undefined;
+    return {
+        x: clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1),
+        y: clamp(
+            Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
+            0,
+            grid.rows - 1,
+        ),
     };
-
-    // Retry until CSS3D layer is available
-    const attempt = (): void => {
-        if (!trySetup()) {
-            requestAnimationFrame(attempt);
-        } else {
-            console.log('[setupScreenNodeDrag] CSS3D layer found, drag handlers registered');
-        }
-    };
-    attempt();
-}
-
-// ---------------------------------------------------------------------------
-// Boot
-
-async function boot(): Promise<void> {
-    console.log('[zoom-terminal] boot: starting');
-    cleanup();
-    await rendererReady;
-    console.log('[zoom-terminal] boot: renderer ready');
-
-    // Add CSS3D layer as input source so pointer/wheel events on HtmlNodes reach InteractionPlugin
-    const sg = renderer.getSpaceGraph();
-    if (sg) {
-        const css3dLayer = sg.renderer.cssRenderer?.domElement;
-        if (css3dLayer) {
-            // Set pointer-events: none on container so clicks on terminal content pass through to canvas
-            // Children with pointer-events: auto (title bars, resize handles) will still receive events
-            css3dLayer.style.pointerEvents = 'none';
-            const css3dSource = sg.input.addSource({ id: 'css3d', element: css3dLayer });
-            ['pointerdown', 'pointermove', 'pointerup', 'dblclick', 'contextmenu', 'wheel'].forEach((e) =>
-                css3dSource.on(e),
-            );
-            console.log('[zoom-terminal] boot: CSS3D layer added as input source');
-        }
-    }
-
-    // Create selection layer and IME after renderer is mounted
-    selectionLayer = document.createElement('div');
-    selectionLayer.className = 'zt-selection-layer';
-    const graphEl = el('graph');
-    console.log('[zoom-terminal] boot: graph element', graphEl);
-    graphEl.append(selectionLayer);
-
-    ime = document.createElement('textarea');
-    console.log('[zoom-terminal] boot: ime created', ime);
-    ime.className = 'zt-ime';
-    ime.setAttribute('aria-hidden', 'true');
-    ime.tabIndex = -1;
-    ime.autocapitalize = 'off';
-    ime.autocomplete = 'off';
-    ime.spellcheck = false;
-    ime.rows = 1;
-    console.log('[zoom-terminal] boot: appending ime to graph');
-    el('graph').append(ime);
-    console.log('[zoom-terminal] boot: ime appended');
-
-    // Restore wall & layout from URL or settings
-    const urlWall = parseWall(wallParam);
-    const saved = settings.load();
-    wall = wallOf(urlWall ?? saved.wall);
-    layoutMode = (layoutParam as LayoutMode) ?? saved.layoutMode ?? 'grid';
-
-    const preset = presetOf(wall);
-    el('graph').dataset['wall'] = preset;
-    el('graph').dataset['layout'] = layoutMode;
-    el<HTMLButtonElement>('wall').textContent = `wall:${preset}`;
-    el<HTMLButtonElement>('layout').textContent = `layout:${layoutMode}`;
-
-    // Restore layout
-    const savedLayout = loadSaved();
-    const seeds = savedLayout?.length ? savedLayout : seedDefs();
-
-    for (const seed of seeds) {
-        const isSeed = 'boot' in seed;
-        const def = makeDef({
-            key: seed.key,
-            title: seed.title,
-            columns: seed.columns,
-            rows: seed.rows,
-            scale: seed.scale,
-            offset: seed.offset,
-            boot: isSeed ? seed.boot : BOOT_BANNER(seed.title),
-            worker: isSeed ? (seed as any).worker : false,
-            command: (seed as any).command,
-            cwd: (seed as any).cwd ?? seed.cwd,
-            pinned: seed.pinned,
-            leading: seed.leading,
-            opacity: seed.opacity,
-            contrast: seed.contrast,
-            tint: seed.tint,
-            panelOpen: seed.panelOpen,
-            panelSide: seed.panelSide,
-            panelWidth: seed.panelWidth,
-            wall: seed.wall,
-        });
-        defs.push(def);
-        wireScreen(def);
-    }
-
-    console.log('[zoom-terminal] boot: creating space');
-    createSpace();
-    console.log('[zoom-terminal] boot: space created');
-
-    // Wheel event handling for terminal history scrolling
-    const sg2 = renderer.getSpaceGraph();
-    if (sg2) {
-        const css3dLayer = sg2.renderer.cssRenderer?.domElement;
-        if (css3dLayer) {
-            css3dLayer.addEventListener('wheel', (event: WheelEvent) => {
-                if (!focusedKey) return;
-                const def = defOf(focusedKey);
-                if (!def) return;
-                const target = event.target as HTMLElement;
-                const screenNode = target.closest('[data-zt-key]') as HTMLElement | null;
-                if (!screenNode) return;
-                const key = screenNode.dataset.ztKey;
-                if (key !== focusedKey) return;
-                const session = def.shell;
-                if (session.wheel) {
-                    // Convert wheel delta to lines
-                    const lines = wheelLines(event.deltaY, def.rows, false);
-                    const direction = event.deltaY < 0 ? 'up' : 'down';
-                    // Get cell coordinates within the terminal
-                    const rect = screenNode.getBoundingClientRect();
-                    const x = Math.floor((event.clientX - rect.left) / cellWidth(def.scale));
-                    const y = Math.floor((rect.bottom - event.clientY) / cellHeight(def.scale, def.leading));
-                    session.wheel(x, y, direction, lines);
-                }
-            }, { passive: true });
-
-            // Click handler for screen nodes: focus the terminal when its screen node is clicked
-            css3dLayer.addEventListener('click', (event: MouseEvent) => {
-                const target = event.target as HTMLElement;
-                const screenNode = target.closest('[data-zt-key]') as HTMLElement | null;
-                if (!screenNode) return;
-                const key = screenNode.dataset.ztKey;
-                if (!key) return;
-                const def = defOf(key);
-                if (!def) return;
-                console.log('[zoom-terminal] CSS3D click: focusing terminal', key);
-                space?.focusTerminal(key);
-                setFocused(key);
-            });
-        }
-    }
-
-    initMetaframes();
-    console.log('[zoom-terminal] boot: metaframes initialized');
-    setupScreenNodeDrag();
-    console.log('[zoom-terminal] boot: screen node drag handlers registered');
-    restoreNotes();
-    console.log('[zoom-terminal] boot: notes restored');
-
-    console.log('[zoom-terminal] boot: wiring PTY readiness');
-    // Wire PTY readiness
-    for (const def of defs) {
-        if (def.kind === 'pty') {
-            const ready = pendingReady.get(def.key);
-            if (ready) {
-                pendingReady.delete(def.key);
-                void ready.then((ok) => {
-                    if (!ok && defOf(def.key) && space) {
-                        swapToSim(def);
-                        space.removeTerminal(def.key);
-                        space.addTerminal(toSpaceTerminal(def));
-                        status(`${def.key}: pty host unreachable — simulated shell instead`);
-                    }
-                });
-            }
-        }
-    }
-
-    console.log('[zoom-terminal] boot: sessionMode:', sessionMode);
-    console.log('[zoom-terminal] boot: setting focused');
-    setFocused(defs[0]?.key);
-    console.log('[zoom-terminal] boot: layout wall');
-    layoutWall(layoutMode);
-    console.log('[zoom-terminal] boot: fit all');
-    fitAll(0);
-    console.log('[zoom-terminal] boot: update wall');
-    updateWall();
-
-// Broadcast toggle
-const toggleBroadcast = (): void => {
-    broadcast = !broadcast;
-    el('broadcast').setAttribute('aria-pressed', String(broadcast));
-    status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
 };
 
-// Copy selection
-const copySelection = (): void => {
-    if (!selection) {
-        status('select text first: drag inside a window (shift while a program owns the mouse)');
-        return;
-    }
-    const sel = selection!;
-    const text = selectionText(sel);
-    if (!text.trim()) {
-        status('nothing selected');
-        return;
-    }
-    const title = defOf(sel.key)?.title ?? sel.key;
-    void navigator.clipboard
-        ?.writeText(text)
-        .then(() => status(`copied ${text.split('\n').length} lines from ${title}`))
-        .catch(() => status('clipboard blocked'));
-};
-
-// The sessions a paste or composed input goes to: broadcast, else the focused one.
-const focusedDefs = (): readonly TermDef[] =>
-    broadcast ? defs : defs.filter((def) => def.key === focusedKey);
-
-const typeText = (text: string): void => {
-    for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
-};
-
-// IME event listeners will be added in boot() after DOM is ready
-let imeListenersAdded = false;
-
+/** Word characters for a double-click selection: a path stays one word. */
 const WORD = /[\p{L}\p{N}_./~-]/u;
+
+/** The word around column `x` in a row, as a column range. */
 const wordAt = (text: string, x: number): { readonly from: number; readonly to: number } => {
     const from = clamp(x, 0, Math.max(0, text.length - 1));
     if (!WORD.test(text[from] ?? '')) return { from, to: Math.min(text.length, from + 1) };
@@ -2245,290 +840,718 @@ const wordAt = (text: string, x: number): { readonly from: number; readonly to: 
     return { from: start, to: end };
 };
 
-const bufferYToScreenY = (key: string, bufferY: number): number => {
-    const history = defOf(key)?.shell.history?.();
-    const top = history ? Math.max(0, history.total - history.offset) : 0;
-    return bufferY - top;
-};
-
-const screenYToBufferY = (key: string, screenY: number): number => {
-    const history = defOf(key)?.shell.history?.();
-    const top = history ? Math.max(0, history.total - history.offset) : 0;
-    return top + screenY;
-};
-
-const selectionOrder = (value: Selection): { from: BufferPoint; to: BufferPoint } =>
-    value.anchor.bufferY < value.focus.bufferY ||
-    (value.anchor.bufferY === value.focus.bufferY && value.anchor.x <= value.focus.x)
-        ? { from: value.anchor, to: value.focus }
-        : { from: value.focus, to: value.anchor };
-
+/** The characters a selection covers, trailing blanks trimmed as a copy would. */
 const selectionText = (value: Selection): string => {
     const snap = space?.snapshot(value.key);
     if (!snap) return '';
     const { from, to } = selectionOrder(value);
     const lines: string[] = [];
-    for (let bufferY = from.bufferY; bufferY <= to.bufferY; bufferY += 1) {
-        const screenY = bufferYToScreenY(value.key, bufferY);
-        const text = snap.lines[screenY]?.text ?? '';
-        const start = bufferY === from.bufferY ? from.x : 0;
-        const end = bufferY === to.bufferY ? Math.max(to.x + 1, start) : text.length;
+    for (let y = from.y; y <= to.y; y += 1) {
+        const text = snap.lines[y]?.text ?? '';
+        const start = y === from.y ? from.x : 0;
+        const end = y === to.y ? Math.max(to.x + 1, start) : text.length;
         lines.push(text.slice(start, end).trimEnd());
     }
     return lines.join('\n');
 };
 
+/** Anchor the IME at the focused terminal's cursor cell, or hide it. */
 const placeIme = (): void => {
     const def = focusedKey ? defOf(focusedKey) : undefined;
     if (!def) {
-        ime!.style.left = '-40px';
-        ime!.style.top = '-40px';
+        ime.style.left = '-40px';
+        ime.style.top = '-40px';
         return;
     }
+    const world = worldRects.get(def.key);
     const cursor = space?.snapshot(def.key)?.cursor;
-    const surface = defs.find(d => d.key === def.key);
-    if (!surface) return;
     const rect =
-        (cursor ? { left: surface.offset[0] + cursor.x * cellWidth(def.scale), top: surface.offset[1] - cursor.y * cellHeight(def.scale, def.leading), width: cellWidth(def.scale), height: cellHeight(def.scale, def.leading) } : undefined) ??
-        { left: surface.offset[0], top: surface.offset[1] - surface.rows * cellHeight(def.scale, def.leading), width: surface.columns * cellWidth(def.scale), height: surface.rows * cellHeight(def.scale, def.leading) };
+        (cursor ? cellScreenRect(def, cursor.x, cursor.y, 1, 1) : undefined) ??
+        (world ? worldRectToScreen(world) : undefined);
     if (!rect) return;
-    ime!.style.left = `${rect.left}px`;
-    ime!.style.top = `${rect.top}px`;
-    ime!.style.height = `${Math.max(1, rect.height)}px`;
+    ime.style.left = `${rect.left}px`;
+    ime.style.top = `${rect.top}px`;
+    ime.style.height = `${Math.max(1, rect.height)}px`;
 };
 
-dropSelection = (): void => {
-    selection = undefined;
-    selecting = false;
-    selectionLayer!.innerHTML = '';
-    paintOverlays?.();
-};
-
-paintOverlays = (): void => {
-    if (!selection) {
-        selectionLayer!.innerHTML = '';
-        return;
-    }
-    const sel = selection;
-    const surface = defs.find(d => d.key === sel.key);
-    if (!surface) {
-        dropSelection();
-        return;
-    }
-    const { from, to } = selectionOrder(sel);
-    let hasVisibleRows = false;
-    for (let bufferY = from.bufferY; bufferY <= to.bufferY; bufferY += 1) {
-        const screenY = bufferYToScreenY(surface.key, bufferY);
-        if (screenY >= 0 && screenY < surface.rows) {
-            hasVisibleRows = true;
-            break;
+const paintOverlays = (): void => {
+    selectionLayer.replaceChildren();
+    const def = selection ? defOf(selection.key) : undefined;
+    const grid = def ? gridOf(def) : undefined;
+    if (def && grid && selection) {
+        const { from, to } = selectionOrder(selection);
+        for (let y = from.y; y <= to.y; y += 1) {
+            // A multi-line selection covers the tail of the first row, whole
+            // middle rows, and the head of the last: reading order, not block.
+            const start = y === from.y ? from.x : 0;
+            const end = y === to.y ? to.x + 1 : grid.columns;
+            if (end <= start) continue;
+            const rect = cellScreenRect(def, start, y, end - start, 1);
+            if (!rect) continue;
+            const block = document.createElement('div');
+            block.className = 'zt-selection';
+            block.style.left = `${rect.left}px`;
+            block.style.top = `${rect.top}px`;
+            block.style.width = `${rect.width}px`;
+            block.style.height = `${rect.height}px`;
+            selectionLayer.append(block);
         }
     }
-    if (!hasVisibleRows) {
-        dropSelection();
-        status('selection lost: scrolled out of view');
+    placeIme();
+};
+
+const dropSelection = (): void => {
+    selection = undefined;
+    selecting = false;
+};
+
+const clearSelection = (): void => {
+    if (!selection) return;
+    dropSelection();
+    paintOverlays();
+};
+
+const copySelection = (): void => {
+    if (!selection) {
+        status('select text first: drag inside a window (shift while a program owns the mouse)');
         return;
     }
-    for (let bufferY = from.bufferY; bufferY <= to.bufferY; bufferY += 1) {
-        const screenY = bufferYToScreenY(surface.key, bufferY);
-        if (screenY < 0 || screenY >= surface.rows) continue;
-        const rowY = surface.offset[1] - bufferY * cellHeight(surface.scale, surface.leading);
-        const startX = bufferY === from.bufferY ? from.x : 0;
-        const endX = bufferY === to.bufferY ? Math.max(to.x + 1, startX) : surface.columns;
-        const startScreenX = surface.offset[0] + startX * cellWidth(surface.scale);
-        const endScreenX = surface.offset[0] + endX * cellWidth(surface.scale);
-        const selEl = document.createElement('div');
-        selEl.className = 'zt-selection';
-        selEl.style.left = `${startScreenX}px`;
-        selEl.style.top = `${rowY}px`;
-        selEl.style.width = `${endScreenX - startScreenX}px`;
-        selEl.style.height = `${cellHeight(surface.scale, surface.leading)}px`;
-        selectionLayer!.append(selEl);
+    const text = selectionText(selection);
+    if (!text.trim()) {
+        status('nothing selected');
+        return;
+    }
+    const title = defOf(selection.key)?.title ?? selection.key;
+    void navigator.clipboard
+        ?.writeText(text)
+        .then(() => status(`copied ${text.split('\n').length} lines from ${title}`))
+        .catch(() => status('clipboard blocked'));
+};
+
+/** The sessions a paste or composed input goes to: broadcast, else the focused one. */
+const focusedDefs = (): readonly TermDef[] =>
+    broadcast ? defs : defs.filter((def) => def.key === focusedKey);
+
+const typeText = (text: string): void => {
+    for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
+};
+
+ime.addEventListener('compositionstart', () => {
+    composing = true;
+});
+ime.addEventListener('compositionend', () => {
+    composing = false;
+});
+ime.addEventListener('input', (event) => {
+    // Preedit updates are composing input: sending them would type romanized
+    // fragments. The commit arrives with `isComposing` false, whatever the
+    // browser's order of `compositionend` and `input`.
+    if ((event as InputEvent).isComposing) return;
+    const text = ime.value;
+    ime.value = '';
+    if (text) typeText(text);
+});
+
+document.addEventListener(
+    'click',
+    (event) => {
+        const target = event.target as HTMLElement | null;
+        const holder = target?.closest<HTMLElement>('[data-node-id]');
+        const key =
+            (holder?.dataset.nodeId ? keyOfNode(holder.dataset.nodeId) : '') ||
+            keyAtPointer(event.clientX, event.clientY) ||
+            '';
+        if (key && defOf(key)) {
+            setFocused(key);
+            return;
+        }
+        if (
+            focusedKey &&
+            !target?.closest('.pane-head, .pane-resize, .pane-surface, .meta-widget, header')
+        )
+            setFocused(undefined);
+    },
+    true,
+);
+
+const keyTarget = ():
+    | { key: string; target: NonNullable<ReturnType<TerminalTuiSpaceController['controller']>> }
+    | undefined => {
+    if (!focusedKey || !space) return undefined;
+    const target = space.controller(focusedKey);
+    return target ? { key: focusedKey, target } : undefined;
+};
+
+const closeFocused = (): void => {
+    if (focusedKey) removeTerminal(focusedKey);
+    else status('nothing focused to close');
+};
+
+const cycleFocus = (step: number): void => {
+    if (!defs.length) return;
+    const index = defs.findIndex((def) => def.key === focusedKey);
+    const next = defs[(index + step + defs.length) % defs.length];
+    if (next) {
+        setFocused(next.key);
+        fitTerminal(next.key);
     }
 };
 
-// Keyboard shortcuts
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && focusedKey) {
-        setFocused(undefined);
-        e.preventDefault();
+const focusNth = (n: number): void => {
+    const def = defs[n - 1];
+    if (!def) return;
+    setFocused(def.key);
+    fitTerminal(def.key);
+};
+
+const cameraCentre = (): { x: number; y: number } => {
+    const view = renderer.getViewport?.();
+    return view?.center ? { x: view.center[0], y: view.center[1] } : { x: 0, y: 0 };
+};
+
+const addNote = (): void => notes?.add(cameraCentre());
+
+const toggleBroadcast = (): void => {
+    broadcast = !broadcast;
+    el('broadcast').setAttribute('aria-pressed', String(broadcast));
+    status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
+};
+
+/** Ctrl+Shift chords reach the app; everything else belongs to the terminal.
+ * Letters match the layout's own key, digits match the physical number row.
+ */
+const CHORDS: Readonly<Record<string, () => void>> = {
+    c: copySelection,
+    t: () => void addTerminal(focusedKey),
+    w: closeFocused,
+    n: addNote,
+    b: toggleBroadcast,
+    '0': fitAll,
+};
+
+const chordFor = (event: KeyboardEvent): (() => void) | undefined => {
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey) return undefined;
+    if (event.key === 'ArrowRight') return () => cycleFocus(1);
+    if (event.key === 'ArrowLeft') return () => cycleFocus(-1);
+    const digit = /^Digit(\d)$/.exec(event.code);
+    if (digit) return digit[1] === '0' ? fitAll : () => focusNth(Number(digit[1]));
+    return CHORDS[event.key.toLowerCase()];
+};
+
+document.addEventListener(
+    'keydown',
+    (event) => {
+        // An IME is composing: every key belongs to the candidate window, and
+        // Enter there commits the composition, not the shell's line.
+        if (composing || event.isComposing || event.key === 'Process') return;
+        // An editable note owns its keys: its own copy and the browser's
+        // editing shortcuts are not the app's chords.
+        if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
+            return;
+        const chord = chordFor(event);
+        if (chord) {
+            event.preventDefault();
+            event.stopPropagation();
+            chord();
+            return;
+        }
+        if (!focusedKey || !space) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            // The first Esc only drops the selection; the second frees the camera.
+            if (selection) {
+                clearSelection();
+                status('selection cleared');
+            } else setFocused(undefined);
+            return;
+        }
+        const focused = keyTarget();
+        if (!focused) return;
+        if (broadcast) {
+            for (const def of defs) space.controller(def.key)?.key(event);
+            event.preventDefault();
+            return;
+        }
+        if (focused.target.key(event)) event.preventDefault();
+    },
+    true,
+);
+document.addEventListener('keyup', (event) => {
+    if (!focusedKey || !space) return;
+    // Key releases are kitty held-key events: only simulated TUI apps track
+    // them. A real PTY never negotiated release reporting, and fish/bash
+    // re-read the release CSI as a second keypress.
+    if (broadcast) {
+        for (const def of defs) if (def.kind === 'sim') space.controller(def.key)?.keyup(event);
+        return;
     }
-    if (e.key === ' ' && e.ctrlKey && e.shiftKey) {
-        cycleWall();
-        e.preventDefault();
+    if (defOf(focusedKey)?.kind === 'sim') space.controller(focusedKey)?.keyup(event);
+});
+document.addEventListener(
+    'paste',
+    (event) => {
+        if (!focusedKey || !space) return;
+        if ((event.target as HTMLElement)?.closest?.('[data-meta-body], [contenteditable="true"]'))
+            return;
+        const text = event.clipboardData?.getData('text');
+        if (!text) return;
+        // Each session frames the paste only if its program negotiated it.
+        for (const def of focusedDefs()) space.controller(def.key)?.input(def.shell.paste(text));
+        event.preventDefault();
+    },
+    true,
+);
+
+// Mouse + wheel into focused apps. The cell is resolved from model geometry:
+// which terminal's world rect holds the point, then which grid cell inside it.
+
+let mouseDragging = false;
+el('graph').addEventListener(
+    'pointerdown',
+    (event) => {
+        const cell = cellAtPointer(event as PointerEvent);
+        if (!cell) return;
+        setFocused(cell.key);
+        const def = defOf(cell.key);
+        if (!def) return;
+        // A program that tracks the mouse owns the pointer; Shift (or a plain
+        // shell that never asked) selects text instead of reporting a press.
+        if (event.shiftKey || !def.shell.tracksMouse()) {
+            const point = cellIn(def, event.clientX, event.clientY);
+            if (!point) return;
+            selecting = true;
+            selection = {
+                key: cell.key,
+                // Shift extends an existing selection in the same window.
+                anchor: selection?.key === cell.key ? selection.anchor : point,
+                focus: point,
+            };
+            paintOverlays();
+        } else {
+            mouseDragging = true;
+            cell.target.mouseDown(cell.x, cell.y, 'left');
+        }
+        event.preventDefault();
+        event.stopPropagation();
+    },
+    true,
+);
+window.addEventListener('pointermove', (event) => {
+    if (selecting && selection) {
+        const def = defOf(selection.key);
+        const point = def ? cellIn(def, event.clientX, event.clientY) : undefined;
+        if (!point || (point.x === selection.focus.x && point.y === selection.focus.y)) return;
+        selection = { ...selection, focus: point };
+        paintOverlays();
+        return;
     }
-    if (e.key === 'l' && e.ctrlKey && e.shiftKey) {
-        cycleLayout();
-        e.preventDefault();
+    if (!mouseDragging) return;
+    const cell = cellAtPointer(event);
+    if (cell) cell.target.mouseMove(cell.x, cell.y, 'left');
+});
+window.addEventListener('pointerup', (event) => {
+    if (selecting) {
+        selecting = false;
+        // A click without a drag selects nothing: it only focuses.
+        if (
+            selection &&
+            selection.anchor.x === selection.focus.x &&
+            selection.anchor.y === selection.focus.y
+        )
+            clearSelection();
+        else paintOverlays();
+        return;
     }
-    if (e.key === 'n' && e.ctrlKey) {
-        addTerminal();
-        e.preventDefault();
-    }
-    if (e.key === 't' && e.ctrlKey) {
-        tileAll();
-        e.preventDefault();
-    }
-    if (e.key === 'u' && e.ctrlKey) {
-        focusNextUnread();
-        e.preventDefault();
-    }
-    if (e.key === 'b' && e.ctrlKey && e.shiftKey) {
-        toggleBroadcast();
-        e.preventDefault();
-    }
-    if (e.key === 'c' && e.ctrlKey && e.shiftKey) {
-        copySelection();
-        e.preventDefault();
-    }
-    if (e.key === 'p' && e.ctrlKey && e.shiftKey) {
-        if (focusedKey) togglePanel(focusedKey);
-        e.preventDefault();
-    }
-    if (e.key === '0' && e.ctrlKey && e.shiftKey) {
-        fitAll();
-        e.preventDefault();
-    }
-    if (e.key === 'w' && e.ctrlKey && e.shiftKey) {
-        if (focusedKey) removeTerminal(focusedKey);
-        e.preventDefault();
-    }
-    // Digits 1-9 for window focus
-    if (e.ctrlKey && e.shiftKey && /^Digit[1-9]$/.test(e.code)) {
-        const idx = parseInt(e.code.slice(-1), 10) - 1;
-        const keys = defs.map(d => d.key);
-        if (keys[idx]) setFocused(keys[idx]);
-        e.preventDefault();
-    }
-    // Arrow keys for camera (when no terminal focused)
-    if (!focusedKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-        // Could cycle focus
-    }
+    if (!mouseDragging) return;
+    mouseDragging = false;
+    const cell = cellAtPointer(event);
+    if (cell) cell.target.mouseUp(cell.x, cell.y, 'left');
+});
+el('graph').addEventListener(
+    'wheel',
+    (event) => {
+        // Ctrl+wheel is the camera's: over a window that covers the viewport it
+        // is the only way to zoom the space itself. Not consumed here, so the
+        // renderer's own wheel handling still sees it.
+        if (event.ctrlKey) return;
+        const cell = cellAtPointer(event as WheelEvent);
+        if (!cell) return;
+        const def = defOf(cell.key);
+        if (!def) return;
+        clearSelection();
+        const direction = event.deltaY > 0 ? 'down' : 'up';
+        // History first: a session that keeps scrollback owns the wheel unless
+        // its program claimed it, and Shift always reaches that history even
+        // when the program tracks the mouse. Scrolling never steals focus.
+        const lines = wheelLines(event.deltaY, def.rows, event.shiftKey);
+        if (event.shiftKey && def.shell.scroll)
+            def.shell.scroll(direction === 'up' ? lines : -lines);
+        else if (!def.shell.wheel?.(cell.x, cell.y, direction, lines))
+            cell.target.wheelCell(cell.x, cell.y, direction);
+        event.preventDefault();
+        event.stopPropagation();
+    },
+    { capture: true, passive: false },
+);
+el('graph').addEventListener('dblclick', (event) => {
+    // Double-click the title bar dives (frames.ts); double-click the text
+    // selects the word under the pointer, as any terminal does. Diving the
+    // camera on a text double-click would lose the word you aimed at.
+    const cell = cellAtPointer(event as unknown as MouseEvent);
+    if (!cell) return;
+    const text = space?.snapshot(cell.key)?.lines[cell.y]?.text ?? '';
+    const word = wordAt(text, cell.x);
+    selection = {
+        key: cell.key,
+        anchor: { x: word.from, y: cell.y },
+        focus: { x: Math.max(word.from, word.to - 1), y: cell.y },
+    };
+    paintOverlays();
+    event.preventDefault();
 });
 
-    // Toolbar buttons
-    el<HTMLButtonElement>('wall').addEventListener('click', cycleWall);
-    el<HTMLButtonElement>('layout').addEventListener('click', cycleLayout);
-    el<HTMLButtonElement>('add-terminal').addEventListener('click', () => addTerminal());
-    el<HTMLButtonElement>('add-note').addEventListener('click', () => {
-        const view = renderer.getViewport?.();
-        const center = view?.center ?? [0, 0, 0];
-        addNote({ x: center[0], y: center[1] });
-    });
-    el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
-    el<HTMLButtonElement>('fit').addEventListener('click', () => fitAll());
-    el('wall-summary').addEventListener('click', focusNextUnread);
-    el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
+// ---------------------------------------------------------------------------
+// Frames host
 
-    // Keyboard click handling (on-screen keyboard)
-    el('graph').addEventListener('click', (e) => {
-        const keyBtn = (e.target as HTMLElement).closest<HTMLButtonElement>('.zt-kbd-key[data-key]');
-        if (!keyBtn) return;
-        const key = keyBtn.dataset['key'];
-        if (!key) return;
-        const def = focusedKey ? defOf(focusedKey) : undefined;
+/**
+ * The frame's rect, projected from the window's model-space bounds.
+ * `projectWorld` answers in the stage container's own coordinate space (the
+ * canvas origin), which is exactly the space the frame is positioned in.
+ */
+const worldRectToScreen = (rect: { x: number; y: number; width: number; height: number }) => {
+    const topLeft = renderer.projectWorld?.([rect.x, rect.y + rect.height, 0]);
+    const bottomRight = renderer.projectWorld?.([rect.x + rect.width, rect.y, 0]);
+    if (!topLeft || !bottomRight) return undefined;
+    return {
+        left: Math.min(topLeft.x, bottomRight.x),
+        top: Math.min(topLeft.y, bottomRight.y),
+        width: Math.abs(bottomRight.x - topLeft.x),
+        height: Math.abs(bottomRight.y - topLeft.y),
+    };
+};
+
+const noteRect = (key: string): NoteRect | undefined => notes?.rectOf(key);
+
+const frameKeys = (): readonly string[] => [
+    ...defs.map((def) => def.key),
+    ...(notes?.keys() ?? []),
+];
+
+frames = mountFrames({
+    stage: el('graph'),
+    keys: frameKeys,
+    kindOf: (key) => (key.startsWith('note:') ? 'note' : 'terminal'),
+    titleOf: (key) => defOf(key)?.title ?? key.replace('note:', 'note '),
+    statusOf,
+    sizeOf: (key) => {
+        const def = defOf(key);
+        return { columns: def?.columns ?? 68, rows: def?.rows ?? 20 };
+    },
+    scaleOf: (key) => defOf(key)?.scale ?? 1,
+    rectOf: (key) => {
+        const note = noteRect(key);
+        if (note) return worldRectToScreen(note);
+        const rect = worldRects.get(key);
+        return rect ? worldRectToScreen(rect) : undefined;
+    },
+    pxPerUnit,
+    cellOf: (key) => {
+        const scale = defOf(key)?.scale ?? 1;
+        return { charW: cellWidth(scale), lineH: cellHeight(scale) };
+    },
+    noteSizeOf: (key) => {
+        const note = noteRect(key);
+        return { width: note?.width ?? 0, height: note?.height ?? 0 };
+    },
+    onGrab: (key) => {
+        // Grabbing a note's head moves the note; grabbing a window's head also
+        // makes that window the typing target.
+        if (defOf(key)) setFocused(key);
+    },
+    onMove: (key, dx, dy) => {
+        const def = defOf(key);
+        if (!def) {
+            notes?.move(key, dx, dy);
+            return;
+        }
+        def.offset = [def.offset[0] + dx, def.offset[1] + dy];
+        relayout();
+    },
+    onResize: (key, columns, rows) => {
+        const def = defOf(key);
+        if (!def || !space) return;
+        def.columns = columns;
+        def.rows = rows;
+        // The program decides its own reflow; the grid box follows immediately.
+        space.resize(key, columns, rows);
+        relayout();
+    },
+    onNoteResize: (key, width, height) => notes?.resize(key, width, height),
+    onScale: (key, scale) => {
+        // Font size is the host's own em: no re-mount, no grid change. The
+        // node box (and the world rect) regrows with it.
+        const def = defOf(key);
         if (!def) return;
-        const controller = space?.controller(def.key);
-        if (!controller) return;
-        // Map key names to shortcuts
-        const shortcutMap: Record<string, string> = {
-            '⌫': 'backspace',
-            '⏎': 'enter',
-            '⇧': 'shift',
-            '⌃': 'ctrl',
-            '⌥': 'alt',
-            '⌘': 'meta',
-            '␣': 'space',
-            '←': 'left',
-            '→': 'right',
-            '↑': 'up',
-            '↓': 'down',
-            '\\': 'backslash',
-        };
-        const shortcut = shortcutMap[key] ?? key.toLowerCase();
-        controller.press(shortcut);
-        placeIme();
+        def.scale = scale;
+        relayout();
+        status(`${def.title} font ${scale.toFixed(2)}×`);
+    },
+    onSettled: () => {
+        saveLayout();
+        frames?.refreshRects();
+    },
+    onAction: (key, action: FrameAction) => {
+        const def = defOf(key);
+        if (action === 'close') {
+            if (def) removeTerminal(key);
+            else notes?.remove(key);
+            return;
+        }
+        if (action === 'pin') {
+            notes?.togglePin(key);
+            return;
+        }
+        if (!def) {
+            if (action === 'focus') renderer.fit([key], { padding: 48 });
+            return;
+        }
+        if (action === 'bottom') {
+            def.shell.follow?.();
+            frames?.syncChrome();
+            return;
+        }
+        setFocused(key);
+        fitTerminal(key);
+    },
+});
+
+// ---------------------------------------------------------------------------
+// Boot
+
+const buildInitialDefs = (): TermDef[] => {
+    const saved = loadSaved();
+    if (saved?.length) {
+        counter = saved.length;
+        return saved.map((entry, index) => {
+            const def = makeDef(
+                entry.key,
+                entry.title,
+                entry.columns,
+                entry.rows,
+                entry.scale,
+                entry.offset,
+                BOOT_BANNER(entry.title),
+                false,
+                index === 0 ? programParam : undefined,
+                entry.cwd,
+            );
+            // A PTY session re-runs the program in the saved directory; only the
+            // simulated shell can take its scrollback back.
+            if (def.kind === 'sim') def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
+            return def;
+        });
+    }
+    return seedDefs().map((seed, index) =>
+        makeDef(
+            seed.key,
+            seed.title,
+            seed.columns,
+            seed.rows,
+            seed.scale,
+            seed.offset,
+            seed.boot,
+            seed.worker,
+            index === 0 ? programParam : undefined,
+        ),
+    );
+};
+
+const boot = async (): Promise<void> => {
+    await renderer.mount(el('graph'), { theme: THEME, projection: '2d' });
+    notes = mountNotes({
+        stage: el('graph'),
+        projectWorld: (point) => renderer.projectWorld?.(point),
+        worldAt,
+        pxPerUnit,
+        onChange: () => {
+            reproject();
+            frames?.syncChrome();
+            paintOverlays();
+        },
+    });
+    // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
+    if (modeParam !== 'sim') {
+        sessionMode = 'pty';
+        try {
+            const res = await fetch('/pty-health', { signal: AbortSignal.timeout(1500) });
+            if (!res.ok) sessionMode = 'sim';
+        } catch {
+            sessionMode = 'sim';
+        }
+    }
+    const initial = buildInitialDefs();
+    defs.push(...initial);
+    if (sessionMode === 'pty') {
+        await Promise.all(
+            initial.map(async (def) => {
+                const ready = pendingReady.get(def.key);
+                if (!ready) return;
+                pendingReady.delete(def.key);
+                const ok = await Promise.race([
+                    ready,
+                    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
+                ]);
+                if (!ok) swapToSim(def);
+            }),
+        );
+    }
+    createSpace();
+    // The space was not bound during its first fragment render: project now.
+    reproject();
+    for (const def of defs) wireScreen(def);
+    status(
+        sessionMode === 'pty'
+            ? 'real shells via pty host — click a terminal to type'
+            : 'pty host offline — simulated shells',
+    );
+
+    // Windows declare their own affordance through the surface element inside
+    // each frame; row and backdrop nodes are glyph carriers and surfaces, not
+    // framed targets (framing a row drew a rectangle around one line).
+    metaframes = mountMetaframes(el('graph'), {
+        affordancesForNode: (id) => (id.endsWith(':bg') ? [] : undefined),
+    });
+    renderer.on('viewportChange', () => {
+        metaframes?.refresh();
+        frames?.refreshRects();
+        paintOverlays();
+    });
+    frames.syncChrome();
+    fitAll();
+    status('camera free — click a terminal to type · hover a head/corner for grips');
+
+    // Frame rects need one frame to settle after fit.
+    requestAnimationFrame(() => {
+        frames?.refreshRects();
+        paintOverlays();
     });
 
-    // Periodic IME positioning
-    setInterval(placeIme, 100);
+    // Host clock: advance apps, drain shell jobs, ship clipboard.
+    setInterval(() => {
+        if (document.visibilityState !== 'visible' || !space) return;
+        const now = Date.now();
+        let chrome = false;
+        for (const def of [...defs]) {
+            const controller = space.controller(def.key);
+            if (!controller) continue;
+            const ticked = def.shell.tick(now);
+            const redrawn = def.shell.redrawn?.() ?? false;
+            controller.advance(100);
+            if (ticked) markOutput(def);
+            if (ticked || redrawn) {
+                controller.refreshFromApp(true);
+                chrome = true;
+            }
+            for (const text of controller.copied()) {
+                navigator.clipboard?.writeText(text).catch(() => undefined);
+                status(`copied: ${text.slice(0, 48)}`);
+            }
+            // A window whose program is gone has nothing left to show: close it
+            // rather than leave a frozen frame behind.
+            if (def.shell.exited()) {
+                removeTerminal(def.key);
+                chrome = true;
+            }
+        }
+        if (chrome) frames?.syncChrome();
+    }, 100);
 
-    // Expose for shot script
-    console.log('[zoom-terminal] boot: setting __zt');
-    (window as any).__zt = {
+    const capabilities = (): string[] => [
+        'pty',
+        'focus',
+        'broadcast',
+        'chords',
+        'paste',
+        'ime',
+        'selection',
+        'copy',
+        'wheel',
+        'mouse-report',
+        'move',
+        'grid-resize',
+        'font-resize',
+        'dive',
+        'fit',
+        'tile',
+        'notes',
+        'frames',
+        'metaframes',
+        'unread',
+        'busy',
+        'idle',
+        'scroll',
+        'size',
+        'scale',
+        'layout',
+        'persistence',
+        'cwd',
+        'close',
+        'exit',
+        'commands',
+        'api',
+        'zoom',
+        'pan',
+        'matrix',
+        'panel',
+        'motion',
+        'wall',
+    ];
+
+    (window as unknown as { __zt: unknown }).__zt = {
         ready: true,
         renderer,
         space: () => space,
-        metaframes: () => frames,
+        metaframes: () => metaframes,
         mode: () => sessionMode,
-        defs: () => defs,
-        wall: () => wall,
-        layoutMode: () => layoutMode,
-        focusedKey: () => focusedKey,
-        focused,
-        text,
-        status: getStatus,
-        notes: notesObj.keys,
+        defs: () =>
+            defs.map(({ key, title, columns, rows, scale, offset, kind }) => ({
+                key,
+                title,
+                columns,
+                rows,
+                scale,
+                offset,
+                kind,
+            })),
+        active: () => space?.active() ?? '',
+        focused: () => focusedKey,
+        text: (key: string) =>
+            (space?.snapshot(key)?.lines ?? []).map((line) => line.text).join('\n'),
+        addTerminal: () => addTerminal(),
+        removeTerminal: (key: string) => removeTerminal(key),
+        fitAll: () => fitAll(),
+        fitTerminal: (key: string) => fitTerminal(key),
+        fitPanel: (key: string) => fitPanel(key),
+        tileAll: () => tileAll(),
+        setFocused: (key: string | undefined) => setFocused(key),
+        notes: () => notes?.keys() ?? [],
+        cwd: (key: string) => defOf(key)?.shell.cwd?.(),
+        scroll: (key: string, delta: number) => defOf(key)?.shell.scroll?.(delta),
+        history: (key: string) => defOf(key)?.shell.history?.(),
+        status: (key: string) => statusOf(key),
+        selection: () =>
+            selection ? { key: selection.key, text: selectionText(selection) } : undefined,
+        copy: () => copySelection(),
         capabilities,
-        cwd,
-        selection: getSelection,
-        setFocused,
-        fitAll,
-        fitTerminal,
-        fitPanel,
-        tileAll,
-        addTerminal,
-        addNote,
-        toggleBroadcast,
+        toggleBroadcast: () => toggleBroadcast(),
+        addNote: () => addNote(),
     };
-    console.log('[zoom-terminal] boot: __zt set');
+};
 
-    // Force renderer to update DOM
-    renderer.render?.();
+el<HTMLButtonElement>('add-terminal').addEventListener('click', () => addTerminal(focusedKey));
+el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
+el<HTMLButtonElement>('tile').addEventListener('click', tileAll);
+el<HTMLButtonElement>('fit').addEventListener('click', fitAll);
+el<HTMLButtonElement>('broadcast').addEventListener('click', toggleBroadcast);
 
-    // Give the renderer time to update the DOM (CSS3D layer needs time to create HtmlNode elements)
-    await new Promise((r) => setTimeout(r, 500));
-
-    status('ready — click a terminal to type, Esc releases');
-
-    // Add IME event listeners now that DOM is ready
-    if (!imeListenersAdded && ime) {
-        const imeEl = ime;
-        imeEl.addEventListener('compositionstart', () => { composing = true; });
-        imeEl.addEventListener('compositionend', () => { composing = false; });
-        imeEl.addEventListener('input', (event) => {
-            if ((event as InputEvent).isComposing) return;
-            const text = imeEl.value;
-            imeEl.value = '';
-            if (text) typeText(text);
-        });
-        imeListenersAdded = true;
-        console.log('[zoom-terminal] boot: IME listeners added');
-    }
-
-        console.log('[zoom-terminal] boot: complete');
-    console.log('[zoom-terminal] boot: returning');
-}
-console.log('[zoom-terminal] boot function returned');
-
-// Use global flag to persist across HMR re-evaluations
-const BOOTED_KEY = '__zt_booted';
-let bootPromise: Promise<void> | null = null;
-function bootOnce(): Promise<void> {
-    if (bootPromise) return bootPromise;
-    if ((window as any)[BOOTED_KEY]) {
-        console.log('[zoom-terminal] bootOnce: already booted (global flag), skipping');
-        return Promise.resolve();
-    }
-    // Set flag immediately to prevent concurrent boots
-    (window as any)[BOOTED_KEY] = true;
-    bootPromise = (async () => {
-        await boot();
-    })();
-    return bootPromise;
-}
-
-bootOnce();
-// HMR trigger
-// HMR trigger
-// HMR trigger
+void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));
