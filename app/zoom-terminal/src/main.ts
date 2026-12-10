@@ -2080,3 +2080,4 @@ function bootOnce(): Promise<void> {
 
 bootOnce();
 // HMR trigger
+// HMR trigger
