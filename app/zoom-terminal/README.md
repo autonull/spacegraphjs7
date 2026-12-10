@@ -18,7 +18,8 @@ program asked for the mouse — a plain prompt never sees either.
 Notes are part of the same space: `+note` drops one beside whatever you are
 looking at, ready to type into. Drag its head to move it, pull its corner to
 resize it, `⇲` pins it over the screen as a fixed widget, `⇱` drops it back
-into the space.
+into the space. Notes persist across reloads — text, pin state and placement
+— and a pinned welcome note greets a first run.
 
 Every terminal also carries a pop-out control satellite (the `⚙` head button, or
 `Ctrl+Shift+P` for the focused window): a docked world surface beside the
@@ -28,9 +29,12 @@ so it packs tight at overview zoom and spreads comfortable up close;
 dragging its head parks it where you leave it, and toggling `Side` returns
 it to the parked spot beside its window. `⛶ Fit` frames the terminal and
 its satellite together, `Duplicate` clones the window with its settings,
-and `Reset` restores the default font and grid. Sizes are per-window —
-the seeded windows deliberately span scales and shapes (a wide large-print
-banner, a tall dim log column) to show it.
+and `Reset` restores the default font and grid. Sizes are per-window and
+persist with the layout across reloads, along with each window's position,
+title and working directory (simulated shells also keep their scrollback;
+real PTY programs relaunch fresh in their saved directory). The seeded
+windows deliberately span scales and shapes (a wide large-print banner, a
+tall dim log column) to show it.
 
 ## Run
 

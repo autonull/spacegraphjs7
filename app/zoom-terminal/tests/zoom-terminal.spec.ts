@@ -426,6 +426,10 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     await page.waitForTimeout(300);
     const after = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
     expect(after!.x - before!.x).toBeGreaterThan(80);
+    const draggedPos = await page.evaluate(
+        (k) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === k)?.position,
+        key,
+    );
 
     // Pinning swaps the node for a fixed widget, keeping the text; unpinning
     // brings the node back.
@@ -441,6 +445,22 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
         'ship the retry loop',
     );
+
+    // Notes persistence is on (TODO7 §1 step 2): text and the dragged
+    // position survive a reload.
+    await page.reload();
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.waitForTimeout(600);
+    expect(await notesOf(page)).toEqual([key]);
+    expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
+        'ship the retry loop',
+    );
+    const restoredPos = await page.evaluate(
+        (k) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === k)?.position,
+        key,
+    );
+    expect(Math.abs(restoredPos![0] - draggedPos![0])).toBeLessThan(25);
+    expect(Math.abs(restoredPos![1] - draggedPos![1])).toBeLessThan(25);
 });
 
 test('clicking a plain prompt types no mouse report', async ({ page }) => {
@@ -782,7 +802,7 @@ test('ctrl+shift+= and ctrl+shift+- size the focused terminal font', async ({ pa
     expect((await defOf(page, 'shell')).scale).toBeCloseTo(before, 2);
 });
 
-test('ctrl+shift+z relaunches the last closed terminal fresh (scrollback restore disabled)', async ({ page }) => {
+test('ctrl+shift+z relaunches the last closed sim terminal with its scrollback', async ({ page }) => {
     await page.goto('/?mode=sim');
     await page.waitForFunction(() => window.__zt?.ready === true);
     await typeIn(page, 'shell', 'echo ZT_REOPEN_ME');
@@ -798,10 +818,10 @@ test('ctrl+shift+z relaunches the last closed terminal fresh (scrollback restore
     await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForTimeout(600);
     expect((await defsOf(page)).map((def) => def.key)).toContain('shell');
-    // Scrollback restore is still off (TODO7 §1 step 3): fresh boot lines.
+    // Sim scrollback restore is on (TODO7 §1 step 3): the echoed line is back.
     const text = await textOf(page, 'shell');
-    expect(text).toContain('zoom-shell — shell');
-    expect(text).not.toContain('ZT_REOPEN_ME');
+    expect(text).toContain('zoom-shell — main shell');
+    expect(text).toContain('ZT_REOPEN_ME');
     expect(await focusedOf(page)).toBe('shell');
 });
 
@@ -904,6 +924,23 @@ test('layout persists across reload: added window, rename and grid come back', a
     await page.waitForTimeout(600);
     const restored = (await defsOf(page)).find((def) => def.key === added!.key);
     expect(restored).toMatchObject({ title: 'persisted', columns: 72, rows: 21, scale: 1 });
+});
+
+test('sim scrollback survives reload with the layout', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await typeIn(page, 'shell', 'echo ZT_SCROLLBACK_MARKER');
+    await page.waitForTimeout(600);
+    // Any layout mutation snapshots the sim scrollback into localStorage.
+    await page.evaluate(() => window.__zt.addTerminal());
+    await page.waitForTimeout(300);
+
+    await page.reload();
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.waitForTimeout(600);
+    const text = await textOf(page, 'shell');
+    expect(text).toContain('zoom-shell — main shell');
+    expect(text).toContain('ZT_SCROLLBACK_MARKER');
 });
 
 test('duplicate clones the focused terminal and focuses the copy', async ({ page }) => {
@@ -1102,11 +1139,12 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
     await page.waitForFunction(() => window.__zt?.ready === true);
     await page.evaluate(() => window.__zt.addNote());
     await page.waitForTimeout(700);
+    const [noteKey] = await notesOf(page);
     await setFocused(page, 'logs');
     await page.waitForTimeout(400);
 
     // Drag the note so its card covers the logs head (the 09-note shape).
-    const noteHead = await centerOf(page, '[data-zt-key="note:1"] .pane-head');
+    const noteHead = await centerOf(page, `[data-zt-key="${noteKey}"] .pane-head`);
     const logsHead = await centerOf(page, '[data-zt-key="logs"] .pane-head');
     await page.mouse.move(noteHead.x, noteHead.y);
     await page.mouse.down();
@@ -1116,9 +1154,9 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
 
     // Inside the note∩logs overlap the note must be on top: no terminal
     // chrome slicing across the card, and the press must not land on logs.
-    const probe = await page.evaluate(() => {
+    const probe = await page.evaluate((key) => {
         const note = document
-            .querySelector('[data-node-id="note:1"]')
+            .querySelector(`[data-node-id="${key}"]`)
             ?.getBoundingClientRect();
         const logs = document
             .querySelector('[data-zt-key="logs"]')
@@ -1129,7 +1167,7 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
         return x < Math.min(note.right, logs.right) && y < Math.min(note.bottom, logs.bottom)
             ? { x, y }
             : null;
-    });
+    }, noteKey);
     if (!probe) throw new Error('note does not overlap logs after drag');
     const top = await page.evaluate((pt: { x: number; y: number }) => {
         const el = document.elementFromPoint(pt.x, pt.y);
@@ -1141,7 +1179,7 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
         );
     }, probe);
     expect(top).not.toBe('logs');
-    expect(top).toContain('note:1');
+    expect(top).toContain(noteKey);
 
     await setFocused(page, 'logs');
     await page.waitForTimeout(500);

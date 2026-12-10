@@ -1,7 +1,7 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
 import { escapeHtml } from './text';
-import { clamp, DEFAULT_COLUMNS, DEFAULT_ROWS, keyOfNode } from './util';
+import { clamp, DEFAULT_COLUMNS, DEFAULT_ROWS, keyOfNode, SURFACE } from './util';
 
 /**
  * Satellite control nodes: one optional graph node per terminal, parked
@@ -152,11 +152,11 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
                 minWidth: panelWidth,
                 minHeight: panelHeight,
                 style: {
-                    background: '#1b1f24',
-                    border: '1px solid #30353c',
+                    background: SURFACE.panel,
+                    border: `1px solid ${SURFACE.line}`,
                     borderRadius: '6px',
                     overflow: 'hidden',
-                    color: '#c7cdd5',
+                    color: SURFACE.text,
                     fontFamily: FONT_FAMILY,
                 },
             },

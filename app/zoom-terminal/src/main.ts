@@ -33,13 +33,21 @@ import {
     type FindMatch,
     type SavedTerm,
 } from './text';
-import { clamp, DEFAULT_COLUMNS, DEFAULT_ROWS, insideRect, keyOfNode } from './util';
+import {
+    clamp,
+    DEFAULT_COLUMNS,
+    DEFAULT_ROWS,
+    insideRect,
+    keyOfNode,
+    LIGHT_SCHEME,
+    SURFACE,
+} from './util';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
  * a MetaFrame-owned plate (move head / resize corner), click-to-type routing
- * with Esc release. Layout persistence is on; scrollback and notes
- * restore stay off — see LAYOUT_ENABLED / RESTORE_ENABLED below, TODO7 §1.
+ * with Esc release. Layout, sim-scrollback and notes persistence are on
+ * (TODO7 §1 complete) — see LAYOUT_ENABLED / RESTORE_ENABLED below.
  */
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -64,7 +72,27 @@ const DARK_TOKENS: DesignTokens = {
         canvasText: '#c7cdd5',
     },
 };
-const THEME = themeFromDesignTokens(DARK_TOKENS, {
+const LIGHT_TOKENS: DesignTokens = {
+    ...defaultTokens,
+    colors: {
+        ...defaultTokens.colors,
+        background: '#f3f4f6',
+        card: '#ffffff',
+        muted: '#eceff3',
+        foreground: '#20262e',
+        mutedForeground: '#5f6b78',
+        border: '#d9dee6',
+        accent: '#5b6770',
+        success: '#4d7a57',
+        warning: '#8a6d2f',
+        destructive: '#b35454',
+        edge: '#9aa5b1',
+        selection: '#1f6feb',
+        ring: '#1f6feb',
+        canvasText: '#20262e',
+    },
+};
+const THEME = themeFromDesignTokens(LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS, {
     defaults: { ...DEFAULT_THEME, fontSize: 13 },
     // Terminals are monospace: the theme carries the mono stack so core
     // labels and HtmlNode chrome never fall back to the sans default.
@@ -107,14 +135,13 @@ const LAYOUT_KEY = 'zoom-terminal:layout-v2';
 /**
  * Layout restore is ON (TODO7 §1 step 1): saved windows — grid, offset,
  * font, panel side/parking, cwd — boot back across reloads, sanitized by
- * `sanitizeSavedTerms`. Scrollback restore stays OFF: PTY sessions relaunch
- * fresh in their saved cwd (a PTY's `restore()` is a no-op anyway) and sim
- * lines are neither written nor read back. Notes persistence has its own
- * later switch in notes.ts. Flip RESTORE_ENABLED deliberately when sim
- * scrollback earns it (TODO7 §1 step 3).
+ * `sanitizeSavedTerms`. Sim scrollback restore is ON too (step 3): PTY
+ * sessions still relaunch fresh in their saved cwd (a PTY's `restore()`
+ * is a no-op), so only sim lines are written and read back. Notes persistence
+ * has its own switch in notes.ts, also on (step 2).
  */
 const LAYOUT_ENABLED = true;
-const RESTORE_ENABLED = false;
+const RESTORE_ENABLED = true;
 
 const loadSaved = (): SavedTerm[] | undefined => {
     try {
@@ -222,8 +249,9 @@ const saveLayout = (): void => {
                     panelOpen: def.panelOpen,
                     panelSide: def.panelSide,
                     ...(def.panelOffset ? { panelOffset: def.panelOffset } : {}),
-                    // Scrollback lines are written only when restore reads them.
-                    ...(RESTORE_ENABLED
+                    // Scrollback lines are written only for sim sessions:
+                    // PTY restore is a no-op, so its lines are never read back.
+                    ...(RESTORE_ENABLED && def.kind === 'sim'
                         ? def.shell.snapshotState()
                         : { cwd: def.shell.cwd?.() }),
                 })),
@@ -365,7 +393,7 @@ const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['n
             style: {
                 borderRadius: '0',
                 overflow: 'hidden',
-                background: '#16191d',
+                background: SURFACE.card,
                 // Monospace compounds with the grid maths: cellWidth() measures
                 // this stack, so the node must render in exactly it.
                 fontFamily: FONT_FAMILY,
@@ -749,7 +777,7 @@ const reopenClosed = (): void => {
     }
     // Restore after mounting: the app settles its restored lines into the
     // mounted frame (pre-mount settles are overwritten by the mount render).
-    // Disabled with RESTORE_ENABLED (see above): reopen relaunches fresh.
+    // Sim only; PTY reopen relaunches fresh in the captured cwd.
     if (RESTORE_ENABLED && def.kind === 'sim')
         def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
     fitTerminal(key);
@@ -1726,8 +1754,7 @@ const buildInitialDefs = (): TermDef[] => {
             });
             if (entry.panelOffset) def.panelOffset = entry.panelOffset;
             // A PTY session re-runs the program in the saved directory; only the
-            // simulated shell can take its scrollback back, when that surface
-            // is enabled (TODO7 §1 step 3).
+            // simulated shell can take its scrollback back (TODO7 §1 step 3).
             if (RESTORE_ENABLED && def.kind === 'sim')
                 def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
             return def;

@@ -1,5 +1,8 @@
 # TODO7 — Zoom-terminal: deferred remainder from TODO6
 
+Status: **complete** — §1 (restore, all three surfaces) and §2 (light
+theme) shipped; §3/§4 carry forward as standing triggers in `TODO8.md`.
+
 Purpose: everything TODO6 deliberately did not finish, recorded so a fresh
 session can resume without re-deciding it. Judge against the same five
 words as TODO6 §0 (usable, useful, flexible, reliable, beautiful).
@@ -10,20 +13,19 @@ commands and ports are unchanged (`app/zoom-terminal/`: `pnpm run dev`,
 `pnpm exec vitest run app/zoom-terminal/tests` from the repo root —
 Playwright only matches `*.spec.ts`, unit tests are `*.test.ts`).
 
-Current state at handoff: 43/43 e2e, 15/15 unit tests, typecheck clean,
+Current state at handoff: 44/44 e2e, 15/15 unit tests, typecheck clean,
 shots recaptured and reviewed. TODO6 Phases A/B/C1/C2/D are done.
 
 ---
 
 ## 1. Restore re-enable, per surface (was TODO6 C3)
 
-Layout restore is **on** (step 1 below); scrollback and notes stay off
-until their surfaces earn it: the space hosts arbitrary TUI apps, not
-just shells, and snapshotting foreign state generically is the risk
-TODO6 C3 recorded. Switches: `LAYOUT_ENABLED = true` /
-`RESTORE_ENABLED = false` in `src/main.ts` (`zoom-terminal:layout-v2`),
-and the notes switch still false in `src/notes.ts`
-(`zoom-terminal:notes-v2`).
+All restore surfaces are **on**: `LAYOUT_ENABLED = true` and
+`RESTORE_ENABLED = true` in `src/main.ts` (`zoom-terminal:layout-v2`),
+notes switch true in `src/notes.ts` (`zoom-terminal:notes-v2`). PTY
+sessions relaunch fresh in their saved cwd (their `restore()` is a
+no-op by design); sim scrollback round-trips. Notes load through a
+sanitizer mirroring the layout one, and geometry saves are debounced.
 
 Order, one surface at a time, each behind its own deliberate flip:
 
@@ -34,23 +36,26 @@ Order, one surface at a time, each behind its own deliberate flip:
    settle). `persistence` capability advertised. Scrollback lines are not
    written while step 3 is off. E2E: 'layout persists across reload' plus
    the legacy-value test now boots the sanitized entry for real.
-2. **Notes** (`notes-v2` in notes.ts): flip its switch only after layout.
+2. **Notes** (`notes-v2` in notes.ts) — **done**: switch on; text, pin
+   state and placement persist (debounced saves on typing/drag/resize);
+   stored notes sanitized on load; the pinned welcome note is back for a
+   first run. E2E: the note lifecycle test asserts text + world position
+   across reload.
 3. **Scrollback on reopen/boot** (sim only; PTY reopen already relaunches
-   in cwd): last, because it carries the most app-state assumption.
+   in cwd) — **done**: `RESTORE_ENABLED = true`; only sim lines are
+   written (PTY lines are never read back). E2E: reopen test now asserts
+   the echoed line returns, plus 'sim scrollback survives reload'.
 
-Done when (per surface): flipping that surface's switch passes e2e with
-only intentional expectation changes (reopen test gains scrollback back
-for surface 3); `persistence` is restored to `capabilities` in main.ts
-**and** to the spec's superset list in the same commit; shots recaptured.
+## 2. Light theme — **done**
 
-## 2. Light theme (TODO6 Phase D stretch, not attempted)
-
-`themeFromDesignTokens` already abstracts colours on the renderer side,
-but `index.html` CSS vars (`--bg`, `--panel`, …) and the `#16191d` matrix
-hardcodes in main.ts/satellite.ts are dark-only. Add a second token set
-selected by `prefers-color-scheme`, thread it through the three hardcoded
-colours, and verify 01/06b/07 in both schemes. Ship only if both read as
-the same minimalist object; otherwise delete the attempt.
+Second token set selected by `prefers-color-scheme`: `LIGHT_TOKENS` in
+main.ts, a light `@media` override of the CSS vars in index.html, and
+the three node-surface hardcodes threaded through `SURFACE` in util.ts
+(matrix card, satellite panel, note card). Verified by screenshot in
+both schemes (overview + satellite dive): both read as the same
+minimalist object. Review shots stay pinned to dark (`colorScheme` in
+scripts/shot.ts); Playwright's default light emulation now exercises
+the light boot path in e2e.
 
 ## 3. Pinned terminal (TODO6 C4 — decided against, revisit trigger)
 

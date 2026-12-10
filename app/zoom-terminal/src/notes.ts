@@ -1,5 +1,6 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { mountMetaWidget } from '../../pi-repl/src/meta-widget';
+import { SURFACE } from './util';
 
 /**
  * Notes: free text in the space, one concept with two homes.
@@ -56,9 +57,9 @@ export type NotesController = {
     togglePin(key: string): void;
 };
 
-// Persistence is disabled with the rest of restore (TODO6 C3): flip this
-// and main.ts's RESTORE_ENABLED together to re-enable deliberately.
-const RESTORE_ENABLED = false;
+// Notes persistence is ON (TODO7 §1 step 2): text, pin state and geometry
+// survive reloads via the v2 key below, sanitized on load like the layout.
+const RESTORE_ENABLED = true;
 const STORAGE_KEY = 'zoom-terminal:notes-v2';
 const LEGACY_KEY = 'zoom-terminal:notes-v1';
 const DEFAULT_WIDTH = 300;
@@ -87,6 +88,13 @@ export const mountNotes = (host: NotesHost): NotesController => {
     const changed = (): void => {
         save();
         host.onChange();
+    };
+
+    /** Debounced save for high-frequency changes (typing, drags, resizes). */
+    let saveTimer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleSave = (): void => {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, 300);
     };
 
     const find = (key: string): Note | undefined => notes.find((note) => note.n === nOf(key));
@@ -245,15 +253,35 @@ export const mountNotes = (host: NotesHost): NotesController => {
             counter = Math.max(counter, note.n);
             if (note.pinned) mountWidget(note);
         };
+        const num = (value: unknown, fallback: number): number =>
+            typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+        const sane = (raw: unknown): Note | undefined => {
+            if (!raw || typeof raw !== 'object') return undefined;
+            const entry = raw as Record<string, unknown>;
+            if (typeof entry['n'] !== 'number' || !Number.isFinite(entry['n'])) return undefined;
+            return {
+                n: entry['n'],
+                text: typeof entry['text'] === 'string' ? entry['text'] : '',
+                pinned: entry['pinned'] === true,
+                x: num(entry['x'], 0),
+                y: num(entry['y'], 0),
+                width: Math.max(MIN_WIDTH, num(entry['width'], DEFAULT_WIDTH)),
+                height: Math.max(MIN_HEIGHT, num(entry['height'], DEFAULT_HEIGHT)),
+            };
+        };
         const parsed = load(STORAGE_KEY);
         if (Array.isArray(parsed)) {
-            for (const note of parsed as Note[]) adopt(note);
+            for (const entry of parsed) {
+                const note = sane(entry);
+                if (note) adopt(note);
+            }
             return;
         }
         // v1 notes were fixed HUD widgets with no geometry of their own.
         const legacy = load(LEGACY_KEY);
         if (Array.isArray(legacy) && legacy.length) {
             for (const note of legacy as { n: number; text: string }[]) {
+                if (typeof note?.n !== 'number' || !Number.isFinite(note.n)) continue;
                 adopt({
                     n: note.n,
                     text: note.text,
@@ -290,7 +318,6 @@ export const mountNotes = (host: NotesHost): NotesController => {
 
     // World notes are editable graph nodes, not widgets: their text arrives
     // through the stage, so capture it where it is typed and save on idle.
-    let saveTimer: ReturnType<typeof setTimeout> | undefined;
     host.stage.addEventListener('input', (event) => {
         const target = event.target as HTMLElement | null;
         const holder = target?.closest<HTMLElement>('[data-node-id]');
@@ -298,8 +325,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         const note = find(holder.dataset['nodeId']);
         if (!note) return;
         note.text = target?.textContent ?? '';
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(save, 300);
+        scheduleSave();
     });
 
     // A note is all text: pressing anywhere inside it puts the caret where it
@@ -338,11 +364,11 @@ export const mountNotes = (host: NotesHost): NotesController => {
                         // border, no card shadow, the text left to the stylesheet.
                         style: {
                             whiteSpace: 'pre-wrap',
-                            background: '#1a1e24',
-                            border: '1px solid #30353c',
+                            background: SURFACE.note,
+                            border: `1px solid ${SURFACE.line}`,
                             borderRadius: '2px',
                             boxShadow: 'none',
-                            color: '#c7cdd5',
+                            color: SURFACE.text,
                         },
                         minWidth: MIN_WIDTH,
                         minHeight: MIN_HEIGHT,
@@ -360,6 +386,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             if (!note) return;
             note.x += dx;
             note.y += dy;
+            scheduleSave();
             host.onChange();
         },
         resize: (key, width, height) => {
@@ -367,6 +394,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             if (!note) return;
             note.width = Math.max(MIN_WIDTH, width);
             note.height = Math.max(MIN_HEIGHT, height);
+            scheduleSave();
             host.onChange();
         },
         add,

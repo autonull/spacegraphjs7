@@ -65,7 +65,12 @@ const main = async (): Promise<void> => {
     const proc = await startVite();
     try {
         const browser = await chromium.launch();
-        const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+        const page = await browser.newPage({
+            viewport: { width: 1600, height: 1000 },
+            // Review shots are the canonical dark look; the light scheme
+            // (prefers-color-scheme) is verified separately.
+            colorScheme: 'dark',
+        });
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
         page.on('console', (msg) => {

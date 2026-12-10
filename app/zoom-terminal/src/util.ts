@@ -1,5 +1,15 @@
 /** Shared pure helpers for the zoom-terminal host modules. */
 
+/** True under a light system scheme (guarded for non-DOM runtimes). */
+export const LIGHT_SCHEME =
+    typeof globalThis.matchMedia === 'function' &&
+    globalThis.matchMedia('(prefers-color-scheme: light)').matches;
+
+/** Graph-node surface colours, keyed to the active scheme (see index.html vars). */
+export const SURFACE = LIGHT_SCHEME
+    ? { card: '#ffffff', panel: '#ffffff', note: '#ffffff', line: '#d9dee6', text: '#20262e' }
+    : { card: '#16191d', panel: '#1b1f24', note: '#1a1e24', line: '#30353c', text: '#c7cdd5' };
+
 export const clamp = (value: number, min: number, max: number): number =>
     Math.min(max, Math.max(min, value));
 
