@@ -17,11 +17,11 @@ import { cellHeight, cellWidth, mountProjection } from './render';
 import { mountOverlays } from './overlays';
 import { mountFind } from './find';
 import { bootBanner, createTerms, toSpaceTerminal } from './terms';
+import { createGeometry } from './geometry';
 import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
 import { THEME } from './theme';
 import { wordAt, type CellPoint } from './text';
 import {
-    clamp,
     copyToClipboard,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
@@ -165,6 +165,17 @@ const projection = mountProjection({
     worldRects,
 });
 
+const geometry = createGeometry({
+    projectWorld: (point) => renderer.projectWorld?.(point),
+    worldRects,
+    defsDesc: () => zDesc(),
+    overNote: (point) => overNote(point),
+    controllerOf: (key) => space?.controller(key),
+});
+
+const { pxPerUnit, worldAt, keyAtPointer, gridOf, cellAtPointer, cellScreenRect, cellIn, worldRectToScreen } =
+    geometry;
+
 const project = (specs: readonly GraphSpec[]): RenderModel => {
     lastSpecs = specs;
     return projection.project();
@@ -239,30 +250,6 @@ const keyboards = createKeyboards({
     status,
     settled: settleLayout,
 });
-
-// ---------------------------------------------------------------------------
-// Geometry helpers
-
-const pxPerUnit = (): { sx: number; sy: number } | undefined => {
-    const origin = renderer.projectWorld?.([0, 0, 0]);
-    const unitX = renderer.projectWorld?.([100, 0, 0]);
-    const unitY = renderer.projectWorld?.([0, 100, 0]);
-    if (!origin || !unitX || !unitY) return undefined;
-    const sx = (unitX.x - origin.x) / 100;
-    const sy = (unitY.y - origin.y) / 100;
-    return sx && sy ? { sx, sy } : undefined;
-};
-
-/**
- * Screen point → world point, derived from the renderer's own projection
- * (world origin plus unit vectors). No element measurements anywhere.
- */
-const worldAt = (clientX: number, clientY: number) => {
-    const origin = renderer.projectWorld?.([0, 0, 0]);
-    const scale = pxPerUnit();
-    if (!origin || !scale) return undefined;
-    return { x: (clientX - origin.x) / scale.sx, y: (clientY - origin.y) / scale.sy };
-};
 
 /** Every live node id: matrix nodes, their open satellites, and the world notes. */
 const liveIDs = (): string[] => [
@@ -401,93 +388,9 @@ const overNote = (point: CellPoint): boolean =>
         return !!rect && insideRect(point.x, point.y, rect);
     });
 
-/** Which terminal's surface holds this point (model-space test, topmost first). */
-const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
-    const point = worldAt(clientX, clientY);
-    if (!point || overNote(point)) return undefined;
-    for (const def of zDesc()) {
-        const rect = worldRects.get(def.key);
-        if (rect && insideRect(point.x, point.y, rect)) return def.key;
-    }
-    return undefined;
-};
-
-/** The rendered grid of a window: its node rect divided into whole cells. */
-const gridOf = (
-    def: TermDef,
-    rect = worldRects.get(def.key),
-): { readonly columns: number; readonly rows: number } | undefined =>
-    rect
-        ? {
-              columns: Math.max(1, Math.round(rect.width / cellWidth(def.scale))),
-              rows: Math.max(1, Math.round(rect.height / cellHeight(def.scale))),
-          }
-        : undefined;
-
-/** The cell a world point falls in, clamped into the rendered grid. */
-const cellInRect = (
-    def: TermDef,
-    rect: { x: number; y: number; width: number; height: number },
-    grid: { readonly columns: number; readonly rows: number },
-    point: CellPoint,
-): CellPoint => ({
-    x: clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1),
-    // World Y grows upward; rows run downward from the block's top edge.
-    y: clamp(
-        Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
-        0,
-        grid.rows - 1,
-    ),
-});
-
-const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
-    // Window chrome (pills, grips, notes) is not terminal content, even where
-    // it floats inside a block's rect.
-    const target = event.target as HTMLElement | null;
-    if (
-        target?.closest?.(
-            '.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, .zt-keyboard, .sg-minimap, header',
-        )
-    )
-        return undefined;
-    const point = worldAt(event.clientX, event.clientY);
-    if (!point || overNote(point)) return undefined;
-    for (const def of zDesc()) {
-        const rect = worldRects.get(def.key);
-        const grid = gridOf(def, rect);
-        if (!rect || !grid || !insideRect(point.x, point.y, rect)) continue;
-        const controller = space?.controller(def.key);
-        if (!controller) return undefined;
-        return { ...cellInRect(def, rect, grid, point), key: def.key, target: controller };
-    }
-    return undefined;
-};
-
 // ---------------------------------------------------------------------------
 // Selection geometry. The selection/IME surfaces themselves (layer, caret
 // textarea, painting) live in overlays.ts; find-in-terminal lives in find.ts.
-
-/** A cell block's screen rect, from the window's model rect and grid metrics. */
-const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
-    const rect = worldRects.get(def.key);
-    if (!rect) return undefined;
-    const cellW = cellWidth(def.scale);
-    const cellH = cellHeight(def.scale);
-    return worldRectToScreen({
-        x: rect.x + x * cellW,
-        y: rect.y + rect.height - (y + rows) * cellH,
-        width: columns * cellW,
-        height: rows * cellH,
-    });
-};
-
-/** The cell under a screen point, clamped into the rendered grid. */
-const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | undefined => {
-    const point = worldAt(clientX, clientY);
-    const rect = worldRects.get(def.key);
-    const grid = gridOf(def, rect);
-    return point && rect && grid ? cellInRect(def, rect, grid, point) : undefined;
-};
 
 /** Selection + IME surfaces (see overlays.ts); all geometry stays with the host. */
 const overlays = mountOverlays({
@@ -943,18 +846,6 @@ stage.addEventListener('click', (event) => {
  * `projectWorld` answers in the stage container's own coordinate space (the
  * canvas origin), which is exactly the space the frame is positioned in.
  */
-const worldRectToScreen = (rect: { x: number; y: number; width: number; height: number }) => {
-    const topLeft = renderer.projectWorld?.([rect.x, rect.y + rect.height, 0]);
-    const bottomRight = renderer.projectWorld?.([rect.x + rect.width, rect.y, 0]);
-    if (!topLeft || !bottomRight) return undefined;
-    return {
-        left: Math.min(topLeft.x, bottomRight.x),
-        top: Math.min(topLeft.y, bottomRight.y),
-        width: Math.abs(bottomRight.x - topLeft.x),
-        height: Math.abs(bottomRight.y - topLeft.y),
-    };
-};
-
 const noteRect = (key: string): NoteRect | undefined => notes?.rectOf(key);
 
 /** Frame stacking order, mirroring projection: terminals by z, notes last. */

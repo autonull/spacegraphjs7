@@ -157,6 +157,8 @@ itself remains the trust boundary.
   persistence; `src/theme.ts` — the dark/light SpaceGraph token sets.
 - `src/terms.ts` — terminal lifecycle: live definitions, sessions, and
   the add/duplicate/reopen/tile/remove paths over the host's space.
+- `src/geometry.ts` — world↔screen projection math: pixels per unit,
+  cell coordinates, and pointer-to-cell resolution over model rects.
 - `src/keys.ts` — the one key-sequence table behind the on-screen keyboard
   and the PTY bridge (special keys, Ctrl letters, application-cursor mode).
 - `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or
