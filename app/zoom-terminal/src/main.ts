@@ -10,6 +10,7 @@ import {
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
 import { mountFrames, type FrameAction, type FrameStatus } from './frames';
 import { mountPointer } from './pointer';
+import { mountBars } from './bars';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
@@ -231,7 +232,7 @@ const satellites = createSatellites({
     termSize: termSizeOf,
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
     duplicate: (key) => terms.duplicateTerminal(key),
-    rename: (key) => openRename(key),
+    rename: (key) => bars.openRename(key),
     copyCwd: (key) => copyCwdOf(key),
     pxPerUnit: () => pxPerUnit(),
     fit: (key) => fitPanel(key),
@@ -531,48 +532,20 @@ const addNote = (): void => notes?.add(cameraCentre());
 // ---------------------------------------------------------------------------
 // Rename prompt + shortcut help: transient screen-space tools like find.
 
-let renameKey: string | undefined;
-
-const openRename = (key: string = focusedKey ?? ''): void => {
-    const def = key ? defOf(key) : undefined;
-    if (!def) {
-        status('focus a terminal first — then rename it');
-        return;
-    }
-    find.close();
-    renameKey = def.key;
-    renameBar.hidden = false;
-    renameInput.value = def.title;
-    renameInput.focus();
-    renameInput.select();
-};
-
-const closeRename = (commit = false): void => {
-    if (!renameKey) return;
-    const def = defOf(renameKey);
-    const title = commit ? renameInput.value.trim() : '';
-    renameKey = undefined;
-    renameBar.hidden = true;
-    renameInput.value = '';
-    if (def && title && title !== def.title) {
-        def.title = title;
-        def.titleCustom = true;
-        settleLayout();
-        status(`renamed to ${title}`);
-    }
-    if (focusedKey) overlays.focusIme();
-};
-
-let helpOpen = false;
-
-const toggleHelp = (force?: boolean): void => {
-    helpOpen = force ?? !helpOpen;
-    helpBar.hidden = !helpOpen;
-    helpToggle.setAttribute('aria-pressed', String(helpOpen));
-    if (helpOpen) status('shortcuts — Esc closes');
-};
-
-const closeHelp = (): void => toggleHelp(false);
+const bars = mountBars({
+    bar: renameBar,
+    input: renameInput,
+    okButton: renameOkEl,
+    cancelButton: renameCancelEl,
+    helpBar,
+    helpToggle,
+    defOf,
+    focusedKey: () => focusedKey,
+    closeFind: () => find.close(),
+    focusIme: () => overlays.focusIme(),
+    settled: settleLayout,
+    status,
+});
 
 const adjustFont = (step: number): void => {
     if (!focusedKey) {
@@ -597,8 +570,8 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     d: () => {
         if (focusedKey) terms.duplicateTerminal(focusedKey);
     },
-    r: () => openRename(),
-    '?': () => toggleHelp(),
+    r: () => bars.openRename(),
+    '?': () => bars.toggleHelp(),
     w: closeFocused,
     n: addNote,
     b: toggleBroadcast,
@@ -619,7 +592,7 @@ const chordFor = (event: KeyboardEvent): (() => void) | undefined => {
     if (event.key === 'ArrowLeft') return () => cycleFocus(-1);
     if (event.code === 'Equal') return () => adjustFont(1);
     if (event.code === 'Minus') return () => adjustFont(-1);
-    if (event.code === 'Slash') return () => toggleHelp();
+    if (event.code === 'Slash') return () => bars.toggleHelp();
     const digit = /^Digit(\d)$/.exec(event.code);
     if (digit) return digit[1] === '0' ? fitAll : () => focusNth(Number(digit[1]));
     return CHORDS[event.key.toLowerCase()];
@@ -635,9 +608,9 @@ document.addEventListener(
         // editing shortcuts are not the app's chords.
         if (insideEvent(event, '[data-meta-body], [contenteditable="true"]')) return;
         // The help card owns Esc: it closes without releasing the terminal.
-        if (helpOpen && event.key === 'Escape') {
+        if (bars.helpOpen() && event.key === 'Escape') {
             event.preventDefault();
-            closeHelp();
+            bars.closeHelp();
             return;
         }
         const chord = chordFor(event);
@@ -1049,7 +1022,7 @@ const boot = async (): Promise<void> => {
             settleLayout();
         },
         severPty: (key: string) => defOf(key)?.shell.sever?.(),
-        toggleHelp: () => toggleHelp(),
+        toggleHelp: () => bars.toggleHelp(),
         removeTerminal: (key: string) => terms.removeTerminal(key),
         reopenClosed: () => terms.reopenClosed(),
         closedCount: () => terms.closedCount(),
@@ -1085,18 +1058,5 @@ addNoteEl.addEventListener('click', addNote);
 tileEl.addEventListener('click', () => terms.tileAll());
 fitEl.addEventListener('click', () => fitAll());
 broadcastEl.addEventListener('click', toggleBroadcast);
-
-renameInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-        event.preventDefault();
-        closeRename(true);
-    } else if (event.key === 'Escape') {
-        event.preventDefault();
-        closeRename(false);
-    }
-});
-renameOkEl.addEventListener('click', () => closeRename(true));
-renameCancelEl.addEventListener('click', () => closeRename(false));
-helpToggle.addEventListener('click', () => toggleHelp());
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));
