@@ -38,8 +38,8 @@ import { clamp, DEFAULT_COLUMNS, DEFAULT_ROWS, insideRect, keyOfNode } from './u
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
  * a MetaFrame-owned plate (move head / resize corner), click-to-type routing
- * with Esc release. Restore (layout/notes/scrollback persistence) is
- * implemented but disabled — see RESTORE_ENABLED below and TODO6 C3.
+ * with Esc release. Layout persistence is on; scrollback and notes
+ * restore stay off — see LAYOUT_ENABLED / RESTORE_ENABLED below, TODO7 §1.
  */
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -105,13 +105,15 @@ type TermDef = {
 const LAYOUT_KEY = 'zoom-terminal:layout-v2';
 
 /**
- * Restore across reloads is deliberately OFF for now: the space hosts
- * arbitrary TUI apps, not just shells, and generic app-state restore is
- * complicated (TODO6 C3). The persistence machinery below is kept intact
- * behind this switch — flip it (and the matching switch in notes.ts) to
- * re-enable deliberately, per surface, when ready. While off: boot always
- * seeds fresh, nothing is written, and undo-close relaunches fresh.
+ * Layout restore is ON (TODO7 §1 step 1): saved windows — grid, offset,
+ * font, panel side/parking, cwd — boot back across reloads, sanitized by
+ * `sanitizeSavedTerms`. Scrollback restore stays OFF: PTY sessions relaunch
+ * fresh in their saved cwd (a PTY's `restore()` is a no-op anyway) and sim
+ * lines are neither written nor read back. Notes persistence has its own
+ * later switch in notes.ts. Flip RESTORE_ENABLED deliberately when sim
+ * scrollback earns it (TODO7 §1 step 3).
  */
+const LAYOUT_ENABLED = true;
 const RESTORE_ENABLED = false;
 
 const loadSaved = (): SavedTerm[] | undefined => {
@@ -205,7 +207,7 @@ const status = (text: string): void => {
 };
 
 const saveLayout = (): void => {
-    if (!RESTORE_ENABLED) return;
+    if (!LAYOUT_ENABLED) return;
     try {
         localStorage.setItem(
             LAYOUT_KEY,
@@ -220,7 +222,10 @@ const saveLayout = (): void => {
                     panelOpen: def.panelOpen,
                     panelSide: def.panelSide,
                     ...(def.panelOffset ? { panelOffset: def.panelOffset } : {}),
-                    ...def.shell.snapshotState(),
+                    // Scrollback lines are written only when restore reads them.
+                    ...(RESTORE_ENABLED
+                        ? def.shell.snapshotState()
+                        : { cwd: def.shell.cwd?.() }),
                 })),
             ),
         );
@@ -1320,6 +1325,7 @@ const closeRename = (commit = false): void => {
     input.value = '';
     if (def && title && title !== def.title) {
         def.title = title;
+        saveLayout();
         frames?.syncChrome();
         relayout();
         status(`renamed to ${title}`);
@@ -1702,7 +1708,7 @@ frames = mountFrames({
 // Boot
 
 const buildInitialDefs = (): TermDef[] => {
-    const saved = RESTORE_ENABLED ? loadSaved() : undefined;
+    const saved = LAYOUT_ENABLED ? loadSaved() : undefined;
     if (saved?.length) {
         return saved.map((entry, index) => {
             const def = makeDef({
@@ -1720,8 +1726,10 @@ const buildInitialDefs = (): TermDef[] => {
             });
             if (entry.panelOffset) def.panelOffset = entry.panelOffset;
             // A PTY session re-runs the program in the saved directory; only the
-            // simulated shell can take its scrollback back.
-            if (def.kind === 'sim') def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
+            // simulated shell can take its scrollback back, when that surface
+            // is enabled (TODO7 §1 step 3).
+            if (RESTORE_ENABLED && def.kind === 'sim')
+                def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
             return def;
         });
     }
@@ -1875,6 +1883,7 @@ const boot = async (): Promise<void> => {
         'size',
         'scale',
         'layout',
+        'persistence',
         'cwd',
         'close',
         'exit',
@@ -1924,6 +1933,7 @@ const boot = async (): Promise<void> => {
             const def = defOf(key);
             if (!def) return;
             def.title = title;
+            saveLayout();
             frames?.syncChrome();
             relayout();
         },

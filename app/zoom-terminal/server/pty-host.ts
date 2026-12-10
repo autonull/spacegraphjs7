@@ -198,7 +198,16 @@ const http = createServer((req, res) => {
     res.end();
 });
 
-const wss = new WebSocketServer({ server: http, path: '/pty' });
+// Browsers always send an Origin on WebSocket handshakes: only local dev
+// pages may open a shell. Non-browser clients send none and are local
+// processes already — the port must still never leave loopback.
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const wss = new WebSocketServer({
+    server: http,
+    path: '/pty',
+    verifyClient: ({ origin }: { readonly origin?: string }) =>
+        !origin || LOCAL_ORIGIN.test(origin),
+});
 
 wss.on('connection', (ws: WebSocket) => {
     let proc: pty.IPty | undefined;

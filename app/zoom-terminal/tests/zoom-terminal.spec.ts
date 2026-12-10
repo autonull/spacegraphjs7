@@ -32,6 +32,8 @@ type Zt = {
     duplicate(key: string): void;
     severPty(key: string): void;
     addNote(): void;
+    addTerminal(size?: { columns?: number; rows?: number }): void;
+    rename(key: string, title: string): void;
     closedCount(): number;
     fitPanel(key: string): void;
     fitAll(): void;
@@ -102,6 +104,7 @@ const CAPABILITIES = [
     'disconnect',
     'raise',
     'parking',
+    'persistence',
 ];
 
 declare global {
@@ -188,7 +191,13 @@ const typeIn = async (page: Page, key: string, text: string): Promise<void> => {
 };
 
 test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => localStorage.clear());
+    // Clear once per tab: a reload inside a test must keep the layout it saved.
+    await page.addInitScript(() => {
+        if (!sessionStorage.getItem('zt-init')) {
+            localStorage.clear();
+            sessionStorage.setItem('zt-init', '1');
+        }
+    });
     await boot(page);
 });
 
@@ -665,6 +674,21 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     expect(await textOf(page, 'shell')).toContain('README.md');
     expect(await textOf(page, 'shell')).toContain('zoom-shell');
 
+    // Paths resolve against the cwd, `..` included; grep scans a file.
+    await typeIn(page, 'shell', 'cd src');
+    await page.waitForTimeout(400);
+    await typeIn(page, 'shell', 'cat ../README.md');
+    await page.waitForTimeout(400);
+    expect(await textOf(page, 'shell')).toContain('Every shell is a window');
+    await typeIn(page, 'shell', 'grep window ../README.md');
+    await page.waitForTimeout(400);
+    expect(await textOf(page, 'shell')).toContain('Every shell is a window');
+    await typeIn(page, 'shell', 'cd ..');
+    await page.waitForTimeout(400);
+    await typeIn(page, 'shell', 'pwd');
+    await page.waitForTimeout(400);
+    expect(await textOf(page, 'shell')).toContain('/home/dev');
+
     // The fallback keeps scrollback too, so the wheel behaves the same there.
     await typeIn(page, 'shell', 'seq 1 60');
     await page.waitForTimeout(600);
@@ -758,7 +782,7 @@ test('ctrl+shift+= and ctrl+shift+- size the focused terminal font', async ({ pa
     expect((await defOf(page, 'shell')).scale).toBeCloseTo(before, 2);
 });
 
-test('ctrl+shift+z relaunches the last closed terminal fresh (restore disabled)', async ({ page }) => {
+test('ctrl+shift+z relaunches the last closed terminal fresh (scrollback restore disabled)', async ({ page }) => {
     await page.goto('/?mode=sim');
     await page.waitForFunction(() => window.__zt?.ready === true);
     await typeIn(page, 'shell', 'echo ZT_REOPEN_ME');
@@ -774,7 +798,7 @@ test('ctrl+shift+z relaunches the last closed terminal fresh (restore disabled)'
     await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForTimeout(600);
     expect((await defsOf(page)).map((def) => def.key)).toContain('shell');
-    // Restore is disabled for now: fresh boot, no scrollback carried over.
+    // Scrollback restore is still off (TODO7 §1 step 3): fresh boot lines.
     const text = await textOf(page, 'shell');
     expect(text).toContain('zoom-shell — shell');
     expect(text).not.toContain('ZT_REOPEN_ME');
@@ -857,12 +881,29 @@ test('boot survives a legacy pre-v2 layout value in localStorage', async ({ page
     await page.goto('/?mode=sim');
     await page.waitForFunction(() => window.__zt?.ready === true);
     const defs = await defsOf(page);
-    // Restore is off (C3): seeds boot fresh, every def sane.
-    expect(defs.map((def) => def.key)).toEqual(['build', 'shell', 'logs', 'notes']);
+    // Layout restore is on: the one valid legacy entry boots, the broken
+    // one is dropped, dead fields stripped.
+    expect(defs.map((def) => def.key)).toEqual(['old']);
+    expect(defs[0]).toMatchObject({ title: 'old', columns: 60, rows: 15, scale: 1 });
     expect(defs.every((def) => def.columns >= 12 && def.rows >= 4 && def.scale > 0)).toBe(true);
     expect(defs.every((def) => Number.isFinite(def.offset[0]) && Number.isFinite(def.offset[1]))).toBe(
         true,
     );
+});
+
+test('layout persists across reload: added window, rename and grid come back', async ({ page }) => {
+    await page.evaluate(() => window.__zt.addTerminal({ columns: 72, rows: 21 }));
+    await page.waitForTimeout(400);
+    const added = (await defsOf(page)).find((def) => def.key.startsWith('term-'));
+    expect(added).toBeTruthy();
+    await page.evaluate((key) => window.__zt.rename(key, 'persisted'), added!.key);
+    await page.waitForTimeout(300);
+
+    await page.reload();
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.waitForTimeout(600);
+    const restored = (await defsOf(page)).find((def) => def.key === added!.key);
+    expect(restored).toMatchObject({ title: 'persisted', columns: 72, rows: 21, scale: 1 });
 });
 
 test('duplicate clones the focused terminal and focuses the copy', async ({ page }) => {

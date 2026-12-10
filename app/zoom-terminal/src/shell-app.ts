@@ -40,6 +40,8 @@ const HOME = '/home/dev';
 
 const seedFs = (): Pick<ShellState, 'dirs' | 'files'> => ({
     dirs: new Map([
+        ['/', ['home/']],
+        ['/home', ['dev/']],
         [HOME, ['README.md', 'notes.txt', 'package.json', 'src/', 'logs/']],
         [`${HOME}/src`, ['main.ts', 'shell.ts']],
         [`${HOME}/logs`, ['build.log']],
@@ -119,8 +121,9 @@ export const createShellApp = (
         state.lines = [...state.lines, ...lines];
         for (const listener of screenListeners) listener('output');
     };
-    /** The first row that is visible when the view is at the newest line. */
-    const endOffset = (): number => Math.max(0, state.lines.length - rows);
+    /** First visible row at the newest line: the viewport is `rows - 1`
+     * (the last row is the prompt), so the newest line stays in view. */
+    const endOffset = (): number => Math.max(0, state.lines.length - (rows - 1));
     const atOffset = (): number => state.scroll ?? endOffset();
     const scrollTo = (offset: number): void => {
         const end = endOffset();
@@ -140,14 +143,24 @@ export const createShellApp = (
     const startWorker = (): void => startJob('worker', [], 2000);
     if (opts.worker) startWorker();
 
+    /** Absolute path with `.`/`..` resolved against the cwd (or `~`). */
+    const resolvePath = (arg: string): string => {
+        const joined = arg === '~' || arg.startsWith('~/')
+            ? HOME + arg.slice(1)
+            : arg.startsWith('/')
+              ? arg
+              : `${state.cwd}/${arg}`;
+        const parts: string[] = [];
+        for (const seg of joined.split('/')) {
+            if (seg === '' || seg === '.') continue;
+            if (seg === '..') parts.pop();
+            else parts.push(seg);
+        }
+        return `/${parts.join('/')}`;
+    };
     const resolveDir = (arg: string): string | undefined => {
-        if (arg === '~' || arg === HOME) return HOME;
-        if (arg === '..')
-            return state.cwd.includes('/')
-                ? state.cwd.slice(0, state.cwd.lastIndexOf('/')) || '/'
-                : state.cwd;
-        const joined = arg.startsWith('/') ? arg : `${state.cwd}/${arg.replace(/\/$/, '')}`;
-        return state.dirs.has(joined) ? joined : undefined;
+        const path = resolvePath(arg);
+        return state.dirs.has(path) ? path : undefined;
     };
 
     /** Draws the next frame now: a command's output must show before the host reads it. */
@@ -161,14 +174,17 @@ export const createShellApp = (
         switch (cmd) {
             case 'help':
                 push(
-                    'commands: help ls cd pwd echo clear date whoami cat mkdir touch seq history',
+                    'commands: help ls cd pwd echo clear date whoami cat grep mkdir touch seq history',
                     '         build top worker stop exit',
                     'worker streams heartbeat lines until `stop`',
                 );
                 return;
             case 'ls': {
-                const entries = state.dirs.get(state.cwd) ?? [];
-                push(entries.join('  ') || '(empty)');
+                const target = arg ? resolvePath(arg) : state.cwd;
+                const entries = state.dirs.get(target);
+                if (entries) push(entries.join('  ') || '(empty)');
+                else if (state.files.has(target)) push(target.split('/').pop() ?? target);
+                else push(`ls: no such path: ${arg}`);
                 return;
             }
             case 'cd': {
@@ -193,25 +209,40 @@ export const createShellApp = (
                 push('dev');
                 return;
             case 'cat': {
-                const path = arg.startsWith('/') ? arg : `${state.cwd}/${arg}`;
-                const body = state.files.get(path);
+                const body = state.files.get(resolvePath(arg));
                 push(...(body === undefined ? [`cat: ${arg}: no such file`] : body.split('\n')));
+                return;
+            }
+            case 'grep': {
+                const [pattern = '', ...rest] = args;
+                const file = rest.join(' ');
+                if (!pattern || !file) return push('grep: usage: grep PATTERN FILE');
+                const body = state.files.get(resolvePath(file));
+                if (body === undefined) return push(`grep: ${file}: no such file`);
+                const hits = body.split('\n').filter((entry) => entry.includes(pattern));
+                push(...(hits.length ? hits : ['(no matches)']));
                 return;
             }
             case 'mkdir': {
                 if (!arg) return push('mkdir: usage: mkdir NAME');
-                const path = `${state.cwd}/${arg}`;
-                state.dirs.get(state.cwd)?.push(`${arg}/`);
+                const path = resolvePath(arg);
+                const name = path.slice(path.lastIndexOf('/') + 1);
+                const parent = path.slice(0, path.lastIndexOf('/')) || '/';
+                const entries = state.dirs.get(parent);
+                if (!entries) return push(`mkdir: no such directory: ${arg}`);
+                if (!entries.includes(`${name}/`)) entries.push(`${name}/`);
                 state.dirs.set(path, []);
                 push(`mkdir ${arg}`);
                 return;
             }
             case 'touch': {
                 if (!arg) return push('touch: usage: touch NAME');
-                const path = `${state.cwd}/${arg}`;
+                const path = resolvePath(arg);
+                const name = path.slice(path.lastIndexOf('/') + 1);
+                const parent = path.slice(0, path.lastIndexOf('/')) || '/';
                 if (!state.files.has(path)) state.files.set(path, '');
-                const entries = state.dirs.get(state.cwd);
-                if (entries && !entries.includes(arg)) entries.push(arg);
+                const entries = state.dirs.get(parent);
+                if (entries && !entries.includes(name)) entries.push(name);
                 push(`touch ${arg}`);
                 return;
             }

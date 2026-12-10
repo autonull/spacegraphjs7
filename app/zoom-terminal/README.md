@@ -101,9 +101,10 @@ reopenable with `Ctrl+Shift+Z`, because the program never ended on its own.
 
 `server/pty-host.ts` binds **127.0.0.1 only** and spawns commands as the
 user who launched it. It is a local development tool — never expose port
-5190 (or the vite proxy) beyond localhost, and do not browse untrusted pages
-while it runs: a WebSocket carries no origin check, so any local page could
-ask it for a shell.
+5190 (or the vite proxy) beyond localhost. Browser WebSocket handshakes
+must carry a localhost `Origin` (the host rejects anything else), but
+non-browser local processes can still connect without one, so the port
+itself remains the trust boundary.
 
 ## How it works
 

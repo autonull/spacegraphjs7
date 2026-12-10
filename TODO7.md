@@ -10,26 +10,30 @@ commands and ports are unchanged (`app/zoom-terminal/`: `pnpm run dev`,
 `pnpm exec vitest run app/zoom-terminal/tests` from the repo root —
 Playwright only matches `*.spec.ts`, unit tests are `*.test.ts`).
 
-Current state at handoff: 41/41 e2e, 14/14 unit tests, typecheck clean,
+Current state at handoff: 43/43 e2e, 15/15 unit tests, typecheck clean,
 shots recaptured and reviewed. TODO6 Phases A/B/C1/C2/D are done.
 
 ---
 
 ## 1. Restore re-enable, per surface (was TODO6 C3)
 
-Generic app-state restore stays **off** until each surface earns it: the
-space hosts arbitrary TUI apps, not just shells, and snapshotting foreign
-state generically is the risk TODO6 C3 recorded. The machinery is intact
-behind `RESTORE_ENABLED = false` in `src/main.ts` and `src/notes.ts`
-(keys `zoom-terminal:layout-v2` / `zoom-terminal:notes-v2`).
+Layout restore is **on** (step 1 below); scrollback and notes stay off
+until their surfaces earn it: the space hosts arbitrary TUI apps, not
+just shells, and snapshotting foreign state generically is the risk
+TODO6 C3 recorded. Switches: `LAYOUT_ENABLED = true` /
+`RESTORE_ENABLED = false` in `src/main.ts` (`zoom-terminal:layout-v2`),
+and the notes switch still false in `src/notes.ts`
+(`zoom-terminal:notes-v2`).
 
 Order, one surface at a time, each behind its own deliberate flip:
 
-1. **Layout** (`layout-v2` in main.ts): window grid/offset/font/side,
-   sanitized by `sanitizeSavedTerms` (`src/text.ts`) — legacy values must
-   keep booting sanely. `panelOffset` (satellite parking, TODO6 C2) is
-   already captured in `SavedTerm`, `saveLayout` and boot restore, so
-   parked satellites persist the moment this switch flips.
+1. **Layout** (`layout-v2` in main.ts) — **done**: `LAYOUT_ENABLED = true`.
+   Window grid/offset/font/side/parking/cwd boot back across reloads,
+   sanitized by `sanitizeSavedTerms` (`src/text.ts`); every mutation path
+   saves (add/duplicate/move/resize/scale/panel/rename/close/feature
+   settle). `persistence` capability advertised. Scrollback lines are not
+   written while step 3 is off. E2E: 'layout persists across reload' plus
+   the legacy-value test now boots the sanitized entry for real.
 2. **Notes** (`notes-v2` in notes.ts): flip its switch only after layout.
 3. **Scrollback on reopen/boot** (sim only; PTY reopen already relaunches
    in cwd): last, because it carries the most app-state assumption.
