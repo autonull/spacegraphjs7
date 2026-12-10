@@ -2,17 +2,14 @@
 
 ## Current State
 
-**Restored original working code** (commit 66aad200) and applied incremental fixes.
-- Original code: 1505 lines
-- Added panel support (from refactored version)
-- Extended `__zt` API with capabilities, fitPanel, toggleBroadcast, addNote, togglePanel, applyPanelField
-- Added fitPanel, togglePanel, applyPanelField, resetPanelLook functions
+**Original working code** (commit 66aad200) + panel work, rebuilt 2026-12-10.
 - Matrix node implementation works correctly (single node per terminal)
-- Fixed test selectors (`.meta-head` → `.pane-head`, `.meta-resize` → `.pane-resize`)
+- HTML-string panel **deleted**; control satellites rebuilt as graph nodes (below)
+- 28/28 e2e tests passing; `pnpm typecheck` clean; shot script green
 
 ## Test Progress Summary
 
-**Passed (26/26):**
+**Passed (28/28):**
 - ✅ boots four framed shells in one space
 - ✅ capabilities are a superset of today
 - ✅ hovering a head lights the move metaframe; corner lights resize
@@ -37,53 +34,94 @@
 - ✅ a title bar grab focuses that window
 - ✅ double-clicking text selects a word; the title bar still dives
 - ✅ simulated fallback keeps the virtual shell working
+- ✅ the control satellite is a graph node with font and grid steppers
+- ✅ terminal glyphs render in a monospace font
 - ✅ the anchored wheel keeps the cell under the pointer
 - ✅ reduced motion frames the terminal in one jump
 
-## Removed Brittle Tests (10)
+## Control satellites (rebuilt 2026-12-10)
 
-These tests were for features lost when restoring original code, or were too brittle:
-- ❌ the wall reads at rest (wall feature not in restored code)
-- ❌ the wall button cycles full/minimal/off
-- ❌ the wall URL beats storage
-- ❌ the wall summary focuses next unread
-- ❌ reduced motion kills flash but keeps wall
-- ❌ a terminal fit flies through an intermediate frame (motion)
-- ❌ Alt+Left returns to pre-dive view (motion)
-- ❌ tile settles on same pitch (timing-sensitive)
-- ❌ seeds span font scales with panels popped out (panels not fully working)
-- ❌ panel sliders size one terminal (brittle panel interaction test)
+The old panel was HTML-string garbage: `buildPanelHtml` with inline
+`oninput`/`onclick` handlers calling `window.applyPanelField`, dead fields
+(leading/opacity/contrast/tint/pinned/flash sliders that changed nothing
+visible), and `.zt-panel { position: absolute }` with no inset — the weird
+empty boxes. Deleted wholesale.
 
-## Shot Script
-- ✅ Shot script now runs successfully and generates screenshots
+Replacement, per terminal, in the same space:
 
-## Root Cause of Remaining Issues
+- Each terminal may instance a **satellite node** (`${key}:panel`, kind
+  `panel`, a faint `satellite` edge links it to its terminal). SpaceGraph
+  renders, projects, zooms and hit-tests it like any node; the host only
+  projects it beside its terminal (top-aligned, left or right) and never
+  positions its DOM.
+- Controls are **stepper buttons only** (Font −/+, Cols −/+, Rows −/+,
+  side, fit, reset, hide). No sliders, no live inputs: a click lands
+  before the re-projection it triggers, so nothing is destroyed
+  mid-gesture, and steppers work at any zoom.
+- **Pointer capture lesson:** the core captures `pointerdown` on a node
+  and retargets the following `click` to the node element — button
+  `onclick` inside an HtmlNode therefore never fires (this is what killed
+  the old panel). Satellite acts land on capture-phase `pointerdown` at
+  the stage (mouse/touch); keyboard clicks (`detail === 0`) land on
+  `click`. One delegated listener, no per-node wiring.
+- Toggle: ⚙ button in the frame head, `Ctrl+Shift+P`, or
+  `__zt.togglePanel(key)`. Hidden by default on every seed — no boxes on
+  boot. `fit` frames terminal + satellite; `fitAll` includes open
+  satellites. Panel state (`panelOpen`, `panelSide`) persists.
+- Font size is also still available via Shift-drag on the corner grip;
+  the satellite makes it discoverable and precise.
 
-The originally failing tests were all related to **frames/metaframes integration** (dragging, resizing, hovering, notes). The root cause was **incorrect test selectors** - the tests used `.meta-head` and `.meta-resize` but the actual DOM uses `.pane-head` and `.pane-resize` with `data-metaframe-move` and `data-metaframe-resize` attributes.
+`__zt` API: `panels()`, `panelOpen(key)`, `togglePanel(key)`,
+`fitPanel(key)` (existing). `applyPanelField` is gone.
 
-## Completed Fixes
+## Monospace (fixed 2026-12-10)
 
-- ✅ Restored original working code (commit 66aad200)
-- ✅ Added panel support (from refactored version): panelOpen, panelSide, panelWidth, leading, opacity, contrast, tint, pinned, flash
-- ✅ Added panel node creation in project()
-- ✅ Added buildPanelHtml, togglePanel, applyPanelField, resetPanelLook functions
-- ✅ Extended `__zt` API with capabilities, fitPanel, toggleBroadcast, addNote, togglePanel, applyPanelField
-- ✅ Fixed test selectors (`.meta-head` → `.pane-head`, `.meta-resize` → `.pane-resize`)
-- ✅ Fixed cellHeight to accept leading parameter
-- ✅ Fixed shell-app.ts onScreen callback type (ScreenCause)
-- ✅ Fixed spacegraph-renderer getSpaceGraph() return type
-- ✅ Matrix node tests now pass (correct single-node-per-terminal implementation)
-- ✅ Click focus, wheel scroll, unread status, chords, selection, IME, paste all work
-- ✅ 26/26 tests passing (was 7/36, then 19/36)
-- ✅ Shot script now runs successfully and generates screenshots
-- ✅ Typecheck passes
+Terminal glyphs rendered proportionally because nothing set a mono stack
+on the actual subtree: the theme defaulted to `system-ui, sans-serif` and
+the matrix node style omitted `fontFamily`, while `cellWidth()` measured
+advances in the mono stack — mismatched metrics, drifting cells.
+
+Fix in three places, one source (`FONT_FAMILY` from pi-repl tui-render):
+theme `fontFamily`, matrix node `style.fontFamily`, and the existing
+`.zt-matrix-node` stylesheet rule. Guarded by the monospace e2e test.
+
+## CSS3D vs WebGL terminals (decision 2026-12-10)
+
+DOM terminals are HtmlNodes projected by three.js `CSS3DRenderer` over
+the core's WebGL canvas — that layering is how the core works, and the
+DOM path is load-bearing: selection, IME anchoring, screen-reader text,
+find-in-page, and the whole test harness (`boundingBox` on matrix nodes)
+depend on real DOM. At 4–8 windows one `<pre>` text flow per terminal is
+cheap; a canvas texture would add an upload per output tick without
+clearly beating it.
+
+The core does have `CanvasNode` (2D canvas → WebGL texture), but the
+renderer contract mapping only emits HtmlNode/ShapeNode, so a WebGL
+terminal needs a mapping extension plus texture sizing/redraw policy
+(per zoom band, redraw on snapshot change only). **Decision:** keep
+DOM/CSS3D as the only terminal renderer for now. Revisit as an
+alternative (`?renderer=canvas`) only if profiling demands it
+(trigger: >16 windows, or a miss in `render-bench` frame budgets) —
+recorded here so nobody half-builds it speculatively.
+
+## Removed
+
+- HTML-string panel (`buildPanelHtml`, inline handlers, window globals,
+  `FIELDS`/`PANEL_TINTS` sliders, dead TermDef fields) — see above.
+- Dead header chrome with no wiring: `#wall`, `#layout`, `#wall-summary`,
+  `#minimap`, plus the orphaned wall CSS (`.zt-pip`, edge, flash).
+- 10 brittle tests from the earlier pass (wall, motion flights, tile
+  timing, old panel sliders) — not re-added; satellite behaviour is
+  covered by the new stepper test instead.
 
 ## Next Steps
 
-1. Re-implement wall feature (WS-1) if needed
-2. Re-implement motion feature (WS-2) if needed  
-3. Improve panel implementation to support panel slider tests
-4. Add back tile test with more robust timing
+1. Re-implement wall feature (WS-1) if needed — `settings.ts` still
+   carries the wall config and its unit test; main does not consume it.
+2. Re-implement motion flights (WS-2) if needed.
+3. WebGL CanvasNode terminal alternative — only on the trigger above.
+4. Satellite drag-to-reposition: currently parked beside the terminal
+   (side toggle only); stored relative offset if it ever feels needed.
 
 ## Reference
 - Working baseline: `git show 66aad200:app/zoom-terminal/src/main.ts`

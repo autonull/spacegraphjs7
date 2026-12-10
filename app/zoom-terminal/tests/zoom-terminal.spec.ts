@@ -25,6 +25,7 @@ type Zt = {
     setFocused(key: string | undefined): void;
     notes(): string[];
     panels(): string[];
+    panelOpen(key: string): boolean;
     togglePanel(key: string): void;
     fitPanel(key: string): void;
     fitAll(): void;
@@ -653,6 +654,46 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     await page.mouse.wheel(0, -240);
     await page.waitForTimeout(400);
     expect((await statusOf(page, 'shell')).scroll!.offset).toBeGreaterThan(0);
+});
+
+test('the control satellite is a graph node with font and grid steppers', async ({ page }) => {
+    await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__zt.panelOpen('build'))).toBe(false);
+
+    await page.evaluate(() => window.__zt.togglePanel('build'));
+    await page.waitForTimeout(400);
+    await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
+    expect(await page.evaluate(() => window.__zt.panels())).toEqual(['build']);
+    const model = await page.evaluate(() => window.__zt.renderer.getModel());
+    expect(model?.nodes.map((node) => node.id)).toContain('build:panel');
+
+    const before = await defOf(page, 'build');
+    await page.locator('[data-node-id="build:panel"] [data-zt-act="font-up"]').click();
+    await page.waitForTimeout(300);
+    const grown = await defOf(page, 'build');
+    expect(grown.scale).toBeCloseTo(before.scale + 0.1, 2);
+    expect(grown.columns).toBe(before.columns);
+    expect(grown.rows).toBe(before.rows);
+
+    await page.locator('[data-node-id="build:panel"] [data-zt-act="cols-up"]').click();
+    await page.waitForTimeout(300);
+    expect((await defOf(page, 'build')).columns).toBe(before.columns + 4);
+
+    // The shell is untouched: steppers act on their own terminal only.
+    expect((await defOf(page, 'shell')).scale).toBeCloseTo(1, 2);
+
+    await page.locator('[data-node-id="build:panel"] [data-zt-act="hide"]').click();
+    await page.waitForTimeout(300);
+    await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__zt.panels())).toEqual([]);
+});
+
+test('terminal glyphs render in a monospace font', async ({ page }) => {
+    const family = await page
+        .locator('[data-node-id="shell:screen"] .zt-text')
+        .first()
+        .evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(family).toMatch(/mono/i);
 });
 
 test('the anchored wheel keeps the cell under the pointer', async ({ page }) => {

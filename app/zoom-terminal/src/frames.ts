@@ -22,7 +22,7 @@ export type FrameStatus = {
     readonly scroll?: { readonly offset: number; readonly total: number };
 };
 
-export type FrameAction = 'focus' | 'close' | 'pin' | 'bottom';
+export type FrameAction = 'focus' | 'close' | 'pin' | 'bottom' | 'panel';
 
 export type FramesHost = {
     readonly stage: HTMLElement;
@@ -33,6 +33,8 @@ export type FramesHost = {
     /** Terminal grid size. */
     readonly sizeOf: (key: string) => { readonly columns: number; readonly rows: number };
     readonly scaleOf: (key: string) => number;
+    /** Whether this terminal's control satellite is open (head button state). */
+    readonly panelOpenOf?: (key: string) => boolean;
     /** A window's rect in the stage's own coordinate space (the canvas origin). */
     readonly rectOf: (
         key: string,
@@ -65,6 +67,7 @@ const MIN_NOTE_HEIGHT = 80;
 
 type FrameDom = {
     frame: HTMLElement;
+    panel?: HTMLElement;
     title: HTMLElement;
     size: HTMLElement;
     scale: HTMLElement;
@@ -86,6 +89,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
               `<span class="pane-spacer"></span><span class="pane-scale" title="Font size" hidden></span>` +
               `<span class="pane-size" title="Grid size"></span>` +
               `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
+              `<button type="button" data-act="panel" title="Control satellite: font and grid steppers beside the window (Ctrl+Shift+P)" aria-label="Toggle control satellite">⚙</button>` +
               `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>`
             : `<span class="pane-spacer"></span>` +
               `<button type="button" data-act="pin" title="Pin over the screen">⇲</button>`) +
@@ -112,6 +116,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         host.stage.append(frame);
         const dom: FrameDom = {
             frame,
+            panel: frame.querySelector<HTMLElement>('[data-act="panel"]') ?? undefined,
             title: frame.querySelector<HTMLElement>('.pane-title')!,
             size: frame.querySelector<HTMLElement>('.pane-size') ?? document.createElement('span'),
             scale:
@@ -238,7 +243,13 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset[
                 'act'
             ];
-            if (act === 'focus' || act === 'close' || act === 'pin' || act === 'bottom')
+            if (
+                act === 'focus' ||
+                act === 'close' ||
+                act === 'pin' ||
+                act === 'bottom' ||
+                act === 'panel'
+            )
                 host.onAction(key, act);
         });
         return dom;
@@ -296,6 +307,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             const size = host.sizeOf(key);
             const scale = host.scaleOf(key);
             const status = host.statusOf(key);
+            dom.panel?.setAttribute(
+                'aria-pressed',
+                String(host.panelOpenOf?.(key) ?? false),
+            );
             dom.size.textContent = `${size.columns}×${size.rows}`;
             dom.scale.hidden = Math.abs(scale - 1) < 0.01;
             dom.scale.textContent = `${scale.toFixed(2)}×`;

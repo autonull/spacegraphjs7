@@ -14,7 +14,7 @@ import {
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
-import { advanceEm, EM, LEADING } from '../../pi-repl/src/tui-render';
+import { advanceEm, EM, FONT_FAMILY, LEADING } from '../../pi-repl/src/tui-render';
 import { createShellApp } from './shell-app';
 import { createPtySession, wheelLines } from './pty-app';
 import type { TermSession } from './session';
@@ -53,6 +53,9 @@ const DARK_TOKENS: DesignTokens = {
 };
 const THEME = themeFromDesignTokens(DARK_TOKENS, {
     defaults: { ...DEFAULT_THEME, fontSize: 13 },
+    // Terminals are monospace: the theme carries the mono stack so core
+    // labels and HtmlNode chrome never fall back to the sans default.
+    fontFamily: FONT_FAMILY,
 });
 
 // ---------------------------------------------------------------------------
@@ -75,18 +78,9 @@ type TermDef = {
     /** Output arrived since this window was last focused. */
     unread: boolean;
     lastOutputAt: number;
-    /** Panel state */
+    /** Satellite control node: a graph node beside this terminal. */
     panelOpen: boolean;
     panelSide: 'left' | 'right';
-    panelWidth: number;
-    leading: number;
-    opacity: number;
-    contrast: number;
-    tint: string;
-    /** Whether the terminal is pinned (fixed position, no frame) */
-    pinned: boolean;
-    /** Wall flash setting for the panel checkbox */
-    flash: boolean;
 };
 
 // v2: `offset` used to be the first row's centre; it is now the matrix's
@@ -104,13 +98,6 @@ type SavedTerm = {
     lines?: readonly string[];
     panelOpen?: boolean;
     panelSide?: 'left' | 'right';
-    panelWidth?: number;
-    leading?: number;
-    opacity?: number;
-    contrast?: number;
-    tint?: string;
-    pinned?: boolean;
-    flash?: boolean;
 };
 
 const loadSaved = (): SavedTerm[] | undefined => {
@@ -127,8 +114,9 @@ type SeedDef = Omit<TermDef, 'shell' | 'kind' | 'unread' | 'lastOutputAt'> & {
     readonly worker?: boolean;
 };
 
-const PANEL_DEFAULT_FRACTION = 1 / 3;
 const PANEL_GAP = 18;
+const PANEL_WIDTH = 300;
+const PANEL_HEIGHT = 200;
 
 const seedDefs = (): SeedDef[] => [
     {
@@ -139,15 +127,8 @@ const seedDefs = (): SeedDef[] => [
         scale: 1,
         offset: [-660, 190],
         boot: ['zoom-shell — build host', 'type `build` to stream a build, `help` for commands'],
-        panelOpen: true,
+        panelOpen: false,
         panelSide: 'left',
-        panelWidth: Math.round(72 * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
-        leading: 1,
-        opacity: 1,
-        contrast: 1,
-        tint: '#16191d',
-        pinned: false,
-        flash: true,
     },
     {
         key: 'shell',
@@ -157,15 +138,8 @@ const seedDefs = (): SeedDef[] => [
         scale: 1,
         offset: [170, 260],
         boot: ['zoom-shell — main shell', 'try: ls · cd src · cat ../README.md'],
-        panelOpen: true,
+        panelOpen: false,
         panelSide: 'left',
-        panelWidth: Math.round(64 * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
-        leading: 1,
-        opacity: 1,
-        contrast: 1,
-        tint: '#16191d',
-        pinned: false,
-        flash: true,
     },
     {
         key: 'logs',
@@ -178,13 +152,6 @@ const seedDefs = (): SeedDef[] => [
         boot: ['zoom-shell — log tail', 'worker heartbeat streams here even when you zoom away'],
         panelOpen: false,
         panelSide: 'right',
-        panelWidth: Math.round(84 * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
-        leading: 1,
-        opacity: 1,
-        contrast: 1,
-        tint: '#16191d',
-        pinned: false,
-        flash: true,
     },
     {
         key: 'notes',
@@ -196,13 +163,6 @@ const seedDefs = (): SeedDef[] => [
         boot: ['zoom-shell — scratch', 'cat README.md · mkdir drafts · the frame head moves me'],
         panelOpen: false,
         panelSide: 'right',
-        panelWidth: Math.round(52 * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
-        leading: 1,
-        opacity: 1,
-        contrast: 1,
-        tint: '#16191d',
-        pinned: false,
-        flash: true,
     },
 ];
 
@@ -237,12 +197,6 @@ const saveLayout = (): void => {
                     offset: def.offset,
                     panelOpen: def.panelOpen,
                     panelSide: def.panelSide,
-                    panelWidth: def.panelWidth,
-                    leading: def.leading,
-                    opacity: def.opacity,
-                    contrast: def.contrast,
-                    tint: def.tint,
-                    pinned: def.pinned,
                     ...def.shell.snapshotState(),
                 })),
             ),
@@ -370,6 +324,9 @@ const matrixNode = (def: TermDef, snapshot: TerminalTuiSnapshot): RenderModel['n
                 borderRadius: '0',
                 overflow: 'hidden',
                 background: '#16191d',
+                // Monospace compounds with the grid maths: cellWidth() measures
+                // this stack, so the node must render in exactly it.
+                fontFamily: FONT_FAMILY,
                 // Font size is the terminal's own em, independent of its grid.
                 fontSize: `${def.scale}em`,
                 lineHeight: `${LEADING}`,
@@ -393,28 +350,25 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
         }
     }
 
-    // Panel nodes for terminals with open panels (not pinned)
+    // Satellite control nodes: ordinary graph nodes beside their terminal.
+    // SpaceGraph renders, projects and hit-tests them; this host only
+    // projects them here and answers their button clicks by delegation.
+    const edges: RenderModel['edges'][number][] = [];
     for (const def of defs) {
-        if (def.panelOpen && !def.pinned) {
-            const [left, top] = def.offset;
-            const width = def.columns * cellWidth(def.scale);
-            const height = def.rows * cellHeight(def.scale, def.leading);
-            const panelX = def.panelSide === 'right' ? left + width + PANEL_GAP : left - PANEL_GAP - def.panelWidth;
-            const panelY = top - height;
-            nodes.push({
-                id: `${def.key}:panel`,
-                kind: 'panel',
-                label: `${def.title} controls`,
-                position: [panelX + def.panelWidth / 2, panelY + height / 2, 0],
-                size: [def.panelWidth, height, 1],
-                interactive: true,
-                html: buildPanelHtml(def),
-                data: {
-                    useRawHtml: true,
-                    showControls: false,
-                },
-            });
-        }
+        if (!def.panelOpen) continue;
+        const [left, top] = def.offset;
+        const width = def.columns * cellWidth(def.scale);
+        const panelX =
+            def.panelSide === 'right'
+                ? left + width + PANEL_GAP
+                : left - PANEL_GAP - PANEL_WIDTH;
+        nodes.push(satelliteNode(def, panelX, top));
+        edges.push({
+            id: `${def.key}:satellite-link`,
+            source: `${def.key}:screen`,
+            target: `${def.key}:panel`,
+            kind: 'satellite',
+        });
     }
 
     // Notes live in the same space: they pan, zoom and count in `fit`.
@@ -422,7 +376,7 @@ const project = (specs: readonly GraphSpec[]): RenderModel => {
 
     return {
         nodes,
-        edges: [],
+        edges,
     };
 };
 
@@ -460,77 +414,85 @@ const createSpace = (): void => {
 };
 
 // ---------------------------------------------------------------------------
-// Panel: graph-node control surfaces (font, grid, tint, etc.)
+// Satellite control nodes: one optional graph node per terminal, parked
+// beside it in the same space. Steppers, not sliders: a button click lands
+// before the re-projection it triggers, so no control is ever destroyed
+// mid-gesture, and every control is reachable by keyboard at any zoom.
 
-type PanelField = 'scale' | 'columns' | 'rows' | 'leading' | 'panelWidth' | 'opacity' | 'contrast';
+type SatelliteAct =
+    | 'font-down'
+    | 'font-up'
+    | 'cols-down'
+    | 'cols-up'
+    | 'rows-down'
+    | 'rows-up'
+    | 'fit'
+    | 'hide'
+    | 'reset'
+    | 'side';
 
-const FIELDS: readonly {
-    readonly field: PanelField;
-    readonly label: string;
-    readonly min: number;
-    readonly max: number;
-    readonly step: number;
-    readonly format: (value: number) => string;
-}[] = [
-    { field: 'scale', label: 'Font size', min: 0.55, max: 1.9, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
-    { field: 'columns', label: 'Columns', min: 24, max: 180, step: 1, format: (v) => `${Math.round(v)}` },
-    { field: 'rows', label: 'Rows', min: 8, max: 60, step: 1, format: (v) => `${Math.round(v)}` },
-    { field: 'leading', label: 'Line height', min: 1, max: 1.6, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
-    { field: 'panelWidth', label: 'Panel width', min: 170, max: 380, step: 5, format: (v) => `${Math.round(v)}` },
-    { field: 'opacity', label: 'Surface opacity', min: 0.35, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
-    { field: 'contrast', label: 'Contrast', min: 0.7, max: 1.6, step: 0.05, format: (v) => `${v.toFixed(2)}×` },
-];
+const satelliteNode = (
+    def: TermDef,
+    panelX: number,
+    top: number,
+): RenderModel['nodes'][number] => ({
+    id: `${def.key}:panel`,
+    kind: 'panel',
+    label: `${def.title} controls`,
+    // Top-aligned with the terminal: panelX is its left edge, top its top edge.
+    position: [panelX + PANEL_WIDTH / 2, top - PANEL_HEIGHT / 2, 0],
+    size: [PANEL_WIDTH, PANEL_HEIGHT, 1],
+    interactive: true,
+    shape: 'card',
+    affordances: ['activate'],
+    html: buildSatelliteHtml(def),
+    data: {
+        useRawHtml: true,
+        showControls: false,
+        // Parked by projection, never core-dragged: the frame head moves the
+        // terminal and the satellite follows it.
+        draggable: false,
+        className: 'zt-satellite-node',
+        minWidth: PANEL_WIDTH,
+        minHeight: PANEL_HEIGHT,
+        style: {
+            background: '#1b1f24',
+            border: '1px solid #30353c',
+            borderRadius: '6px',
+            overflow: 'hidden',
+            color: '#c7cdd5',
+            fontFamily: FONT_FAMILY,
+        },
+    },
+});
 
-const PANEL_TINTS: readonly { readonly name: string; readonly value: string }[] = [
-    { name: 'Graphite', value: '#16191d' },
-    { name: 'Dim', value: '#0b0d10' },
-    { name: 'Slate', value: '#1b2634' },
-    { name: 'Moss', value: '#162019' },
-    { name: 'Plum', value: '#211a26' },
-];
+const stepper = (label: string, value: string, down: SatelliteAct, up: SatelliteAct): string =>
+    `<div class="zt-sat-row"><span class="zt-sat-label">${label}</span>` +
+    `<button type="button" data-zt-act="${down}" aria-label="${label} down">−</button>` +
+    `<output>${value}</output>` +
+    `<button type="button" data-zt-act="${up}" aria-label="${label} up">+</button></div>`;
 
-/** Build the panel HTML for a terminal's graph node (returns string, not DOM). */
-const buildPanelHtml = (def: TermDef): string => {
-    const rows = FIELDS.map((f) =>
-        `<label class="zt-panel-row"><span>${escapeHtml(f.label)}</span><output data-out="${f.field}">${escapeHtml(f.format(def[f.field]))}</output>` +
-        `<input type="range" data-field="${f.field}" min="${f.min}" max="${f.max}" step="${f.step}" value="${def[f.field]}" aria-label="${escapeHtml(f.label)} slider" oninput="window.applyPanelField('${def.key}', '${f.field}', parseFloat(this.value))"></label>`,
-    ).join('');
-    const tintOpts = PANEL_TINTS.map((tint) => `<option value="${tint.value}"${tint.value === def.tint ? ' selected' : ''}>${escapeHtml(tint.name)}</option>`).join('');
-    const side = def.panelSide;
-    return (
-        `<div class="zt-panel" data-zt-panel-key="${def.key}">` +
-        `<div class="zt-panel-head" data-panel-drag>` +
-        `<span class="zt-panel-title">${escapeHtml(def.title)} controls</span>` +
-        `<button type="button" data-act="fit" title="Fit terminal and panel">⛶</button>` +
-        `<button type="button" data-act="close" title="Close panel" onclick="window.togglePanel('${def.key}')">×</button></div>` +
-        `<div class="zt-panel-body">${rows}` +
-        `<label class="zt-panel-row"><span>Tint</span>` +
-        `<select data-field="tint" aria-label="Background tint">${tintOpts}</select></label>` +
-        `<div class="zt-panel-row"><span>Panel side</span>` +
-        `<span class="zt-panel-seg"><button type="button" data-side="left"${side === 'left' ? ' aria-pressed="true"' : ''}>◧ Left</button>` +
-        `<button type="button" data-side="right"${side === 'right' ? ' aria-pressed="true"' : ''}>Right ◨</button></span></div>` +
-        `<label class="zt-panel-row zt-panel-check"><input type="checkbox" data-field="flash"${def.flash ? ' checked' : ''}>` +
-        `<span>Flash on output</span></label>` +
-        `</div>` +
-        `<div class="zt-panel-foot">` +
-        `<button type="button" data-act="fit">Fit both</button>` +
-        `<button type="button" data-act="dive">Dive</button>` +
-        `<button type="button" data-act="duplicate">Duplicate</button>` +
-        `<button type="button" data-act="reset">Reset look</button>` +
-        `</div>` +
-        `</div>`
-    );
-};
+/** Satellite markup: buttons only, no inline handlers and no live inputs. */
+const buildSatelliteHtml = (def: TermDef): string =>
+    `<div class="zt-satellite" data-zt-satellite="${def.key}">` +
+    `<div class="zt-satellite-head"><span class="zt-satellite-title">${escapeHtml(def.title)} controls</span>` +
+    `<button type="button" data-zt-act="hide" title="Hide panel" aria-label="Hide panel">×</button></div>` +
+    `<div class="zt-satellite-body">` +
+    stepper('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up') +
+    stepper('Cols', `${def.columns}`, 'cols-down', 'cols-up') +
+    stepper('Rows', `${def.rows}`, 'rows-down', 'rows-up') +
+    `<div class="zt-sat-row"><span class="zt-sat-label">Grid</span><output>${def.columns}×${def.rows}</output></div>` +
+    `</div>` +
+    `<div class="zt-satellite-foot">` +
+    `<button type="button" data-zt-act="side" title="Move panel to the other side" aria-label="Move panel to the other side">${def.panelSide === 'right' ? '◧ Left' : 'Right ◨'}</button>` +
+    `<button type="button" data-zt-act="fit" title="Fit terminal and panel">⛶ Fit</button>` +
+    `<button type="button" data-zt-act="reset" title="Reset font and grid">Reset</button>` +
+    `</div></div>`;
 
 const togglePanel = (key: string): void => {
     const def = defOf(key);
     if (!def) return;
     def.panelOpen = !def.panelOpen;
-    if (def.panelOpen && def.pinned) {
-        def.panelOpen = false;
-        status(`${def.title}: unpin the terminal to pop out its panel`);
-        return;
-    }
     saveLayout();
     frames?.syncChrome();
     relayout();
@@ -538,58 +500,51 @@ const togglePanel = (key: string): void => {
     if (def.panelOpen) fitPanel(key);
 };
 
-// Make togglePanel globally accessible for panel onclick handlers
-(window as any).togglePanel = togglePanel;
-
-/** One panel slider, live: the same paths the frame grips already use. */
-const applyPanelField = (key: string, field: PanelField, value: number): void => {
+const applySatelliteAct = (key: string, act: SatelliteAct): void => {
     const def = defOf(key);
     if (!def) return;
-    switch (field) {
-        case 'scale':
-            def.scale = clamp(value, 0.55, 1.9);
+    switch (act) {
+        case 'font-down':
+            def.scale = clamp(Math.round((def.scale - 0.1) * 100) / 100, 0.55, 1.9);
             break;
-        case 'columns':
-            def.columns = clamp(Math.round(value), 24, 180);
+        case 'font-up':
+            def.scale = clamp(Math.round((def.scale + 0.1) * 100) / 100, 0.55, 1.9);
             break;
-        case 'rows':
-            def.rows = clamp(Math.round(value), 8, 60);
+        case 'cols-down':
+            def.columns = clamp(def.columns - 4, 24, 180);
             break;
-        case 'leading':
-            def.leading = clamp(value, 1, 1.6);
+        case 'cols-up':
+            def.columns = clamp(def.columns + 4, 24, 180);
             break;
-        case 'panelWidth':
-            def.panelWidth = clamp(Math.round(value), 170, 380);
+        case 'rows-down':
+            def.rows = clamp(def.rows - 2, 8, 60);
             break;
-        case 'opacity':
-            def.opacity = clamp(value, 0.35, 1);
+        case 'rows-up':
+            def.rows = clamp(def.rows + 2, 8, 60);
             break;
-        case 'contrast':
-            def.contrast = clamp(value, 0.7, 1.6);
+        case 'side':
+            def.panelSide = def.panelSide === 'right' ? 'left' : 'right';
+            break;
+        case 'reset':
+            def.scale = 1;
+            def.columns = 68;
+            def.rows = 20;
+            break;
+        case 'hide':
+            def.panelOpen = false;
+            break;
+        case 'fit':
             break;
     }
-    if (field === 'columns' || field === 'rows') space?.resize(key, def.columns, def.rows);
-    relayout();
-};
-
-// Make applyPanelField globally accessible for panel oninput handlers
-(window as any).applyPanelField = applyPanelField;
-
-const resetPanelLook = (key: string): void => {
-    const def = defOf(key);
-    if (!def) return;
-    def.scale = 1;
-    def.leading = 1;
-    def.opacity = 1;
-    def.contrast = 1;
-    def.tint = '#16191d';
-    def.columns = 68;
-    def.rows = 20;
-    def.panelWidth = Math.round(def.columns * cellWidth(def.scale) * PANEL_DEFAULT_FRACTION);
-    space?.resize(key, def.columns, def.rows);
-    relayout();
+    if (act === 'cols-down' || act === 'cols-up' || act === 'rows-down' || act === 'rows-up' || act === 'reset')
+        space?.resize(key, def.columns, def.rows);
     saveLayout();
-    status(`${def.title}: size and look reset`);
+    frames?.syncChrome();
+    relayout();
+    if (act === 'fit') fitPanel(key);
+    else if (act === 'hide') status(`${def.title} panel closed`);
+    else if (act.startsWith('font')) status(`${def.title} font ${def.scale.toFixed(2)}×`);
+    else if (act === 'reset') status(`${def.title}: size and look reset`);
 };
 
 // ---------------------------------------------------------------------------
@@ -617,13 +572,15 @@ const worldAt = (clientX: number, clientY: number) => {
 };
 
 const cellWidth = (scale: number): number => scale * advanceEm() * EM;
-const cellHeight = (scale: number, leading = 1): number => scale * LEADING * EM * leading;
+const cellHeight = (scale: number): number => scale * LEADING * EM;
 
 const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
-/** Every live node id: one matrix node per window, plus the world notes. */
+/** Every live node id: matrix nodes, their open satellites, and the world notes. */
 const liveIDs = (): string[] => [
-    ...defs.map((def) => `${def.key}:screen`),
+    ...defs.flatMap((def) =>
+        def.panelOpen ? [`${def.key}:screen`, `${def.key}:panel`] : [`${def.key}:screen`],
+    ),
     ...(notes?.keys() ?? []),
 ];
 
@@ -640,7 +597,7 @@ const fitTerminal = (key: string): void =>
     });
 
 const fitPanel = (key: string): void =>
-    renderer.fit([`${key}:screen`, `${key}:panel`], {
+    renderer.fit(defOf(key)?.panelOpen ? [`${key}:screen`, `${key}:panel`] : [`${key}:screen`], {
         padding: 16,
         insets: { top: 40, right: 16, bottom: 16, left: 16 },
     });
@@ -682,13 +639,6 @@ const makeDef = (
     cwd?: string,
     panelOpen = false,
     panelSide: 'left' | 'right' = 'right',
-    panelWidth = Math.round(columns * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
-    leading = 1,
-    opacity = 1,
-    contrast = 1,
-    tint = '#16191d',
-    pinned = false,
-    flash = true,
 ): TermDef => {
     if (sessionMode === 'pty') {
         const shell = createPtySession(columns, rows, {
@@ -710,13 +660,6 @@ const makeDef = (
             lastOutputAt: Date.now(),
             panelOpen,
             panelSide,
-            panelWidth,
-            leading,
-            opacity,
-            contrast,
-            tint,
-            pinned,
-            flash,
         };
     }
     return {
@@ -732,13 +675,6 @@ const makeDef = (
         lastOutputAt: Date.now(),
         panelOpen,
         panelSide,
-        panelWidth,
-        leading,
-        opacity,
-        contrast,
-        tint,
-        pinned,
-        flash,
     };
 };
 
@@ -981,7 +917,7 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
     // Window chrome (pills, grips, notes) is not terminal content, even where
     // it floats inside a block's rect.
     const target = event.target as HTMLElement | null;
-    if (target?.closest?.('.pane-head, .pane-resize, .meta-widget, .metaframe, header'))
+    if (target?.closest?.('.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, header'))
         return undefined;
     const point = worldAt(event.clientX, event.clientY);
     if (!point) return undefined;
@@ -1280,6 +1216,9 @@ const CHORDS: Readonly<Record<string, () => void>> = {
     w: closeFocused,
     n: addNote,
     b: toggleBroadcast,
+    p: () => {
+        if (focusedKey) togglePanel(focusedKey);
+    },
     '0': fitAll,
 };
 
@@ -1309,6 +1248,9 @@ document.addEventListener(
             chord();
             return;
         }
+        // Satellite buttons keep their keys: typing on a focused steppers
+        // must not reach the shell behind it.
+        if ((event.target as HTMLElement)?.closest?.('.zt-satellite')) return;
         if (!focusedKey || !space) return;
         if (event.key === 'Escape') {
             event.preventDefault();
@@ -1464,6 +1406,37 @@ el('graph').addEventListener('dblclick', (event) => {
     event.preventDefault();
 });
 
+// Satellite buttons: delegated at the stage, never wired per-node. The
+// core captures the pointer on pointerdown and retargets the following
+// click to the node element, so mouse/touch acts land here on
+// pointerdown (capture, before the core sees it); keyboard-generated
+// clicks (detail 0: Enter/Space on a focused button) land on click.
+const satelliteActFor = (event: Event): { key: string; act: SatelliteAct } | undefined => {
+    const target = event.target as HTMLElement | null;
+    const act = target?.closest<HTMLElement>('[data-zt-act]')?.dataset['ztAct'] as
+        | SatelliteAct
+        | undefined;
+    const holder = target?.closest<HTMLElement>('[data-node-id]');
+    if (!act || !holder?.dataset['nodeId']?.endsWith(':panel')) return undefined;
+    return { key: keyOfNode(holder.dataset['nodeId']), act };
+};
+el('graph').addEventListener(
+    'pointerdown',
+    (event) => {
+        const hit = satelliteActFor(event);
+        if (!hit) return;
+        event.preventDefault();
+        event.stopPropagation();
+        applySatelliteAct(hit.key, hit.act);
+    },
+    true,
+);
+el('graph').addEventListener('click', (event) => {
+    if (event.detail > 0) return;
+    const hit = satelliteActFor(event);
+    if (hit) applySatelliteAct(hit.key, hit.act);
+});
+
 // ---------------------------------------------------------------------------
 // Frames host
 
@@ -1502,6 +1475,7 @@ frames = mountFrames({
         return { columns: def?.columns ?? 68, rows: def?.rows ?? 20 };
     },
     scaleOf: (key) => defOf(key)?.scale ?? 1,
+    panelOpenOf: (key) => defOf(key)?.panelOpen ?? false,
     rectOf: (key) => {
         const note = noteRect(key);
         if (note) return worldRectToScreen(note);
@@ -1574,6 +1548,10 @@ frames = mountFrames({
             frames?.syncChrome();
             return;
         }
+        if (action === 'panel') {
+            togglePanel(key);
+            return;
+        }
         setFocused(key);
         fitTerminal(key);
     },
@@ -1600,13 +1578,6 @@ const buildInitialDefs = (): TermDef[] => {
                 entry.cwd,
                 entry.panelOpen ?? false,
                 entry.panelSide ?? 'right',
-                entry.panelWidth ?? Math.round(entry.columns * 9.6 * 16 * PANEL_DEFAULT_FRACTION),
-                entry.leading ?? 1,
-                entry.opacity ?? 1,
-                entry.contrast ?? 1,
-                entry.tint ?? '#16191d',
-                entry.pinned ?? false,
-                entry.flash ?? true,
             );
             // A PTY session re-runs the program in the saved directory; only the
             // simulated shell can take its scrollback back.
@@ -1628,13 +1599,6 @@ const buildInitialDefs = (): TermDef[] => {
             undefined,
             seed.panelOpen,
             seed.panelSide,
-            seed.panelWidth,
-            seed.leading,
-            seed.opacity,
-            seed.contrast,
-            seed.tint,
-            seed.pinned,
-            seed.flash,
         ),
     );
 };
@@ -1818,8 +1782,9 @@ const boot = async (): Promise<void> => {
         capabilities,
         toggleBroadcast: () => toggleBroadcast(),
         addNote: () => addNote(),
+        panels: () => defs.filter((def) => def.panelOpen).map((def) => def.key),
+        panelOpen: (key: string) => defOf(key)?.panelOpen ?? false,
         togglePanel: (key: string) => togglePanel(key),
-        applyPanelField: (key: string, field: string, value: number) => applyPanelField(key, field as PanelField, value),
     };
 };
 

@@ -148,23 +148,32 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '05-dive.png') });
 
-        // Pop-out panel up close: one slider grows only its own terminal.
+        // Control satellite up close: a graph node beside its terminal;
+        // its font stepper grows only that terminal.
         await page.evaluate(() =>
-            (window as unknown as { __zt: { fitPanel(k: string): void } }).__zt.fitPanel('shell'),
+            (
+                window as unknown as {
+                    __zt: { togglePanel(k: string): void; fitPanel(k: string): void };
+                }
+            ).__zt.togglePanel('shell'),
         );
         await page.waitForTimeout(900);
-        await page
-            .locator('[data-node-id="shell:panel"] .node-inner-wrapper input[data-field="scale"]')
-            .evaluate((el: HTMLInputElement) => {
-                el.value = '1.35';
-                if (el.oninput) el.oninput({ target: el } as any);
-            });
+        await page.locator('[data-node-id="shell:panel"] [data-zt-act="font-up"]').click();
+        await page.locator('[data-node-id="shell:panel"] [data-zt-act="font-up"]').click();
         await page.waitForTimeout(700);
         await page.evaluate(() =>
             (window as unknown as { __zt: { fitPanel(k: string): void } }).__zt.fitPanel('shell'),
         );
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '06b-control-panel.png') });
+        await page.evaluate(() =>
+            (
+                window as unknown as {
+                    __zt: { togglePanel(k: string): void };
+                }
+            ).__zt.togglePanel('shell'),
+        );
+        await page.waitForTimeout(400);
 
         // Composed grid, framed.
         await page.locator('#tile').click();
