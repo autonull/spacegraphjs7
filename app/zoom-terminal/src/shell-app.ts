@@ -70,7 +70,8 @@ const seedFs = (): Pick<ShellState, 'dirs' | 'files'> => ({
     ]),
 });
 
-const shortCwd = (cwd: string): string => (cwd === HOME ? '~' : cwd.replace(HOME, '~'));
+const shortCwd = (cwd: string): string =>
+    cwd === HOME ? '~' : cwd.startsWith(`${HOME}/`) ? `~${cwd.slice(HOME.length)}` : cwd;
 
 const BUILD_LINES: readonly string[] = [
     '$ make',
@@ -127,24 +128,16 @@ export const createShellApp = (
         state.scroll = next >= end ? undefined : next;
         state.redraw = true;
     };
-    const startQueue = (lines: readonly string[], everyMs = 320): void => {
-        state.job = {
-            kind: 'queue',
-            everyMs,
-            queue: lines,
-            nextAt: Date.now() + everyMs,
-            beats: 0,
-        };
+    const startJob = (
+        kind: ShellJob['kind'],
+        queue: readonly string[],
+        everyMs: number,
+    ): void => {
+        state.job = { kind, queue, everyMs, nextAt: Date.now() + everyMs, beats: 0 };
     };
-    const startWorker = (): void => {
-        state.job = {
-            kind: 'worker',
-            everyMs: 2000,
-            queue: [],
-            nextAt: Date.now() + 2000,
-            beats: 0,
-        };
-    };
+    const startQueue = (lines: readonly string[], everyMs = 320): void =>
+        startJob('queue', lines, everyMs);
+    const startWorker = (): void => startJob('worker', [], 2000);
     if (opts.worker) startWorker();
 
     const resolveDir = (arg: string): string | undefined => {
@@ -217,7 +210,8 @@ export const createShellApp = (
                 if (!arg) return push('touch: usage: touch NAME');
                 const path = `${state.cwd}/${arg}`;
                 if (!state.files.has(path)) state.files.set(path, '');
-                if (!state.dirs.get(state.cwd)?.includes(arg)) state.dirs.get(state.cwd)?.push(arg);
+                const entries = state.dirs.get(state.cwd);
+                if (entries && !entries.includes(arg)) entries.push(arg);
                 push(`touch ${arg}`);
                 return;
             }
@@ -258,7 +252,7 @@ export const createShellApp = (
             default:
                 push(`shell: command not found: ${cmd} — try \`help\``);
         }
-        settle?.();
+        settle();
     };
 
     const testApp = createTestApp({

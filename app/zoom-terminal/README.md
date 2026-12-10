@@ -20,17 +20,17 @@ looking at, ready to type into. Drag its head to move it, pull its corner to
 resize it, `⇲` pins it over the screen as a fixed widget, `⇱` drops it back
 into the space.
 
-Every terminal also carries a pop-out control panel (the `⚙` head button, or
+Every terminal also carries a pop-out control satellite (the `⚙` head button, or
 `Ctrl+Shift+P` for the focused window): a docked world surface beside the
-window with sliders for font size, columns, rows, line height, panel width,
-surface opacity and contrast, plus tint, panel side, and the output-flash
-toggle. The panel is part of the space, so it packs tight at overview zoom
-and spreads comfortable up close; it stays visible while you type next to
-it, and dragging its head moves the whole assembly. `Fit both` frames the
-terminal and its panel together, `Duplicate` clones the window with its
-settings, and `Reset look` restores defaults. Sizes are per-window and
-persist with the layout — the seeded windows deliberately span scales and
-shapes (a wide large-print banner, a tall dim log column) to show it.
+window with steppers for font size, columns and rows, plus buttons for
+panel side, fit, duplicate and reset. The satellite is part of the space,
+so it packs tight at overview zoom and spreads comfortable up close;
+dragging its head parks it where you leave it, and toggling `Side` returns
+it to the parked spot beside its window. `⛶ Fit` frames the terminal and
+its satellite together, `Duplicate` clones the window with its settings,
+and `Reset` restores the default font and grid. Sizes are per-window —
+the seeded windows deliberately span scales and shapes (a wide large-print
+banner, a tall dim log column) to show it.
 
 ## Run
 
@@ -126,10 +126,10 @@ ask it for a shell.
   affordance frames re-pinned during camera motion.
 - `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or
   pinned screen widgets, one toggle between the two.
-- `src/panel.ts` — per-terminal pop-out panels: world surfaces docked beside
-  their window (left or right), glued to their projected rects like the frame
-  chrome, so the control stack scales with the camera while sliders stay
-  live. All writes go through the same host paths as the frame grips.
+- `src/satellite.ts` — per-terminal control satellites: world surfaces docked
+  beside their window (left or right, or parked where dragged), projected
+  with the space like every other node, so the stepper stack scales with
+  the camera. All writes go through the same host paths as the frame grips.
 - `src/shell-app.ts` — simulated shell fallback (same session surface).
 
 ## Checks

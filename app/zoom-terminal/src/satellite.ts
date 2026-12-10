@@ -1,6 +1,7 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
 import { escapeHtml } from './text';
+import { clamp, DEFAULT_COLUMNS, DEFAULT_ROWS, keyOfNode } from './util';
 
 /**
  * Satellite control nodes: one optional graph node per terminal, parked
@@ -78,12 +79,14 @@ const PANEL_MIN_WIDTH = 168;
 const PANEL_MAX_WIDTH = 248;
 const PANEL_MIN_HEIGHT = 148;
 const PANEL_MAX_HEIGHT = 176;
-
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(max, Math.max(min, value));
-/** A node id's owner key: `build:panel` → `build`, `note:3` → `note:3`. */
-const keyOfNode = (id: string): string =>
-    id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
+/** Acts that change the grid, so the session must resize after the switch. */
+const GRID_ACTS: ReadonlySet<SatelliteAct> = new Set([
+    'cols-down',
+    'cols-up',
+    'rows-down',
+    'rows-up',
+    'reset',
+]);
 
 const stepper = (label: string, value: string, down: SatelliteAct, up: SatelliteAct): string =>
     `<div class="zt-sat-row"><span class="zt-sat-label">${label}</span>` +
@@ -174,22 +177,20 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         if (!def) return;
         switch (action) {
             case 'font-down':
-                def.scale = clamp(Math.round((def.scale - 0.1) * 100) / 100, 0.55, 1.9);
-                break;
             case 'font-up':
-                def.scale = clamp(Math.round((def.scale + 0.1) * 100) / 100, 0.55, 1.9);
+                def.scale = clamp(
+                    Math.round((def.scale + (action === 'font-up' ? 0.1 : -0.1)) * 100) / 100,
+                    0.55,
+                    1.9,
+                );
                 break;
             case 'cols-down':
-                def.columns = clamp(def.columns - 4, 24, 180);
-                break;
             case 'cols-up':
-                def.columns = clamp(def.columns + 4, 24, 180);
+                def.columns = clamp(def.columns + (action === 'cols-up' ? 4 : -4), 24, 180);
                 break;
             case 'rows-down':
-                def.rows = clamp(def.rows - 2, 8, 60);
-                break;
             case 'rows-up':
-                def.rows = clamp(def.rows + 2, 8, 60);
+                def.rows = clamp(def.rows + (action === 'rows-up' ? 2 : -2), 8, 60);
                 break;
             case 'side':
                 def.panelSide = def.panelSide === 'right' ? 'left' : 'right';
@@ -204,8 +205,8 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
                 break;
             case 'reset':
                 def.scale = 1;
-                def.columns = 68;
-                def.rows = 20;
+                def.columns = DEFAULT_COLUMNS;
+                def.rows = DEFAULT_ROWS;
                 break;
             case 'hide':
                 def.panelOpen = false;
@@ -213,14 +214,7 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
             case 'fit':
                 break;
         }
-        if (
-            action === 'cols-down' ||
-            action === 'cols-up' ||
-            action === 'rows-down' ||
-            action === 'rows-up' ||
-            action === 'reset'
-        )
-            host.resize(key, def.columns, def.rows);
+        if (GRID_ACTS.has(action)) host.resize(key, def.columns, def.rows);
         host.settled();
         if (action === 'fit') host.fit(key);
         else if (action === 'hide') host.status(`${def.title} panel closed`);

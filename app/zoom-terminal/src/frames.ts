@@ -9,6 +9,8 @@
  * note (pin toggle); geometry policy stays with the host through callbacks.
  * This module owns DOM and pointer wiring only.
  */
+import { clamp } from './util';
+
 export type FrameKind = 'terminal' | 'note';
 
 export type FrameStatus = {
@@ -60,13 +62,11 @@ export type FramesHandle = {
     setFocused(key: string | undefined): void;
 };
 
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(max, Math.max(min, value));
-
 const MIN_NOTE_HEIGHT = 80;
 
 type FrameDom = {
     frame: HTMLElement;
+    head: HTMLElement;
     pip?: HTMLElement;
     panel?: HTMLElement;
     title: HTMLElement;
@@ -81,6 +81,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     const doms = new Map<string, FrameDom>();
     let rectQueued = false;
     let restackQueued = false;
+    let lastOrder = '';
     let focusedKey: string | undefined;
 
     const headFor = (kind: FrameKind): string =>
@@ -117,8 +118,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             (kind === 'terminal' ? `<span class="zt-pip" hidden aria-hidden="true"></span>` : ``) +
             `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize the grid${kind === 'terminal' ? ' · Shift-drag for the font size' : ''}"></div>`;
         host.stage.append(frame);
+        const head = frame.querySelector<HTMLElement>('.pane-head')!;
         const dom: FrameDom = {
             frame,
+            head,
             pip: frame.querySelector<HTMLElement>('.zt-pip') ?? undefined,
             panel: frame.querySelector<HTMLElement>('[data-act="panel"]') ?? undefined,
             title: frame.querySelector<HTMLElement>('.pane-title')!,
@@ -137,8 +140,6 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             event.stopPropagation();
             host.onGrab?.(key);
         });
-        const head = frame.querySelector<HTMLElement>('.pane-head')!;
-
         let drag: { x: number; y: number; moved: boolean } | undefined;
         head.addEventListener('pointerdown', (event) => {
             if ((event.target as HTMLElement).closest('button')) return;
@@ -251,21 +252,53 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         frame.addEventListener('click', (event) => {
             const act = (event.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset[
                 'act'
-            ];
-            if (
-                act === 'focus' ||
-                act === 'close' ||
-                act === 'pin' ||
-                act === 'bottom' ||
-                act === 'panel'
-            )
-                host.onAction(key, act);
+            ] as FrameAction | undefined;
+            if (act) host.onAction(key, act);
         });
         return dom;
     };
 
+    /**
+     * A terminal plate under a note must not slice its head/surface across
+     * the note card: frames are a layer above the graph nodes, so without
+     * clipping, chrome wins over note bodies it sits underneath (09-note).
+     * The head floats above the plate (negative local y), so the outer
+     * path extends up to include it; note rects become evenodd holes.
+     */
+    const clipAgainstNotes = (
+        rect: { left: number; top: number; width: number; height: number },
+        holes: readonly { left: number; top: number; width: number; height: number }[],
+        headHeight: number,
+    ): string => {
+        const covering = holes.filter(
+            (hole) =>
+                hole.left < rect.left + rect.width &&
+                hole.left + hole.width > rect.left &&
+                hole.top < rect.top + rect.height &&
+                hole.top + hole.height > rect.top,
+        );
+        if (!covering.length) return '';
+        const n2 = (n: number): number => Math.round(n * 100) / 100;
+        const outer = `M0 ${n2(-headHeight)}H${n2(rect.width)}V${n2(rect.height)}H0Z`;
+        const cuts = covering
+            .map(
+                (hole) =>
+                    `M${n2(hole.left - rect.left)} ${n2(hole.top - rect.top)}` +
+                    `H${n2(hole.left + hole.width - rect.left)}` +
+                    `V${n2(hole.top + hole.height - rect.top)}` +
+                    `H${n2(hole.left - rect.left)}Z`,
+            )
+            .join('');
+        return `path(evenodd, "${outer}${cuts}")`;
+    };
+
     const refreshRects = (): void => {
         const live = new Set(host.keys());
+        const noteRects = [...live].flatMap((key) => {
+            if (host.kindOf(key) !== 'note') return [];
+            const rect = host.rectOf(key);
+            return rect ? [rect] : [];
+        });
         let anyActive = false;
         for (const key of live) {
             const dom = ensureDom(key);
@@ -285,9 +318,15 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             // The pill floats above the surface; near the top edge it would be
             // clipped by the viewport, so it tucks inside instead. The lift is
             // the pill's own measured height — chrome sizing, not world geometry.
-            const head = dom.frame.querySelector<HTMLElement>('.pane-head');
-            const lift = head ? head.offsetHeight + 8 : 0;
+            const head = dom.head;
+            const lift = head.offsetHeight + 8;
             dom.frame.classList.toggle('head-inside', rect.top < lift);
+            // Notes stack above terminals (projection order): clip this
+            // plate where a note card covers it. Notes are never clipped.
+            dom.frame.style.clipPath =
+                host.kindOf(key) === 'terminal'
+                    ? clipAgainstNotes(rect, noteRects, head.offsetHeight + 2)
+                    : '';
             if (dom.frame.dataset['mfActive'] === 'true') anyActive = true;
         }
         for (const [key, dom] of [...doms]) {
@@ -351,17 +390,27 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 dom.scroll.title = `${scroll.offset} lines back — click for the newest output`;
             }
         }
-        // Raise on focus (C1): the focused plate goes last in the stage, so
-        // its head and surface sit above overlapping neighbours' chrome.
-        // Deferred a frame: moving the plate under an in-flight pointerdown
+        // Plate order follows the host's stacking order (`keys()`:
+        // terminals by raise-on-focus, notes last), never focused-last —
+        // a focused terminal must not leapfrog a note that covers it.
+        // Deferred a frame: moving plates under an in-flight pointerdown
         // (focus arrives from the press itself) would swallow that press.
-        const focused = focusedKey ? doms.get(focusedKey) : undefined;
-        if (focused && !restackQueued) {
+        // Skipped when the order is unchanged: re-appending the plate being
+        // dragged (syncChrome runs per move) would break its pointer capture.
+        const order = host.keys().join('|');
+        if (order !== lastOrder) lastOrder = order;
+        else {
+            refreshRects();
+            return;
+        }
+        if (!restackQueued) {
             restackQueued = true;
             requestAnimationFrame(() => {
                 restackQueued = false;
-                const current = focusedKey ? doms.get(focusedKey) : undefined;
-                if (current && current.frame.isConnected) host.stage.append(current.frame);
+                for (const key of host.keys()) {
+                    const dom = doms.get(key);
+                    if (dom?.frame.isConnected) host.stage.append(dom.frame);
+                }
             });
         }
         refreshRects();

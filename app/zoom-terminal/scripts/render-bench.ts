@@ -1,6 +1,5 @@
 import { chromium } from '@playwright/test';
-import { spawn } from 'node:child_process';
-import { resolve } from 'node:path';
+import { BASE, startVite } from './harness';
 
 /**
  * WS-4 render benchmark. Measures the current DOM renderer (A) and optionally
@@ -9,9 +8,6 @@ import { resolve } from 'node:path';
  *   pnpm --dir app/zoom-terminal run render-bench -- --render=canvas
  */
 
-const ROOT = resolve(import.meta.dirname, '..');
-const PORT = 5199;
-const BASE = `http://localhost:${PORT}/`;
 
 interface BenchConfig {
     render: 'dom' | 'canvas';
@@ -57,20 +53,6 @@ const parseArgs = (): BenchConfig => {
     };
 };
 
-const waitForServer = async (proc: ReturnType<typeof spawn>): Promise<void> => {
-    const deadline = Date.now() + 30_000;
-    while (Date.now() < deadline) {
-        if (proc.exitCode !== null) throw new Error(`vite exited early (${proc.exitCode})`);
-        try {
-            const res = await fetch(BASE);
-            if (res.ok) return;
-        } catch {
-            // not up yet
-        }
-        await new Promise((done) => setTimeout(done, 400));
-    }
-    throw new Error('vite did not come up');
-};
 
 const MONITOR_SCRIPT = `
     let frameCount = 0;
@@ -239,14 +221,9 @@ async function main(): Promise<void> {
     const config = parseArgs();
     console.log(`[render-bench] Starting ${config.render} renderer benchmark`);
 
-    const proc = spawn(
-        'pnpm',
-        ['exec', 'vite', '--config', 'vite.config.ts', '--port', String(PORT), '--strictPort'],
-        { cwd: ROOT, stdio: 'ignore' },
-    );
+    const proc = await startVite();
 
     try {
-        await waitForServer(proc);
 
         const browser = await chromium.launch({ headless: config.headless });
         const context = await browser.newContext();

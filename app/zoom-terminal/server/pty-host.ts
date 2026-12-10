@@ -24,14 +24,20 @@ import { WebSocketServer, type WebSocket } from 'ws';
 // @xterm/headless is CJS: the named ESM export does not exist at runtime.
 import xtermHeadless from '@xterm/headless';
 import type { Terminal } from '@xterm/headless';
+import * as pty from 'node-pty';
 
 const { Terminal: TerminalCtor } = xtermHeadless;
-import * as pty from 'node-pty';
 
 const PORT = Number(process.env.ZOOM_TERMINAL_PTY_PORT ?? 5190);
 const HOST = '127.0.0.1';
 const SHELL = process.env.ZOOM_TERMINAL_SHELL || process.env.SHELL || '/bin/bash';
 const SCROLLBACK = Number(process.env.ZOOM_TERMINAL_SCROLLBACK ?? 5000);
+
+/** Client-requested grid, clamped to what a mirror can hold. */
+const clampSize = (msg: { cols?: number; rows?: number }): { cols: number; rows: number } => ({
+    cols: Math.min(400, Math.max(10, Math.floor(msg.cols ?? 80))),
+    rows: Math.min(200, Math.max(4, Math.floor(msg.rows ?? 24))),
+});
 
 type Run = {
     start: number;
@@ -124,7 +130,7 @@ const snapshot = (
     for (let y = 0; y < term.rows; y += 1) {
         const line = buffer.getLine(top + y);
         const runs: Run[] = [];
-        let previous: (Run & { styleKey: string }) | undefined;
+        let previous: Run | undefined;
         for (let x = 0; x < term.cols; x += 1) {
             const cell = line?.getCell(x);
             const width = cell?.getWidth() ?? 1;
@@ -140,21 +146,22 @@ const snapshot = (
                 inverse: cell.isInverse() === 1,
                 strike: cell.isStrikethrough() === 1,
             };
-            const styleKey = [
-                style.fg,
-                style.bg,
-                style.bold,
-                style.dim,
-                style.italic,
-                style.underline,
-                style.inverse,
-                style.strike,
-            ].join('|');
-            if (previous && previous.styleKey === styleKey && previous.end === x) {
+            if (
+                previous &&
+                previous.end === x &&
+                previous.fg === style.fg &&
+                previous.bg === style.bg &&
+                previous.bold === style.bold &&
+                previous.dim === style.dim &&
+                previous.italic === style.italic &&
+                previous.underline === style.underline &&
+                previous.inverse === style.inverse &&
+                previous.strike === style.strike
+            ) {
                 previous.end = x + width;
                 previous.text += chars;
             } else {
-                previous = { start: x, end: x + width, text: chars, styleKey, ...style };
+                previous = { start: x, end: x + width, text: chars, ...style };
                 runs.push(previous);
             }
         }
@@ -239,8 +246,7 @@ wss.on('connection', (ws: WebSocket) => {
         }
         switch (msg.type) {
             case 'spawn': {
-                const cols = Math.min(400, Math.max(10, Math.floor(msg.cols ?? 80)));
-                const rows = Math.min(200, Math.max(4, Math.floor(msg.rows ?? 24)));
+                const { cols, rows } = clampSize(msg);
                 term = new TerminalCtor({
                     cols,
                     rows,
@@ -281,8 +287,7 @@ wss.on('connection', (ws: WebSocket) => {
                 proc?.write(msg.data ?? '');
                 return;
             case 'resize': {
-                const cols = Math.min(400, Math.max(10, Math.floor(msg.cols ?? 80)));
-                const rows = Math.min(200, Math.max(4, Math.floor(msg.rows ?? 24)));
+                const { cols, rows } = clampSize(msg);
                 term?.resize(cols, rows);
                 proc?.resize(cols, rows);
                 push('resize');

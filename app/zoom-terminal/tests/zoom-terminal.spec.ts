@@ -31,6 +31,7 @@ type Zt = {
     reopenClosed(): void;
     duplicate(key: string): void;
     severPty(key: string): void;
+    addNote(): void;
     closedCount(): number;
     fitPanel(key: string): void;
     fitAll(): void;
@@ -1053,6 +1054,59 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
     const termRight = screen.position[0] + screen.size[0] / 2;
     const expectedCentre = termRight + 12 + panel.size[0] / 2;
     expect(Math.abs(unparked[0] - expectedCentre)).toBeLessThan(40);
+});
+
+test('a note dragged over a window head owns the overlap cleanly', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await page.waitForFunction(() => window.__zt?.ready === true);
+    await page.evaluate(() => window.__zt.addNote());
+    await page.waitForTimeout(700);
+    await setFocused(page, 'logs');
+    await page.waitForTimeout(400);
+
+    // Drag the note so its card covers the logs head (the 09-note shape).
+    const noteHead = await centerOf(page, '[data-zt-key="note:1"] .pane-head');
+    const logsHead = await centerOf(page, '[data-zt-key="logs"] .pane-head');
+    await page.mouse.move(noteHead.x, noteHead.y);
+    await page.mouse.down();
+    await page.mouse.move(logsHead.x, logsHead.y, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+
+    // Inside the note∩logs overlap the note must be on top: no terminal
+    // chrome slicing across the card, and the press must not land on logs.
+    const probe = await page.evaluate(() => {
+        const note = document
+            .querySelector('[data-node-id="note:1"]')
+            ?.getBoundingClientRect();
+        const logs = document
+            .querySelector('[data-zt-key="logs"]')
+            ?.getBoundingClientRect();
+        if (!note || !logs) return null;
+        const x = Math.max(note.left, logs.left) + 10;
+        const y = Math.max(note.top, logs.top) + 10;
+        return x < Math.min(note.right, logs.right) && y < Math.min(note.bottom, logs.bottom)
+            ? { x, y }
+            : null;
+    });
+    if (!probe) throw new Error('note does not overlap logs after drag');
+    const top = await page.evaluate((pt: { x: number; y: number }) => {
+        const el = document.elementFromPoint(pt.x, pt.y);
+        return (
+            el?.closest?.('[data-node-id]')?.getAttribute('data-node-id') ??
+            el?.closest?.('[data-zt-key]')?.getAttribute('data-zt-key') ??
+            el?.tagName ??
+            'none'
+        );
+    }, probe);
+    expect(top).not.toBe('logs');
+    expect(top).toContain('note:1');
+
+    await setFocused(page, 'logs');
+    await page.waitForTimeout(500);
+    await page.mouse.click(probe.x, probe.y);
+    await page.waitForTimeout(300);
+    expect(await focusedOf(page)).not.toBe('logs');
 });
 
 test('reduced motion frames the terminal in one jump', async ({ page }) => {

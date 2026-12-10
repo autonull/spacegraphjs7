@@ -1,7 +1,7 @@
-import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
+import { BASE, startVite } from './harness';
 
 /**
  * Local screenshots for review. Everything is captured from the simulated
@@ -11,24 +11,8 @@ import { chromium } from '@playwright/test';
  */
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, 'shots');
-const PORT = 5199;
-const BASE = `http://localhost:${PORT}/`;
 const URL = `${BASE}?mode=sim`;
 
-const waitForServer = async (proc: ReturnType<typeof spawn>): Promise<void> => {
-    const deadline = Date.now() + 30_000;
-    while (Date.now() < deadline) {
-        if (proc.exitCode !== null) throw new Error(`vite exited early (${proc.exitCode})`);
-        try {
-            const res = await fetch(BASE);
-            if (res.ok) return;
-        } catch {
-            // not up yet
-        }
-        await new Promise((done) => setTimeout(done, 400));
-    }
-    throw new Error('vite did not come up');
-};
 
 const ready = (page: import('@playwright/test').Page) =>
     page.waitForFunction(() => (window as { __zt?: { ready?: boolean } }).__zt?.ready === true, {
@@ -78,13 +62,8 @@ const cellCenter = async (
 
 const main = async (): Promise<void> => {
     mkdirSync(out, { recursive: true });
-    const proc = spawn(
-        'pnpm',
-        ['exec', 'vite', '--config', 'vite.config.ts', '--port', String(PORT), '--strictPort'],
-        { cwd: root, stdio: 'ignore' },
-    );
+    const proc = await startVite();
     try {
-        await waitForServer(proc);
         const browser = await chromium.launch();
         const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
         const errors: string[] = [];

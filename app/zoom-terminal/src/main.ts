@@ -33,6 +33,7 @@ import {
     type FindMatch,
     type SavedTerm,
 } from './text';
+import { clamp, DEFAULT_COLUMNS, DEFAULT_ROWS, insideRect, keyOfNode } from './util';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -42,8 +43,6 @@ import {
  */
 
 const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(max, Math.max(min, value));
 
 const DARK_TOKENS: DesignTokens = {
     ...defaultTokens,
@@ -196,7 +195,6 @@ let findState:
       }
     | undefined;
 let broadcast = false;
-let counter = 0;
 
 const renderer = new SpaceGraphRenderer();
 
@@ -221,6 +219,7 @@ const saveLayout = (): void => {
                     offset: def.offset,
                     panelOpen: def.panelOpen,
                     panelSide: def.panelSide,
+                    ...(def.panelOffset ? { panelOffset: def.panelOffset } : {}),
                     ...def.shell.snapshotState(),
                 })),
             ),
@@ -253,10 +252,6 @@ const pageSink: TerminalSink<RenderModel> = {
         return () => off();
     },
 };
-
-/** A node id's owner key: `build:12` → `build`, `note:3` → `note:3`. */
-const keyOfNode = (id: string): string =>
-    id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
 
 /** Model-space bounds per terminal, filled by `project()` from the row nodes. */
 const worldRects = new Map<string, { x: number; y: number; width: number; height: number }>();
@@ -509,17 +504,15 @@ const liveIDs = (): string[] => [
 const fitAll = (): void =>
     renderer.fit(liveIDs(), { padding: 16, insets: { top: 44, right: 24, bottom: 24, left: 24 } });
 
-const fitTerminal = (key: string): void =>
-    renderer.fit([`${key}:screen`], {
-        padding: 16,
-        insets: { top: 40, right: 16, bottom: 16, left: 16 },
-    });
+const fitIds = (ids: readonly string[]): void =>
+    renderer.fit(ids, { padding: 16, insets: { top: 40, right: 16, bottom: 16, left: 16 } });
+
+const fitTerminal = (key: string): void => fitIds([`${key}:screen`]);
 
 const fitPanel = (key: string): void =>
-    renderer.fit(defOf(key)?.panelOpen ? [`${key}:screen`, `${key}:panel`] : [`${key}:screen`], {
-        padding: 16,
-        insets: { top: 40, right: 16, bottom: 16, left: 16 },
-    });
+    fitIds(
+        defOf(key)?.panelOpen ? [`${key}:screen`, `${key}:panel`] : [`${key}:screen`],
+    );
 
 // ---------------------------------------------------------------------------
 // Terminal lifecycle
@@ -545,56 +538,48 @@ const makeSimSession = (
         onExit: () => removeTerminal(key),
     });
 
-const makeDef = (
-    key: string,
-    title: string,
-    columns: number,
-    rows: number,
-    scale: number,
-    offset: [number, number],
-    boot: readonly string[],
-    worker = false,
-    command?: string,
-    cwd?: string,
-    panelOpen = false,
-    panelSide: 'left' | 'right' = 'right',
-): TermDef => {
-    if (sessionMode === 'pty') {
-        const shell = createPtySession(columns, rows, {
-            ...(command ? { command } : {}),
-            ...(cwd ? { cwd } : {}),
+type MakeDef = {
+    readonly key: string;
+    readonly title: string;
+    readonly columns: number;
+    readonly rows: number;
+    readonly scale: number;
+    readonly offset: [number, number];
+    readonly boot: readonly string[];
+    readonly worker?: boolean;
+    readonly command?: string;
+    readonly cwd?: string;
+    readonly panelOpen?: boolean;
+    readonly panelSide?: 'left' | 'right';
+};
+
+const makeDef = (opts: MakeDef): TermDef => {
+    const isPty = sessionMode === 'pty';
+    let shell: TermSession;
+    if (isPty) {
+        const pty = createPtySession(opts.columns, opts.rows, {
+            ...(opts.command ? { command: opts.command } : {}),
+            ...(opts.cwd ? { cwd: opts.cwd } : {}),
         });
-        pendingReady.set(key, shell.ready);
-        return {
-            key,
-            title,
-            columns,
-            rows,
-            scale,
-            offset,
-            shell,
-            kind: 'pty',
-            command,
-            unread: false,
-            lastOutputAt: Date.now(),
-            panelOpen,
-            panelSide,
-            z: ++zCounter,
-        };
+        pendingReady.set(opts.key, pty.ready);
+        shell = pty;
+    } else {
+        shell = makeSimSession(opts.key, opts.columns, opts.rows, opts.boot, opts.worker ?? false);
     }
     return {
-        key,
-        title,
-        columns,
-        rows,
-        scale,
-        offset,
-        shell: makeSimSession(key, columns, rows, boot, worker),
-        kind: 'sim',
+        key: opts.key,
+        title: opts.title,
+        columns: opts.columns,
+        rows: opts.rows,
+        scale: opts.scale,
+        offset: opts.offset,
+        shell,
+        kind: isPty ? 'pty' : 'sim',
+        command: opts.command,
         unread: false,
         lastOutputAt: Date.now(),
-        panelOpen,
-        panelSide,
+        panelOpen: opts.panelOpen ?? false,
+        panelSide: opts.panelSide ?? 'right',
         z: ++zCounter,
     };
 };
@@ -653,37 +638,42 @@ const adoptReady = (def: TermDef): void => {
     });
 };
 
-const addTerminal = (afterKey?: string): TermDef | undefined => {
-    if (!space) return undefined;
-    counter = nextTermNumber() + 1;
-    const key = `term-${counter}`;
-    const anchor = afterKey ? defOf(afterKey) : defs.at(-1);
-    const offset: [number, number] = anchor
-        ? [anchor.offset[0] + 90, anchor.offset[1] + 120]
-        : [0, 0];
-    const def = makeDef(
-        key,
-        `term ${counter}`,
-        68,
-        20,
-        1,
-        offset,
-        BOOT_BANNER(`terminal ${counter}`),
-        false,
-        undefined,
-        anchor?.shell.cwd?.(),
-    );
+/** Mount a fresh def in the space: register, wire its screen, focus it.
+ * Returns false (and unregisters) when the space refuses the terminal. */
+const launch = (def: TermDef): boolean => {
+    if (!space) return false;
     defs.push(def);
     if (!space.addTerminal(toSpaceTerminal(def))) {
         defs.splice(defs.indexOf(def), 1);
-        return undefined;
+        return false;
     }
     wireScreen(def);
     adoptReady(def);
-    setFocused(key);
+    setFocused(def.key);
     frames?.syncChrome();
     saveLayout();
-    status(`added ${key} — typing there now, Esc releases`);
+    return true;
+};
+
+const addTerminal = (
+    afterKey?: string,
+    size?: { readonly columns?: number; readonly rows?: number },
+): TermDef | undefined => {
+    if (!space) return undefined;
+    const n = nextTermNumber() + 1;
+    const anchor = afterKey ? defOf(afterKey) : defs.at(-1);
+    const def = makeDef({
+        key: `term-${n}`,
+        title: `term ${n}`,
+        columns: size?.columns ?? DEFAULT_COLUMNS,
+        rows: size?.rows ?? DEFAULT_ROWS,
+        scale: 1,
+        offset: anchor ? [anchor.offset[0] + 90, anchor.offset[1] + 120] : [0, 0],
+        boot: BOOT_BANNER(`terminal ${n}`),
+        cwd: anchor?.shell.cwd?.(),
+    });
+    if (!launch(def)) return undefined;
+    status(`added ${def.key} — typing there now, Esc releases`);
     return def;
 };
 
@@ -692,31 +682,19 @@ const duplicateTerminal = (key: string): TermDef | undefined => {
     if (!space) return undefined;
     const source = defOf(key);
     if (!source) return undefined;
-    counter = nextTermNumber() + 1;
-    const def = makeDef(
-        `term-${counter}`,
-        `${source.title} copy`,
-        source.columns,
-        source.rows,
-        source.scale,
-        [source.offset[0] + 90, source.offset[1] + 120],
-        BOOT_BANNER(`${source.title} copy`),
-        false,
-        source.command,
-        source.shell.cwd?.(),
-        false,
-        source.panelSide,
-    );
-    defs.push(def);
-    if (!space.addTerminal(toSpaceTerminal(def))) {
-        defs.splice(defs.indexOf(def), 1);
-        return undefined;
-    }
-    wireScreen(def);
-    adoptReady(def);
-    setFocused(def.key);
-    frames?.syncChrome();
-    saveLayout();
+    const def = makeDef({
+        key: `term-${nextTermNumber() + 1}`,
+        title: `${source.title} copy`,
+        columns: source.columns,
+        rows: source.rows,
+        scale: source.scale,
+        offset: [source.offset[0] + 90, source.offset[1] + 120],
+        boot: BOOT_BANNER(`${source.title} copy`),
+        command: source.command,
+        cwd: source.shell.cwd?.(),
+        panelSide: source.panelSide,
+    });
+    if (!launch(def)) return undefined;
     status(`duplicated ${source.title} — ${def.key} focused, typing there`);
     return def;
 };
@@ -730,6 +708,7 @@ type ClosedTerm = {
     readonly offset: [number, number];
     readonly panelOpen: boolean;
     readonly panelSide: 'left' | 'right';
+    readonly panelOffset?: [number, number];
     readonly command?: string;
     readonly cwd?: string;
     readonly lines?: readonly string[];
@@ -745,42 +724,34 @@ const reopenClosed = (): void => {
     }
     if (!space) return;
     const key = defOf(closed.key) ? `term-${nextTermNumber() + 1}` : closed.key;
-    const def = makeDef(
+    const def = makeDef({
         key,
-        closed.title,
-        closed.columns,
-        closed.rows,
-        closed.scale,
-        closed.offset,
-        BOOT_BANNER(closed.title),
-        false,
-        closed.command,
-        closed.cwd,
-        closed.panelOpen,
-        closed.panelSide,
-    );
-    defs.push(def);
-    if (!space.addTerminal(toSpaceTerminal(def))) {
-        defs.splice(defs.indexOf(def), 1);
+        title: closed.title,
+        columns: closed.columns,
+        rows: closed.rows,
+        scale: closed.scale,
+        offset: closed.offset,
+        boot: BOOT_BANNER(closed.title),
+        command: closed.command,
+        cwd: closed.cwd,
+        panelOpen: closed.panelOpen,
+        panelSide: closed.panelSide,
+    });
+    if (closed.panelOffset) def.panelOffset = closed.panelOffset;
+    if (!launch(def)) {
         status(`could not reopen ${closed.title}`);
         return;
     }
-    wireScreen(def);
     // Restore after mounting: the app settles its restored lines into the
     // mounted frame (pre-mount settles are overwritten by the mount render).
     // Disabled with RESTORE_ENABLED (see above): reopen relaunches fresh.
     if (RESTORE_ENABLED && def.kind === 'sim')
         def.shell.restore({ cwd: closed.cwd, lines: closed.lines });
-    adoptReady(def);
-    setFocused(key);
-    frames?.syncChrome();
-    saveLayout();
     fitTerminal(key);
     status(
         `reopened ${def.title}${RESTORE_ENABLED ? '' : ' (fresh)'}${def.kind === 'pty' && RESTORE_ENABLED ? ' — scrollback starts fresh' : ''} — Ctrl+Shift+W closes again`,
     );
 };
-
 const removeTerminal = (key: string): void => {
     const index = defs.findIndex((def) => def.key === key);
     if (index < 0 || !space) return;
@@ -799,6 +770,7 @@ const removeTerminal = (key: string): void => {
             offset: [...def.offset] as [number, number],
             panelOpen: def.panelOpen,
             panelSide: def.panelSide,
+            panelOffset: def.panelOffset,
             command: def.command,
             cwd: state.cwd ?? def.shell.cwd?.(),
             lines: state.lines,
@@ -847,18 +819,15 @@ const tileAll = (): void => {
 
     const cellW = usableW / columns;
     const cellH = usableH / rows;
-    const maxCols = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(1)));
-    const maxRows = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(1)));
 
     const left = view.center[0] - usableW / 2;
     const top = view.center[1] + usableH / 2;
     // One size for every window: a grid, not a mosaic. Cell scale stays per
-    // terminal; the grid pitch is computed from the largest scale in play.
+    // terminal; the grid pitch is computed from the largest scale in play, so
+    // every window fits its tile.
     const scale = Math.max(...defs.map((def) => def.scale));
-    const columnsFit = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(scale)));
-    const rowsFit = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(scale)));
-    const uniformColumns = Math.min(maxCols, columnsFit);
-    const uniformRows = Math.min(maxRows, rowsFit);
+    const uniformColumns = Math.max(12, Math.floor((cellW - gap * 2) / cellWidth(scale)));
+    const uniformRows = Math.max(4, Math.floor((cellH - gap * 2) / cellHeight(scale)));
     defs.forEach((def, index) => {
         const column = index % columns;
         const row = Math.floor(index / columns);
@@ -931,20 +900,20 @@ const setFocused = (key: string | undefined): void => {
     );
 };
 
+/** Notes stack above every terminal: a point on a note belongs to the note. */
+const overNote = (point: CellPoint): boolean =>
+    (notes?.keys() ?? []).some((key) => {
+        const rect = notes?.rectOf(key);
+        return !!rect && insideRect(point.x, point.y, rect);
+    });
+
 /** Which terminal's surface holds this point (model-space test, topmost first). */
 const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
     const point = worldAt(clientX, clientY);
-    if (!point) return undefined;
+    if (!point || overNote(point)) return undefined;
     for (const def of zDesc()) {
         const rect = worldRects.get(def.key);
-        if (!rect) continue;
-        if (
-            point.x >= rect.x &&
-            point.x <= rect.x + rect.width &&
-            point.y >= rect.y &&
-            point.y <= rect.y + rect.height
-        )
-            return def.key;
+        if (rect && insideRect(point.x, point.y, rect)) return def.key;
     }
     return undefined;
 };
@@ -961,6 +930,22 @@ const gridOf = (
           }
         : undefined;
 
+/** The cell a world point falls in, clamped into the rendered grid. */
+const cellInRect = (
+    def: TermDef,
+    rect: { x: number; y: number; width: number; height: number },
+    grid: { readonly columns: number; readonly rows: number },
+    point: CellPoint,
+): CellPoint => ({
+    x: clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1),
+    // World Y grows upward; rows run downward from the block's top edge.
+    y: clamp(
+        Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
+        0,
+        grid.rows - 1,
+    ),
+});
+
 const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
     // Window chrome (pills, grips, notes) is not terminal content, even where
     // it floats inside a block's rect.
@@ -968,28 +953,14 @@ const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
     if (target?.closest?.('.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, header'))
         return undefined;
     const point = worldAt(event.clientX, event.clientY);
-    if (!point) return undefined;
+    if (!point || overNote(point)) return undefined;
     for (const def of zDesc()) {
         const rect = worldRects.get(def.key);
         const grid = gridOf(def, rect);
-        if (!rect || !grid) continue;
-        if (
-            point.x < rect.x ||
-            point.x > rect.x + rect.width ||
-            point.y < rect.y ||
-            point.y > rect.y + rect.height
-        )
-            continue;
+        if (!rect || !grid || !insideRect(point.x, point.y, rect)) continue;
         const controller = space?.controller(def.key);
         if (!controller) return undefined;
-        // World Y grows upward; rows run downward from the block's top edge.
-        const x = clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1);
-        const y = clamp(
-            Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
-            0,
-            grid.rows - 1,
-        );
-        return { x, y, key: def.key, target: controller };
+        return { ...cellInRect(def, rect, grid, point), key: def.key, target: controller };
     }
     return undefined;
 };
@@ -1045,15 +1016,7 @@ const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | und
     const point = worldAt(clientX, clientY);
     const rect = worldRects.get(def.key);
     const grid = gridOf(def, rect);
-    if (!point || !rect || !grid) return undefined;
-    return {
-        x: clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1),
-        y: clamp(
-            Math.floor((rect.y + rect.height - point.y) / cellHeight(def.scale)),
-            0,
-            grid.rows - 1,
-        ),
-    };
+    return point && rect && grid ? cellInRect(def, rect, grid, point) : undefined;
 };
 
 /** The characters a selection covers, trailing blanks trimmed as a copy would. */
@@ -1127,6 +1090,19 @@ const ensureFindVisible = (): void => {
     def.shell.scroll(top - desired);
 };
 
+const overlayBlock = (
+    className: string,
+    rect: { left: number; top: number; width: number; height: number },
+): void => {
+    const block = document.createElement('div');
+    block.className = className;
+    block.style.left = `${rect.left}px`;
+    block.style.top = `${rect.top}px`;
+    block.style.width = `${rect.width}px`;
+    block.style.height = `${rect.height}px`;
+    selectionLayer.append(block);
+};
+
 const paintFindMatches = (): void => {
     if (!findState) return;
     const def = defOf(findState.key);
@@ -1136,14 +1112,11 @@ const paintFindMatches = (): void => {
         const y = match.y - top;
         if (y < 0 || y >= def.rows) return;
         const rect = cellScreenRect(def, match.x, y, match.len, 1);
-        if (!rect) return;
-        const block = document.createElement('div');
-        block.className = i === findState?.index ? 'zt-find-match zt-find-current' : 'zt-find-match';
-        block.style.left = `${rect.left}px`;
-        block.style.top = `${rect.top}px`;
-        block.style.width = `${rect.width}px`;
-        block.style.height = `${rect.height}px`;
-        selectionLayer.append(block);
+        if (rect)
+            overlayBlock(
+                i === findState?.index ? 'zt-find-match zt-find-current' : 'zt-find-match',
+                rect,
+            );
     });
 };
 
@@ -1160,14 +1133,7 @@ const paintOverlays = (): void => {
             const end = y === to.y ? to.x + 1 : grid.columns;
             if (end <= start) continue;
             const rect = cellScreenRect(def, start, y, end - start, 1);
-            if (!rect) continue;
-            const block = document.createElement('div');
-            block.className = 'zt-selection';
-            block.style.left = `${rect.left}px`;
-            block.style.top = `${rect.top}px`;
-            block.style.width = `${rect.width}px`;
-            block.style.height = `${rect.height}px`;
-            selectionLayer.append(block);
+            if (rect) overlayBlock('zt-selection', rect);
         }
     }
     paintFindMatches();
@@ -1629,8 +1595,9 @@ const worldRectToScreen = (rect: { x: number; y: number; width: number; height: 
 
 const noteRect = (key: string): NoteRect | undefined => notes?.rectOf(key);
 
+/** Frame stacking order, mirroring projection: terminals by z, notes last. */
 const frameKeys = (): readonly string[] => [
-    ...defs.map((def) => def.key),
+    ...zAsc().map((def) => def.key),
     ...(notes?.keys() ?? []),
 ];
 
@@ -1642,7 +1609,7 @@ frames = mountFrames({
     statusOf,
     sizeOf: (key) => {
         const def = defOf(key);
-        return { columns: def?.columns ?? 68, rows: def?.rows ?? 20 };
+        return { columns: def?.columns ?? DEFAULT_COLUMNS, rows: def?.rows ?? DEFAULT_ROWS };
     },
     scaleOf: (key) => defOf(key)?.scale ?? 1,
     panelOpenOf: (key) => defOf(key)?.panelOpen ?? false,
@@ -1737,22 +1704,21 @@ frames = mountFrames({
 const buildInitialDefs = (): TermDef[] => {
     const saved = RESTORE_ENABLED ? loadSaved() : undefined;
     if (saved?.length) {
-        counter = saved.length;
         return saved.map((entry, index) => {
-            const def = makeDef(
-                entry.key,
-                entry.title,
-                entry.columns,
-                entry.rows,
-                entry.scale,
-                entry.offset,
-                BOOT_BANNER(entry.title),
-                false,
-                index === 0 ? programParam : undefined,
-                entry.cwd,
-                entry.panelOpen ?? false,
-                entry.panelSide ?? 'right',
-            );
+            const def = makeDef({
+                key: entry.key,
+                title: entry.title,
+                columns: entry.columns,
+                rows: entry.rows,
+                scale: entry.scale,
+                offset: entry.offset,
+                boot: BOOT_BANNER(entry.title),
+                command: index === 0 ? programParam : undefined,
+                cwd: entry.cwd,
+                panelOpen: entry.panelOpen ?? false,
+                panelSide: entry.panelSide ?? 'right',
+            });
+            if (entry.panelOffset) def.panelOffset = entry.panelOffset;
             // A PTY session re-runs the program in the saved directory; only the
             // simulated shell can take its scrollback back.
             if (def.kind === 'sim') def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
@@ -1760,20 +1726,19 @@ const buildInitialDefs = (): TermDef[] => {
         });
     }
     return seedDefs().map((seed, index) =>
-        makeDef(
-            seed.key,
-            seed.title,
-            seed.columns,
-            seed.rows,
-            seed.scale,
-            seed.offset,
-            seed.boot,
-            seed.worker,
-            index === 0 ? programParam : undefined,
-            undefined,
-            seed.panelOpen,
-            seed.panelSide,
-        ),
+        makeDef({
+            key: seed.key,
+            title: seed.title,
+            columns: seed.columns,
+            rows: seed.rows,
+            scale: seed.scale,
+            offset: seed.offset,
+            boot: seed.boot,
+            worker: seed.worker,
+            command: index === 0 ? programParam : undefined,
+            panelOpen: seed.panelOpen,
+            panelSide: seed.panelSide,
+        }),
     );
 };
 
@@ -1953,7 +1918,7 @@ const boot = async (): Promise<void> => {
         focused: () => focusedKey,
         text: (key: string) =>
             (space?.snapshot(key)?.lines ?? []).map((line) => line.text).join('\n'),
-        addTerminal: () => addTerminal(),
+        addTerminal: (size?: { columns?: number; rows?: number }) => addTerminal(undefined, size),
         duplicate: (key: string) => duplicateTerminal(key),
         rename: (key: string, title: string) => {
             const def = defOf(key);

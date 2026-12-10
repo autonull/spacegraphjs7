@@ -134,15 +134,20 @@ export const createPtySession = (
      * freezing silently. Mirrors the `exit` path, but `exited()` stays false
      * so the host captures the window for undo-close rather than dropping it.
      */
+    /** Stamp one line over the mirror screen (disconnect / exit notices). */
+    const stampScreen = (text: string): void => {
+        if (!screen) return;
+        const lines = [...screen.lines];
+        while (lines.length < rowCount) lines.push({ text: '', runs: [] });
+        lines[Math.min(rowCount - 1, lines.length)] = { text, runs: [] };
+        screen = { ...screen, lines };
+    };
+
     const markDisconnected = (): void => {
         if (disposed || isExited || isDisconnected) return;
         isDisconnected = true;
-        if (screen) {
-            const lines = [...screen.lines];
-            while (lines.length < rowCount) lines.push({ text: '', runs: [] });
-            lines[Math.min(rowCount - 1, lines.length)] = { text: '[pty disconnected]', runs: [] };
-            screen = { ...screen, lines, cursor: null };
-        }
+        stampScreen('[pty disconnected]');
+        if (screen) screen = { ...screen, cursor: null };
         done(opened);
         notify('exit');
     };
@@ -188,15 +193,7 @@ export const createPtySession = (
             }
             if (msg.type === 'exit') {
                 isExited = true;
-                if (screen) {
-                    const lines = [...screen.lines];
-                    while (lines.length < rowCount) lines.push({ text: '', runs: [] });
-                    lines[Math.min(rowCount - 1, lines.length)] = {
-                        text: `[process exited (${msg.code ?? '?'})]`,
-                        runs: [],
-                    };
-                    screen = { ...screen, lines };
-                }
+                stampScreen(`[process exited (${msg.code ?? '?'})]`);
                 done(opened);
                 notify('exit');
             }

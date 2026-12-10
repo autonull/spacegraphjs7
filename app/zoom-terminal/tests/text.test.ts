@@ -134,6 +134,17 @@ describe('sanitizeSavedTerms', () => {
         ]);
     });
 
+    test('a parked satellite offset survives; a malformed one is dropped', () => {
+        const base = { key: 'ok', title: 'ok', columns: 40, rows: 10, scale: 1, offset: [0, 0] };
+        expect(sanitizeSavedTerms([{ ...base, panelOffset: [12, -30] }])?.[0]?.panelOffset).toEqual(
+            [12, -30],
+        );
+        expect(sanitizeSavedTerms([{ ...base, panelOffset: [12] }])?.[0]?.panelOffset).toBeUndefined();
+        expect(
+            sanitizeSavedTerms([{ ...base, panelOffset: ['x', 1] }])?.[0]?.panelOffset,
+        ).toBeUndefined();
+    });
+
     test('non-array and all-invalid values yield undefined', () => {
         expect(sanitizeSavedTerms('nope')).toBeUndefined();
         expect(sanitizeSavedTerms(null)).toBeUndefined();

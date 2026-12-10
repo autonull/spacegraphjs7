@@ -5,12 +5,11 @@
  * the vitest suite can pin the behaviour without a browser.
  */
 
+import { clamp } from './util';
+
 export type CellPoint = { readonly x: number; readonly y: number };
 
 export type TextSelection = { readonly anchor: CellPoint; readonly focus: CellPoint };
-
-const clamp = (value: number, min: number, max: number): number =>
-    Math.min(max, Math.max(min, value));
 
 export const escapeHtml = (text: string): string =>
     text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -76,18 +75,19 @@ const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
  * `http(s)://…` runs in a line, with sentence punctuation and unbalanced
  * closers trimmed: `(see https://x.test/a)` links only the URL itself.
  */
+/** Drop closers that outnumber their openers: `(see https://x.test/a)` links only the URL. */
+const trimCloser = (url: string, open: string, close: string): string => {
+    while (url.endsWith(close) && url.split(close).length > url.split(open).length)
+        url = url.slice(0, -1);
+    return url;
+};
+
 export const urlRuns = (text: string): UrlRun[] => {
     const runs: UrlRun[] = [];
     for (const found of text.matchAll(URL_PATTERN)) {
         let url = found[0];
         url = url.replace(TRAILING_PUNCTUATION, '');
-        while (url.endsWith(')') && url.split(')').length - 1 > url.split('(').length - 1)
-            url = url.slice(0, -1);
-        while (
-            url.endsWith(']') &&
-            url.split(']').length - 1 > url.split('[').length - 1
-        )
-            url = url.slice(0, -1);
+        url = trimCloser(trimCloser(url, '(', ')'), '[', ']');
         if (url.length > 'https://'.length)
             runs.push({ start: found.index, end: found.index + url.length, text: url });
     }
@@ -101,6 +101,8 @@ export type SavedTerm = {
     rows: number;
     scale: number;
     offset: [number, number];
+    /** Parked satellite offset from its default spot, when head-dragged. */
+    panelOffset?: [number, number];
     cwd?: string;
     lines?: readonly string[];
     panelOpen?: boolean;
@@ -109,6 +111,13 @@ export type SavedTerm = {
 
 const finite = (value: unknown): number | undefined =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+const pairOf = (value: unknown): [number, number] | undefined => {
+    if (!Array.isArray(value)) return undefined;
+    const first = finite(value[0]);
+    const second = finite(value[1]);
+    return first !== undefined && second !== undefined ? [first, second] : undefined;
+};
 
 /**
  * Validate a parsed saved layout (the `layout-v2` value, or any older shape
@@ -122,9 +131,8 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
     for (const entry of value) {
         if (!entry || typeof entry !== 'object') continue;
         const raw = entry as Record<string, unknown>;
-        const offset = Array.isArray(raw['offset']) ? raw['offset'] : undefined;
-        const ox = offset ? finite(offset[0]) : undefined;
-        const oy = offset ? finite(offset[1]) : undefined;
+        const offset = pairOf(raw['offset']);
+        const panelOffset = pairOf(raw['panelOffset']);
         const columns = finite(raw['columns']);
         const rows = finite(raw['rows']);
         const scale = finite(raw['scale']);
@@ -136,8 +144,7 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
             columns === undefined ||
             rows === undefined ||
             scale === undefined ||
-            ox === undefined ||
-            oy === undefined ||
+            !offset ||
             columns < 1 ||
             rows < 1 ||
             scale <= 0
@@ -152,7 +159,8 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
             columns: Math.round(columns),
             rows: Math.round(rows),
             scale,
-            offset: [ox, oy],
+            offset,
+            ...(panelOffset ? { panelOffset } : {}),
             ...(typeof raw['cwd'] === 'string' ? { cwd: raw['cwd'] } : {}),
             ...(lines?.length ? { lines } : {}),
             ...(raw['panelOpen'] === true ? { panelOpen: true } : {}),

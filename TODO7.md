@@ -27,8 +27,9 @@ Order, one surface at a time, each behind its own deliberate flip:
 
 1. **Layout** (`layout-v2` in main.ts): window grid/offset/font/side,
    sanitized by `sanitizeSavedTerms` (`src/text.ts`) — legacy values must
-   keep booting sanely. Add `panelOffset` (satellite parking, TODO6 C2)
-   to `SavedTerm` in the same step so parked satellites persist too.
+   keep booting sanely. `panelOffset` (satellite parking, TODO6 C2) is
+   already captured in `SavedTerm`, `saveLayout` and boot restore, so
+   parked satellites persist the moment this switch flips.
 2. **Notes** (`notes-v2` in notes.ts): flip its switch only after layout.
 3. **Scrollback on reopen/boot** (sim only; PTY reopen already relaunches
    in cwd): last, because it carries the most app-state assumption.

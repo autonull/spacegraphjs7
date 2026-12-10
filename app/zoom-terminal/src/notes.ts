@@ -54,7 +54,6 @@ export type NotesController = {
     add(at: { x: number; y: number }): void;
     remove(key: string): void;
     togglePin(key: string): void;
-    count(): number;
 };
 
 // Persistence is disabled with the rest of restore (TODO6 C3): flip this
@@ -241,20 +240,21 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 return undefined;
             }
         };
+        const adopt = (note: Note): void => {
+            notes.push(note);
+            counter = Math.max(counter, note.n);
+            if (note.pinned) mountWidget(note);
+        };
         const parsed = load(STORAGE_KEY);
         if (Array.isArray(parsed)) {
-            for (const note of parsed as Note[]) {
-                notes.push(note);
-                counter = Math.max(counter, note.n);
-                if (note.pinned) mountWidget(note);
-            }
+            for (const note of parsed as Note[]) adopt(note);
             return;
         }
         // v1 notes were fixed HUD widgets with no geometry of their own.
         const legacy = load(LEGACY_KEY);
         if (Array.isArray(legacy) && legacy.length) {
             for (const note of legacy as { n: number; text: string }[]) {
-                const restored: Note = {
+                adopt({
                     n: note.n,
                     text: note.text,
                     pinned: true,
@@ -262,10 +262,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
                     y: 0,
                     width: DEFAULT_WIDTH,
                     height: DEFAULT_HEIGHT,
-                };
-                notes.push(restored);
-                counter = Math.max(counter, note.n);
-                mountWidget(restored);
+                });
             }
             save();
             return;
@@ -285,8 +282,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             width: DEFAULT_WIDTH,
             height: DEFAULT_HEIGHT,
         };
-        notes.push(welcome);
-        mountWidget(welcome);
+        adopt(welcome);
         save();
     };
 
@@ -376,6 +372,5 @@ export const mountNotes = (host: NotesHost): NotesController => {
         add,
         remove,
         togglePin,
-        count: () => notes.length,
     };
 };

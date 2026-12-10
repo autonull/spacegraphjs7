@@ -181,22 +181,11 @@
             #graph .spacegraph-html-node .node-controls {
                 display: none !important;
             }
-            .tg-tui-cursor {
-                outline: 1px solid var(--accent);
-                outline-offset: -1px;
-            }
-            .tg-tui-row a {
-                color: #7cc4ff;
-            }
-            .tg-tui-match {
-                background: #fff8c5;
-                color: #1f2328;
-            }
-            /* Find bar: a transient screen-space tool, bottom-centre. */
-            #findbar {
+            /* Find bar and rename prompt: transient screen-space tools, bottom-centre. */
+            #findbar,
+            #renamebar {
                 position: absolute;
                 left: 50%;
-                bottom: 14px;
                 transform: translateX(-50%);
                 z-index: 30;
                 display: flex;
@@ -208,10 +197,18 @@
                 border-radius: 6px;
                 font-size: 12px;
             }
-            #findbar[hidden] {
+            #findbar {
+                bottom: 14px;
+            }
+            #renamebar {
+                bottom: 64px;
+            }
+            #findbar[hidden],
+            #renamebar[hidden] {
                 display: none;
             }
-            #find-input {
+            #find-input,
+            #rename-input {
                 width: 220px;
                 font: inherit;
                 color: var(--text);
@@ -227,48 +224,7 @@
                 min-width: 44px;
                 text-align: center;
             }
-            #findbar button {
-                font: inherit;
-                color: var(--muted);
-                background: transparent;
-                border: 1px solid var(--line);
-                border-radius: 3px;
-                padding: 2px 7px;
-                cursor: pointer;
-            }
-            #findbar button:hover {
-                color: var(--accent);
-                border-color: var(--accent);
-            }
-            /* Rename prompt: same transient-tool grammar as find, stacked above it. */
-            #renamebar {
-                position: absolute;
-                left: 50%;
-                bottom: 64px;
-                transform: translateX(-50%);
-                z-index: 30;
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                padding: 5px 8px;
-                background: color-mix(in srgb, var(--panel2) 94%, transparent);
-                border: 1px solid var(--line);
-                border-radius: 6px;
-                font-size: 12px;
-            }
-            #renamebar[hidden] {
-                display: none;
-            }
-            #rename-input {
-                width: 220px;
-                font: inherit;
-                color: var(--text);
-                background: var(--panel);
-                border: 1px solid var(--line);
-                border-radius: 3px;
-                padding: 2px 6px;
-                outline: none;
-            }
+            #findbar button,
             #renamebar button {
                 font: inherit;
                 color: var(--muted);
@@ -278,6 +234,7 @@
                 padding: 2px 7px;
                 cursor: pointer;
             }
+            #findbar button:hover,
             #renamebar button:hover {
                 color: var(--accent);
                 border-color: var(--accent);
@@ -758,54 +715,6 @@
                 color: var(--accent);
                 border-color: color-mix(in srgb, var(--accent) 45%, transparent);
             }
-            /* Virtual keyboard node */
-            .zt-keyboard-node {
-                z-index: 10000 !important;
-            }
-            .zt-keyboard {
-                display: flex;
-                flex-direction: column;
-                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-                font-size: clamp(9px, 3.5cqw, 12px);
-            }
-            .zt-keyboard-head {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 4px 8px;
-                border-bottom: 1px solid var(--line);
-                cursor: grab;
-                touch-action: none;
-                user-select: none;
-            }
-            .zt-keyboard-head:active { cursor: grabbing; }
-            .zt-keyboard-title { font-weight: 600; }
-            .zt-keyboard-body {
-                flex: 1;
-                overflow: hidden;
-                padding: 6px;
-            }
-            .zt-kbd-row {
-                display: flex;
-                gap: 2px;
-                margin: 2px 0;
-            }
-            .zt-kbd-key {
-                flex: 1;
-                min-width: 0;
-                padding: 6px 4px;
-                border: 1px solid var(--line);
-                border-radius: 4px;
-                background: color-mix(in srgb, var(--panel) 85%, transparent);
-                color: var(--text);
-                font: inherit;
-                cursor: pointer;
-                touch-action: none;
-                user-select: none;
-            }
-            .zt-kbd-key:hover { background: color-mix(in srgb, var(--accent) 15%, var(--panel)); }
-            .zt-kbd-key:active { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
-            .zt-kbd-wide { flex: 1.5; }
             .meta-widget.collapsed .meta-body {
                 display: none;
             }
