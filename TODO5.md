@@ -43,7 +43,7 @@
 
 **Issue:** Terminals not appearing in DOM after HMR boot fix.
 
-**Root Cause:** The `project` function was not including terminal fragments from `mountTerminalTuiSpace`, and screen nodes for frames/metaframe integration were missing.
+**Root Cause:** The `pageSink` was calling `sg.loadSpec()` directly on SpaceGraph core, bypassing the renderer's `setModel()` pipeline. The `project` function wasn't including terminal fragments or adding screen nodes for metaframes integration.
 
 **Fix Applied:**
 1. **Updated `pageSink`** to convert core `GraphSpec` to `RenderModel` via `renderer.setModel()` instead of calling `sg.loadSpec()` directly
@@ -62,6 +62,49 @@
 - ✅ `__zt` exposed correctly after boot
 - ✅ Terminal screen nodes appear in DOM (`build:screen`, `shell:screen`, `logs:screen`, `notes:screen`)
 - ✅ Terminal rows render in DOM (e.g., `notes:9`, `notes:10`, etc.)
+
+## Additional Improvement Opportunities
+
+### 1. Shot Script Compatibility (High Priority)
+The `pnpm shot` script expects original DOM structure (`.pane-head`/`.pane-resize` from `frames.ts`). Options:
+- **Option A:** Update shot script selectors for new DOM structure (`.metaframe[data-affordance="move"]`, `.zt-screen-node`, etc.)
+- **Option B:** Add HTML terminal rendering layer (like original `mountDomRender`) as optional compatibility layer
+- **Option C:** Use `dev:live` workflow for visual verification instead
+
+### 2. Terminal Selection Visualization (Medium Priority)
+Current selection rendering uses absolute positioned divs on `selectionLayer`. With WebGL terminals, consider:
+- Use SpaceGraph's built-in node selection highlighting instead of custom overlay
+- Or ensure selection layer renders correctly over WebGL canvas (z-index management)
+
+### 3. Performance Optimizations (Medium Priority)
+- **Batching:** `project()` is called frequently (on every relayout, terminal change, etc.). Consider debouncing or using `requestAnimationFrame` to batch model updates
+- **Memoization:** Terminal fragment conversion in `pageSink.render()` runs on every frame. Cache `nodeSpecToRenderNode` results when spec hasn't changed
+- **Viewport culling:** Only project nodes within camera viewport
+
+### 4. Type Safety Improvements (Low Priority)
+- Replace `any` casts with proper types (e.g., `(renderer as any)._sg`)
+- Add stricter types for `TerminalSink` generic parameter
+- Create shared types for `GraphSpec`/`RenderModel` conversion
+
+### 5. Terminal Grid/Cursor Rendering (Medium Priority)
+Terminal rows currently render as individual HtmlNodes. Consider:
+- Use `ShapeNode` with custom shader for grid rendering (more performant at scale)
+- Batch terminal rows into fewer nodes
+- Cursor as separate overlay node rather than per-row
+
+### 6. Pane/Keyboard Persistence (Low Priority)
+Panel and keyboard nodes are recreated on every `project()` call. Consider:
+- Preserve DOM state for open panels/keyboards across relayouts
+- Only recreate when content actually changes
+
+### 7. Minimap Integration (Low Priority)
+MinimapPlugin registered on core SpaceGraph but not fully integrated:
+- Connect minimap viewport sync to renderer's `viewportChange` events
+- Add minimap click/drag handlers for camera navigation
+
+### 8. Error Boundaries (Low Priority)
+- Wrap individual terminal rendering in try/catch to prevent one bad terminal from breaking entire space
+- Add fallback UI for failed terminal fragments
 
 ## Remaining Work (Shot Script)
 
