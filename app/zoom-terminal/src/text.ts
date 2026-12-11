@@ -1,24 +1,16 @@
 /**
  * Pure text helpers for the zoom-terminal host: word/selection geometry,
- * find matching, URL runs and saved-layout validation. No DOM, no space,
+ * find matching and saved-layout validation. No DOM, no space,
  * no session state — every function maps plain strings to plain values so
  * the vitest suite can pin the behaviour without a browser.
  */
 
-import {
-    clamp,
-    MIRROR_MAX_COLUMNS,
-    MIRROR_MAX_ROWS,
-    MIRROR_MIN_COLUMNS,
-    MIRROR_MIN_ROWS,
-} from './util';
+import { clamp, isRecord } from '@spacegraphjs/renderer';
+import { MIRROR_MAX_COLUMNS, MIRROR_MAX_ROWS, MIRROR_MIN_COLUMNS, MIRROR_MIN_ROWS } from './util';
 
 export type CellPoint = { readonly x: number; readonly y: number };
 
 export type TextSelection = { readonly anchor: CellPoint; readonly focus: CellPoint };
-
-export const escapeHtml = (text: string): string =>
-    text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
 /** Reading order: the earlier cell is the anchor, whatever the drag order was. */
 export const selectionOrder = (value: TextSelection): { from: CellPoint; to: CellPoint } =>
@@ -78,31 +70,7 @@ export const findMatches = (
     return matches;
 };
 
-export type UrlRun = { readonly start: number; readonly end: number; readonly text: string };
-
-const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
-const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
-
-/** Drop closers that outnumber their openers: `(see https://x.test/a)` links only the URL. */
-const trimCloser = (url: string, open: string, close: string): string => {
-    while (url.endsWith(close) && url.split(close).length > url.split(open).length)
-        url = url.slice(0, -1);
-    return url;
-};
-
-export const urlRuns = (text: string): UrlRun[] => {
-    const runs: UrlRun[] = [];
-    for (const found of text.matchAll(URL_PATTERN)) {
-        let url = found[0];
-        url = url.replace(TRAILING_PUNCTUATION, '');
-        url = trimCloser(trimCloser(url, '(', ')'), '[', ']');
-        if (url.length > 'https://'.length)
-            runs.push({ start: found.index, end: found.index + url.length, text: url });
-    }
-    return runs;
-};
-
-export type SavedTerm = {
+export type TermBase = {
     key: string;
     title: string;
     columns: number;
@@ -119,10 +87,13 @@ export type SavedTerm = {
     keyboardOpen?: boolean;
     /** Parked keyboard offset from its docked spot, when head-dragged. */
     keyboardOffset?: [number, number];
-    cwd?: string;
-    lines?: readonly string[];
     panelOpen?: boolean;
     panelSide?: 'left' | 'right';
+};
+
+export type SavedTerm = TermBase & {
+    cwd?: string;
+    lines?: readonly string[];
 };
 
 export const finiteNumber = (value: unknown): number | undefined =>
@@ -152,8 +123,8 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
     const terms: SavedTerm[] = [];
     const seen = new Set<string>();
     for (const entry of value) {
-        if (!entry || typeof entry !== 'object') continue;
-        const raw = entry as Record<string, unknown>;
+        if (!isRecord(entry)) continue;
+        const raw = entry;
         const offset = pairOf(raw['offset']);
         const panelOffset = pairOf(raw['panelOffset']);
         const keyboardOffset = pairOf(raw['keyboardOffset']);

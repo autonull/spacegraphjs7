@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { BASE, cellCenter, centerOf, matrixOf, startVite } from './harness';
+import { BASE, cellCenter, centerOf, matrixOf, readyOf, startVite } from './harness';
 
 /**
  * Local screenshots for review. Everything is captured from the simulated
@@ -12,12 +12,6 @@ import { BASE, cellCenter, centerOf, matrixOf, startVite } from './harness';
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, 'shots');
 const URL = `${BASE}?mode=sim`;
-
-
-const ready = (page: import('@playwright/test').Page) =>
-    page.waitForFunction(() => window.__zt?.ready === true, {
-        timeout: 20_000,
-    });
 
 const main = async (): Promise<void> => {
     mkdirSync(out, { recursive: true });
@@ -42,7 +36,7 @@ const main = async (): Promise<void> => {
             }
         });
         await page.goto(URL);
-        await ready(page);
+        await readyOf(page, 20_000);
         await page.evaluate(() => window.__zt.fitAll());
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '01-overview.png') });
@@ -54,7 +48,10 @@ const main = async (): Promise<void> => {
         await page.screenshot({ path: resolve(out, '02-metaframe-move.png') });
 
         // Green resize metaframe on the corner grip.
-        const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
+        const grip = await centerOf(
+            page,
+            '[data-zt-key="shell"] .pane-resize[data-metaframe-resize]',
+        );
         await page.mouse.move(grip.x, grip.y);
         await page.waitForTimeout(450);
         await page.screenshot({ path: resolve(out, '03-metaframe-resize.png') });
@@ -93,7 +90,6 @@ const main = async (): Promise<void> => {
         await page.evaluate(() => window.__zt.fitAll());
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '06-tiled.png') });
-
 
         // Deep zoom: prove nothing sits between the lines.
         await page.evaluate(() => window.__zt.fitTerminal('shell'));

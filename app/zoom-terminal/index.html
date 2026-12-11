@@ -16,6 +16,7 @@
                 --accent: #7cc4ff;
                 --tg-fg: #c7cdd5;
                 --tg-bg: #16191d;
+                --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
             }
             @media (prefers-color-scheme: light) {
                 :root {
@@ -30,6 +31,18 @@
                     --tg-fg: #20262e;
                     --tg-bg: #ffffff;
                 }
+            }
+            /* Every chrome button shares this base; contexts add their diffs. */
+            header button,
+            #findbar button,
+            #renamebar button,
+            .pane-head button,
+            .zt-satellite button,
+            .meta-head button {
+                font: inherit;
+                color: var(--muted);
+                background: transparent;
+                cursor: pointer;
             }
             * {
                 box-sizing: border-box;
@@ -52,12 +65,7 @@
                 overflow: hidden;
                 background: var(--bg);
                 color: var(--text);
-                font:
-                    13px/1.5 ui-monospace,
-                    SFMono-Regular,
-                    Menlo,
-                    Consolas,
-                    monospace;
+                font: 13px/1.5 var(--mono);
             }
             /* The viewport belongs to the canvas; the bar floats over it.
                The renderer forces `position: relative` on this element
@@ -86,12 +94,8 @@
                 user-select: none;
             }
             header button {
-                font: inherit;
-                color: var(--muted);
-                background: transparent;
                 border: 1px solid transparent;
                 padding: 0 6px;
-                cursor: pointer;
             }
             header button:hover {
                 color: var(--text);
@@ -160,16 +164,16 @@
             }
             /* Cell backgrounds are row-height rects: an inline background
                would stop at the font box and leave a gap between lines. */
-            #graph .zt-cells {
+            #graph .tg-tui-cells {
                 position: absolute;
                 inset: 0;
                 pointer-events: none;
             }
-            #graph .zt-cells i {
+            #graph .tg-tui-cells i {
                 position: absolute;
                 display: block;
             }
-            #graph .zt-cells .zt-cell-cursor {
+            #graph .tg-tui-cells .tg-tui-cell-cursor {
                 /* One screen pixel at any zoom: the outline is chrome, not a
                    cell, so it must not grow with the camera. */
                 outline-width: calc(1px / var(--zt-scale, 1));
@@ -178,7 +182,7 @@
                 outline-offset: calc(-1px / var(--zt-scale, 1));
             }
             /* The glyph layer: one text flow, no per-row boxes. */
-            #graph .zt-text {
+            #graph .tg-tui-text {
                 position: absolute;
                 inset: 0;
                 margin: 0;
@@ -200,6 +204,7 @@
                 display: none !important;
             }
             /* Find bar and rename prompt: transient screen-space tools, bottom-centre. */
+            #findbar,
             #findbar,
             #renamebar {
                 position: absolute;
@@ -248,13 +253,9 @@
             }
             #findbar button,
             #renamebar button {
-                font: inherit;
-                color: var(--muted);
-                background: transparent;
                 border: 1px solid var(--line);
                 border-radius: 3px;
                 padding: 2px 7px;
-                cursor: pointer;
             }
             #findbar button:hover,
             #renamebar button:hover {
@@ -297,11 +298,11 @@
                 color: var(--muted);
             }
             /* URL runs in the glyph flow: accent colour only, same metrics. */
-            #graph .zt-text a {
+            #graph .tg-tui-text a {
                 color: var(--accent);
                 text-decoration: none;
             }
-            #graph .zt-text a:hover {
+            #graph .tg-tui-text a:hover {
                 text-decoration: underline;
             }
             /* Text selection: painted over the space, below the frames and
@@ -559,11 +560,7 @@
             .pane-head button {
                 padding: 0 6px;
                 border: 1px solid var(--line);
-                background: transparent;
-                color: var(--muted);
-                font: inherit;
                 line-height: 1.5;
-                cursor: pointer;
             }
             .pane-head button:hover {
                 border-color: var(--accent);
@@ -616,12 +613,7 @@
             /* A world note is a graph node you type into: the card box is the
                note's surface (see notes.ts), the stylesheet only sets the text. */
             #graph .zt-note {
-                font:
-                    13px/1.5 ui-monospace,
-                    SFMono-Regular,
-                    Menlo,
-                    Consolas,
-                    monospace;
+                font: 13px/1.5 var(--mono);
             }
             #graph .zt-note .node-content {
                 /* The whole note is the text area: clicking its lower half must
@@ -682,14 +674,10 @@
                 font-variant-numeric: tabular-nums;
             }
             .zt-satellite button {
-                font: inherit;
-                color: var(--muted);
-                background: transparent;
                 border: 1px solid var(--line);
                 border-radius: 2px;
                 padding: 1px 6px;
                 min-width: 25px;
-                cursor: pointer;
                 white-space: nowrap;
             }
             .zt-satellite button:hover {
@@ -716,8 +704,7 @@
                 display: flex;
                 flex-direction: column;
                 height: 100%;
-                font-family:
-                    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-family: var(--mono);
                 font-size: clamp(9px, 2.5cqw, 12px);
                 line-height: 1.25;
             }
@@ -752,11 +739,22 @@
                 touch-action: none;
                 user-select: none;
             }
-            .zt-kbd-key:hover { background: color-mix(in srgb, var(--accent) 15%, var(--panel)); }
-            .zt-kbd-key:active { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
-            .zt-kbd-key[aria-pressed='true'] { background: var(--accent); color: var(--bg); }
-            .zt-kbd-wide { flex: 1.5; }
-            .zt-kbd-space { flex: 5; }
+            .zt-kbd-key:hover {
+                background: color-mix(in srgb, var(--accent) 15%, var(--panel));
+            }
+            .zt-kbd-key:active {
+                background: color-mix(in srgb, var(--accent) 30%, var(--panel));
+            }
+            .zt-kbd-key[aria-pressed='true'] {
+                background: var(--accent);
+                color: var(--bg);
+            }
+            .zt-kbd-wide {
+                flex: 1.5;
+            }
+            .zt-kbd-space {
+                flex: 5;
+            }
             .meta-widget.collapsed .meta-body {
                 display: none;
             }
@@ -768,10 +766,6 @@
             .meta-head button {
                 padding: 0 6px;
                 border: 1px solid var(--line);
-                background: transparent;
-                color: var(--muted);
-                font: inherit;
-                cursor: pointer;
             }
             .meta-body {
                 padding: 8px 10px;
@@ -828,7 +822,15 @@
         <div id="findbar" hidden role="search">
             <input id="find-input" type="search" aria-label="Find in terminal" />
             <span id="find-count"></span>
-            <button id="find-case" type="button" title="Case-insensitive match" aria-label="Toggle case-insensitive find" aria-pressed="false">Aa</button>
+            <button
+                id="find-case"
+                type="button"
+                title="Case-insensitive match"
+                aria-label="Toggle case-insensitive find"
+                aria-pressed="false"
+            >
+                Aa
+            </button>
             <button id="find-prev" type="button" title="Previous match (Shift+Enter)">↑</button>
             <button id="find-next" type="button" title="Next match (Enter)">↓</button>
             <button id="find-close" type="button" title="Close find (Esc)">×</button>
@@ -841,30 +843,54 @@
         <section id="helpbar" hidden aria-label="Keyboard shortcuts and gestures">
             <h2>SHORTCUTS</h2>
             <dl>
-                <dt><kbd>Ctrl+Shift+T</kbd></dt><dd>new terminal</dd>
-                <dt><kbd>Ctrl+Shift+D</kbd></dt><dd>duplicate focused terminal</dd>
-                <dt><kbd>Ctrl+Shift+R</kbd></dt><dd>rename focused terminal</dd>
-                <dt><kbd>Ctrl+Shift+W</kbd></dt><dd>close focused terminal</dd>
-                <dt><kbd>Ctrl+Shift+Z</kbd></dt><dd>reopen last closed terminal</dd>
-                <dt><kbd>Ctrl+Shift+K</kbd></dt><dd>on-screen keyboard for focused terminal</dd>
-                <dt><kbd>Ctrl+Shift+F</kbd></dt><dd>find in focused terminal (history)</dd>
-                <dt><kbd>Ctrl+Shift+P</kbd></dt><dd>control satellite</dd>
-                <dt><kbd>Ctrl+Shift+C</kbd></dt><dd>copy selection</dd>
-                <dt><kbd>Ctrl+Shift+N</kbd></dt><dd>new note</dd>
-                <dt><kbd>Ctrl+Shift+B</kbd></dt><dd>broadcast keys</dd>
-                <dt><kbd>Ctrl+Shift+=/-</kbd></dt><dd>font size</dd>
-                <dt><kbd>Ctrl+Shift+0</kbd></dt><dd>fit all windows</dd>
-                <dt><kbd>Ctrl+Shift+G</kbd></dt><dd>tile all windows into a grid</dd>
-                <dt><kbd>Ctrl+Shift+1-9</kbd></dt><dd>focus window N</dd>
-                <dt><kbd>Ctrl+Shift+←/→</kbd></dt><dd>cycle focus</dd>
-                <dt><kbd>Ctrl+Shift+?</kbd></dt><dd>this card · <kbd>Esc</kbd> closes</dd>
-                <dt>click</dt><dd>type in a terminal · <kbd>Esc</kbd> releases</dd>
-                <dt>drag head</dt><dd>move window · drag satellite head to park it (side toggle unparks)</dd>
-                <dt>drag corner</dt><dd>resize grid · <kbd>Shift</kbd>-drag = font size</dd>
-                <dt>dblclick head</dt><dd>dive to reading scale</dd>
-                <dt>dblclick text</dt><dd>select word</dd>
-                <dt>triple-click text</dt><dd>select line</dd>
-                <dt>wheel</dt><dd>scroll history · <kbd>Shift</kbd>+wheel pages</dd>
+                <dt><kbd>Ctrl+Shift+T</kbd></dt>
+                <dd>new terminal</dd>
+                <dt><kbd>Ctrl+Shift+D</kbd></dt>
+                <dd>duplicate focused terminal</dd>
+                <dt><kbd>Ctrl+Shift+R</kbd></dt>
+                <dd>rename focused terminal</dd>
+                <dt><kbd>Ctrl+Shift+W</kbd></dt>
+                <dd>close focused terminal</dd>
+                <dt><kbd>Ctrl+Shift+Z</kbd></dt>
+                <dd>reopen last closed terminal</dd>
+                <dt><kbd>Ctrl+Shift+K</kbd></dt>
+                <dd>on-screen keyboard for focused terminal</dd>
+                <dt><kbd>Ctrl+Shift+F</kbd></dt>
+                <dd>find in focused terminal (history)</dd>
+                <dt><kbd>Ctrl+Shift+P</kbd></dt>
+                <dd>control satellite</dd>
+                <dt><kbd>Ctrl+Shift+C</kbd></dt>
+                <dd>copy selection</dd>
+                <dt><kbd>Ctrl+Shift+N</kbd></dt>
+                <dd>new note</dd>
+                <dt><kbd>Ctrl+Shift+B</kbd></dt>
+                <dd>broadcast keys</dd>
+                <dt><kbd>Ctrl+Shift+=/-</kbd></dt>
+                <dd>font size</dd>
+                <dt><kbd>Ctrl+Shift+0</kbd></dt>
+                <dd>fit all windows</dd>
+                <dt><kbd>Ctrl+Shift+G</kbd></dt>
+                <dd>tile all windows into a grid</dd>
+                <dt><kbd>Ctrl+Shift+1-9</kbd></dt>
+                <dd>focus window N</dd>
+                <dt><kbd>Ctrl+Shift+←/→</kbd></dt>
+                <dd>cycle focus</dd>
+                <dt><kbd>Ctrl+Shift+?</kbd></dt>
+                <dd>this card · <kbd>Esc</kbd> closes</dd>
+                <dt>click</dt>
+                <dd>type in a terminal · <kbd>Esc</kbd> releases</dd>
+                <dt>drag head</dt>
+                <dd>move window · drag satellite head to park it (side toggle unparks)</dd>
+                <dt>drag corner</dt>
+                <dd>resize grid · <kbd>Shift</kbd>-drag = font size</dd>
+                <dt>dblclick head</dt>
+                <dd>dive to reading scale</dd>
+                <dt>dblclick text</dt>
+                <dd>select word</dd>
+                <dt>triple-click text</dt>
+                <dd>select line</dd>
+                <dt>wheel</dt>
+                <dd>scroll history · <kbd>Shift</kbd>+wheel pages</dd>
             </dl>
         </section>
         <span id="a11y-live" aria-live="polite"></span>

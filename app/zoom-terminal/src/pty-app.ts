@@ -1,8 +1,8 @@
 import type { TerminalTuiApp, TerminalTuiCell } from 'spacegraphjs/terminal';
-import { terminalTuiPaste } from 'spacegraphjs/terminal';
-import { applicationCursorSequence, controlCharacter, shortcutSequence } from './keys';
-import type { ScreenCause, TermSession } from './session';
-import { parseJson } from './util';
+import { terminalTuiApplicationCursorSequence, terminalTuiPaste } from 'spacegraphjs/terminal';
+import { controlCharacter, shortcutSequence } from './keys';
+import { createScreenEmitter, type PtyScreen, type TermSession } from './session';
+import { parseJson } from '@spacegraphjs/renderer';
 
 /**
  * A real shell/program as a `TerminalTuiApp`: the server (server/pty-host.ts)
@@ -14,42 +14,6 @@ import { parseJson } from './util';
  * scrolls it unless the program claims the mouse or runs full-screen, and
  * `history()` reports where the view sits for the window's own chrome.
  */
-
-export type PtyRun = {
-    readonly start: number;
-    readonly end: number;
-    readonly text: string;
-    readonly fg: string;
-    readonly bg: string;
-    readonly bold: boolean;
-    readonly dim: boolean;
-    readonly italic: boolean;
-    readonly underline: boolean;
-    readonly inverse: boolean;
-    readonly strike: boolean;
-};
-
-export type PtyScreen = {
-    readonly cols: number;
-    readonly rows: number;
-    readonly cursor: { readonly x: number; readonly y: number } | null;
-    readonly lines: readonly { readonly text: string; readonly runs: readonly PtyRun[] }[];
-    /** Why the host sent this frame: real output, or a reply to a view request. */
-    readonly cause: ScreenCause;
-    /** Absolute buffer line at the top of this window. */
-    readonly top: number;
-    /** Lines above the window: how far back the view can still go. */
-    readonly history: number;
-    readonly altScreen: boolean;
-    readonly mouse: boolean;
-    /** The program negotiated bracketed paste, so pasted text is framed. */
-    readonly bracketedPaste: boolean;
-    readonly appCursor: boolean;
-    /** The program's working directory, as the host reads it. */
-    readonly cwd?: string;
-    /** Window title set by the program (OSC 0/2), as the host tracks it. */
-    readonly title?: string;
-};
 
 const DEFAULT_CELL: TerminalTuiCell = {
     text: ' ',
@@ -69,7 +33,11 @@ export type PtySessionHandle = TermSession & { readonly ready: Promise<boolean> 
 export const createPtySession = (
     columns: number,
     rows: number,
-    opts: { readonly cwd?: string; readonly command?: string; readonly args?: readonly string[] } = {},
+    opts: {
+        readonly cwd?: string;
+        readonly command?: string;
+        readonly args?: readonly string[];
+    } = {},
 ): PtySessionHandle => {
     let cols = columns;
     let rowCount = rows;
@@ -81,8 +49,7 @@ export const createPtySession = (
     let dump: string[] | undefined;
     let lastDumpAt = 0;
     let lastOutputAt = 0;
-    const listeners = new Set<(cause: ScreenCause) => void>();
-    const notify = (cause: ScreenCause): void => listeners.forEach((listener) => listener(cause));
+    const emitter = createScreenEmitter();
 
     let opened = false;
     let settled = false;
@@ -113,7 +80,20 @@ export const createPtySession = (
         stampScreen('[pty disconnected]');
         if (screen) screen = { ...screen, cursor: null };
         done(opened);
-        notify('exit');
+        emitter.notify('exit');
+    };
+
+    /** Stamp the final line and tell the host the session ended. */
+    const conclude = (text: string): void => {
+        stampScreen(text);
+        done(opened);
+        emitter.notify('exit');
+    };
+
+    /** A lost transport: disconnect a live program, else fail the boot probe. */
+    const transportLost = (): void => {
+        if (opened) markDisconnected();
+        else done(false);
     };
 
     const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
@@ -122,21 +102,25 @@ export const createPtySession = (
         resolveReady = resolve;
         ws.addEventListener('open', () => {
             opened = true;
+            // Undefined options drop out of the JSON: absent means default.
             ws.send(
                 JSON.stringify({
                     type: 'spawn',
                     cols,
                     rows: rowCount,
-                    ...(opts.cwd ? { cwd: opts.cwd } : {}),
-                    ...(opts.command ? { command: opts.command } : {}),
-                    ...(opts.args?.length ? { args: [...opts.args] } : {}),
+                    cwd: opts.cwd,
+                    command: opts.command,
+                    args: opts.args,
                 }),
             );
         });
         ws.addEventListener('message', (event) => {
             const parsed = parseJson(String(event.data));
             if (!parsed || typeof parsed !== 'object') return;
-            const msg = parsed as { type?: string; code?: number } & Partial<PtyScreen>;
+            const msg = parsed as Omit<Partial<PtyScreen>, 'type'> & {
+                type?: string;
+                code?: number;
+            };
             if (msg.type === 'screen' && msg.lines) {
                 cols = msg.cols ?? cols;
                 rowCount = msg.rows ?? rowCount;
@@ -144,7 +128,7 @@ export const createPtySession = (
                 screen = msg as PtyScreen;
                 if (msg.cause === 'output') lastOutputAt = Date.now();
                 done(true);
-                notify(msg.cause ?? 'output');
+                emitter.notify(msg.cause ?? 'output');
                 return;
             }
             if (msg.type === 'history') {
@@ -153,21 +137,17 @@ export const createPtySession = (
                 const raw = (msg as { lines?: unknown }).lines;
                 if (Array.isArray(raw))
                     dump = raw.filter((line): line is string => typeof line === 'string');
-                notify('scroll');
+                emitter.notify('scroll');
                 return;
             }
             if (msg.type === 'exit') {
                 isExited = true;
-                stampScreen(`[process exited (${msg.code ?? '?'})]`);
-                done(opened);
-                notify('exit');
+                conclude(`[process exited (${msg.code ?? '?'})]`);
             }
         });
-        ws.addEventListener('error', () => (opened ? markDisconnected() : done(false)));
+        ws.addEventListener('error', transportLost);
         ws.addEventListener('close', () => {
-            if (disposed) return;
-            if (opened) markDisconnected();
-            else done(false);
+            if (!disposed) transportLost();
         });
     });
 
@@ -181,7 +161,7 @@ export const createPtySession = (
         // Typing returns to the live screen; the mirror drops its own view.
         if (screen && screen.top < screen.history) {
             screen = { ...screen, top: screen.history, cursor: null };
-            notify('bottom');
+            emitter.notify('bottom');
         }
         send({ type: 'input', data });
     };
@@ -229,7 +209,7 @@ export const createPtySession = (
         input: (data) =>
             input(
                 screen?.appCursor && data.length === 3
-                    ? applicationCursorSequence(data)
+                    ? terminalTuiApplicationCursorSequence(data)
                     : data,
             ),
         click: (x, y) => {
@@ -279,11 +259,9 @@ export const createPtySession = (
             disposed = true;
             send({ type: 'kill' });
             ws.close();
-            listeners.clear();
+            emitter.clear();
         },
-        onScreen: (listener) => {
-            listeners.add(listener);
-        },
+        onScreen: emitter.onScreen,
         wheel: (x, y, direction, lines) => {
             if (!screen) return true;
             if (screen.altScreen || screen.mouse) {

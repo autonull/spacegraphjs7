@@ -26,9 +26,9 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import xtermHeadless from '@xterm/headless';
 import type { Terminal } from '@xterm/headless';
 import * as pty from 'node-pty';
-import type { ScreenCause } from '../src/session';
+import { clamp } from '@spacegraphjs/renderer';
+import type { PtyRun, PtyScreen, ScreenCause } from '../src/session';
 import {
-    clamp,
     MIRROR_MAX_COLUMNS,
     MIRROR_MAX_ROWS,
     MIRROR_MIN_COLUMNS,
@@ -47,20 +47,6 @@ const clampSize = (msg: { cols?: number; rows?: number }): { cols: number; rows:
     cols: clamp(Math.floor(msg.cols ?? 80), MIRROR_MIN_COLUMNS, MIRROR_MAX_COLUMNS),
     rows: clamp(Math.floor(msg.rows ?? 24), MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
 });
-
-type Run = {
-    start: number;
-    end: number;
-    text: string;
-    fg: string;
-    bg: string;
-    bold: boolean;
-    dim: boolean;
-    italic: boolean;
-    underline: boolean;
-    inverse: boolean;
-    strike: boolean;
-};
 
 const PALETTE16: readonly string[] = [
     '#000000',
@@ -115,7 +101,7 @@ const colorOf = (
     return `rgb(${r},${g},${b})`;
 };
 
-type CellStyle = Omit<Run, 'start' | 'end' | 'text'>;
+type CellStyle = Omit<PtyRun, 'start' | 'end' | 'text'>;
 
 const sameStyle = (a: CellStyle, b: CellStyle): boolean =>
     a.fg === b.fg &&
@@ -127,9 +113,6 @@ const sameStyle = (a: CellStyle, b: CellStyle): boolean =>
     a.inverse === b.inverse &&
     a.strike === b.strike;
 
-/** Why a frame was sent, in the client's own vocabulary (see session.ts). */
-type PushCause = ScreenCause;
-
 /**
  * The client's window over the buffer. `top` is an absolute buffer line; while it
  * equals `baseY` the client follows new output, so a client that never scrolls
@@ -140,18 +123,18 @@ const snapshot = (
     viewTop: number | undefined,
     cwd: string,
     winTitle: string,
-    cause: PushCause,
-): Record<string, unknown> => {
+    cause: ScreenCause,
+): PtyScreen => {
     const buffer = term.buffer.active;
     const alternate = buffer.type === 'alternate';
     const baseY = buffer.baseY;
     const top = Math.min(viewTop ?? baseY, baseY);
     const following = top >= baseY;
-    const lines: { text: string; runs: Run[] }[] = [];
+    const lines: { text: string; runs: PtyRun[] }[] = [];
     for (let y = 0; y < term.rows; y += 1) {
         const line = buffer.getLine(top + y);
-        const runs: Run[] = [];
-        let previous: Run | undefined;
+        const runs: PtyRun[] = [];
+        let previous: PtyRun | undefined;
         for (let x = 0; x < term.cols; x += 1) {
             const cell = line?.getCell(x);
             const width = cell?.getWidth() ?? 1;
@@ -235,7 +218,7 @@ wss.on('connection', (ws: WebSocket) => {
     let historyCacheRev = -1;
     let historyRev = 0;
 
-    const push = (cause: PushCause): void => {
+    const push = (cause: ScreenCause): void => {
         if (!term || ws.readyState !== ws.OPEN) return;
         if (proc) {
             try {

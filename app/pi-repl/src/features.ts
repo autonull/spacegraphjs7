@@ -11,8 +11,9 @@
  * affordance table — add a value in exactly one place and its toggle
  * appears here automatically.
  */
+import { isRecord, storeJson, storedJson } from '@spacegraphjs/renderer';
 import { DIMENSIONS } from './dimensions';
-import { AFFORDANCES } from './metaframe';
+import { AFFORDANCES } from '@spacegraphjs/renderer';
 
 export type FeatureDef = {
     readonly id: string;
@@ -108,23 +109,14 @@ export type FeatureState = Record<string, boolean>;
 export const loadFeatures = (): FeatureState => {
     const state: FeatureState = {};
     for (const def of FEATURES) state[def.id] = def.defaultOn ?? true;
-    try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-        if (parsed !== null && typeof parsed === 'object') {
-            for (const [id, on] of Object.entries(parsed as Record<string, unknown>)) {
-                if (id in state && typeof on === 'boolean') state[id] = on;
-            }
+    // Corrupt/absent profile: storedJson answers nullish, defaults stay on.
+    const parsed = storedJson(STORAGE_KEY);
+    if (isRecord(parsed)) {
+        for (const [id, on] of Object.entries(parsed)) {
+            if (id in state && typeof on === 'boolean') state[id] = on;
         }
-    } catch {
-        // Corrupt profile: fall back to everything on.
     }
     return state;
 };
 
-export const saveFeatures = (state: FeatureState): void => {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-        // Persistence is a convenience; toggles still apply in-session.
-    }
-};
+export const saveFeatures = (state: FeatureState): void => storeJson(STORAGE_KEY, state);

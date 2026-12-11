@@ -8,6 +8,8 @@
  * share font or geometry state. The body is marked `[data-meta-body]` or
  * `.meta-body` and hides when collapsed.
  */
+import { storedJson, storeJson } from './index';
+
 export type MetaWidgetState = {
     left?: number;
     top?: number;
@@ -24,12 +26,8 @@ export type MetaWidgetHandle = {
 };
 
 const loadState = (key: string, fallback: MetaWidgetState): MetaWidgetState => {
-    try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-        return parsed === null ? fallback : (parsed as MetaWidgetState);
-    } catch {
-        return fallback;
-    }
+    const parsed = storedJson(key);
+    return parsed == null ? fallback : (parsed as MetaWidgetState);
 };
 
 export const mountMetaWidget = (
@@ -47,10 +45,12 @@ export const mountMetaWidget = (
         readonly state?: MetaWidgetState;
         /** Caller-owned persistence: called instead of writing storage. */
         readonly onChange?: (state: MetaWidgetState) => void;
+        /** Storage key for widget-owned state. Default `pi-repl:metawidget:<key>`. */
+        readonly storageKey?: string;
     },
 ): MetaWidgetHandle => {
     const external = opts.state;
-    const storageKey = `pi-repl:metawidget:${opts.key}`;
+    const storageKey = opts.storageKey ?? `pi-repl:metawidget:${opts.key}`;
     const minWidth = opts.minWidth ?? 260;
     const minHeight = opts.minHeight ?? 110;
     const state: MetaWidgetState =
@@ -66,11 +66,7 @@ export const mountMetaWidget = (
             opts.onChange?.(state);
             return;
         }
-        try {
-            localStorage.setItem(storageKey, JSON.stringify(state));
-        } catch {
-            // Persistence is a convenience; the frame still works in-session.
-        }
+        storeJson(storageKey, state);
     };
     const apply = (): void => {
         root.style.setProperty('--meta-font', `${state.font}px`);

@@ -101,3 +101,28 @@ export const terminalLineSize = (
     );
     return [width, Math.max(lineHeight, wrapped.length * lineHeight + grid.gutter * scale)];
 };
+
+export type UrlRun = { readonly start: number; readonly end: number; readonly text: string };
+
+const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
+const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
+
+/** Drop closers that outnumber their openers: `(see https://x.test/a)` links only the URL. */
+const trimUrlCloser = (url: string, open: string, close: string): string => {
+    while (url.endsWith(close) && url.split(close).length > url.split(open).length)
+        url = url.slice(0, -1);
+    return url;
+};
+
+/** Bare `http(s)://` runs in a line of text, trailing punctuation and unmatched closers trimmed. */
+export const urlRuns = (text: string): UrlRun[] => {
+    const runs: UrlRun[] = [];
+    for (const found of text.matchAll(URL_PATTERN)) {
+        let url = found[0];
+        url = url.replace(TRAILING_PUNCTUATION, '');
+        url = trimUrlCloser(trimUrlCloser(url, '(', ')'), '[', ']');
+        if (url.length > 'https://'.length)
+            runs.push({ start: found.index, end: found.index + url.length, text: url });
+    }
+    return runs;
+};

@@ -4,6 +4,7 @@ import type { FrameStatus, FramesHandle } from './frames';
 import type { TermDef } from './layout';
 import type { Overlays } from './overlays';
 import type { Terms } from './terms';
+import { setPressed } from './util';
 
 /**
  * Focus and presence: which window the keyboard is bound to (or every
@@ -119,7 +120,7 @@ export const mountFocus = (host: FocusHost): Focus => {
 
     const toggleBroadcast = (): void => {
         broadcast = !broadcast;
-        host.broadcastEl.setAttribute('aria-pressed', String(broadcast));
+        setPressed(host.broadcastEl, broadcast);
         host.status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
     };
     host.broadcastEl.addEventListener('click', toggleBroadcast);

@@ -4,7 +4,7 @@ import type { Find } from './find';
 import type { TermDef } from './layout';
 import type { Overlays } from './overlays';
 import type { Terms } from './terms';
-import { copyToClipboard, holderOf, insideEvent, keyOfNode } from './util';
+import { announceCopy, holderOf, insideEvent, keyOfNode } from './util';
 
 /**
  * Keyboard and click routing: click-to-focus, the Ctrl+Shift chords, and
@@ -53,15 +53,12 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
 
     const focusedKey = (): string | undefined => host.focusedKey();
 
-    /** Copy text, announcing `done` (or the block) on the menubar line. */
-    const copyText = (text: string, done: string): void => {
-        void copyToClipboard(text).then((ok) => host.status(ok ? done : 'clipboard blocked'));
-    };
-
     const copySelection = (): void => {
         const sel = overlays.getSelection();
         if (!sel) {
-            host.status('select text first: drag inside a window (shift while a program owns the mouse)');
+            host.status(
+                'select text first: drag inside a window (shift while a program owns the mouse)',
+            );
             return;
         }
         const text = overlays.textOf(sel);
@@ -70,19 +67,19 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
             return;
         }
         const title = host.defOf(sel.key)?.title ?? sel.key;
-        copyText(text, `copied ${text.split('\n').length} lines from ${title}`);
+        announceCopy(host.status, text, `copied ${text.split('\n').length} lines from ${title}`);
     };
 
     const copyCwdOf = (key: string): void => {
         const cwd = host.defOf(key)?.shell.cwd?.();
         if (!cwd) host.status('no working directory to copy');
-        else copyText(cwd, `copied cwd ${cwd}`);
+        else announceCopy(host.status, cwd, `copied cwd ${cwd}`);
     };
 
     const copyNoteText = (key: string): void => {
         const text = host.noteText(key);
         if (!text) host.status('nothing to copy');
-        else copyText(text, `copied note ${key.replace('note:', '')}`);
+        else announceCopy(host.status, text, `copied note ${key.replace('note:', '')}`);
     };
 
     document.addEventListener(

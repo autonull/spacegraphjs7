@@ -1,6 +1,8 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
-import { holderOf, keyOfNode, offsetOrZero, SURFACE, targetOf } from './util';
+import type { TermDef } from './layout';
+import { SURFACE } from './theme';
+import { holderOf, keyOfNode, offsetOrZero, targetOf } from './util';
 
 /**
  * Docked satellites: the shared shape of the control panel and the on-screen
@@ -13,17 +15,11 @@ import { holderOf, keyOfNode, offsetOrZero, SURFACE, targetOf } from './util';
  * land on click). Each satellite supplies only its geometry, markup and acts.
  */
 
-export type DockedDef = {
-    readonly key: string;
-    readonly title: string;
-    readonly offset: [number, number];
-};
-
-export type DockedHost<Def extends DockedDef> = {
+export type DockedHost = {
     readonly stage: HTMLElement;
-    defOf(key: string): Def | undefined;
+    defOf(key: string): TermDef | undefined;
     /** The terminal's world size, for docking a proportional satellite. */
-    termSize(def: Def): { readonly width: number; readonly height: number };
+    termSize(def: TermDef): { readonly width: number; readonly height: number };
     /** Screen pixels per world unit, for head-drag deltas. */
     pxPerUnit(): { readonly sx: number; readonly sy: number } | undefined;
     /** Frame terminal + satellite together. */
@@ -33,33 +29,32 @@ export type DockedHost<Def extends DockedDef> = {
     settled(): void;
 };
 
-export type Docked<Def extends DockedDef> = {
-    nodes(defs: readonly Def[]): RenderModel['nodes'];
-    edges(defs: readonly Def[]): RenderModel['edges'];
+export type Docked = {
+    nodes(defs: readonly TermDef[]): RenderModel['nodes'];
+    edges(defs: readonly TermDef[]): RenderModel['edges'];
     toggle(key: string): void;
     setOpen(key: string, open: boolean): void;
-    openKeys(defs: readonly Def[]): string[];
+    openKeys(defs: readonly TermDef[]): string[];
 };
 
-export type DockedConfig<Def extends DockedDef, Hit> = DockedHost<Def> & {
+export type DockedConfig<Hit> = DockedHost & {
     /** Node-id suffix (`:panel`), graph kind and edge id/kind per terminal. */
     readonly suffix: string;
     readonly kind: string;
     readonly edgeId: (key: string) => string;
     readonly edgeKind: string;
     readonly noun: string;
-    readonly labelOf: (def: Def) => string;
+    readonly labelOf: (def: TermDef) => string;
     readonly className: string;
-    readonly isOpen: (def: Def) => boolean;
-    readonly setOpenValue: (def: Def, open: boolean) => void;
+    /** The def fields holding open state and the parked offset. */
+    readonly openField: 'panelOpen' | 'keyboardOpen';
+    readonly parkField: 'panelOffset' | 'keyboardOffset';
     readonly onClose?: (key: string) => void;
-    readonly offsetOf: (def: Def) => [number, number] | undefined;
-    readonly setOffset: (def: Def, offset: [number, number]) => void;
     readonly geometry: (
-        def: Def,
+        def: TermDef,
         term: { readonly width: number; readonly height: number },
     ) => { width: number; height: number; position: [number, number, number] };
-    readonly html: (def: Def) => string;
+    readonly html: (def: TermDef) => string;
     /** The delegated act under a pointer event, when the event is one. */
     readonly hit: (event: Event) => Hit | undefined;
     readonly act: (hit: Hit, api: { setOpen(key: string, open: boolean): void }) => void;
@@ -75,10 +70,8 @@ export const keyFromEvent = (event: Event, suffix: string): string | undefined =
     return id?.endsWith(suffix) ? keyOfNode(id) : undefined;
 };
 
-export const createDocked = <Def extends DockedDef, Hit>(
-    cfg: DockedConfig<Def, Hit>,
-): Docked<Def> => {
-    const nodeOf = (def: Def): RenderModel['nodes'][number] => {
+export const createDocked = <Hit>(cfg: DockedConfig<Hit>): Docked => {
+    const nodeOf = (def: TermDef): RenderModel['nodes'][number] => {
         const { width, height, position } = cfg.geometry(def, cfg.termSize(def));
         return {
             id: `${def.key}${cfg.suffix}`,
@@ -114,8 +107,8 @@ export const createDocked = <Def extends DockedDef, Hit>(
 
     const setOpen = (key: string, open: boolean): void => {
         const def = cfg.defOf(key);
-        if (!def || cfg.isOpen(def) === open) return;
-        cfg.setOpenValue(def, open);
+        if (!def || def[cfg.openField] === open) return;
+        def[cfg.openField] = open;
         if (!open) cfg.onClose?.(key);
         cfg.settled();
         cfg.status(`${def.title} ${cfg.noun} ${open ? 'open' : 'closed'}`);
@@ -158,8 +151,8 @@ export const createDocked = <Def extends DockedDef, Hit>(
         if (Math.abs(event.clientX - parkDrag.x) + Math.abs(event.clientY - parkDrag.y) > 3)
             parkDrag.moved = true;
         if (!dx && !dy) return;
-        const [offX, offY] = offsetOrZero(cfg.offsetOf(def));
-        cfg.setOffset(def, [offX + dx, offY + dy]);
+        const [offX, offY] = offsetOrZero(def[cfg.parkField]);
+        def[cfg.parkField] = [offX + dx, offY + dy];
         parkDrag.x = event.clientX;
         parkDrag.y = event.clientY;
         cfg.settled();
@@ -178,7 +171,8 @@ export const createDocked = <Def extends DockedDef, Hit>(
         if (hit) cfg.act(hit, { setOpen });
     });
 
-    const openDefs = (defs: readonly Def[]): Def[] => defs.filter((def) => cfg.isOpen(def));
+    const openDefs = (defs: readonly TermDef[]): TermDef[] =>
+        defs.filter((def) => def[cfg.openField]);
     return {
         nodes: (defs) => openDefs(defs).map(nodeOf),
         edges: (defs) =>
@@ -190,7 +184,7 @@ export const createDocked = <Def extends DockedDef, Hit>(
             })),
         toggle: (key) => {
             const def = cfg.defOf(key);
-            if (def) setOpen(key, !cfg.isOpen(def));
+            if (def) setOpen(key, !def[cfg.openField]);
         },
         setOpen,
         openKeys: (defs) => openDefs(defs).map((def) => def.key),

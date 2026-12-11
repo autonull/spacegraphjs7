@@ -66,6 +66,103 @@ export const clamp01 = (value: number): number => clamp(value, 0, 1);
 /** Linear interpolation between two values by factor `t`. */
 export const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
+/** A world→screen projector over the z=0 plane (see `GraphRenderer.projectWorld`). */
+export type ProjectWorld = (
+    point: readonly [number, number, number],
+) => { x: number; y: number } | undefined;
+
+/** Screen pixels per world unit along each axis; `sy` is negative when world Y grows up. */
+export type PixelsPerUnit = { readonly sx: number; readonly sy: number };
+
+/**
+ * Origin + pixels-per-unit of an affine projector, probed at the origin and
+ * at 100 world units along each axis. Hosts that place screen-space chrome
+ * over the space read their scale and inverse from this one probe instead
+ * of owning a second camera.
+ */
+const probeProjectWorld = (
+    projectWorld: ProjectWorld,
+): { origin: { x: number; y: number }; sx: number; sy: number } | undefined => {
+    const origin = projectWorld([0, 0, 0]);
+    const unitX = projectWorld([100, 0, 0]);
+    const unitY = projectWorld([0, 100, 0]);
+    if (!origin || !unitX || !unitY) return undefined;
+    const sx = (unitX.x - origin.x) / 100;
+    const sy = (unitY.y - origin.y) / 100;
+    return sx && sy ? { origin, sx, sy } : undefined;
+};
+
+/** Screen pixels per world unit under an affine projector; undefined when it cannot project. */
+export const pixelsPerUnit = (projectWorld: ProjectWorld): PixelsPerUnit | undefined => {
+    const probe = probeProjectWorld(projectWorld);
+    return probe && { sx: probe.sx, sy: probe.sy };
+};
+
+/** The inverse of an affine projector: a screen point → its world point. */
+export const invertProjectWorld =
+    (projectWorld: ProjectWorld) =>
+    (x: number, y: number): { x: number; y: number } | undefined => {
+        const probe = probeProjectWorld(projectWorld);
+        return probe
+            ? { x: (x - probe.origin.x) / probe.sx, y: (y - probe.origin.y) / probe.sy }
+            : undefined;
+    };
+
+/** Parse JSON text, answering `undefined` for anything unparseable. */
+export const parseJson = (value: string | null | undefined): unknown => {
+    try {
+        return JSON.parse(value ?? 'null');
+    } catch {
+        return undefined;
+    }
+};
+
+/** A saved JSON value from localStorage, answering `undefined` when absent, unreadable or corrupt. */
+export const storedJson = (key: string): unknown => {
+    try {
+        return parseJson(localStorage.getItem(key));
+    } catch {
+        return undefined;
+    }
+};
+
+/** Write a JSON value to localStorage; persistence is a convenience, so failures stay silent. */
+export const storeJson = (key: string, value: unknown): void => {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // The host still works in-session.
+    }
+};
+
+/** Write text to the clipboard, answering whether it landed. */
+export const copyToClipboard = (text: string): Promise<boolean> =>
+    navigator.clipboard?.writeText(text).then(
+        () => true,
+        () => false,
+    ) ?? Promise.resolve(false);
+
+/** A world rect (x/y origin, y up) on screen: CSS-style left/top/width/height. */
+export const projectWorldRect = (
+    projectWorld: ProjectWorld,
+    rect: {
+        readonly x: number;
+        readonly y: number;
+        readonly width: number;
+        readonly height: number;
+    },
+): { left: number; top: number; width: number; height: number } | undefined => {
+    const topLeft = projectWorld([rect.x, rect.y + rect.height, 0]);
+    const bottomRight = projectWorld([rect.x + rect.width, rect.y, 0]);
+    if (!topLeft || !bottomRight) return undefined;
+    return {
+        left: Math.min(topLeft.x, bottomRight.x),
+        top: Math.min(topLeft.y, bottomRight.y),
+        width: Math.abs(bottomRight.x - topLeft.x),
+        height: Math.abs(bottomRight.y - topLeft.y),
+    };
+};
+
 /**
  * How the DOM cards face the camera. `plane` lays every card in the content plane, so a tilted
  * camera shears them — that shear is the perspective working, not a defect. `camera` turns them to
@@ -577,3 +674,5 @@ export * from './patch';
 export * from './model-renderer';
 export * from './payload';
 export * from './performance';
+export * from './metaframe';
+export * from './meta-widget';

@@ -9,9 +9,13 @@
  * note (pin toggle); geometry policy stays with the host through callbacks.
  * This module owns DOM and pointer wiring only.
  */
+import { clamp } from '@spacegraphjs/renderer';
+import type { TermDef } from './layout';
+import { cellHeight, cellWidth } from './render';
 import {
     actOf,
-    clamp,
+    DEFAULT_COLUMNS,
+    DEFAULT_ROWS,
     targetOf,
     MAX_COLUMNS,
     MAX_ROWS,
@@ -20,6 +24,8 @@ import {
     MIN_ROWS,
     MIN_SCALE,
     NOTE_MIN_HEIGHT,
+    place,
+    setPressed,
 } from './util';
 
 export type FrameKind = 'terminal' | 'note';
@@ -40,23 +46,14 @@ export type FrameAction = 'focus' | 'close' | 'pin' | 'copy' | 'bottom' | 'panel
 export type FramesHost = {
     readonly stage: HTMLElement;
     readonly keys: () => readonly string[];
-    readonly kindOf: (key: string) => FrameKind;
-    readonly titleOf: (key: string) => string;
+    /** The window's definition; terminals have one, notes do not (kind follows). */
+    defOf(key: string): TermDef | undefined;
     readonly statusOf: (key: string) => FrameStatus;
-    /** Terminal grid size. */
-    readonly sizeOf: (key: string) => { readonly columns: number; readonly rows: number };
-    readonly scaleOf: (key: string) => number;
-    /** Whether this terminal's control satellite is open (head button state). */
-    readonly panelOpenOf?: (key: string) => boolean;
-    /** Whether this terminal's on-screen keyboard is open (head button state). */
-    readonly keyboardOpenOf?: (key: string) => boolean;
     /** A window's rect in the stage's own coordinate space (the canvas origin). */
     readonly rectOf: (
         key: string,
     ) => { left: number; top: number; width: number; height: number } | undefined;
     readonly pxPerUnit: () => { readonly sx: number; readonly sy: number } | undefined;
-    /** World units per terminal cell at the window's own scale. */
-    readonly cellOf: (key: string) => { readonly charW: number; readonly lineH: number };
     /** A note's size in world units. */
     readonly noteSizeOf: (key: string) => { readonly width: number; readonly height: number };
     onMove(key: string, dxWorld: number, dyWorld: number): void;
@@ -89,8 +86,49 @@ type FrameDom = {
     scroll: HTMLElement;
 };
 
+/**
+ * Capture-drag wiring shared by the head and corner grips: `start` claims
+ * the gesture (undefined = not ours), move/end run under pointer capture.
+ */
+const bindDrag = <S>(
+    el: HTMLElement,
+    start: (event: PointerEvent) => S | undefined,
+    move: (event: PointerEvent, state: S) => void,
+    end?: (state: S) => void,
+    stop = false,
+): void => {
+    let state: S | undefined;
+    el.addEventListener('pointerdown', (event) => {
+        const next = start(event);
+        if (next === undefined) return;
+        state = next;
+        el.setPointerCapture(event.pointerId);
+        event.preventDefault();
+        if (stop) event.stopPropagation();
+    });
+    el.addEventListener('pointermove', (event) => {
+        if (state) move(event, state);
+    });
+    const up = (): void => {
+        if (!state) return;
+        const done = state;
+        state = undefined;
+        end?.(done);
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+};
+
 export const mountFrames = (host: FramesHost): FramesHandle => {
     const doms = new Map<string, FrameDom>();
+    const kindOf = (key: string): FrameKind => (host.defOf(key) ? 'terminal' : 'note');
+    const sizeOf = (key: string): { columns: number; rows: number } => {
+        const def = host.defOf(key);
+        return {
+            columns: def?.columns ?? DEFAULT_COLUMNS,
+            rows: def?.rows ?? DEFAULT_ROWS,
+        };
+    };
     let rectQueued = false;
     let restackQueued = false;
     let lastOrder = '';
@@ -116,7 +154,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     const ensureDom = (key: string): FrameDom => {
         const existing = doms.get(key);
         if (existing) return existing;
-        const kind = host.kindOf(key);
+        const kind = kindOf(key);
         const frame = document.createElement('div');
         frame.className = 'pane-frame';
         frame.dataset['ztKey'] = key;
@@ -156,115 +194,99 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             event.stopPropagation();
             host.onGrab?.(key);
         });
-        let drag: { x: number; y: number; moved: boolean } | undefined;
-        head.addEventListener('pointerdown', (event) => {
-            if (targetOf(event)?.closest('button')) return;
-            host.onGrab?.(key);
-            drag = { x: event.clientX, y: event.clientY, moved: false };
-            head.setPointerCapture(event.pointerId);
-            event.preventDefault();
-        });
-        head.addEventListener('pointermove', (event) => {
-            if (!drag) return;
-            const scale = host.pxPerUnit();
-            if (!scale) return;
-            const dx = (event.clientX - drag.x) / scale.sx;
-            const dy = (event.clientY - drag.y) / scale.sy;
-            if (dx || dy) {
-                host.onMove(key, dx, dy);
-                drag = { x: event.clientX, y: event.clientY, moved: true };
-                queueRects();
-            }
-        });
-        head.addEventListener('pointerup', () => {
-            if (!drag) return;
-            const moved = drag.moved;
-            drag = undefined;
-            if (moved) host.onSettled(key);
-        });
+        bindDrag(
+            head,
+            (event) => {
+                if (targetOf(event)?.closest('button')) return undefined;
+                host.onGrab?.(key);
+                return { x: event.clientX, y: event.clientY, moved: false };
+            },
+            (event, drag) => {
+                const scale = host.pxPerUnit();
+                if (!scale) return;
+                const dx = (event.clientX - drag.x) / scale.sx;
+                const dy = (event.clientY - drag.y) / scale.sy;
+                if (dx || dy) {
+                    host.onMove(key, dx, dy);
+                    drag.x = event.clientX;
+                    drag.y = event.clientY;
+                    drag.moved = true;
+                    queueRects();
+                }
+            },
+            (drag) => {
+                if (drag.moved) host.onSettled(key);
+            },
+        );
         head.addEventListener('dblclick', () => host.onAction(key, 'focus'));
 
         const grip = frame.querySelector<HTMLElement>('.pane-resize')!;
-        let rDrag:
-            | {
-                  x: number;
-                  y: number;
-                  columns: number;
-                  rows: number;
-                  /** Screen width of the window at pointerdown (scale mode). */
-                  width: number;
-                  /** World size of a note at pointerdown. */
-                  noteWidth: number;
-                  noteHeight: number;
-                  scaleMode: boolean;
-                  startScale: number;
-              }
-            | undefined;
-        grip.addEventListener('pointerdown', (event) => {
-            const size = host.sizeOf(key);
-            const note = kind === 'note' ? host.noteSizeOf(key) : { width: 0, height: 0 };
-            // Width comes from the model-projected rect, not a DOM measurement.
-            const rect = host.rectOf(key);
-            rDrag = {
-                x: event.clientX,
-                y: event.clientY,
-                columns: size.columns,
-                rows: size.rows,
-                width: rect?.width ?? 0,
-                noteWidth: note.width,
-                noteHeight: note.height,
-                scaleMode: event.shiftKey && kind === 'terminal',
-                startScale: host.scaleOf(key),
-            };
-            grip.setPointerCapture(event.pointerId);
-            event.preventDefault();
-            event.stopPropagation();
-        });
-        grip.addEventListener('pointermove', (event) => {
-            if (!rDrag) return;
-            const px = host.pxPerUnit();
-            if (!px) return;
-            if (rDrag.scaleMode) {
-                const ratio = (rDrag.width + (event.clientX - rDrag.x)) / Math.max(1, rDrag.width);
-                host.onScale(key, clamp(rDrag.startScale * ratio, MIN_SCALE, MAX_SCALE));
-                return;
-            }
-            // World Y projects screen-up (sy < 0): pulling the corner down-screen grows the window.
-            if (kind === 'note') {
-                // World units grow with the pointer's screen travel at this zoom.
-                host.onNoteResize(
-                    key,
-                    rDrag.noteWidth + (event.clientX - rDrag.x) / Math.abs(px.sx),
-                    Math.max(
-                        NOTE_MIN_HEIGHT,
-                        rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
+        bindDrag(
+            grip,
+            (event) => {
+                const size = sizeOf(key);
+                const note = kind === 'note' ? host.noteSizeOf(key) : { width: 0, height: 0 };
+                // Width comes from the model-projected rect, not a DOM measurement.
+                return {
+                    x: event.clientX,
+                    y: event.clientY,
+                    columns: size.columns,
+                    rows: size.rows,
+                    width: host.rectOf(key)?.width ?? 0,
+                    noteWidth: note.width,
+                    noteHeight: note.height,
+                    scaleMode: event.shiftKey && kind === 'terminal',
+                    startScale: host.defOf(key)?.scale ?? 1,
+                };
+            },
+            (event, rDrag) => {
+                const px = host.pxPerUnit();
+                if (!px) return;
+                if (rDrag.scaleMode) {
+                    const ratio =
+                        (rDrag.width + (event.clientX - rDrag.x)) / Math.max(1, rDrag.width);
+                    host.onScale(key, clamp(rDrag.startScale * ratio, MIN_SCALE, MAX_SCALE));
+                    return;
+                }
+                // World Y projects screen-up (sy < 0): pulling the corner down-screen grows the window.
+                if (kind === 'note') {
+                    // World units grow with the pointer's screen travel at this zoom.
+                    host.onNoteResize(
+                        key,
+                        rDrag.noteWidth + (event.clientX - rDrag.x) / Math.abs(px.sx),
+                        Math.max(
+                            NOTE_MIN_HEIGHT,
+                            rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
+                        ),
+                    );
+                    queueRects();
+                    return;
+                }
+                const scale = host.defOf(key)?.scale ?? 1;
+                const columns = clamp(
+                    Math.round(
+                        rDrag.columns + (event.clientX - rDrag.x) / px.sx / cellWidth(scale),
                     ),
+                    MIN_COLUMNS,
+                    MAX_COLUMNS,
                 );
-                queueRects();
-                return;
-            }
-            const cell = host.cellOf(key);
-            const columns = clamp(
-                Math.round(rDrag.columns + (event.clientX - rDrag.x) / px.sx / cell.charW),
-                MIN_COLUMNS,
-                MAX_COLUMNS,
-            );
-            const rows = clamp(
-                Math.round(rDrag.rows + (event.clientY - rDrag.y) / Math.abs(px.sy) / cell.lineH),
-                MIN_ROWS,
-                MAX_ROWS,
-            );
-            const current = host.sizeOf(key);
-            if (columns !== current.columns || rows !== current.rows) {
-                host.onResize(key, columns, rows);
-                queueRects();
-            }
-        });
-        grip.addEventListener('pointerup', () => {
-            if (!rDrag) return;
-            rDrag = undefined;
-            host.onSettled(key);
-        });
+                const rows = clamp(
+                    Math.round(
+                        rDrag.rows +
+                            (event.clientY - rDrag.y) / Math.abs(px.sy) / cellHeight(scale),
+                    ),
+                    MIN_ROWS,
+                    MAX_ROWS,
+                );
+                const current = sizeOf(key);
+                if (columns !== current.columns || rows !== current.rows) {
+                    host.onResize(key, columns, rows);
+                    queueRects();
+                }
+            },
+            () => host.onSettled(key),
+            true,
+        );
 
         frame.addEventListener('click', (event) => {
             const act = actOf(event) as FrameAction | undefined;
@@ -320,7 +342,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     const refreshRects = (): void => {
         const live = new Set(host.keys());
         const noteRects = [...live].flatMap((key) => {
-            if (host.kindOf(key) !== 'note') return [];
+            if (kindOf(key) !== 'note') return [];
             const rect = host.rectOf(key);
             return rect ? [rect] : [];
         });
@@ -336,10 +358,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             // plate is the window, exactly: no inset, so the surface and the
             // matrix share one rect at any fractional camera zoom.
             dom.frame.hidden = false;
-            dom.frame.style.left = `${rect.left}px`;
-            dom.frame.style.top = `${rect.top}px`;
-            dom.frame.style.width = `${rect.width}px`;
-            dom.frame.style.height = `${rect.height}px`;
+            place(dom.frame, rect);
             // The pill floats above the surface; near the top edge it would be
             // clipped by the viewport, so it tucks inside instead. The lift is
             // the pill's own measured height — chrome sizing, not world geometry.
@@ -349,7 +368,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             // Notes stack above terminals (projection order): clip this
             // plate where a note card covers it. Notes are never clipped.
             dom.frame.style.clipPath =
-                host.kindOf(key) === 'terminal'
+                kindOf(key) === 'terminal'
                     ? clipAgainstNotes(rect, noteRects, head.offsetHeight + 2)
                     : '';
             if (dom.frame.dataset['mfActive'] === 'true') anyActive = true;
@@ -366,22 +385,17 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     const syncChrome = (): void => {
         for (const key of host.keys()) {
             const dom = ensureDom(key);
-            const kind = host.kindOf(key);
-            dom.title.textContent = host.titleOf(key);
+            const def = host.defOf(key);
+            const kind = def ? 'terminal' : 'note';
+            dom.title.textContent = def?.title ?? key.replace('note:', 'note ');
             dom.frame.classList.toggle('zt-focused', focusedKey === key);
             dom.frame.classList.toggle('zt-note-frame', kind === 'note');
             if (kind !== 'terminal') continue;
-            const size = host.sizeOf(key);
-            const scale = host.scaleOf(key);
+            const size = sizeOf(key);
+            const scale = def?.scale ?? 1;
             const status = host.statusOf(key);
-            dom.panel?.setAttribute(
-                'aria-pressed',
-                String(host.panelOpenOf?.(key) ?? false),
-            );
-            dom.keyboard?.setAttribute(
-                'aria-pressed',
-                String(host.keyboardOpenOf?.(key) ?? false),
-            );
+            if (dom.panel) setPressed(dom.panel, def?.panelOpen ?? false);
+            if (dom.keyboard) setPressed(dom.keyboard, def?.keyboardOpen ?? false);
             const scroll = status.scroll;
             const unreadTitle = 'Output since you last looked';
             const busyTitle = 'Producing output';

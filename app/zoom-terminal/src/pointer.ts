@@ -1,6 +1,6 @@
 import type { Geometry } from './geometry';
 import type { Overlays } from './overlays';
-import type { TermSession } from './session';
+import type { TermDef } from './layout';
 import { wordAt, type CellPoint } from './text';
 import { insideEvent, wheelLines } from './util';
 
@@ -12,27 +12,21 @@ import { insideEvent, wheelLines } from './util';
  * selecting) and the routing between selection and mouse reports.
  */
 
-export type PointerDef = {
-    readonly key: string;
-    readonly rows: number;
-    readonly shell: TermSession;
-};
-
 type PointerCell = NonNullable<ReturnType<Geometry['cellAtPointer']>>;
 
-export type PointerHost<Def extends PointerDef> = {
+export type PointerHost = {
     readonly stage: HTMLElement;
-    defOf(key: string): Def | undefined;
+    defOf(key: string): TermDef | undefined;
     setFocused(key: string): void;
     cellAtPointer(event: PointerEvent | WheelEvent | MouseEvent): PointerCell | undefined;
-    cellIn(def: Def, clientX: number, clientY: number): CellPoint | undefined;
-    gridOf(def: Def): { readonly columns: number; readonly rows: number } | undefined;
+    cellIn(def: TermDef, clientX: number, clientY: number): CellPoint | undefined;
+    gridOf(def: TermDef): { readonly columns: number; readonly rows: number } | undefined;
     /** Visible screen lines, for word selection. */
     linesOf(key: string): readonly string[] | undefined;
     overlays: Overlays;
 };
 
-export const mountPointer = <Def extends PointerDef>(host: PointerHost<Def>): void => {
+export const mountPointer = (host: PointerHost): void => {
     const { stage, overlays } = host;
     let mouseDragging = false;
 
@@ -44,7 +38,7 @@ export const mountPointer = <Def extends PointerDef>(host: PointerHost<Def>): vo
             host.setFocused(cell.key);
             // A clicked link opens: focus the window, but hand the press to the
             // anchor instead of swallowing it as selection/mouse input.
-            if (insideEvent(event, '.zt-text a')) return;
+            if (insideEvent(event, '.tg-tui-text a')) return;
             const def = host.defOf(cell.key);
             if (!def) return;
             // A program that tracks the mouse owns the pointer; Shift (or a plain

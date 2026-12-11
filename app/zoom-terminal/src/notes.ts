@@ -1,16 +1,14 @@
-import type { RenderModel } from '@spacegraphjs/renderer';
-import { mountMetaWidget } from '../../pi-repl/src/meta-widget';
-import { finiteNumber } from './text';
 import {
-    actOf,
-    copyToClipboard,
-    holderOf,
-    NOTE_MIN_HEIGHT,
-    NOTE_MIN_WIDTH,
+    isRecord,
+    mountMetaWidget,
+    projectWorldRect,
+    storeJson,
     storedJson,
-    SURFACE,
-    targetOf,
-} from './util';
+    type RenderModel,
+} from '@spacegraphjs/renderer';
+import { finiteNumber } from './text';
+import { actOf, announceCopy, holderOf, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, targetOf } from './util';
+import { SURFACE } from './theme';
 
 /**
  * Notes: free text in the space, one concept with two homes.
@@ -86,13 +84,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     const widgets = new Map<number, { root: HTMLElement; dispose: () => void }>();
     let counter = 0;
 
-    const save = (): void => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
-        } catch {
-            // Persistence is a convenience; notes still work in-session.
-        }
-    };
+    const save = (): void => storeJson(STORAGE_KEY, notes);
 
     const changed = (): void => {
         save();
@@ -164,11 +156,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         });
         root.addEventListener('click', (event) => {
             const act = actOf(event);
-            if (act === 'copy') {
-                void copyToClipboard(note.text).then((ok) =>
-                    host.status(ok ? `copied note ${note.n}` : 'clipboard blocked'),
-                );
-            }
+            if (act === 'copy') announceCopy(host.status, note.text, `copied note ${note.n}`);
             if (act === 'pin') togglePin(noteKey(note.n));
             if (act === 'close') remove(noteKey(note.n));
         });
@@ -194,18 +182,22 @@ export const mountNotes = (host: NotesHost): NotesController => {
         if (!note) return;
         if (!note.pinned) {
             // World → screen: keep the note where the eye left it.
-            const tl = host.projectWorld([note.x, note.y + note.height, 0]);
-            const br = host.projectWorld([note.x + note.width, note.y, 0]);
+            const screen = projectWorldRect(host.projectWorld, {
+                x: note.x,
+                y: note.y,
+                width: note.width,
+                height: note.height,
+            });
             note.pinned = true;
             disposeWidget(note.n);
             mountWidget(
                 note,
-                tl && br
+                screen
                     ? {
-                          left: Math.round(Math.min(tl.x, br.x)),
-                          top: Math.round(Math.min(tl.y, br.y)),
-                          width: Math.round(Math.abs(br.x - tl.x)),
-                          height: Math.round(Math.abs(br.y - tl.y)),
+                          left: Math.round(screen.left),
+                          top: Math.round(screen.top),
+                          width: Math.round(screen.width),
+                          height: Math.round(screen.height),
                       }
                     : undefined,
             );
@@ -264,7 +256,6 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const restore = (): void => {
-        const load = storedJson;
         const seen = new Set<number>();
         const adopt = (note: Note): void => {
             if (seen.has(note.n)) return;
@@ -275,8 +266,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
         };
         const num = (value: unknown, fallback: number): number => finiteNumber(value) ?? fallback;
         const sane = (raw: unknown): Note | undefined => {
-            if (!raw || typeof raw !== 'object') return undefined;
-            const entry = raw as Record<string, unknown>;
+            if (!isRecord(raw)) return undefined;
+            const entry = raw;
             if (typeof entry['n'] !== 'number' || !Number.isFinite(entry['n'])) return undefined;
             return {
                 n: entry['n'],
@@ -288,7 +279,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 height: Math.max(NOTE_MIN_HEIGHT, num(entry['height'], DEFAULT_HEIGHT)),
             };
         };
-        const parsed = load(STORAGE_KEY);
+        const parsed = storedJson(STORAGE_KEY);
         if (Array.isArray(parsed)) {
             for (const entry of parsed) {
                 const note = sane(entry);
@@ -296,20 +287,13 @@ export const mountNotes = (host: NotesHost): NotesController => {
             }
             return;
         }
-        // v1 notes were fixed HUD widgets with no geometry of their own.
-        const legacy = load(LEGACY_KEY);
+        // v1 notes were fixed HUD widgets with no geometry of their own:
+        // the same sanitizer, pinned, geometry at the defaults.
+        const legacy = storedJson(LEGACY_KEY);
         if (Array.isArray(legacy) && legacy.length) {
-            for (const note of legacy as { n: number; text: string }[]) {
-                if (typeof note?.n !== 'number' || !Number.isFinite(note.n)) continue;
-                adopt({
-                    n: note.n,
-                    text: note.text,
-                    pinned: true,
-                    x: 0,
-                    y: 0,
-                    width: DEFAULT_WIDTH,
-                    height: DEFAULT_HEIGHT,
-                });
+            for (const entry of legacy) {
+                const note = sane(entry);
+                if (note) adopt({ ...note, pinned: true });
             }
             save();
             return;

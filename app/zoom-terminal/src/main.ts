@@ -1,5 +1,10 @@
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
-import type { RenderModel } from '@spacegraphjs/renderer';
+import {
+    mountMetaframes,
+    parseJson,
+    type MetaframeHandle,
+    type RenderModel,
+} from '@spacegraphjs/renderer';
 import type { GraphSpec } from 'spacegraphjs';
 import { MinimapPlugin } from 'spacegraphjs/plugins/MinimapPlugin';
 import {
@@ -7,7 +12,6 @@ import {
     type TerminalSink,
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
-import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
 import { mountFrames, type FrameAction } from './frames';
 import { mountPointer } from './pointer';
 import { mountBars } from './bars';
@@ -24,23 +28,16 @@ import { mountFind } from './find';
 import { bootBanner, createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
 import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
-import { THEME } from './theme';
+import { LIGHT_SCHEME, THEME } from './theme';
+import { el } from '../../pi-kit/src/dom';
 import type { CellPoint } from './text';
-import {
-    DEFAULT_COLUMNS,
-    DEFAULT_ROWS,
-    insideRect,
-    LIGHT_SCHEME,
-    parseJson,
-} from './util';
+import { insideRect } from './util';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
  * a MetaFrame-owned plate (move head / resize corner), click-to-type routing
  * with Esc release. Layout, sim-scrollback and notes persistence are on.
  */
-
-const el = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 /** The graph stage every host module mounts into. */
 const stage = el('graph');
@@ -67,24 +64,6 @@ const renderer = new SpaceGraphRenderer();
 
 const statusEl = el('status');
 const liveEl = el('a11y-live');
-const findBar = el('findbar');
-const findInput = el<HTMLInputElement>('find-input');
-const findCount = el('find-count');
-const renameBar = el('renamebar');
-const renameInput = el<HTMLInputElement>('rename-input');
-const helpBar = el('helpbar');
-const helpToggle = el('help-toggle');
-const broadcastEl = el('broadcast');
-const addTerminalEl = el<HTMLButtonElement>('add-terminal');
-const addNoteEl = el<HTMLButtonElement>('add-note');
-const tileEl = el<HTMLButtonElement>('tile');
-const fitEl = el<HTMLButtonElement>('fit');
-const findNextEl = el<HTMLButtonElement>('find-next');
-const findPrevEl = el<HTMLButtonElement>('find-prev');
-const findCloseEl = el<HTMLButtonElement>('find-close');
-const findCaseEl = el<HTMLButtonElement>('find-case');
-const renameOkEl = el<HTMLButtonElement>('rename-ok');
-const renameCancelEl = el<HTMLButtonElement>('rename-cancel');
 
 /** The menubar line, mirrored to the polite live region for screen readers. */
 const status = (text: string): void => {
@@ -92,10 +71,18 @@ const status = (text: string): void => {
     liveEl.textContent = text;
 };
 
+/** The space's live views and focus seams, shared by every mount below. */
+const snapshotOf = (key: string) => space?.snapshot(key);
+const linesOf = (key: string) => snapshotOf(key)?.lines.map((line) => line.text);
+const controllerOf = (key: string) => space?.controller(key);
+const projectWorld = (point: readonly [number, number, number]) => renderer.projectWorld?.(point);
+const setFocused = (key: string | undefined): void => focus.set(key);
+const focusedKey = (): string | undefined => focus.key();
+
 const terms = createTerms({
     space: () => space,
     wireScreen: (def) => focus.wireScreen(def),
-    setFocused: (key) => focus.set(key),
+    setFocused,
     syncChrome: () => frames?.syncChrome(),
     saveLayout: () => saveLayout(),
     status,
@@ -105,7 +92,7 @@ const terms = createTerms({
     onRemoved: (key) => {
         worldRects.delete(key);
         if (overlays.getSelection()?.key === key) overlays.dropSelection();
-        if (focus.key() === key) focus.set(undefined);
+        if (focusedKey() === key) setFocused(undefined);
         requestAnimationFrame(() => {
             frames?.refreshRects();
             paintOverlays();
@@ -149,13 +136,14 @@ const worldRects = new Map<string, { x: number; y: number; width: number; height
 let lastSpecs: readonly GraphSpec[] = [];
 
 /** Terminals in stacking order (raise-on-focus, C1); direction picks paint vs hit-test order. */
-const byZ = (direction: 1 | -1): TermDef[] => [...terms.defs].sort((a, b) => (a.z - b.z) * direction);
+const byZ = (direction: 1 | -1): TermDef[] =>
+    [...terms.defs].sort((a, b) => (a.z - b.z) * direction);
 const zAsc = (): TermDef[] => byZ(1);
 const zDesc = (): TermDef[] => byZ(-1);
 
 const projection = mountProjection({
     defs: () => terms.defs,
-    snapshotOf: (key) => space?.snapshot(key),
+    snapshotOf,
     // Satellites are ordinary graph nodes in this same projection.
     extraNodes: (list) => [
         ...satellites.nodes(list),
@@ -167,15 +155,23 @@ const projection = mountProjection({
 });
 
 const geometry = createGeometry({
-    projectWorld: (point) => renderer.projectWorld?.(point),
+    projectWorld,
     worldRects,
     defsDesc: () => zDesc(),
     overNote: (point) => overNote(point),
-    controllerOf: (key) => space?.controller(key),
+    controllerOf,
 });
 
-const { pxPerUnit, worldAt, keyAtPointer, gridOf, cellAtPointer, cellScreenRect, cellIn, worldRectToScreen } =
-    geometry;
+const {
+    pxPerUnit,
+    worldAt,
+    keyAtPointer,
+    gridOf,
+    cellAtPointer,
+    cellScreenRect,
+    cellIn,
+    worldRectToScreen,
+} = geometry;
 
 const project = (specs: readonly GraphSpec[]): RenderModel => {
     lastSpecs = specs;
@@ -210,11 +206,10 @@ const createSpace = (): void => {
         },
         project,
         onFocus: (key) => {
-            focus.set(key);
+            setFocused(key);
         },
     });
 };
-
 
 // ---------------------------------------------------------------------------
 // Satellites: control nodes parked beside their terminal (see satellite.ts).
@@ -243,7 +238,7 @@ const keyboards = createKeyboards({
     defOf,
     termSize: termSizeOf,
     input: (key, text) => {
-        focus.set(key);
+        setFocused(key);
         space?.controller(key)?.input(text);
     },
     pxPerUnit: () => pxPerUnit(),
@@ -304,7 +299,7 @@ const overlays = mountOverlays({
     stage,
     defOf,
     focusedDef: () => {
-        const key = focus.key();
+        const key = focusedKey();
         return key ? defOf(key) : undefined;
     },
     gridOf: (def) => gridOf(def),
@@ -313,23 +308,23 @@ const overlays = mountOverlays({
         const rect = worldRects.get(def.key);
         return rect ? worldRectToScreen(rect) : undefined;
     },
-    snapshotOf: (key) => space?.snapshot(key),
+    snapshotOf,
     typeText: (text) => typeText(text),
     repaint: () => paintOverlays(),
 });
 
 /** Find-in-terminal over kept history (see find.ts); geometry stays with the host. */
 const find = mountFind({
-    bar: findBar,
-    input: findInput,
-    count: findCount,
-    caseButton: findCaseEl,
-    prevButton: findPrevEl,
-    nextButton: findNextEl,
-    closeButton: findCloseEl,
+    bar: el('findbar'),
+    input: el<HTMLInputElement>('find-input'),
+    count: el('find-count'),
+    caseButton: el('find-case'),
+    prevButton: el('find-prev'),
+    nextButton: el('find-next'),
+    closeButton: el('find-close'),
     defOf,
-    focusedKey: () => focus.key(),
-    screenLines: (key) => space?.snapshot(key)?.lines.map((line) => line.text),
+    focusedKey,
+    screenLines: linesOf,
     cellRect: cellScreenRect,
     block: (className, rect) => overlays.block(className, rect),
     repaint: () => paintOverlays(),
@@ -350,13 +345,13 @@ const focus = mountFocus({
     frames: () => frames,
     reproject,
     repaint: paintOverlays,
-    broadcastEl,
+    broadcastEl: el('broadcast'),
     status,
 });
 
 /** The sessions a paste or composed input goes to: broadcast, else the focused one. */
 const focusedDefs = (): readonly TermDef[] =>
-    focus.broadcastOn() ? terms.defs : terms.defs.filter((def) => def.key === focus.key());
+    focus.broadcastOn() ? terms.defs : terms.defs.filter((def) => def.key === focusedKey());
 
 const typeText = (text: string): void => {
     for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
@@ -373,14 +368,14 @@ const addNote = (): void => notes?.add(cameraCentre());
 // Rename prompt + shortcut help: transient screen-space tools like find.
 
 const bars = mountBars({
-    bar: renameBar,
-    input: renameInput,
-    okButton: renameOkEl,
-    cancelButton: renameCancelEl,
-    helpBar,
-    helpToggle,
+    bar: el('renamebar'),
+    input: el<HTMLInputElement>('rename-input'),
+    okButton: el('rename-ok'),
+    cancelButton: el('rename-cancel'),
+    helpBar: el('helpbar'),
+    helpToggle: el('help-toggle'),
     defOf,
-    focusedKey: () => focus.key(),
+    focusedKey,
     closeFind: () => find.close(),
     focusIme: () => overlays.focusIme(),
     settled: settleLayout,
@@ -388,7 +383,7 @@ const bars = mountBars({
 });
 
 const adjustFont = (step: number): void => {
-    const key = focus.key();
+    const key = focusedKey();
     if (!key) {
         status('focus a terminal first — then size its font');
         return;
@@ -398,11 +393,11 @@ const adjustFont = (step: number): void => {
 
 const shortcuts = mountShortcuts({
     defOf,
-    focusedKey: () => focus.key(),
+    focusedKey,
     broadcastOn: () => focus.broadcastOn(),
     focusedDefs,
-    setFocused: (key) => focus.set(key),
-    controllerOf: (key) => space?.controller(key),
+    setFocused,
+    controllerOf,
     keyAtPointer,
     status,
     overlays,
@@ -424,11 +419,11 @@ const shortcuts = mountShortcuts({
 mountPointer({
     stage,
     defOf,
-    setFocused: (key) => focus.set(key),
+    setFocused,
     cellAtPointer,
     cellIn,
     gridOf,
-    linesOf: (key) => space?.snapshot(key)?.lines.map((line) => line.text),
+    linesOf,
     overlays,
 });
 
@@ -451,16 +446,8 @@ const frameKeys = (): readonly string[] => [
 const frames = mountFrames({
     stage,
     keys: frameKeys,
-    kindOf: (key) => (key.startsWith('note:') ? 'note' : 'terminal'),
-    titleOf: (key) => defOf(key)?.title ?? key.replace('note:', 'note '),
+    defOf,
     statusOf: (key) => focus.statusOf(key),
-    sizeOf: (key) => {
-        const def = defOf(key);
-        return { columns: def?.columns ?? DEFAULT_COLUMNS, rows: def?.rows ?? DEFAULT_ROWS };
-    },
-    scaleOf: (key) => defOf(key)?.scale ?? 1,
-    panelOpenOf: (key) => defOf(key)?.panelOpen ?? false,
-    keyboardOpenOf: (key) => defOf(key)?.keyboardOpen ?? false,
     rectOf: (key) => {
         const note = noteRect(key);
         if (note) return worldRectToScreen(note);
@@ -468,10 +455,6 @@ const frames = mountFrames({
         return rect ? worldRectToScreen(rect) : undefined;
     },
     pxPerUnit,
-    cellOf: (key) => {
-        const scale = defOf(key)?.scale ?? 1;
-        return { charW: cellWidth(scale), lineH: cellHeight(scale) };
-    },
     noteSizeOf: (key) => {
         const note = noteRect(key);
         return { width: note?.width ?? 0, height: note?.height ?? 0 };
@@ -479,7 +462,7 @@ const frames = mountFrames({
     onGrab: (key) => {
         // Grabbing a note's head moves the note; grabbing a window's head also
         // makes that window the typing target.
-        if (defOf(key)) focus.set(key);
+        if (defOf(key)) setFocused(key);
     },
     onMove: (key, dx, dy) => {
         const def = defOf(key);
@@ -549,7 +532,7 @@ const frames = mountFrames({
         // the satellite grows out of the dive. Zooming back out leaves it
         // parked in the space, shrunk with everything else.
         satellites.setOpen(key, true);
-        focus.set(key);
+        setFocused(key);
         fitPanel(key);
     },
 });
@@ -603,7 +586,7 @@ const boot = async (): Promise<void> => {
     }
     notes = mountNotes({
         stage,
-        projectWorld: (point) => renderer.projectWorld?.(point),
+        projectWorld,
         worldAt,
         pxPerUnit,
         onChange: () => {
@@ -668,10 +651,10 @@ const boot = async (): Promise<void> => {
         bars,
         shortcuts,
         overlays,
-        focusedKey: () => focus.key(),
+        focusedKey,
         defOf,
         statusOf: (key) => focus.statusOf(key),
-        setFocused: (key) => focus.set(key),
+        setFocused,
         settleLayout,
         fitAll,
         fitTerminal,
@@ -681,9 +664,11 @@ const boot = async (): Promise<void> => {
     });
 };
 
-addTerminalEl.addEventListener('click', () => terms.addTerminal(focus.key()));
-addNoteEl.addEventListener('click', addNote);
-tileEl.addEventListener('click', () => terms.tileAll());
-fitEl.addEventListener('click', () => fitAll());
+el<HTMLButtonElement>('add-terminal').addEventListener('click', () =>
+    terms.addTerminal(focusedKey()),
+);
+el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
+el<HTMLButtonElement>('tile').addEventListener('click', () => terms.tileAll());
+el<HTMLButtonElement>('fit').addEventListener('click', () => fitAll());
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

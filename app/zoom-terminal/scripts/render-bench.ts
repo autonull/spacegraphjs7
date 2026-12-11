@@ -1,12 +1,11 @@
 import { chromium } from '@playwright/test';
-import { BASE, startVite } from './harness';
+import { BASE, readyOf, startVite } from './harness';
 
 /**
  * WS-4 render benchmark. Measures the current DOM renderer. Run with:
  *   pnpm --dir app/zoom-terminal run render-bench
  *   pnpm --dir app/zoom-terminal run render-bench -- --headed
  */
-
 
 interface FrameMetrics {
     timestamp: number;
@@ -39,7 +38,6 @@ declare global {
 }
 
 const parseHeaded = (): boolean => process.argv.includes('--headed');
-
 
 const MONITOR_SCRIPT = `
     let frameCount = 0;
@@ -196,7 +194,9 @@ const printResult = (result: BenchResult): void => {
     const status = result.passed ? '✅ PASS' : '❌ FAIL';
     console.log(`\n${result.name} ${status}`);
     console.log(`  Frames: ${result.frames}`);
-    console.log(`  Frame time: p50=${result.p50FrameTime.toFixed(2)}ms p95=${result.p95FrameTime.toFixed(2)}ms p99=${result.p99FrameTime.toFixed(2)}ms`);
+    console.log(
+        `  Frame time: p50=${result.p50FrameTime.toFixed(2)}ms p95=${result.p95FrameTime.toFixed(2)}ms p99=${result.p99FrameTime.toFixed(2)}ms`,
+    );
     console.log(`  Script time: avg=${result.avgScriptTime.toFixed(2)}ms`);
     console.log(`  Push time: avg=${result.avgPushTime.toFixed(2)}ms`);
     console.log(`  DOM nodes: max=${result.maxDomNodes}`);
@@ -210,7 +210,6 @@ async function main(): Promise<void> {
     const proc = await startVite();
 
     try {
-
         const browser = await chromium.launch({ headless });
         const context = await browser.newContext();
         const page = await context.newPage();
@@ -234,7 +233,7 @@ async function main(): Promise<void> {
         console.log('[bench] navigating to', url);
         await page.goto(url, { waitUntil: 'networkidle' });
         console.log('[bench] page loaded, waiting for __zt.ready');
-        await page.waitForFunction(() => (window as any).__zt?.ready === true, { timeout: 30_000 });
+        await readyOf(page, 30_000);
         console.log('[bench] __zt.ready is true');
 
         const results: BenchResult[] = [];
@@ -242,10 +241,10 @@ async function main(): Promise<void> {
         type Page = import('@playwright/test').Page;
         const addTerminals = async (page: Page, count: number, columns: number, rows: number) => {
             for (let i = 0; i < count; i++) {
-                await page.evaluate(
-                    (size) => (window as any).__zt.addTerminal(size),
-                    { columns, rows },
-                );
+                await page.evaluate((size) => (window as any).__zt.addTerminal(size), {
+                    columns,
+                    rows,
+                });
                 await page.waitForTimeout(200);
             }
             await page.waitForTimeout(500);

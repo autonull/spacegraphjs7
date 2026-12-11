@@ -1,7 +1,15 @@
 import { DEFAULT_THEME } from '@spacegraphjs/renderer';
-import { defaultTokens, themeFromDesignTokens, type DesignTokens } from '@spacegraphjs/shared/tokens';
+import {
+    defaultTokens,
+    themeFromDesignTokens,
+    type DesignTokens,
+} from '@spacegraphjs/shared/tokens';
 import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
-import { LIGHT_SCHEME } from './util';
+
+/** True under a light system scheme (guarded for non-DOM runtimes). */
+export const LIGHT_SCHEME =
+    typeof globalThis.matchMedia === 'function' &&
+    globalThis.matchMedia('(prefers-color-scheme: light)').matches;
 
 /**
  * The SpaceGraph theme for this host: dark or light token sets keyed to
@@ -50,6 +58,19 @@ const LIGHT_TOKENS: DesignTokens = {
         canvasText: '#20262e',
     },
 };
+/**
+ * Graph-node surface colours, derived from the active token set: card/line/text
+ * are the tokens themselves; panel and note are the one-step-up surfaces the
+ * tokens do not name. The CSS vars in index.html mirror the same palettes.
+ */
+export const SURFACE = {
+    card: (LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS).colors.card,
+    panel: LIGHT_SCHEME ? '#ffffff' : '#1b1f24',
+    note: LIGHT_SCHEME ? '#ffffff' : '#1a1e24',
+    line: (LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS).colors.border,
+    text: (LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS).colors.foreground,
+};
+
 export const THEME = themeFromDesignTokens(LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS, {
     defaults: { ...DEFAULT_THEME, fontSize: 13 },
     // Terminals are monospace: the theme carries the mono stack so core

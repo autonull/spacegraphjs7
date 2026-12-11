@@ -1,6 +1,6 @@
+import { storeJson, storedJson } from '@spacegraphjs/renderer';
 import type { TermSession } from './session';
-import { sanitizeSavedTerms, type SavedTerm } from './text';
-import { storedJson } from './util';
+import { sanitizeSavedTerms, type SavedTerm, type TermBase } from './text';
 
 /**
  * Terminal definitions + layout persistence: what a window is, what
@@ -8,17 +8,9 @@ import { storedJson } from './util';
  * localStorage. Session creation and lifecycle stay with the host.
  */
 
-export type TermDef = {
-    key: string;
-    title: string;
-    columns: number;
-    rows: number;
-    scale: number;
-    offset: [number, number];
+export type TermDef = TermBase & {
     shell: TermSession;
     kind: 'sim' | 'pty';
-    command?: string;
-    args?: string[];
     /** User-renamed: a program-set title must not override this. */
     titleCustom: boolean;
     /** Output arrived since this window was last focused. */
@@ -29,9 +21,6 @@ export type TermDef = {
     panelSide: 'left' | 'right';
     /** On-screen keyboard satellite docked beneath this terminal. */
     keyboardOpen: boolean;
-    keyboardOffset?: [number, number];
-    /** World offset of the satellite from its parked spot (head-dragged). */
-    panelOffset?: [number, number];
     /** Raise-on-focus stacking: higher projects and hit-tests above. */
     z: number;
 };
@@ -48,8 +37,7 @@ const LAYOUT_KEY = 'zoom-terminal:layout-v2';
  */
 // Legacy/corrupt shapes are sanitized, never trusted (see text.ts): entries
 // without a usable grid/offset are dropped, dead fields go.
-export const loadSaved = (): SavedTerm[] | undefined =>
-    sanitizeSavedTerms(storedJson(LAYOUT_KEY));
+export const loadSaved = (): SavedTerm[] | undefined => sanitizeSavedTerms(storedJson(LAYOUT_KEY));
 
 export const seedDefs = (): readonly MakeDef[] => [
     {
@@ -95,33 +83,15 @@ export const seedDefs = (): readonly MakeDef[] => [
     },
 ];
 
-export type MakeDef = {
-    readonly key: string;
-    readonly title: string;
-    readonly columns: number;
-    readonly rows: number;
-    readonly scale: number;
-    readonly offset: [number, number];
+/** A window to create: the shared base plus its first words. */
+export type MakeDef = TermBase & {
     readonly boot: readonly string[];
     readonly worker?: boolean;
-    readonly command?: string;
-    readonly args?: readonly string[];
-    readonly titleCustom?: boolean;
-    readonly keyboardOpen?: boolean;
-    readonly keyboardOffset?: [number, number];
     readonly cwd?: string;
-    readonly panelOpen?: boolean;
-    readonly panelSide?: 'left' | 'right';
-    readonly panelOffset?: [number, number];
 };
 
-export const persistLayout = (defs: readonly TermDef[]): void => {
-    try {
-        localStorage.setItem(LAYOUT_KEY, JSON.stringify(defs.map(savedTermOf)));
-    } catch {
-        // Persistence is a convenience; the space still works in-session.
-    }
-};
+export const persistLayout = (defs: readonly TermDef[]): void =>
+    storeJson(LAYOUT_KEY, defs.map(savedTermOf));
 
 /**
  * One def as its saved shape: the layout round-trip and the undo-close

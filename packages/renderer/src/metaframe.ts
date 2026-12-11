@@ -24,10 +24,17 @@
  *
  * The OS cursor is singular, so the stage cursor follows the most recent
  * pointer; the per-pointer frames are what disambiguate multiple cursors.
+ *
+ * Hosts supply the `.metaframe` / `.metaframe-label` CSS (frame borders,
+ * affordance colors, label chip): this module owns only the DOM and the
+ * pointer wiring, like every other renderer-contract helper.
  */
-export type Affordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';
+export type MetaframeAffordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';
 
-export const AFFORDANCES: Record<Affordance, { color: string; icon: string; cursor: string }> = {
+export const AFFORDANCES: Record<
+    MetaframeAffordance,
+    { color: string; icon: string; cursor: string }
+> = {
     select: { color: '#5b8cff', icon: '👆', cursor: 'pointer' },
     zoom: { color: '#a678ff', icon: '🔍', cursor: 'zoom-in' },
     move: { color: '#e8a33d', icon: '✋', cursor: 'grab' },
@@ -35,7 +42,7 @@ export const AFFORDANCES: Record<Affordance, { color: string; icon: string; curs
     activate: { color: '#e35d7a', icon: '🔘', cursor: 'pointer' },
 };
 
-export type MetaframeInfo = { pointerId: number; affordance: Affordance; key: string };
+export type MetaframeInfo = { pointerId: number; affordance: MetaframeAffordance; key: string };
 
 export type MetaframeHandle = {
     /** Frames currently shown, one per active pointer. */
@@ -50,7 +57,7 @@ export type MetaframeHandle = {
 type LiveFrame = {
     el: HTMLElement;
     label: HTMLElement;
-    affordance: Affordance;
+    affordance: MetaframeAffordance;
     /** Element the outline hugs; re-queried by nodeId after re-renders. */
     target: HTMLElement;
     owner: HTMLElement | null;
@@ -59,13 +66,19 @@ type LiveFrame = {
     key: string;
 };
 
-const isAffordance = (value: string | null): value is Affordance =>
+const isAffordance = (value: string | null): value is MetaframeAffordance =>
     value !== null && value in AFFORDANCES;
 
 const ownerOf = (el: HTMLElement): HTMLElement | null =>
     el.closest<HTMLElement>('[data-metaframe-owner]');
 
-type Resolution = { affordance: Affordance; target: HTMLElement; owner: HTMLElement | null; nodeId: string | undefined; key: string };
+type Resolution = {
+    affordance: MetaframeAffordance;
+    target: HTMLElement;
+    owner: HTMLElement | null;
+    nodeId: string | undefined;
+    key: string;
+};
 
 const resolve = (
     stage: HTMLElement,
@@ -77,14 +90,32 @@ const resolve = (
         const el = node as HTMLElement;
         if (el.hasAttribute('data-metaframe-resize')) {
             const owner = ownerOf(el);
-            return { affordance: 'resize', target: owner ?? el, owner, nodeId: undefined, key: owner?.id ?? '' };
+            return {
+                affordance: 'resize',
+                target: owner ?? el,
+                owner,
+                nodeId: undefined,
+                key: owner?.id ?? '',
+            };
         }
         if (el.hasAttribute('data-metaframe-move')) {
             const owner = ownerOf(el);
-            return { affordance: 'move', target: owner ?? el, owner, nodeId: undefined, key: owner?.id ?? '' };
+            return {
+                affordance: 'move',
+                target: owner ?? el,
+                owner,
+                nodeId: undefined,
+                key: owner?.id ?? '',
+            };
         }
         if (el.closest('button, a[href], input, textarea, select, [role="button"]') === el) {
-            return { affordance: 'activate', target: el, owner: ownerOf(el), nodeId: undefined, key: ownerOf(el)?.id ?? el.id };
+            return {
+                affordance: 'activate',
+                target: el,
+                owner: ownerOf(el),
+                nodeId: undefined,
+                key: ownerOf(el)?.id ?? el.id,
+            };
         }
         const declaredForNode = el.dataset.nodeId
             ? affordancesForNode?.(el.dataset.nodeId)?.[0]
@@ -100,7 +131,8 @@ const resolve = (
         }
         const declared = el.getAttribute('data-metaframe');
         if (isAffordance(declared)) {
-            const nodeId = el.dataset.nodeId ?? el.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
+            const nodeId =
+                el.dataset.nodeId ?? el.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
             return {
                 affordance: declared,
                 target: el,
@@ -118,12 +150,12 @@ const resolve = (
 export const mountMetaframes = (
     stage: HTMLElement,
     opts?: {
-        readonly disabledAffordances?: ReadonlySet<Affordance>;
+        readonly disabledAffordances?: ReadonlySet<MetaframeAffordance>;
         /** Declared affordances per graph node id (library RenderNode.affordances). */
         readonly affordancesForNode?: (nodeId: string) => readonly string[] | undefined;
     },
 ): MetaframeHandle => {
-    const disabled = opts?.disabledAffordances ?? new Set<Affordance>();
+    const disabled = opts?.disabledAffordances ?? new Set<MetaframeAffordance>();
     const affordancesForNode = opts?.affordancesForNode;
     const live = new Map<number, LiveFrame>();
     const free: HTMLElement[] = [];
@@ -137,7 +169,15 @@ export const mountMetaframes = (
         label.className = 'metaframe-label';
         el.append(label);
         stage.append(el);
-        return { el, label, affordance: 'select', target: stage, owner: null, nodeId: undefined, key: '' };
+        return {
+            el,
+            label,
+            affordance: 'select',
+            target: stage,
+            owner: null,
+            nodeId: undefined,
+            key: '',
+        };
     };
 
     const syncOwners = (): void => {
@@ -256,12 +296,10 @@ export const mountMetaframes = (
         if (tracking) return;
         const tick = (): void => {
             refresh();
-            tracking =
-                live.size > 0 || trackedMouse.size > 0 ? requestAnimationFrame(tick) : 0;
+            tracking = live.size > 0 || trackedMouse.size > 0 ? requestAnimationFrame(tick) : 0;
         };
         tracking = requestAnimationFrame(tick);
     };
-
 
     const onPoint = (event: PointerEvent): void => {
         if (event.pointerType === 'mouse') {

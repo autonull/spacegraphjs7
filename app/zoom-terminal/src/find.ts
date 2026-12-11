@@ -1,7 +1,8 @@
+import { clamp } from '@spacegraphjs/renderer';
 import type { ScreenRect } from './overlays';
-import type { TermSession } from './session';
+import type { TermDef } from './layout';
 import { findMatches, type FindMatch } from './text';
-import { clamp } from './util';
+import { barKeys, closeBar, openBar, setPressed } from './util';
 
 /**
  * Find-in-terminal: matches over a window's kept history (absolute line
@@ -10,13 +11,7 @@ import { clamp } from './util';
  * geometry; this module owns the find bar, its state, and the scan cache.
  */
 
-export type FindDef = {
-    readonly key: string;
-    readonly rows: number;
-    readonly shell: TermSession;
-};
-
-export type FindHost<Def extends FindDef> = {
+export type FindHost = {
     readonly bar: HTMLElement;
     readonly input: HTMLInputElement;
     readonly count: HTMLElement;
@@ -24,11 +19,17 @@ export type FindHost<Def extends FindDef> = {
     readonly prevButton: HTMLElement;
     readonly nextButton: HTMLElement;
     readonly closeButton: HTMLElement;
-    defOf(key: string): Def | undefined;
+    defOf(key: string): TermDef | undefined;
     focusedKey(): string | undefined;
     /** Visible screen lines, for sessions that cannot expose history yet. */
     screenLines(key: string): readonly string[] | undefined;
-    cellRect(def: Def, x: number, y: number, columns: number, rows: number): ScreenRect | undefined;
+    cellRect(
+        def: TermDef,
+        x: number,
+        y: number,
+        columns: number,
+        rows: number,
+    ): ScreenRect | undefined;
     block(className: string, rect: ScreenRect): void;
     /** Repaint every overlay (find matches included). */
     repaint(): void;
@@ -37,8 +38,6 @@ export type FindHost<Def extends FindDef> = {
 };
 
 export type Find = {
-    /** The window find is bound to, when the bar is open. */
-    activeKey(): string | undefined;
     toggle(): void;
     close(): void;
     /** Rescan (or reuse the cached scan); stepping keeps the current match. */
@@ -56,7 +55,7 @@ type FindState = {
     insensitive: boolean;
 };
 
-export const mountFind = <Def extends FindDef>(host: FindHost<Def>): Find => {
+export const mountFind = (host: FindHost): Find => {
     let state: FindState | undefined;
     /** Last scan, reused while the history array, query and case mode are unchanged. */
     let cache:
@@ -134,8 +133,7 @@ export const mountFind = <Def extends FindDef>(host: FindHost<Def>): Find => {
     const close = (): void => {
         if (!state) return;
         state = undefined;
-        host.bar.hidden = true;
-        host.input.value = '';
+        closeBar(host.bar, host.input);
         host.count.textContent = '';
         host.repaint();
         if (host.focusedKey()) host.focusIme();
@@ -148,13 +146,10 @@ export const mountFind = <Def extends FindDef>(host: FindHost<Def>): Find => {
             return;
         }
         state = { key, query: '', matches: [], index: 0, insensitive: false };
-        host.caseButton.setAttribute('aria-pressed', 'false');
-        host.bar.hidden = false;
-        host.input.value = '';
+        setPressed(host.caseButton, false);
+        openBar(host.bar, host.input);
         refresh();
         host.repaint();
-        host.input.focus();
-        host.input.select();
     };
 
     host.input.addEventListener('input', () => {
@@ -163,19 +158,11 @@ export const mountFind = <Def extends FindDef>(host: FindHost<Def>): Find => {
         refresh();
         host.repaint();
     });
-    host.input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            step(event.shiftKey ? -1 : 1);
-        } else if (event.key === 'Escape') {
-            event.preventDefault();
-            close();
-        }
-    });
+    barKeys(host.input, (event) => step(event.shiftKey ? -1 : 1), close);
     host.caseButton.addEventListener('click', () => {
         if (!state) return;
         state.insensitive = !state.insensitive;
-        host.caseButton.setAttribute('aria-pressed', String(state.insensitive));
+        setPressed(host.caseButton, state.insensitive);
         refresh();
         host.repaint();
     });
@@ -184,7 +171,6 @@ export const mountFind = <Def extends FindDef>(host: FindHost<Def>): Find => {
     host.closeButton.addEventListener('click', close);
 
     return {
-        activeKey: () => state?.key,
         toggle: () => (state ? close() : open()),
         close,
         refresh,

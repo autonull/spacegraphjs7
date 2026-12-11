@@ -8,6 +8,7 @@ import {
 } from '@spacegraphjs/kernel';
 import {
     DEFAULT_THEME,
+    pixelsPerUnit,
     type RenderEdge,
     type RenderModel,
     type RenderNode,
@@ -28,8 +29,12 @@ import {
 } from 'spacegraphjs/terminal';
 import { localFeed } from 'pi-kit/durable';
 import { mountHybridTerminal, type HybridTerminalHandle } from './hybrid-terminal';
-import { mountMetaWidget } from './meta-widget';
-import { mountMetaframes, type Affordance, type MetaframeHandle } from './metaframe';
+import {
+    mountMetaframes,
+    mountMetaWidget,
+    type MetaframeAffordance,
+    type MetaframeHandle,
+} from '@spacegraphjs/renderer';
 import { loadFeatures, saveFeatures, type FeatureState } from './features';
 import { DIMENSIONS, dimensionById } from './dimensions';
 import { mountDisplaySection, mountFeaturePanel } from './feature-panel';
@@ -2918,15 +2923,8 @@ for (const action of MULTI_ACTIONS) {
     el('multi-bar').append(button);
 }
 
-const pxPerUnit = (): { sx: number; sy: number } | undefined => {
-    const origin = renderer.projectWorld?.([0, 0, 0]);
-    const unitX = renderer.projectWorld?.([100, 0, 0]);
-    const unitY = renderer.projectWorld?.([0, 100, 0]);
-    if (!origin || !unitX || !unitY) return undefined;
-    const sx = (unitX.x - origin.x) / 100;
-    const sy = (unitY.y - origin.y) / 100;
-    return sx && sy ? { sx, sy } : undefined;
-};
+const pxPerUnit = (): { sx: number; sy: number } | undefined =>
+    pixelsPerUnit((point) => renderer.projectWorld?.(point));
 
 const splitPane = (paneID: string): void => {
     const idx = panes.findIndex((pane) => pane.id === paneID);
@@ -3063,7 +3061,7 @@ const stubMetaframes: MetaframeHandle = {
 };
 const makeMetaframes = (): MetaframeHandle => {
     if (!feature('metaframes')) return stubMetaframes;
-    const disabled = new Set<Affordance>();
+    const disabled = new Set<MetaframeAffordance>();
     for (const affordance of ['select', 'zoom', 'move', 'resize', 'activate'] as const) {
         if (!feature(`affordance-${affordance}`)) disabled.add(affordance);
     }

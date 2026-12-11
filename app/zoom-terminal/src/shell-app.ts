@@ -1,6 +1,7 @@
+import { clamp } from '@spacegraphjs/renderer';
 import { createTestApp, Input, ScrollArea, split } from 'tui';
 import { terminalTuiPaste } from 'spacegraphjs/terminal';
-import type { ScreenCause, TermSession } from './session';
+import { createScreenEmitter, type ScreenCause, type TermSession } from './session';
 
 /**
  * A shell as a headless `tui` app: ScrollArea of lines + Input prompt, the
@@ -31,9 +32,7 @@ export type ShellState = {
     redraw: boolean;
 };
 
-export type ShellHandle = TermSession & {
-    readonly state: ShellState;
-};
+export type ShellHandle = TermSession;
 
 const HOME = '/home/dev';
 
@@ -114,11 +113,11 @@ export const createShellApp = (
         scroll: undefined,
         redraw: false,
     };
-    const screenListeners = new Set<(cause: ScreenCause) => void>();
+    const screen = createScreenEmitter();
     // The scroll view reads its lines by identity: a push replaces the array.
     const push = (...lines: readonly string[]): void => {
         state.lines = [...state.lines, ...lines];
-        for (const listener of screenListeners) listener('output');
+        screen.notify('output');
     };
     /** First visible row at the newest line: the viewport is `rows - 1`
      * (the last row is the prompt), so the newest line stays in view. */
@@ -126,15 +125,11 @@ export const createShellApp = (
     const atOffset = (): number => state.scroll ?? endOffset();
     const scrollTo = (offset: number): void => {
         const end = endOffset();
-        const next = Math.min(end, Math.max(0, offset));
+        const next = clamp(offset, 0, end);
         state.scroll = next >= end ? undefined : next;
         state.redraw = true;
     };
-    const startJob = (
-        kind: ShellJob['kind'],
-        queue: readonly string[],
-        everyMs: number,
-    ): void => {
+    const startJob = (kind: ShellJob['kind'], queue: readonly string[], everyMs: number): void => {
         state.job = { kind, queue, everyMs, nextAt: Date.now() + everyMs, beats: 0 };
     };
     const startQueue = (lines: readonly string[], everyMs = 320): void =>
@@ -144,11 +139,12 @@ export const createShellApp = (
 
     /** Absolute path with `.`/`..` resolved against the cwd (or `~`). */
     const resolvePath = (arg: string): string => {
-        const joined = arg === '~' || arg.startsWith('~/')
-            ? HOME + arg.slice(1)
-            : arg.startsWith('/')
-              ? arg
-              : `${state.cwd}/${arg}`;
+        const joined =
+            arg === '~' || arg.startsWith('~/')
+                ? HOME + arg.slice(1)
+                : arg.startsWith('/')
+                  ? arg
+                  : `${state.cwd}/${arg}`;
         const parts: string[] = [];
         for (const seg of joined.split('/')) {
             if (seg === '' || seg === '.') continue;
@@ -262,7 +258,7 @@ export const createShellApp = (
                     .filter((value) => Number.isFinite(value));
                 const start = to === undefined ? 1 : from!;
                 const end = to === undefined ? (from ?? 10) : to;
-                const count = Math.min(200, Math.max(1, end - start + 1));
+                const count = clamp(end - start + 1, 1, 200);
                 push(...Array.from({ length: count }, (_, i) => String(start + i)));
                 return;
             }
@@ -284,7 +280,7 @@ export const createShellApp = (
                 state.exited = true;
                 push('logout');
                 opts.onExit?.();
-                for (const listener of screenListeners) listener('exit');
+                screen.notify('exit');
                 return;
             default:
                 push(`shell: command not found: ${cmd} — try \`help\``);
@@ -336,7 +332,6 @@ export const createShellApp = (
 
     return {
         app: testApp,
-        state,
         tick: (now) => {
             const job = state.job;
             if (!job || now < job.nextAt) return false;
@@ -375,10 +370,8 @@ export const createShellApp = (
         follow: () => scrollTo(endOffset()),
         historyLines: () => state.lines,
         viewTop: () => atOffset(),
-        dispose: () => undefined,
-        onScreen: (listener: (cause: ScreenCause) => void) => {
-            screenListeners.add(listener);
-        },
+        dispose: () => screen.clear(),
+        onScreen: screen.onScreen,
         cwd: () => state.cwd,
         // The simulated shell is a TUI app mounted with `mouse: true`: it takes
         // the pointer the way a real full-screen program does.
@@ -394,7 +387,7 @@ export const createShellApp = (
             state.redraw = true;
             testApp.frame.redraw();
             settle();
-            for (const listener of screenListeners) listener('output');
+            screen.notify('output');
             if (opts.worker && !state.job) startWorker();
         },
     };

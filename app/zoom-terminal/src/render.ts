@@ -1,8 +1,8 @@
 import type { RenderModel, RenderNode } from '@spacegraphjs/renderer';
-import { terminalTuiColor, type TerminalTuiSnapshot } from 'spacegraphjs/terminal';
+import { terminalTuiMatrixHTML, type TerminalTuiSnapshot } from 'spacegraphjs/terminal';
 import { advanceEm, EM, FONT_FAMILY, LEADING } from '../../pi-repl/src/tui-render';
-import { escapeHtml, urlRuns } from './text';
-import { SURFACE } from './util';
+import type { TermDef } from './layout';
+import { SURFACE } from './theme';
 
 /**
  * Projection: the host's terminal definitions + snapshots become the graph
@@ -12,22 +12,13 @@ import { SURFACE } from './util';
  * stacking order, and fills `worldRects` with each matrix's model bounds.
  */
 
-export type ProjectionDef = {
-    readonly key: string;
-    readonly title: string;
-    readonly scale: number;
-    readonly offset: readonly [number, number];
-    /** Raise-on-focus stacking: higher projects and hit-tests above. */
-    readonly z: number;
-};
-
 export type WorldRect = { x: number; y: number; width: number; height: number };
 
-export type ProjectionHost<Def extends ProjectionDef> = {
-    defs(): readonly Def[];
+export type ProjectionHost = {
+    defs(): readonly TermDef[];
     snapshotOf(key: string): TerminalTuiSnapshot | undefined;
-    extraNodes(defs: readonly Def[]): RenderModel['nodes'];
-    extraEdges(defs: readonly Def[]): RenderModel['edges'];
+    extraNodes(defs: readonly TermDef[]): RenderModel['nodes'];
+    extraEdges(defs: readonly TermDef[]): RenderModel['edges'];
     /** Model-space bounds per terminal, filled by each projection. */
     worldRects: Map<string, WorldRect>;
 };
@@ -35,31 +26,13 @@ export type ProjectionHost<Def extends ProjectionDef> = {
 export const cellWidth = (scale: number): number => scale * advanceEm() * EM;
 export const cellHeight = (scale: number): number => scale * LEADING * EM;
 
-/** One run's markup: styled spans, with `http(s)://…` runs as real links. */
-const linkedRunHtml = (text: string, style: string): string => {
-    const attr = style ? ` style="${style}"` : '';
-    const span = (part: string): string => `<span${attr}>${escapeHtml(part)}</span>`;
-    const urls = urlRuns(text);
-    if (!urls.length) return span(text);
-    let html = '';
-    let at = 0;
-    for (const url of urls) {
-        html += span(text.slice(at, url.start));
-        html +=
-            `<span${attr}>` +
-            `<a href="${escapeHtml(url.text)}" target="_blank" rel="noopener">${escapeHtml(url.text)}</a></span>`;
-        at = url.end;
-    }
-    return html + span(text.slice(at));
-};
-
 /**
- * One node per terminal: glyphs in one text flow, cell backgrounds as exact
- * row-height rects under them. An inline background stops at the font box and
- * leaves a gap between rows; these rects are the line pitch exactly.
+ * One node per terminal: the library matrix (one text flow, cell backgrounds
+ * as exact row-height rects) in this host's wrapper, which carries the grid
+ * dimensions the host measures by.
  */
 const matrixNode = (
-    def: ProjectionDef,
+    def: TermDef,
     snapshot: TerminalTuiSnapshot,
     worldRects: Map<string, WorldRect>,
 ): RenderModel['nodes'][number] => {
@@ -71,46 +44,6 @@ const matrixNode = (
     const height = rows * lineH;
     const [left, top] = def.offset;
     worldRects.set(def.key, { x: left, y: top - height, width, height });
-    const cells: string[] = [];
-    const lines: string[] = [];
-    for (const row of snapshot.rows) {
-        const runs: string[] = [];
-        for (const run of row.runs) {
-            const inverse = run.cell.inverse;
-            const bg =
-                terminalTuiColor(inverse ? run.cell.fg : run.cell.bg) ??
-                (inverse ? 'var(--tg-fg)' : undefined);
-            const runLeft = run.start * charW;
-            const runWidth = (run.end - run.start) * charW;
-            if (bg)
-                cells.push(
-                    `<i style="left:${runLeft}px;top:${row.y * lineH}px;width:${runWidth}px;height:${lineH}px;background:${bg}"></i>`,
-                );
-            if (run.cursor)
-                cells.push(
-                    `<i class="zt-cell-cursor" style="left:${runLeft}px;top:${row.y * lineH}px;width:${charW}px;height:${lineH}px"></i>`,
-                );
-            if (run.graphic) {
-                runs.push(' '.repeat(run.end - run.start));
-                continue;
-            }
-            const fg =
-                terminalTuiColor(inverse ? run.cell.bg : run.cell.fg) ??
-                (inverse ? 'var(--tg-bg)' : undefined);
-            const style = [
-                fg ? `color:${fg}` : undefined,
-                run.cell.bold ? 'font-weight:700' : undefined,
-                run.cell.dim ? 'opacity:.7' : undefined,
-                run.cell.italic ? 'font-style:italic' : undefined,
-                run.cell.underline ? 'text-decoration:underline' : undefined,
-                run.cell.strikethrough ? 'text-decoration:line-through' : undefined,
-            ]
-                .filter(Boolean)
-                .join(';');
-            runs.push(linkedRunHtml(run.text, style));
-        }
-        lines.push(runs.join(''));
-    }
     return {
         id: `${def.key}:screen`,
         kind: 'tui-screen',
@@ -119,8 +52,11 @@ const matrixNode = (
         // seam, alias or drift at fractional zoom.
         html:
             `<div class="zt-matrix" data-columns="${columns}" data-rows="${rows}">` +
-            `<div class="zt-cells">${cells.join('')}</div>` +
-            `<pre class="zt-text">${lines.join('\n')}</pre>` +
+            terminalTuiMatrixHTML(snapshot, {
+                cellWidth: charW,
+                cellHeight: lineH,
+                linkBareUrls: true,
+            }) +
             `</div>`,
         position: [left + width / 2, top - height / 2, 0],
         size: [width, height, 1],
@@ -152,7 +88,7 @@ const matrixNode = (
     };
 };
 
-export const mountProjection = <Def extends ProjectionDef>(host: ProjectionHost<Def>) => ({
+export const mountProjection = (host: ProjectionHost) => ({
     project: (): RenderModel => {
         host.worldRects.clear();
         const nodes: RenderNode[] = [];

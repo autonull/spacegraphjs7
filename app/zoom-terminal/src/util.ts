@@ -1,35 +1,6 @@
-/** Shared pure helpers for the zoom-terminal host modules. */
+/** Shared helpers for the zoom-terminal host modules. */
 
-/** True under a light system scheme (guarded for non-DOM runtimes). */
-export const LIGHT_SCHEME =
-    typeof globalThis.matchMedia === 'function' &&
-    globalThis.matchMedia('(prefers-color-scheme: light)').matches;
-
-/** Graph-node surface colours, keyed to the active scheme (see index.html vars). */
-export const SURFACE = LIGHT_SCHEME
-    ? { card: '#ffffff', panel: '#ffffff', note: '#ffffff', line: '#d9dee6', text: '#20262e' }
-    : { card: '#16191d', panel: '#1b1f24', note: '#1a1e24', line: '#30353c', text: '#c7cdd5' };
-
-export const clamp = (value: number, min: number, max: number): number =>
-    Math.min(max, Math.max(min, value));
-
-/** A saved JSON value from localStorage, answering `undefined` when absent, unreadable or corrupt. */
-export const storedJson = (key: string): unknown => {
-    try {
-        return parseJson(localStorage.getItem(key));
-    } catch {
-        return undefined;
-    }
-};
-
-/** Parse JSON text, answering `undefined` for anything unparseable. */
-export const parseJson = (value: string | null | undefined): unknown => {
-    try {
-        return JSON.parse(value ?? 'null');
-    } catch {
-        return undefined;
-    }
-};
+import { copyToClipboard } from '@spacegraphjs/renderer';
 
 /** Interactive grid bounds: every resize surface (corner, steppers) agrees. */
 export const MIN_COLUMNS = 24;
@@ -55,13 +26,6 @@ export const MIRROR_MAX_COLUMNS = 400;
 export const MIRROR_MIN_ROWS = 4;
 export const MIRROR_MAX_ROWS = 200;
 
-/** Write text to the clipboard, answering whether it landed. */
-export const copyToClipboard = (text: string): Promise<boolean> =>
-    navigator.clipboard?.writeText(text).then(
-        () => true,
-        () => false,
-    ) ?? Promise.resolve(false);
-
 /** A parked offset, or `[0, 0]` when the satellite sits at its docked spot. */
 export const offsetOrZero = (
     offset: readonly [number, number] | undefined,
@@ -75,10 +39,7 @@ export const keyOfNode = (id: string): string =>
 export const wheelLines = (deltaY: number, rows: number, page: boolean): number =>
     page
         ? Math.max(1, rows - 2)
-        : Math.min(
-              Math.max(1, rows - 2),
-              Math.max(1, Math.round((Math.abs(deltaY) / 100) * 3)),
-          );
+        : Math.min(Math.max(1, rows - 2), Math.max(1, Math.round((Math.abs(deltaY) / 100) * 3)));
 
 /** An event's target as an element (every routing guard starts here). */
 export const targetOf = (event: Event): HTMLElement | null => event.target as HTMLElement | null;
@@ -94,6 +55,57 @@ export const holderOf = (event: Event): HTMLElement | undefined =>
 /** The `data-act` value of the actionable ancestor an event started in. */
 export const actOf = (event: Event): string | undefined =>
     targetOf(event)?.closest<HTMLElement>('[data-act]')?.dataset['act'];
+
+/** Show a transient bar carrying an input value, selected for editing. */
+export const openBar = (bar: HTMLElement, input: HTMLInputElement, value = ''): void => {
+    bar.hidden = false;
+    input.value = value;
+    input.focus();
+    input.select();
+};
+
+/** Hide a transient bar and clear its input. */
+export const closeBar = (bar: HTMLElement, input: HTMLInputElement): void => {
+    bar.hidden = true;
+    input.value = '';
+};
+
+/** Enter submits and Escape closes in a transient bar's input. */
+export const barKeys = (
+    input: HTMLInputElement,
+    submit: (event: KeyboardEvent) => void,
+    close: () => void,
+): void => {
+    input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            submit(event);
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            close();
+        }
+    });
+};
+
+/** Set an aria-pressed toggle to `pressed`. */
+export const setPressed = (el: HTMLElement, pressed: boolean): void =>
+    el.setAttribute('aria-pressed', String(pressed));
+
+/** Position an element over a screen rect. */
+export const place = (
+    el: HTMLElement,
+    rect: { left: number; top: number; width: number; height: number },
+): void => {
+    el.style.left = `${rect.left}px`;
+    el.style.top = `${rect.top}px`;
+    el.style.width = `${rect.width}px`;
+    el.style.height = `${rect.height}px`;
+};
+
+/** Copy text, announcing `done` (or the block) through `status`. */
+export const announceCopy = (status: (text: string) => void, text: string, done: string): void => {
+    void copyToClipboard(text).then((ok) => status(ok ? done : 'clipboard blocked'));
+};
 
 /** Point in a world rect (x/y origin, y up), edges included. */
 export const insideRect = (

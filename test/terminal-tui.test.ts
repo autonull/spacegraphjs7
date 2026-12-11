@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     mountTerminalTui,
     mountTerminalTuiSpace,
+    terminalTuiApplicationCursorSequence,
     terminalTuiCellAt,
     terminalTuiSessionStub,
     terminalTuiColor,
@@ -10,12 +11,14 @@ import {
     terminalTuiKeyEscape,
     terminalTuiKeyReleaseEscape,
     terminalTuiLineHTML,
+    terminalTuiMatrixHTML,
     terminalTuiLines,
     terminalTuiMouseEscape,
     terminalTuiPaste,
     terminalTuiReplay,
     terminalTuiRowHTML,
     terminalTuiSnapshot,
+    urlRuns,
     type TerminalSink,
     type TerminalTuiApp,
     type TerminalTuiCell,
@@ -557,5 +560,65 @@ describe('terminal tui semantic zoom', () => {
         const html = render(snapshot.lines[0]!);
         expect(html).toContain('0123456789');
         expect(html).toContain('tg-tui-changed');
+    });
+});
+
+describe('terminalTuiApplicationCursorSequence', () => {
+    it('rewrites bare CSI cursor and seek keys to SS3', () => {
+        expect(terminalTuiApplicationCursorSequence('\x1b[A')).toBe('\x1bOA');
+        expect(terminalTuiApplicationCursorSequence('\x1b[F')).toBe('\x1bOF');
+    });
+
+    it('leaves every other sequence untouched', () => {
+        expect(terminalTuiApplicationCursorSequence('\x1b[5~')).toBe('\x1b[5~');
+        expect(terminalTuiApplicationCursorSequence('hello')).toBe('hello');
+    });
+});
+
+describe('urlRuns', () => {
+    it('links an http run and trims sentence punctuation', () => {
+        expect(urlRuns('see https://example.com/a?b=1, then go')).toEqual([
+            { start: 4, end: 29, text: 'https://example.com/a?b=1' },
+        ]);
+    });
+
+    it('an unbalanced closer is not part of the URL', () => {
+        expect(urlRuns('(see http://x.test/p)')).toEqual([
+            { start: 5, end: 20, text: 'http://x.test/p' },
+        ]);
+        expect(urlRuns('http://x.test/a_(b) end')[0]?.text).toBe('http://x.test/a_(b)');
+    });
+
+    it('plain text yields no runs', () => {
+        expect(urlRuns('no links here, just words.')).toEqual([]);
+    });
+});
+
+describe('terminalTuiMatrixHTML', () => {
+    it('paints cell backgrounds as rects under one text flow', () => {
+        const { app } = fakeApp([[styled('hi', { bg: '#ff0000' }), styled('!')]]);
+        const html = terminalTuiMatrixHTML(terminalTuiSnapshot(app), {
+            cellWidth: 10,
+            cellHeight: 20,
+        });
+        expect(html).toContain('class="tg-tui-cells"');
+        expect(html).toContain('background:#ff0000');
+        expect(html).toContain('width:10px;height:20px');
+        expect(html).toContain('<pre class="tg-tui-text">');
+        expect(html).toContain('>hi</span>');
+    });
+
+    it('links bare URLs only when asked', () => {
+        const { app } = fakeApp([[styled('see https://example.com/a.')]]);
+        const snapshot = terminalTuiSnapshot(app);
+        const linked = terminalTuiMatrixHTML(snapshot, {
+            cellWidth: 10,
+            cellHeight: 20,
+            linkBareUrls: true,
+        });
+        expect(linked).toContain('href="https://example.com/a"');
+        expect(linked).not.toContain('href="https://example.com/a."');
+        const plain = terminalTuiMatrixHTML(snapshot, { cellWidth: 10, cellHeight: 20 });
+        expect(plain).not.toContain('<a ');
     });
 });

@@ -1,6 +1,6 @@
 import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
-import type { MetaframeHandle } from '../../pi-repl/src/metaframe';
+import type { MetaframeHandle } from '@spacegraphjs/renderer';
 import type { Bars } from './bars';
 import type { FrameStatus } from './frames';
 import type { Keyboards } from './keyboard';
@@ -26,7 +26,7 @@ export type ApiHost = {
     terms: Terms;
     satellites: Satellites;
     keyboards: Keyboards;
-    bars: Pick<Bars, 'toggleHelp'>;
+    bars: Pick<Bars, 'toggleHelp' | 'rename'>;
     shortcuts: Pick<Shortcuts, 'copySelection'>;
     overlays: Pick<Overlays, 'getSelection' | 'textOf'>;
     focusedKey(): string | undefined;
@@ -123,13 +123,7 @@ export const installApi = (host: ApiHost): void => {
         addTerminal: (size?: { columns?: number; rows?: number }) =>
             terms.addTerminal(undefined, size),
         duplicate: (key: string) => terms.duplicateTerminal(key),
-        rename: (key: string, title: string) => {
-            const def = host.defOf(key);
-            if (!def) return;
-            def.title = title;
-            def.titleCustom = true;
-            host.settleLayout();
-        },
+        rename: (key: string, title: string) => host.bars.rename(key, title),
         severPty: (key: string) => host.defOf(key)?.shell.sever?.(),
         toggleHelp: () => host.bars.toggleHelp(),
         removeTerminal: (key: string) => terms.removeTerminal(key),

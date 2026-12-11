@@ -1,23 +1,21 @@
+import { barKeys, closeBar, openBar, setPressed } from './util';
+
 /**
  * Transient screen-space bars: the rename prompt and the shortcut help
  * card. Like find (find.ts), each owns its elements, open state and keys;
  * the host owns the definitions, settled layout and status they act on.
  */
 
-export type BarsDef = {
-    key: string;
-    title: string;
-    titleCustom: boolean;
-};
+import type { TermDef } from './layout';
 
-export type BarsHost<Def extends BarsDef> = {
+export type BarsHost = {
     readonly bar: HTMLElement;
     readonly input: HTMLInputElement;
     readonly okButton: HTMLElement;
     readonly cancelButton: HTMLElement;
     readonly helpBar: HTMLElement;
     readonly helpToggle: HTMLElement;
-    defOf(key: string): Def | undefined;
+    defOf(key: string): TermDef | undefined;
     focusedKey(): string | undefined;
     /** Opening rename closes find: one transient bar at a time. */
     closeFind(): void;
@@ -29,12 +27,14 @@ export type BarsHost<Def extends BarsDef> = {
 
 export type Bars = {
     openRename(key?: string): void;
+    /** Rename a window, marking it user-titled; no-op for blank/unchanged titles. */
+    rename(key: string, title: string): void;
     toggleHelp(force?: boolean): void;
     closeHelp(): void;
     helpOpen(): boolean;
 };
 
-export const mountBars = <Def extends BarsDef>(host: BarsHost<Def>): Bars => {
+export const mountBars = (host: BarsHost): Bars => {
     let renameKey: string | undefined;
     let helpOpen = false;
 
@@ -46,50 +46,46 @@ export const mountBars = <Def extends BarsDef>(host: BarsHost<Def>): Bars => {
         }
         host.closeFind();
         renameKey = def.key;
-        host.bar.hidden = false;
-        host.input.value = def.title;
-        host.input.focus();
-        host.input.select();
+        openBar(host.bar, host.input, def.title);
+    };
+
+    const rename = (key: string, title: string): void => {
+        const def = host.defOf(key);
+        const name = title.trim();
+        if (!def || !name || name === def.title) return;
+        def.title = name;
+        def.titleCustom = true;
+        host.settled();
+        host.status(`renamed to ${name}`);
     };
 
     const closeRename = (commit = false): void => {
         if (!renameKey) return;
-        const def = host.defOf(renameKey);
-        const title = commit ? host.input.value.trim() : '';
+        if (commit) rename(renameKey, host.input.value);
         renameKey = undefined;
-        host.bar.hidden = true;
-        host.input.value = '';
-        if (def && title && title !== def.title) {
-            def.title = title;
-            def.titleCustom = true;
-            host.settled();
-            host.status(`renamed to ${title}`);
-        }
+        closeBar(host.bar, host.input);
         if (host.focusedKey()) host.focusIme();
     };
 
     const toggleHelp = (force?: boolean): void => {
         helpOpen = force ?? !helpOpen;
         host.helpBar.hidden = !helpOpen;
-        host.helpToggle.setAttribute('aria-pressed', String(helpOpen));
+        setPressed(host.helpToggle, helpOpen);
         if (helpOpen) host.status('shortcuts — Esc closes');
     };
 
-    host.input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            closeRename(true);
-        } else if (event.key === 'Escape') {
-            event.preventDefault();
-            closeRename(false);
-        }
-    });
+    barKeys(
+        host.input,
+        () => closeRename(true),
+        () => closeRename(false),
+    );
     host.okButton.addEventListener('click', () => closeRename(true));
     host.cancelButton.addEventListener('click', () => closeRename(false));
     host.helpToggle.addEventListener('click', () => toggleHelp());
 
     return {
         openRename,
+        rename,
         toggleHelp,
         closeHelp: () => toggleHelp(false),
         helpOpen: () => helpOpen,

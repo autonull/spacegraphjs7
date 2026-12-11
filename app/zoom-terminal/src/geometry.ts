@@ -2,7 +2,8 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import type { TermDef } from './layout';
 import { cellHeight, cellWidth, type WorldRect } from './render';
 import type { CellPoint } from './text';
-import { clamp, insideEvent, insideRect } from './util';
+import { clamp, invertProjectWorld, pixelsPerUnit, projectWorldRect } from '@spacegraphjs/renderer';
+import { insideEvent, insideRect } from './util';
 
 /**
  * World/screen geometry for the host: the renderer's projection becomes
@@ -30,12 +31,14 @@ export type Geometry = {
         def: TermDef,
         rect?: WorldRect,
     ): { readonly columns: number; readonly rows: number } | undefined;
-    cellAtPointer(event: PointerEvent | WheelEvent | MouseEvent): {
-        x: number;
-        y: number;
-        key: string;
-        target: NonNullable<ReturnType<TerminalTuiSpaceController['controller']>>;
-    } | undefined;
+    cellAtPointer(event: PointerEvent | WheelEvent | MouseEvent):
+        | {
+              x: number;
+              y: number;
+              key: string;
+              target: NonNullable<ReturnType<TerminalTuiSpaceController['controller']>>;
+          }
+        | undefined;
     cellScreenRect(
         def: TermDef,
         x: number,
@@ -44,12 +47,14 @@ export type Geometry = {
         rows: number,
     ): { left: number; top: number; width: number; height: number } | undefined;
     cellIn(def: TermDef, clientX: number, clientY: number): CellPoint | undefined;
-    worldRectToScreen(rect: WorldRect): {
-        left: number;
-        top: number;
-        width: number;
-        height: number;
-    } | undefined;
+    worldRectToScreen(rect: WorldRect):
+        | {
+              left: number;
+              top: number;
+              width: number;
+              height: number;
+          }
+        | undefined;
 };
 
 /** Window chrome (pills, grips, notes) is not terminal content, even inside a rect. */
@@ -58,26 +63,12 @@ const CHROME_SELECTOR =
 
 export const createGeometry = (host: GeometryHost): Geometry => {
     const rectOf = (key: string): WorldRect | undefined => host.worldRects.get(key);
-    const pxPerUnit = (): { sx: number; sy: number } | undefined => {
-        const origin = host.projectWorld([0, 0, 0]);
-        const unitX = host.projectWorld([100, 0, 0]);
-        const unitY = host.projectWorld([0, 100, 0]);
-        if (!origin || !unitX || !unitY) return undefined;
-        const sx = (unitX.x - origin.x) / 100;
-        const sy = (unitY.y - origin.y) / 100;
-        return sx && sy ? { sx, sy } : undefined;
-    };
+    const invert = invertProjectWorld(host.projectWorld);
+    const pxPerUnit = (): { sx: number; sy: number } | undefined =>
+        pixelsPerUnit(host.projectWorld);
 
-    /**
-     * Screen point → world point, derived from the renderer's own projection
-     * (world origin plus unit vectors). No element measurements anywhere.
-     */
-    const worldAt = (clientX: number, clientY: number) => {
-        const origin = host.projectWorld([0, 0, 0]);
-        const scale = pxPerUnit();
-        if (!origin || !scale) return undefined;
-        return { x: (clientX - origin.x) / scale.sx, y: (clientY - origin.y) / scale.sy };
-    };
+    /** Screen point → world point, through the renderer's own projection. */
+    const worldAt = (clientX: number, clientY: number) => invert(clientX, clientY);
 
     /** Which terminal's surface holds this point (model-space test, topmost first). */
     const keyAtPointer = (clientX: number, clientY: number): string | undefined => {
@@ -155,17 +146,8 @@ export const createGeometry = (host: GeometryHost): Geometry => {
         return point && rect && grid ? cellInRect(def, rect, grid, point) : undefined;
     };
 
-    const worldRectToScreen = (rect: { x: number; y: number; width: number; height: number }) => {
-        const topLeft = host.projectWorld([rect.x, rect.y + rect.height, 0]);
-        const bottomRight = host.projectWorld([rect.x + rect.width, rect.y, 0]);
-        if (!topLeft || !bottomRight) return undefined;
-        return {
-            left: Math.min(topLeft.x, bottomRight.x),
-            top: Math.min(topLeft.y, bottomRight.y),
-            width: Math.abs(bottomRight.x - topLeft.x),
-            height: Math.abs(bottomRight.y - topLeft.y),
-        };
-    };
+    const worldRectToScreen = (rect: { x: number; y: number; width: number; height: number }) =>
+        projectWorldRect(host.projectWorld, rect);
 
     return {
         pxPerUnit,

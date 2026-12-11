@@ -6,7 +6,7 @@ import type { TerminalLayout } from './layout';
 import { DEFAULT_RUNG_IDS } from '../representations/ladder';
 import { lineGlyph, terminalPalette } from './render';
 import type { TerminalPalette } from './render';
-import { terminalGrid } from './text';
+import { terminalGrid, urlRuns } from './text';
 import type { TerminalGrid } from './text';
 import type { TerminalLine } from './types';
 
@@ -220,18 +220,31 @@ export const terminalTuiColor = (color: string | number): string | undefined => 
     return `rgb(${channel(36)},${channel(6)},${channel(1)})`;
 };
 
-const runStyle = (cell: TerminalTuiCell): string => {
-    const fg = terminalTuiColor(cell.inverse ? cell.bg : cell.fg);
-    const bg = terminalTuiColor(cell.inverse ? cell.fg : cell.bg);
-    const declarations = [
-        // Inverse against a default colour resolves through the host's `--tg-fg`/`--tg-bg`.
-        fg ? `color:${fg}` : cell.inverse ? 'color:var(--tg-bg,transparent)' : undefined,
-        bg ? `background:${bg}` : cell.inverse ? 'background:var(--tg-fg,inherit)' : undefined,
+// Inverse against a default colour resolves through the host's `--tg-fg`/`--tg-bg`.
+const runFg = (cell: TerminalTuiCell): string | undefined =>
+    terminalTuiColor(cell.inverse ? cell.bg : cell.fg) ??
+    (cell.inverse ? 'var(--tg-bg,transparent)' : undefined);
+
+const runBg = (cell: TerminalTuiCell): string | undefined =>
+    terminalTuiColor(cell.inverse ? cell.fg : cell.bg) ??
+    (cell.inverse ? 'var(--tg-fg,inherit)' : undefined);
+
+const runAttrs = (cell: TerminalTuiCell): string[] =>
+    [
         cell.bold ? 'font-weight:700' : undefined,
         cell.dim ? 'opacity:.65' : undefined,
         cell.italic ? 'font-style:italic' : undefined,
         cell.underline ? 'text-decoration:underline' : undefined,
         cell.strikethrough ? 'text-decoration:line-through' : undefined,
+    ].filter((value): value is string => value !== undefined);
+
+const runStyle = (cell: TerminalTuiCell): string => {
+    const fg = runFg(cell);
+    const bg = runBg(cell);
+    const declarations = [
+        fg ? `color:${fg}` : undefined,
+        bg ? `background:${bg}` : undefined,
+        ...runAttrs(cell),
     ].filter(Boolean);
     return declarations.length ? ` style="${declarations.join(';')}"` : '';
 };
@@ -300,6 +313,84 @@ export const terminalTuiRowHTML = (
     const basis = options.maxChars === undefined ? '' : ' tg-tui-short';
     const changed = options.changed ? ' tg-tui-changed' : '';
     return `<span class="tg-tui-row${basis}${changed}">${parts.join('')}</span>`;
+};
+
+/** One run's text-layer markup: foreground/attributes only, bare URLs linked on request. */
+const matrixRunHtml = (run: TerminalTuiRun, linkBareUrls: boolean): string => {
+    const fg = runFg(run.cell);
+    const style = [fg ? `color:${fg}` : undefined, ...runAttrs(run.cell)].join(';');
+    const attr = style ? ` style="${style}"` : '';
+    const span = (part: string): string => `<span${attr}>${escapeHtml(part)}</span>`;
+    if (!linkBareUrls) return span(run.text);
+    const urls = urlRuns(run.text);
+    if (!urls.length) return span(run.text);
+    let html = '';
+    let at = 0;
+    for (const url of urls) {
+        html += span(run.text.slice(at, url.start));
+        html +=
+            `<span${attr}>` +
+            `<a href="${escapeHtml(url.text)}" target="_blank" rel="noopener">${escapeHtml(url.text)}</a></span>`;
+        at = url.end;
+    }
+    return html + span(run.text.slice(at));
+};
+
+export type TerminalTuiMatrixOptions = {
+    /** Cell width in px at the host's font scale: rects and the text flow share it. */
+    readonly cellWidth: number;
+    /** Cell (line) height in px: rects are exactly one line pitch tall. */
+    readonly cellHeight: number;
+    /** Link bare `http(s)://` runs in the text (OSC-8 cell links stay the row path's job). */
+    readonly linkBareUrls?: boolean;
+};
+
+/**
+ * The whole snapshot as ONE matrix node, for hosts that project a single
+ * block per terminal instead of one node per row: cell backgrounds as exact
+ * row-height rects under one `<pre>` text flow, so no per-row box can seam,
+ * alias or drift at fractional zoom. Inline backgrounds stop at the font
+ * box and leave a gap between rows; the rects do not.
+ *
+ * Host CSS (the host owns the box; this owns only the markup):
+ * `.tg-tui-cells` absolute, inset 0, pointer-events none; its `<i>` absolute
+ * blocks; `.tg-tui-text` absolute, inset 0, margin 0, `white-space: pre`,
+ * overflow hidden, inheriting the host font; `.tg-tui-cell-cursor` paints
+ * the cursor cell (the host chooses the paint).
+ */
+export const terminalTuiMatrixHTML = (
+    snapshot: TerminalTuiSnapshot,
+    options: TerminalTuiMatrixOptions,
+): string => {
+    const { cellWidth, cellHeight } = options;
+    const cells: string[] = [];
+    const lines: string[] = [];
+    for (const row of snapshot.rows) {
+        const runs: string[] = [];
+        for (const run of row.runs) {
+            const left = run.start * cellWidth;
+            const top = row.y * cellHeight;
+            const bg = runBg(run.cell);
+            if (bg)
+                cells.push(
+                    `<i style="left:${left}px;top:${top}px;width:${(run.end - run.start) * cellWidth}px;height:${cellHeight}px;background:${bg}"></i>`,
+                );
+            if (run.cursor)
+                cells.push(
+                    `<i class="tg-tui-cell-cursor" style="left:${left}px;top:${top}px;width:${cellWidth}px;height:${cellHeight}px"></i>`,
+                );
+            if (run.graphic) {
+                runs.push(' '.repeat(run.end - run.start));
+                continue;
+            }
+            runs.push(matrixRunHtml(run, options.linkBareUrls === true));
+        }
+        lines.push(runs.join(''));
+    }
+    return (
+        `<div class="tg-tui-matrix"><div class="tg-tui-cells">${cells.join('')}</div>` +
+        `<pre class="tg-tui-text">${lines.join('\n')}</pre></div>`
+    );
 };
 
 /**
@@ -410,6 +501,23 @@ export const terminalTuiKeyEscape = (input: TerminalTuiKeyInput): string | undef
     }
     return input.altKey ? `\x1b${input.key}` : input.key;
 };
+
+const APPLICATION_CURSOR: Readonly<Record<string, string>> = {
+    '\x1b[A': '\x1bOA',
+    '\x1b[B': '\x1bOB',
+    '\x1b[C': '\x1bOC',
+    '\x1b[D': '\x1bOD',
+    '\x1b[H': '\x1bOH',
+    '\x1b[F': '\x1bOF',
+};
+
+/**
+ * DECCKM: a program that negotiated application-cursor mode expects SS3
+ * arrows/seek keys, not CSI. Rewrite a bare CSI cursor sequence for it;
+ * every other sequence passes through untouched.
+ */
+export const terminalTuiApplicationCursorSequence = (data: string): string =>
+    APPLICATION_CURSOR[data] ?? data;
 
 /** Bracketed-paste framing a key reader can take as one paste, not as keystrokes. */
 export const terminalTuiPaste = (text: string): string => `\x1b[200~${text}\x1b[201~`;

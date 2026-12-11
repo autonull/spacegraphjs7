@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-    applicationCursorSequence,
-    controlCharacter,
-    sequenceForToken,
-    shortcutSequence,
-} from '../src/keys';
+import { controlCharacter, sequenceForToken, shortcutSequence } from '../src/keys';
 
 describe('sequenceForToken', () => {
     test('names a special key by its byte sequence, in any case', () => {
@@ -14,9 +9,9 @@ describe('sequenceForToken', () => {
         expect(sequenceForToken('Space')).toBe(' ');
     });
 
-    test('an unlisted token sends itself', () => {
+    test('an unlisted token sends itself, and F-keys use the library table', () => {
         expect(sequenceForToken('q')).toBe('q');
-        expect(sequenceForToken('F1')).toBe('F1');
+        expect(sequenceForToken('F1')).toBe('\x1bOP');
     });
 });
 
@@ -39,17 +34,5 @@ describe('controlCharacter', () => {
         expect(controlCharacter('c')).toBe('\x03');
         expect(controlCharacter('C')).toBe('\x03');
         expect(controlCharacter('m')).toBe('\r');
-    });
-});
-
-describe('applicationCursorSequence', () => {
-    test('rewrites bare CSI cursor and seek keys to SS3', () => {
-        expect(applicationCursorSequence('\x1b[A')).toBe('\x1bOA');
-        expect(applicationCursorSequence('\x1b[F')).toBe('\x1bOF');
-    });
-
-    test('leaves every other sequence untouched', () => {
-        expect(applicationCursorSequence('\x1b[5~')).toBe('\x1b[5~');
-        expect(applicationCursorSequence('hello')).toBe('hello');
     });
 });

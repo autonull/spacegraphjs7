@@ -62,12 +62,19 @@ export type Zt = {
     };
 };
 
-
 declare global {
     interface Window {
         __zt: Zt;
     }
 }
+
+/** Wait until the host's `__zt` API is installed (boot finished). */
+export const readyOf = async (page: Page, timeout?: number): Promise<void> => {
+    await page.waitForFunction(
+        () => window.__zt?.ready === true,
+        timeout === undefined ? undefined : { timeout },
+    );
+};
 
 /** Shared dev-server boot and page geometry for the scripts and e2e tests. */
 const root = resolve(import.meta.dirname, '..');

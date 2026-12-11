@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cellCenter, centerOf, matrixOf, type Def, type Status } from '../scripts/harness';
+import { cellCenter, centerOf, matrixOf, readyOf, type Def, type Status } from '../scripts/harness';
 
 /** Every capability this build had before the plan; it may only grow. */
 const CAPABILITIES = [
@@ -69,15 +69,11 @@ const affordancesOf = (page: Page): Promise<string[]> =>
             .map((frame: { affordance: string }) => frame.affordance),
     );
 
-const readyOf = async (page: Page): Promise<void> => {
-    await page.waitForFunction(() => window.__zt?.ready === true);
-};
 const cwdOf = (page: Page, key: string): Promise<string | undefined> =>
     page.evaluate((k) => window.__zt.cwd(k), key);
 const selectionOf = (page: Page) => page.evaluate(() => window.__zt.selection());
 const panelsOf = (page: Page): Promise<string[]> => page.evaluate(() => window.__zt.panels());
-const keyboardsOf = (page: Page): Promise<string[]> =>
-    page.evaluate(() => window.__zt.keyboards());
+const keyboardsOf = (page: Page): Promise<string[]> => page.evaluate(() => window.__zt.keyboards());
 const panelOpenOf = (page: Page, key: string): Promise<boolean> =>
     page.evaluate((k) => window.__zt.panelOpen(k), key);
 const keyboardOpenOf = (page: Page, key: string): Promise<boolean> =>
@@ -206,21 +202,21 @@ test('dragging a head moves the terminal in world space', async ({ page }) => {
 });
 
 test('pulling the corner resizes the shell grid', async ({ page }) => {
-    page.on('console', msg => console.log('BROWSER:', msg.text()));
+    page.on('console', (msg) => console.log('BROWSER:', msg.text()));
     const before = await defOf(page, 'shell');
     console.log('BEFORE:', before.columns, before.rows, 'scale:', before.scale);
-    
+
     // Check if screen node exists
     const screenNode = page.locator('[data-zt-key="shell"]');
     await screenNode.waitFor({ state: 'attached', timeout: 10000 });
     console.log('SCREEN NODE attached');
-    
+
     const grip = page.locator('[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
     await grip.waitFor({ state: 'attached', timeout: 10000 });
     console.log('GRIP attached');
-    
+
     // Debug: check computed styles
-    const style = await grip.evaluate(el => {
+    const style = await grip.evaluate((el) => {
         const s = window.getComputedStyle(el);
         return {
             width: s.width,
@@ -236,23 +232,30 @@ test('pulling the corner resizes the shell grid', async ({ page }) => {
         };
     });
     console.log('GRIP STYLE:', style);
-    
+
     const box = (await grip.boundingBox())!;
     console.log('BOX:', box);
-    
+
     // Move right by 300 pixels (about 2 columns worth at scale 1)
     // Also move down by 150 pixels (about 1 row worth)
     const targetX = box.x + box.width / 2 + 300;
     const targetY = box.y + box.height / 2 + 150;
     console.log('TARGET:', targetX, targetY);
-    
+
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(targetX, targetY, { steps: 20 });
     await page.mouse.up();
     await page.waitForTimeout(500);
     const after = await defOf(page, 'shell');
-    console.log('AFTER:', after.columns, after.rows, 'DIFF:', after.columns - before.columns, after.rows - before.rows);
+    console.log(
+        'AFTER:',
+        after.columns,
+        after.rows,
+        'DIFF:',
+        after.columns - before.columns,
+        after.rows - before.rows,
+    );
     expect(after.columns).toBeGreaterThan(before.columns + 4);
     expect(after.rows).toBeGreaterThan(before.rows);
     await typeIn(page, 'shell', 'echo ZT_RESIZED_OK');
@@ -394,7 +397,9 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     const before = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
     // Grab the title end of the head: at this width the head's exact centre
     // falls on the pin button, which (correctly) refuses to start a drag.
-    const headBox = await page.locator(`[data-zt-key="${key}"] .pane-head[data-metaframe-move]`).boundingBox();
+    const headBox = await page
+        .locator(`[data-zt-key="${key}"] .pane-head[data-metaframe-move]`)
+        .boundingBox();
     const head = { x: headBox!.x + 14, y: headBox!.y + headBox!.height / 2 };
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
@@ -457,9 +462,7 @@ test('a note copies its text from the frame head and the pinned widget', async (
     await page.waitForTimeout(400);
     // Scramble the clipboard, then copy again from the pinned widget.
     await page.evaluate(() => navigator.clipboard.writeText('stale'));
-    await page
-        .locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] [data-act="copy"]`)
-        .click();
+    await page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] [data-act="copy"]`).click();
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ship the retry loop');
 });
@@ -557,8 +560,8 @@ test('one matrix node per window draws no row boxes to seam', async ({ page }) =
     expect(ids.some((id) => /^(build|shell|logs|notes):\d+$/.test(id ?? ''))).toBe(false);
     const nodes = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.zt-matrix-node')].map((node) => ({
-            pre: node.querySelectorAll('pre.zt-text').length,
-            layers: node.querySelectorAll('.zt-cells').length,
+            pre: node.querySelectorAll('pre.tg-tui-text').length,
+            layers: node.querySelectorAll('.tg-tui-cells').length,
         })),
     );
     expect(nodes).toHaveLength(4);
@@ -592,7 +595,7 @@ test('the matrix fills its node, so the glyphs and cells are not clipped', async
     // glyphs, so a mid-redraw blank screen cannot fake a clipped matrix.
     await page.waitForFunction(
         () =>
-            [...document.querySelectorAll('.zt-matrix-node pre.zt-text')].every(
+            [...document.querySelectorAll('.zt-matrix-node pre.tg-tui-text')].every(
                 (pre) => (pre.textContent ?? '').trim().length > 0,
             ),
         undefined,
@@ -601,7 +604,7 @@ test('the matrix fills its node, so the glyphs and cells are not clipped', async
     const boxes = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('.zt-matrix-node')].map((node) => {
             const matrix = node.querySelector<HTMLElement>('.zt-matrix')!;
-            const pre = node.querySelector<HTMLElement>('pre.zt-text')!;
+            const pre = node.querySelector<HTMLElement>('pre.tg-tui-text')!;
             return {
                 key: node.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'] ?? '?',
                 node: node.getBoundingClientRect().height,
@@ -925,7 +928,9 @@ test('ctrl+shift+= and ctrl+shift+- size the focused terminal font', async ({ pa
     expect((await defOf(page, 'shell')).scale).toBeCloseTo(before, 2);
 });
 
-test('ctrl+shift+z relaunches the last closed sim terminal with its scrollback', async ({ page }) => {
+test('ctrl+shift+z relaunches the last closed sim terminal with its scrollback', async ({
+    page,
+}) => {
     await page.goto('/?mode=sim');
     await readyOf(page);
     await typeIn(page, 'shell', 'echo ZT_REOPEN_ME');
@@ -989,10 +994,12 @@ test('find can match case-insensitively from the find bar', async ({ page }) => 
 });
 
 test('terminal glyphs render in a monospace font', async ({ page }) => {
-    const family = await page
-        .locator('[data-node-id="shell:screen"] .zt-text')
-        .first()
-        .evaluate((el) => getComputedStyle(el).fontFamily);
+    // One atomic read in a single evaluate: a re-projection landing between a
+    // locator resolve and its evaluate would detach the node mid-read.
+    const family = await page.evaluate(() => {
+        const el = document.querySelector('[data-node-id="shell:screen"] .tg-tui-text');
+        return el ? getComputedStyle(el).fontFamily : '';
+    });
     expect(family).toMatch(/mono/i);
 });
 
@@ -1050,9 +1057,9 @@ test('boot survives a legacy pre-v2 layout value in localStorage', async ({ page
     expect(defs.map((def) => def.key)).toEqual(['old']);
     expect(defs[0]).toMatchObject({ title: 'old', columns: 60, rows: 15, scale: 1 });
     expect(defs.every((def) => def.columns >= 12 && def.rows >= 4 && def.scale > 0)).toBe(true);
-    expect(defs.every((def) => Number.isFinite(def.offset[0]) && Number.isFinite(def.offset[1]))).toBe(
-        true,
-    );
+    expect(
+        defs.every((def) => Number.isFinite(def.offset[0]) && Number.isFinite(def.offset[1])),
+    ).toBe(true);
 });
 
 test('layout persists across reload: added window, rename and grid come back', async ({ page }) => {
@@ -1186,13 +1193,17 @@ test('echoed URLs render as links with untouched metrics', async ({ page }) => {
     await readyOf(page);
     await typeIn(page, 'shell', 'echo go https://example.com/path?q=1 end');
     await page.waitForTimeout(700);
-    const link = page.locator(
-        '[data-node-id="shell:screen"] .zt-text a[href="https://example.com/path?q=1"]',
-    ).first();
+    const link = page
+        .locator(
+            '[data-node-id="shell:screen"] .tg-tui-text a[href="https://example.com/path?q=1"]',
+        )
+        .first();
     await expect(link).toBeVisible();
     expect(await link.getAttribute('target')).toBe('_blank');
     // The command echo and its output both linkify; nothing else does.
-    expect(await page.locator('[data-node-id="shell:screen"] .zt-text a').count()).toBeGreaterThanOrEqual(1);
+    expect(
+        await page.locator('[data-node-id="shell:screen"] .tg-tui-text a').count(),
+    ).toBeGreaterThanOrEqual(1);
 });
 
 test('find steps to a match older than the viewport and scrolls to it', async ({ page }) => {
@@ -1259,13 +1270,14 @@ test('focusing an overlapped window raises it above its neighbour', async ({ pag
     expect(await focusedOf(page)).toBe('build');
 });
 
-test('a satellite parks where dragged, follows its terminal, side-toggle unparks', async ({ page }) => {
+test('a satellite parks where dragged, follows its terminal, side-toggle unparks', async ({
+    page,
+}) => {
     const panelPos = () =>
         page.evaluate(
             () =>
-                window.__zt.renderer
-                    .getModel()
-                    ?.nodes.find((node) => node.id === 'shell:panel')?.position,
+                window.__zt.renderer.getModel()?.nodes.find((node) => node.id === 'shell:panel')
+                    ?.position,
         );
     await togglePanel(page, 'shell');
     await page.waitForTimeout(900);
@@ -1333,12 +1345,8 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
     // Inside the note∩logs overlap the note must be on top: no terminal
     // chrome slicing across the card, and the press must not land on logs.
     const probe = await page.evaluate((key) => {
-        const note = document
-            .querySelector(`[data-node-id="${key}"]`)
-            ?.getBoundingClientRect();
-        const logs = document
-            .querySelector('[data-zt-key="logs"]')
-            ?.getBoundingClientRect();
+        const note = document.querySelector(`[data-node-id="${key}"]`)?.getBoundingClientRect();
+        const logs = document.querySelector('[data-zt-key="logs"]')?.getBoundingClientRect();
         if (!note || !logs) return null;
         const x = Math.max(note.left, logs.left) + 10;
         const y = Math.max(note.top, logs.top) + 10;
@@ -1370,8 +1378,7 @@ test('reduced motion frames the terminal in one jump', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await readyOf(page);
-    const viewportOf = () =>
-        page.evaluate(() => window.__zt.renderer.getViewport());
+    const viewportOf = () => page.evaluate(() => window.__zt.renderer.getViewport());
     await fitAll(page);
     await page.waitForTimeout(50);
     const home = await viewportOf();

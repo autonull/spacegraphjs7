@@ -3,6 +3,65 @@ import type { TerminalTuiApp } from 'spacegraphjs/terminal';
 /** Why a pushed screen frame was sent: real output, or a reply to a view request. */
 export type ScreenCause = 'output' | 'scroll' | 'bottom' | 'resize' | 'prime' | 'exit' | 'title';
 
+/** The listener set behind `TermSession.onScreen`: one registry per session. */
+export type ScreenEmitter = {
+    onScreen(listener: (cause: ScreenCause) => void): void;
+    notify(cause: ScreenCause): void;
+    clear(): void;
+};
+
+export const createScreenEmitter = (): ScreenEmitter => {
+    const listeners = new Set<(cause: ScreenCause) => void>();
+    return {
+        onScreen: (listener) => {
+            listeners.add(listener);
+        },
+        notify: (cause) => {
+            for (const listener of listeners) listener(cause);
+        },
+        clear: () => listeners.clear(),
+    };
+};
+
+/** One styled run of a PTY screen row, as the mirror sends it. */
+export type PtyRun = {
+    start: number;
+    end: number;
+    text: string;
+    fg: string;
+    bg: string;
+    bold: boolean;
+    dim: boolean;
+    italic: boolean;
+    underline: boolean;
+    inverse: boolean;
+    strike: boolean;
+};
+
+/** One mirrored PTY screen frame (see server/pty-host.ts `snapshot`). */
+export type PtyScreen = {
+    readonly type: 'screen';
+    readonly cols: number;
+    readonly rows: number;
+    readonly cursor: { readonly x: number; readonly y: number } | null;
+    readonly lines: readonly { readonly text: string; readonly runs: readonly PtyRun[] }[];
+    /** Why the host sent this frame: real output, or a reply to a view request. */
+    readonly cause: ScreenCause;
+    /** Absolute buffer line at the top of this window. */
+    readonly top: number;
+    /** Lines above the window: how far back the view can still go. */
+    readonly history: number;
+    readonly altScreen: boolean;
+    readonly mouse: boolean;
+    /** The program negotiated bracketed paste, so pasted text is framed. */
+    readonly bracketedPaste: boolean;
+    readonly appCursor: boolean;
+    /** The program's working directory, as the host reads it. */
+    readonly cwd?: string;
+    /** Window title set by the program (OSC 0/2), as the host tracks it. */
+    readonly title?: string;
+};
+
 /**
  * One terminal window's backing session: either a simulated shell TUI app or
  * a real PTY program mirrored over WebSocket. The host drives both through

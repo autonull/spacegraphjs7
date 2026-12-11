@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
     DEFAULT_THEME,
     ModelRenderer,
@@ -6,8 +6,15 @@ import {
     clamp01,
     escapeHtml,
     escapeXml,
+    copyToClipboard,
+    invertProjectWorld,
     isRecord,
+    parseJson,
+    storeJson,
+    storedJson,
     lerp,
+    pixelsPerUnit,
+    projectWorldRect,
     supports,
     supportsMotionVerb,
     supportsSceneFeature,
@@ -56,6 +63,67 @@ describe('clamp, clamp01 and lerp', () => {
         expect(lerp(0, 10, 0)).toBe(0);
         expect(lerp(0, 10, 0.25)).toBe(2.5);
         expect(lerp(0, 10, 1)).toBe(10);
+    });
+});
+
+describe('projector probes', () => {
+    // Y-up world on a Y-down screen: 2px per unit in x, 3px (flipped) in y.
+    const project = ([x, y]: readonly [number, number, number]) => ({
+        x: 10 + x * 2,
+        y: 20 - y * 3,
+    });
+
+    test('pixelsPerUnit reads the signed scale', () => {
+        expect(pixelsPerUnit(project)).toEqual({ sx: 2, sy: -3 });
+        expect(pixelsPerUnit(() => undefined)).toBeUndefined();
+    });
+
+    test('invertProjectWorld round-trips world points', () => {
+        const invert = invertProjectWorld(project);
+        expect(invert(20, -1)).toEqual({ x: 5, y: 7 });
+        expect(invertProjectWorld(() => undefined)(0, 0)).toBeUndefined();
+    });
+
+    test('projectWorldRect places a y-up rect in screen space', () => {
+        expect(projectWorldRect(project, { x: 0, y: 0, width: 10, height: 10 })).toEqual({
+            left: 10,
+            top: -10,
+            width: 20,
+            height: 30,
+        });
+        expect(
+            projectWorldRect(() => undefined, { x: 0, y: 0, width: 1, height: 1 }),
+        ).toBeUndefined();
+    });
+});
+
+describe('stored JSON and clipboard', () => {
+    test('parseJson answers undefined for unparseable text', () => {
+        expect(parseJson('{"a":1}')).toEqual({ a: 1 });
+        expect(parseJson('nope')).toBeUndefined();
+        expect(parseJson(null)).toBeNull();
+    });
+
+    test('storeJson/storedJson round-trip through localStorage', () => {
+        const data = new Map<string, string>();
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => data.get(key) ?? null,
+            setItem: (key: string, value: string) => void data.set(key, String(value)),
+            removeItem: (key: string) => void data.delete(key),
+        });
+        try {
+            storeJson('probe', { a: [1, 2] });
+            expect(storedJson('probe')).toEqual({ a: [1, 2] });
+            localStorage.setItem('probe', 'not json');
+            expect(storedJson('probe')).toBeUndefined();
+            expect(storedJson('absent-probe')).toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    test('copyToClipboard answers false without a clipboard', async () => {
+        expect(await copyToClipboard('x')).toBe(false);
     });
 });
 

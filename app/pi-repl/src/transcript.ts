@@ -1,4 +1,5 @@
 import { foldKernelOps, type Kernel, type KernelOp } from '@spacegraphjs/kernel';
+import { storeJson, storedJson } from '@spacegraphjs/renderer';
 import type { TerminalLine } from 'spacegraphjs/terminal';
 
 /** Shared transcript projection and persistence helpers for the main and hybrid entries. */
@@ -74,21 +75,11 @@ export const transcriptLines = (kernel: Kernel): Kernel['nodes'] => {
 };
 
 export const loadJSON = <T>(key: string, fallback: T): T => {
-    try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-        return parsed === null ? fallback : (parsed as T);
-    } catch {
-        return fallback;
-    }
+    const parsed = storedJson(key);
+    return parsed == null ? fallback : (parsed as T);
 };
 
-export const saveJSON = (key: string, value: unknown): void => {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Session-only then; the fold still applies.
-    }
-};
+export const saveJSON = (key: string, value: unknown): void => storeJson(key, value);
 
 export const refold = (tab: FoldableTab): void => {
     tab.kernel = foldKernelOps(tab.ops);

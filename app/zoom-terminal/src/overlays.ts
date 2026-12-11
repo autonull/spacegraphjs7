@@ -1,3 +1,5 @@
+import type { TermDef } from './layout';
+import { place } from './util';
 import { selectionOrder, selectionText, type CellPoint } from './text';
 
 /**
@@ -19,32 +21,26 @@ export type Selection = {
 
 export type ScreenRect = { left: number; top: number; width: number; height: number };
 
-export type OverlayDef = {
-    readonly key: string;
-    readonly title: string;
-    readonly scale: number;
-};
-
 export type OverlaySnapshot = {
     readonly lines: readonly { readonly text: string }[];
     readonly cursor: { readonly x: number; readonly y: number } | null | undefined;
 };
 
-export type OverlaysHost<Def extends OverlayDef> = {
+export type OverlaysHost = {
     readonly stage: HTMLElement;
-    defOf(key: string): Def | undefined;
-    focusedDef(): Def | undefined;
-    gridOf(def: Def): { readonly columns: number; readonly rows: number } | undefined;
+    defOf(key: string): TermDef | undefined;
+    focusedDef(): TermDef | undefined;
+    gridOf(def: TermDef): { readonly columns: number; readonly rows: number } | undefined;
     /** A cell block's screen rect, from the window's model rect and grid metrics. */
     cellRect(
-        def: Def,
+        def: TermDef,
         x: number,
         y: number,
         columns: number,
         rows: number,
     ): ScreenRect | undefined;
     /** A window's whole model rect on screen (the IME fallback anchor). */
-    defRect(def: Def): ScreenRect | undefined;
+    defRect(def: TermDef): ScreenRect | undefined;
     snapshotOf(key: string): OverlaySnapshot | undefined;
     /** Committed composed/pasted text goes to the focused session(s). */
     typeText(text: string): void;
@@ -56,7 +52,6 @@ export type Overlays = {
     getSelection(): Selection | undefined;
     /** Set the selection and repaint (the gesture paths' one-write form). */
     select(selection: Selection): void;
-    setSelection(selection: Selection | undefined): void;
     /** Repaint every overlay through the host. */
     repaint(): void;
     isSelecting(): boolean;
@@ -75,7 +70,7 @@ export type Overlays = {
     isComposing(): boolean;
 };
 
-export const mountOverlays = <Def extends OverlayDef>(host: OverlaysHost<Def>): Overlays => {
+export const mountOverlays = (host: OverlaysHost): Overlays => {
     let selection: Selection | undefined;
     let selecting = false;
 
@@ -100,10 +95,7 @@ export const mountOverlays = <Def extends OverlayDef>(host: OverlaysHost<Def>): 
     const block = (className: string, rect: ScreenRect): void => {
         const el = document.createElement('div');
         el.className = className;
-        el.style.left = `${rect.left}px`;
-        el.style.top = `${rect.top}px`;
-        el.style.width = `${rect.width}px`;
-        el.style.height = `${rect.height}px`;
+        place(el, rect);
         layer.append(el);
     };
 
@@ -153,9 +145,6 @@ export const mountOverlays = <Def extends OverlayDef>(host: OverlaysHost<Def>): 
             host.repaint();
         },
         repaint: () => host.repaint(),
-        setSelection: (value) => {
-            selection = value;
-        },
         isSelecting: () => selecting,
         setSelecting: (value) => {
             selecting = value;
@@ -168,7 +157,12 @@ export const mountOverlays = <Def extends OverlayDef>(host: OverlaysHost<Def>): 
         },
         textOf: (value) => {
             const snap = host.snapshotOf(value.key);
-            return snap ? selectionText(snap.lines.map((line) => line.text), value) : '';
+            return snap
+                ? selectionText(
+                      snap.lines.map((line) => line.text),
+                      value,
+                  )
+                : '';
         },
         block,
         paintOverlays: (paintFindMatches) => {

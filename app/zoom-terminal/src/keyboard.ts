@@ -1,7 +1,8 @@
+import { clamp, escapeHtml } from '@spacegraphjs/renderer';
 import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
 import { controlCharacter, sequenceForToken } from './keys';
-import { escapeHtml } from './text';
-import { clamp, offsetOrZero, targetOf } from './util';
+import type { TermDef } from './layout';
+import { offsetOrZero, targetOf } from './util';
 
 /**
  * On-screen keyboard satellites: one optional graph node per terminal,
@@ -11,24 +12,12 @@ import { clamp, offsetOrZero, targetOf } from './util';
  * Shift/Ctrl/Alt are sticky one-shot modifiers: tap ⌃ then C for Ctrl+C.
  */
 
-export type KeyboardDef = {
-    key: string;
-    title: string;
-    columns: number;
-    rows: number;
-    scale: number;
-    offset: [number, number];
-    keyboardOpen: boolean;
-    /** World offset from the docked spot, set by dragging the head. */
-    keyboardOffset?: [number, number];
-};
-
-export type KeyboardHost = DockedHost<KeyboardDef> & {
+export type KeyboardHost = DockedHost & {
     /** Send text to a terminal as typed input (focus follows). */
     input(key: string, text: string): void;
 };
 
-export type Keyboards = Docked<KeyboardDef>;
+export type Keyboards = Docked;
 
 const KEYBOARD_GAP = 12;
 /** Keyboard size as a fraction of its terminal, capped both ways — an
@@ -126,7 +115,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
             keyDef.mod ? ` aria-pressed="${stateFor(defKey)[keyDef.mod]}"` : ''
         }>${escapeHtml(keyDef.label)}</button>`;
 
-    const buildKeyboardHtml = (def: KeyboardDef): string =>
+    const buildKeyboardHtml = (def: TermDef): string =>
         `<div class="zt-keyboard" data-zt-keyboard="${def.key}">` +
         // No title label: docked directly beneath its terminal, the owner
         // is obvious. The head bar is the parking grip; × hides it.
@@ -187,7 +176,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         return token ? { key, token } : undefined;
     };
 
-    return createDocked<KeyboardDef, Hit>({
+    return createDocked<Hit>({
         ...host,
         suffix: ':keyboard',
         kind: 'keyboard',
@@ -196,17 +185,11 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         noun: 'keyboard',
         labelOf: (def) => `${def.title} keyboard`,
         className: 'zt-keyboard-node',
-        isOpen: (def) => def.keyboardOpen,
-        setOpenValue: (def, open) => {
-            def.keyboardOpen = open;
-        },
+        openField: 'keyboardOpen',
+        parkField: 'keyboardOffset',
         onClose: (key) => {
             mods.delete(key);
             stopRepeat();
-        },
-        offsetOf: (def) => def.keyboardOffset,
-        setOffset: (def, offset) => {
-            def.keyboardOffset = offset;
         },
         headSelector: '.zt-keyboard-head',
         geometry: (def, term) => {

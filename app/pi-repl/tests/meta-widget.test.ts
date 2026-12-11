@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { mountMetaWidget, type MetaWidgetState } from '../src/meta-widget';
+import { mountMetaWidget, type MetaWidgetState } from '@spacegraphjs/renderer';
 
 const mount = (): { stage: HTMLElement; root: HTMLElement } => {
     document.body.innerHTML =

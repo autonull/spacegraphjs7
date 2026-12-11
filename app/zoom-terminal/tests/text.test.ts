@@ -4,7 +4,6 @@ import {
     sanitizeSavedTerms,
     selectionOrder,
     selectionText,
-    urlRuns,
     wordAt,
 } from '../src/text';
 
@@ -25,22 +24,21 @@ describe('wordAt', () => {
 
 describe('selection', () => {
     test('reading order puts the earlier cell first, whichever end was dragged', () => {
-        expect(
-            selectionOrder({ anchor: { x: 2, y: 3 }, focus: { x: 5, y: 1 } }),
-        ).toEqual({
+        expect(selectionOrder({ anchor: { x: 2, y: 3 }, focus: { x: 5, y: 1 } })).toEqual({
             from: { x: 5, y: 1 },
             to: { x: 2, y: 3 },
         });
-        expect(
-            selectionOrder({ anchor: { x: 5, y: 1 }, focus: { x: 5, y: 1 } }).from,
-        ).toEqual({ x: 5, y: 1 });
+        expect(selectionOrder({ anchor: { x: 5, y: 1 }, focus: { x: 5, y: 1 } }).from).toEqual({
+            x: 5,
+            y: 1,
+        });
     });
 
     test('text covers the tail of the first row through the head of the last', () => {
         const lines = ['hello world', 'second line', 'third'];
-        expect(
-            selectionText(lines, { anchor: { x: 6, y: 0 }, focus: { x: 5, y: 2 } }),
-        ).toBe('world\nsecond line\nthird');
+        expect(selectionText(lines, { anchor: { x: 6, y: 0 }, focus: { x: 5, y: 2 } })).toBe(
+            'world\nsecond line\nthird',
+        );
     });
 
     test('a single-cell selection is that cell, trailing blanks trimmed', () => {
@@ -71,25 +69,6 @@ describe('findMatches', () => {
             { x: 4, y: 0, len: 3 },
         ]);
         expect(findMatches(['AbC'], 'abc')).toEqual([]);
-    });
-});
-
-describe('urlRuns', () => {
-    test('links an http run and trims sentence punctuation', () => {
-        expect(urlRuns('see https://example.com/a?b=1, then go')).toEqual([
-            { start: 4, end: 29, text: 'https://example.com/a?b=1' },
-        ]);
-    });
-
-    test('an unbalanced closer is not part of the URL', () => {
-        expect(urlRuns('(see http://x.test/p)')).toEqual([
-            { start: 5, end: 20, text: 'http://x.test/p' },
-        ]);
-        expect(urlRuns('http://x.test/a_(b) end')[0]?.text).toBe('http://x.test/a_(b)');
-    });
-
-    test('plain text yields no runs', () => {
-        expect(urlRuns('no links here, just words.')).toEqual([]);
     });
 });
 
@@ -124,7 +103,15 @@ describe('sanitizeSavedTerms', () => {
     test('entries missing usable fields are dropped, valid ones kept', () => {
         const mixed = [
             { key: 'broken', title: 'broken' },
-            { key: 'ok', title: 'ok', columns: 40, rows: 10, scale: 1.2, offset: [0, 0], panelSide: 'left' },
+            {
+                key: 'ok',
+                title: 'ok',
+                columns: 40,
+                rows: 10,
+                scale: 1.2,
+                offset: [0, 0],
+                panelSide: 'left',
+            },
             'garbage',
             null,
             { key: 'bad-offset', title: 'x', columns: 40, rows: 10, scale: 1, offset: 'no' },
@@ -147,7 +134,9 @@ describe('sanitizeSavedTerms', () => {
         expect(sanitizeSavedTerms([{ ...base, panelOffset: [12, -30] }])?.[0]?.panelOffset).toEqual(
             [12, -30],
         );
-        expect(sanitizeSavedTerms([{ ...base, panelOffset: [12] }])?.[0]?.panelOffset).toBeUndefined();
+        expect(
+            sanitizeSavedTerms([{ ...base, panelOffset: [12] }])?.[0]?.panelOffset,
+        ).toBeUndefined();
         expect(
             sanitizeSavedTerms([{ ...base, panelOffset: ['x', 1] }])?.[0]?.panelOffset,
         ).toBeUndefined();

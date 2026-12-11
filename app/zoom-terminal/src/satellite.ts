@@ -1,7 +1,7 @@
+import { clamp, escapeHtml } from '@spacegraphjs/renderer';
 import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
-import { escapeHtml } from './text';
+import type { TermDef } from './layout';
 import {
-    clamp,
     offsetOrZero,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
@@ -23,19 +23,6 @@ import {
  * a small fraction of its size, capped both ways — never rivalling it.
  */
 
-export type SatelliteDef = {
-    key: string;
-    title: string;
-    columns: number;
-    rows: number;
-    scale: number;
-    offset: [number, number];
-    panelOpen: boolean;
-    panelSide: 'left' | 'right';
-    /** World offset from the parked spot, set by dragging the satellite head. */
-    panelOffset?: [number, number];
-};
-
 export type SatelliteAct =
     | 'font-down'
     | 'font-up'
@@ -51,7 +38,7 @@ export type SatelliteAct =
     | 'duplicate'
     | 'rename';
 
-export type SatelliteHost = DockedHost<SatelliteDef> & {
+export type SatelliteHost = DockedHost & {
     resize(key: string, columns: number, rows: number): void;
     /** Clone a terminal (cwd/grid/font/side); its satellite starts closed. */
     duplicate?(key: string): void;
@@ -61,7 +48,7 @@ export type SatelliteHost = DockedHost<SatelliteDef> & {
     copyCwd?(key: string): void;
 };
 
-export type Satellites = Docked<SatelliteDef> & {
+export type Satellites = Docked & {
     act(key: string, act: SatelliteAct): void;
 };
 
@@ -82,6 +69,20 @@ const GRID_ACTS: ReadonlySet<SatelliteAct> = new Set([
     'reset',
 ]);
 
+/** Numeric stepper acts: field, step, bounds; font rounds to cents. */
+const STEPPERS: Readonly<
+    Partial<
+        Record<SatelliteAct, readonly ['scale' | 'columns' | 'rows', number, number, number, true?]>
+    >
+> = {
+    'font-down': ['scale', -0.1, MIN_SCALE, MAX_SCALE, true],
+    'font-up': ['scale', 0.1, MIN_SCALE, MAX_SCALE, true],
+    'cols-down': ['columns', -4, MIN_COLUMNS, MAX_COLUMNS],
+    'cols-up': ['columns', 4, MIN_COLUMNS, MAX_COLUMNS],
+    'rows-down': ['rows', -2, MIN_ROWS, MAX_ROWS],
+    'rows-up': ['rows', 2, MIN_ROWS, MAX_ROWS],
+};
+
 const stepper = (label: string, value: string, down: SatelliteAct, up: SatelliteAct): string =>
     `<div class="zt-sat-row"><span class="zt-sat-label">${label}</span>` +
     `<button type="button" data-zt-act="${down}" aria-label="${label} down">−</button>` +
@@ -89,7 +90,7 @@ const stepper = (label: string, value: string, down: SatelliteAct, up: Satellite
     `<button type="button" data-zt-act="${up}" aria-label="${label} up">+</button></div>`;
 
 /** Satellite markup: buttons only, no inline handlers and no live inputs. */
-const buildSatelliteHtml = (def: SatelliteDef): string =>
+const buildSatelliteHtml = (def: TermDef): string =>
     `<div class="zt-satellite" data-zt-satellite="${def.key}">` +
     `<div class="zt-satellite-head"><span class="zt-satellite-title" title="Click to rename · drag the head to park">` +
     `${escapeHtml(def.title)} controls</span>` +
@@ -111,27 +112,23 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
     const act = (key: string, action: SatelliteAct): void => {
         const def = host.defOf(key);
         if (!def) return;
+        const finish = (): void => {
+            if (GRID_ACTS.has(action)) host.resize(key, def.columns, def.rows);
+            host.settled();
+            if (action === 'fit') host.fit(key);
+            else if (action === 'hide') host.status(`${def.title} panel closed`);
+            else if (action.startsWith('font'))
+                host.status(`${def.title} font ${def.scale.toFixed(2)}×`);
+            else if (action === 'reset') host.status(`${def.title}: size and look reset`);
+        };
+        const stepper = STEPPERS[action];
+        if (stepper) {
+            const [field, step, min, max, round] = stepper;
+            const next = def[field] + step;
+            def[field] = clamp(round ? Math.round(next * 100) / 100 : next, min, max);
+            return finish();
+        }
         switch (action) {
-            case 'font-down':
-            case 'font-up':
-                def.scale = clamp(
-                    Math.round((def.scale + (action === 'font-up' ? 0.1 : -0.1)) * 100) / 100,
-                    MIN_SCALE,
-                    MAX_SCALE,
-                );
-                break;
-            case 'cols-down':
-            case 'cols-up':
-                def.columns = clamp(
-                    def.columns + (action === 'cols-up' ? 4 : -4),
-                    MIN_COLUMNS,
-                    MAX_COLUMNS,
-                );
-                break;
-            case 'rows-down':
-            case 'rows-up':
-                def.rows = clamp(def.rows + (action === 'rows-up' ? 2 : -2), MIN_ROWS, MAX_ROWS);
-                break;
             case 'side':
                 def.panelSide = def.panelSide === 'right' ? 'left' : 'right';
                 // Toggling sides is the way back to the parked default (C2).
@@ -157,23 +154,17 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
             case 'fit':
                 break;
         }
-        if (GRID_ACTS.has(action)) host.resize(key, def.columns, def.rows);
-        host.settled();
-        if (action === 'fit') host.fit(key);
-        else if (action === 'hide') host.status(`${def.title} panel closed`);
-        else if (action.startsWith('font')) host.status(`${def.title} font ${def.scale.toFixed(2)}×`);
-        else if (action === 'reset') host.status(`${def.title}: size and look reset`);
+        finish();
     };
 
     const actFor = (event: Event): { key: string; act: SatelliteAct } | undefined => {
         const action = targetOf(event)?.closest<HTMLElement>('[data-zt-act]')?.dataset['ztAct'] as
-            | SatelliteAct
-            | undefined;
+            SatelliteAct | undefined;
         const key = action ? keyFromEvent(event, ':panel') : undefined;
         return action && key ? { key, act: action } : undefined;
     };
 
-    const docked = createDocked<SatelliteDef, { key: string; act: SatelliteAct }>({
+    const docked = createDocked<{ key: string; act: SatelliteAct }>({
         ...host,
         suffix: ':panel',
         kind: 'panel',
@@ -182,14 +173,8 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         noun: 'panel',
         labelOf: (def) => `${def.title} controls`,
         className: 'zt-satellite-node',
-        isOpen: (def) => def.panelOpen,
-        setOpenValue: (def, open) => {
-            def.panelOpen = open;
-        },
-        offsetOf: (def) => def.panelOffset,
-        setOffset: (def, offset) => {
-            def.panelOffset = offset;
-        },
+        openField: 'panelOpen',
+        parkField: 'panelOffset',
         headSelector: '.zt-satellite-head',
         geometry: (def, term) => {
             const width = clamp(
@@ -208,7 +193,9 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
             // projected instead of core-dragged, so it follows its terminal.
             const [left, top] = def.offset;
             const parkedX =
-                def.panelSide === 'right' ? left + term.width + PANEL_GAP : left - PANEL_GAP - width;
+                def.panelSide === 'right'
+                    ? left + term.width + PANEL_GAP
+                    : left - PANEL_GAP - width;
             const [offX, offY] = offsetOrZero(def.panelOffset);
             return {
                 width,

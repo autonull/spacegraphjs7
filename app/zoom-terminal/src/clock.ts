@@ -3,7 +3,7 @@ import type { Find } from './find';
 import type { FramesHandle } from './frames';
 import type { TermDef } from './layout';
 import type { Terms } from './terms';
-import { copyToClipboard } from './util';
+import { announceCopy } from './util';
 
 /**
  * The host clock: every 100ms while visible, advance each session's app,
@@ -42,10 +42,8 @@ export const mountClock = (host: ClockHost): void => {
                 // A redrawn sim view moves find highlights with it (scroll).
                 if (host.find.refreshIfActive(def.key)) host.repaint();
             }
-            for (const text of controller.copied()) {
-                void copyToClipboard(text);
-                host.status(`copied: ${text.slice(0, 48)}`);
-            }
+            for (const text of controller.copied())
+                announceCopy(host.status, text, `copied: ${text.slice(0, 48)}`);
             // A window whose program is gone — or whose transport died (A1) —
             // has nothing left to show: close it rather than leave a frozen
             // frame. Disconnected windows stay capturable for undo-close.

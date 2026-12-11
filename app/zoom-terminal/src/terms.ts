@@ -85,38 +85,31 @@ export const createTerms = (host: TermsHost): Terms => {
         });
 
     const makeDef = (opts: MakeDef): TermDef => {
+        const { boot, worker, cwd, ...base } = opts;
         const isPty = sessionMode === 'pty';
         let shell: TermSession;
         if (isPty) {
-            const pty = createPtySession(opts.columns, opts.rows, {
-                ...(opts.command ? { command: opts.command } : {}),
-                ...(opts.args?.length ? { args: [...opts.args] } : {}),
-                ...(opts.cwd ? { cwd: opts.cwd } : {}),
+            const pty = createPtySession(base.columns, base.rows, {
+                command: base.command,
+                args: base.args,
+                cwd,
             });
-            pendingReady.set(opts.key, pty.ready);
+            pendingReady.set(base.key, pty.ready);
             shell = pty;
         } else {
-            shell = makeSimSession(opts.key, opts.columns, opts.rows, opts.boot, opts.worker ?? false);
+            shell = makeSimSession(base.key, base.columns, base.rows, boot, worker ?? false);
         }
         return {
-            key: opts.key,
-            title: opts.title,
-            columns: opts.columns,
-            rows: opts.rows,
-            scale: opts.scale,
-            offset: opts.offset,
+            ...base,
             shell,
             kind: isPty ? 'pty' : 'sim',
-            command: opts.command,
-            args: opts.args ? [...opts.args] : undefined,
-            titleCustom: opts.titleCustom ?? false,
-            keyboardOpen: opts.keyboardOpen ?? false,
-            keyboardOffset: opts.keyboardOffset,
+            args: base.args ? [...base.args] : undefined,
+            titleCustom: base.titleCustom ?? false,
+            keyboardOpen: base.keyboardOpen ?? false,
+            panelOpen: base.panelOpen ?? false,
+            panelSide: base.panelSide ?? 'right',
             unread: false,
             lastOutputAt: Date.now(),
-            panelOpen: opts.panelOpen ?? false,
-            panelSide: opts.panelSide ?? 'right',
-            panelOffset: opts.panelOffset,
             z: ++zCounter,
         };
     };
