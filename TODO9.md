@@ -86,19 +86,30 @@ zoom e2e 58/58 (selection/copy + all three find tests now probe
 overlay-canvas pixels and assert no selection-layer element);
 shots recaptured (`10-selection.png` shows the quad on its cell).
 
+**Status after the outside-mesh change (2026-12-10):** hit areas
+may now extend past a node's mesh. In-mesh resolution is
+unchanged (post-pick `hitAreaAt` on the winning node); when the
+mesh misses, `Node.hitTest` falls back to a content-plane test —
+ray ∩ local z=0 plane, front face only, local point tested
+against the areas — and the result competes by distance like any
+mesh hit, so an occluding node in front still wins. Widget and
+slider nodes share the fallback. This unblocks Phase 3's grip
+overhangs specifically. Evidence: `test/hit-area.test.ts` 11/11
+(plane hit past the mesh, behind-plane and invisible misses,
+widget overhang); zoom e2e probe clicks a `tab` area hanging past
+its sphere's edge and names it on click/press events.
+
 **Remaining work, in facilitation order:** (1) Phase 2's two open
 items still block every consumer migration — the visual spike
 screenshot at fractional zoom and the a11y-mirror decision
 (extend `AccessibilityLayer` vs per-widget hidden buttons;
-button-bearing consumers stay NO-GO until it lands). (2) Outside-
-mesh hit areas (pre-pick local test) — needed by Phase 3's grip
-overhangs, independent of (1), landable now. (3) Phase 3 frames
-native (blocked on 1+2), then Phase 4 satellites/keyboard, then
-Phase 7 meta-widget chrome; Phase 1's pi-repl flip still needs
-cursor+chip parity in the backend. (4) Phase 6 stays conditional
-on renderer-text fidelity. (5) Phase 7's `MinimapPlugin`:
-recommend recording the permanent §6 exception (already drafted
-in §6) when Phase 7 opens.
+button-bearing consumers stay NO-GO until it lands). (2) Phase 3
+frames native (blocked on 1), then Phase 4 satellites/keyboard,
+then Phase 7 meta-widget chrome; Phase 1's pi-repl flip still
+needs cursor+chip parity in the backend. (3) Phase 6 stays
+conditional on renderer-text fidelity. (4) Phase 7's
+`MinimapPlugin`: recommend recording the permanent §6 exception
+(already drafted in §6) when Phase 7 opens.
 
 ---
 
@@ -244,10 +255,11 @@ ariaLabel?, tabIndex? }[]` on the contract node, mapped through
    body; the topmost area at the point wins.
    **Landed.** Convention pinned: `x`/`y` are the minimum corner in
    the node's centred local frame (the `HitResult.localPoint` frame,
-   x∈[−w/2,w/2]); last declared wins. Resolution is post-pick on the
-   winning node only (`hitAreaAt`), so areas outside the node's mesh
-   are unhittable for now — grip overhangs need a pre-pick local test
-   (Phase 3 design point). `act`-based pre-emption of
+   x∈[−w/2,w/2]); last declared wins. In-mesh resolution is
+   post-pick on the winning node (`hitAreaAt`); areas outside the
+   mesh resolve through the node's content plane (local z=0,
+   front face) as a distance-competing pick, so grip overhangs hit
+   (landed). `act`-based pre-emption of
    drag/box-select/background-pan **landed** with the pointer
    events below: a press on an area whose `act` is set and not
    `move` starts no drag/box/pan (click synthesis on release still
@@ -361,8 +373,8 @@ unified (one in `types/node-data.ts`). **Still open:** the hidden
 a11y mirror — decision **deferred** (focus ring exists via the
 core outline; no SR mirror), so button-bearing consumers stay
 NO-GO for a11y-critical surfaces until it lands
-(`AccessibilityLayer` is the precedent to extend); outside-mesh
-areas; and the visual spike itself — texture scale is unit-proven,
+(`AccessibilityLayer` is the precedent to extend); and the visual
+spike itself — texture scale is unit-proven,
 but screenshot fidelity at fractional zoom (the Phase 6 invariant
 class) is unmeasured, so **no consumer migrates yet**. Per-consumer
 today: discrete widgets GO at near-1:1 minus a11y-critical use;
@@ -386,8 +398,9 @@ the matrix node (`.pane-surface` clicks type today); head height
 becomes a world-unit constant; stacking is already model order
 (`zAsc`, notes last) — CSS z-index in `syncChrome` just mirrors it;
 `CHROME_SELECTOR` cell-picking exclusion must retire in lockstep
-with hit-area attribution; overhang grips need the pre-pick local
-test from §4.1. `frames.ts:388` re-queues rects while a metaframe
+with hit-area attribution; overhang grips are unblocked —
+outside-mesh areas landed via the content-plane test (§4.1).
+`frames.ts:388` re-queues rects while a metaframe
 is active — with backend outlines that cue disappears, so refresh
 must key off hover/viewport events instead.
 
@@ -513,7 +526,9 @@ Phase 3's native-frame work.
   DOM fallback; flipping a host means removing the opt-out only
   after its targets are nodes.
 - **Hit-area convention pinned** (§4.1): centred-local min-corner,
-  last-declared-wins, post-pick resolution on the winning node.
+  last-declared-wins, post-pick resolution on the winning node for
+  in-mesh areas. Outside-mesh areas resolve against the content
+  plane (local z=0, front face only) and compete by distance.
   Distance-wins picking (not model order) remains core behaviour
   for whole nodes; areas inherit that divergence under tilt —
   revisit only on a recorded overlap misclick.
