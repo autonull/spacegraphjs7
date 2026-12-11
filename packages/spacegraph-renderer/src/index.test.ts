@@ -35,6 +35,7 @@ describe('@spacegraphjs/spacegraph-renderer', () => {
         expect(supportsWidgetKind(capabilities, 'panel')).toBe(false);
         expect(supportsWidgetKind(capabilities, 'frame')).toBe(true);
         expect(supportsWidgetKind(capabilities, 'plate')).toBe(true);
+        expect(supportsWidgetKind(capabilities, 'tui-screen')).toBe(true);
         expect(supports(capabilities, 'affordanceFrames')).toBe(true);
         expect(supports(capabilities, 'overlayQuads')).toBe(true);
         expect(supports(capabilities, 'a11yMirror')).toBe(true);

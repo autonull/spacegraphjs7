@@ -74,6 +74,14 @@ export const FRAME_KIND = 'frame';
  */
 export const PLATE_KIND = 'plate';
 
+/**
+ * RenderNode kind for a native terminal screen (character-grid glyph runs
+ * over exact cell rects). The core `TerminalScreenNode` draws the grid from
+ * `data` (rows/cell metrics/font/colours) as one canvas texture, so hosts
+ * declare runs only — never markup.
+ */
+export const TERMINAL_SCREEN_KIND = 'tui-screen';
+
 /** What a mirror-item activation reports back: the node, plus its area when the item names one. */
 export type A11yTarget = { id: string; areaId?: string };
 
@@ -166,15 +174,25 @@ export function a11yItems(model: RenderModel): {
                 );
             }
         }
+        if (node.kind === TERMINAL_SCREEN_KIND) {
+            // The screen is text, not a control: list it (title known to SR)
+            // but never traverse/activate it. Glyph content is not mirrored
+            // row-by-row — the mirror would churn on every output frame.
+            add(
+                node.id,
+                { id: node.id },
+                {
+                    label: node.label,
+                    kind: TERMINAL_SCREEN_KIND,
+                    interactive: false,
+                },
+            );
+        }
         if (node.kind === PLATE_KIND) {
             // Plate buttons exist as core-generated areas, not model hitAreas:
             // derive mirror items from the declared title/head/row/foot items.
             // A `pressed` item is a toggle: its state rides the item text.
-            const addButton = (
-                areaId: string,
-                label: string,
-                pressed?: unknown,
-            ): void => {
+            const addButton = (areaId: string, label: string, pressed?: unknown): void => {
                 const toggle = typeof pressed === 'boolean';
                 add(
                     `${node.id}#${areaId}`,
@@ -197,7 +215,8 @@ export function a11yItems(model: RenderModel): {
                           : node.label,
                 );
             }
-            const headItems = (data.headItems as readonly Record<string, unknown>[] | undefined) ?? [];
+            const headItems =
+                (data.headItems as readonly Record<string, unknown>[] | undefined) ?? [];
             for (const item of headItems) {
                 if (typeof item.act !== 'string') continue;
                 addButton(
@@ -211,10 +230,11 @@ export function a11yItems(model: RenderModel): {
                 );
             }
             const rowItems = [
-                ...(((data.rows as readonly { items?: readonly Record<string, unknown>[] }[] | undefined) ?? []).flatMap(
-                    (row) => row.items ?? [],
-                )),
-                ...(((data.foot as readonly Record<string, unknown>[] | undefined) ?? [])),
+                ...(
+                    (data.rows as
+                        readonly { items?: readonly Record<string, unknown>[] }[] | undefined) ?? []
+                ).flatMap((row) => row.items ?? []),
+                ...((data.foot as readonly Record<string, unknown>[] | undefined) ?? []),
             ];
             for (const item of rowItems) {
                 if (item.type !== 'button' || typeof item.act !== 'string') continue;
@@ -283,6 +303,17 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
+    }
+    if (node.kind === TERMINAL_SCREEN_KIND) {
+        const data: NodeData = {
+            ...node.data,
+            width: node.size?.[0] ?? (node.data?.width as number | undefined) ?? 200,
+            height: node.size?.[1] ?? (node.data?.height as number | undefined) ?? 100,
+            interactive,
+            ...(node.affordances ? { affordances: [...node.affordances] } : {}),
+            ...(node.parent ? { parent: node.parent } : {}),
+        };
+        return { id: node.id, type: 'TerminalScreenNode', label: node.label, position, data };
     }
     if (node.kind === PLATE_KIND) {
         const data: NodeData = {

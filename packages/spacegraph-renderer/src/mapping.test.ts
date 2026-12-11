@@ -284,6 +284,43 @@ describe('nodeSpec plate kind', () => {
     });
 });
 
+describe('nodeSpec tui-screen kind', () => {
+    test('maps kind tui-screen to the native TerminalScreenNode with glyph data, no markup', () => {
+        const rows = [{ y: 0, runs: [{ start: 0, end: 2, text: 'hi' }] }];
+        const spec = nodeSpec(
+            node({
+                id: 'shell:screen',
+                kind: 'tui-screen',
+                label: 'shell',
+                size: [208, 104],
+                affordances: ['select'],
+                data: { rows, cellWidth: 26, cellHeight: 26, fingerprint: 'abc' },
+            }),
+            RENDER_THEME,
+        );
+        expect(spec.type).toBe('TerminalScreenNode');
+        expect(spec.data).toMatchObject({
+            width: 208,
+            height: 104,
+            rows,
+            cellWidth: 26,
+            fingerprint: 'abc',
+            affordances: ['select'],
+        });
+        expect((spec.data as { html?: string }).html).toBeUndefined();
+    });
+
+    test('a11y mirror lists the screen non-interactively', () => {
+        const { items } = a11yItems({
+            nodes: [node({ id: 'shell:screen', kind: 'tui-screen', label: 'shell' })],
+            edges: [],
+        });
+        expect(items).toEqual([
+            { id: 'shell:screen', label: 'shell', kind: 'tui-screen', interactive: false },
+        ]);
+    });
+});
+
 describe('a11yItems', () => {
     const model = {
         nodes: [
