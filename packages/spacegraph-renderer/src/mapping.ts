@@ -3,9 +3,11 @@ import {
     parseColor as contractParseColor,
     statusColor as contractStatusColor,
     type RenderEdge,
+    type RenderModel,
     type RenderNode,
     type RenderTheme,
 } from '@spacegraphjs/renderer';
+import type { AccessibleItem } from 'spacegraphjs/a11y';
 import type { EdgeSpec, NodeData, NodeSpec, SpaceGraphTheme } from 'spacegraphjs/activity';
 
 // The adapter never interprets host semantics: it maps a render-facing node/edge to a core spec.
@@ -55,6 +57,72 @@ export const WIDGET_TYPES: Readonly<Record<string, string>> = {
 };
 
 export const WIDGET_KINDS: readonly string[] = Object.keys(WIDGET_TYPES);
+
+/** What a mirror-item activation reports back: the node, plus its area when the item names one. */
+export type A11yTarget = { id: string; areaId?: string };
+
+/**
+ * The screen-reader mirror items for a model: one per native widget node
+ * (`button`/`slider`/`toggle`) and per `role: 'button'` hit area. Plain
+ * shapes and cards are not mirrored — they carry no widget semantics to
+ * lose. Disabled widgets and negative-`tabIndex` areas are listed but not
+ * traversable (`interactive: false`); invisible nodes are skipped.
+ * `targets` maps each item id back to its node/area activation.
+ */
+export function a11yItems(model: RenderModel): {
+    items: AccessibleItem[];
+    targets: ReadonlyMap<string, A11yTarget>;
+} {
+    const items: AccessibleItem[] = [];
+    const targets = new Map<string, A11yTarget>();
+    const add = (baseId: string, target: A11yTarget, item: Omit<AccessibleItem, 'id'>): void => {
+        let id = baseId;
+        while (targets.has(id)) id += '#';
+        targets.set(id, target);
+        items.push({ ...item, id });
+    };
+    for (const node of model.nodes) {
+        if (node.visible === false) continue;
+        const data = node.data ?? {};
+        const enabled = node.interactive !== false && data.disabled !== true;
+        if (WIDGET_TYPES[node.kind]) {
+            const status =
+                node.kind === 'toggle' && typeof data.checked === 'boolean'
+                    ? data.checked
+                        ? 'on'
+                        : 'off'
+                    : node.kind === 'slider' && typeof data.value === 'number'
+                      ? `value ${data.value}`
+                      : undefined;
+            add(
+                node.id,
+                { id: node.id },
+                {
+                    label:
+                        typeof data.ariaLabel === 'string' && data.ariaLabel
+                            ? data.ariaLabel
+                            : node.label,
+                    kind: node.kind,
+                    ...(status !== undefined ? { status } : {}),
+                    interactive: enabled,
+                },
+            );
+        }
+        for (const area of node.hitAreas ?? []) {
+            if (area.role !== 'button') continue;
+            add(
+                `${node.id}#${area.id}`,
+                { id: node.id, areaId: area.id },
+                {
+                    label: area.ariaLabel ?? `${node.label} ${area.id}`,
+                    kind: 'button',
+                    interactive: enabled && (area.tabIndex ?? 0) >= 0,
+                },
+            );
+        }
+    }
+    return { items, targets };
+}
 
 function directionalHtml(html: string, theme: RenderTheme): string {
     return theme.direction

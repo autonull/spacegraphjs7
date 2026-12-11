@@ -35,6 +35,7 @@ describe('@spacegraphjs/spacegraph-renderer', () => {
         expect(supportsWidgetKind(capabilities, 'panel')).toBe(false);
         expect(supports(capabilities, 'affordanceFrames')).toBe(true);
         expect(supports(capabilities, 'overlayQuads')).toBe(true);
+        expect(supports(capabilities, 'a11yMirror')).toBe(true);
         expect(supports(capabilities, 'multiPointerHover')).toBe(true);
     });
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { RENDER_THEME, node, edge } from '../../renderer/test/fixtures';
-import { edgeSpec, nodeSpec, parseColor, spaceGraphTheme, statusColor } from './mapping';
+import { a11yItems, edgeSpec, nodeSpec, parseColor, spaceGraphTheme, statusColor } from './mapping';
 
 describe('parseColor', () => {
     test('reads 3, 6, and 8 digit hex', () => {
@@ -224,6 +224,75 @@ describe('edgeSpec', () => {
             RENDER_THEME,
         );
         expect(explicitSpec.data.arrowhead).toBe(false);
+    });
+});
+
+describe('a11yItems', () => {
+    const model = {
+        nodes: [
+            node({ id: 'run', kind: 'button', label: 'Run' }),
+            node({
+                id: 'vol',
+                kind: 'slider',
+                label: 'Volume',
+                data: { ariaLabel: 'Volume level', value: 7 },
+            }),
+            node({ id: 'dark', kind: 'toggle', label: 'Dark mode', data: { checked: true } }),
+            node({ id: 'off', kind: 'button', label: 'Disabled', data: { disabled: true } }),
+            node({ id: 'card', kind: 'session', label: 'Plain card' }),
+            node({ id: 'gone', kind: 'button', label: 'Hidden', visible: false }),
+            node({
+                id: 'frame',
+                kind: 'session',
+                label: 'Frame',
+                hitAreas: [
+                    {
+                        id: 'close',
+                        x: 80,
+                        y: 30,
+                        width: 20,
+                        height: 20,
+                        role: 'button',
+                        ariaLabel: 'Close frame',
+                    },
+                    { id: 'head', x: -100, y: 30, width: 200, height: 20 },
+                    { id: 'prog', x: 0, y: 0, width: 10, height: 10, role: 'button', tabIndex: -1 },
+                ],
+            }),
+        ],
+        edges: [],
+    };
+
+    test('mirrors widgets and button areas, rounds-tripping activation targets', () => {
+        const { items, targets } = a11yItems(model);
+        expect(items.map((item) => item.label)).toEqual([
+            'Run',
+            'Volume level',
+            'Dark mode',
+            'Disabled',
+            'Close frame',
+            'Frame prog',
+        ]);
+        expect(items.map((item) => item.kind)).toEqual([
+            'button',
+            'slider',
+            'toggle',
+            'button',
+            'button',
+            'button',
+        ]);
+        expect(items[1]).toMatchObject({ status: 'value 7' });
+        expect(items[2]).toMatchObject({ status: 'on' });
+        expect(targets.get('run')).toEqual({ id: 'run' });
+        expect(targets.get('frame#close')).toEqual({ id: 'frame', areaId: 'close' });
+        expect(targets.get('frame#prog')).toEqual({ id: 'frame', areaId: 'prog' });
+    });
+
+    test('disabled and negative-tabIndex items are listed but not traversable', () => {
+        const { items } = a11yItems(model);
+        expect(items.find((item) => item.id === 'off')?.interactive).toBe(false);
+        expect(items.find((item) => item.id === 'frame#prog')?.interactive).toBe(false);
+        expect(items.find((item) => item.id === 'run')?.interactive).toBe(true);
     });
 });
 

@@ -425,6 +425,15 @@ export type RendererCapabilities = {
      * host keeps its own overlay path.
      */
     overlayQuads?: boolean;
+    /**
+     * The backend can mount a visually-hidden screen-reader mirror of the
+     * model's interactive widgets (native button/slider/toggle nodes and
+     * `role: 'button'` hit areas) when the host opts in via its mount option
+     * (`a11yMirror`). Activating a mirror item reports the same click as
+     * pressing the widget. Omitted means no mirror; the host keeps any
+     * DOM-side semantics it already has.
+     */
+    a11yMirror?: boolean;
 };
 
 export type RendererViewport = {
@@ -613,7 +622,8 @@ export type RendererCapability =
     | 'hitAreas'
     | 'nativeWidgets'
     | 'affordanceFrames'
-    | 'overlayQuads';
+    | 'overlayQuads'
+    | 'a11yMirror';
 
 /**
  * One query shape for every capability axis. Flag queries reuse `RendererCapability`; axis queries
@@ -673,6 +683,7 @@ export function supports(
         case 'hitAreas':
         case 'affordanceFrames':
         case 'overlayQuads':
+        case 'a11yMirror':
             return capabilities[capability] === true;
         default:
             return capabilities[capability];

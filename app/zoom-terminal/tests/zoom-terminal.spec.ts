@@ -362,6 +362,94 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
     );
 });
 
+test('the a11y mirror lists native widgets and button areas, and activates them', async ({
+    page,
+}) => {
+    type Click = { id: string; areaId?: string };
+    await page.evaluate(async () => {
+        const base = window.__zt.renderer as any;
+        const host = document.createElement('div');
+        host.style.cssText = 'position:absolute;left:0;top:0;width:480px;height:320px;';
+        document.body.append(host);
+        const renderer = new base.constructor();
+        const clicks: Click[] = [];
+        (window as unknown as { __a11yClicks: Click[] }).__a11yClicks = clicks;
+        (window as unknown as { __a11yRenderer: unknown }).__a11yRenderer = renderer;
+        renderer.on('nodeClick', (payload: Click) => clicks.push(payload));
+        await renderer.mount(host, {
+            theme: base.getTheme(),
+            projection: '2d',
+            a11yMirror: true,
+        });
+        renderer.setModel({
+            nodes: [
+                {
+                    id: 'run',
+                    kind: 'button',
+                    label: 'Run',
+                    position: [0, 0, 0],
+                    size: [120, 40, 1],
+                },
+                {
+                    id: 'frame',
+                    kind: 'session',
+                    label: 'Frame',
+                    position: [300, 0, 0],
+                    size: [200, 100, 1],
+                    hitAreas: [
+                        {
+                            id: 'close',
+                            x: 80,
+                            y: 30,
+                            width: 20,
+                            height: 20,
+                            role: 'button',
+                            ariaLabel: 'Close frame',
+                        },
+                    ],
+                },
+            ],
+            edges: [],
+        });
+    });
+    await page.waitForFunction(
+        () =>
+            document
+                .querySelector('[data-sg-a11y-mirror] ul')
+                ?.textContent.includes('Close frame') ?? false,
+    );
+    const labels = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-sg-a11y-mirror] li')].map((li) => li.textContent),
+    );
+    expect(labels).toEqual([
+        expect.stringContaining('Run'),
+        expect.stringContaining('Close frame'),
+    ]);
+
+    // Mirror activation reports the same clicks as pressing the widgets:
+    // Enter on the list (roving focus on the first item), then a click on
+    // the area item.
+    await page.evaluate(() => {
+        const list = document.querySelector('[data-sg-a11y-mirror] ul')!;
+        list.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await page.evaluate(() => {
+        const hosts = document.querySelectorAll<HTMLElement>('[data-sg-a11y-mirror] li');
+        hosts[1]!.click();
+    });
+    await page.waitForFunction(() => {
+        const clicks = (window as unknown as { __a11yClicks: Click[] }).__a11yClicks;
+        return clicks.length >= 2;
+    });
+    const clicks = await page.evaluate(
+        () => (window as unknown as { __a11yClicks: Click[] }).__a11yClicks,
+    );
+    expect(clicks).toEqual([{ id: 'run' }, { id: 'frame', areaId: 'close' }]);
+    await page.evaluate(() => {
+        (window as unknown as { __a11yRenderer: { dispose(): void } }).__a11yRenderer.dispose();
+    });
+});
+
 test('dragging a head moves the terminal in world space', async ({ page }) => {
     const before = (await defOf(page, 'build')).offset;
     const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');

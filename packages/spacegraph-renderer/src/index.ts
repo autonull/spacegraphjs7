@@ -10,6 +10,7 @@ import {
     type OverlayQuad,
     type RendererViewport,
     type RenderModel,
+    type RenderModelPatch,
     type RenderTheme,
     type RenderNode,
     type RenderEdge,
@@ -21,6 +22,7 @@ import {
     AFFORDANCES,
     type MetaframeAffordance,
 } from '@spacegraphjs/renderer';
+import type { AccessibilityLayer } from 'spacegraphjs/a11y';
 import type { GraphSpec, NodeSpec, SpaceGraph } from 'spacegraphjs/activity';
 import type { SpaceGraphEvents } from 'spacegraphjs/types';
 import { Vector3 } from 'three';
@@ -28,7 +30,14 @@ import { worldToScreen } from 'spacegraphjs/utils';
 import { WIDGET_SLOTS } from 'spacegraphjs/widgets';
 import { CAMERA_MOTION_VERBS } from 'spacegraphjs/motion';
 import { SCENE_FEATURES } from 'spacegraphjs/world';
-import { edgeSpec, nodeSpec, spaceGraphTheme, WIDGET_KINDS } from './mapping';
+import {
+    a11yItems,
+    edgeSpec,
+    nodeSpec,
+    spaceGraphTheme,
+    WIDGET_KINDS,
+    type A11yTarget,
+} from './mapping';
 
 const CAPABILITIES: RendererCapabilities = rendererCapabilities({
     projections: ['2d', '3d'],
@@ -46,6 +55,7 @@ const CAPABILITIES: RendererCapabilities = rendererCapabilities({
     widgetKinds: [...WIDGET_KINDS],
     affordanceFrames: true,
     overlayQuads: true,
+    a11yMirror: true,
     widgetSlots: [...WIDGET_SLOTS],
     motionVerbs: [...CAMERA_MOTION_VERBS],
     sceneFeatures: [...SCENE_FEATURES],
@@ -70,6 +80,13 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     // Host-pushed world rects (selection/find highlights), redrawn from this
     // list on every camera/drag/resize pass so the host never re-measures.
     #overlayQuads: readonly OverlayQuad[] = [];
+    // Opt-in screen-reader mirror (mount option `a11yMirror`): a visually
+    // hidden AccessibilityLayer over the model's widgets/button areas.
+    // Activating an item re-emits the node's click; core focus syncs roving
+    // tabindex into the mirror via bindA11yFocus.
+    #a11yLayer: AccessibilityLayer | null = null;
+    #a11yHost: HTMLElement | null = null;
+    #a11yTargets: ReadonlyMap<string, A11yTarget> = new Map();
 
     async mount(
         container: HTMLElement,
@@ -78,6 +95,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             projection: Projection;
             reducedMotion?: boolean;
             global?: boolean;
+            a11yMirror?: boolean;
         },
     ): Promise<void> {
         if (this.#sg) return;
@@ -108,6 +126,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             this.#sg = sg;
             this.#bind();
             this.#mountOverlay(container);
+            if (options.a11yMirror) await this.#mountA11y(container);
             this.#applyDepth(options.projection === '2d' ? 'flat' : 'orbit');
             if (this.model) this.setModel(this.model);
             this.emit('ready', undefined);
@@ -139,6 +158,37 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         };
         sg.loadSpec(spec);
         sg.setPositions(Object.fromEntries(model.nodes.map((node) => [node.id, node.position])));
+        this.#syncA11y(model);
+    }
+
+    applyPatch(patch: RenderModelPatch): void {
+        super.applyPatch(patch);
+        if (this.model) this.#syncA11y(this.model);
+    }
+
+    async #mountA11y(container: HTMLElement): Promise<void> {
+        if (typeof document === 'undefined' || this.#a11yLayer || !this.#sg) return;
+        const { AccessibilityLayer, bindA11yFocus } = await import('spacegraphjs/a11y');
+        const host = document.createElement('div');
+        host.dataset.sgA11yMirror = '';
+        container.append(host);
+        const layer = new AccessibilityLayer(host, {
+            label: 'Graph widgets',
+            onSelect: (itemId) => {
+                const target = this.#a11yTargets.get(itemId);
+                if (target) this.emit('nodeClick', target);
+            },
+        });
+        this.#a11yLayer = layer;
+        this.#a11yHost = host;
+        this.registerListener(bindA11yFocus(this.#sg.events, layer));
+    }
+
+    #syncA11y(model: RenderModel): void {
+        if (!this.#a11yLayer) return;
+        const { items, targets } = a11yItems(model);
+        this.#a11yTargets = targets;
+        this.#a11yLayer.setItems(items);
     }
 
     protected applyPositions(positions: Record<string, [number, number, number]>): void {
@@ -297,6 +347,11 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         this.#overlay = null;
         this.#hovered.clear();
         this.#overlayQuads = [];
+        this.#a11yLayer?.dispose();
+        this.#a11yLayer = null;
+        this.#a11yHost?.remove();
+        this.#a11yHost = null;
+        this.#a11yTargets = new Map();
         this.#sg?.dispose();
         this.#sg = null;
         this.#nodeTypes.clear();
