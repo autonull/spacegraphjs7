@@ -486,7 +486,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             // Activate areas outline the area itself (the DOM metaframe
             // framed buttons); gestures outline the whole node (move/resize
             // framed the owning element). Areas are centred-local: convert
-            // through the bounds origin.
+            // through the node centre (bounds would drift under hover scale).
             const rect =
                 effective === 'activate' &&
                 area &&
@@ -495,8 +495,8 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
                 typeof area.width === 'number' &&
                 typeof area.height === 'number'
                     ? {
-                          x: bounds.x + area.x + bounds.width / 2,
-                          y: bounds.y + area.y + bounds.height / 2,
+                          x: node.position.x + area.x,
+                          y: node.position.y + area.y,
                           width: area.width,
                           height: area.height,
                       }
