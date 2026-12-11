@@ -68,39 +68,39 @@ windows keep their given names (shells like fish retitle on every prompt).
 
 ## Controls
 
-| Input                        | Effect                                                   |
-| ---------------------------- | -------------------------------------------------------- |
-| click inside a window        | focus it and type there                                  |
-| drag inside a window         | select text (`Shift` when the program owns the mouse)    |
-| `Ctrl`+`Shift`+`C`           | copy the selection                                       |
-| `Esc`                        | clear the selection, then release the keyboard           |
-| wheel over a window          | scroll its history                                       |
-| `Shift`+wheel                | scroll a page at a time, even over a full-screen program |
-| `Ctrl`+wheel                 | zoom the camera                                          |
-| drag a title bar             | move the window in the space                             |
-| pull the corner              | resize the grid (notes: resize the note)                 |
-| `Shift`+pull the corner      | change the font size, leaving the grid alone             |
-| `−`/`+` titlebar buttons   | change the font size, leaving the grid alone             |
-| `⚙` head button / `Ctrl+Shift+P` | pop out (or away) the focused window's control panel |
-| `⌨` head button / `Ctrl+Shift+K` | pop out (or away) the focused window's on-screen keyboard |
-| double-click a title bar     | dive the camera into that window                         |
-| double-click inside a window | select the word under the pointer                        |
-| triple-click inside a window | select the whole line                                    |
-| `Ctrl`+`Shift`+`T`           | new terminal, in the focused window's directory          |
-| `Ctrl`+`Shift`+`D`           | duplicate the focused terminal (also its satellite)      |
-| `Ctrl`+`Shift`+`R`           | rename the focused terminal (or click its satellite title) |
-| `Ctrl`+`Shift`+`W`           | close the focused terminal                               |
-| `Ctrl`+`Shift`+`Z`           | reopen the last closed terminal, fresh                   |
-| `Ctrl`+`Shift`+`F`           | find in the focused terminal, through its whole history (`Aa` in the find bar toggles case-insensitive matching) |
-| `Ctrl`+`Shift`+`?`           | shortcut help card (`Esc` closes)                        |
-| drag a satellite's head      | park the satellite; `Side` toggles back to the parked spot |
-| click a URL                  | open it (the window keeps focus)                         |
-| `Ctrl`+`Shift`+`N`           | new note                                                 |
-| `Ctrl`+`Shift`+`B`           | toggle broadcast (keys to every terminal)                |
-| `Ctrl`+`Shift`+`0`           | frame every window                                       |
-| `Ctrl`+`Shift`+`G`           | tile every window into a grid                            |
-| `Ctrl`+`Shift`+`1`…`9`       | focus window n                                           |
-| `Ctrl`+`Shift`+`←`/`→`       | cycle windows                                            |
+| Input                            | Effect                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| click inside a window            | focus it and type there                                                                                          |
+| drag inside a window             | select text (`Shift` when the program owns the mouse)                                                            |
+| `Ctrl`+`Shift`+`C`               | copy the selection                                                                                               |
+| `Esc`                            | clear the selection, then release the keyboard                                                                   |
+| wheel over a window              | scroll its history                                                                                               |
+| `Shift`+wheel                    | scroll a page at a time, even over a full-screen program                                                         |
+| `Ctrl`+wheel                     | zoom the camera                                                                                                  |
+| drag a title bar                 | move the window in the space                                                                                     |
+| pull the corner                  | resize the grid (notes: resize the note)                                                                         |
+| `Shift`+pull the corner          | change the font size, leaving the grid alone                                                                     |
+| `−`/`+` titlebar buttons         | change the font size, leaving the grid alone                                                                     |
+| `⚙` head button / `Ctrl+Shift+P` | pop out (or away) the focused window's control panel                                                             |
+| `⌨` head button / `Ctrl+Shift+K` | pop out (or away) the focused window's on-screen keyboard                                                        |
+| double-click a title bar         | dive the camera into that window                                                                                 |
+| double-click inside a window     | select the word under the pointer                                                                                |
+| triple-click inside a window     | select the whole line                                                                                            |
+| `Ctrl`+`Shift`+`T`               | new terminal, in the focused window's directory                                                                  |
+| `Ctrl`+`Shift`+`D`               | duplicate the focused terminal (also its satellite)                                                              |
+| `Ctrl`+`Shift`+`R`               | rename the focused terminal (or click its satellite title)                                                       |
+| `Ctrl`+`Shift`+`W`               | close the focused terminal                                                                                       |
+| `Ctrl`+`Shift`+`Z`               | reopen the last closed terminal, fresh                                                                           |
+| `Ctrl`+`Shift`+`F`               | find in the focused terminal, through its whole history (`Aa` in the find bar toggles case-insensitive matching) |
+| `Ctrl`+`Shift`+`?`               | shortcut help card (`Esc` closes)                                                                                |
+| drag a satellite's head          | park the satellite; `Side` toggles back to the parked spot                                                       |
+| click a URL                      | open it (the window keeps focus)                                                                                 |
+| `Ctrl`+`Shift`+`N`               | new note                                                                                                         |
+| `Ctrl`+`Shift`+`B`               | toggle broadcast (keys to every terminal)                                                                        |
+| `Ctrl`+`Shift`+`0`               | frame every window                                                                                               |
+| `Ctrl`+`Shift`+`G`               | tile every window into a grid                                                                                    |
+| `Ctrl`+`Shift`+`1`…`9`           | focus window n                                                                                                   |
+| `Ctrl`+`Shift`+`←`/`→`           | cycle windows                                                                                                    |
 
 The bottom-right corner carries the core minimap: a thumbnail of the whole
 wall with a viewport rectangle. Drag it to pan the camera, scroll over it
