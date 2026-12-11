@@ -218,13 +218,32 @@ outlines (accepted: HUD DOM has no backend surface). Evidence:
 remaining specs green; shots reviewed (zoom at-rest unchanged;
 pane chrome is hover-revealed like the DOM frame was).
 
-**Remaining work, in facilitation order:** (1) Zoom surface flip:
-matrix/note surfaces are already nodes — the flip is
-declaration-only (remove `metaWidget:false`, declare affordances,
-delete `mountMetaframes`, tracker + e2e rewrite like pi-repl's),
-then the DOM metaframe fallback has no remaining host. (2) Phase 6
-stays conditional on renderer-text fidelity for glyph flow (gate
-still unmeasured; re-reviewed, unchanged).
+**Status after the zoom flip + titlebar fix (2026-12-10):** zoom
+flipped too — matrices/notes declare `select`, frames declare
+`move` (area affordances pick resize/activate), `metaWidget:false`
+opt-outs removed, `mountMetaframes` deleted (it was already inert
+for graph nodes: no declarations resolved), window `metaframes()`
+is a hover tracker. No in-repo host uses the DOM metaframe now;
+the renderer keeps it as the no-capability fallback. Also landed:
+the fucked-up titlebar captures (hover-revealed FrameNode heads
+rendered half-drawn in screenshots) traced to headless SwiftShader
+compositor tiles going stale on WebGL-layer content change — the
+GL backing store was always correct. FrameNode now paints its
+head as a separate visibility-toggled mesh (no texture repaint on
+hover crossings), and shot captures overlay a GL readback `<img>`
+so PNGs show the backing store. Square chrome: all
+`border-radius` removed from zoom/pi-repl app CSS, note cards,
+core node defaults, group/band surfaces (standing rule: no
+rounded borders). Evidence: `pnpm run check` clean; zoom e2e
+60/60; pi-repl hybrid 23/23 + repl 12/12; shots/proof PNGs
+regenerated and reviewed (02/03 backend outlines + chips correct,
+06b/12 plates square).
+
+**Remaining work:** Phase 6 only — conditional on renderer-text
+fidelity for glyph flow (gate still unmeasured; re-reviewed,
+unchanged). The DOM metaframe fallback deletion from
+`@spacegraphjs/renderer` is now a free-standing cleanup decision
+(external hosts may still mount it).
 
 ---
 
@@ -470,17 +489,16 @@ sub-pixel at overview — rejected); resize nub at parity; icon chips
 deferred to Phase 2 text. Redraws on hover/camera/drag/resize only
 (no per-frame loop). `pin()` is gone from the backend path; hosts
 that declare affordances and do not opt out get outlines natively.
-**Flip status:** pi-repl flipped (see status block above): pane
-frame nodes carry sub-element framing natively, area affordances
-outline buttons, and the `active()` surface is a host hover
-tracker. Cursor+chip parity landed earlier (Phase 7 change).
-**Remaining: zoom.** Its affordance targets are the DOM matrix
-surfaces inside frame nodes; surfaces are nodes now (card pointer
-relays reach the canvas), so the flip is declaration-only plus
-the test-surface rewrite — no host opt-out remains justified by
-architecture, only by the e2e surface. Gate evidence: zoom probe
-(outline + chip + cursor + area affordance), zoom 60/60, pi-repl
-hybrid 23/23.
+**Flip status: complete.** pi-repl flipped first (pane frame
+nodes carry sub-element framing natively, area affordances
+outline buttons, `active()` is a host hover tracker), then zoom
+(declaration-only: its DOM metaframe resolved nothing for graph
+nodes — surfaces declared no affordances anywhere — so the mount
+was deleted outright, matrices/notes declare `select`, frames
+declare `move`). No in-repo host mounts `mountMetaframes` now;
+the renderer keeps it as the no-capability fallback path. Gate
+evidence: zoom probe (outline + chip + cursor + area
+affordance), zoom 60/60, pi-repl hybrid 23/23.
 
 ### Phase 2 — Hit areas + widget kinds (contract + adapter spike)
 
@@ -663,7 +681,8 @@ but glyph matrices are continuous-flow text (row seams,
 fractional cell metrics), not single labels — that fidelity
 question is still unmeasured and remains this phase's gate.
 Re-reviewed at the Phase 7 change (2026-12-10): still unmeasured,
-unchanged. Re-reviewed again at the pi-repl flip: unchanged.
+unchanged. Re-reviewed again at the pi-repl flip: unchanged. Re-reviewed at
+the zoom flip: unchanged.
 
 ### Phase 7 — HUD and meta-widgets onto the same seams
 
@@ -708,7 +727,7 @@ recaptured/reviewed (at-rest unchanged).
 | HUD widget cards     | `mountMetaWidget` (renderer)   | screen-space pinned/sheet widgets; bodies are DOM text services, chrome inseparable (§1.2 renderer-owned HUD) | none expected; revisit only on a concrete HUD-layer need (Phase 7 trigger) |
 | glyph matrix         | `render.ts`                    | fractional-zoom fidelity                     | Phase 6 gate                                                                                   |
 | live region          | `index.html`                   | screen-reader announcements                  | none expected                                                                                  |
-| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | pi-repl flipped (Phase 1 flip change); zoom surfaces until the zoom flip |
+| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | no in-repo host (both flipped); renderer fallback retained for external hosts |
 | hover action buttons | `HoverMetaWidget`              | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                                            |
 | a11y mirror          | adapter (`AccessibilityLayer`) | SR semantics for native widgets/areas        | none expected (capability-gated, opt-in at mount)                                              |
 | minimap HUD          | `MinimapPlugin`                | screen-space by nature                       | none — permanent exception recorded (Phase 7)                                                         |
@@ -849,6 +868,18 @@ recaptured/reviewed (at-rest unchanged).
   (canvas-only input source — same in zoom); frame heads under
   HUD bars are unreachable until the pane moves (capture-side
   grip resolution covers the grip only).
+- **Titlebar capture artifact** (zoom flip change): hover-revealed
+  FrameNode heads captured half-drawn in headless screenshots —
+  GL backing store correct (readback-verified), SwiftShader
+  compositor tiles stale after WebGL-layer content changes.
+  FrameNode's head is now a separate visibility-toggled mesh (no
+  repaint/realloc on hover crossings; grip is a static body mark,
+  the backend nub carries the resize affordance), and shot
+  scripts capture via a GL-readback `<img>` overlay. Real-GPU
+  browsers were never affected.
+- **Square chrome** (standing rule): no rounded borders — app
+  CSS, note cards, core node defaults, and adapter group/band
+  surfaces are all `border-radius: 0` since this change.
 
 ## 8. Standing triggers carried from TODO8 (unchanged)
 
