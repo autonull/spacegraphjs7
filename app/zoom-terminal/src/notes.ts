@@ -12,6 +12,7 @@ import {
     actOf,
     announceCopy,
     holderOf,
+    nodeIdOf,
     NOTE_MIN_HEIGHT,
     NOTE_MIN_WIDTH,
     targetOf,
@@ -330,9 +331,9 @@ export const mountNotes = (host: NotesHost): NotesController => {
     // World notes are editable graph nodes, not widgets: their text arrives
     // through the stage, so capture it where it is typed and save on idle.
     host.stage.addEventListener('input', (event) => {
-        const holder = holderOf(event);
-        if (!holder?.dataset['nodeId']?.startsWith('note:')) return;
-        const note = find(holder.dataset['nodeId']);
+        const id = nodeIdOf(event);
+        if (!id?.startsWith('note:')) return;
+        const note = find(id);
         if (!note) return;
         note.text = targetOf(event)?.textContent ?? '';
         scheduleSave();

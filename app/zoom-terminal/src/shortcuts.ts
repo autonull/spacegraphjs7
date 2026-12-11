@@ -4,7 +4,7 @@ import type { Find } from './find';
 import type { TermDef } from './layout';
 import type { Overlays } from './overlays';
 import type { Terms } from './terms';
-import { announceCopy, holderOf, insideEvent, keyOfNode } from './util';
+import { announceCopy, insideEvent, ownerKeyOf } from './util';
 
 /**
  * Keyboard and click routing: click-to-focus, the Ctrl+Shift chords, and
@@ -116,11 +116,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         (event) => {
             // The minimap owns its corner: a pan-drag there never refocuses.
             if (insideEvent(event, '.sg-minimap')) return;
-            const holder = holderOf(event);
-            const key =
-                (holder?.dataset.nodeId ? keyOfNode(holder.dataset.nodeId) : '') ||
-                host.keyAtPointer(event.clientX, event.clientY) ||
-                '';
+            const key = ownerKeyOf(event) || host.keyAtPointer(event.clientX, event.clientY) || '';
             if (key && host.defOf(key)) {
                 host.setFocused(key);
                 return;

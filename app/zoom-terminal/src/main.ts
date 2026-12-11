@@ -13,6 +13,7 @@ import {
     type TerminalSink,
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
+import { createCamera } from './camera';
 import { mountFrames, type FrameAction } from './frames';
 import { mountPointer } from './pointer';
 import { mountBars } from './bars';
@@ -219,6 +220,14 @@ const termSizeOf = (def: TermDef): { width: number; height: number } => ({
     height: def.rows * cellHeight(def.scale),
 });
 
+// Camera fits (see camera.ts): everything frames through these three.
+const camera = createCamera({
+    renderer,
+    defs: () => terms.defs,
+    noteKeys: () => notes?.keys() ?? [],
+});
+const { fitAll, fitTerminal, fitPanel } = camera;
+
 const satellites = createSatellites({
     stage,
     defOf,
@@ -246,37 +255,6 @@ const keyboards = createKeyboards({
     status,
     settled: settleLayout,
 });
-
-/** A terminal's live node ids: its matrix plus whichever docked satellites are open. */
-const dockIds = (def: TermDef): string[] => [
-    `${def.key}:screen`,
-    ...(def.panelOpen ? [`${def.key}:panel`] : []),
-    ...(def.keyboardOpen ? [`${def.key}:keyboard`] : []),
-];
-
-/** Every live node id: matrix nodes, their open satellites, and the world notes. */
-const liveIDs = (): string[] => [...terms.defs.flatMap(dockIds), ...(notes?.keys() ?? [])];
-
-// Frame exactly the windows that exist: a stale node left in the graph would
-// otherwise inflate the box and pin the camera at a too-far zoom. Insets keep
-// the title bars (which sit above each surface) clear of the menubar.
-const fitIds = (
-    ids: readonly string[],
-    insets = { top: 40, right: 16, bottom: 16, left: 16 },
-    // Camera flights glide (the core snaps them under reduced motion);
-    // boot passes 0 so the first frame is already framed.
-    duration = 0.45,
-): void => renderer.fit(ids, { padding: 16, insets, duration });
-
-const fitAll = (duration = 0.45): void =>
-    fitIds(liveIDs(), { top: 44, right: 24, bottom: 24, left: 24 }, duration);
-
-const fitTerminal = (key: string): void => fitIds([`${key}:screen`]);
-
-const fitPanel = (key: string): void => {
-    const def = defOf(key);
-    fitIds(def ? dockIds(def) : [`${key}:screen`]);
-};
 
 // ---------------------------------------------------------------------------
 // Terminal lifecycle lives in terms.ts (definitions, sessions, close
@@ -357,12 +335,7 @@ const typeText = (text: string): void => {
     for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
 };
 
-const cameraCentre = (): { x: number; y: number } => {
-    const view = renderer.getViewport?.();
-    return view?.center ? { x: view.center[0], y: view.center[1] } : { x: 0, y: 0 };
-};
-
-const addNote = (): void => notes?.add(cameraCentre());
+const addNote = (): void => notes?.add(camera.centre());
 
 // ---------------------------------------------------------------------------
 // Rename prompt + shortcut help: transient screen-space tools like find.

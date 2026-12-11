@@ -52,6 +52,15 @@ export const insideEvent = (event: Event, selector: string): boolean =>
 export const holderOf = (event: Event): HTMLElement | undefined =>
     targetOf(event)?.closest<HTMLElement>('[data-node-id]') ?? undefined;
 
+/** The graph node id an event started in (`key:screen`, `note:3`), when any. */
+export const nodeIdOf = (event: Event): string | undefined => holderOf(event)?.dataset['nodeId'];
+
+/** The owner key of the graph node an event started in, when any. */
+export const ownerKeyOf = (event: Event): string | undefined => {
+    const id = nodeIdOf(event);
+    return id ? keyOfNode(id) : undefined;
+};
+
 /** The `data-act` value of the actionable ancestor an event started in. */
 export const actOf = (event: Event): string | undefined =>
     targetOf(event)?.closest<HTMLElement>('[data-act]')?.dataset['act'];

@@ -1,0 +1,59 @@
+import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
+import type { TermDef } from './layout';
+
+/**
+ * Camera fits: frame exactly the windows that exist (matrix, open
+ * satellites, notes). A stale node left in the graph would inflate the
+ * box and pin the camera at a too-far zoom; insets keep the title bars
+ * (which sit above each surface) clear of the menubar. Flights glide —
+ * the core snaps them under reduced motion; boot passes 0.
+ */
+
+export type CameraHost = {
+    readonly renderer: SpaceGraphRenderer;
+    defs(): readonly TermDef[];
+    noteKeys(): readonly string[];
+};
+
+export type Camera = {
+    fitAll(duration?: number): void;
+    fitTerminal(key: string): void;
+    fitPanel(key: string): void;
+    /** World point at the centre of the visible region (note spawn anchor). */
+    centre(): { x: number; y: number };
+};
+
+/** A terminal's live node ids: its matrix plus whichever docked satellites are open. */
+const dockIds = (def: TermDef): readonly string[] => [
+    `${def.key}:screen`,
+    ...(def.panelOpen ? [`${def.key}:panel`] : []),
+    ...(def.keyboardOpen ? [`${def.key}:keyboard`] : []),
+];
+
+export const createCamera = (host: CameraHost): Camera => {
+    const fitIds = (
+        ids: readonly string[],
+        insets = { top: 40, right: 16, bottom: 16, left: 16 },
+        duration = 0.45,
+    ): void => host.renderer.fit(ids, { padding: 16, insets, duration });
+
+    const fitTerminal = (key: string): void => fitIds([`${key}:screen`]);
+
+    return {
+        fitAll: (duration = 0.45) =>
+            fitIds(
+                [...host.defs().flatMap(dockIds), ...host.noteKeys()],
+                { top: 44, right: 24, bottom: 24, left: 24 },
+                duration,
+            ),
+        fitTerminal,
+        fitPanel: (key) => {
+            const def = host.defs().find((entry) => entry.key === key);
+            fitIds(def ? dockIds(def) : [`${key}:screen`]);
+        },
+        centre: () => {
+            const centre = host.renderer.getViewport?.()?.center;
+            return centre ? { x: centre[0], y: centre[1] } : { x: 0, y: 0 };
+        },
+    };
+};

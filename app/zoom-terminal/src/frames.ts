@@ -43,15 +43,7 @@ export type FrameStatus = {
 };
 
 export type FrameAction =
-    | 'focus'
-    | 'close'
-    | 'pin'
-    | 'copy'
-    | 'bottom'
-    | 'panel'
-    | 'keyboard'
-    | 'font-down'
-    | 'font-up';
+    'focus' | 'close' | 'pin' | 'copy' | 'bottom' | 'panel' | 'keyboard' | 'font-down' | 'font-up';
 
 export type FramesHost = {
     readonly stage: HTMLElement;

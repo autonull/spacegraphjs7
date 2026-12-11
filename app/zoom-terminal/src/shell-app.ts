@@ -1,7 +1,7 @@
 import { clamp } from '@spacegraphjs/renderer';
 import { createTestApp, Input, ScrollArea, split } from 'tui';
 import { terminalTuiPaste } from 'spacegraphjs/terminal';
-import { createScreenEmitter, type ScreenCause, type TermSession } from './session';
+import { createScreenEmitter, type TermSession } from './session';
 
 /**
  * A shell as a headless `tui` app: ScrollArea of lines + Input prompt, the
