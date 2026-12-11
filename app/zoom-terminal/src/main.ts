@@ -10,8 +10,11 @@ import type { GraphSpec } from 'spacegraphjs';
 import { MinimapPlugin } from 'spacegraphjs/plugins/MinimapPlugin';
 import {
     mountTerminalTuiSpace,
+    terminalTuiLinkAt,
     type TerminalCell,
+    type TerminalLinkRange,
     type TerminalSink,
+    type TerminalTuiLinkHit,
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
 import { createCamera } from './camera';
@@ -104,6 +107,28 @@ const projectWorld = (point: readonly [number, number, number]) => renderer.proj
 const setFocused = (key: string | undefined): void => focus.set(key);
 const focusedKey = (): string | undefined => focus.key();
 
+/** The bare URL under the pointer (its segment underlines; clicks open it). */
+let hoverLink: { key: string; range: TerminalLinkRange } | undefined;
+const hoverLinkOf = (key: string): TerminalLinkRange | null =>
+    hoverLink?.key === key ? hoverLink.range : null;
+const setHoverLink = (next: { key: string; range: TerminalLinkRange } | undefined): void => {
+    const same =
+        (next === undefined && hoverLink === undefined) ||
+        (next !== undefined &&
+            hoverLink !== undefined &&
+            next.key === hoverLink.key &&
+            next.range.y === hoverLink.range.y &&
+            next.range.start === hoverLink.range.start &&
+            next.range.end === hoverLink.range.end);
+    if (same) return;
+    hoverLink = next;
+    reproject();
+};
+const linkAt = (key: string, x: number, y: number): TerminalTuiLinkHit | undefined => {
+    const snapshot = snapshotOf(key);
+    return snapshot ? terminalTuiLinkAt(snapshot, x, y) : undefined;
+};
+
 const terms = createTerms({
     space: () => space,
     wireScreen: (def) => focus.wireScreen(def),
@@ -174,6 +199,8 @@ const zDesc = (): TermDef[] => byZ(-1);
 const projection = mountProjection({
     defs: () => terms.defs,
     snapshotOf,
+    focusedKey,
+    hoverLinkOf,
     // Satellites and frames are ordinary graph nodes in this same projection.
     extraNodes: (list) => [
         ...satellites.nodes(list),
@@ -504,6 +531,8 @@ mountPointer({
     cellIn,
     gridOf,
     linesOf,
+    linkAt,
+    setHoverLink,
     overlays,
 });
 

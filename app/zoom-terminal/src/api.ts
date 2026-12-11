@@ -176,6 +176,24 @@ export const installApi = (host: ApiHost): void => {
             return sel ? { key: sel.key, text: host.overlays.textOf(sel) } : undefined;
         },
         copy: () => host.shortcuts.copySelection(),
+        screenBox: (key: string) => {
+            // The matrix is a canvas plane now: its screen box comes from the
+            // model rect projected, like dock areas — no DOM node to measure.
+            const node = host.renderer.getModel()?.nodes.find((n) => n.id === `${key}:screen`);
+            if (!node) return undefined;
+            const [cx, cy] = node.position;
+            const [w, h] = node.size ?? [0, 0];
+            const a = screenPointOf({ x: cx - w / 2, y: cy - h / 2 });
+            const b = screenPointOf({ x: cx + w / 2, y: cy + h / 2 });
+            return a && b
+                ? {
+                      x: Math.min(a.x, b.x),
+                      y: Math.min(a.y, b.y),
+                      width: Math.abs(b.x - a.x),
+                      height: Math.abs(b.y - a.y),
+                  }
+                : undefined;
+        },
         framePoint: (key: string, areaId: string) => {
             // Head/grip anchors are host geometry; buttons and the pip are
             // core-generated areas, resolved through the live frame node.

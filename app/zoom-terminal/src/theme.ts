@@ -71,6 +71,7 @@ export const SURFACE = {
     note: LIGHT_SCHEME ? '#ffffff' : '#1a1e24',
     line: TOKENS.colors.border,
     text: TOKENS.colors.foreground,
+    accent: TOKENS.colors.selection,
 };
 
 export const THEME = themeFromDesignTokens(TOKENS, {

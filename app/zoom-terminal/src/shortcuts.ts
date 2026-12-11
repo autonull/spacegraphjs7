@@ -118,9 +118,12 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         (event) => {
             // The minimap owns its corner: a pan-drag there never refocuses.
             if (insideEvent(event, '.sg-minimap')) return;
-            // A matrix card's DOM ancestry is creation order, not raise
+            // A screen node's DOM ancestry is creation order, not raise
             // order: when the click owner is a screen node, the geometry
-            // (raise-aware) decides which window was clicked.
+            // (raise-aware) decides which window was clicked. Native chrome
+            // (frame/docked plates, incl. parked over a screen) never
+            // refocuses from the click: its own press owns the gesture, and
+            // window focus moves on grab (frames) or not at all (plates).
             const key =
                 (nodeIdOf(event)?.endsWith(':screen')
                     ? host.keyAtPointer(event.clientX, event.clientY)
@@ -129,7 +132,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
                 host.keyAtPointer(event.clientX, event.clientY) ||
                 '';
             if (key && host.defOf(key)) {
-                host.setFocused(key);
+                if (!host.inFrameChrome(event.clientX, event.clientY)) host.setFocused(key);
                 return;
             }
             if (

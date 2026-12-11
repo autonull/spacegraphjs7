@@ -51,6 +51,7 @@ export type Zt = {
     capabilities(): string[];
     metaframes(): { active(): { affordance: string }[] };
     framePoint(key: string, areaId: string): { x: number; y: number } | undefined;
+    screenBox(key: string): { x: number; y: number; width: number; height: number } | undefined;
     dockPoint(id: string, areaId: string): { x: number; y: number } | undefined;
     dockArea(
         id: string,
@@ -63,9 +64,11 @@ export type Zt = {
         getModel(): {
             nodes: {
                 id: string;
+                kind?: string;
                 label?: string;
                 position: [number, number, number];
                 size: [number, number, number];
+                data?: Record<string, unknown>;
             }[];
         } | null;
     };
@@ -121,7 +124,7 @@ export const centerOf = async (page: Page, selector: string) => {
 
 /** A window's one matrix node: its box is exactly the rendered grid. */
 export const matrixOf = async (page: Page, key: string) => {
-    const box = await page.locator(`[data-node-id="${key}:screen"]`).boundingBox();
+    const box = await page.evaluate((k) => window.__zt.screenBox(k), key);
     if (!box) throw new Error(`no matrix for ${key}`);
     const def = await page.evaluate(
         (k) => window.__zt.defs().find((entry) => entry.key === k),

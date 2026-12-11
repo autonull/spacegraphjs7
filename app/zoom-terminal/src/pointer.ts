@@ -1,8 +1,13 @@
 import type { Geometry } from './geometry';
 import type { Overlays } from './overlays';
 import type { TermDef } from './layout';
-import { terminalWordAt, type TerminalCell } from 'spacegraphjs/terminal';
-import { insideEvent, wheelLines } from './util';
+import {
+    terminalWordAt,
+    type TerminalCell,
+    type TerminalLinkRange,
+    type TerminalTuiLinkHit,
+} from 'spacegraphjs/terminal';
+import { wheelLines } from './util';
 
 /**
  * Pointer gestures over the space: press-to-focus, drag-select, mouse
@@ -23,6 +28,10 @@ export type PointerHost = {
     gridOf(def: TermDef): { readonly columns: number; readonly rows: number } | undefined;
     /** Visible screen lines, for word selection. */
     linesOf(key: string): readonly string[] | undefined;
+    /** The bare URL covering a cell, resolved against the painted segments. */
+    linkAt(key: string, x: number, y: number): TerminalTuiLinkHit | undefined;
+    /** Underline state for the hovered URL segment (`undefined` clears). */
+    setHoverLink(next: { key: string; range: TerminalLinkRange } | undefined): void;
     overlays: Overlays;
 };
 
@@ -36,9 +45,15 @@ export const mountPointer = (host: PointerHost): void => {
             const cell = host.cellAtPointer(event);
             if (!cell) return;
             host.setFocused(cell.key);
-            // A clicked link opens: focus the window, but hand the press to the
-            // anchor instead of swallowing it as selection/mouse input.
-            if (insideEvent(event, '.tg-tui-text a')) return;
+            // A clicked link opens in a new tab: focus the window, but hand
+            // the press to the URL instead of swallowing it as selection or
+            // mouse input (the canvas glyphs carry no anchors to defer to).
+            const link = host.linkAt(cell.key, cell.x, cell.y);
+            if (link) {
+                window.open(link.url, '_blank', 'noopener');
+                return;
+            }
+            host.setHoverLink(undefined);
             const def = host.defOf(cell.key);
             if (!def) return;
             // A program that tracks the mouse owns the pointer; Shift (or a plain
@@ -78,7 +93,18 @@ export const mountPointer = (host: PointerHost): void => {
             overlays.select({ ...current, focus: point });
             return;
         }
-        if (!mouseDragging) return;
+        if (!mouseDragging) {
+            // Hovered URL segments underline (host state; the screen node
+            // repaints only when the hovered range actually changes).
+            const cell = host.cellAtPointer(event);
+            const link = cell ? host.linkAt(cell.key, cell.x, cell.y) : undefined;
+            host.setHoverLink(
+                cell && link
+                    ? { key: cell.key, range: { y: link.y, start: link.start, end: link.end } }
+                    : undefined,
+            );
+            return;
+        }
         const cell = host.cellAtPointer(event);
         if (cell) cell.target.mouseMove(cell.x, cell.y, 'left');
     });

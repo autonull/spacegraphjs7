@@ -120,82 +120,10 @@
             #graph canvas {
                 display: block;
             }
-            /* One node per terminal: the whole character matrix in one block.
-               A single text flow cannot seam between lines at fractional zoom,
-               and its box is exactly the grid's width and line pitch. */
-            #graph .zt-matrix-node {
-                /* The node box is a flex column: its inner wrapper and content
-                   then have a definite height, so the matrix fills the grid.
-                   The built core leaves `display` off the inline card style;
-                   this is what gives the glyph and cell layers their box. */
-                display: flex;
-                flex-direction: column;
-                font-family:
-                    ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
-                /* Terminals want fixed advances: no kerning, no ligatures and
-                   no optical sizing, so a cell is one em ratio at every scale. */
-                text-rendering: geometricPrecision;
-                font-optical-sizing: none;
-                font-kerning: none;
-                font-variant-ligatures: none;
-                font-feature-settings:
-                    'kern' 0,
-                    'liga' 0,
-                    'calt' 0;
-            }
-            #graph .zt-matrix-node .node-content {
-                /* The matrix is exactly its box: no scrollbar, no gap. */
-                overflow: hidden !important;
-            }
-            #graph .zt-matrix {
-                position: relative;
-                width: 100%;
-                height: 100%;
-                overflow: hidden;
-                font: inherit;
-                line-height: inherit;
-                white-space: pre;
-                text-align: left;
-                /* A hairline shared with the window: screen-space, so it stays
-                   one pixel at any zoom and the wall reads as windows. */
-                box-shadow: inset 0 0 0 calc(1px / var(--zt-scale, 1))
-                    color-mix(in srgb, var(--line) 55%, transparent);
-            }
-            /* Cell backgrounds are row-height rects: an inline background
-               would stop at the font box and leave a gap between lines. */
-            #graph .tg-tui-cells {
-                position: absolute;
-                inset: 0;
-                pointer-events: none;
-            }
-            #graph .tg-tui-cells i {
-                position: absolute;
-                display: block;
-            }
-            #graph .tg-tui-cells .tg-tui-cell-cursor {
-                /* One screen pixel at any zoom: the outline is chrome, not a
-                   cell, so it must not grow with the camera. */
-                outline-width: calc(1px / var(--zt-scale, 1));
-                outline-style: solid;
-                outline-color: var(--accent);
-                outline-offset: calc(-1px / var(--zt-scale, 1));
-            }
-            /* The glyph layer: one text flow, no per-row boxes. */
-            #graph .tg-tui-text {
-                position: absolute;
-                inset: 0;
-                margin: 0;
-                padding: 0;
-                font: inherit;
-                line-height: inherit;
-                white-space: pre;
-                overflow: hidden;
-                text-align: left;
-            }
             #graph .spacegraph-html-node {
                 box-shadow: none !important;
                 /* No core control-state outline: the frame head and the
-                   matrix inset shadow carry focus in this host. */
+                   screen hairline carry focus in this host. */
                 outline: none !important;
             }
             #graph .spacegraph-html-node .resize-handle,
@@ -288,14 +216,6 @@
                 margin: 0;
                 color: var(--muted);
             }
-            /* URL runs in the glyph flow: accent colour only, same metrics. */
-            #graph .tg-tui-text a {
-                color: var(--accent);
-                text-decoration: none;
-            }
-            #graph .tg-tui-text a:hover {
-                text-decoration: underline;
-            }
             /* Text selection and find matches paint as renderer overlay quads
                (world rects on the adapter's overlay canvas): they track the
                camera with the cells they cover and need no host layer. */
@@ -323,10 +243,6 @@
             }
             /* Window frames are native nodes (FrameNode canvas plates):
                the plate grammar that lived here is gone. */
-            #graph .zt-matrix-node.focused .zt-matrix {
-                box-shadow: inset 0 0 0 calc(1px / var(--zt-scale, 1))
-                    color-mix(in srgb, var(--accent) 70%, transparent);
-            }
             /* The meta-widget head bar is a grab grip: flex row, grab cursor,
                no text selection while dragging. (Frame/docked heads are
                native plates now.) */

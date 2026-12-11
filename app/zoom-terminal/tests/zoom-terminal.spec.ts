@@ -133,6 +133,63 @@ const overlayPaintedIn = (page: Page, box: Box): Promise<boolean> =>
         return false;
     }, box);
 
+/**
+ * Whether the GL canvas painted glyph pixels inside a screen box (the matrix
+ * is renderer text now: one canvas texture read back through an <img>, the
+ * shot.ts trick for headless SwiftShader tile lag). Pixels differing from
+ * the screen background colour count as glyphs.
+ */
+const glyphsPaintedIn = (page: Page, box: Box): Promise<boolean> =>
+    page.evaluate(async (rect) => {
+        const gl = document.querySelector<HTMLCanvasElement>(
+            'canvas:not([data-sg-affordance-overlay])',
+        );
+        if (!gl?.width || !gl.height) return false;
+        const node = window.__zt.renderer
+            .getModel()
+            ?.nodes.find((candidate) => candidate.id.endsWith(':screen'));
+        const bgHex = ((node?.data?.['background'] as string | undefined) ?? '#16191d').replace(
+            '#',
+            '',
+        );
+        const bg = [0, 2, 4].map((at) => Number.parseInt(bgHex.slice(at, at + 2), 16));
+        const img = new Image();
+        await new Promise<void>((resolve) => {
+            img.onload = () => resolve();
+            img.src = gl.toDataURL('image/png');
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        const bounds = gl.getBoundingClientRect();
+        const scaleX = canvas.width / bounds.width;
+        const scaleY = canvas.height / bounds.height;
+        const left = Math.max(0, Math.floor((rect.x + 2 - bounds.left) * scaleX));
+        const top = Math.max(0, Math.floor((rect.y + 2 - bounds.top) * scaleY));
+        const width = Math.max(
+            0,
+            Math.min(canvas.width - left, Math.floor((rect.width - 4) * scaleX)),
+        );
+        const height = Math.max(
+            0,
+            Math.min(canvas.height - top, Math.floor((rect.height - 4) * scaleY)),
+        );
+        if (!width || !height) return false;
+        const data = ctx.getImageData(left, top, width, height).data;
+        let glyphs = 0;
+        for (let index = 0; index < data.length; index += 4) {
+            if (
+                Math.abs(data[index]! - bg[0]!) > 24 ||
+                Math.abs(data[index + 1]! - bg[1]!) > 24 ||
+                Math.abs(data[index + 2]! - bg[2]!) > 24
+            )
+                glyphs++;
+        }
+        return glyphs > 20;
+    }, box);
+
 /** A frame anchor's screen point (head centre, grip centre, or a named area). */
 const framePointOf = async (page: Page, key: string, areaId: string) => {
     const point = await page.evaluate(([k, area]) => window.__zt.framePoint(k, area), [
@@ -962,21 +1019,19 @@ test('paste carries no bracketed framing into a program that never asked', async
 });
 
 test('one matrix node per window draws no row boxes to seam', async ({ page }) => {
-    const ids = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('[data-node-id]')].map(
-            (element) => element.dataset['nodeId'],
-        ),
+    // One native tui-screen node per window: no DOM matrix at all, so no
+    // per-row boxes exist to seam (and no :screen DOM element either).
+    const screens = await page.evaluate(() =>
+        (window.__zt.renderer.getModel()?.nodes ?? [])
+            .filter((node) => node.id.endsWith(':screen'))
+            .map((node) => ({ id: node.id, kind: node.kind })),
     );
-    expect(ids.filter((id) => id?.endsWith(':screen'))).toHaveLength(4);
-    expect(ids.some((id) => /^(build|shell|logs|notes):\d+$/.test(id ?? ''))).toBe(false);
-    const nodes = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('.zt-matrix-node')].map((node) => ({
-            pre: node.querySelectorAll('pre.tg-tui-text').length,
-            layers: node.querySelectorAll('.tg-tui-cells').length,
-        })),
+    expect(screens).toHaveLength(4);
+    expect(screens.every((node) => node.kind === 'tui-screen')).toBe(true);
+    const domMatrix = await page.evaluate(
+        () => document.querySelectorAll('.zt-matrix-node, .tg-tui-text, .tg-tui-cells').length,
     );
-    expect(nodes).toHaveLength(4);
-    expect(nodes.every((node) => node.pre === 1 && node.layers === 1)).toBe(true);
+    expect(domMatrix).toBe(0);
 
     // The frame plate and the matrix share one rect (the frame centre sits
     // half a head-height above it): no 1px ring, no drift.
@@ -1004,34 +1059,43 @@ test('one matrix node per window draws no row boxes to seam', async ({ page }) =
 });
 
 test('the matrix fills its node, so the glyphs and cells are not clipped', async ({ page }) => {
-    // A redraw streams in over several frames; measure once every window has
-    // glyphs, so a mid-redraw blank screen cannot fake a clipped matrix.
+    // A redraw streams in over several frames; measure once every window's
+    // glyph runs carry text, so a mid-redraw blank screen cannot fake a
+    // clipped matrix. The screen box is the model rect projected — the
+    // canvas texture fills it by construction (size = the grid's own dims).
     await page.waitForFunction(
         () =>
-            [...document.querySelectorAll('.zt-matrix-node pre.tg-tui-text')].every(
-                (pre) => (pre.textContent ?? '').trim().length > 0,
-            ),
+            (window.__zt.renderer.getModel()?.nodes ?? [])
+                .filter((node) => node.id.endsWith(':screen'))
+                .every((node) => {
+                    const rows = (node.data?.['rows'] as { runs: { text: string }[] }[]) ?? [];
+                    return (
+                        rows
+                            .flatMap((row) => row.runs.map((run) => run.text))
+                            .join('')
+                            .trim().length > 0
+                    );
+                }),
         undefined,
         { timeout: 5000 },
     );
-    const boxes = await page.evaluate(() =>
-        [...document.querySelectorAll<HTMLElement>('.zt-matrix-node')].map((node) => {
-            const matrix = node.querySelector<HTMLElement>('.zt-matrix')!;
-            const pre = node.querySelector<HTMLElement>('pre.tg-tui-text')!;
-            return {
-                key: node.closest<HTMLElement>('[data-node-id]')?.dataset['nodeId'] ?? '?',
-                node: node.getBoundingClientRect().height,
-                matrix: matrix.getBoundingClientRect().height,
-                pre: pre.getBoundingClientRect().height,
-                text: pre.textContent?.trim().length ?? 0,
-            };
-        }),
-    );
-    expect(boxes).toHaveLength(4);
-    for (const box of boxes) {
-        expect(box.text, box.key).toBeGreaterThan(0);
-        expect(Math.abs(box.matrix - box.node)).toBeLessThan(1.5);
-        expect(Math.abs(box.pre - box.matrix)).toBeLessThan(1.5);
+    for (const key of ['build', 'shell', 'logs', 'notes']) {
+        const matrix = await matrixOf(page, key);
+        expect(matrix.box.width, key).toBeGreaterThan(0);
+        expect(matrix.box.height, key).toBeGreaterThan(0);
+        // Glyphs actually painted across the top rows (not a blank texture).
+        await expect
+            .poll(
+                () =>
+                    glyphsPaintedIn(page, {
+                        x: matrix.box.x,
+                        y: matrix.box.y,
+                        width: matrix.box.width,
+                        height: matrix.height * 3,
+                    }),
+                { timeout: 5000 },
+            )
+            .toBe(true);
     }
 });
 
@@ -1269,11 +1333,20 @@ test('the control satellite copies the terminal working directory', async ({ pag
     await allowClipboard(page);
     await togglePanel(page, 'shell');
     await page.waitForTimeout(400);
-    await clickDock(page, 'shell:panel', 'cwd');
-    await page.waitForTimeout(300);
     const cwd = await cwdOf(page, 'shell');
     expect(cwd).toBeTruthy();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cwd);
+    // The panel-open camera fit is still tweening on a cold PTY boot, so one
+    // click at a computed point can land stale: re-click at the live point
+    // until the copy lands rather than trusting a single shot.
+    await expect
+        .poll(
+            async () => {
+                await clickDock(page, 'shell:panel', 'cwd');
+                return page.evaluate(() => navigator.clipboard.readText());
+            },
+            { timeout: 8000 },
+        )
+        .toBe(cwd);
     expect(await page.locator('#status').textContent()).toContain('copied cwd');
 });
 
@@ -1511,11 +1584,13 @@ test('find can match case-insensitively from the find bar', async ({ page }) => 
 });
 
 test('terminal glyphs render in a monospace font', async ({ page }) => {
-    // One atomic read in a single evaluate: a re-projection landing between a
-    // locator resolve and its evaluate would detach the node mid-read.
+    // The screen node's declared font is the monospace stack its cell math
+    // measures in (the canvas texture paints with exactly it).
     const family = await page.evaluate(() => {
-        const el = document.querySelector('[data-node-id="shell:screen"] .tg-tui-text');
-        return el ? getComputedStyle(el).fontFamily : '';
+        const node = window.__zt.renderer
+            .getModel()
+            ?.nodes.find((candidate) => candidate.id === 'shell:screen');
+        return (node?.data?.['fontFamily'] as string | undefined) ?? '';
     });
     expect(family).toMatch(/mono/i);
 });
@@ -1710,17 +1785,33 @@ test('echoed URLs render as links with untouched metrics', async ({ page }) => {
     await readyOf(page);
     await typeIn(page, 'shell', 'echo go https://example.com/path?q=1 end');
     await page.waitForTimeout(700);
-    const link = page
-        .locator(
-            '[data-node-id="shell:screen"] .tg-tui-text a[href="https://example.com/path?q=1"]',
-        )
-        .first();
-    await expect(link).toBeVisible();
-    expect(await link.getAttribute('target')).toBe('_blank');
-    // The command echo and its output both linkify; nothing else does.
-    expect(
-        await page.locator('[data-node-id="shell:screen"] .tg-tui-text a').count(),
-    ).toBeGreaterThanOrEqual(1);
+    // The glyph runs carry the URL as link segments at exact cell offsets —
+    // the command echo and its output both linkify; nothing else does.
+    const links = await page.evaluate(() => {
+        const node = window.__zt.renderer
+            .getModel()
+            ?.nodes.find((candidate) => candidate.id === 'shell:screen');
+        const rows =
+            (node?.data?.['rows'] as
+                | { y: number; runs: { start: number; end: number; link?: string }[] }[]
+                | undefined) ?? [];
+        return rows.flatMap((row) =>
+            row.runs
+                .filter((run) => run.link !== undefined)
+                .map((run) => ({ y: row.y, start: run.start, end: run.end, url: run.link! })),
+        );
+    });
+    expect(links.length).toBeGreaterThanOrEqual(1);
+    expect(links.every((link) => link.url === 'https://example.com/path?q=1')).toBe(true);
+    // Clicking a painted URL cell opens it in a new tab (host-resolved; the
+    // canvas glyphs carry no anchors).
+    const target = links[links.length - 1]!;
+    const point = await cellCenter(page, 'shell', target.start + 2, target.y);
+    const popupPromise = page.waitForEvent('popup', { timeout: 5000 });
+    await page.mouse.click(point.x, point.y);
+    const popup = await popupPromise;
+    expect(popup.url()).toBe('https://example.com/path?q=1');
+    await popup.close();
 });
 
 test('find steps to a match older than the viewport and scrolls to it', async ({ page }) => {
@@ -1792,7 +1883,8 @@ test('focusing an overlapped window raises it above its neighbour', async ({ pag
     const order = await orderOf();
     expect(order.indexOf('build:screen')).toBeGreaterThan(order.indexOf('shell:screen'));
 
-    const buildCentre = await centerOf(page, '[data-node-id="build:screen"]');
+    const buildBox = (await matrixOf(page, 'build')).box;
+    const buildCentre = { x: buildBox.x + buildBox.width / 2, y: buildBox.y + buildBox.height / 2 };
     await page.mouse.click(buildCentre.x, buildCentre.y);
     await page.waitForTimeout(300);
     expect(await focusedOf(page)).toBe('build');
@@ -1855,10 +1947,11 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
 test('a satellite parked over its terminal still answers its steppers', async ({ page }) => {
     await togglePanel(page, 'shell');
     await page.waitForTimeout(900);
-    // Park the panel over the shell matrix itself: the DOM card intercepts
-    // presses there, so the host resolves the plate areas itself.
+    // Park the panel over the shell matrix itself: presses resolve to the
+    // plate areas host-side (the frame grip seam), never to the matrix.
     const head = await dockPointOf(page, 'shell:panel', 'head');
-    const centre = await centerOf(page, '[data-node-id="shell:screen"]');
+    const shellBox = (await matrixOf(page, 'shell')).box;
+    const centre = { x: shellBox.x + shellBox.width / 2, y: shellBox.y + shellBox.height / 2 };
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.move(centre.x, centre.y, { steps: 12 });
@@ -1896,13 +1989,12 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
     // chrome slicing across the card, and the press must not land on logs.
     const probe = await page.evaluate((key) => {
         const note = document.querySelector(`[data-node-id="${key}"]`)?.getBoundingClientRect();
-        const logs = document
-            .querySelector('[data-node-id="logs:screen"]')
-            ?.getBoundingClientRect();
+        const logs = window.__zt.screenBox('logs');
         if (!note || !logs) return null;
-        const x = Math.max(note.left, logs.left) + 10;
-        const y = Math.max(note.top, logs.top) + 10;
-        return x < Math.min(note.right, logs.right) && y < Math.min(note.bottom, logs.bottom)
+        const x = Math.max(note.left, logs.x) + 10;
+        const y = Math.max(note.top, logs.y) + 10;
+        return x < Math.min(note.right, logs.x + logs.width) &&
+            y < Math.min(note.bottom, logs.y + logs.height)
             ? { x, y }
             : null;
     }, noteKey);
