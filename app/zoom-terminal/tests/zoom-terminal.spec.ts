@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cellCenter, centerOf, matrixOf, readyOf, type Def, type Status } from '../scripts/harness';
+import { cellCenter, matrixOf, readyOf, type Def, type Status } from '../scripts/harness';
 
 /** Every capability this build had before the plan; it may only grow. */
 const CAPABILITIES = [

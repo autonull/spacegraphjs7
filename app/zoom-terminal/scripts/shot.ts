@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
-import { BASE, cellCenter, centerOf, matrixOf, readyOf, startVite } from './harness';
+import { BASE, cellCenter, matrixOf, readyOf, startVite } from './harness';
 
 /**
  * Local screenshots for review. Everything is captured from the simulated
