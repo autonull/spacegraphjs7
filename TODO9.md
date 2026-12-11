@@ -150,14 +150,35 @@ attribution), root 1763/1763, adapter 32/32, `pnpm run check`
 clean, shots recaptured/reviewed. Details and findings in the
 Phase 3 section.
 
-**Remaining work, in facilitation order:** (1) Phase 4
-satellites/keyboard native (unblocked; contract gap closed in
-Phase 2, mirror + outside-mesh landed). (2) Phase 7 meta-widget
-chrome (blocked on Phase 4's seams), and Phase 1's pi-repl flip
-(cursor+chip parity in the backend). (3) Phase 6 stays
-conditional on renderer-text fidelity for glyph flow.
-(4) Phase 7's `MinimapPlugin`: recommend recording the permanent
-§6 exception (already drafted in §6) when Phase 7 opens.
+**Status after the Phase 4 change (2026-12-10):** Phase 4 landed
+— control satellites and the on-screen keyboard are native
+`plate` nodes (core `PlateNode` canvas plates with layout-generated
+hit areas: head/title/stepper/key/foot buttons over a body backdrop
+area); HTML string building, `closest()` act routing, the
+pointerdown/click replay, and the satellite/keyboard CSS grammar
+are deleted. Acts land on renderer press (`nodePointerDown`
+areaId); the trailing click is consumed by pointerId — which
+`nodeClick` now carries (core + contract + adapter) — while
+synthesized clicks (a11y-mirror activation, no pointerId) act
+once, with no hold-to-repeat. Park-drag and sticky modifiers stay
+host state; header tap renames at pointerup. Presses over a DOM
+card (a plate parked over a matrix) resolve host-side from the
+live node's areas, the frame grip seam. Zoom-terminal opts into
+the a11y mirror, so plate buttons (toggle keys as on/off) keep SR
+semantics. Evidence: zoom e2e 60/60 (new parked-over-matrix test;
+sticky-modifier + mirror-activation assertions migrated), root
+1769/1769, adapter 34/34, renderer 36/36, `pnpm run check` clean;
+shots recaptured/reviewed (`06b` satellite, `12` keyboard;
+at-rest overview unchanged). Details and findings in the Phase 4
+section.
+
+**Remaining work, in facilitation order:** (1) Phase 7
+meta-widget chrome (unblocked now that Phases 3–4 seams exist),
+and Phase 1's pi-repl flip (cursor+chip parity in the backend).
+(2) Phase 6 stays conditional on renderer-text fidelity for glyph
+flow. (3) Phase 7's `MinimapPlugin`: recommend recording the
+permanent §6 exception (already drafted in §6) when Phase 7
+opens.
 
 ---
 
@@ -240,10 +261,12 @@ conditional on renderer-text fidelity for glyph flow.
 
 Pixel-measurement inventory (Phase 0 keeps this list current with
 file-level entries): `metaframe.ts` `pin()` rect reads;
-`docked.ts`/`satellite.ts`/`keyboard.ts` HTML markup + DOM act
-routing (Phase 4); `meta-widget.ts` chrome rect reads (Phase 7);
-`MinimapPlugin` px settings + injected styles. (`frames.ts` and
-plate CSS rows deleted by Phase 3.)
+`meta-widget.ts` chrome rect reads (Phase 7); `MinimapPlugin` px
+settings + injected styles. (`frames.ts` and plate CSS rows
+deleted by Phase 3; `docked.ts`/`satellite.ts`/`keyboard.ts` HTML
+markup + DOM act routing deleted by Phase 4 — zero `zt-satellite`/
+`zt-keyboard`/`zt-kbd` references remain in app src or
+`index.html`.)
 
 Phase 0 counts (2026-12-10, `grep` over app + contract + interaction
 code; renderer-internal canvas-rect reads in core picking are
@@ -255,7 +278,10 @@ rect×5 + `offsetHeight`×2; `MinimapPlugin.ts` rect×1 + px settings.
 `place(`×0 and no `zt-selection` references; `frames.ts`
 `place(`×1/`offsetHeight`×2/`clipPath`×1 by Phase 3 — frames are
 native nodes now, no plate pinning/measuring remains there.)
-Phase 7 deletes the `meta-widget.ts` chrome row.
+Phase 7 deletes the `meta-widget.ts` chrome row. (Phase 4 deleted
+the satellite/keyboard rows: `grep data-zt-act|data-zt-kbd` over
+app src is 0 outside a doc comment, and the ~120-line
+satellite/keyboard CSS grammar is gone from `index.html`.)
 
 ## 3. Target architecture
 
@@ -344,6 +370,18 @@ ariaLabel?, tabIndex? }[]` on the contract node, mapped through
    **Landed.** The flag now means: the adapter draws a tinted outline
    around hovered nodes with declared `affordances`, unless the node
    sets `data.metaWidget === false` (host draws its own chrome).
+5. **Plate kind + click pointerId** — a retained docked panel kind
+   whose core node draws rows of declared items and generates its
+   areas (Phase 4), and `nodeClick.pointerId` so press-acting hosts
+   can consume the trailing click while synthesized (mirror)
+   clicks still act. **Landed.** Kind `plate` maps to core
+   `PlateNode` (`widgetKinds` lists `plate`); mirror items derive
+   from declared title/head/row/foot items, `pressed` items as
+   toggle on/off. `nodeClick` carries the press pointerId when the
+   click followed a real press (absent on mirror activation).
+   DOM-node count for the migrated surface: satellites/keyboards
+   went from one `HtmlNode` card plus a DOM button per control
+   (60+ keys on a keyboard) to zero DOM nodes.
 
 ## 5. Phases
 
@@ -494,13 +532,40 @@ Steppers and keys as hit-area nodes on their docked bodies
 that existed to survive DOM re-projection. Sticky modifiers and
 hold-to-repeat are state — untouched. Gate: satellite park/follow/
 side e2e, keyboard repeat, shots `06`/`12`.
-**Unblocked:** spike GO + a11y mirror + outside-mesh areas all
-landed (see Phase 2).
-The contract gap is closed (`nodePointerDown` attribution landed),
-so hold-to-repeat can start at press time. Park-drag, sticky
-modifiers, and satellite act logic stay host state; flex ratios in
-CSS become node-local area rects; toggle `aria-pressed` parity
-rides the mirror item state (`on`/`off` text) once migrated.
+**Landed.** Core gains `PlateNode` (registered in defaults): an
+opaque canvas plate drawing a head strip (title + head buttons),
+body rows (labels, outputs, buttons — fixed or flex-weighted, so
+CSS flex ratios became node-local area rects), and an optional
+foot row, generating hit areas from the same layout over a
+full-plate `body` backdrop area; labels regenerate per zoom band
+like widgets/frames, redraws are spec-memoized, and hover/pressed
+shading rides core pointer events. Contract kind `plate` maps to
+it (`widgetKinds` lists `plate`); the a11y mirror derives
+title/head/row/foot items from declared data, `pressed` items as
+toggle `on`/`off`. Zoom: `docked.ts` declares plate content per
+def instead of HTML strings; acts land on press, hold-to-repeat
+starts at press, and sticky modifiers/satellite acts stay host
+state untouched. Park-drag still stores a world offset from the
+docked spot (head area, buttons exempt as later-declared areas);
+the satellite title tap renames at pointerup when the drag never
+moved. Findings landed along the way: trailing clicks are
+consumed by pointerId (`nodeClick` now carries it — press-acted
+areas ignore their synthesized click, pointerId-less mirror
+activations act once and never start repeat); a plate parked over
+a matrix DOM card resolves presses host-side from the live node's
+areas (the frame grip seam), with the same world-rect exclusion
+from terminal cell picking that frames use; zoom-terminal opts
+into the a11y mirror so migrated buttons keep SR semantics (its
+keydown guard now keys off the mirror host, not satellite DOM).
+Deleted: HTML string building in `satellite.ts`/`keyboard.ts`,
+`closest('[data-zt-act]')` routing, the pointerdown/click replay,
+the DOM node cards, and ~120 lines of satellite/keyboard CSS.
+Gate evidence: zoom e2e 60/60 (satellite park/follow/side,
+keyboard sticky/repeat/reload, new parked-over-matrix stepper
+test, mirror toggle + mirror-activation assertions), root
+1769/1769, adapter 34/34, check clean; shots recaptured and
+reviewed (`06b-control-panel.png`, `12-keyboard.png`; at-rest
+overview unchanged).
 
 ### Phase 5 — Selection + find highlights native
 
@@ -550,11 +615,14 @@ question is still unmeasured and remains this phase's gate.
 exception); `meta-widget.ts` chrome (heads/resize) migrates to
 hit-area nodes — pinned-note bodies stay `contenteditable` per
 §6. Sequenced last so nothing migrates twice.
-**Not started.** Recommendation recorded for the decider: register
-`MinimapPlugin` as a permanent §6 exception (screen-space by nature
-per §1.2; settings move to core-owned HUD units only if a concrete
-host need appears). Meta-widget chrome migration stays blocked on
-Phase 3's native-frame work.
+**Not started; unblocked.** Recommendation recorded for the
+decider: register `MinimapPlugin` as a permanent §6 exception
+(screen-space by nature per §1.2; settings move to core-owned HUD
+units only if a concrete host need appears). Meta-widget chrome
+migration is unblocked: Phase 3's `FrameNode` seams (head/grip
+areas) and Phase 4's `PlateNode` (rows of declared items) cover
+what the chrome needs; pinned-note bodies stay `contenteditable`
+per §6 either way.
 
 ## 6. DOM-island register (exhaustive; anything not listed is a bug)
 
@@ -644,6 +712,22 @@ Phase 3's native-frame work.
   focused. With no focused handler, legacy bindings are unchanged
   (Space zooms the hovered node). `tabIndex < 0` excluded from
   traversal only; disabled excluded from traversal and activation.
+- **Press-act click consumption** (Phase 4): a host that acts on
+  `nodePointerDown` consumes the trailing click by `pointerId`
+  (`nodeClick` carries it when the click followed a real press);
+  pointerId-less clicks are synthesized (mirror activation) and
+  act once — mirror activation never starts hold-to-repeat, since
+  there is no held pointer. Plate areas also include a full-plate
+  `body` backdrop (`act: 'body'`, declared first) so any press on
+  the plate is owned by it instead of panning/falling through.
+- **DOM-interception resolution** (Phase 4): a native plate parked
+  over a DOM card (matrix/note) never sees the press — the card
+  intercepts it above the canvas. The host resolves the press
+  stage-capture-side from the live node's areas when the point is
+  over a DOM surface (the frame grip/pip seam generalized), and
+  excludes docked rects from terminal cell picking. Recorded
+  limit: resolution needs the live node lookup, so it follows the
+  same host-geometry pattern as frames rather than core picking.
 - **A11y mirror landed** (Phase 2 decision): extend
   `AccessibilityLayer`, adapter-owned behind the `a11yMirror`
   capability, opt-in at mount (`a11yMirror: true`). Per-widget
