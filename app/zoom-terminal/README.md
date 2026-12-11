@@ -169,7 +169,9 @@ itself remains the trust boundary.
   mode chip (`pty`/`sim`, retry).
 - `src/cell-math.ts` — pure grid math: point→cell, cell block→world rect,
   selection rows, wheel lines. `src/live-node.ts` — frame and plate hit
-  areas resolved on the live projected node.
+  areas resolved on the live projected node. `src/node-ids.ts` — the
+  `key:suffix` / `note:N` node-id scheme: builders, suffix constants and
+  parsers, written once for every host module.
 - `src/page-sink.ts` — the renderer sink and event seam; `src/link-hover.ts`
   — the hovered bare URL in a window; `src/metaframes.ts` — live hover
   affordances over the frames.

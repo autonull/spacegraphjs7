@@ -109,6 +109,17 @@ export const createShellApp = (
         return state.dirs.has(path) ? path : undefined;
     };
 
+    /** Link a new entry under its parent; a missing directory is reported. */
+    const linkNew = (arg: string, command: string, entry: (name: string) => string) => {
+        const path = resolvePath(state.cwd, arg);
+        const { parent, name } = parentAndName(path);
+        if (!linkEntry(state, parent, entry(name))) {
+            push(`${command}: no such directory: ${arg}`);
+            return undefined;
+        }
+        return { path, name };
+    };
+
     /** One built-in command: the raw argument text and its split words. */
     type Command = (arg: string, args: readonly string[]) => void;
 
@@ -159,19 +170,18 @@ export const createShellApp = (
             const path = resolvePath(state.cwd, arg);
             if (state.dirs.has(path) || state.files.has(path))
                 return push(`mkdir: ${arg}: already exists`);
-            const { parent, name } = parentAndName(path);
-            if (!linkEntry(state, parent, `${name}/`))
-                return push(`mkdir: no such directory: ${arg}`);
-            state.dirs.set(path, []);
+            const target = linkNew(arg, 'mkdir', (name) => `${name}/`);
+            if (!target) return;
+            state.dirs.set(target.path, []);
             push(`mkdir ${arg}`);
         },
         touch: (arg) => {
             if (!arg) return push('touch: usage: touch NAME');
             const path = resolvePath(state.cwd, arg);
             if (state.dirs.has(path)) return push(`touch: ${arg}: is a directory`);
-            const { parent, name } = parentAndName(path);
-            if (!linkEntry(state, parent, name)) return push(`touch: no such directory: ${arg}`);
-            if (!state.files.has(path)) state.files.set(path, '');
+            const target = linkNew(arg, 'touch', (name) => name);
+            if (!target) return;
+            if (!state.files.has(target.path)) state.files.set(target.path, '');
             push(`touch ${arg}`);
         },
         history: () => push(...state.history.map((entry, i) => `  ${i + 1}  ${entry}`)),

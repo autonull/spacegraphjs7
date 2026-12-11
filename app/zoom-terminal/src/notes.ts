@@ -123,6 +123,12 @@ export const mountNotes = (host: NotesHost): NotesController => {
         host.onChange();
     };
 
+    /** Typed text: the note updates and its layout save debounces. */
+    const setText = (note: Note, text: string): void => {
+        note.text = text;
+        scheduleSave();
+    };
+
     const widgetTemplate = (n: number): HTMLElement => {
         const root = document.createElement('div');
         root.className = 'meta-widget zt-sticky';
@@ -158,12 +164,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             defaultHeight: note.height,
             ...(initial ? { initial: { ...initial, font: 13 } } : {}),
         });
-        body.addEventListener('input', () => {
-            note.text = body.textContent ?? '';
-            // Typing is high-frequency: the same debounce as the world note the
-            // stage captures, not a full layout write on every keystroke.
-            scheduleSave();
-        });
+        body.addEventListener('input', () => setText(note, body.textContent ?? ''));
         root.addEventListener('click', (event) => {
             const act = actOf(event);
             if (act === 'copy') announceCopy(host.status, note.text, `copied note ${note.n}`);
@@ -318,9 +319,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         const id = nodeIdOf(event);
         if (!id?.startsWith(NOTE_PREFIX)) return;
         const note = findNote(id);
-        if (!note) return;
-        note.text = targetOf(event)?.textContent ?? '';
-        scheduleSave();
+        if (note) setText(note, targetOf(event)?.textContent ?? '');
     });
 
     // A note is all text: pressing anywhere inside it puts the caret where it

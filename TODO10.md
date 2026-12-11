@@ -83,6 +83,12 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   area lookups shared by `main.ts` and `api.ts`; the shortcut help table
   moved from `shortcuts.ts` to its only consumer, `bars.ts`; the `__zt`
   type is derived from `api.ts` instead of copied into `scripts/harness.ts`.
+- 2026-12-11 — Cleanup pass on top of Phase 2: `src/node-ids.ts` owns the
+  node-id scheme, `layout.ts` the stacking order, the DOM guard selectors
+  live in `util.ts`, and the mirror frame moved to `src/terminal/mirror.ts`
+  (the dev PTY host imports source, so a stale `dist/` cannot stop it).
+  The e2e helpers wrap boot/reload/drag/node waits: 40 unit tests, 66/66
+  e2e at 2 workers in 2.5–2.6 min.
 
 ## Revision notes
 
