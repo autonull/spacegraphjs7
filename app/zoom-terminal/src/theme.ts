@@ -89,3 +89,12 @@ export type ChromeColors = {
     readonly muted: string;
     readonly text: string;
 };
+
+/** The one chrome palette both native frame heads and docked plates share. */
+export const CHROME: ChromeColors = {
+    panel: SURFACE.panel,
+    line: SURFACE.line,
+    accent: THEME.accent,
+    muted: THEME.textMuted,
+    text: SURFACE.text,
+};

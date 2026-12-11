@@ -30,8 +30,6 @@ import { SURFACE } from './theme';
  * world. `togglePin` moves a note between the two, keeping its text.
  */
 
-export type NoteRect = Rect;
-
 type Note = {
     n: number;
     text: string;
@@ -63,7 +61,7 @@ export type NotesController = {
     /** Frame keys of the unpinned notes, in the windows' shared key space. */
     keys(): readonly string[];
     /** A note's world rect. */
-    rectOf(key: string): NoteRect | undefined;
+    rectOf(key: string): Rect | undefined;
     /** A note's text, for copy actions. */
     textOf(key: string): string | undefined;
     move(key: string, dx: number, dy: number): void;
@@ -108,6 +106,9 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const find = (key: string): Note | undefined => notes.find((note) => note.n === nOf(key));
+
+    /** The notes that live in the world (pinned ones are HUD widgets). */
+    const worldNotes = (): Note[] => notes.filter((note) => !note.pinned);
 
     const disposeWidget = (n: number): void => {
         widgets.get(n)?.dispose();
@@ -337,41 +338,39 @@ export const mountNotes = (host: NotesHost): NotesController => {
 
     return {
         nodes: () =>
-            notes
-                .filter((note) => !note.pinned)
-                .map((note) => ({
-                    id: noteKey(note.n),
-                    kind: 'note',
-                    label: `note ${note.n}`,
-                    position: [note.x + note.width / 2, note.y + note.height / 2, 0] as [
-                        number,
-                        number,
-                        number,
-                    ],
-                    size: [note.width, note.height, 1] as [number, number, number],
-                    shape: 'card' as const,
-                    affordances: ['select'] as const,
-                    data: {
-                        editable: true,
-                        content: note.text,
-                        // The frame head moves a note, exactly as it moves a window.
-                        draggable: false,
-                        className: 'zt-note',
-                        // The card's own box is the note's surface: no status
-                        // border, no card shadow, the text left to the stylesheet.
-                        style: {
-                            whiteSpace: 'pre-wrap',
-                            background: SURFACE.note,
-                            border: `1px solid ${SURFACE.line}`,
-                            borderRadius: '0',
-                            boxShadow: 'none',
-                            color: SURFACE.text,
-                        },
-                        minWidth: NOTE_MIN_WIDTH,
-                        minHeight: NOTE_MIN_HEIGHT,
+            worldNotes().map((note) => ({
+                id: noteKey(note.n),
+                kind: 'note',
+                label: `note ${note.n}`,
+                position: [note.x + note.width / 2, note.y + note.height / 2, 0] as [
+                    number,
+                    number,
+                    number,
+                ],
+                size: [note.width, note.height, 1] as [number, number, number],
+                shape: 'card' as const,
+                affordances: ['select'] as const,
+                data: {
+                    editable: true,
+                    content: note.text,
+                    // The frame head moves a note, exactly as it moves a window.
+                    draggable: false,
+                    className: 'zt-note',
+                    // The card's own box is the note's surface: no status
+                    // border, no card shadow, the text left to the stylesheet.
+                    style: {
+                        whiteSpace: 'pre-wrap',
+                        background: SURFACE.note,
+                        border: `1px solid ${SURFACE.line}`,
+                        borderRadius: '0',
+                        boxShadow: 'none',
+                        color: SURFACE.text,
                     },
-                })),
-        keys: () => notes.filter((note) => !note.pinned).map((note) => noteKey(note.n)),
+                    minWidth: NOTE_MIN_WIDTH,
+                    minHeight: NOTE_MIN_HEIGHT,
+                },
+            })),
+        keys: () => worldNotes().map((note) => noteKey(note.n)),
         rectOf: (key) => {
             const note = find(key);
             return note && !note.pinned

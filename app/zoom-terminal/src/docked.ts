@@ -2,7 +2,7 @@ import type { RenderModel } from '@spacegraphjs/renderer';
 import type { PlateHeadItem, PlateItem, PlateRow } from 'spacegraphjs/types';
 import type { TermDef } from './layout';
 import type { ChromeColors } from './theme';
-import { forgetPresses, insideRect, keyOfNode, offsetOrZero, type Rect } from './util';
+import { forgetPresses, insideRect, keyOfSuffixed, offsetOrZero, type Rect } from './util';
 
 /** Gap between a terminal and its docked satellite, in world units. */
 export const DOCK_GAP = 12;
@@ -97,9 +97,6 @@ export type DockedConfig = DockedHost & {
     /** A tap on the head title itself (the satellite title renames), drag excluded. */
     readonly tap?: (key: string) => void;
 };
-
-const keyOfDocked = (id: string | undefined, suffix: string): string | undefined =>
-    id?.endsWith(suffix) ? keyOfNode(id) : undefined;
 
 export const createDocked = (cfg: DockedConfig): Docked => {
     /** Defs from the latest projection, for host-side hit resolution. */
@@ -219,14 +216,14 @@ export const createDocked = (cfg: DockedConfig): Docked => {
     forgetPresses(cfg.stage, presses);
 
     cfg.onNodePointerDown((payload) => {
-        const key = keyOfDocked(payload.id, cfg.suffix);
+        const key = keyOfSuffixed(payload.id, cfg.suffix);
         if (!key || !payload.areaId) return;
         const client = presses.get(payload.pointerId ?? -1);
         if (!client && (payload.areaId === 'head' || payload.areaId === 'title')) return;
         handlePress(key, payload.areaId, payload.pointerId, client ?? { x: 0, y: 0 });
     });
     cfg.onNodeClick((payload) => {
-        const key = keyOfDocked(payload.id, cfg.suffix);
+        const key = keyOfSuffixed(payload.id, cfg.suffix);
         if (!key || !payload.areaId) return;
         // A title tap lands at pointerup (window handler below); the click
         // path here is the mirror's synthesized activation only.

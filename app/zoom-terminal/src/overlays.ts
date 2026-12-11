@@ -1,11 +1,12 @@
 import type { OverlayQuad } from '@spacegraphjs/renderer';
+import type { CellRectFn, CellScreenRectFn } from './geometry';
 import type { TermDef } from './layout';
 import {
     terminalCellSelectionOrder,
     terminalCellSelectionText,
     type TerminalCell,
 } from 'spacegraphjs/terminal';
-import type { Rect, ScreenRect } from './util';
+import type { ScreenRect } from './util';
 
 /**
  * Screen-space overlays: the host's own pointer and IME surfaces over the
@@ -27,8 +28,6 @@ export type Selection = {
     readonly focus: TerminalCell;
 };
 
-export type { ScreenRect };
-
 export type OverlaySnapshot = {
     readonly lines: readonly { readonly text: string }[];
     readonly cursor: { readonly x: number; readonly y: number } | null | undefined;
@@ -40,21 +39,9 @@ export type OverlaysHost = {
     focusedDef(): TermDef | undefined;
     gridOf(def: TermDef): { readonly columns: number; readonly rows: number } | undefined;
     /** A cell block's world rect, from the window's model rect and grid metrics. */
-    cellWorldRect(
-        def: TermDef,
-        x: number,
-        y: number,
-        columns: number,
-        rows: number,
-    ): Rect | undefined;
+    cellWorldRect: CellRectFn;
     /** A cell block's screen rect (the IME anchor only). */
-    cellRect(
-        def: TermDef,
-        x: number,
-        y: number,
-        columns: number,
-        rows: number,
-    ): ScreenRect | undefined;
+    cellRect: CellScreenRectFn;
     /** Push this paint's world-rect quads to the renderer's overlay. */
     setOverlayQuads(quads: readonly OverlayQuad[]): void;
     readonly selectionTint: string;

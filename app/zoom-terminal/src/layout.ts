@@ -166,61 +166,75 @@ export const savedTermOf = (def: TermDef): SavedTerm => ({
  */
 export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
     if (!Array.isArray(value)) return undefined;
-    const terms: SavedTerm[] = [];
     const seen = new Set<string>();
-    for (const entry of value) {
-        if (!isRecord(entry)) continue;
-        const raw = entry;
-        const offset = pairOf(raw['offset']);
-        const panelOffset = pairOf(raw['panelOffset']);
-        const keyboardOffset = pairOf(raw['keyboardOffset']);
-        const columns = finiteNumber(raw['columns']);
-        const rows = finiteNumber(raw['rows']);
-        const scale = finiteNumber(raw['scale']);
-        if (
-            typeof raw['key'] !== 'string' ||
-            !raw['key'] ||
-            // ':' is the node-id separator (`key:screen`); such a key breaks lookup.
-            raw['key'].includes(':') ||
-            seen.has(raw['key']) ||
-            typeof raw['title'] !== 'string' ||
-            !raw['title'] ||
-            columns === undefined ||
-            rows === undefined ||
-            scale === undefined ||
-            !offset ||
-            columns < 1 ||
-            rows < 1 ||
-            scale <= 0
-        )
-            continue;
-        seen.add(raw['key']);
-        const lines = stringsOf(raw['lines']);
-        const args = stringsOf(raw['args']);
-        terms.push({
-            key: raw['key'],
-            title: raw['title'],
-            // Clamp to the mirror's own bounds: a corrupt huge grid must not
-            // allocate a giant matrix (the server clamps its side likewise).
-            columns: clamp(Math.round(columns), MIRROR_MIN_COLUMNS, MIRROR_MAX_COLUMNS),
-            rows: clamp(Math.round(rows), MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
-            scale: clamp(scale, 0.4, 2.5),
-            offset,
-            ...(panelOffset ? { panelOffset } : {}),
-            ...(raw['keyboardOpen'] === true ? { keyboardOpen: true } : {}),
-            ...(keyboardOffset ? { keyboardOffset } : {}),
-            ...(typeof raw['cwd'] === 'string' ? { cwd: raw['cwd'] } : {}),
-            ...(lines?.length ? { lines } : {}),
-            ...(raw['panelOpen'] === true ? { panelOpen: true } : {}),
-            ...(raw['panelSide'] === 'left' || raw['panelSide'] === 'right'
-                ? { panelSide: raw['panelSide'] }
-                : {}),
-            ...(typeof raw['command'] === 'string' && raw['command']
-                ? { command: raw['command'] }
-                : {}),
-            ...(args?.length ? { args } : {}),
-            ...(raw['titleCustom'] === true ? { titleCustom: true } : {}),
-        });
-    }
+    const terms = value.flatMap((entry) => {
+        const term = sanitizeSavedTerm(entry, seen);
+        return term ? [term] : [];
+    });
     return terms.length ? terms : undefined;
+};
+
+/**
+ * One saved entry, sanitized against a shared key set. A corrupt key, title,
+ * grid or offset drops the entry; valid ones keep only live fields.
+ */
+const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undefined => {
+    if (!isRecord(value)) return undefined;
+    const raw = value;
+    const key = raw['key'];
+    const title = raw['title'];
+    const offset = pairOf(raw['offset']);
+    const grid = gridOf(raw);
+    if (!usableKey(key, seen) || !usableTitle(title) || !offset || !grid) return undefined;
+    seen.add(key);
+    const panelOffset = pairOf(raw['panelOffset']);
+    const keyboardOffset = pairOf(raw['keyboardOffset']);
+    const lines = stringsOf(raw['lines']);
+    const args = stringsOf(raw['args']);
+    return {
+        key,
+        title,
+        // Clamp to the mirror's own bounds: a corrupt huge grid must not
+        // allocate a giant matrix (the server clamps its side likewise).
+        columns: clamp(Math.round(grid.columns), MIRROR_MIN_COLUMNS, MIRROR_MAX_COLUMNS),
+        rows: clamp(Math.round(grid.rows), MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
+        scale: clamp(grid.scale, 0.4, 2.5),
+        offset,
+        ...(panelOffset ? { panelOffset } : {}),
+        ...(raw['keyboardOpen'] === true ? { keyboardOpen: true } : {}),
+        ...(keyboardOffset ? { keyboardOffset } : {}),
+        ...(typeof raw['cwd'] === 'string' ? { cwd: raw['cwd'] } : {}),
+        ...(lines?.length ? { lines } : {}),
+        ...(raw['panelOpen'] === true ? { panelOpen: true } : {}),
+        ...(raw['panelSide'] === 'left' || raw['panelSide'] === 'right'
+            ? { panelSide: raw['panelSide'] }
+            : {}),
+        ...(typeof raw['command'] === 'string' && raw['command']
+            ? { command: raw['command'] }
+            : {}),
+        ...(args?.length ? { args } : {}),
+        ...(raw['titleCustom'] === true ? { titleCustom: true } : {}),
+    };
+};
+
+/** A usable, unique key: ':' is the node-id separator (`key:screen`). */
+const usableKey = (key: unknown, seen: Set<string>): key is string =>
+    typeof key === 'string' && !!key && !key.includes(':') && !seen.has(key);
+
+const usableTitle = (title: unknown): title is string =>
+    typeof title === 'string' && title.length > 0;
+
+/** A positive grid, or undefined when any component is missing or invalid. */
+const gridOf = (raw: Record<string, unknown>) => {
+    const columns = finiteNumber(raw['columns']);
+    const rows = finiteNumber(raw['rows']);
+    const scale = finiteNumber(raw['scale']);
+    return columns !== undefined &&
+        rows !== undefined &&
+        scale !== undefined &&
+        columns >= 1 &&
+        rows >= 1 &&
+        scale > 0
+        ? { columns, rows, scale }
+        : undefined;
 };

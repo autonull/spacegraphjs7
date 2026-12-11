@@ -25,6 +25,7 @@ import {
     NOTE_MIN_HEIGHT,
     forgetPresses,
     insideRect,
+    keyOfSuffixed,
 } from './util';
 
 export { FRAME_METRICS };
@@ -106,8 +107,77 @@ type Gesture = {
 };
 
 const FRAME_SUFFIX = ':frame';
-const keyOfFrame = (id: string): string | undefined =>
-    id.endsWith(FRAME_SUFFIX) ? id.slice(0, -FRAME_SUFFIX.length) : undefined;
+
+const chip = (id: string, text: string, tone: 'accent' | 'muted') => ({
+    type: 'chip' as const,
+    id,
+    text,
+    tone,
+});
+
+const button = (act: FrameAction, label: string, ariaLabel: string, pressed?: boolean) => ({
+    type: 'button' as const,
+    act,
+    label,
+    ariaLabel,
+    ...(pressed ? { pressed: true } : {}),
+});
+
+const scrollOffsetOf = (status: FrameStatus): number => status.scroll?.offset ?? 0;
+
+/** The one status pip: scrolled-back count, else unread, else busy. */
+const pipOf = (def: TermDef | undefined, status: FrameStatus) => {
+    if (!def) return undefined;
+    const offset = scrollOffsetOf(status);
+    if (offset) return { tone: 'back' as const, text: `↑${offset}` };
+    if (status.unread) return { tone: 'unread' as const };
+    if (status.busy) return { tone: 'busy' as const };
+    return undefined;
+};
+
+const leftItemsOf = (def: TermDef | undefined, status: FrameStatus) =>
+    def
+        ? [
+              ...(status.unread || status.busy
+                  ? [
+                        chip(
+                            'activity',
+                            status.unread ? '●' : '○',
+                            status.unread ? 'accent' : 'muted',
+                        ),
+                    ]
+                  : []),
+              ...(status.idle ? [chip('idle', status.idle, 'muted')] : []),
+              button('font-down', '−', 'Decrease font size (Ctrl+Shift+-)'),
+              chip('scale', `${def.scale.toFixed(2)}×`, 'accent'),
+              button('font-up', '+', 'Increase font size (Ctrl+Shift+=)'),
+          ]
+        : [];
+
+const rightItemsOf = (def: TermDef | undefined, status: FrameStatus) => {
+    const offset = scrollOffsetOf(status);
+    if (!def)
+        return [
+            button('copy', '⧉', 'Copy note text'),
+            button('pin', '⇲', 'Pin over the space'),
+            button('close', '×', 'Close'),
+        ];
+    return [
+        chip('size', `${def.columns}×${def.rows}`, 'muted'),
+        ...(offset
+            ? [button('bottom', `↑${offset}`, `${offset} lines back — click for the newest output`)]
+            : []),
+        button(
+            'keyboard',
+            '⌨',
+            'Toggle on-screen keyboard (Ctrl+Shift+K)',
+            def.keyboardOpen ?? false,
+        ),
+        button('panel', '⚙', 'Toggle control satellite', def.panelOpen ?? false),
+        button('focus', '⤢', 'Focus keyboard / dive (double-click head)'),
+        button('close', '×', 'Close'),
+    ];
+};
 
 export const mountFrames = (host: FramesHost): FramesHandle => {
     const kindOf = (key: string): FrameKind => (host.defOf(key) ? 'terminal' : 'note');
@@ -124,7 +194,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         const right = rect.x + rect.width;
         const top = rect.y + rect.height;
         const status = host.statusOf(key);
-        const scrollOffset = status.scroll?.offset ?? 0;
+        const scrollOffset = scrollOffsetOf(status);
         const pipW =
             scrollOffset > 0 ? String(scrollOffset).length * 7 + 16 : FRAME_METRICS.pipSize;
         return {
@@ -211,75 +281,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         if (!rect) return undefined;
         const def = host.defOf(key);
         const status = host.statusOf(key);
-        const scrollOffset = status.scroll?.offset ?? 0;
-        const scrolledBack = scrollOffset > 0;
         const title = def?.title ?? key.replace('note:', 'note ');
-        const pip = !def
-            ? undefined
-            : scrolledBack
-              ? { tone: 'back' as const, text: `↑${scrollOffset}` }
-              : status.unread
-                ? { tone: 'unread' as const }
-                : status.busy
-                  ? { tone: 'busy' as const }
-                  : undefined;
-        const chip = (id: string, text: string, tone: 'accent' | 'muted') => ({
-            type: 'chip' as const,
-            id,
-            text,
-            tone,
-        });
-        const button = (act: FrameAction, label: string, ariaLabel: string, pressed?: boolean) => ({
-            type: 'button' as const,
-            act,
-            label,
-            ariaLabel,
-            ...(pressed ? { pressed: true } : {}),
-        });
-        const left = def
-            ? [
-                  ...(status.unread || status.busy
-                      ? [
-                            chip(
-                                'activity',
-                                status.unread ? '●' : '○',
-                                status.unread ? 'accent' : 'muted',
-                            ),
-                        ]
-                      : []),
-                  ...(status.idle ? [chip('idle', status.idle, 'muted')] : []),
-                  button('font-down', '−', 'Decrease font size (Ctrl+Shift+-)'),
-                  chip('scale', `${def.scale.toFixed(2)}×`, 'accent'),
-                  button('font-up', '+', 'Increase font size (Ctrl+Shift+=)'),
-              ]
-            : [];
-        const right = def
-            ? [
-                  chip('size', `${def.columns}×${def.rows}`, 'muted'),
-                  ...(scrolledBack
-                      ? [
-                            button(
-                                'bottom',
-                                `↑${scrollOffset}`,
-                                `${scrollOffset} lines back — click for the newest output`,
-                            ),
-                        ]
-                      : []),
-                  button(
-                      'keyboard',
-                      '⌨',
-                      'Toggle on-screen keyboard (Ctrl+Shift+K)',
-                      def.keyboardOpen ?? false,
-                  ),
-                  button('panel', '⚙', 'Toggle control satellite', def.panelOpen ?? false),
-                  button('focus', '⤢', 'Focus keyboard / dive (double-click head)'),
-                  button('close', '×', 'Close'),
-              ]
-            : [
-                  button('copy', '⧉', 'Copy note text'),
-                  button('pin', '⇲', 'Pin over the space'),
-                  button('close', '×', 'Close'),
-              ];
+        const pip = pipOf(def, status);
         return {
             id: `${key}${FRAME_SUFFIX}`,
             kind: 'frame',
@@ -297,8 +300,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 alwaysHead: !def,
                 fontFamily: host.fontFamily,
                 colors: host.colors,
-                left,
-                right,
+                left: leftItemsOf(def, status),
+                right: rightItemsOf(def, status),
                 ...(pip ? { pip } : {}),
             },
         };
@@ -331,7 +334,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     };
 
     host.onNodePointerDown((payload) => {
-        const key = payload.id ? keyOfFrame(payload.id) : undefined;
+        const key = keyOfSuffixed(payload.id, FRAME_SUFFIX);
         if (!key) return;
         if (payload.areaId === 'pip') {
             host.onGrab?.(key);
@@ -354,7 +357,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     });
 
     host.onNodeClick((payload) => {
-        const key = payload.id ? keyOfFrame(payload.id) : undefined;
+        const key = keyOfSuffixed(payload.id, FRAME_SUFFIX);
         if (!key || !payload.areaId) return;
         if (payload.areaId === 'move' || payload.areaId === 'resize' || payload.areaId === 'pip')
             return;
@@ -362,12 +365,12 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     });
 
     host.onNodeDoubleClick((payload) => {
-        const key = payload.id ? keyOfFrame(payload.id) : undefined;
+        const key = keyOfSuffixed(payload.id, FRAME_SUFFIX);
         if (key && payload.areaId === 'move') host.onAction(key, 'focus');
     });
 
     host.onHoverChange((payload) => {
-        const key = payload.id ? keyOfFrame(payload.id) : undefined;
+        const key = keyOfSuffixed(payload.id, FRAME_SUFFIX);
         hover = key ? { key, ...(payload.areaId ? { areaId: payload.areaId } : {}) } : undefined;
     });
 

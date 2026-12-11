@@ -152,6 +152,13 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         return target ? { key, target } : undefined;
     };
 
+    /** An editable note owns its keys and paste: the app's chords do not apply. */
+    const inEditable = (event: Event): boolean =>
+        insideEvent(event, '[data-meta-body], [contenteditable="true"]');
+
+    /** Find and rename bars own their keys; chords above still apply. */
+    const inTransientBar = (event: Event): boolean => insideEvent(event, '#findbar, #renamebar');
+
     const closeFocused = (): void => {
         const key = focusedKey();
         if (key) terms.removeTerminal(key);
@@ -223,7 +230,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
             if (overlays.isComposing() || event.isComposing || event.key === 'Process') return;
             // An editable note owns its keys: its own copy and the browser's
             // editing shortcuts are not the app's chords.
-            if (insideEvent(event, '[data-meta-body], [contenteditable="true"]')) return;
+            if (inEditable(event)) return;
             // The help card owns Esc: it closes without releasing the terminal.
             if (host.bars.helpOpen() && event.key === 'Escape') {
                 event.preventDefault();
@@ -240,9 +247,9 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
             // The a11y mirror (and minimap chip) keep their keys: typing on a
             // focused mirror item must not reach the shell behind it.
             if (insideEvent(event, '[data-sg-a11y-mirror], .sg-minimap')) return;
-            // The find and rename bars own their keys; chords above still apply.
-            if (insideEvent(event, '#findbar, #renamebar')) return;
-            if (!focusedKey() || !host.controllerOf(focusedKey()!)) return;
+            if (inTransientBar(event)) return;
+            const focused = keyTarget();
+            if (!focused) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 // The first Esc only drops the selection; the second frees the camera.
@@ -252,8 +259,6 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
                 } else host.setFocused(undefined);
                 return;
             }
-            const focused = keyTarget();
-            if (!focused) return;
             if (host.broadcastOn()) {
                 for (const def of terms.defs) host.controllerOf(def.key)?.key(event);
                 event.preventDefault();
@@ -281,9 +286,8 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     document.addEventListener(
         'paste',
         (event) => {
-            if (!focusedKey() || !host.controllerOf(focusedKey()!)) return;
-            if (insideEvent(event, '[data-meta-body], [contenteditable="true"]')) return;
-            if (insideEvent(event, '#findbar, #renamebar')) return;
+            if (!keyTarget()) return;
+            if (inEditable(event) || inTransientBar(event)) return;
             const text = event.clipboardData?.getData('text');
             if (!text) return;
             // Each session frames the paste only if its program negotiated it.

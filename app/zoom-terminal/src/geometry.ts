@@ -26,6 +26,24 @@ export type GeometryHost = {
     controllerOf(key: string): ReturnType<TerminalTuiSpaceController['controller']>;
 };
 
+/** A cell block's world rect, resolved from its window's model rect and grid metrics. */
+export type CellRectFn = (
+    def: TermDef,
+    x: number,
+    y: number,
+    columns: number,
+    rows: number,
+) => Rect | undefined;
+
+/** A cell block's screen rect (the IME anchor's DOM boundary). */
+export type CellScreenRectFn = (
+    def: TermDef,
+    x: number,
+    y: number,
+    columns: number,
+    rows: number,
+) => ScreenRect | undefined;
+
 export type Geometry = {
     pxPerUnit(): { sx: number; sy: number } | undefined;
     worldAt(clientX: number, clientY: number): { x: number; y: number } | undefined;
@@ -42,20 +60,8 @@ export type Geometry = {
               target: NonNullable<ReturnType<TerminalTuiSpaceController['controller']>>;
           }
         | undefined;
-    cellWorldRect(
-        def: TermDef,
-        x: number,
-        y: number,
-        columns: number,
-        rows: number,
-    ): WorldRect | undefined;
-    cellScreenRect(
-        def: TermDef,
-        x: number,
-        y: number,
-        columns: number,
-        rows: number,
-    ): ScreenRect | undefined;
+    cellWorldRect: CellRectFn;
+    cellScreenRect: CellScreenRectFn;
     cellIn(def: TermDef, clientX: number, clientY: number): TerminalCell | undefined;
     worldRectToScreen(rect: WorldRect): ScreenRect | undefined;
 };

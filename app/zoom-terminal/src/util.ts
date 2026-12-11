@@ -51,11 +51,17 @@ export const offsetOrZero = (
 export const keyOfNode = (id: string): string =>
     id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
 
+/** The key in front of a node-id suffix (`build:frame` → `build`), when it matches. */
+export const keyOfSuffixed = (id: string | undefined, suffix: string): string | undefined =>
+    id?.endsWith(suffix) ? id.slice(0, -suffix.length) : undefined;
+
 /** Wheel pixels → history lines: one notch is three lines, a flick moves more. */
-export const wheelLines = (deltaY: number, rows: number, page: boolean): number =>
-    page
-        ? Math.max(1, rows - 2)
-        : Math.min(Math.max(1, rows - 2), Math.max(1, Math.round((Math.abs(deltaY) / 100) * 3)));
+export const wheelLines = (deltaY: number, rows: number, page: boolean): number => {
+    const pageLines = Math.max(1, rows - 2);
+    return page
+        ? pageLines
+        : Math.min(pageLines, Math.max(1, Math.round((Math.abs(deltaY) / 100) * 3)));
+};
 
 /** An event's target as an element (every routing guard starts here). */
 export const targetOf = (event: Event): HTMLElement | null => event.target as HTMLElement | null;

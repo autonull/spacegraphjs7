@@ -1,7 +1,8 @@
 import { clamp, type OverlayQuad } from '@spacegraphjs/renderer';
+import type { CellRectFn } from './geometry';
 import type { TermDef } from './layout';
 import { terminalFindInLines, type TerminalLineMatch } from 'spacegraphjs/terminal';
-import { barKeys, closeBar, openBar, setPressed, type Rect } from './util';
+import { barKeys, closeBar, openBar, setPressed } from './util';
 
 /**
  * Find-in-terminal: matches over a window's kept history (absolute line
@@ -22,13 +23,7 @@ export type FindHost = {
     focusedKey(): string | undefined;
     /** Visible screen lines, for sessions that cannot expose history yet. */
     screenLines(key: string): readonly string[] | undefined;
-    cellWorldRect(
-        def: TermDef,
-        x: number,
-        y: number,
-        columns: number,
-        rows: number,
-    ): Rect | undefined;
+    cellWorldRect: CellRectFn;
     /** Add one world-rect quad to the paint in flight. */
     quad(quad: OverlayQuad): void;
     readonly tints: { find: string; findCurrent: string; findStroke: string };
@@ -68,6 +63,36 @@ export const mountFind = (host: FindHost): Find => {
           }
         | undefined;
 
+    /**
+     * Matches for the current query: over `history` when the session keeps any,
+     * else the visible screen. A PTY history dump keeps its array identity
+     * between dumps, so an unchanged history + query reuses the last scan.
+     */
+    const scan = (
+        history: readonly string[] | undefined,
+        lines: readonly string[],
+    ): TerminalLineMatch[] => {
+        if (!state) return [];
+        const query = state.query;
+        const insensitive = state.insensitive;
+        if (!history) return terminalFindInLines(lines, query, insensitive);
+        if (cache?.lines === history && cache.query === query && cache.insensitive === insensitive)
+            return cache.matches;
+        const matches = terminalFindInLines(lines, query, insensitive);
+        cache = { lines: history, query, insensitive, matches };
+        return matches;
+    };
+
+    /** The `n/total` readout, empty while there is no query. */
+    const paintCount = (): void => {
+        if (!state) return;
+        host.count.textContent = state.query
+            ? state.matches.length
+                ? `${state.index + 1}/${state.matches.length}`
+                : '0/0'
+            : '';
+    };
+
     /** Scroll the find window until its current match is on screen. */
     const ensureVisible = (): void => {
         if (!state) return;
@@ -97,33 +122,13 @@ export const mountFind = (host: FindHost): Find => {
         const history = def.shell.historyLines?.();
         const viewTop = def.shell.viewTop?.() ?? 0;
         const lines = history ?? host.screenLines(state.key) ?? [];
-        // Output frames refresh find on every push; a PTY dump (throttled to
-        // 1/s) keeps its array identity between dumps, so unchanged history
-        // + query reuses the last scan instead of re-matching the scrollback.
-        const found =
-            history &&
-            cache?.lines === history &&
-            cache.query === state.query &&
-            cache.insensitive === state.insensitive
-                ? cache.matches
-                : terminalFindInLines(lines, state.query, state.insensitive);
-        if (history)
-            cache = {
-                lines: history,
-                query: state.query,
-                insensitive: state.insensitive,
-                matches: found,
-            };
+        const found = scan(history, lines);
         state.matches = history
             ? found
             : found.map((match) => ({ ...match, y: match.y + viewTop }));
         if (state.index >= state.matches.length)
             state.index = Math.max(0, state.matches.length - 1);
-        host.count.textContent = state.query
-            ? state.matches.length
-                ? `${state.index + 1}/${state.matches.length}`
-                : '0/0'
-            : '';
+        paintCount();
         if (resetIndex) ensureVisible();
     };
 

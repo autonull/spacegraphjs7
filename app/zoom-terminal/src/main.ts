@@ -28,7 +28,7 @@ import { mountShortcuts } from './shortcuts';
 import { installApi } from './api';
 import { mountFocus } from './focus';
 import { mountClock } from './clock';
-import { mountNotes, type NoteRect, type NotesController } from './notes';
+import { mountNotes, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
 import { cellHeight, cellWidth, mountProjection } from './render';
@@ -36,8 +36,15 @@ import { mountOverlays } from './overlays';
 import { mountFind } from './find';
 import { bootBanner, createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
-import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
-import { LIGHT_SCHEME, SURFACE, THEME, type ChromeColors } from './theme';
+import {
+    loadSaved,
+    persistLayout,
+    seedDefs,
+    type MakeDef,
+    type SavedTerm,
+    type TermDef,
+} from './layout';
+import { CHROME, LIGHT_SCHEME, THEME } from './theme';
 import { insideRect, setPressed, type Rect } from './util';
 
 /**
@@ -159,6 +166,8 @@ const terms = createTerms({
         worldRects.delete(key);
         if (overlays.getSelection()?.key === key) overlays.dropSelection();
         if (focusedKey() === key) setFocused(undefined);
+        // A find bar for the closed window has nothing left to search.
+        if (find.refreshIfActive(key)) find.close();
         requestAnimationFrame(() => {
             frames?.syncChrome();
             paintOverlays();
@@ -320,15 +329,6 @@ const camera = createCamera({
 });
 const { fitAll, fitTerminal, fitPanel } = camera;
 
-/** Shared docked-plate wiring: chrome colours plus the press seams. */
-const DOCKED_COLORS: ChromeColors = {
-    panel: SURFACE.panel,
-    line: SURFACE.line,
-    accent: THEME.accent,
-    muted: THEME.textMuted,
-    text: SURFACE.text,
-};
-
 /** Renderer press/click/hover subscriptions, one adapter per event kind. */
 const rendererEvent =
     <K extends keyof RendererEventMap>(event: K) =>
@@ -366,7 +366,7 @@ const dockedAreaAt = (nodeId: string, point: { x: number; y: number }): string |
 };
 
 /** The docked-plate host both satellites share (panel, keyboard). */
-const dockedHost = () => ({
+const dockedHost = {
     stage,
     defOf,
     termSize: termSizeOf,
@@ -374,17 +374,17 @@ const dockedHost = () => ({
     worldAt,
     overDom: overDomSurface,
     areaAt: dockedAreaAt,
-    colors: DOCKED_COLORS,
+    colors: CHROME,
     fontFamily: THEME.fontFamily,
     onNodePointerDown,
     onNodeClick,
     fit: (key: string) => fitPanel(key),
     status,
     settled: settleLayout,
-});
+};
 
 const satellites = createSatellites({
-    ...dockedHost(),
+    ...dockedHost,
     resize: (key, columns, rows) => space?.resize(key, columns, rows),
     duplicate: (key) => terms.duplicateTerminal(key),
     rename: (key) => bars.openRename(key),
@@ -392,7 +392,7 @@ const satellites = createSatellites({
 });
 
 const keyboards = createKeyboards({
-    ...dockedHost(),
+    ...dockedHost,
     input: (key, text) => {
         setFocused(key);
         space?.controller(key)?.input(text);
@@ -560,7 +560,7 @@ mountPointer({
  * `projectWorld` answers in the stage container's own coordinate space (the
  * canvas origin), which is exactly the space the frame is positioned in.
  */
-const noteRect = (key: string): NoteRect | undefined => notes?.rectOf(key);
+const noteRect = (key: string): Rect | undefined => notes?.rectOf(key);
 
 /** Frame stacking order, mirroring projection: terminals by z, notes last. */
 const frameKeys = (): readonly string[] => [
@@ -576,7 +576,7 @@ const frames = mountFrames({
     worldRectOf: (key) => noteRect(key) ?? worldRects.get(key),
     pxPerUnit,
     worldAt,
-    colors: DOCKED_COLORS,
+    colors: CHROME,
     fontFamily: THEME.fontFamily,
     onNodePointerDown,
     onNodeClick,
@@ -626,40 +626,39 @@ const frames = mountFrames({
     },
     onAction: (key, action: FrameAction) => {
         const def = defOf(key);
-        if (action === 'close') {
-            if (def) terms.removeTerminal(key);
-            else notes?.remove(key);
-            return;
-        }
-        if (action === 'copy') {
-            shortcuts.copyNoteText(key);
-            return;
-        }
-        if (action === 'pin') {
-            notes?.togglePin(key);
-            return;
-        }
-        // Titlebar font steppers take the satellite's own path (settle+status).
-        if (action === 'font-down' || action === 'font-up') {
-            satellites.act(key, action);
-            return;
-        }
-        if (!def) {
-            if (action === 'focus') renderer.fit([key], { padding: 48, duration: 0.45 });
-            return;
-        }
-        if (action === 'bottom') {
-            def.shell.follow?.();
-            frames?.syncChrome();
-            return;
-        }
-        if (action === 'panel') {
-            satellites.toggle(key);
-            return;
-        }
-        if (action === 'keyboard') {
-            keyboards.toggle(key);
-            return;
+        switch (action) {
+            case 'close':
+                if (def) terms.removeTerminal(key);
+                else notes?.remove(key);
+                return;
+            case 'copy':
+                shortcuts.copyNoteText(key);
+                return;
+            case 'pin':
+                notes?.togglePin(key);
+                return;
+            // Titlebar font steppers take the satellite's own path (settle+status).
+            case 'font-down':
+            case 'font-up':
+                satellites.act(key, action);
+                return;
+            case 'bottom':
+                if (!def) return;
+                def.shell.follow?.();
+                frames?.syncChrome();
+                return;
+            case 'panel':
+                satellites.toggle(key);
+                return;
+            case 'keyboard':
+                keyboards.toggle(key);
+                return;
+            case 'focus':
+                if (!def) {
+                    renderer.fit([key], { padding: 48, duration: 0.45 });
+                    return;
+                }
+                break;
         }
         // Zoom-to only frames the window (and focuses it for typing);
         // opening the control satellite is the ⚙ head button's job alone.
@@ -673,27 +672,23 @@ const frames = mountFrames({
 
 const buildInitialDefs = (): TermDef[] => {
     const saved = loadSaved();
-    if (saved?.length) {
-        return saved.map((entry, index) => {
-            const def = terms.makeDef({
-                ...entry,
-                boot: bootBanner(entry.title),
-                command: entry.command ?? (index === 0 ? programParam : undefined),
-                args: entry.args ?? (index === 0 ? argsParam : undefined),
-            });
-            // A PTY session re-runs the program in the saved directory; only the
-            // simulated shell can take its scrollback back.
-            if (def.kind === 'sim') def.shell.restore({ cwd: entry.cwd, lines: entry.lines });
-            return def;
+    const initial: readonly (SavedTerm | MakeDef)[] = saved?.length ? saved : seedDefs();
+    return initial.map((entry, index) => {
+        const def = terms.makeDef({
+            ...entry,
+            boot: 'boot' in entry ? entry.boot : bootBanner(entry.title),
+            command: entry.command ?? (index === 0 ? programParam : undefined),
+            args: entry.args ?? (index === 0 ? argsParam : undefined),
         });
-    }
-    return seedDefs().map((seed, index) =>
-        terms.makeDef({
-            ...seed,
-            command: index === 0 ? programParam : undefined,
-            args: index === 0 ? argsParam : undefined,
-        }),
-    );
+        // A PTY session re-runs the program in the saved directory; only the
+        // simulated shell can take its scrollback back.
+        if (saved?.length && def.kind === 'sim')
+            def.shell.restore({
+                cwd: entry.cwd,
+                lines: 'lines' in entry ? entry.lines : undefined,
+            });
+        return def;
+    });
 };
 
 const boot = async (): Promise<void> => {
