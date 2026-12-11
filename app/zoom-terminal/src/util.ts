@@ -51,6 +51,21 @@ export const offsetOrZero = (
 /** An event's target as an element (every routing guard starts here). */
 export const targetOf = (event: Event): HTMLElement | null => event.target as HTMLElement | null;
 
+/** DOM chrome that is not terminal content (note cards, minimap, header). */
+export const CHROME_SELECTOR = '.meta-widget, .sg-minimap, header';
+
+/** An editable note body: it owns its keys and paste, not the shell. */
+export const EDITABLE_SELECTOR = '[data-meta-body], [contenteditable="true"]';
+
+/** Transient bars (find, rename) own their keys. */
+export const BAR_SELECTOR = '#findbar, #renamebar';
+
+/** The minimap corner owns its gestures and keys. */
+export const MINIMAP_SELECTOR = '.sg-minimap';
+
+/** The a11y mirror (and the minimap) own their keys. */
+export const MIRROR_SELECTOR = '[data-sg-a11y-mirror], .sg-minimap';
+
 /** True when the event started inside `selector` (the chrome guards). */
 export const insideEvent = (event: Event, selector: string): boolean =>
     !!targetOf(event)?.closest?.(selector);

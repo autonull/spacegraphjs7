@@ -5,7 +5,17 @@ import type { TermDef } from './layout';
 import type { Overlays } from './overlays';
 import type { Terms } from './terms';
 import { noteIndexOf, SCREEN_SUFFIX } from './node-ids';
-import { announceCopy, insideEvent, nodeIdOf, ownerKeyOf } from './util';
+import {
+    BAR_SELECTOR,
+    CHROME_SELECTOR,
+    EDITABLE_SELECTOR,
+    MINIMAP_SELECTOR,
+    MIRROR_SELECTOR,
+    announceCopy,
+    insideEvent,
+    nodeIdOf,
+    ownerKeyOf,
+} from './util';
 
 /**
  * Keyboard and click routing: click-to-focus, the Ctrl+Shift chords, and
@@ -89,7 +99,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         'click',
         (event) => {
             // The minimap owns its corner: a pan-drag there never refocuses.
-            if (insideEvent(event, '.sg-minimap')) return;
+            if (insideEvent(event, MINIMAP_SELECTOR)) return;
             // A screen node's DOM ancestry is creation order, not raise
             // order: when the click owner is a screen node, the geometry
             // (raise-aware) decides which window was clicked. Native chrome
@@ -109,7 +119,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
             }
             if (
                 focusedKey() &&
-                !insideEvent(event, '.meta-widget, header') &&
+                !insideEvent(event, CHROME_SELECTOR) &&
                 !host.inFrameChrome(event.clientX, event.clientY)
             )
                 host.setFocused(undefined);
@@ -125,11 +135,10 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     };
 
     /** An editable note owns its keys and paste: the app's chords do not apply. */
-    const inEditable = (event: Event): boolean =>
-        insideEvent(event, '[data-meta-body], [contenteditable="true"]');
+    const inEditable = (event: Event): boolean => insideEvent(event, EDITABLE_SELECTOR);
 
     /** Find and rename bars own their keys; chords above still apply. */
-    const inTransientBar = (event: Event): boolean => insideEvent(event, '#findbar, #renamebar');
+    const inTransientBar = (event: Event): boolean => insideEvent(event, BAR_SELECTOR);
 
     /** Run `fn` for the focused window, when there is one. */
     const withFocused = (fn: (key: string) => void) => (): void => {
@@ -215,7 +224,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
             }
             // The a11y mirror (and minimap chip) keep their keys: typing on a
             // focused mirror item must not reach the shell behind it.
-            if (insideEvent(event, '[data-sg-a11y-mirror], .sg-minimap')) return;
+            if (insideEvent(event, MIRROR_SELECTOR)) return;
             if (inTransientBar(event)) return;
             const focused = keyTarget();
             if (!focused) return;

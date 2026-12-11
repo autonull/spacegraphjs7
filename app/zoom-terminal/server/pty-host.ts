@@ -95,6 +95,16 @@ wss.on('connection', (ws: WebSocket) => {
     let historyCacheRev = -1;
     let historyRev = 0;
 
+    /** Forget the previous mirror before a (re)spawn. */
+    const resetMirror = (): void => {
+        viewTop = undefined;
+        cwd = '';
+        winTitle = '';
+        historyCache = undefined;
+        historyCacheRev = -1;
+        historyRev = 0;
+    };
+
     const sendJson = (message: object): void => {
         if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
     };
@@ -150,12 +160,7 @@ wss.on('connection', (ws: WebSocket) => {
                 proc = undefined;
                 if (pushTimer) clearTimeout(pushTimer);
                 pushTimer = undefined;
-                viewTop = undefined;
-                cwd = '';
-                winTitle = '';
-                historyCache = undefined;
-                historyCacheRev = -1;
-                historyRev = 0;
+                resetMirror();
                 let nextProc: pty.IPty;
                 try {
                     nextProc = pty.spawn(file, args, {

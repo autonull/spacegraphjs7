@@ -4,6 +4,7 @@ import {
     defOf,
     dockAreaOf,
     dockPointOf,
+    drag,
     expect,
     framePointOf,
     mirrorTextOf,
@@ -199,10 +200,7 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
     const before = await panelPos();
     if (!before) throw new Error('no shell panel node');
     const head = await dockPointOf(page, 'shell:panel', 'head');
-    await page.mouse.move(head.x, head.y);
-    await page.mouse.down();
-    await page.mouse.move(head.x + 70, head.y + 50, { steps: 10 });
-    await page.mouse.up();
+    await drag(page, head, { x: head.x + 70, y: head.y + 50 }, 10);
     await page.waitForTimeout(500);
     const parked = await panelPos();
     if (!parked) throw new Error('no shell panel node after park');
@@ -210,10 +208,7 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
 
     const termBefore = (await defOf(page, 'shell')).offset;
     const termHead = await framePointOf(page, 'shell', 'head');
-    await page.mouse.move(termHead.x, termHead.y);
-    await page.mouse.down();
-    await page.mouse.move(termHead.x + 120, termHead.y + 60, { steps: 10 });
-    await page.mouse.up();
+    await drag(page, termHead, { x: termHead.x + 120, y: termHead.y + 60 }, 10);
     await page.waitForTimeout(500);
     const termAfter = (await defOf(page, 'shell')).offset;
     const moved = await panelPos();
@@ -247,10 +242,7 @@ test('a satellite parked over its terminal still answers its steppers', async ({
     const head = await dockPointOf(page, 'shell:panel', 'head');
     const shellBox = (await matrixOf(page, 'shell')).box;
     const centre = { x: shellBox.x + shellBox.width / 2, y: shellBox.y + shellBox.height / 2 };
-    await page.mouse.move(head.x, head.y);
-    await page.mouse.down();
-    await page.mouse.move(centre.x, centre.y, { steps: 12 });
-    await page.mouse.up();
+    await drag(page, head, { x: centre.x, y: centre.y }, 12);
     await page.waitForTimeout(600);
     await zt(page, 'setFocused', 'build');
 

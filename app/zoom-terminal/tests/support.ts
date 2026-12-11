@@ -229,6 +229,22 @@ export const rowBox = async (page: Page, key: string, y: number) => {
     };
 };
 
+/** Press at `from`, move to `to` in steps, and release (a drag gesture). */
+export const drag = async (
+    page: Page,
+    from: { readonly x: number; readonly y: number },
+    to: { readonly x: number; readonly y: number },
+    steps = 10,
+): Promise<void> => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps });
+    await page.mouse.up();
+};
+
+/** The renderer's live viewport (camera zoom and centre). */
+export const viewportOf = (page: Page) => page.evaluate(() => window.__zt.renderer.getViewport());
+
 export const typeIn = async (page: Page, key: string, text: string): Promise<void> => {
     const row = await cellCenter(page, key, 0, 2);
     await page.mouse.click(row.x, row.y);

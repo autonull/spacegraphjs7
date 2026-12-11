@@ -1,4 +1,4 @@
-import { allowClipboard, bootAt, expect, framePointOf, reload, test, zt } from './support';
+import { allowClipboard, bootAt, drag, expect, framePointOf, reload, test, zt } from './support';
 
 test('a note is a node in the space: editable, movable, pinnable', async ({ page }) => {
     await page.locator('#add-note').click();
@@ -17,10 +17,7 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     // falls on the pin button, which (correctly) refuses to start a drag.
     const headCentre = await framePointOf(page, key, 'head');
     const head = { x: headCentre.x - 60, y: headCentre.y };
-    await page.mouse.move(head.x, head.y);
-    await page.mouse.down();
-    await page.mouse.move(head.x + 120, head.y + 70, { steps: 10 });
-    await page.mouse.up();
+    await drag(page, head, { x: head.x + 120, y: head.y + 70 }, 10);
     await page.waitForTimeout(300);
     const after = await page.locator(`[data-node-id="${key}"]`).boundingBox();
     expect(after!.x - before!.x).toBeGreaterThan(80);
@@ -96,10 +93,7 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
     // Drag the note so its card covers the logs head (the 09-note shape).
     const noteHead = await framePointOf(page, noteKey, 'head');
     const logsHead = await framePointOf(page, 'logs', 'head');
-    await page.mouse.move(noteHead.x, noteHead.y);
-    await page.mouse.down();
-    await page.mouse.move(logsHead.x, logsHead.y, { steps: 12 });
-    await page.mouse.up();
+    await drag(page, noteHead, { x: logsHead.x, y: logsHead.y }, 12);
     await page.waitForTimeout(700);
 
     // Inside the note∩logs overlap the note must be on top: no terminal

@@ -2,6 +2,7 @@ import {
     bootAt,
     clickDock,
     defOf,
+    drag,
     expect,
     frameDataOf,
     frameLabelOf,
@@ -30,10 +31,12 @@ test('clicking an overlapped terminal raises its whole window band', async ({ pa
     const buildBox = await page.evaluate(() => window.__zt.screenBox('build'));
     const shellHead = await framePointOf(page, 'shell', 'head');
     // Park shell over build's screen (shell grabs focus on the way).
-    await page.mouse.move(shellHead.x, shellHead.y);
-    await page.mouse.down();
-    await page.mouse.move(buildBox!.x + buildBox!.width * 0.35, buildBox!.y + 6, { steps: 10 });
-    await page.mouse.up();
+    await drag(
+        page,
+        shellHead,
+        { x: buildBox!.x + buildBox!.width * 0.35, y: buildBox!.y + 6 },
+        10,
+    );
     await page.waitForTimeout(500);
     expect(await zt(page, 'focused')).toBe('shell');
 
@@ -327,10 +330,7 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
 test('dragging a head moves the terminal in world space', async ({ page }) => {
     const before = (await defOf(page, 'build')).offset;
     const head = await framePointOf(page, 'build', 'head');
-    await page.mouse.move(head.x, head.y);
-    await page.mouse.down();
-    await page.mouse.move(head.x + 180, head.y + 90, { steps: 12 });
-    await page.mouse.up();
+    await drag(page, head, { x: head.x + 180, y: head.y + 90 }, 12);
     await page.waitForTimeout(400);
     const after = (await defOf(page, 'build')).offset;
     expect(Math.abs(after[0] - before[0])).toBeGreaterThan(80);
@@ -340,10 +340,7 @@ test('dragging a head moves the terminal in world space', async ({ page }) => {
 test('pulling the corner resizes the shell grid', async ({ page }) => {
     const before = await defOf(page, 'shell');
     const grip = await framePointOf(page, 'shell', 'grip');
-    await page.mouse.move(grip.x, grip.y);
-    await page.mouse.down();
-    await page.mouse.move(grip.x + 300, grip.y + 150, { steps: 20 });
-    await page.mouse.up();
+    await drag(page, grip, { x: grip.x + 300, y: grip.y + 150 }, 20);
     await page.waitForTimeout(500);
     const after = await defOf(page, 'shell');
     expect(after.columns).toBeGreaterThan(before.columns + 4);
@@ -589,10 +586,7 @@ test('focusing an overlapped window raises it above its neighbour', async ({ pag
         );
     const shellHead = await framePointOf(page, 'shell', 'head');
     const buildHead = await framePointOf(page, 'build', 'head');
-    await page.mouse.move(shellHead.x, shellHead.y);
-    await page.mouse.down();
-    await page.mouse.move(buildHead.x, buildHead.y, { steps: 12 });
-    await page.mouse.up();
+    await drag(page, shellHead, { x: buildHead.x, y: buildHead.y }, 12);
     await page.waitForTimeout(500);
     expect((await orderOf()).indexOf('build:screen')).toBeLessThan(
         (await orderOf()).indexOf('shell:screen'),

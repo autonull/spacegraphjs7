@@ -3,7 +3,7 @@ import { cellBlockRect, cellInGrid } from './cell-math';
 import type { TermDef } from './layout';
 import { cellHeight, cellWidth, type WorldRect } from './render';
 import { invertProjectWorld, pixelsPerUnit, projectWorldRect } from '@spacegraphjs/renderer';
-import { insideEvent, insideRect, type Rect, type ScreenRect } from './util';
+import { CHROME_SELECTOR, insideEvent, insideRect, type Rect, type ScreenRect } from './util';
 
 /**
  * World/screen geometry for the host: the renderer's projection becomes
@@ -70,8 +70,6 @@ export type Geometry = {
 /** DOM window chrome (meta-widget notes) is not terminal content, even
  * inside a rect. Frame/docked chrome is native now and excluded in world
  * space via `inFrameChrome` below. */
-const CHROME_SELECTOR = '.meta-widget, .sg-minimap, header';
-
 export const createGeometry = (host: GeometryHost): Geometry => {
     const rectOf = (key: string): WorldRect | undefined => host.worldRects.get(key);
     const invert = invertProjectWorld(host.projectWorld);

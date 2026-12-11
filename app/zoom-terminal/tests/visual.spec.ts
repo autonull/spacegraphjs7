@@ -2,12 +2,14 @@ import {
     boot,
     bootAt,
     defOf,
+    drag,
     expect,
     framePointOf,
     glyphsPaintedIn,
     reload,
     test,
     typeIn,
+    viewportOf,
     zt,
 } from './support';
 import { cellCenter, matrixOf } from '../scripts/harness';
@@ -30,24 +32,20 @@ test('the minimap pans and zooms the camera from its corner', async ({ page }) =
             }),
         )
         .toBe(true);
-    const viewportOf = () => page.evaluate(() => window.__zt.renderer.getViewport());
     const box = (await minimap.boundingBox())!;
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 
-    const before = await viewportOf();
-    await page.mouse.move(centre.x, centre.y);
-    await page.mouse.down();
-    await page.mouse.move(centre.x + 40, centre.y, { steps: 8 });
-    await page.mouse.up();
+    const before = await viewportOf(page);
+    await drag(page, centre, { x: centre.x + 40, y: centre.y }, 8);
     await page.waitForTimeout(400);
-    const panned = await viewportOf();
+    const panned = await viewportOf(page);
     expect(Math.abs(panned.center[0] - before.center[0])).toBeGreaterThan(100);
 
     // The wheel over the minimap zooms the camera.
     await page.mouse.move(centre.x, centre.y);
     await page.mouse.wheel(0, -400);
     await page.waitForTimeout(400);
-    const zoomed = await viewportOf();
+    const zoomed = await viewportOf(page);
     expect(Math.abs(zoomed.zoom - panned.zoom)).toBeGreaterThan(0.01);
 
     // The opt-in survives a reload, like the layout and notes do.
@@ -235,10 +233,7 @@ test('font size and grid size are independent', async ({ page }) => {
 
     // Shift-drag the corner: the font grows, the grid stays the same size.
     await page.keyboard.down('Shift');
-    await page.mouse.move(centre.x, centre.y);
-    await page.mouse.down();
-    await page.mouse.move(centre.x + 90, centre.y, { steps: 8 });
-    await page.mouse.up();
+    await drag(page, centre, { x: centre.x + 90, y: centre.y }, 8);
     await page.keyboard.up('Shift');
     await page.waitForTimeout(400);
     const grown = await defOf(page, 'shell');
@@ -253,10 +248,7 @@ test('font size and grid size are independent', async ({ page }) => {
 
     // A plain corner pull changes the grid and leaves the font alone.
     const gripCentre = await framePointOf(page, 'shell', 'grip');
-    await page.mouse.move(gripCentre.x, gripCentre.y);
-    await page.mouse.down();
-    await page.mouse.move(gripCentre.x + 120, gripCentre.y + 60, { steps: 8 });
-    await page.mouse.up();
+    await drag(page, gripCentre, { x: gripCentre.x + 120, y: gripCentre.y + 60 }, 8);
     await page.waitForTimeout(500);
     const resized = await defOf(page, 'shell');
     expect(resized.scale).toBeCloseTo(grown.scale, 2);
@@ -311,15 +303,14 @@ test('echoed URLs render as links with untouched metrics', async ({ page }) => {
 test('reduced motion frames the terminal in one jump', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await bootAt(page, '/');
-    const viewportOf = () => page.evaluate(() => window.__zt.renderer.getViewport());
     await zt(page, 'fitAll');
     await page.waitForTimeout(50);
-    const home = await viewportOf();
+    const home = await viewportOf(page);
     await zt(page, 'fitTerminal', 'build');
     await page.waitForTimeout(50);
-    const first = await viewportOf();
+    const first = await viewportOf(page);
     await page.waitForTimeout(500);
-    const settled = await viewportOf();
+    const settled = await viewportOf(page);
     expect(first.zoom).toBe(settled.zoom);
     expect(first.zoom).toBeGreaterThan(home.zoom);
 });
