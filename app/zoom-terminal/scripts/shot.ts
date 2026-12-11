@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { chromium } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 import { BASE, cellCenter, centerOf, matrixOf, readyOf, startVite } from './harness';
 
 /**
@@ -12,6 +12,43 @@ import { BASE, cellCenter, centerOf, matrixOf, readyOf, startVite } from './harn
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, 'shots');
 const URL = `${BASE}?mode=sim`;
+
+
+// Headless SwiftShader composites stale tiles of the WebGL canvas layer
+// after content changes (hover reveals render partial in captures while
+// the GL backing store is correct). Overlay a readback <img> of each GL
+// canvas for the capture so screenshots show what the backing store has.
+const snap = async (page: Page, path: string): Promise<void> => {
+    await page.evaluate(() => {
+        for (const gl of document.querySelectorAll<HTMLCanvasElement>(
+            'canvas:not([data-sg-affordance-overlay])',
+        )) {
+            const img = document.createElement('img');
+            img.src = gl.toDataURL('image/png');
+            img.dataset['shotGl'] = '1';
+            const rect = gl.getBoundingClientRect();
+            Object.assign(img.style, {
+                position: 'fixed',
+                left: `${rect.left}px`,
+                top: `${rect.top}px`,
+                width: `${rect.width}px`,
+                height: `${rect.height}px`,
+                pointerEvents: 'none',
+            });
+            gl.style.visibility = 'hidden';
+            document.body.append(img);
+        }
+    });
+    await page.screenshot({ path });
+    await page.evaluate(() => {
+        document.querySelectorAll('img[data-shot-gl]').forEach((img) => img.remove());
+        document
+            .querySelectorAll<HTMLCanvasElement>('canvas:not([data-sg-affordance-overlay])')
+            .forEach((canvas) => {
+                canvas.style.visibility = '';
+            });
+    });
+};
 
 const main = async (): Promise<void> => {
     mkdirSync(out, { recursive: true });
@@ -39,7 +76,7 @@ const main = async (): Promise<void> => {
         await readyOf(page, 20_000);
         await page.evaluate(() => window.__zt.fitAll());
         await page.waitForTimeout(900);
-        await page.screenshot({ path: resolve(out, '01-overview.png') });
+        await snap(page, resolve(out, '01-overview.png'));
 
         // Headless tile lag: a freshly revealed plate can miss the first
         // screenshot (backing store is correct). A small camera nudge
@@ -65,7 +102,7 @@ const main = async (): Promise<void> => {
         await nudge();
         await page.mouse.move(head.x, head.y);
         await page.waitForTimeout(300);
-        await page.screenshot({ path: resolve(out, '02-metaframe-move.png') });
+        await snap(page, resolve(out, '02-metaframe-move.png'));
 
         // Grip accent on the corner.
         const grip = (await page.evaluate(() => window.__zt.framePoint('shell', 'grip')))!;
@@ -74,7 +111,7 @@ const main = async (): Promise<void> => {
         await nudge();
         await page.mouse.move(grip.x, grip.y);
         await page.waitForTimeout(300);
-        await page.screenshot({ path: resolve(out, '03-metaframe-resize.png') });
+        await snap(page, resolve(out, '03-metaframe-resize.png'));
 
         // Typing in the shell (virtual filesystem only).
         const row = await cellCenter(page, 'shell', 0, 2);
@@ -83,13 +120,13 @@ const main = async (): Promise<void> => {
         await page.keyboard.type('ls');
         await page.keyboard.press('Enter');
         await page.waitForTimeout(700);
-        await page.screenshot({ path: resolve(out, '04-typing.png') });
+        await snap(page, resolve(out, '04-typing.png'));
 
         // Dive into one window.
         const logs = await cellCenter(page, 'logs', 0, 1);
         await page.mouse.click(logs.x, logs.y, { clickCount: 2 });
         await page.waitForTimeout(900);
-        await page.screenshot({ path: resolve(out, '05-dive.png') });
+        await snap(page, resolve(out, '05-dive.png'));
 
         // Control satellite up close: a graph node beside its terminal;
         // its font stepper grows only that terminal.
@@ -104,7 +141,7 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(700);
         await page.evaluate(() => window.__zt.fitPanel('shell'));
         await page.waitForTimeout(900);
-        await page.screenshot({ path: resolve(out, '06b-control-panel.png') });
+        await snap(page, resolve(out, '06b-control-panel.png'));
         await page.evaluate(() => window.__zt.togglePanel('shell'));
         await page.waitForTimeout(400);
 
@@ -113,7 +150,7 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(400);
         await page.evaluate(() => window.__zt.fitAll());
         await page.waitForTimeout(900);
-        await page.screenshot({ path: resolve(out, '06-tiled.png') });
+        await snap(page, resolve(out, '06-tiled.png'));
 
         // Deep zoom: prove nothing sits between the lines.
         await page.evaluate(() => window.__zt.fitTerminal('shell'));
@@ -131,7 +168,7 @@ const main = async (): Promise<void> => {
             await page.keyboard.up('Control');
         }
         await page.waitForTimeout(2500);
-        await page.screenshot({ path: resolve(out, '07-deep-zoom.png') });
+        await snap(page, resolve(out, '07-deep-zoom.png'));
 
         // History: scroll a window back through output it already printed.
         await page.evaluate(() => window.__zt.fitAll());
@@ -145,14 +182,14 @@ const main = async (): Promise<void> => {
         await page.mouse.move(logRow.x, logRow.y);
         await page.mouse.wheel(0, -240);
         await page.waitForTimeout(500);
-        await page.screenshot({ path: resolve(out, '08-history.png') });
+        await snap(page, resolve(out, '08-history.png'));
 
         // A note in the space, beside the window it describes.
         await page.locator('#add-note').click();
         await page.waitForTimeout(300);
         await page.keyboard.type('the log tail keeps printing\nwhile the camera is elsewhere');
         await page.waitForTimeout(300);
-        await page.screenshot({ path: resolve(out, '09-note.png') });
+        await snap(page, resolve(out, '09-note.png'));
 
         // Selection: shift-drag over a window whose program takes the mouse,
         // then the highlight that Ctrl+Shift+C copies.
@@ -164,7 +201,7 @@ const main = async (): Promise<void> => {
         await page.mouse.up();
         await page.keyboard.up('Shift');
         await page.waitForTimeout(400);
-        await page.screenshot({ path: resolve(out, '10-selection.png') });
+        await snap(page, resolve(out, '10-selection.png'));
 
         // On-screen keyboard satellite docked beneath the main shell.
         await page.evaluate(() => {
@@ -172,7 +209,7 @@ const main = async (): Promise<void> => {
             window.__zt.fitAll();
         });
         await page.waitForTimeout(800);
-        await page.screenshot({ path: resolve(out, '12-keyboard.png') });
+        await snap(page, resolve(out, '12-keyboard.png'));
 
         await browser.close();
         if (errors.length) {

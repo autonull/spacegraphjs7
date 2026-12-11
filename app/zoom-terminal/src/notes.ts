@@ -370,7 +370,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
                             whiteSpace: 'pre-wrap',
                             background: SURFACE.note,
                             border: `1px solid ${SURFACE.line}`,
-                            borderRadius: '2px',
+                            borderRadius: '0',
                             boxShadow: 'none',
                             color: SURFACE.text,
                         },
