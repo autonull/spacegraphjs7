@@ -1,6 +1,6 @@
 import { clamp, escapeHtml } from '@spacegraphjs/renderer';
 import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
-import { controlCharacter, sequenceForToken } from './keys';
+import { sequenceForToken } from './keys';
 import type { TermDef } from './layout';
 import { offsetOrZero, targetOf } from './util';
 
@@ -77,25 +77,6 @@ const ROWS: readonly (readonly KbdKey[])[] = [
     ],
 ];
 
-/** Shifted faces for the symbol keys this layout has. */
-const SHIFTED: Readonly<Record<string, string>> = {
-    '1': '!',
-    '2': '@',
-    '3': '#',
-    '4': '$',
-    '5': '%',
-    '6': '^',
-    '7': '&',
-    '8': '*',
-    '9': '(',
-    '0': ')',
-    '-': '_',
-    '=': '+',
-    ',': '<',
-    '.': '>',
-    '/': '?',
-};
-
 export const createKeyboards = (host: KeyboardHost): Keyboards => {
     /** Sticky one-shot modifiers per terminal; survive re-projection by key. */
     const mods = new Map<string, Record<Mod, boolean>>();
@@ -134,14 +115,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
             host.settled();
             return;
         }
-        let text = sequenceForToken(token);
-        if (text.length === 1) {
-            if (state.ctrl && /[a-z]/i.test(text)) text = controlCharacter(text);
-            else if (state.ctrl && text === ' ') text = '\x00';
-            else if (state.shift) text = SHIFTED[text] ?? text.toUpperCase();
-            if (state.alt) text = `\x1b${text}`;
-        }
-        host.input(key, text);
+        host.input(key, sequenceForToken(token, state));
         if (state.shift || state.ctrl || state.alt) {
             state.shift = state.ctrl = state.alt = false;
             host.settled();

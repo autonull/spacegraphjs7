@@ -1,6 +1,6 @@
 import type { TerminalTuiApp, TerminalTuiCell } from 'spacegraphjs/terminal';
 import { terminalTuiApplicationCursorSequence, terminalTuiPaste } from 'spacegraphjs/terminal';
-import { controlCharacter, shortcutSequence } from './keys';
+import { sequenceForShortcut } from './keys';
 import { createScreenEmitter, type PtyScreen, type TermSession } from './session';
 import { parseJson } from '@spacegraphjs/renderer';
 
@@ -195,15 +195,7 @@ export const createPtySession = (
             }
             return DEFAULT_CELL;
         },
-        press: (shortcut) => {
-            const sequence = shortcutSequence(shortcut);
-            if (sequence !== undefined) return input(sequence);
-            const ctrl = /^ctrl\+([a-z])$/i.exec(shortcut);
-            if (ctrl) return input(controlCharacter(ctrl[1]!));
-            const alt = /^alt\+(.+)$/i.exec(shortcut);
-            if (alt) return input(`\x1b${alt[1]}`);
-            return input(shortcut);
-        },
+        press: (shortcut) => input(sequenceForShortcut(shortcut)),
         type: (text) => input(text),
         // Only bare key sequences are rewritten: a paste carries its own bytes.
         input: (data) =>
