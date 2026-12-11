@@ -25,6 +25,7 @@ export class ToggleNode extends WidgetNode {
         this._onToggle = data?.onToggle;
 
         this.syncColor();
+        this.initLabel(data);
     }
 
     private _value = false;
@@ -71,8 +72,13 @@ export class ToggleNode extends WidgetNode {
         this.baseMaterial.color.setHex(this._value ? this._onColor : this._offColor);
     }
 
-    protected getBaseColor(_data: WidgetNodeData | undefined): number {
-        return this._value ? this._onColor : this._offColor;
+    protected getBaseColor(data: WidgetNodeData | undefined): number {
+        // During `super()` the fields below are not initialised yet.
+        const toggle = data as ToggleNodeData | undefined;
+        const value = toggle?.value ?? this._value;
+        return value
+            ? (toggle?.onColor ?? this._onColor ?? 0x44ff88)
+            : (toggle?.offColor ?? this._offColor ?? 0x666666);
     }
 
     protected getHoverColor(): number {

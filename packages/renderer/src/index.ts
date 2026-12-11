@@ -479,6 +479,13 @@ export type RendererEventMap = {
     /** A DOM node's settled size after a resize gesture. */
     nodeResized: { id: string; size: [number, number]; position: [number, number, number] };
     hoverChange: { id?: string; kind?: 'node' | 'edge'; pointerId?: number; areaId?: string };
+    /**
+     * Press/release attribution at gesture time (before click synthesis), so
+     * hold-to-repeat and park-drag hosts can start on pointerdown. `areaId`
+     * when the backend resolves hit areas; absent on a body press.
+     */
+    nodePointerDown: { id: string; areaId?: string; pointerId?: number };
+    nodePointerUp: { id: string; areaId?: string; pointerId?: number };
     selectionChange: { ids: readonly string[] };
     viewportChange: RendererViewport;
     bandChange: { band: string; zoom: number };

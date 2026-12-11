@@ -467,6 +467,24 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             });
             this.#drawAffordanceFrames();
         });
+        on('node:pointerdown', (payload) => {
+            const areaId = areaIdOf(payload);
+            const pointerId = pointerIdOf(payload);
+            this.emit('nodePointerDown', {
+                id: idOf(payload) || nodeIdOf(payload),
+                ...(areaId !== undefined ? { areaId } : {}),
+                ...(pointerId !== undefined ? { pointerId } : {}),
+            });
+        });
+        on('node:pointerup', (payload) => {
+            const areaId = areaIdOf(payload);
+            const pointerId = pointerIdOf(payload);
+            this.emit('nodePointerUp', {
+                id: idOf(payload) || nodeIdOf(payload),
+                ...(areaId !== undefined ? { areaId } : {}),
+                ...(pointerId !== undefined ? { pointerId } : {}),
+            });
+        });
         on('interaction:drag', () => this.#drawAffordanceFrames());
         on('interaction:dragend', () => this.#drawAffordanceFrames());
         on('interaction:dragend', (payload) => {

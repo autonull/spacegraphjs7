@@ -186,11 +186,15 @@ export interface DOMNodeData extends CoreNodeData {
     element?: HTMLElement;
 }
 
-// Unified Widget Data
+// Unified Widget Data — the one definition `WidgetNode` and the `NodeData` union share.
 export interface WidgetNodeData extends CoreNodeData {
     disabled?: boolean;
     tabIndex?: number;
+    role?: 'button' | 'checkbox' | 'slider' | 'radiogroup';
     ariaLabel?: string;
+    ariaValueNow?: number;
+    ariaValueMin?: number;
+    ariaValueMax?: number;
 }
 
 // Unified SpaceGraph Node Data - union of all node data types

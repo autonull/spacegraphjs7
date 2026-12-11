@@ -2,6 +2,7 @@ import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import type { Edge } from '../../edges/Edge';
 import type { Node } from '../../nodes/Node';
 import type { SpaceGraph } from '../../SpaceGraph';
+import type { HitArea } from '../../types';
 import { clientToNdc } from '../../utils/projection';
 
 /**
@@ -64,18 +65,18 @@ export class InteractionRaycaster {
     }
 
     /** The node under the pointer, with its winning hit area when the node declares areas. */
-    raycastNode(): { node: Node; point: Vector3; areaId?: string } | null {
+    raycastNode(): { node: Node; point: Vector3; areaId?: string; area?: HitArea } | null {
         const hit = this.closestHit(this.sg.graph.nodes.values(), (node) =>
             node.hitTest(this.raycaster),
         );
         if (!hit) return null;
-        const areaId = hit.localPoint
-            ? hit.surface.hitAreaAt({ x: hit.localPoint.x, y: hit.localPoint.y })?.id
+        const area = hit.localPoint
+            ? hit.surface.hitAreaAt({ x: hit.localPoint.x, y: hit.localPoint.y })
             : undefined;
         return {
             node: hit.surface,
             point: hit.point,
-            ...(areaId !== undefined ? { areaId } : {}),
+            ...(area !== undefined ? { areaId: area.id, area } : {}),
         };
     }
 

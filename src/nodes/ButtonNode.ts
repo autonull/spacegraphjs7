@@ -27,6 +27,8 @@ export class ButtonNode extends WidgetNode {
         this._hoverColor = data?.hoverColor ?? this._hoverColor;
         this._pressedColor = data?.pressedColor ?? this._pressedColor;
         this._onClick = data?.onClick;
+        this.baseMaterial.color.setHex(this._color);
+        this.initLabel(data);
     }
 
     onPointerUp(): void {
@@ -55,8 +57,10 @@ export class ButtonNode extends WidgetNode {
         if (button.onClick !== undefined) this._onClick = button.onClick;
     }
 
-    protected getBaseColor(_data: WidgetNodeData | undefined): number {
-        return this._color;
+    protected getBaseColor(data: WidgetNodeData | undefined): number {
+        // During `super()` the fields below are not initialised yet; the spec
+        // data (and the class default) carry the intended colour.
+        return (data as ButtonNodeData | undefined)?.color ?? this._color ?? 0x4488ff;
     }
 
     protected getHoverColor(): number {

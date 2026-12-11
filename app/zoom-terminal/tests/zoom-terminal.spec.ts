@@ -188,15 +188,23 @@ test('hovering a head lights the move metaframe; corner lights resize', async ({
     expect(await affordancesOf(page)).toContain('resize');
 });
 
-test('the backend draws affordance outlines and attributes hit areas', async ({ page }) => {
+test('the backend draws affordance outlines and attributes hit-area presses', async ({ page }) => {
     type Click = { id: string; areaId?: string };
+    type Press = { id: string; areaId?: string; pointerId?: number };
     type ProbeRenderer = {
         getSpaceGraph(): {
             loadSpec(spec: unknown): void;
             renderer: { renderer: { domElement: HTMLElement } };
+            graph: {
+                queryEngine: {
+                    getNode(id: string): { position: { x: number; y: number } } | undefined;
+                };
+            };
         } | null;
         fit(ids: readonly string[]): void;
         on(event: 'nodeClick', handler: (payload: Click) => void): void;
+        on(event: 'nodePointerDown', handler: (payload: Press) => void): void;
+        on(event: 'nodePointerUp', handler: (payload: Press) => void): void;
         projectWorld(
             point: readonly [number, number, number],
         ): { x: number; y: number } | undefined;
@@ -208,6 +216,10 @@ test('the backend draws affordance outlines and attributes hit areas', async ({ 
         const clicks: Click[] = [];
         (window as unknown as { __ztClicks: Click[] }).__ztClicks = clicks;
         renderer.on('nodeClick', (payload) => clicks.push(payload));
+        const presses = { down: [] as Press[], up: [] as Press[] };
+        (window as unknown as { __ztPresses: typeof presses }).__ztPresses = presses;
+        renderer.on('nodePointerDown', (payload) => presses.down.push(payload));
+        renderer.on('nodePointerUp', (payload) => presses.up.push(payload));
         sg.loadSpec({
             nodes: [
                 {
@@ -219,7 +231,16 @@ test('the backend draws affordance outlines and attributes hit areas', async ({ 
                         size: 300,
                         color: 0x3388ff,
                         affordances: ['move'],
-                        hitAreas: [{ id: 'grip', x: 0, y: -150, width: 150, height: 150 }],
+                        hitAreas: [
+                            {
+                                id: 'grip',
+                                x: 0,
+                                y: -150,
+                                width: 150,
+                                height: 150,
+                                act: 'resize',
+                            },
+                        ],
                     },
                 },
             ],
@@ -258,6 +279,36 @@ test('the backend draws affordance outlines and attributes hit areas', async ({ 
         () => (window as unknown as { __ztClicks: Click[] }).__ztClicks,
     );
     expect(clicks).toContainEqual({ id: 'probe:backend', areaId: 'grip' });
+    const presses = await page.evaluate(
+        () =>
+            (
+                window as unknown as {
+                    __ztPresses: { down: Press[]; up: Press[] };
+                }
+            ).__ztPresses,
+    );
+    expect(presses.down).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'probe:backend', areaId: 'grip' })]),
+    );
+    expect(presses.up).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'probe:backend', areaId: 'grip' })]),
+    );
+
+    // The grip declares act:'resize', so pressing and dragging it must not
+    // drag the node: the press belongs to the area's owner, not core drag.
+    await page.mouse.move(probe.grip.x, probe.grip.y);
+    await page.mouse.down();
+    await page.mouse.move(probe.grip.x + 140, probe.grip.y + 70, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    const position = await page.evaluate(() => {
+        const renderer = window.__zt.renderer as unknown as ProbeRenderer;
+        const node = renderer.getSpaceGraph()?.graph.queryEngine.getNode('probe:backend');
+        return node ? { x: node.position.x, y: node.position.y } : undefined;
+    });
+    expect(position).toBeDefined();
+    expect(Math.abs(position!.x - 5200)).toBeLessThan(2);
+    expect(Math.abs(position!.y - -5200)).toBeLessThan(2);
 });
 
 test('dragging a head moves the terminal in world space', async ({ page }) => {

@@ -132,6 +132,27 @@ export class InteractionPlugin extends BaseSystemPlugin {
         this.pointerDownEdge = edgeResult?.edge ?? null;
         this.pointerDownAreaId = nodeResult?.areaId;
 
+        if (nodeResult?.node) {
+            this.sg.events.emit('node:pointerdown', {
+                node: nodeResult.node,
+                event: e.originalEvent as MouseEvent,
+                pointerId: e.originalEvent?.pointerId ?? 0,
+                ...(nodeResult.areaId !== undefined ? { areaId: nodeResult.areaId } : {}),
+                timestamp: Date.now(),
+            });
+        }
+
+        // A declared non-move act (resize grip, button, …) owns the press: no
+        // drag, box-select, or background pan starts from it. Click synthesis
+        // on release still names the area.
+        if (
+            e.button === 0 &&
+            nodeResult?.area &&
+            nodeResult.area.act !== undefined &&
+            nodeResult.area.act !== 'move'
+        )
+            return;
+
         if (e.button === 2 && nodeResult?.node) {
             // The context menu is the host's; the plugin only claims the gesture.
             return;
@@ -257,6 +278,15 @@ export class InteractionPlugin extends BaseSystemPlugin {
         const original = e.originalEvent;
         if (original && original.pointerType !== 'mouse') {
             this.hoverManager.clearPointer(original.pointerId ?? 0);
+        }
+        if (this.pointerDownNode) {
+            this.sg.events.emit('node:pointerup', {
+                node: this.pointerDownNode,
+                event: original as MouseEvent,
+                pointerId: original?.pointerId ?? 0,
+                ...(this.pointerDownAreaId !== undefined ? { areaId: this.pointerDownAreaId } : {}),
+                timestamp: Date.now(),
+            });
         }
         const wasBoxSelecting = this.selectionManager.isBoxSelectingActive();
         const wasConnecting = this.connectionHandler.isConnectingMode();
@@ -395,10 +425,29 @@ export class InteractionPlugin extends BaseSystemPlugin {
                 }
                 break;
 
-            case ' ': {
+            case ' ':
+            case 'Enter': {
+                // A focused widget owns Space/Enter (press-and-release through
+                // its pointer lifecycle); with no focus, Space keeps its
+                // legacy meaning: zoom the hovered node.
+                if (this.focusManager.activateFocused()) {
+                    e.originalEvent?.preventDefault();
+                    break;
+                }
+                if (e.key !== ' ') break;
                 e.originalEvent?.preventDefault();
                 const hoveredNode = this.hoverManager.getHoveredNode();
                 if (hoveredNode) this.keyboardShortcuts.handleZoomIn(hoveredNode);
+                break;
+            }
+
+            case 'ArrowLeft': {
+                if (this.focusManager.adjustFocused(-1)) e.originalEvent?.preventDefault();
+                break;
+            }
+
+            case 'ArrowRight': {
+                if (this.focusManager.adjustFocused(1)) e.originalEvent?.preventDefault();
                 break;
             }
 

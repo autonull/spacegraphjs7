@@ -1,5 +1,6 @@
 import type { Node } from '../../nodes/Node';
 import type { SpaceGraph } from '../../SpaceGraph';
+import { hasMethod } from '../../utils/record';
 import { createLogger } from '../../utils/logger';
 
 const logger = createLogger('FocusManager');
@@ -26,7 +27,7 @@ export class FocusManager {
     }
 
     focus(node: FocusableNode): void {
-        if (!node.focusable) {
+        if (!node.focusable || isDisabled(node)) {
             logger.warn(`Cannot focus non-focusable node: ${node.id}`);
             return;
         }
@@ -71,14 +72,57 @@ export class FocusManager {
         this.focus(focusableNodes[prevIndex]);
     }
 
+    /**
+     * Press-and-release the focused node through the same pointer lifecycle
+     * the widget fingering drives. Answers whether anything handled it, so
+     * the keyboard owner keeps its fallback (Space zooms the hovered node).
+     */
+    activateFocused(): boolean {
+        const node = this.focusedNode;
+        if (!node || isDisabled(node) || !hasMethod(node, 'onPointerDown')) return false;
+        node.onPointerDown();
+        if (hasMethod(node, 'onPointerUp')) node.onPointerUp();
+        return true;
+    }
+
+    /** Adjust the focused node by keyboard (sliders), when it accepts adjustment. */
+    adjustFocused(delta: 1 | -1): boolean {
+        const node = this.focusedNode;
+        if (!node || isDisabled(node) || !hasMethod(node, 'onKeyboardAdjust')) return false;
+        node.onKeyboardAdjust(delta);
+        return true;
+    }
+
     dispose(): void {
         this.blur();
     }
 
+    /**
+     * Tab traversal order: `data.tabIndex` ascending (negative excluded from
+     * traversal, still programmatically focusable), graph order within a
+     * value. Disabled nodes never enter traversal.
+     */
     getFocusableNodes(): FocusableNode[] {
         const allNodes = Array.from(this.sg.graph.nodes.values());
-        return allNodes.filter(
-            (n): n is FocusableNode => 'focusable' in n && (n as FocusableNode).focusable,
-        ) as FocusableNode[];
+        return allNodes
+            .filter(
+                (n): n is FocusableNode =>
+                    'focusable' in n &&
+                    (n as FocusableNode).focusable &&
+                    !isDisabled(n) &&
+                    tabIndexOf(n) >= 0,
+            )
+            .map((node, index) => ({ node, index, tabIndex: tabIndexOf(node) }))
+            .sort((a, b) => a.tabIndex - b.tabIndex || a.index - b.index)
+            .map(({ node }) => node) as FocusableNode[];
     }
+}
+
+function tabIndexOf(node: Node): number {
+    const tabIndex = (node.data as { tabIndex?: unknown } | undefined)?.tabIndex;
+    return typeof tabIndex === 'number' && Number.isFinite(tabIndex) ? tabIndex : 0;
+}
+
+function isDisabled(node: Node): boolean {
+    return (node.data as { disabled?: unknown } | undefined)?.disabled === true;
 }

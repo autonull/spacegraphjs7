@@ -92,6 +92,20 @@ export interface SpaceGraphEvents {
         areaId?: string;
         timestamp: number;
     };
+    'node:pointerdown': {
+        node: Node;
+        event: MouseEvent;
+        pointerId: number;
+        areaId?: string;
+        timestamp: number;
+    };
+    'node:pointerup': {
+        node: Node;
+        event: MouseEvent;
+        pointerId: number;
+        areaId?: string;
+        timestamp: number;
+    };
     'edge:pointerenter': { edge: Edge; event: MouseEvent; pointerId: number; timestamp: number };
     'edge:pointerleave': { edge: Edge; event: MouseEvent; pointerId: number; timestamp: number };
     'camera:fly:progress': number;

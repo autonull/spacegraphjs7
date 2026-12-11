@@ -56,6 +56,7 @@ export class SliderNode extends WidgetNode {
 
         this.group.add(this.track);
         this.group.add(this.thumb);
+        this.initLabel(data);
 
         this.baseMaterial.visible = false;
     }
@@ -83,6 +84,15 @@ export class SliderNode extends WidgetNode {
 
     onPointerUp(): void {
         this._isPressed = false;
+    }
+
+    /** Keyboard adjustment by one step (1/20 of the range), for a focused slider. */
+    onKeyboardAdjust(delta: 1 | -1): void {
+        if (this._disabled) return;
+        const step = (this._max - this._min) / 20;
+        this.value = Math.min(this._max, Math.max(this._min, this.value + delta * step));
+        if (this._onChange) this._onChange(this.value);
+        this.sg?.events.emit('slider:change', { node: this, value: this.value });
     }
 
     onPointerMove(localX: number): void {
