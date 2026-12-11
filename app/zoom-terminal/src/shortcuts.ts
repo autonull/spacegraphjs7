@@ -62,6 +62,7 @@ export const SHORTCUT_HELP: readonly (readonly [string, string])[] = [
     ['<kbd>Ctrl+Shift+N</kbd>', 'new note'],
     ['<kbd>Ctrl+Shift+B</kbd>', 'broadcast keys'],
     ['<kbd>Ctrl+Shift+=/-</kbd>', 'font size'],
+    ['head <kbd>−</kbd> / <kbd>+</kbd>', 'font size (titlebar steppers)'],
     ['<kbd>Ctrl+Shift+0</kbd>', 'fit all windows'],
     ['<kbd>Ctrl+Shift+G</kbd>', 'tile all windows into a grid'],
     ['<kbd>Ctrl+Shift+1-9</kbd>', 'focus window N'],

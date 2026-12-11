@@ -613,6 +613,53 @@ test('font size and grid size are independent', async ({ page }) => {
     expect(resized.columns).toBeGreaterThan(grown.columns);
 });
 
+test('titlebar font steppers resize the font only, readout in sync', async ({ page }) => {
+    const before = await defOf(page, 'shell');
+    const head = '[data-zt-key="shell"] .pane-head';
+    await page.locator(`${head} [data-act="font-up"]`).click();
+    await page.waitForTimeout(250);
+    const grown = await defOf(page, 'shell');
+    expect(grown.scale).toBeCloseTo(before.scale + 0.1, 2);
+    expect(grown.columns).toBe(before.columns);
+    expect(grown.rows).toBe(before.rows);
+    expect(await page.locator(`${head} .pane-scale`).textContent()).toBe(
+        `${grown.scale.toFixed(2)}×`,
+    );
+
+    await page.locator(`${head} [data-act="font-down"]`).click();
+    await page.locator(`${head} [data-act="font-down"]`).click();
+    await page.waitForTimeout(250);
+    const shrunk = await defOf(page, 'shell');
+    expect(shrunk.scale).toBeCloseTo(before.scale - 0.1, 2);
+    expect(await page.locator(`${head} .pane-scale`).textContent()).toBe(
+        `${shrunk.scale.toFixed(2)}×`,
+    );
+    // The terminal itself still answers keys after stepping.
+    await typeIn(page, 'shell', 'echo STEPPED_FONT');
+    await page.waitForTimeout(600);
+    expect(await textOf(page, 'shell')).toContain('STEPPED_FONT');
+});
+
+test('a slow head drag keeps following the pointer across frames', async ({ page }) => {
+    // Regression: stacking used to re-append plates on the next frame after a
+    // background window was grabbed (raise-on-focus), dropping pointer
+    // capture mid-drag — slow human drags died a frame in while fast
+    // synthetic ones completed before the restack landed.
+    const before = (await defOf(page, 'build')).offset;
+    const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
+    await page.mouse.move(head.x, head.y);
+    await page.mouse.down();
+    await page.mouse.move(head.x + 30, head.y + 15, { steps: 3 });
+    await page.waitForTimeout(600);
+    await page.mouse.move(head.x + 160, head.y + 80, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const after = (await defOf(page, 'build')).offset;
+    expect(after[0] - before[0]).toBeGreaterThan(80);
+    expect(before[1] - after[1]).toBeGreaterThan(30);
+    expect(await focusedOf(page)).toBe('build');
+});
+
 test('a title bar grab focuses that window', async ({ page }) => {
     await setFocused(page, 'build');
     const head = await centerOf(page, '[data-zt-key="shell"] .pane-head[data-metaframe-move]');

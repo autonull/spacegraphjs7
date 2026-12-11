@@ -80,6 +80,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | drag a title bar             | move the window in the space                             |
 | pull the corner              | resize the grid (notes: resize the note)                 |
 | `Shift`+pull the corner      | change the font size, leaving the grid alone             |
+| `−`/`+` titlebar buttons   | change the font size, leaving the grid alone             |
 | `⚙` head button / `Ctrl+Shift+P` | pop out (or away) the focused window's control panel |
 | `⌨` head button / `Ctrl+Shift+K` | pop out (or away) the focused window's on-screen keyboard |
 | double-click a title bar     | dive the camera into that window                         |

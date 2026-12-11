@@ -42,7 +42,16 @@ export type FrameStatus = {
     readonly scroll?: { readonly offset: number; readonly total: number };
 };
 
-export type FrameAction = 'focus' | 'close' | 'pin' | 'copy' | 'bottom' | 'panel' | 'keyboard';
+export type FrameAction =
+    | 'focus'
+    | 'close'
+    | 'pin'
+    | 'copy'
+    | 'bottom'
+    | 'panel'
+    | 'keyboard'
+    | 'font-down'
+    | 'font-up';
 
 export type FramesHost = {
     readonly stage: HTMLElement;
@@ -131,8 +140,6 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         };
     };
     let rectQueued = false;
-    let restackQueued = false;
-    let lastOrder = '';
     let focusedKey: string | undefined;
 
     const headFor = (kind: FrameKind): string =>
@@ -140,7 +147,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         `<span class="pane-title"></span>` +
         (kind === 'terminal'
             ? `<span class="zt-activity" hidden></span><span class="zt-idle"></span>` +
-              `<span class="pane-spacer"></span><span class="pane-scale" title="Font size" hidden></span>` +
+              `<span class="pane-spacer"></span>` +
+              actButton('font-down', '−', 'Decrease font size (Ctrl+Shift+-)') +
+              `<span class="pane-scale" title="Font size"></span>` +
+              actButton('font-up', '+', 'Increase font size (Ctrl+Shift+=)') +
               `<span class="pane-size" title="Grid size"></span>` +
               `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
               actButton('keyboard', '⌨', 'Toggle on-screen keyboard (Ctrl+Shift+K)') +
@@ -390,14 +400,17 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     };
 
     const syncChrome = (): void => {
-        for (const key of host.keys()) {
+        // Stacking is a z-index, never a DOM relocation: re-appending a plate
+        // mid-drag drops its pointer capture and the drag dies a frame in.
+        host.keys().forEach((key, index) => {
             const dom = ensureDom(key);
+            dom.frame.style.zIndex = String(5 + index);
             const def = host.defOf(key);
             const kind = def ? 'terminal' : 'note';
             dom.title.textContent = def?.title ?? key.replace('note:', 'note ');
             dom.frame.classList.toggle('zt-focused', focusedKey === key);
             dom.frame.classList.toggle('zt-note-frame', kind === 'note');
-            if (kind !== 'terminal') continue;
+            if (kind !== 'terminal') return;
             const size = sizeOf(key);
             const scale = def?.scale ?? 1;
             const status = host.statusOf(key);
@@ -421,7 +434,6 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                       : busyTitle;
             }
             dom.size.textContent = `${size.columns}×${size.rows}`;
-            dom.scale.hidden = Math.abs(scale - 1) < 0.01;
             dom.scale.textContent = `${scale.toFixed(2)}×`;
             dom.activity.hidden = !(status.unread || status.busy);
             dom.activity.textContent = status.unread ? '●' : '○';
@@ -433,30 +445,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 dom.scroll.textContent = `↑${scroll.offset}`;
                 dom.scroll.title = `${scroll.offset} lines back — click for the newest output`;
             }
-        }
-        // Plate order follows the host's stacking order (`keys()`:
-        // terminals by raise-on-focus, notes last), never focused-last —
-        // a focused terminal must not leapfrog a note that covers it.
-        // Deferred a frame: moving plates under an in-flight pointerdown
-        // (focus arrives from the press itself) would swallow that press.
-        // Skipped when the order is unchanged: re-appending the plate being
-        // dragged (syncChrome runs per move) would break its pointer capture.
-        const order = host.keys().join('|');
-        if (order !== lastOrder) lastOrder = order;
-        else {
-            refreshRects();
-            return;
-        }
-        if (!restackQueued) {
-            restackQueued = true;
-            requestAnimationFrame(() => {
-                restackQueued = false;
-                for (const key of host.keys()) {
-                    const dom = doms.get(key);
-                    if (dom?.frame.isConnected) host.stage.append(dom.frame);
-                }
-            });
-        }
+        });
         refreshRects();
     };
 

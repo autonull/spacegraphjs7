@@ -511,6 +511,11 @@ const frames = mountFrames({
             notes?.togglePin(key);
             return;
         }
+        // Titlebar font steppers take the satellite's own path (settle+status).
+        if (action === 'font-down' || action === 'font-up') {
+            satellites.act(key, action);
+            return;
+        }
         if (!def) {
             if (action === 'focus') renderer.fit([key], { padding: 48, duration: 0.45 });
             return;
