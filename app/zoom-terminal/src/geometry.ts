@@ -92,10 +92,12 @@ export const createGeometry = (host: GeometryHost): Geometry => {
             // The head strip rides above the plate: still this window's click.
             if (
                 host.headHeight &&
-                point.x >= rect.x &&
-                point.x <= rect.x + rect.width &&
-                point.y >= rect.y + rect.height &&
-                point.y <= rect.y + rect.height + host.headHeight
+                insideRect(point.x, point.y, {
+                    x: rect.x,
+                    y: rect.y + rect.height,
+                    width: rect.width,
+                    height: host.headHeight,
+                })
             )
                 return def.key;
         }

@@ -81,6 +81,7 @@ windows keep their given names (shells like fish retitle on every prompt).
 | pull the corner                  | resize the grid (notes: resize the note)                                                                         |
 | `Shift`+pull the corner          | change the font size, leaving the grid alone                                                                     |
 | `−`/`+` titlebar buttons         | change the font size, leaving the grid alone                                                                     |
+| `Ctrl`+`Shift`+`=`/`-`           | change the focused window's font size                                                                            |
 | `⚙` head button / `Ctrl+Shift+P` | pop out (or away) the focused window's control panel                                                             |
 | `⌨` head button / `Ctrl+Shift+K` | pop out (or away) the focused window's on-screen keyboard                                                        |
 | double-click a title bar         | dive the camera into that window                                                                                 |
@@ -115,7 +116,7 @@ overview which window needs you:
 
 - `●` (filled, accent) — it printed something since you last focused it
 - `○` (hollow) — it is printing right now
-- `12s` / `3m` / `1h` — how long it has been quiet
+- `12s` / `3m` / `1h` / `2d` — how long it has been quiet
 - `↑123` — the view is 123 lines back through history; click to return
 - `64×18` — the grid size
 
@@ -142,16 +143,18 @@ itself remains the trust boundary.
 - `src/pty-app.ts` — client `TerminalTuiApp` adapter over that mirror
   (`screen()`/`cell()` reads, input/resize/scroll writes, history position).
 - `src/main.ts` — `mountTerminalTuiSpace` supplies each terminal's styled
-  rows, but the host projects one matrix node per terminal: a single `<pre>`
-  character block, exactly the grid's width and line pitch, so no per-row box
-  can seam, alias or drift at fractional zoom. Font size (`def.scale`) and
-  grid size (`columns`×`rows`) are two independent controls. Selection and composed input are the host's own screen-space
-  surfaces: a selection layer over the space and a caret-anchored IME textarea,
+  rows, but the host projects one native canvas matrix node per terminal
+  (see `src/render.ts`): the library's glyph runs as a single canvas texture
+  over exact cell rects, so no per-row box can seam, alias or drift at
+  fractional zoom. Font size (`def.scale`) and grid size
+  (`columns`×`rows`) are two independent controls. Selection and composed
+  input are the host's own screen-space surfaces (see `src/overlays.ts`):
+  renderer overlay quads over the space and a caret-anchored IME textarea,
   so the terminal grid stays the model's business (clicks and pastes reach a
   program only when it negotiated them).
-- `src/frames.ts` — overlay plates glued to each window's rect: head = move
-  grip, corner = resize grip, activity/scroll chips, with per-pointer
-  affordance frames re-pinned during camera motion.
+- `src/frames.ts` — native `frame` graph nodes over each window's rect,
+  patched into the renderer as they change: head = move grip, corner =
+  resize grip, activity/scroll chips, backend-drawn affordance outlines.
 - `src/find.ts` — find-in-terminal over kept history: matches, stepping,
   scrolling to off-screen hits, painted through the overlay layer.
 - `src/layout.ts` — terminal definition shape, seed windows, and layout
@@ -170,6 +173,15 @@ itself remains the trust boundary.
   beside their window (left or right, or parked where dragged), projected
   with the space like every other node, so the stepper stack scales with
   the camera. All writes go through the same host paths as the frame grips.
+- `src/keyboard.ts` — the on-screen keyboard satellite docked beneath its
+  window: sticky Shift/Ctrl/Alt, hold-to-repeat, same docked wiring.
+- `src/docked.ts` — the shared docked-plate shape behind the control
+  satellite and the keyboard: parked-by-drag offsets, press/click
+  attribution, DOM-interception resolution over matrix cards.
+- `src/render.ts` — projection: definitions + snapshots become the graph
+  model (one matrix node per terminal, in per-window z bands).
+- `src/session.ts` — the one session surface both backends implement
+  (simulated shell and PTY mirror): screen pushes, history, scroll, cwd.
 - `src/shell-app.ts` — simulated shell fallback (same session surface).
 - `src/bars.ts` — the rename prompt and shortcut help card: transient
   screen-space bars like find, owning their elements and keys.
@@ -185,13 +197,17 @@ itself remains the trust boundary.
 - `src/pointer.ts` — pointer gestures over the space: press-to-focus,
   drag-select, mouse reports to programs that asked for them, wheel history,
   and double-/triple-click word/line selection.
+- `src/overlays.ts` — selection and find-match quads plus the
+  caret-anchored IME textarea (composition lands in the focused shell).
 
 ## Checks
 
 ```sh
 pnpm --dir app/zoom-terminal exec tsc --noEmit
+pnpm exec vitest run app/zoom-terminal/tests/keys.test.ts app/zoom-terminal/tests/layout.test.ts  # unit (repo root)
 pnpm --dir app/zoom-terminal run test:e2e    # boots pty host + vite
 pnpm --dir app/zoom-terminal run shot        # screenshots/*.png
+pnpm --dir app/zoom-terminal run render-bench  # rAF frame budget (software GL headless)
 ```
 
 Fresh-clone note: `node-pty` builds natively on Linux; pnpm-workspace

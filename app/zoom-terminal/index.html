@@ -36,7 +36,6 @@
             header button,
             #findbar button,
             #renamebar button,
-
             .meta-head button {
                 font: inherit;
                 color: var(--muted);
@@ -168,13 +167,23 @@
             }
             #find-input,
             #rename-input {
-                width: 220px;
+                width: min(220px, 60vw);
                 font: inherit;
                 color: var(--text);
                 background: var(--panel);
                 border: 1px solid var(--line);
                 padding: 2px 6px;
                 outline: none;
+            }
+            /* Keyboard focus stays visible on every chrome control. */
+            header button:focus-visible,
+            #findbar button:focus-visible,
+            #renamebar button:focus-visible,
+            .meta-head button:focus-visible,
+            #find-input:focus-visible,
+            #rename-input:focus-visible {
+                outline: 1px solid var(--accent);
+                outline-offset: 1px;
             }
             #find-count {
                 color: var(--muted);
@@ -250,7 +259,6 @@
                 caret-color: transparent;
                 font: inherit;
             }
-            }
             /* Window frames are native nodes (FrameNode canvas plates):
                the plate grammar that lived here is gone. */
             /* The meta-widget head bar is a grab grip: flex row, grab cursor,
@@ -259,17 +267,15 @@
             .meta-head {
                 display: flex;
                 align-items: center;
+                gap: 6px;
+                padding: 4px 8px;
+                border-bottom: 1px solid var(--line);
                 cursor: grab;
                 touch-action: none;
                 user-select: none;
             }
             .meta-head:active {
                 cursor: grabbing;
-            }
-            .meta-head {
-                gap: 6px;
-                padding: 4px 8px;
-                border-bottom: 1px solid var(--line);
             }
             .meta-head button {
                 padding: 0 6px;
@@ -354,12 +360,7 @@
             <button id="add-note" type="button" title="New note">+note</button>
             <button id="tile" type="button" title="Tile all windows into a grid">tile</button>
             <button id="fit" type="button" title="Frame every window">fit</button>
-            <button
-                id="minimap-toggle"
-                type="button"
-                aria-pressed="false"
-                title="Toggle minimap"
-            >
+            <button id="minimap-toggle" type="button" aria-pressed="false" title="Toggle minimap">
                 map
             </button>
             <span id="mode" class="mode" data-mode="sim" title="…">sim</span>

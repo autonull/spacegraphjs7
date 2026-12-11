@@ -100,17 +100,6 @@ export const barKeys = (
 export const setPressed = (el: HTMLElement, pressed: boolean): void =>
     el.setAttribute('aria-pressed', String(pressed));
 
-/** Position an element over a screen rect. */
-export const place = (
-    el: HTMLElement,
-    rect: { left: number; top: number; width: number; height: number },
-): void => {
-    el.style.left = `${rect.left}px`;
-    el.style.top = `${rect.top}px`;
-    el.style.width = `${rect.width}px`;
-    el.style.height = `${rect.height}px`;
-};
-
 /** Copy text, announcing `done` (or the block) through `status`. */
 export const announceCopy = (status: (text: string) => void, text: string, done: string): void => {
     void copyToClipboard(text).then((ok) => status(ok ? done : 'clipboard blocked'));

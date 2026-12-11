@@ -105,13 +105,17 @@ export const installApi = (host: ApiHost): void => {
         nodeId: string,
         areaId: string,
     ): { x: number; y: number; width: number; height: number } | undefined => {
-        const node = host.renderer
-            .getSpaceGraph()
-            ?.graph.queryEngine.getNode(nodeId) as
+        const node = host.renderer.getSpaceGraph()?.graph.queryEngine.getNode(nodeId) as
             | {
                   position: { x: number; y: number };
                   data: {
-                      hitAreas?: { id: string; x: number; y: number; width: number; height: number }[];
+                      hitAreas?: {
+                          id: string;
+                          x: number;
+                          y: number;
+                          width: number;
+                          height: number;
+                      }[];
                   };
               }
             | undefined;
@@ -132,6 +136,22 @@ export const installApi = (host: ApiHost): void => {
             ?.renderer.renderer.domElement.getBoundingClientRect();
         return point && rect ? { x: point.x + rect.left, y: point.y + rect.top } : undefined;
     };
+    /** A world rect as a screen box (two projected corners, min/abs). */
+    const screenBoxOf = (rect: { x: number; y: number; width: number; height: number }) => {
+        const a = screenPointOf({ x: rect.x, y: rect.y });
+        const b = screenPointOf({ x: rect.x + rect.width, y: rect.y + rect.height });
+        return a && b
+            ? {
+                  x: Math.min(a.x, b.x),
+                  y: Math.min(a.y, b.y),
+                  width: Math.abs(b.x - a.x),
+                  height: Math.abs(b.y - a.y),
+              }
+            : undefined;
+    };
+    /** A world rect's centre on screen. */
+    const centreOf = (rect: { x: number; y: number; width: number; height: number }) =>
+        screenPointOf({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
     (window as unknown as { __zt: unknown }).__zt = {
         ready: true,
         renderer: host.renderer,
@@ -183,49 +203,26 @@ export const installApi = (host: ApiHost): void => {
             if (!node) return undefined;
             const [cx, cy] = node.position;
             const [w, h] = node.size ?? [0, 0];
-            const a = screenPointOf({ x: cx - w / 2, y: cy - h / 2 });
-            const b = screenPointOf({ x: cx + w / 2, y: cy + h / 2 });
-            return a && b
-                ? {
-                      x: Math.min(a.x, b.x),
-                      y: Math.min(a.y, b.y),
-                      width: Math.abs(b.x - a.x),
-                      height: Math.abs(b.y - a.y),
-                  }
-                : undefined;
+            return screenBoxOf({ x: cx - w / 2, y: cy - h / 2, width: w, height: h });
         },
         framePoint: (key: string, areaId: string) => {
             // Head/grip anchors are host geometry; buttons and the pip are
             // core-generated areas, resolved through the live frame node.
             const rect = areaWorldRect(`${key}:frame`, areaId);
-            const world =
-                areaId === 'head' || areaId === 'grip'
-                    ? host.frames.anchorPoint(key, areaId)
-                    : rect
-                      ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
-                      : undefined;
-            return world ? screenPointOf(world) : undefined;
+            if (areaId === 'head' || areaId === 'grip') {
+                const world = host.frames.anchorPoint(key, areaId);
+                return world ? screenPointOf(world) : undefined;
+            }
+            return rect ? centreOf(rect) : undefined;
         },
         dockPoint: (id: string, areaId: string) => {
             // Docked plate areas are core-generated, resolved live like frame areas.
             const rect = areaWorldRect(id, areaId);
-            return rect
-                ? screenPointOf({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })
-                : undefined;
+            return rect ? centreOf(rect) : undefined;
         },
         dockArea: (id: string, areaId: string) => {
             const rect = areaWorldRect(id, areaId);
-            if (!rect) return undefined;
-            const a = screenPointOf({ x: rect.x, y: rect.y });
-            const b = screenPointOf({ x: rect.x + rect.width, y: rect.y + rect.height });
-            return a && b
-                ? {
-                      x: Math.min(a.x, b.x),
-                      y: Math.min(a.y, b.y),
-                      width: Math.abs(b.x - a.x),
-                      height: Math.abs(b.y - a.y),
-                  }
-                : undefined;
+            return rect ? screenBoxOf(rect) : undefined;
         },
         frameHover: () => host.frames.hoverState(),
         capabilities: () => [...CAPABILITIES],

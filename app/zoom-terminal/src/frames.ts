@@ -22,6 +22,7 @@ import {
     MIN_ROWS,
     MIN_SCALE,
     NOTE_MIN_HEIGHT,
+    insideRect,
 } from './util';
 
 export { FRAME_METRICS };
@@ -127,10 +128,9 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         const right = rect.x + rect.width;
         const top = rect.y + rect.height;
         const status = host.statusOf(key);
+        const scrollOffset = status.scroll?.offset ?? 0;
         const pipW =
-            (status.scroll?.offset ?? 0) > 0
-                ? String(status.scroll!.offset).length * 7 + 16
-                : FRAME_METRICS.pipSize;
+            scrollOffset > 0 ? String(scrollOffset).length * 7 + 16 : FRAME_METRICS.pipSize;
         return {
             rect,
             head: { x: rect.x, y: top, width: rect.width, height: HEAD_H },
@@ -141,7 +141,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 height: FRAME_METRICS.gripSize + FRAME_METRICS.gripOverhang,
             },
             pip:
-                status.unread || status.busy || (status.scroll?.offset ?? 0) > 0
+                status.unread || status.busy || scrollOffset > 0
                     ? {
                           x: right - FRAME_METRICS.pipPad - pipW,
                           y: top - FRAME_METRICS.pipPad - FRAME_METRICS.pipSize,
@@ -151,12 +151,6 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                     : undefined,
         };
     };
-    const inside = (
-        point: { x: number; y: number },
-        r: { x: number; y: number; width: number; height: number },
-    ): boolean =>
-        point.x >= r.x && point.x <= r.x + r.width && point.y >= r.y && point.y <= r.y + r.height;
-
     const beginGesture = (
         key: string,
         mode: 'move' | 'resize' | 'scale',
@@ -197,7 +191,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             for (const key of host.keys()) {
                 const chrome = chromeRectsOf(key);
                 if (!chrome) continue;
-                if (inside(point, chrome.grip)) {
+                if (insideRect(point.x, point.y, chrome.grip)) {
                     beginGesture(
                         key,
                         event.shiftKey && host.defOf(key) ? 'scale' : 'resize',
@@ -206,7 +200,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                     );
                     return;
                 }
-                if (chrome.pip && inside(point, chrome.pip)) {
+                if (chrome.pip && insideRect(point.x, point.y, chrome.pip)) {
                     host.onGrab?.(key);
                     return;
                 }
@@ -224,13 +218,14 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         const rect = host.worldRectOf(key);
         if (!rect) return undefined;
         const def = host.defOf(key);
-        const kind: FrameKind = def ? 'terminal' : 'note';
         const status = host.statusOf(key);
-        const scrolledBack = (status.scroll?.offset ?? 0) > 0;
+        const scrollOffset = status.scroll?.offset ?? 0;
+        const scrolledBack = scrollOffset > 0;
+        const title = def?.title ?? key.replace('note:', 'note ');
         const pip = !def
             ? undefined
             : scrolledBack
-              ? { tone: 'back' as const, text: `↑${status.scroll!.offset}` }
+              ? { tone: 'back' as const, text: `↑${scrollOffset}` }
               : status.unread
                 ? { tone: 'unread' as const }
                 : status.busy
@@ -249,56 +244,54 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             ariaLabel,
             ...(pressed ? { pressed: true } : {}),
         });
-        const left =
-            kind === 'terminal' && def
-                ? [
-                      ...(status.unread || status.busy
-                          ? [
-                                chip(
-                                    'activity',
-                                    status.unread ? '●' : '○',
-                                    status.unread ? 'accent' : 'muted',
-                                ),
-                            ]
-                          : []),
-                      ...(status.idle ? [chip('idle', status.idle, 'muted')] : []),
-                      button('font-down', '−', 'Decrease font size (Ctrl+Shift+-)'),
-                      chip('scale', `${def.scale.toFixed(2)}×`, 'accent'),
-                      button('font-up', '+', 'Increase font size (Ctrl+Shift+=)'),
-                  ]
-                : [];
-        const right =
-            kind === 'terminal' && def
-                ? [
-                      chip('size', `${def.columns}×${def.rows}`, 'muted'),
-                      ...(scrolledBack
-                          ? [
-                                button(
-                                    'bottom',
-                                    `↑${status.scroll!.offset}`,
-                                    `${status.scroll!.offset} lines back — click for the newest output`,
-                                ),
-                            ]
-                          : []),
-                      button(
-                          'keyboard',
-                          '⌨',
-                          'Toggle on-screen keyboard (Ctrl+Shift+K)',
-                          def.keyboardOpen ?? false,
-                      ),
-                      button('panel', '⚙', 'Toggle control satellite', def.panelOpen ?? false),
-                      button('focus', '⤢', 'Focus keyboard / dive (double-click head)'),
-                      button('close', '×', 'Close'),
-                  ]
-                : [
-                      button('copy', '⧉', 'Copy note text'),
-                      button('pin', '⇲', 'Pin over the space'),
-                      button('close', '×', 'Close'),
-                  ];
+        const left = def
+            ? [
+                  ...(status.unread || status.busy
+                      ? [
+                            chip(
+                                'activity',
+                                status.unread ? '●' : '○',
+                                status.unread ? 'accent' : 'muted',
+                            ),
+                        ]
+                      : []),
+                  ...(status.idle ? [chip('idle', status.idle, 'muted')] : []),
+                  button('font-down', '−', 'Decrease font size (Ctrl+Shift+-)'),
+                  chip('scale', `${def.scale.toFixed(2)}×`, 'accent'),
+                  button('font-up', '+', 'Increase font size (Ctrl+Shift+=)'),
+              ]
+            : [];
+        const right = def
+            ? [
+                  chip('size', `${def.columns}×${def.rows}`, 'muted'),
+                  ...(scrolledBack
+                      ? [
+                            button(
+                                'bottom',
+                                `↑${scrollOffset}`,
+                                `${scrollOffset} lines back — click for the newest output`,
+                            ),
+                        ]
+                      : []),
+                  button(
+                      'keyboard',
+                      '⌨',
+                      'Toggle on-screen keyboard (Ctrl+Shift+K)',
+                      def.keyboardOpen ?? false,
+                  ),
+                  button('panel', '⚙', 'Toggle control satellite', def.panelOpen ?? false),
+                  button('focus', '⤢', 'Focus keyboard / dive (double-click head)'),
+                  button('close', '×', 'Close'),
+              ]
+            : [
+                  button('copy', '⧉', 'Copy note text'),
+                  button('pin', '⇲', 'Pin over the space'),
+                  button('close', '×', 'Close'),
+              ];
         return {
             id: `${key}${FRAME_SUFFIX}`,
             kind: 'frame',
-            label: def?.title ?? key.replace('note:', 'note '),
+            label: title,
             // Per-window z band (keys arrive in stack order): frame plate at
             // rank, its screen at rank + 0.5 — see render.ts matrixNode.
             position: [rect.x + rect.width / 2, rect.y + rect.height / 2 + HEAD_H / 2, index],
@@ -307,9 +300,9 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             affordances: ['move'],
             data: {
                 headH: HEAD_H,
-                title: def?.title ?? key.replace('note:', 'note '),
+                title,
                 focused: focusedKey === key,
-                alwaysHead: kind === 'note',
+                alwaysHead: !def,
                 fontFamily: host.fontFamily,
                 colors: host.colors,
                 left,
@@ -444,8 +437,12 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         for (const key of host.keys()) {
             const chrome = chromeRectsOf(key);
             if (!chrome) continue;
-            if (inside(point, chrome.head) || inside(point, chrome.grip)) return true;
-            if (chrome.pip && inside(point, chrome.pip)) return true;
+            if (
+                insideRect(point.x, point.y, chrome.head) ||
+                insideRect(point.x, point.y, chrome.grip)
+            )
+                return true;
+            if (chrome.pip && insideRect(point.x, point.y, chrome.pip)) return true;
         }
         return false;
     };

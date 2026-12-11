@@ -13,7 +13,7 @@ export const LIGHT_SCHEME =
 
 /**
  * The SpaceGraph theme for this host: dark or light token sets keyed to
- * the system scheme, mirroring SURFACE in util.ts and the :root vars in
+ * the system scheme, mirroring SURFACE below and the :root vars in
  * index.html. Terminals carry the monospace stack so core labels and
  * HtmlNode chrome never fall back to the sans default.
  */

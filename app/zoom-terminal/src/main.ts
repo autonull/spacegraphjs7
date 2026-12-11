@@ -4,6 +4,7 @@ import {
     parseJson,
     supports,
     type OverlayQuad,
+    type RendererEventMap,
     type RenderModel,
 } from '@spacegraphjs/renderer';
 import type { GraphSpec } from 'spacegraphjs';
@@ -319,83 +320,15 @@ const DOCKED_COLORS = {
     text: SURFACE.text,
 };
 
-/** Whether a world point is over a DOM card (matrix/note) that intercepts presses. */
-const overDomSurface = (point: { x: number; y: number }): boolean =>
-    [...worldRects.values()].some((rect) => insideRect(point.x, point.y, rect)) ||
-    (notes?.keys() ?? []).some((key) => {
-        const rect = notes?.rectOf(key);
-        return !!rect && insideRect(point.x, point.y, rect);
-    });
-
-/** The winning plate area at a world point, resolved on the live core node. */
-const dockedAreaAt = (nodeId: string, point: { x: number; y: number }): string | undefined => {
-    const node = renderer
-        .getSpaceGraph()
-        ?.graph.queryEngine.getNode(nodeId) as
-        | {
-              position: { x: number; y: number };
-              hitAreaAt(local: { x: number; y: number }): { id: string } | undefined;
-          }
-        | undefined;
-    return node
-        ?.hitAreaAt({ x: point.x - node.position.x, y: point.y - node.position.y })
-        ?.id;
-};
-
-const satellites = createSatellites({
-    stage,
-    defOf,
-    termSize: termSizeOf,
-    resize: (key, columns, rows) => space?.resize(key, columns, rows),
-    duplicate: (key) => terms.duplicateTerminal(key),
-    rename: (key) => bars.openRename(key),
-    copyCwd: (key) => shortcuts.copyCwdOf(key),
-    pxPerUnit: () => pxPerUnit(),
-    worldAt,
-    overDom: overDomSurface,
-    areaAt: dockedAreaAt,
-    colors: DOCKED_COLORS,
-    fontFamily: THEME.fontFamily,
-    onNodePointerDown: (handler) => {
-        renderer.on('nodePointerDown', handler);
-    },
-    onNodeClick: (handler) => {
-        renderer.on('nodeClick', handler);
-    },
-    fit: (key) => fitPanel(key),
-    status,
-    settled: settleLayout,
-});
-
-const keyboards = createKeyboards({
-    stage,
-    defOf,
-    termSize: termSizeOf,
-    input: (key, text) => {
-        setFocused(key);
-        space?.controller(key)?.input(text);
-    },
-    pxPerUnit: () => pxPerUnit(),
-    worldAt,
-    overDom: overDomSurface,
-    areaAt: dockedAreaAt,
-    colors: DOCKED_COLORS,
-    fontFamily: THEME.fontFamily,
-    onNodePointerDown: (handler) => {
-        renderer.on('nodePointerDown', handler);
-    },
-    onNodeClick: (handler) => {
-        renderer.on('nodeClick', handler);
-    },
-    fit: (key) => fitPanel(key),
-    status,
-    settled: settleLayout,
-});
-
-// ---------------------------------------------------------------------------
-// Terminal lifecycle lives in terms.ts (definitions, sessions, close
-// paths); focus, frame status and screen wiring live in focus.ts (mounted
-// below, once overlays and find exist).
+/** Renderer press/click/hover subscriptions, one adapter per event kind. */
+const rendererEvent =
+    <K extends keyof RendererEventMap>(event: K) =>
+    (handler: (payload: RendererEventMap[K]) => void) =>
+        renderer.on(event, handler);
+const onNodePointerDown = rendererEvent('nodePointerDown');
+const onNodeClick = rendererEvent('nodeClick');
+const onNodeDoubleClick = rendererEvent('nodeDoubleClick');
+const onHoverChange = rendererEvent('hoverChange');
 
 /** Notes stack above every terminal: a point on a note belongs to the note. */
 const overNote = (point: TerminalCell): boolean =>
@@ -403,6 +336,60 @@ const overNote = (point: TerminalCell): boolean =>
         const rect = notes?.rectOf(key);
         return !!rect && insideRect(point.x, point.y, rect);
     });
+
+/** Whether a world point is over a DOM card (matrix/note) that intercepts presses. */
+const overDomSurface = (point: { x: number; y: number }): boolean =>
+    [...worldRects.values()].some((rect) => insideRect(point.x, point.y, rect)) || overNote(point);
+
+/** The winning plate area at a world point, resolved on the live core node. */
+const dockedAreaAt = (nodeId: string, point: { x: number; y: number }): string | undefined => {
+    const node = renderer.getSpaceGraph()?.graph.queryEngine.getNode(nodeId) as
+        | {
+              position: { x: number; y: number };
+              hitAreaAt(local: { x: number; y: number }): { id: string } | undefined;
+          }
+        | undefined;
+    return node?.hitAreaAt({ x: point.x - node.position.x, y: point.y - node.position.y })?.id;
+};
+
+/** The docked-plate host both satellites share (panel, keyboard). */
+const dockedHost = () => ({
+    stage,
+    defOf,
+    termSize: termSizeOf,
+    pxPerUnit: () => pxPerUnit(),
+    worldAt,
+    overDom: overDomSurface,
+    areaAt: dockedAreaAt,
+    colors: DOCKED_COLORS,
+    fontFamily: THEME.fontFamily,
+    onNodePointerDown,
+    onNodeClick,
+    fit: (key: string) => fitPanel(key),
+    status,
+    settled: settleLayout,
+});
+
+const satellites = createSatellites({
+    ...dockedHost(),
+    resize: (key, columns, rows) => space?.resize(key, columns, rows),
+    duplicate: (key) => terms.duplicateTerminal(key),
+    rename: (key) => bars.openRename(key),
+    copyCwd: (key) => shortcuts.copyCwdOf(key),
+});
+
+const keyboards = createKeyboards({
+    ...dockedHost(),
+    input: (key, text) => {
+        setFocused(key);
+        space?.controller(key)?.input(text);
+    },
+});
+
+// ---------------------------------------------------------------------------
+// Terminal lifecycle lives in terms.ts (definitions, sessions, close
+// paths); focus, frame status and screen wiring live in focus.ts (mounted
+// below, once overlays and find exist).
 
 // ---------------------------------------------------------------------------
 // Selection geometry. The selection/IME surfaces themselves (layer, caret
@@ -582,18 +569,10 @@ const frames = mountFrames({
     worldAt,
     colors: DOCKED_COLORS,
     fontFamily: THEME.fontFamily,
-    onNodePointerDown: (handler) => {
-        renderer.on('nodePointerDown', handler);
-    },
-    onNodeClick: (handler) => {
-        renderer.on('nodeClick', handler);
-    },
-    onNodeDoubleClick: (handler) => {
-        renderer.on('nodeDoubleClick', handler);
-    },
-    onHoverChange: (handler) => {
-        renderer.on('hoverChange', handler);
-    },
+    onNodePointerDown,
+    onNodeClick,
+    onNodeDoubleClick,
+    onHoverChange,
     applyFrameNodes: (changedNodes, removedIds) => {
         renderer.applyPatch?.({
             nodes: { added: [], removed: removedIds, changed: changedNodes },

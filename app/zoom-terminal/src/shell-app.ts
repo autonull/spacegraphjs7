@@ -32,8 +32,6 @@ export type ShellState = {
     redraw: boolean;
 };
 
-export type ShellHandle = TermSession;
-
 const HOME = '/home/dev';
 
 const seedFs = (): Pick<ShellState, 'dirs' | 'files'> => ({
@@ -101,7 +99,7 @@ export const createShellApp = (
         readonly onExit?: () => void;
         readonly worker?: boolean;
     } = {},
-): ShellHandle => {
+): TermSession => {
     const state: ShellState = {
         cwd: HOME,
         draft: '',
@@ -206,7 +204,10 @@ export const createShellApp = (
                 push(arg);
                 return;
             case 'clear':
+                // Clearing replaces the lines without pushing: notify so the
+                // host re-reads the (now empty) screen instead of going stale.
                 state.lines = [];
+                push();
                 return;
             case 'date':
                 push(new Date().toString());

@@ -1,3 +1,4 @@
+import { formatAge } from '@spacegraphjs/shared/utils';
 import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import type { Find } from './find';
 import type { FrameStatus, FramesHandle } from './frames';
@@ -44,13 +45,6 @@ export type Focus = {
 };
 
 const IDLE_STATUS: FrameStatus = { unread: false, busy: false, idle: '' };
-
-const formatAge = (ms: number): string => {
-    const seconds = Math.floor(ms / 1000);
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(ms / 60000);
-    return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
-};
 
 export const mountFocus = (host: FocusHost): Focus => {
     let focusedKey: string | undefined;

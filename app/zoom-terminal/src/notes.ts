@@ -175,9 +175,6 @@ export const mountNotes = (host: NotesHost): NotesController => {
         widgets.set(note.n, { root, handle, dispose: () => root.remove() });
     };
 
-    /** A pinned widget's live screen rect, in the stage's own space (measured by its mounter). */
-    const widgetRect = (n: number) => widgets.get(n)?.handle.rect();
-
     const togglePin = (key: string): void => {
         const note = find(key);
         if (!note) return;
@@ -204,7 +201,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
             );
         } else {
             // Screen → world: the widget's centre becomes the node's centre.
-            const rect = widgetRect(note.n);
+            // The rect is the pinned widget's live screen rect (its mounter measures it).
+            const rect = widgets.get(note.n)?.handle.rect();
             const scale = host.pxPerUnit();
             const centre = rect
                 ? host.worldAt(rect.left + rect.width / 2, rect.top + rect.height / 2)

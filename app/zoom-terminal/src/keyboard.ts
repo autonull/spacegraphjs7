@@ -1,4 +1,4 @@
-import { createDocked, type Docked, type DockedHost } from './docked';
+import { createDocked, DOCK_GAP, type Docked, type DockedHost } from './docked';
 import { sequenceForToken } from './keys';
 import type { TermDef } from './layout';
 import { fractionSize, offsetOrZero } from './util';
@@ -18,7 +18,6 @@ export type KeyboardHost = DockedHost & {
 
 export type Keyboards = Docked;
 
-const KEYBOARD_GAP = 12;
 /** Keyboard size as a fraction of its terminal, capped both ways — an
  * attendant like the control satellite, never a rival surface. At
  * overview zoom it packs tiny with everything else; dive to it (opening
@@ -171,7 +170,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 height,
                 position: [
                     left + term.width / 2 + offX,
-                    top - term.height - KEYBOARD_GAP - height / 2 + offY,
+                    top - term.height - DOCK_GAP - height / 2 + offY,
                     0,
                 ],
             };

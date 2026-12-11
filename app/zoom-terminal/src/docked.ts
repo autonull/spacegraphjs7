@@ -1,7 +1,10 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import type { PlateHeadItem, PlateItem, PlateRow } from 'spacegraphjs/types';
 import type { TermDef } from './layout';
-import { keyOfNode, offsetOrZero } from './util';
+import { insideRect, keyOfNode, offsetOrZero } from './util';
+
+/** Gap between a terminal and its docked satellite, in world units. */
+export const DOCK_GAP = 12;
 
 /**
  * Docked satellites: the shared shape of the control panel and the on-screen
@@ -106,22 +109,32 @@ const keyOfDocked = (id: string | undefined, suffix: string): string | undefined
 export const createDocked = (cfg: DockedConfig): Docked => {
     /** Defs from the latest projection, for host-side hit resolution. */
     let known: readonly TermDef[] = [];
+    /** Stacking rank per key from that projection (sorted once, not per node). */
+    let ranks = new Map<string, number>();
+
+    const remember = (defs: readonly TermDef[]): void => {
+        known = defs;
+        ranks = new Map([...defs].sort((a, b) => a.z - b.z).map((def, rank) => [def.key, rank]));
+    };
 
     const rectOf = (def: TermDef): { x: number; y: number; width: number; height: number } => {
         const { width, height, position } = cfg.geometry(def, cfg.termSize(def));
         return { x: position[0] - width / 2, y: position[1] - height / 2, width, height };
     };
 
+    /** The first open plate under a world point (latest projection only). */
+    const defAt = (point: { x: number; y: number }): TermDef | undefined =>
+        known.find((def) => def[cfg.openField] && insideRect(point.x, point.y, rectOf(def)));
+
     const nodeOf = (def: TermDef): RenderModel['nodes'][number] => {
         const { width, height, position } = cfg.geometry(def, cfg.termSize(def));
         // Per-window z band (see render.ts): the satellite rides just above
         // its owner's screen (rank + 0.5), below the next window (rank + 1).
-        const rank = [...known].sort((a, b) => a.z - b.z).findIndex((d) => d.key === def.key);
         return {
             id: `${def.key}${cfg.suffix}`,
             kind: 'plate',
             label: cfg.labelOf(def),
-            position: [position[0], position[1], Math.max(0, rank) + 0.9],
+            position: [position[0], position[1], (ranks.get(def.key) ?? 0) + 0.9],
             size: [width, height, 1],
             interactive: true,
             data: {
@@ -150,7 +163,14 @@ export const createDocked = (cfg: DockedConfig): Docked => {
     // Free parking: drag the head (not a button) to store a world offset
     // from the docked spot.
     let parkDrag:
-        | { key: string; x: number; y: number; moved: boolean; fromTitle: boolean; pointerId: number }
+        | {
+              key: string;
+              x: number;
+              y: number;
+              moved: boolean;
+              fromTitle: boolean;
+              pointerId: number;
+          }
         | undefined;
     /** Presses already acted on, so their trailing renderer click is consumed once. */
     const consumed = new Set<string>();
@@ -191,22 +211,13 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             presses.set(event.pointerId, client);
             const point = cfg.worldAt(event.clientX, event.clientY);
             if (!point || !cfg.overDom(point)) return;
-            for (const def of known) {
-                if (!def[cfg.openField]) continue;
-                const rect = rectOf(def);
-                const inside =
-                    point.x >= rect.x &&
-                    point.x <= rect.x + rect.width &&
-                    point.y >= rect.y &&
-                    point.y <= rect.y + rect.height;
-                if (!inside) continue;
-                const areaId = cfg.areaAt(`${def.key}${cfg.suffix}`, point);
-                if (!areaId) return;
-                handlePress(def.key, areaId, event.pointerId, client);
-                event.preventDefault();
-                event.stopPropagation();
-                return;
-            }
+            const def = defAt(point);
+            if (!def) return;
+            const areaId = cfg.areaAt(`${def.key}${cfg.suffix}`, point);
+            if (!areaId) return;
+            handlePress(def.key, areaId, event.pointerId, client);
+            event.preventDefault();
+            event.stopPropagation();
         },
         true,
     );
@@ -272,11 +283,11 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         defs.filter((def) => def[cfg.openField]);
     return {
         nodes: (defs) => {
-            known = defs;
+            remember(defs);
             return openDefs(defs).map(nodeOf);
         },
         edges: (defs) => {
-            known = defs;
+            remember(defs);
             return openDefs(defs).map((def) => ({
                 id: cfg.edgeId(def.key),
                 source: `${def.key}:screen`,
@@ -290,16 +301,6 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         },
         setOpen,
         openKeys: (defs) => openDefs(defs).map((def) => def.key),
-        contains: (point) =>
-            known.some((def) => {
-                if (!def[cfg.openField]) return false;
-                const rect = rectOf(def);
-                return (
-                    point.x >= rect.x &&
-                    point.x <= rect.x + rect.width &&
-                    point.y >= rect.y &&
-                    point.y <= rect.y + rect.height
-                );
-            }),
+        contains: (point) => defAt(point) !== undefined,
     };
 };

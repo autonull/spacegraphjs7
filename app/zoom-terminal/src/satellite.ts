@@ -1,5 +1,5 @@
 import { clamp } from '@spacegraphjs/renderer';
-import { createDocked, type Docked, type DockedHost } from './docked';
+import { createDocked, DOCK_GAP, type Docked, type DockedHost } from './docked';
 import type { TermDef } from './layout';
 import {
     fractionSize,
@@ -52,7 +52,6 @@ export type Satellites = Docked & {
     act(key: string, act: SatelliteAct): void;
 };
 
-const PANEL_GAP = 12;
 /** Satellite size as a fraction of its terminal, capped so it stays an attendant. */
 const PANEL_WIDTH_FRACTION = 0.38;
 const PANEL_HEIGHT_FRACTION = 0.46;
@@ -219,9 +218,7 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
             // projected instead of core-dragged, so it follows its terminal.
             const [left, top] = def.offset;
             const parkedX =
-                def.panelSide === 'right'
-                    ? left + term.width + PANEL_GAP
-                    : left - PANEL_GAP - width;
+                def.panelSide === 'right' ? left + term.width + DOCK_GAP : left - DOCK_GAP - width;
             const [offX, offY] = offsetOrZero(def.panelOffset);
             return {
                 width,
