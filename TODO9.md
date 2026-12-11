@@ -172,13 +172,41 @@ shots recaptured/reviewed (`06b` satellite, `12` keyboard;
 at-rest overview unchanged). Details and findings in the Phase 4
 section.
 
-**Remaining work, in facilitation order:** (1) Phase 7
-meta-widget chrome (unblocked now that Phases 3–4 seams exist),
-and Phase 1's pi-repl flip (cursor+chip parity in the backend).
-(2) Phase 6 stays conditional on renderer-text fidelity for glyph
-flow. (3) Phase 7's `MinimapPlugin`: recommend recording the
-permanent §6 exception (already drafted in §6) when Phase 7
-opens.
+**Status after the Phase 7 change (2026-12-10):** Phase 7 landed
+in audited form. `MinimapPlugin` is recorded as a permanent §6
+exception (screen-space by nature, §1.2; already core-owned in its
+own units). The meta-widget audit found both consumers — zoom's
+pinned notes and pi-repl's sheet — are screen-space HUD widgets
+whose bodies are §6 DOM text services, not graph nodes: converting
+their chrome to hit-area nodes needs a HUD node layer that does
+not exist, or world nodes that would break pinned/bottom-sheet
+semantics. The seam §1.2 actually sanctions is already the
+renderer's: `mountMetaWidget` (in `@spacegraphjs/renderer`) owns
+the HUD units. What remained was host-side measurement: zoom's
+`notes.ts` read the pinned card's rect itself (Phase 0 inventory
+rect×2); it now reads `MetaWidgetHandle.rect()` and the host reads
+are deleted. DOM-node count for the surface: unchanged by
+decision (the cards stay DOM HUD; no host measurement remains).
+Backend parity also landed this change: the adapter overlay now
+draws the DOM metaframe's icon chip and zoom wash and routes the
+affordance cursor through core's `CursorManager` (new `zoom-in`
+mode, reason `affordance`), so node-level targets have full
+DOM-metaframe parity on the backend path. Evidence: `pnpm run
+check` clean; root 1772/1772 (249 files), renderer 36/36, adapter
+34/34; zoom e2e 60/60 (backend probe now asserts chip pixels +
+cursor); pi-repl meta-widget unit 3/3 and hybrid subset (spine +
+pooled/tracking metaframe tests) green; shots recaptured/reviewed
+(at-rest unchanged by construction). Details in the Phase 7
+section.
+
+**Remaining work, in facilitation order:** (1) Phase 1's pi-repl
+flip — backend chip/cursor parity landed, so the blocker is now
+precise: sub-element framing (pane heads/buttons/grips are DOM
+inside `HtmlNode`s; the backend frames whole nodes only) plus the
+`active()`/feature-gating test surface. Needs a pane-chrome design
+decision (hit areas on a pane frame node vs accepted outline
+change). (2) Phase 6 stays conditional on renderer-text fidelity
+for glyph flow (gate still unmeasured; re-reviewed, unchanged).
 
 ---
 
@@ -250,9 +278,9 @@ opens.
 - **The minimap is a px-settings HUD plugin**
   (`src/plugins/MinimapPlugin.ts`: DOM container, injected
   styles, `size`/`margin` in px). Under §1.2 that is legitimate
-  screen space but wrong owner: settings move to world/HUD units
-  owned by core in Phase 7, or the plugin registers as a permanent
-  §6-register exception with the reason recorded.
+  screen space owned by core in its own units. **Phase 7 decision:
+  permanent §6-register exception** (recorded in §6) — settings
+  move only on a concrete host need.
 - **Zoom-terminal already proves world-space routing.** Cell
   picking, drag deltas and satellite geometry are pure world math
   (`geometry.ts`, `frames.ts` drag math, docked parking). Only
@@ -261,8 +289,10 @@ opens.
 
 Pixel-measurement inventory (Phase 0 keeps this list current with
 file-level entries): `metaframe.ts` `pin()` rect reads;
-`meta-widget.ts` chrome rect reads (Phase 7); `MinimapPlugin` px
-settings + injected styles. (`frames.ts` and plate CSS rows
+`meta-widget.ts` chrome rect reads (renderer-internal HUD
+conversion; host-side rows deleted by Phase 7 — see Phase 0
+counts); `MinimapPlugin` px settings + injected styles
+(permanent §6 exception, Phase 7). (`frames.ts` and plate CSS rows
 deleted by Phase 3; `docked.ts`/`satellite.ts`/`keyboard.ts` HTML
 markup + DOM act routing deleted by Phase 4 — zero `zt-satellite`/
 `zt-keyboard`/`zt-kbd` references remain in app src or
@@ -278,7 +308,10 @@ rect×5 + `offsetHeight`×2; `MinimapPlugin.ts` rect×1 + px settings.
 `place(`×0 and no `zt-selection` references; `frames.ts`
 `place(`×1/`offsetHeight`×2/`clipPath`×1 by Phase 3 — frames are
 native nodes now, no plate pinning/measuring remains there.)
-Phase 7 deletes the `meta-widget.ts` chrome row. (Phase 4 deleted
+Phase 7 deleted `notes.ts` rect×2 (pinned-note rect now read from
+`MetaWidgetHandle.rect()`; verified rect×0) — the `meta-widget.ts`
+reads themselves are renderer-internal HUD conversion (§1.2),
+retained by audit. (Phase 4 deleted
 the satellite/keyboard rows: `grep data-zt-act|data-zt-kbd` over
 app src is 0 outside a doc comment, and the ~120-line
 satellite/keyboard CSS grammar is gone from `index.html`.)
@@ -418,15 +451,23 @@ sub-pixel at overview — rejected); resize nub at parity; icon chips
 deferred to Phase 2 text. Redraws on hover/camera/drag/resize only
 (no per-frame loop). `pin()` is gone from the backend path; hosts
 that declare affordances and do not opt out get outlines natively.
-**Remaining flip blockers:** zoom's affordance targets are DOM
-sub-elements (head/grip/buttons), not nodes — unflippable until
-Phase 3; pi-repl's DOM metaframe also owns cursor, icon chip, and
-the `active()` test surface — flip needs cursor+chip parity in the
-backend (or an accepted test-surface change). Both hosts currently
-opt out via `metaWidget: false`, so no double-draw and no visual
-change. Gate evidence: new zoom e2e probe test (backend outline
-pixels + `areaId` click), zoom 58/58, pi-repl hybrid metaframe
-subset green.
+**Remaining flip blockers:** zoom's affordance targets are the DOM
+matrix surfaces inside frame nodes — the backend frames whole
+nodes, so zoom keeps the DOM metaframe for surfaces; pi-repl's
+DOM metaframe also owns cursor, icon chip, and the `active()`
+test surface — flip needs cursor+chip parity in the backend (or
+an accepted test-surface change). **Cursor+chip parity landed
+(Phase 7 change):** the overlay draws the icon chip and the zoom
+wash, and the affordance cursor arbitrates through core's
+`CursorManager` (`zoom-in` mode added; reason `affordance`); the
+zoom e2e probe asserts chip pixels + cursor. **Remaining:**
+sub-element framing (pane heads/buttons/grips are DOM inside
+`HtmlNode`s; the backend frames whole nodes only) and pi-repl's
+`active()` + per-affordance feature-gating surface. Both hosts
+currently opt out via `metaWidget: false`, so no double-draw and
+no visual change. Gate evidence: zoom e2e probe test (backend
+outline pixels + chip + cursor + `areaId` click), zoom 60/60,
+pi-repl hybrid metaframe subset green.
 
 ### Phase 2 — Hit areas + widget kinds (contract + adapter spike)
 
@@ -608,6 +649,8 @@ regeneration and measured GO at fractional zoom (Phase 2 spike),
 but glyph matrices are continuous-flow text (row seams,
 fractional cell metrics), not single labels — that fidelity
 question is still unmeasured and remains this phase's gate.
+Re-reviewed at the Phase 7 change (2026-12-10): still unmeasured,
+unchanged.
 
 ### Phase 7 — HUD and meta-widgets onto the same seams
 
@@ -615,14 +658,32 @@ question is still unmeasured and remains this phase's gate.
 exception); `meta-widget.ts` chrome (heads/resize) migrates to
 hit-area nodes — pinned-note bodies stay `contenteditable` per
 §6. Sequenced last so nothing migrates twice.
-**Not started; unblocked.** Recommendation recorded for the
-decider: register `MinimapPlugin` as a permanent §6 exception
-(screen-space by nature per §1.2; settings move to core-owned HUD
-units only if a concrete host need appears). Meta-widget chrome
-migration is unblocked: Phase 3's `FrameNode` seams (head/grip
-areas) and Phase 4's `PlateNode` (rows of declared items) cover
-what the chrome needs; pinned-note bodies stay `contenteditable`
-per §6 either way.
+**Landed (audited form).** (1) `MinimapPlugin`: permanent §6
+exception recorded — screen-space by nature (§1.2) and already
+core-owned in its own units; settings move only on a concrete host
+need. (2) `meta-widget.ts` audit: both consumers (zoom pinned
+notes, pi-repl sheet) are screen-space HUD widgets, not graph
+nodes. Their chrome (head drag, corner resize, font/collapse) is
+inseparable from DOM bodies that are §6 text-service islands
+(`contenteditable` notes, transcript sheet). Hit-area migration
+would need a HUD node layer (none exists) or world nodes (breaks
+pinned/bottom-sheet semantics: always-readable/fixed). Per §1.2
+the sanctioned seam is the renderer-owned mounter —
+`mountMetaWidget` lives in `@spacegraphjs/renderer` and its px are
+HUD units. Landed: `MetaWidgetHandle.rect()` so hosts never
+measure the card themselves; zoom `notes.ts` host rect reads
+deleted (×2 → ×0). Revisit trigger: a concrete need for
+programmatic HUD chrome beyond DOM cards (e.g. a third HUD widget
+family, or mirror coverage the DOM buttons cannot give) — then
+build the HUD layer deliberately, not by converting these two.
+Unpinned zoom notes already ride Phase 3 `FrameNode` chrome; core
+`HoverMetaWidget` action buttons are unchanged (§2: actions ≠
+outlines, not this phase's named scope). DOM-node count for the
+surface: unchanged by decision — the deletion is host
+measurement, not DOM nodes. Gate evidence: zoom e2e 60/60 (notes
+pin/copy green), pi-repl meta-widget unit 3/3 + hybrid
+sheet/spine subset green, `pnpm run check` clean, shots
+recaptured/reviewed (at-rest unchanged).
 
 ## 6. DOM-island register (exhaustive; anything not listed is a bug)
 
@@ -631,12 +692,13 @@ per §6 either way.
 | IME textarea         | `overlays.ts`                  | browsers compose only into editable elements | none expected                                                                                  |
 | find/rename inputs   | `find.ts`, `bars.ts`           | text entry + IME                             | Phase 2 focus model, if it covers text entry                                                   |
 | note bodies          | `notes.ts`, meta-widget        | `contenteditable` editing/undo/a11y          | none expected                                                                                  |
+| HUD widget cards     | `mountMetaWidget` (renderer)   | screen-space pinned/sheet widgets; bodies are DOM text services, chrome inseparable (§1.2 renderer-owned HUD) | none expected; revisit only on a concrete HUD-layer need (Phase 7 trigger) |
 | glyph matrix         | `render.ts`                    | fractional-zoom fidelity                     | Phase 6 gate                                                                                   |
 | live region          | `index.html`                   | screen-reader announcements                  | none expected                                                                                  |
 | DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | Phase 1 landed in adapter; pi-repl until cursor/chip parity (zoom frames native since Phase 3) |
 | hover action buttons | `HoverMetaWidget`              | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                                            |
 | a11y mirror          | adapter (`AccessibilityLayer`) | SR semantics for native widgets/areas        | none expected (capability-gated, opt-in at mount)                                              |
-| minimap HUD          | `MinimapPlugin`                | screen-space by nature                       | Phase 7: recommend permanent exception                                                         |
+| minimap HUD          | `MinimapPlugin`                | screen-space by nature                       | none — permanent exception recorded (Phase 7)                                                         |
 
 ## 7. Risks and decisions register
 
@@ -737,6 +799,20 @@ per §6 either way.
   node click. Limit recorded: mirror arrows navigate, so slider
   adjustment in the mirror is activation-only; arrow-adjust stays
   the canvas-focus keyboard path.
+- **Cursor arbitration** (Phase 7): the backend affordance cursor
+  routes through core `CursorManager` as reason `affordance`
+  (`zoom-in` mode added to the union at hover priority). A direct
+  `domElement.style.cursor` write fights the manager: core sets
+  the `hover` reason on every pointermove after the adapter's
+  enter-draw, and `grabbing`/box-select priorities must keep
+  winning during gestures.
+- **Meta-widget chrome stays renderer-owned HUD** (Phase 7 audit):
+  pinned notes and the pi-repl sheet are screen-space widgets
+  whose bodies are §6 DOM text services; there is no HUD node
+  layer to migrate chrome onto, and world nodes would break
+  pinned semantics. `mountMetaWidget` in `@spacegraphjs/renderer`
+  is the §1.2 seam; hosts consume `handle.rect()` instead of
+  measuring. Revisit only on a concrete HUD-layer need.
 
 ## 8. Standing triggers carried from TODO8 (unchanged)
 
