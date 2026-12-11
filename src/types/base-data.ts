@@ -43,6 +43,8 @@ export interface HitArea {
     width: number;
     height: number;
     act?: string;
+    /** Pointer affordance this area offers (`move`/`resize`/`activate`/…); the backend outlines the area (buttons) or node (gestures) in its colour. */
+    affordance?: string;
     role?: string;
     ariaLabel?: string;
     tabIndex?: number;

@@ -271,6 +271,7 @@ export class FrameNode extends TexturedMeshNode {
                 width: W,
                 height: headH,
                 act: 'move',
+                affordance: 'move',
             },
         ];
         for (const { item, x: ix, w } of placed) {
@@ -280,6 +281,7 @@ export class FrameNode extends TexturedMeshNode {
                 id: item.act,
                 ...local(ix, (headH - h) / 2, w, h),
                 act: item.act,
+                affordance: 'activate',
                 role: 'button',
                 ariaLabel: item.ariaLabel ?? item.label,
                 tabIndex: 0,
@@ -292,6 +294,7 @@ export class FrameNode extends TexturedMeshNode {
             width: FRAME_METRICS.gripSize + FRAME_METRICS.gripOverhang,
             height: FRAME_METRICS.gripSize + FRAME_METRICS.gripOverhang,
             act: 'resize',
+            affordance: 'resize',
         });
 
         const headVisible =

@@ -39,11 +39,19 @@ describe('FrameNode hit areas', () => {
         const areas = areasOf(node);
         expect(areas.map((area) => area.id)).toEqual(['move', 'panel', 'close', 'resize']);
         const close = areas.find((area) => area.id === 'close')!;
-        expect(close).toMatchObject({ act: 'close', role: 'button', tabIndex: 0 });
+        expect(close).toMatchObject({
+            act: 'close',
+            role: 'button',
+            tabIndex: 0,
+            affordance: 'activate',
+        });
         expect(close.x).toBeGreaterThan(0);
         // The move area is the whole head strip (total height 124, centred).
         const move = areas.find((area) => area.id === 'move')!;
-        expect(move).toMatchObject({ y: 62 - 24, height: 24, act: 'move' });
+        expect(move).toMatchObject({ y: 62 - 24, height: 24, act: 'move', affordance: 'move' });
+        expect(areas.find((area) => area.id === 'resize')).toMatchObject({
+            affordance: 'resize',
+        });
         expect(node.hitAreaAt({ x: close.x + 1, y: close.y + 1 })?.id).toBe('close');
         expect(node.hitAreaAt({ x: 0, y: 0 })).toBeUndefined();
     });
