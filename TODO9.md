@@ -48,6 +48,23 @@ construction. Evidence: `pnpm run check` clean; renderer 34/34,
 adapter 28/28, root 1742/1742 (244 files); zoom e2e 58/58 (57 + new
 backend-outline/hit-area test); pi-repl hybrid metaframe subset 9/9.
 
+**Status after the Phase 2 remainder change (2026-12-10):** widget
+label band regeneration landed (quantized texture supersample,
+always ≥ screen resolution up to caps, on `zoom:change`); the
+initial-label bug it exposed is fixed (subclass constructors now
+re-init labels/colours after their fields exist — widget labels
+never drew before). Focus traversal honours `tabIndex`/`disabled`;
+focused widgets activate on Space/Enter and sliders adjust on
+arrow keys. `nodePointerDown`/`nodePointerUp` events landed
+(contract + core + adapter), and non-move hit-area `act`s pre-empt
+drag/box-select/pan. Still open: the hidden a11y mirror (decision:
+deferred — focus ring exists, SR mirror does not, so button
+consumers stay NO-GO for a11y-critical surfaces), outside-mesh
+areas, and the visual spike (screenshot fidelity at fractional
+zoom) that must pass before any consumer migrates. Evidence:
+`pnpm run check` clean; root 1753/1753 (246 files); renderer 34/34,
+adapter 28/28; zoom e2e 58/58; pi-repl hybrid subset 6/6.
+
 ---
 
 ## 1. Principles
@@ -195,8 +212,10 @@ ariaLabel?, tabIndex? }[]` on the contract node, mapped through
    winning node only (`hitAreaAt`), so areas outside the node's mesh
    are unhittable for now — grip overhangs need a pre-pick local test
    (Phase 3 design point). `act`-based pre-emption of
-   drag/box-select/background-pan is **not** implemented:
-   attribution only.
+   drag/box-select/background-pan **landed** with the pointer
+   events below: a press on an area whose `act` is set and not
+   `move` starts no drag/box/pan (click synthesis on release still
+   names the area).
 2. **Area attribution in events** — adapter `nodeClick` /
    `hoverChange` payloads gain optional `areaId` (and
    `pointerId` already rides along under `multiPointerHover`).
@@ -205,9 +224,10 @@ ariaLabel?, tabIndex? }[]` on the contract node, mapped through
    **Landed** for `nodeClick`, `nodeDoubleClick`, and `hoverChange`
    (core `node:click`/`node:dblclick`/`node:pointerenter|leave` +
    contract + adapter, incl. the `{node}` widget payload id
-   fallback). **Remaining:** pointerdown/up area events — Phase 4's
-   hold-to-repeat and park-drag need area attribution at press time,
-   before click synthesis.
+   fallback). **Pointerdown/up landed** (`nodePointerDown`/
+   `nodePointerUp` in contract, core `node:pointerdown|up`, adapter
+   forwarding), so Phase 4's hold-to-repeat and park-drag can start
+   at press time with area attribution.
 3. **Widget kinds through the contract** — `mapping.ts` maps
    declared widget kinds (`button`, `slider`, `panel`, …) to the
    core `WidgetNode` subclasses instead of `ShapeNode`, carrying
@@ -285,23 +305,33 @@ visually-hidden DOM mirror is needed for screen readers — default:
 mirror buttons only, recorded either way). Go/no-go per consumer
 (frames, satellites, keyboard, meta-widgets); a no-go keeps that
 consumer DOM under the §6 register, reason recorded.
-**Foundation landed; spike verdict NO-GO for label-heavy consumers.**
-Contract/core/adapter pieces are in (§4 status). Text: `WidgetNode`
-labels are a fixed-res canvas at 2× widget size drawn once at init,
-regenerated only on label/value change — no zoom-band hook exists,
-so magnification blur above ~2× is guaranteed by construction.
-Per-consumer: **GO** discrete `button`/`slider`/`toggle` at
-near-1:1 zoom (none migrated yet); **NO-GO** frames, satellites,
-keyboard, meta-widget heads until band regeneration lands (design:
-nodes subscribe to `zoomband:change`, or adapter re-spec per band —
-pick in the Phase 2 remainder). A11y remains open: `tabIndex`/
-`role`/`ariaLabel` now travel in data, but `FocusManager` still
-ignores `tabIndex`/`disabled`, focused widgets have no keyboard
-activation, and the hidden-mirror decision is unmade
-(`AccessibilityLayer` is the precedent). No consumer migrates
-before the mirror decision. Also remaining: unify the two
-`WidgetNodeData` definitions; `act` pre-emption of drag/box/pan;
-outside-mesh areas.
+**Foundation + band regeneration landed; spike screenshot still
+owed.** Contract/core/adapter pieces are in (§4 status). Text:
+`WidgetNode` labels now regenerate per zoom band — on `zoom:change`
+the widget re-measures its on-screen pixels-per-unit (projection,
+inside core) and redraws its texture at the smallest quantized
+supersample (2/4/8/16×, canvas capped at 2048px) that covers the
+screen size, so texture resolution never trails the display except
+at the caps. The work exposed an older bug: subclass label/colour
+fields do not exist yet during `super()` label init, so widget
+labels (and button colours) never drew at all; constructors now
+re-init after their fields are set. Focus/a11y core bits landed:
+traversal honours `tabIndex` (negative = programmatic-only) and
+`disabled`, `WidgetNode.focusable` follows `disabled`, focused
+widgets press/release on Space/Enter and sliders adjust on arrow
+keys (Space keeps its legacy hover-zoom meaning only when no
+widget handles it). The two `WidgetNodeData` definitions are
+unified (one in `types/node-data.ts`). **Still open:** the hidden
+a11y mirror — decision **deferred** (focus ring exists via the
+core outline; no SR mirror), so button-bearing consumers stay
+NO-GO for a11y-critical surfaces until it lands
+(`AccessibilityLayer` is the precedent to extend); outside-mesh
+areas; and the visual spike itself — texture scale is unit-proven,
+but screenshot fidelity at fractional zoom (the Phase 6 invariant
+class) is unmeasured, so **no consumer migrates yet**. Per-consumer
+today: discrete widgets GO at near-1:1 minus a11y-critical use;
+frames/satellites/keyboard/heads GO-candidate pending the spike
+screenshot + mirror decision.
 
 ### Phase 3 — Frames as native nodes (zoom-terminal)
 
@@ -313,8 +343,8 @@ Re-verify the slow-drag regression against renderer hit-attribution
 (capture semantics move from DOM element to core drag state).
 Gate: full zoom e2e (57), shots, `index.html` loses the plate
 grammar.
-**Blocked on Phase 2's remainder** (band regeneration for head/
-chip/readout labels; a11y mirror decision). Facilitation notes for
+**Blocked on Phase 2's spike screenshot + a11y mirror decision**
+(band regeneration itself landed — see Phase 2). Facilitation notes for
 whoever lands it: the frame node must let body hits fall through to
 the matrix node (`.pane-surface` clicks type today); head height
 becomes a world-unit constant; stacking is already model order
@@ -333,12 +363,12 @@ Steppers and keys as hit-area nodes on their docked bodies
 that existed to survive DOM re-projection. Sticky modifiers and
 hold-to-repeat are state — untouched. Gate: satellite park/follow/
 side e2e, keyboard repeat, shots `06`/`12`.
-**Blocked on Phase 2's remainder, plus one contract gap:** keyboard
-hold-to-repeat starts on pointerdown, so area attribution must
-exist at press time (§4.2 remaining item) before click-only
-migration. Park-drag, sticky modifiers, and satellite act logic
-stay host state; flex ratios in CSS become node-local area rects;
-`aria-pressed` parity needs the a11y mirror decision.
+**Blocked on Phase 2's spike screenshot + a11y mirror decision.**
+The contract gap is closed (`nodePointerDown` attribution landed),
+so hold-to-repeat can start at press time. Park-drag, sticky
+modifiers, and satellite act logic stay host state; flex ratios in
+CSS become node-local area rects; `aria-pressed` parity needs the
+a11y mirror decision.
 
 ### Phase 5 — Selection + find highlights native
 
@@ -363,9 +393,10 @@ Only when renderer text matches DOM fidelity at fractional zoom
 work (`terminalTuiMatrixHTML` → glyph runs) is renderer scope,
 gated on Phase 2's text verdict. Until then the DOM matrix is a
 registered §6 island, reviewed on Phase 6's gate.
-**Unchanged.** Phase 2's text verdict (fixed-res label textures, no
-band regeneration) is also the current evidence against renderer
-glyph text at fractional zoom.
+**Unchanged.** Widget labels now beat screen resolution via band
+regeneration, but glyph matrices are continuous-flow text (row
+seams, fractional cell metrics), not single labels — the Phase 2
+spike screenshot is the gate evidence either way.
 
 ### Phase 7 — HUD and meta-widgets onto the same seams
 
@@ -437,6 +468,24 @@ Phase 3's native-frame work.
   keyboard/meta-widget heads; GO for discrete widgets near 1:1.
   Revisit when band regeneration exists — that hook is the next
   Phase 2 work item, ahead of any consumer migration.
+- **Band regeneration policy decided** (Phase 2): core-owned, on
+  `zoom:change` (not `zoomband:change` — the bands plugin need not
+  be loaded in the adapter path). Supersample is quantized
+  (2/4/8/16×, 2048px canvas cap) and re-measured only after a ≥40%
+  normalized-zoom move, bounding redraw churn during zoom flights.
+  Texture resolution therefore never trails screen resolution
+  below the caps; the remaining fidelity question is visual
+  (rasterisation at fractional zoom), which the spike screenshot
+  must answer before migration.
+- **Keyboard ownership** (Phase 2): a focused widget that handles
+  activation owns Space/Enter; sliders own arrow keys while
+  focused. With no focused handler, legacy bindings are unchanged
+  (Space zooms the hovered node). `tabIndex < 0` excluded from
+  traversal only; disabled excluded from traversal and activation.
+- **A11y mirror deferred** (Phase 2): no visually-hidden DOM mirror
+  yet. Native focus ring + traversal/activation exist; screen-reader
+  semantics do not. Button-bearing migrations wait for the mirror
+  (extend `AccessibilityLayer` vs per-widget hidden buttons).
 
 ## 8. Standing triggers carried from TODO8 (unchanged)
 
