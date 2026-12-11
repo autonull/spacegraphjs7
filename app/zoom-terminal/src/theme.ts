@@ -80,3 +80,12 @@ export const THEME = themeFromDesignTokens(TOKENS, {
     // labels and HtmlNode chrome never fall back to the sans default.
     fontFamily: TERMINAL_FONT_FAMILY,
 });
+
+/** The chrome colours handed to native plates and frame heads. */
+export type ChromeColors = {
+    readonly panel: string;
+    readonly line: string;
+    readonly accent: string;
+    readonly muted: string;
+    readonly text: string;
+};

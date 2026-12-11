@@ -8,6 +8,7 @@ import type { NotesController } from './notes';
 import type { Overlays } from './overlays';
 import type { Satellites } from './satellite';
 import type { Shortcuts } from './shortcuts';
+import type { Rect } from './util';
 import type { Terms } from './terms';
 
 /**
@@ -101,10 +102,7 @@ const CAPABILITIES: readonly string[] = [
 export const installApi = (host: ApiHost): void => {
     const { terms, satellites, keyboards } = host;
     /** A core-generated area's world rect, resolved on the live node. */
-    const areaWorldRect = (
-        nodeId: string,
-        areaId: string,
-    ): { x: number; y: number; width: number; height: number } | undefined => {
+    const areaWorldRect = (nodeId: string, areaId: string): Rect | undefined => {
         const node = host.renderer.getSpaceGraph()?.graph.queryEngine.getNode(nodeId) as
             | {
                   position: { x: number; y: number };
@@ -137,7 +135,7 @@ export const installApi = (host: ApiHost): void => {
         return point && rect ? { x: point.x + rect.left, y: point.y + rect.top } : undefined;
     };
     /** A world rect as a screen box (two projected corners, min/abs). */
-    const screenBoxOf = (rect: { x: number; y: number; width: number; height: number }) => {
+    const screenBoxOf = (rect: Rect) => {
         const a = screenPointOf({ x: rect.x, y: rect.y });
         const b = screenPointOf({ x: rect.x + rect.width, y: rect.y + rect.height });
         return a && b
@@ -150,7 +148,7 @@ export const installApi = (host: ApiHost): void => {
             : undefined;
     };
     /** A world rect's centre on screen. */
-    const centreOf = (rect: { x: number; y: number; width: number; height: number }) =>
+    const centreOf = (rect: Rect) =>
         screenPointOf({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
     (window as unknown as { __zt: unknown }).__zt = {
         ready: true,

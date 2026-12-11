@@ -10,6 +10,7 @@ import {
 } from 'spacegraphjs/terminal';
 import type { TermDef } from './layout';
 import { SURFACE } from './theme';
+import type { Rect } from './util';
 
 /**
  * Projection: the host's terminal definitions + snapshots become the graph
@@ -19,7 +20,7 @@ import { SURFACE } from './theme';
  * stacking order, and fills `worldRects` with each matrix's model bounds.
  */
 
-export type WorldRect = { x: number; y: number; width: number; height: number };
+export type WorldRect = Rect;
 
 export type ProjectionHost = {
     defs(): readonly TermDef[];

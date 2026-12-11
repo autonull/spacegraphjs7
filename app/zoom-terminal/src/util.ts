@@ -2,6 +2,22 @@
 
 import { clamp, copyToClipboard } from '@spacegraphjs/renderer';
 
+/** An axis-aligned box in model space: a min corner plus a size. */
+export type Rect = {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+};
+
+/** An axis-aligned box in the stage's own screen space (the DOM boundary). */
+export type ScreenRect = {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+};
+
 /** Interactive grid bounds: every resize surface (corner, steppers) agrees. */
 export const MIN_COLUMNS = 24;
 export const MAX_COLUMNS = 180;
@@ -116,6 +132,18 @@ export const actButton = (
     `<button type="button" ${attr}="${act}" title="${title}"${
         ariaLabel ? ` aria-label="${ariaLabel}"` : ''
     }>${glyph}</button>`;
+
+/** Forget recorded press points as their pointers end (stage capture). */
+export const forgetPresses = (
+    stage: HTMLElement,
+    presses: { delete(pointerId: number): void },
+): void => {
+    const drop = (event: PointerEvent): void => {
+        presses.delete(event.pointerId);
+    };
+    stage.addEventListener('pointerup', drop, true);
+    stage.addEventListener('pointercancel', drop, true);
+};
 
 /** A docked satellite's extent: a clamped fraction of its terminal's. */
 export const fractionSize = (value: number, fraction: number, min: number, max: number): number =>

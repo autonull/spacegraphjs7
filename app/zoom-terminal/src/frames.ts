@@ -13,6 +13,7 @@
 import { clamp, type RenderNode } from '@spacegraphjs/renderer';
 import { FRAME_METRICS } from 'spacegraphjs/nodes';
 import type { TermDef } from './layout';
+import type { ChromeColors } from './theme';
 import { cellHeight, cellWidth, type WorldRect } from './render';
 import {
     MAX_COLUMNS,
@@ -22,6 +23,7 @@ import {
     MIN_ROWS,
     MIN_SCALE,
     NOTE_MIN_HEIGHT,
+    forgetPresses,
     insideRect,
 } from './util';
 
@@ -56,13 +58,7 @@ export type FramesHost = {
     readonly worldRectOf: (key: string) => WorldRect | undefined;
     readonly pxPerUnit: () => { readonly sx: number; readonly sy: number } | undefined;
     readonly worldAt: (clientX: number, clientY: number) => { x: number; y: number } | undefined;
-    readonly colors: {
-        readonly panel: string;
-        readonly line: string;
-        readonly accent: string;
-        readonly muted: string;
-        readonly text: string;
-    };
+    readonly colors: ChromeColors;
     readonly fontFamily: string;
     onMove(key: string, dxWorld: number, dyWorld: number): void;
     /** A title bar was grabbed: this window is the one being worked with. */
@@ -208,11 +204,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         },
         true,
     );
-    const dropPress = (event: PointerEvent): void => {
-        presses.delete(event.pointerId);
-    };
-    host.stage.addEventListener('pointerup', dropPress, true);
-    host.stage.addEventListener('pointercancel', dropPress, true);
+    forgetPresses(host.stage, presses);
 
     const buildSpec = (key: string, index: number): RenderNode | undefined => {
         const rect = host.worldRectOf(key);

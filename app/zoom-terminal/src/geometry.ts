@@ -2,7 +2,7 @@ import type { TerminalCell, TerminalTuiSpaceController } from 'spacegraphjs/term
 import type { TermDef } from './layout';
 import { cellHeight, cellWidth, type WorldRect } from './render';
 import { clamp, invertProjectWorld, pixelsPerUnit, projectWorldRect } from '@spacegraphjs/renderer';
-import { insideEvent, insideRect } from './util';
+import { insideEvent, insideRect, type Rect, type ScreenRect } from './util';
 
 /**
  * World/screen geometry for the host: the renderer's projection becomes
@@ -55,16 +55,9 @@ export type Geometry = {
         y: number,
         columns: number,
         rows: number,
-    ): { left: number; top: number; width: number; height: number } | undefined;
+    ): ScreenRect | undefined;
     cellIn(def: TermDef, clientX: number, clientY: number): TerminalCell | undefined;
-    worldRectToScreen(rect: WorldRect):
-        | {
-              left: number;
-              top: number;
-              width: number;
-              height: number;
-          }
-        | undefined;
+    worldRectToScreen(rect: WorldRect): ScreenRect | undefined;
 };
 
 /** DOM window chrome (meta-widget notes) is not terminal content, even
@@ -119,7 +112,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     /** The cell a world point falls in, clamped into the rendered grid. */
     const cellInRect = (
         def: TermDef,
-        rect: { x: number; y: number; width: number; height: number },
+        rect: Rect,
         grid: { readonly columns: number; readonly rows: number },
         point: TerminalCell,
     ): TerminalCell => ({
@@ -175,8 +168,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
         return point && rect && grid ? cellInRect(def, rect, grid, point) : undefined;
     };
 
-    const worldRectToScreen = (rect: { x: number; y: number; width: number; height: number }) =>
-        projectWorldRect(host.projectWorld, rect);
+    const worldRectToScreen = (rect: Rect) => projectWorldRect(host.projectWorld, rect);
 
     return {
         pxPerUnit,

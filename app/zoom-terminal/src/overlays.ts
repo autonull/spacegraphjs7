@@ -5,6 +5,7 @@ import {
     terminalCellSelectionText,
     type TerminalCell,
 } from 'spacegraphjs/terminal';
+import type { Rect, ScreenRect } from './util';
 
 /**
  * Screen-space overlays: the host's own pointer and IME surfaces over the
@@ -26,7 +27,7 @@ export type Selection = {
     readonly focus: TerminalCell;
 };
 
-export type ScreenRect = { left: number; top: number; width: number; height: number };
+export type { ScreenRect };
 
 export type OverlaySnapshot = {
     readonly lines: readonly { readonly text: string }[];
@@ -45,7 +46,7 @@ export type OverlaysHost = {
         y: number,
         columns: number,
         rows: number,
-    ): { x: number; y: number; width: number; height: number } | undefined;
+    ): Rect | undefined;
     /** A cell block's screen rect (the IME anchor only). */
     cellRect(
         def: TermDef,

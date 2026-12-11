@@ -1,7 +1,7 @@
 import { clamp, type OverlayQuad } from '@spacegraphjs/renderer';
 import type { TermDef } from './layout';
 import { terminalFindInLines, type TerminalLineMatch } from 'spacegraphjs/terminal';
-import { barKeys, closeBar, openBar, setPressed } from './util';
+import { barKeys, closeBar, openBar, setPressed, type Rect } from './util';
 
 /**
  * Find-in-terminal: matches over a window's kept history (absolute line
@@ -28,7 +28,7 @@ export type FindHost = {
         y: number,
         columns: number,
         rows: number,
-    ): { x: number; y: number; width: number; height: number } | undefined;
+    ): Rect | undefined;
     /** Add one world-rect quad to the paint in flight. */
     quad(quad: OverlayQuad): void;
     readonly tints: { find: string; findCurrent: string; findStroke: string };

@@ -17,6 +17,7 @@ import {
     NOTE_MIN_HEIGHT,
     NOTE_MIN_WIDTH,
     targetOf,
+    type Rect,
 } from './util';
 import { SURFACE } from './theme';
 
@@ -29,12 +30,7 @@ import { SURFACE } from './theme';
  * world. `togglePin` moves a note between the two, keeping its text.
  */
 
-export type NoteRect = {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-};
+export type NoteRect = Rect;
 
 type Note = {
     n: number;

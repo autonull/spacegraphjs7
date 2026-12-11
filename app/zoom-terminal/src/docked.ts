@@ -1,7 +1,8 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import type { PlateHeadItem, PlateItem, PlateRow } from 'spacegraphjs/types';
 import type { TermDef } from './layout';
-import { insideRect, keyOfNode, offsetOrZero } from './util';
+import type { ChromeColors } from './theme';
+import { forgetPresses, insideRect, keyOfNode, offsetOrZero, type Rect } from './util';
 
 /** Gap between a terminal and its docked satellite, in world units. */
 export const DOCK_GAP = 12;
@@ -36,13 +37,7 @@ export type DockedHost = {
     overDom(point: { x: number; y: number }): boolean;
     /** The winning plate area at a world point, resolved on the live node. */
     areaAt(nodeId: string, point: { x: number; y: number }): string | undefined;
-    readonly colors: {
-        readonly panel: string;
-        readonly line: string;
-        readonly accent: string;
-        readonly muted: string;
-        readonly text: string;
-    };
+    readonly colors: ChromeColors;
     readonly fontFamily: string;
     onNodePointerDown(handler: (payload: DockPress) => void): void;
     onNodeClick(handler: (payload: DockPress) => void): void;
@@ -117,7 +112,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         ranks = new Map([...defs].sort((a, b) => a.z - b.z).map((def, rank) => [def.key, rank]));
     };
 
-    const rectOf = (def: TermDef): { x: number; y: number; width: number; height: number } => {
+    const rectOf = (def: TermDef): Rect => {
         const { width, height, position } = cfg.geometry(def, cfg.termSize(def));
         return { x: position[0] - width / 2, y: position[1] - height / 2, width, height };
     };
@@ -221,11 +216,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         },
         true,
     );
-    const dropPress = (event: PointerEvent): void => {
-        presses.delete(event.pointerId);
-    };
-    cfg.stage.addEventListener('pointerup', dropPress, true);
-    cfg.stage.addEventListener('pointercancel', dropPress, true);
+    forgetPresses(cfg.stage, presses);
 
     cfg.onNodePointerDown((payload) => {
         const key = keyOfDocked(payload.id, cfg.suffix);

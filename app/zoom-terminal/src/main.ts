@@ -35,8 +35,8 @@ import { mountFind } from './find';
 import { bootBanner, createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
 import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
-import { LIGHT_SCHEME, SURFACE, THEME } from './theme';
-import { insideRect } from './util';
+import { LIGHT_SCHEME, SURFACE, THEME, type ChromeColors } from './theme';
+import { insideRect, type Rect } from './util';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -206,7 +206,7 @@ const pageSink: TerminalSink<RenderModel> = {
 };
 
 /** Model-space bounds per terminal, filled by `project()` from the row nodes. */
-const worldRects = new Map<string, { x: number; y: number; width: number; height: number }>();
+const worldRects = new Map<string, Rect>();
 
 /** The last fragments handed to `project()`: notes re-project through them. */
 let lastSpecs: readonly GraphSpec[] = [];
@@ -309,7 +309,7 @@ const camera = createCamera({
 const { fitAll, fitTerminal, fitPanel } = camera;
 
 /** Shared docked-plate wiring: chrome colours plus the press seams. */
-const DOCKED_COLORS = {
+const DOCKED_COLORS: ChromeColors = {
     panel: SURFACE.panel,
     line: SURFACE.line,
     accent: THEME.accent,
