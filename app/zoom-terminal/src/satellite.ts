@@ -2,6 +2,8 @@ import { clamp, escapeHtml } from '@spacegraphjs/renderer';
 import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
 import type { TermDef } from './layout';
 import {
+    actButton,
+    fractionSize,
     offsetOrZero,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
@@ -94,18 +96,23 @@ const buildSatelliteHtml = (def: TermDef): string =>
     `<div class="zt-satellite" data-zt-satellite="${def.key}">` +
     `<div class="zt-satellite-head"><span class="zt-satellite-title" title="Click to rename · drag the head to park">` +
     `${escapeHtml(def.title)} controls</span>` +
-    `<button type="button" data-zt-act="hide" title="Hide panel" aria-label="Hide panel">×</button></div>` +
+    actButton('hide', '×', 'Hide panel', 'data-zt-act') +
+    `</div>` +
     `<div class="zt-satellite-body">` +
     stepper('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up') +
     stepper('Cols', `${def.columns}`, 'cols-down', 'cols-up') +
     stepper('Rows', `${def.rows}`, 'rows-down', 'rows-up') +
     `</div>` +
     `<div class="zt-satellite-foot">` +
-    `<button type="button" data-zt-act="side" title="Move panel to the other side (also unparks it)" aria-label="Move panel to the other side">Side</button>` +
-    `<button type="button" data-zt-act="fit" title="Fit terminal and panel">⛶ Fit</button>` +
-    `<button type="button" data-zt-act="duplicate" title="Duplicate this terminal (Ctrl+Shift+D)">Duplicate</button>` +
-    `<button type="button" data-zt-act="cwd" title="Copy this terminal's working directory">Copy cwd</button>` +
-    `<button type="button" data-zt-act="reset" title="Reset font and grid">Reset</button>` +
+    [
+        ['side', 'Side', 'Move panel to the other side (also unparks it)'],
+        ['fit', '⛶ Fit', 'Fit terminal and panel'],
+        ['duplicate', 'Duplicate', 'Duplicate this terminal (Ctrl+Shift+D)'],
+        ['cwd', 'Copy cwd', "Copy this terminal's working directory"],
+        ['reset', 'Reset', 'Reset font and grid'],
+    ]
+        .map(([act, glyph, title]) => actButton(act!, glyph!, title!, 'data-zt-act'))
+        .join('') +
     `</div></div>`;
 
 export const createSatellites = (host: SatelliteHost): Satellites => {
@@ -177,13 +184,15 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         parkField: 'panelOffset',
         headSelector: '.zt-satellite-head',
         geometry: (def, term) => {
-            const width = clamp(
-                term.width * PANEL_WIDTH_FRACTION,
+            const width = fractionSize(
+                term.width,
+                PANEL_WIDTH_FRACTION,
                 PANEL_MIN_WIDTH,
                 PANEL_MAX_WIDTH,
             );
-            const height = clamp(
-                term.height * PANEL_HEIGHT_FRACTION,
+            const height = fractionSize(
+                term.height,
+                PANEL_HEIGHT_FRACTION,
                 PANEL_MIN_HEIGHT,
                 PANEL_MAX_HEIGHT,
             );

@@ -13,6 +13,7 @@ import { clamp } from '@spacegraphjs/renderer';
 import type { TermDef } from './layout';
 import { cellHeight, cellWidth } from './render';
 import {
+    actButton,
     actOf,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
@@ -142,13 +143,19 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
               `<span class="pane-spacer"></span><span class="pane-scale" title="Font size" hidden></span>` +
               `<span class="pane-size" title="Grid size"></span>` +
               `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
-              `<button type="button" data-act="keyboard" title="Toggle on-screen keyboard (Ctrl+Shift+K)" aria-label="Toggle on-screen keyboard">⌨</button>` +
-              `<button type="button" data-act="panel" title="Control satellite: font and grid steppers beside the window (Ctrl+Shift+P)" aria-label="Toggle control satellite">⚙</button>` +
-              `<button type="button" data-act="focus" title="Focus keyboard / dive (double-click head)">⤢</button>`
+              actButton('keyboard', '⌨', 'Toggle on-screen keyboard (Ctrl+Shift+K)') +
+              actButton(
+                  'panel',
+                  '⚙',
+                  'Control satellite: font and grid steppers beside the window (Ctrl+Shift+P)',
+                  'data-act',
+                  'Toggle control satellite',
+              ) +
+              actButton('focus', '⤢', 'Focus keyboard / dive (double-click head)')
             : `<span class="pane-spacer"></span>` +
-              `<button type="button" data-act="copy" title="Copy note text" aria-label="Copy note text">⧉</button>` +
-              `<button type="button" data-act="pin" title="Pin over the screen">⇲</button>`) +
-        `<button type="button" data-act="close" title="Close">×</button>` +
+              actButton('copy', '⧉', 'Copy note text') +
+              actButton('pin', '⇲', 'Pin over the screen')) +
+        actButton('close', '×', 'Close') +
         `</div>`;
 
     const ensureDom = (key: string): FrameDom => {

@@ -23,11 +23,15 @@ describe('terminalWordAt', () => {
 
 describe('terminalCellSelection', () => {
     test('reading order puts the earlier cell first, whichever end was dragged', () => {
-        expect(terminalCellSelectionOrder({ anchor: { x: 2, y: 3 }, focus: { x: 5, y: 1 } })).toEqual({
+        expect(
+            terminalCellSelectionOrder({ anchor: { x: 2, y: 3 }, focus: { x: 5, y: 1 } }),
+        ).toEqual({
             from: { x: 5, y: 1 },
             to: { x: 2, y: 3 },
         });
-        expect(terminalCellSelectionOrder({ anchor: { x: 5, y: 1 }, focus: { x: 5, y: 1 } }).from).toEqual({
+        expect(
+            terminalCellSelectionOrder({ anchor: { x: 5, y: 1 }, focus: { x: 5, y: 1 } }).from,
+        ).toEqual({
             x: 5,
             y: 1,
         });
@@ -35,15 +39,15 @@ describe('terminalCellSelection', () => {
 
     test('text covers the tail of the first row through the head of the last', () => {
         const lines = ['hello world', 'second line', 'third'];
-        expect(terminalCellSelectionText(lines, { anchor: { x: 6, y: 0 }, focus: { x: 5, y: 2 } })).toBe(
-            'world\nsecond line\nthird',
-        );
+        expect(
+            terminalCellSelectionText(lines, { anchor: { x: 6, y: 0 }, focus: { x: 5, y: 2 } }),
+        ).toBe('world\nsecond line\nthird');
     });
 
     test('a single-cell selection is that cell, trailing blanks trimmed', () => {
-        expect(terminalCellSelectionText(['abc  '], { anchor: { x: 2, y: 0 }, focus: { x: 4, y: 0 } })).toBe(
-            'c',
-        );
+        expect(
+            terminalCellSelectionText(['abc  '], { anchor: { x: 2, y: 0 }, focus: { x: 4, y: 0 } }),
+        ).toBe('c');
     });
 });
 
@@ -70,4 +74,3 @@ describe('terminalFindInLines', () => {
         expect(terminalFindInLines(['AbC'], 'abc')).toEqual([]);
     });
 });
-

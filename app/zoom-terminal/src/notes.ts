@@ -7,7 +7,15 @@ import {
     type RenderModel,
 } from '@spacegraphjs/renderer';
 import { finiteNumber } from './layout';
-import { actOf, announceCopy, holderOf, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, targetOf } from './util';
+import {
+    actButton,
+    actOf,
+    announceCopy,
+    holderOf,
+    NOTE_MIN_HEIGHT,
+    NOTE_MIN_WIDTH,
+    targetOf,
+} from './util';
 import { SURFACE } from './theme';
 
 /**
@@ -123,9 +131,9 @@ export const mountNotes = (host: NotesHost): NotesController => {
             `<div class="meta-head" data-meta-drag data-metaframe-move>` +
             `<span class="pane-title">note ${n}</span>` +
             `<span class="pane-spacer"></span>` +
-            `<button type="button" data-act="copy" title="Copy note text" aria-label="Copy note text">⧉</button>` +
-            `<button type="button" data-act="pin" title="Drop the note into the space">⇱</button>` +
-            `<button type="button" data-act="close" title="Delete note">×</button>` +
+            actButton('copy', '⧉', 'Copy note text') +
+            actButton('pin', '⇱', 'Drop the note into the space') +
+            actButton('close', '×', 'Delete note') +
             `</div><div class="meta-body" data-meta-body contenteditable="true" tabindex="0"></div>` +
             `<div class="meta-resize" data-meta-resize data-metaframe-resize aria-hidden="true"></div>`;
         root.style.left = '16px';

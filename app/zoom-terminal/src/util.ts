@@ -1,6 +1,6 @@
 /** Shared helpers for the zoom-terminal host modules. */
 
-import { copyToClipboard } from '@spacegraphjs/renderer';
+import { clamp, copyToClipboard } from '@spacegraphjs/renderer';
 
 /** Interactive grid bounds: every resize surface (corner, steppers) agrees. */
 export const MIN_COLUMNS = 24;
@@ -106,6 +106,22 @@ export const place = (
 export const announceCopy = (status: (text: string) => void, text: string, done: string): void => {
     void copyToClipboard(text).then((ok) => status(ok ? done : 'clipboard blocked'));
 };
+
+/** One candid act button: `attr` names the act, `glyph` is its face; the aria label is the title minus any trailing shortcut hint. */
+export const actButton = (
+    act: string,
+    glyph: string,
+    title: string,
+    attr = 'data-act',
+    ariaLabel = title.replace(/ \([^)]*\)$/, ''),
+): string =>
+    `<button type="button" ${attr}="${act}" title="${title}"${
+        ariaLabel ? ` aria-label="${ariaLabel}"` : ''
+    }>${glyph}</button>`;
+
+/** A docked satellite's extent: a clamped fraction of its terminal's. */
+export const fractionSize = (value: number, fraction: number, min: number, max: number): number =>
+    clamp(value * fraction, min, max);
 
 /** Point in a world rect (x/y origin, y up), edges included. */
 export const insideRect = (

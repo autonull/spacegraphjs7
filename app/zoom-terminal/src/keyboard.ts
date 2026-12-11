@@ -1,8 +1,8 @@
-import { clamp, escapeHtml } from '@spacegraphjs/renderer';
+import { escapeHtml } from '@spacegraphjs/renderer';
 import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
 import { sequenceForToken } from './keys';
 import type { TermDef } from './layout';
-import { offsetOrZero, targetOf } from './util';
+import { actButton, fractionSize, offsetOrZero, targetOf } from './util';
 
 /**
  * On-screen keyboard satellites: one optional graph node per terminal,
@@ -101,7 +101,8 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         // No title label: docked directly beneath its terminal, the owner
         // is obvious. The head bar is the parking grip; × hides it.
         `<div class="zt-keyboard-head">` +
-        `<button type="button" data-zt-kbd-act="close" title="Hide keyboard (Ctrl+Shift+K)" aria-label="Hide keyboard">×</button></div>` +
+        actButton('close', '×', 'Hide keyboard (Ctrl+Shift+K)', 'data-zt-kbd-act') +
+        `</div>` +
         `<div class="zt-keyboard-body">${ROWS.map(
             (keys) =>
                 `<div class="zt-kbd-row">${keys.map((keyDef) => keyHtml(def.key, keyDef)).join('')}</div>`,
@@ -167,12 +168,13 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         },
         headSelector: '.zt-keyboard-head',
         geometry: (def, term) => {
-            const width = clamp(
-                term.width * KEYBOARD_WIDTH_FRACTION,
+            const width = fractionSize(
+                term.width,
+                KEYBOARD_WIDTH_FRACTION,
                 KEYBOARD_MIN_WIDTH,
                 KEYBOARD_MAX_WIDTH,
             );
-            const height = clamp(width * 0.56, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
+            const height = fractionSize(width, 0.56, KEYBOARD_MIN_HEIGHT, KEYBOARD_MAX_HEIGHT);
             const [left, top] = def.offset;
             const [offX, offY] = offsetOrZero(def.keyboardOffset);
             // Docked beneath the terminal (top-left offsets, y grows up),
