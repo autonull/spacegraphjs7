@@ -1,65 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cellCenter, centerOf, matrixOf } from '../scripts/harness';
-
-type Def = {
-    key: string;
-    title: string;
-    columns: number;
-    rows: number;
-    scale: number;
-    offset: [number, number];
-    kind: string;
-};
-
-type Status = {
-    unread: boolean;
-    busy: boolean;
-    idle: string;
-    scroll?: { offset: number; total: number };
-};
-
-type Zt = {
-    ready?: boolean;
-    mode(): string;
-    defs(): Def[];
-    focused(): string | undefined;
-    text(key: string): string;
-    setFocused(key: string | undefined): void;
-    notes(): string[];
-    panels(): string[];
-    panelOpen(key: string): boolean;
-    togglePanel(key: string): void;
-    keyboards(): string[];
-    keyboardOpen(key: string): boolean;
-    toggleKeyboard(key: string): void;
-    reopenClosed(): void;
-    duplicate(key: string): void;
-    severPty(key: string): void;
-    addNote(): void;
-    addTerminal(size?: { columns?: number; rows?: number }): void;
-    rename(key: string, title: string): void;
-    closedCount(): number;
-    fitPanel(key: string): void;
-    fitAll(): void;
-    fitTerminal(key: string): void;
-    history(key: string): { offset: number; total: number } | undefined;
-    status(key: string): Status;
-    cwd(key: string): string | undefined;
-    selection(): { key: string; text: string } | undefined;
-    copy(): void;
-    capabilities(): string[];
-    metaframes(): { active(): { affordance: string }[] };
-    renderer: {
-        getViewport(): { zoom: number; center: [number, number, number] };
-        getModel(): {
-            nodes: {
-                id: string;
-                position: [number, number, number];
-                size: [number, number, number];
-            }[];
-        } | null;
-    };
-};
+import { cellCenter, centerOf, matrixOf, type Def, type Status } from '../scripts/harness';
 
 /** Every capability this build had before the plan; it may only grow. */
 const CAPABILITIES = [
@@ -110,12 +50,6 @@ const CAPABILITIES = [
     'keyboard',
 ];
 
-declare global {
-    interface Window {
-        __zt: Zt;
-    }
-}
-
 const defsOf = (page: Page): Promise<Def[]> => page.evaluate(() => window.__zt.defs());
 const focusedOf = (page: Page): Promise<string | undefined> =>
     page.evaluate(() => window.__zt.focused());
@@ -135,6 +69,39 @@ const affordancesOf = (page: Page): Promise<string[]> =>
             .map((frame: { affordance: string }) => frame.affordance),
     );
 
+const readyOf = async (page: Page): Promise<void> => {
+    await page.waitForFunction(() => window.__zt?.ready === true);
+};
+const cwdOf = (page: Page, key: string): Promise<string | undefined> =>
+    page.evaluate((k) => window.__zt.cwd(k), key);
+const selectionOf = (page: Page) => page.evaluate(() => window.__zt.selection());
+const panelsOf = (page: Page): Promise<string[]> => page.evaluate(() => window.__zt.panels());
+const keyboardsOf = (page: Page): Promise<string[]> =>
+    page.evaluate(() => window.__zt.keyboards());
+const panelOpenOf = (page: Page, key: string): Promise<boolean> =>
+    page.evaluate((k) => window.__zt.panelOpen(k), key);
+const keyboardOpenOf = (page: Page, key: string): Promise<boolean> =>
+    page.evaluate((k) => window.__zt.keyboardOpen(k), key);
+const closedCountOf = (page: Page): Promise<number> =>
+    page.evaluate(() => window.__zt.closedCount());
+const historyOf = (page: Page, key: string) => page.evaluate((k) => window.__zt.history(k), key);
+const togglePanel = (page: Page, key: string): Promise<void> =>
+    page.evaluate((k) => window.__zt.togglePanel(k), key);
+const fitPanel = (page: Page, key: string): Promise<void> =>
+    page.evaluate((k) => window.__zt.fitPanel(k), key);
+const fitAll = (page: Page): Promise<void> => page.evaluate(() => window.__zt.fitAll());
+const fitTerminal = (page: Page, key: string): Promise<void> =>
+    page.evaluate((k) => window.__zt.fitTerminal(k), key);
+const severPty = (page: Page, key: string): Promise<void> =>
+    page.evaluate((k) => window.__zt.severPty(k), key);
+const addTerminal = (page: Page, size?: { columns: number; rows: number }): Promise<void> =>
+    page.evaluate((s) => window.__zt.addTerminal(s), size);
+const duplicateTerminal = (page: Page, key: string): Promise<void> =>
+    page.evaluate((k) => window.__zt.duplicate(k), key);
+const addNote = (page: Page): Promise<void> => page.evaluate(() => window.__zt.addNote());
+const allowClipboard = (page: Page): Promise<void> =>
+    page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+
 const defOf = async (page: Page, key: string): Promise<Def> => {
     const def = (await defsOf(page)).find((candidate) => candidate.key === key);
     if (!def) throw new Error(`no def ${key}`);
@@ -143,7 +110,7 @@ const defOf = async (page: Page, key: string): Promise<Def> => {
 
 const boot = async (page: Page): Promise<void> => {
     await page.goto('/');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
 };
 
 /** A row's screen box, from the matrix's own pitch. */
@@ -401,8 +368,8 @@ test('a new terminal opens in the focused terminal directory', async ({ page }) 
     await page.waitForTimeout(1200);
     const key = (await defsOf(page)).at(-1)!.key;
     await expect(page.locator(`[data-zt-key="${key}"] .pane-title`)).toHaveText(`term 5`);
-    expect(await page.evaluate((k) => window.__zt.text(k), key)).toContain('/tmp');
-    expect(await page.evaluate((k) => window.__zt.cwd(k), key)).toBe('/tmp');
+    expect(await textOf(page, key)).toContain('/tmp');
+    expect(await cwdOf(page, key)).toBe('/tmp');
 });
 
 test('a window whose program exits closes itself', async ({ page }) => {
@@ -459,7 +426,7 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     // Notes persistence is on (TODO7 §1 step 2): text and the dragged
     // position survive a reload.
     await page.reload();
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await page.waitForTimeout(600);
     expect(await notesOf(page)).toEqual([key]);
     expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
@@ -473,11 +440,8 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     expect(Math.abs(restoredPos![1] - draggedPos![1])).toBeLessThan(25);
 });
 
-test('a note copies its text from the frame head and the pinned widget', async ({
-    page,
-    context,
-}) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('a note copies its text from the frame head and the pinned widget', async ({ page }) => {
+    await allowClipboard(page);
     await page.locator('#add-note').click();
     await page.waitForTimeout(400);
     const [key] = await notesOf(page);
@@ -511,11 +475,11 @@ test('clicking a plain prompt types no mouse report', async ({ page }) => {
     expect(text).toContain('ZT_PLAIN_CLICK');
     // The shell prompt never asked for the mouse: a report would land here.
     expect(text).not.toContain('[<');
-    expect(await page.evaluate(() => window.__zt.selection())).toBeUndefined();
+    expect(await selectionOf(page)).toBeUndefined();
 });
 
-test('dragging selects text and Ctrl+Shift+C copies it', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('dragging selects text and Ctrl+Shift+C copies it', async ({ page }) => {
+    await allowClipboard(page);
     await typeIn(page, 'shell', 'clear; echo ZT_SELECT_ME');
     await page.waitForTimeout(700);
     const line = await page.evaluate(() =>
@@ -533,7 +497,7 @@ test('dragging selects text and Ctrl+Shift+C copies it', async ({ page, context 
     await page.mouse.up();
     await page.waitForTimeout(300);
 
-    const picked = await page.evaluate(() => window.__zt.selection());
+    const picked = await selectionOf(page);
     expect(picked?.key).toBe('shell');
     expect(picked?.text).toContain('ZT_SELECT_ME');
 
@@ -550,7 +514,7 @@ test('dragging selects text and Ctrl+Shift+C copies it', async ({ page, context 
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     expect(await page.locator('.zt-selection').count()).toBe(0);
-    expect(await page.evaluate(() => window.__zt.selection())).toBeUndefined();
+    expect(await selectionOf(page)).toBeUndefined();
     expect(await focusedOf(page)).toBe('shell');
 });
 
@@ -718,7 +682,7 @@ test('double-clicking text selects a word; the title bar still dives', async ({ 
     const word = text.indexOf('alpha_beta-1.md');
     await page.mouse.dblclick(row.x + (word + 4) * matrix.width, row.y + row.height / 2);
     await page.waitForTimeout(300);
-    expect(await page.evaluate(() => window.__zt.selection()?.text)).toBe('alpha_beta-1.md');
+    expect(await (await selectionOf(page))?.text).toBe('alpha_beta-1.md');
     expect(await focusedOf(page)).toBe('shell');
 });
 
@@ -737,7 +701,7 @@ test('triple-clicking text selects the whole line', async ({ page }) => {
     const row = await rowBox(page, 'shell', line);
     await page.mouse.click(row.x + 4 * matrix.width, row.y + row.height / 2, { clickCount: 3 });
     await page.waitForTimeout(300);
-    expect(await page.evaluate(() => window.__zt.selection()?.text)).toBe(text.trimEnd());
+    expect(await (await selectionOf(page))?.text).toBe(text.trimEnd());
     expect(await focusedOf(page)).toBe('shell');
 });
 
@@ -753,7 +717,7 @@ test('Ctrl+Shift+G tiles every window into a grid', async ({ page }) => {
 
 test('simulated fallback keeps the virtual shell working', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     expect(await modeOf(page)).toBe('sim');
     await typeIn(page, 'shell', 'ls');
     await page.waitForTimeout(500);
@@ -787,12 +751,12 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
 
 test('the control satellite is a graph node with font and grid steppers', async ({ page }) => {
     await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
-    expect(await page.evaluate(() => window.__zt.panelOpen('build'))).toBe(false);
+    expect(await panelOpenOf(page, 'build')).toBe(false);
 
-    await page.evaluate(() => window.__zt.togglePanel('build'));
+    await togglePanel(page, 'build');
     await page.waitForTimeout(400);
     await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
-    expect(await page.evaluate(() => window.__zt.panels())).toEqual(['build']);
+    expect(await panelsOf(page)).toEqual(['build']);
     const model = await page.evaluate(() => window.__zt.renderer.getModel());
     expect(model?.nodes.map((node) => node.id)).toContain('build:panel');
     // The satellite attends its terminal; it never rivals it for space.
@@ -819,7 +783,7 @@ test('the control satellite is a graph node with font and grid steppers', async 
     await page.locator('[data-node-id="build:panel"] [data-zt-act="hide"]').click();
     await page.waitForTimeout(300);
     await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
-    expect(await page.evaluate(() => window.__zt.panels())).toEqual([]);
+    expect(await panelsOf(page)).toEqual([]);
 
     // Diving on the title bar grows the satellite out of the dive.
     await page.locator('[data-zt-key="build"] .pane-title').dblclick();
@@ -828,13 +792,13 @@ test('the control satellite is a graph node with font and grid steppers', async 
     expect(await focusedOf(page)).toBe('build');
 });
 
-test('the control satellite copies the terminal working directory', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.evaluate(() => window.__zt.togglePanel('shell'));
+test('the control satellite copies the terminal working directory', async ({ page }) => {
+    await allowClipboard(page);
+    await togglePanel(page, 'shell');
     await page.waitForTimeout(400);
     await page.locator('[data-node-id="shell:panel"] [data-zt-act="cwd"]').click();
     await page.waitForTimeout(300);
-    const cwd = await page.evaluate(() => window.__zt.cwd('shell'));
+    const cwd = await cwdOf(page, 'shell');
     expect(cwd).toBeTruthy();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cwd);
     expect(await page.locator('#status').textContent()).toContain('copied cwd');
@@ -847,8 +811,8 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(500);
     await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
-    expect(await page.evaluate(() => window.__zt.keyboards())).toEqual(['notes']);
-    await page.evaluate(() => window.__zt.fitPanel('notes'));
+    expect(await keyboardsOf(page)).toEqual(['notes']);
+    await fitPanel(page, 'notes');
     await page.waitForTimeout(800);
     // The keyboard attends its terminal; it never rivals it for space.
     const termBox = (await page.locator('[data-node-id="notes:screen"]').boundingBox())!;
@@ -872,10 +836,10 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
 
     // Open state persists with the layout.
     await page.reload();
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await page.waitForTimeout(600);
     await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
-    expect(await page.evaluate(() => window.__zt.keyboardOpen('notes'))).toBe(true);
+    expect(await keyboardOpenOf(page, 'notes')).toBe(true);
 
     // The head carries no title label — the × button alone hides it.
     await page.locator('[data-node-id="notes:keyboard"] [data-zt-kbd-act="close"]').click();
@@ -889,7 +853,7 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(400);
     await expect(page.locator('[data-node-id="notes:keyboard"]')).toHaveCount(0);
-    expect(await page.evaluate(() => window.__zt.keyboards())).toEqual([]);
+    expect(await keyboardsOf(page)).toEqual([]);
 });
 
 test('the on-screen keyboard navigates the line and repeats held keys', async ({ page }) => {
@@ -897,7 +861,7 @@ test('the on-screen keyboard navigates the line and repeats held keys', async ({
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(500);
     await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
-    await page.evaluate(() => window.__zt.fitPanel('notes'));
+    await fitPanel(page, 'notes');
     await page.waitForTimeout(800);
     const kb = page.locator('[data-node-id="notes:keyboard"]');
 
@@ -963,7 +927,7 @@ test('ctrl+shift+= and ctrl+shift+- size the focused terminal font', async ({ pa
 
 test('ctrl+shift+z relaunches the last closed sim terminal with its scrollback', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await typeIn(page, 'shell', 'echo ZT_REOPEN_ME');
     await page.waitForTimeout(600);
     expect(await textOf(page, 'shell')).toContain('ZT_REOPEN_ME');
@@ -972,7 +936,7 @@ test('ctrl+shift+z relaunches the last closed sim terminal with its scrollback',
     await page.keyboard.press('Control+Shift+KeyW');
     await page.waitForTimeout(400);
     expect((await defsOf(page)).map((def) => def.key)).not.toContain('shell');
-    expect(await page.evaluate(() => window.__zt.closedCount())).toBe(1);
+    expect(await closedCountOf(page)).toBe(1);
 
     await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForTimeout(600);
@@ -1005,7 +969,7 @@ test('find highlights matches in the focused terminal and steps through them', a
 
 test('find can match case-insensitively from the find bar', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await typeIn(page, 'shell', 'seq 1 12');
     await page.waitForTimeout(600);
     await setFocused(page, 'shell');
@@ -1046,12 +1010,12 @@ test('the anchored wheel keeps the cell under the pointer', async ({ page }) => 
 });
 
 test('a severed PTY transport closes the window as disconnected, reopenable', async ({ page }) => {
-    await page.evaluate(() => window.__zt.severPty('shell'));
+    await severPty(page, 'shell');
     await page.waitForTimeout(900);
     expect((await defsOf(page)).map((def) => def.key)).not.toContain('shell');
     await expect(page.locator('#status')).toContainText('disconnected');
     // Captured, not dropped: the program did not exit on its own.
-    expect(await page.evaluate(() => window.__zt.closedCount())).toBe(1);
+    expect(await closedCountOf(page)).toBe(1);
     await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForTimeout(1200);
     expect((await defsOf(page)).map((def) => def.key)).toContain('shell');
@@ -1079,7 +1043,7 @@ test('boot survives a legacy pre-v2 layout value in localStorage', async ({ page
         );
     });
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     const defs = await defsOf(page);
     // Layout restore is on: the one valid legacy entry boots, the broken
     // one is dropped, dead fields stripped.
@@ -1092,7 +1056,7 @@ test('boot survives a legacy pre-v2 layout value in localStorage', async ({ page
 });
 
 test('layout persists across reload: added window, rename and grid come back', async ({ page }) => {
-    await page.evaluate(() => window.__zt.addTerminal({ columns: 72, rows: 21 }));
+    await addTerminal(page, { columns: 72, rows: 21 });
     await page.waitForTimeout(400);
     const added = (await defsOf(page)).find((def) => def.key.startsWith('term-'));
     expect(added).toBeTruthy();
@@ -1100,7 +1064,7 @@ test('layout persists across reload: added window, rename and grid come back', a
     await page.waitForTimeout(300);
 
     await page.reload();
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await page.waitForTimeout(600);
     const restored = (await defsOf(page)).find((def) => def.key === added!.key);
     expect(restored).toMatchObject({ title: 'persisted', columns: 72, rows: 21, scale: 1 });
@@ -1108,15 +1072,15 @@ test('layout persists across reload: added window, rename and grid come back', a
 
 test('sim scrollback survives reload with the layout', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await typeIn(page, 'shell', 'echo ZT_SCROLLBACK_MARKER');
     await page.waitForTimeout(600);
     // Any layout mutation snapshots the sim scrollback into localStorage.
-    await page.evaluate(() => window.__zt.addTerminal());
+    await addTerminal(page);
     await page.waitForTimeout(300);
 
     await page.reload();
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await page.waitForTimeout(600);
     const text = await textOf(page, 'shell');
     expect(text).toContain('zoom-shell — main shell');
@@ -1129,7 +1093,7 @@ test('a program-set window title names the window head', async ({ page }) => {
     await page.goto(
         `/?mode=pty&program=/usr/bin/python3&args=${encodeURIComponent(JSON.stringify(['-c', code]))}`,
     );
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await page.waitForTimeout(1500);
     expect((await defsOf(page)).find((def) => def.key === 'build')?.title).toBe('ZT_TITLE');
 });
@@ -1138,18 +1102,18 @@ test('a custom program survives duplicate and reload', async ({ page }) => {
     await page.goto(
         `/?mode=pty&program=/usr/bin/python3&args=${encodeURIComponent(JSON.stringify(['-u']))}`,
     );
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await page.waitForTimeout(1000);
     expect(await textOf(page, 'build')).toContain('>>>');
 
-    await page.evaluate(() => window.__zt.duplicate('build'));
+    await duplicateTerminal(page, 'build');
     await page.waitForTimeout(1000);
     const copy = (await defsOf(page)).find((def) => def.title === 'build copy');
     expect(copy).toBeTruthy();
     expect(await textOf(page, copy!.key)).toContain('>>>');
 
     await page.reload();
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await page.waitForTimeout(1200);
     const restored = (await defsOf(page)).find((def) => def.key === copy!.key);
     expect(restored?.title).toBe('build copy');
@@ -1159,7 +1123,7 @@ test('a custom program survives duplicate and reload', async ({ page }) => {
 
 test('duplicate clones the focused terminal and focuses the copy', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     const source = await defOf(page, 'shell');
     await setFocused(page, 'shell');
     await page.keyboard.press('Control+Shift+KeyD');
@@ -1172,7 +1136,7 @@ test('duplicate clones the focused terminal and focuses the copy', async ({ page
     expect(copy.rows).toBe(source.rows);
     expect(copy.scale).toBeCloseTo(source.scale, 2);
     expect(copy.offset).not.toEqual(source.offset);
-    expect(await page.evaluate((k) => window.__zt.panelOpen(k), copy.key)).toBe(false);
+    expect(await panelOpenOf(page, copy.key)).toBe(false);
     expect(await focusedOf(page)).toBe(copy.key);
     await typeIn(page, copy.key, 'echo ZT_DUP_OK');
     await page.waitForTimeout(600);
@@ -1180,7 +1144,7 @@ test('duplicate clones the focused terminal and focuses the copy', async ({ page
     expect(await textOf(page, 'shell')).not.toContain('ZT_DUP_OK');
 
     // The satellite carries the same act.
-    await page.evaluate(() => window.__zt.togglePanel('shell'));
+    await togglePanel(page, 'shell');
     await page.waitForTimeout(500);
     await page.locator('[data-node-id="shell:panel"] [data-zt-act="duplicate"]').click();
     await page.waitForTimeout(600);
@@ -1189,7 +1153,7 @@ test('duplicate clones the focused terminal and focuses the copy', async ({ page
 
 test('rename updates the def, the pane head, and the satellite header', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await setFocused(page, 'shell');
     await page.keyboard.press('Control+Shift+KeyR');
     await page.waitForTimeout(300);
@@ -1201,7 +1165,7 @@ test('rename updates the def, the pane head, and the satellite header', async ({
     expect((await defOf(page, 'shell')).title).toBe('workbench');
     await expect(page.locator('[data-zt-key="shell"] .pane-title')).toHaveText('workbench');
 
-    await page.evaluate(() => window.__zt.togglePanel('shell'));
+    await togglePanel(page, 'shell');
     await page.waitForTimeout(500);
     await expect(page.locator('[data-node-id="shell:panel"] .zt-satellite-title')).toContainText(
         'workbench controls',
@@ -1219,7 +1183,7 @@ test('rename updates the def, the pane head, and the satellite header', async ({
 
 test('echoed URLs render as links with untouched metrics', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await typeIn(page, 'shell', 'echo go https://example.com/path?q=1 end');
     await page.waitForTimeout(700);
     const link = page.locator(
@@ -1233,7 +1197,7 @@ test('echoed URLs render as links with untouched metrics', async ({ page }) => {
 
 test('find steps to a match older than the viewport and scrolls to it', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     await typeIn(page, 'shell', 'echo ZT_OLD_TOKEN');
     await page.waitForTimeout(400);
     await typeIn(page, 'shell', 'seq 1 60');
@@ -1245,7 +1209,7 @@ test('find steps to a match older than the viewport and scrolls to it', async ({
     await page.waitForTimeout(900);
     expect(await page.locator('#find-count').textContent()).toBe('1/2');
     await expect(page.locator('.zt-find-current')).toHaveCount(1);
-    const history = await page.evaluate(() => window.__zt.history('shell'));
+    const history = await historyOf(page, 'shell');
     expect(history?.offset ?? 0).toBeGreaterThan(0);
 });
 
@@ -1303,7 +1267,7 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
                     .getModel()
                     ?.nodes.find((node) => node.id === 'shell:panel')?.position,
         );
-    await page.evaluate(() => window.__zt.togglePanel('shell'));
+    await togglePanel(page, 'shell');
     await page.waitForTimeout(900);
     const before = await panelPos();
     if (!before) throw new Error('no shell panel node');
@@ -1350,8 +1314,8 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
 
 test('a note dragged over a window head owns the overlap cleanly', async ({ page }) => {
     await page.goto('/?mode=sim');
-    await page.waitForFunction(() => window.__zt?.ready === true);
-    await page.evaluate(() => window.__zt.addNote());
+    await readyOf(page);
+    await addNote(page);
     await page.waitForTimeout(700);
     const [noteKey] = await notesOf(page);
     await setFocused(page, 'logs');
@@ -1405,13 +1369,13 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
 test('reduced motion frames the terminal in one jump', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    await page.waitForFunction(() => window.__zt?.ready === true);
+    await readyOf(page);
     const viewportOf = () =>
         page.evaluate(() => window.__zt.renderer.getViewport());
-    await page.evaluate(() => window.__zt.fitAll());
+    await fitAll(page);
     await page.waitForTimeout(50);
     const home = await viewportOf();
-    await page.evaluate(() => window.__zt.fitTerminal('build'));
+    await fitTerminal(page, 'build');
     await page.waitForTimeout(50);
     const first = await viewportOf();
     await page.waitForTimeout(500);

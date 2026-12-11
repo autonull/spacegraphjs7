@@ -15,7 +15,7 @@ const URL = `${BASE}?mode=sim`;
 
 
 const ready = (page: import('@playwright/test').Page) =>
-    page.waitForFunction(() => (window as { __zt?: { ready?: boolean } }).__zt?.ready === true, {
+    page.waitForFunction(() => window.__zt?.ready === true, {
         timeout: 20_000,
     });
 
@@ -43,9 +43,7 @@ const main = async (): Promise<void> => {
         });
         await page.goto(URL);
         await ready(page);
-        await page.evaluate(() =>
-            (window as unknown as { __zt: { fitAll(): void } }).__zt.fitAll(),
-        );
+        await page.evaluate(() => window.__zt.fitAll());
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '01-overview.png') });
 
@@ -78,47 +76,27 @@ const main = async (): Promise<void> => {
 
         // Control satellite up close: a graph node beside its terminal;
         // its font stepper grows only that terminal.
-        await page.evaluate(() =>
-            (
-                window as unknown as {
-                    __zt: { togglePanel(k: string): void; fitPanel(k: string): void };
-                }
-            ).__zt.togglePanel('shell'),
-        );
+        await page.evaluate(() => window.__zt.togglePanel('shell'));
         await page.waitForTimeout(900);
         await page.locator('[data-node-id="shell:panel"] [data-zt-act="font-up"]').click();
         await page.locator('[data-node-id="shell:panel"] [data-zt-act="font-up"]').click();
         await page.waitForTimeout(700);
-        await page.evaluate(() =>
-            (window as unknown as { __zt: { fitPanel(k: string): void } }).__zt.fitPanel('shell'),
-        );
+        await page.evaluate(() => window.__zt.fitPanel('shell'));
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '06b-control-panel.png') });
-        await page.evaluate(() =>
-            (
-                window as unknown as {
-                    __zt: { togglePanel(k: string): void };
-                }
-            ).__zt.togglePanel('shell'),
-        );
+        await page.evaluate(() => window.__zt.togglePanel('shell'));
         await page.waitForTimeout(400);
 
         // Composed grid, framed.
         await page.locator('#tile').click();
         await page.waitForTimeout(400);
-        await page.evaluate(() =>
-            (window as unknown as { __zt: { fitAll(): void } }).__zt.fitAll(),
-        );
+        await page.evaluate(() => window.__zt.fitAll());
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '06-tiled.png') });
 
 
         // Deep zoom: prove nothing sits between the lines.
-        await page.evaluate(() =>
-            (window as unknown as { __zt: { fitTerminal(k: string): void } }).__zt.fitTerminal(
-                'shell',
-            ),
-        );
+        await page.evaluate(() => window.__zt.fitTerminal('shell'));
         await page.waitForTimeout(700);
         const zoomBox = (await matrixOf(page, 'shell')).box;
         if (zoomBox) {
@@ -136,9 +114,7 @@ const main = async (): Promise<void> => {
         await page.screenshot({ path: resolve(out, '07-deep-zoom.png') });
 
         // History: scroll a window back through output it already printed.
-        await page.evaluate(() =>
-            (window as unknown as { __zt: { fitAll(): void } }).__zt.fitAll(),
-        );
+        await page.evaluate(() => window.__zt.fitAll());
         await page.waitForTimeout(700);
         const logRow = await cellCenter(page, 'logs', 0, 3);
         await page.mouse.click(logRow.x, logRow.y);
@@ -172,9 +148,8 @@ const main = async (): Promise<void> => {
 
         // On-screen keyboard satellite docked beneath the main shell.
         await page.evaluate(() => {
-            const zt = (window as { __zt: { toggleKeyboard(k: string): void; fitAll(): void } }).__zt;
-            zt.toggleKeyboard('shell');
-            zt.fitAll();
+            window.__zt.toggleKeyboard('shell');
+            window.__zt.fitAll();
         });
         await page.waitForTimeout(800);
         await page.screenshot({ path: resolve(out, '12-keyboard.png') });

@@ -2,6 +2,73 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 
+export type Def = {
+    key: string;
+    title: string;
+    columns: number;
+    rows: number;
+    scale: number;
+    offset: [number, number];
+    kind: string;
+};
+
+export type Status = {
+    unread: boolean;
+    busy: boolean;
+    idle: string;
+    scroll?: { offset: number; total: number };
+};
+
+export type Zt = {
+    ready?: boolean;
+    mode(): string;
+    defs(): Def[];
+    focused(): string | undefined;
+    text(key: string): string;
+    setFocused(key: string | undefined): void;
+    notes(): string[];
+    panels(): string[];
+    panelOpen(key: string): boolean;
+    togglePanel(key: string): void;
+    keyboards(): string[];
+    keyboardOpen(key: string): boolean;
+    toggleKeyboard(key: string): void;
+    reopenClosed(): void;
+    duplicate(key: string): void;
+    severPty(key: string): void;
+    addNote(): void;
+    addTerminal(size?: { columns?: number; rows?: number }): void;
+    rename(key: string, title: string): void;
+    closedCount(): number;
+    fitPanel(key: string): void;
+    fitAll(): void;
+    fitTerminal(key: string): void;
+    history(key: string): { offset: number; total: number } | undefined;
+    status(key: string): Status;
+    cwd(key: string): string | undefined;
+    selection(): { key: string; text: string } | undefined;
+    copy(): void;
+    capabilities(): string[];
+    metaframes(): { active(): { affordance: string }[] };
+    renderer: {
+        getViewport(): { zoom: number; center: [number, number, number] };
+        getModel(): {
+            nodes: {
+                id: string;
+                position: [number, number, number];
+                size: [number, number, number];
+            }[];
+        } | null;
+    };
+};
+
+
+declare global {
+    interface Window {
+        __zt: Zt;
+    }
+}
+
 /** Shared dev-server boot and page geometry for the scripts and e2e tests. */
 const root = resolve(import.meta.dirname, '..');
 
@@ -41,12 +108,7 @@ export const matrixOf = async (page: Page, key: string) => {
     const box = await page.locator(`[data-node-id="${key}:screen"]`).boundingBox();
     if (!box) throw new Error(`no matrix for ${key}`);
     const def = await page.evaluate(
-        (k) =>
-            (
-                window as {
-                    __zt: { defs(): { key: string; columns: number; rows: number }[] };
-                }
-            ).__zt.defs().find((entry) => entry.key === k),
+        (k) => window.__zt.defs().find((entry) => entry.key === k),
         key,
     );
     if (!def) throw new Error(`no def ${key}`);
