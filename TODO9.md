@@ -121,16 +121,32 @@ renderer, mirror item click/Enter → `nodeClick`/`areaId`), root
 1756/1756, renderer 36/36, adapter 30/30, zoom e2e 59/59, check
 clean.
 
-**Remaining work, in facilitation order:** (1) Phase 2's one open
-item still blocks every consumer migration — the visual spike
-screenshot at fractional zoom (the mirror blocker is gone).
-(2) Phase 3
-frames native (blocked on 1), then Phase 4 satellites/keyboard,
-then Phase 7 meta-widget chrome; Phase 1's pi-repl flip still
-needs cursor+chip parity in the backend. (3) Phase 6 stays
-conditional on renderer-text fidelity. (4) Phase 7's
-`MinimapPlugin`: recommend recording the permanent §6 exception
-(already drafted in §6) when Phase 7 opens.
+**Status after the text-spike change (2026-12-10):** the visual
+spike is measured and the verdict is GO for label consumers
+(discrete widgets, frames/satellites/keyboard heads): native
+button labels captured at 0.73×/1.37×/2.61× screen px-per-unit
+(local captures via the gitignored `shots/spike-text.ts`, the
+`shot.ts` convention) are legible at every magnification, with
+only mild bilinear softness on small text at 1.37× — comparable
+to DOM text rasterised at fractional positions, no seams (single
+label textures). The spike also found and fixed a real bug:
+`refreshLabelForZoom` reset its baseline on every `zoom:change`,
+so smooth flights of small steps never crossed the ≥40% gate and
+textures would never have regenerated during pinch/wheel zoom;
+the baseline now resets only on re-measure (cumulative trigger),
+with a smooth-flight regression test. **Phase 2 is complete, and
+Phases 3–4 are unblocked** (spike GO + a11y mirror + outside-mesh
+areas). The glyph matrix stays NO-GO/conditional (Phase 6): the
+spike measured single labels, not continuous-flow text.
+
+**Remaining work, in facilitation order:** (1) Phase 3 frames
+native (unblocked; facilitation notes in its section), then
+Phase 4 satellites/keyboard, then Phase 7 meta-widget chrome;
+Phase 1's pi-repl flip still needs cursor+chip parity in the
+backend. (2) Phase 6 stays conditional on renderer-text
+fidelity for glyph flow. (3) Phase 7's `MinimapPlugin`:
+recommend recording the permanent §6 exception (already drafted
+in §6) when Phase 7 opens.
 
 ---
 
@@ -374,8 +390,9 @@ visually-hidden DOM mirror is needed for screen readers — default:
 mirror buttons only, recorded either way). Go/no-go per consumer
 (frames, satellites, keyboard, meta-widgets); a no-go keeps that
 consumer DOM under the §6 register, reason recorded.
-**Foundation + band regeneration landed; spike screenshot still
-owed.** Contract/core/adapter pieces are in (§4 status). Text:
+**Foundation + band regeneration landed; spike screenshot
+measured: GO.** Contract/core/adapter pieces are in (§4 status).
+Text:
 `WidgetNode` labels now regenerate per zoom band — on `zoom:change`
 the widget re-measures its on-screen pixels-per-unit (projection,
 inside core) and redraws its texture at the smallest quantized
@@ -395,12 +412,17 @@ extend `AccessibilityLayer` in the adapter behind the
 `a11yMirror` capability and an opt-in mount flag (see the status
 block above); SR semantics now exist for widget/area buttons, so
 the a11y-critical NO-GO is lifted for mirror-covered controls.
-**Still open:** the visual spike itself — texture scale is
-unit-proven, but screenshot fidelity at fractional zoom (the
-Phase 6 invariant class) is unmeasured, so **no consumer migrates
-yet**. Per-consumer today: discrete widgets GO at near-1:1;
-frames/satellites/keyboard/heads GO-candidate pending the spike
-screenshot.
+**Spike measured: GO.** Native button labels at 0.73×/1.37×/2.61×
+screen px-per-unit (captures via gitignored
+`shots/spike-text.ts`) are legible at every magnification; small
+text at 1.37× is mildly softer than DOM (bilinear downsample of a
+≥screen-res texture) but comparable to DOM raster at fractional
+positions, with no seams. Per-consumer verdicts: discrete
+widgets GO; frames/satellites/keyboard/heads GO (small nodes, so
+the 2048px canvas cap does not bite); glyph matrix remains
+Phase 6's separate question. The spike also fixed the
+band-regen baseline bug (cumulative ≥40% trigger; smooth-flight
+regression test in `widget-labels.test.ts`).
 
 ### Phase 3 — Frames as native nodes (zoom-terminal)
 
@@ -412,7 +434,8 @@ Re-verify the slow-drag regression against renderer hit-attribution
 (capture semantics move from DOM element to core drag state).
 Gate: full zoom e2e (57), shots, `index.html` loses the plate
 grammar.
-**Blocked on Phase 2's spike screenshot** (a11y mirror landed)
+**Unblocked:** spike GO + a11y mirror + outside-mesh areas all
+landed (see Phase 2)
 (band regeneration itself landed — see Phase 2). Facilitation notes for
 whoever lands it: the frame node must let body hits fall through to
 the matrix node (`.pane-surface` clicks type today); head height
@@ -433,7 +456,8 @@ Steppers and keys as hit-area nodes on their docked bodies
 that existed to survive DOM re-projection. Sticky modifiers and
 hold-to-repeat are state — untouched. Gate: satellite park/follow/
 side e2e, keyboard repeat, shots `06`/`12`.
-**Blocked on Phase 2's spike screenshot** (a11y mirror landed).
+**Unblocked:** spike GO + a11y mirror + outside-mesh areas all
+landed (see Phase 2).
 The contract gap is closed (`nodePointerDown` attribution landed),
 so hold-to-repeat can start at press time. Park-drag, sticky
 modifiers, and satellite act logic stay host state; flex ratios in
@@ -477,9 +501,10 @@ work (`terminalTuiMatrixHTML` → glyph runs) is renderer scope,
 gated on Phase 2's text verdict. Until then the DOM matrix is a
 registered §6 island, reviewed on Phase 6's gate.
 **Unchanged.** Widget labels now beat screen resolution via band
-regeneration, but glyph matrices are continuous-flow text (row
-seams, fractional cell metrics), not single labels — the Phase 2
-spike screenshot is the gate evidence either way.
+regeneration and measured GO at fractional zoom (Phase 2 spike),
+but glyph matrices are continuous-flow text (row seams,
+fractional cell metrics), not single labels — that fidelity
+question is still unmeasured and remains this phase's gate.
 
 ### Phase 7 — HUD and meta-widgets onto the same seams
 
@@ -557,19 +582,25 @@ Phase 3's native-frame work.
 - **Widget-kind scope** (§4.3): only the true `WidgetNode` family
   (`button`/`slider`/`toggle`) maps native. DOM widget subclasses
   (`PanelNode` etc.) stay on the shape/html paths.
-- **Text spike verdict** (Phase 2): NO-GO for frames/satellites/
-  keyboard/meta-widget heads; GO for discrete widgets near 1:1.
-  Revisit when band regeneration exists — that hook is the next
-  Phase 2 work item, ahead of any consumer migration.
+- **Text spike verdict** (Phase 2, measured 2026-12-10): GO for
+  discrete widgets and label-bearing frames/satellites/keyboard/
+  heads at fractional zoom (0.73×/1.37×/2.61× captures legible;
+  small text mildly softer at 1.37×, comparable to DOM fractional
+  raster). The earlier NO-GO was pre-band-regeneration. Glyph
+  matrices stay Phase 6's separate gate (continuous flow was not
+  measured here). Spike side-find: the band-regen baseline reset
+  per event, so smooth flights never regenerated textures —
+  fixed to a cumulative baseline with a regression test.
 - **Band regeneration policy decided** (Phase 2): core-owned, on
   `zoom:change` (not `zoomband:change` — the bands plugin need not
   be loaded in the adapter path). Supersample is quantized
   (2/4/8/16×, 2048px canvas cap) and re-measured only after a ≥40%
-  normalized-zoom move, bounding redraw churn during zoom flights.
-  Texture resolution therefore never trails screen resolution
-  below the caps; the remaining fidelity question is visual
-  (rasterisation at fractional zoom), which the spike screenshot
-  must answer before migration.
+  cumulative normalized-zoom move (baseline resets on re-measure,
+  so smooth flights of small steps still trigger), bounding
+  redraw churn during zoom flights. Texture resolution therefore
+  never trails screen resolution below the caps; the visual
+  question (rasterisation at fractional zoom) is answered by the
+  spike: GO for labels, §7 above.
 - **Keyboard ownership** (Phase 2): a focused widget that handles
   activation owns Space/Enter; sliders own arrow keys while
   focused. With no focused handler, legacy bindings are unchanged
