@@ -8,6 +8,7 @@ export interface BrowserSuiteOptions {
     readonly webServer?: Config['webServer'];
     readonly timeout?: number;
     readonly retries?: number;
+    readonly workers?: number;
     readonly video?: boolean;
     readonly outputDir?: string;
     readonly globalSetup?: string;
@@ -19,6 +20,7 @@ export const browserSuite = ({
     webServer,
     timeout,
     retries,
+    workers,
     video,
     outputDir,
     globalSetup,
@@ -30,6 +32,7 @@ export const browserSuite = ({
         reporter: 'list',
         ...(timeout === undefined ? {} : { timeout }),
         ...(retries === undefined ? {} : { retries }),
+        ...(workers === undefined ? {} : { workers }),
         ...(outputDir === undefined ? {} : { outputDir }),
         use: {
             headless: true,

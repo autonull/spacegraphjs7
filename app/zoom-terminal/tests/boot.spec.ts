@@ -1,0 +1,137 @@
+import { expect, frameLabelOf, test, typeIn, zt } from './support';
+import { cellCenter, readyOf } from '../scripts/harness';
+
+const CAPABILITIES = [
+    'pty',
+    'focus',
+    'broadcast',
+    'chords',
+    'paste',
+    'ime',
+    'selection',
+    'copy',
+    'wheel',
+    'mouse-report',
+    'move',
+    'grid-resize',
+    'font-resize',
+    'dive',
+    'fit',
+    'tile',
+    'notes',
+    'frames',
+    'metaframes',
+    'unread',
+    'busy',
+    'idle',
+    'scroll',
+    'size',
+    'scale',
+    'layout',
+    'cwd',
+    'close',
+    'exit',
+    'commands',
+    'api',
+    'zoom',
+    'pan',
+    'matrix',
+    'panel',
+    'duplicate',
+    'rename',
+    'links',
+    'scrollback-find',
+    'help',
+    'disconnect',
+    'raise',
+    'parking',
+    'persistence',
+    'keyboard',
+];
+
+test('boots four framed shells in one space', async ({ page }) => {
+    expect((await zt(page, 'defs')).map((def) => def.key)).toEqual([
+        'build',
+        'shell',
+        'logs',
+        'notes',
+    ]);
+    await expect.poll(() => frameLabelOf(page, 'build')).toBe('build');
+    expect(await zt(page, 'mode')).toBe('pty');
+    expect((await zt(page, 'defs')).every((def) => def.kind === 'pty')).toBe(true);
+});
+
+test('the mode chip re-enables the system shell', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await readyOf(page);
+    expect(await zt(page, 'mode')).toBe('sim');
+    await page.locator('#mode').click();
+    await expect.poll(() => zt(page, 'mode')).toBe('pty');
+    await zt(page, 'addTerminal');
+    await expect
+        .poll(async () => (await zt(page, 'defs')).find((def) => def.key.startsWith('term-'))?.kind)
+        .toBe('pty');
+});
+
+test('capabilities are a superset of today, so no workstream can drop one', async ({ page }) => {
+    const capabilities = await page.evaluate(() => window.__zt.capabilities());
+    expect(capabilities).toEqual(expect.arrayContaining(CAPABILITIES));
+    expect(capabilities).toContain('motion');
+    expect(new Set(capabilities).size).toBe(capabilities.length);
+});
+
+test('simulated fallback keeps the virtual shell working', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await readyOf(page);
+    expect(await zt(page, 'mode')).toBe('sim');
+    await typeIn(page, 'shell', 'ls');
+    await page.waitForTimeout(500);
+    expect(await zt(page, 'text', 'shell')).toContain('README.md');
+    expect(await zt(page, 'text', 'shell')).toContain('zoom-shell');
+
+    // Paths resolve against the cwd, `..` included; grep scans a file.
+    await typeIn(page, 'shell', 'cd src');
+    await page.waitForTimeout(400);
+    await typeIn(page, 'shell', 'cat ../README.md');
+    await page.waitForTimeout(400);
+    expect(await zt(page, 'text', 'shell')).toContain('Every shell is a window');
+    await typeIn(page, 'shell', 'grep window ../README.md');
+    await page.waitForTimeout(400);
+    expect(await zt(page, 'text', 'shell')).toContain('Every shell is a window');
+    await typeIn(page, 'shell', 'cd ..');
+    await page.waitForTimeout(400);
+    await typeIn(page, 'shell', 'pwd');
+    await page.waitForTimeout(400);
+    expect(await zt(page, 'text', 'shell')).toContain('/home/dev');
+
+    // The fallback keeps scrollback too, so the wheel behaves the same there.
+    await typeIn(page, 'shell', 'seq 1 60');
+    await page.waitForTimeout(600);
+    const row = await cellCenter(page, 'shell', 0, 4);
+    await page.mouse.move(row.x, row.y);
+    await page.mouse.wheel(0, -240);
+    await page.waitForTimeout(400);
+    expect((await zt(page, 'status', 'shell')).scroll!.offset).toBeGreaterThan(0);
+});
+
+test('the simulated shell guards its filesystem and clears the view', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await readyOf(page);
+    await typeIn(page, 'shell', 'mkdir drafts');
+    await typeIn(page, 'shell', 'mkdir drafts');
+    await typeIn(page, 'shell', 'touch missing/file');
+    await typeIn(page, 'shell', 'cat src');
+    await typeIn(page, 'shell', 'echo ZT_CLEAR_ME');
+    await expect
+        .poll(async () => await zt(page, 'text', 'shell'), { timeout: 5000 })
+        .toContain('ZT_CLEAR_ME');
+    const text = await zt(page, 'text', 'shell');
+    expect(text).toContain('mkdir: drafts: already exists');
+    expect(text).toContain('touch: no such directory: missing/file');
+    expect(text).toContain('cat: src: is a directory');
+    expect(text).toContain('ZT_CLEAR_ME');
+    await typeIn(page, 'shell', 'clear');
+    await expect
+        .poll(async () => await zt(page, 'text', 'shell'), { timeout: 5000 })
+        .not.toContain('ZT_CLEAR_ME');
+});

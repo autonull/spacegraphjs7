@@ -2,78 +2,12 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import { waitForReady } from '../../../script/dev-runner';
+import type { ZtApi } from '../src/api';
 
-export type Def = {
-    key: string;
-    title: string;
-    columns: number;
-    rows: number;
-    scale: number;
-    offset: [number, number];
-    kind: string;
-};
+export type Zt = ZtApi;
 
-export type Status = {
-    unread: boolean;
-    busy: boolean;
-    idle: string;
-    scroll?: { offset: number; total: number };
-};
-
-export type Zt = {
-    ready?: boolean;
-    mode(): string;
-    defs(): Def[];
-    focused(): string | undefined;
-    text(key: string): string;
-    setFocused(key: string | undefined): void;
-    notes(): string[];
-    panels(): string[];
-    panelOpen(key: string): boolean;
-    togglePanel(key: string): void;
-    keyboards(): string[];
-    keyboardOpen(key: string): boolean;
-    toggleKeyboard(key: string): void;
-    reopenClosed(): void;
-    duplicate(key: string): void;
-    severPty(key: string): void;
-    addNote(): void;
-    addTerminal(size?: { columns?: number; rows?: number }): void;
-    rename(key: string, title: string): void;
-    closedCount(): number;
-    fitPanel(key: string): void;
-    fitAll(): void;
-    fitTerminal(key: string): void;
-    history(key: string): { offset: number; total: number } | undefined;
-    status(key: string): Status;
-    cwd(key: string): string | undefined;
-    selection(): { key: string; text: string } | undefined;
-    copy(): void;
-    capabilities(): string[];
-    metaframes(): { active(): { affordance: string }[] };
-    framePoint(key: string, areaId: string): { x: number; y: number } | undefined;
-    screenBox(key: string): { x: number; y: number; width: number; height: number } | undefined;
-    dockPoint(id: string, areaId: string): { x: number; y: number } | undefined;
-    dockArea(
-        id: string,
-        areaId: string,
-    ): { x: number; y: number; width: number; height: number } | undefined;
-    frameHover(): { key: string; areaId?: string } | undefined;
-    renderer: {
-        getViewport(): { zoom: number; center: [number, number, number] };
-        setViewport(viewport: { zoom: number; center: [number, number, number] }): void;
-        getModel(): {
-            nodes: {
-                id: string;
-                kind?: string;
-                label?: string;
-                position: [number, number, number];
-                size: [number, number, number];
-                data?: Record<string, unknown>;
-            }[];
-        } | null;
-    };
-};
+/** The saved/current window shape `__zt.defs()` reports. */
+export type Def = ReturnType<Zt['defs']>[number];
 
 declare global {
     interface Window {
