@@ -1,3 +1,5 @@
+import type { TermDef } from './layout';
+import { SHORTCUT_HELP } from './shortcuts';
 import { barKeys, closeBar, openBar, setPressed } from './util';
 
 /**
@@ -5,8 +7,6 @@ import { barKeys, closeBar, openBar, setPressed } from './util';
  * card. Like find (find.ts), each owns its elements, open state and keys;
  * the host owns the definitions, settled layout and status they act on.
  */
-
-import type { TermDef } from './layout';
 
 export type BarsHost = {
     readonly bar: HTMLElement;
@@ -35,6 +35,13 @@ export type Bars = {
 };
 
 export const mountBars = (host: BarsHost): Bars => {
+    // The help rows are static table HTML (see SHORTCUT_HELP), filled once.
+    const helpList = host.helpBar.querySelector('dl');
+    if (helpList)
+        helpList.innerHTML = SHORTCUT_HELP.map(
+            ([key, label]) => `<dt>${key}</dt><dd>${label}</dd>`,
+        ).join('');
+
     let renameKey: string | undefined;
     let helpOpen = false;
 
