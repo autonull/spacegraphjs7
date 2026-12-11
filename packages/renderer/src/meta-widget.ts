@@ -19,10 +19,20 @@ export type MetaWidgetState = {
     collapsed?: boolean;
 };
 
+/** A widget's live rect in its stage's own space (renderer HUD units). */
+export type MetaWidgetRect = {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+};
+
 export type MetaWidgetHandle = {
     readonly state: MetaWidgetState;
     setFont: (px: number) => void;
     toggleCollapse: () => void;
+    /** Live rect in stage space — hosts read geometry from the mounter, never measuring the DOM card themselves. */
+    rect: () => MetaWidgetRect;
 };
 
 const loadState = (key: string, fallback: MetaWidgetState): MetaWidgetState => {
@@ -84,13 +94,22 @@ export const mountMetaWidget = (
         const collapse = root.querySelector<HTMLElement>('[data-meta-collapse]');
         if (collapse) collapse.textContent = state.collapsed ? '▴' : '▾';
     };
-    const captureRect = (): void => {
+    const rect = (): MetaWidgetRect => {
         const stageRect = opts.stage.getBoundingClientRect();
-        const rect = root.getBoundingClientRect();
-        state.left = Math.round(rect.left - stageRect.left);
-        state.top = Math.round(rect.top - stageRect.top);
-        state.width = Math.round(rect.width);
-        if (!state.collapsed) state.height = Math.round(rect.height);
+        const box = root.getBoundingClientRect();
+        return {
+            left: Math.round(box.left - stageRect.left),
+            top: Math.round(box.top - stageRect.top),
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+        };
+    };
+    const captureRect = (): void => {
+        const box = rect();
+        state.left = box.left;
+        state.top = box.top;
+        state.width = box.width;
+        if (!state.collapsed) state.height = box.height;
     };
     const setFont = (px: number): void => {
         state.font = Math.min(20, Math.max(10, px));
@@ -171,5 +190,5 @@ export const mountMetaWidget = (
     );
     root.querySelector('[data-meta-collapse]')?.addEventListener('click', () => toggleCollapse());
 
-    return { state, setFont, toggleCollapse };
+    return { state, setFont, toggleCollapse, rect };
 };

@@ -33,6 +33,19 @@ describe('mountMetaWidget', () => {
         expect(localStorage.length).toBe(0);
     });
 
+    it('reports its rect in stage space', () => {
+        const { stage, root } = mount();
+        stage.getBoundingClientRect = () => new DOMRect(100, 50, 800, 600);
+        root.getBoundingClientRect = () => new DOMRect(130, 80, 300, 140);
+        const handle = mountMetaWidget(root, {
+            key: 'rect',
+            stage,
+            defaultWidth: 300,
+            defaultHeight: 140,
+        });
+        expect(handle.rect()).toEqual({ left: 30, top: 30, width: 300, height: 140 });
+    });
+
     it('keeps its own localStorage behavior when no state is injected', () => {
         const { stage, root } = mount();
         const handle = mountMetaWidget(root, {
