@@ -96,7 +96,7 @@ export class ProcessNode extends BaseContentNode {
             flex: '1',
             height: '8px',
             backgroundColor: '#1e293b',
-            borderRadius: '4px',
+            borderRadius: '0',
             overflow: 'hidden',
         });
 

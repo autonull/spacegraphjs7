@@ -29,7 +29,7 @@ export class NoteNode extends BaseContentNode {
             className: 'sg-note-node',
             customStyles: {
                 backgroundColor: color,
-                borderRadius: '4px',
+                borderRadius: '0',
                 boxShadow: '2px 4px 12px rgba(0,0,0,0.25)',
                 padding: '10px',
                 userSelect: 'text',

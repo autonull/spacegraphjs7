@@ -37,10 +37,10 @@ export class MarkdownNode extends BaseContentNode {
             .sg-markdown-node h1, .sg-markdown-node h2, .sg-markdown-node h3 { margin-top: 0; }
             .sg-markdown-node a { color: #60a5fa; text-decoration: none; }
             .sg-markdown-node a:hover { text-decoration: underline; }
-            .sg-markdown-node code { background: rgba(0,0,0,0.3); padding: 2px 4px; border-radius: 4px; font-family: monospace; }
-            .sg-markdown-node pre { background: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; overflow-x: auto; }
+            .sg-markdown-node code { background: rgba(0,0,0,0.3); padding: 2px 4px; border-radius: 0; font-family: monospace; }
+            .sg-markdown-node pre { background: rgba(0,0,0,0.3); padding: 12px; border-radius: 0; overflow-x: auto; }
             .sg-markdown-node blockquote { border-left: 4px solid #475569; margin: 0; padding-left: 12px; color: #cbd5e1; }
-            .sg-markdown-node img { max-width: 100%; border-radius: 4px; }
+            .sg-markdown-node img { max-width: 100%; border-radius: 0; }
         `;
         this.domElement.appendChild(style);
 

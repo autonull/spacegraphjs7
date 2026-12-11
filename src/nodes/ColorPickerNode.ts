@@ -36,7 +36,7 @@ export class ColorPickerNode extends HtmlNode {
             width: '100%',
             height: '60px',
             backgroundColor: color,
-            borderRadius: '4px',
+            borderRadius: '0',
             border: '1px solid #444',
         });
 

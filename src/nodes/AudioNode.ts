@@ -17,7 +17,7 @@ export class AudioNode extends BaseContentNode {
             customStyles: {
                 backgroundColor: (spec.data?.color as string) ?? 'rgba(30, 30, 30, 0.9)',
                 border: '1px solid #444',
-                borderRadius: '12px',
+                borderRadius: '0',
                 padding: '15px',
                 alignItems: 'center',
                 gap: '10px',

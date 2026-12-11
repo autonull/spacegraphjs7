@@ -44,7 +44,7 @@ export class HtmlNode extends BaseContentNode {
         backgroundColor: NODE_CHROME_COLORS.deepSurface,
         color: '#fff',
         border: '1px solid #444',
-        borderRadius: '4px',
+        borderRadius: '0',
     } as const;
     public readonly isHtmlNode = true;
     public size = { width: 160, height: 70 };
@@ -576,7 +576,7 @@ export class HtmlNode extends BaseContentNode {
             height: 12px;
             background: white;
             border: 1px solid #333;
-            border-radius: 2px;
+            border-radius: 0;
             cursor: nwse-resize;
             opacity: 0;
             transition: opacity 0.2s;

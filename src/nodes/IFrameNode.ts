@@ -15,7 +15,7 @@ export class IFrameNode extends BaseContentNode {
             materialParams: { visible: false },
             customStyles: {
                 border: '2px solid rgba(255,255,255,0.2)',
-                borderRadius: '6px',
+                borderRadius: '0',
                 background: '#0a0a0a',
                 display: 'block',
             },

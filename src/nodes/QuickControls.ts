@@ -15,7 +15,7 @@ interface QuickControlsElements {
 const BUTTON_STYLES: Partial<CSSStyleDeclaration> = {
     background: 'rgba(0,0,0,0.7)',
     border: '1px solid rgba(255,255,255,0.3)',
-    borderRadius: '4px',
+    borderRadius: '0',
     color: 'white',
     cursor: 'pointer',
     padding: '2px 6px',

@@ -183,7 +183,7 @@ export class DOMNode extends Node {
             backgroundColor: 'var(--node-bg, ' + palette.surface + ')',
             color: palette.text,
             border: `1px solid ${palette.border}`,
-            borderRadius: '8px',
+            borderRadius: '0',
             boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
             boxSizing: 'border-box',
             display: 'flex',

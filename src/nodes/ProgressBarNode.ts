@@ -73,7 +73,7 @@ export class ProgressBarNode extends HtmlNode {
             width: '100%',
             height: '8px',
             backgroundColor: NODE_CHROME_COLORS.deepSurface,
-            borderRadius: '4px',
+            borderRadius: '0',
             overflow: 'hidden',
         });
 
@@ -81,7 +81,7 @@ export class ProgressBarNode extends HtmlNode {
         Object.assign(this.progressFill.style, {
             height: '100%',
             backgroundColor: NODE_CHROME_COLORS.accent,
-            borderRadius: '4px',
+            borderRadius: '0',
             transition: 'width 0.3s ease',
         });
 
