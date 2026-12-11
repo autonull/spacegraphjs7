@@ -388,7 +388,7 @@
         <main id="graph" role="application" aria-label="Space holding terminal windows"></main>
         <div id="findbar" hidden role="search">
             <input id="find-input" type="search" aria-label="Find in terminal" />
-            <span id="find-count"></span>
+            <span id="find-count" aria-live="polite"></span>
             <button
                 id="find-case"
                 type="button"
@@ -407,7 +407,7 @@
             <button id="rename-ok" type="button" title="Rename (Enter)">ok</button>
             <button id="rename-cancel" type="button" title="Cancel (Esc)">×</button>
         </div>
-        <section id="helpbar" hidden aria-label="Keyboard shortcuts and gestures">
+        <section id="helpbar" hidden role="dialog" aria-label="Keyboard shortcuts and gestures">
             <h2>SHORTCUTS</h2>
             <dl></dl>
         </section>

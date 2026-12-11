@@ -68,18 +68,18 @@ const renderer = new SpaceGraphRenderer();
 
 /** Live backend affordance frames (window `metaframes()` surface), from renderer hover events. */
 const hoverFrames = new Map<number, { id: string; areaId?: string }>();
+
+/** The affordance a hovered node offers, when it declares one. */
+const affordanceOf = (hover: { id: string; areaId?: string }): string | undefined => {
+    if (hover.areaId === 'move' || hover.areaId === 'resize') return hover.areaId;
+    if (hover.id.endsWith(':frame')) return hover.areaId ? 'activate' : 'move';
+    if (hover.id.endsWith(':screen') || hover.id.startsWith('note:')) return 'select';
+    return undefined;
+};
+
 const activeHoverFrames = (): { pointerId: number; affordance: string; key: string }[] =>
     [...hoverFrames.entries()].flatMap(([pointerId, hover]) => {
-        const affordance =
-            hover.areaId === 'move' || hover.areaId === 'resize'
-                ? hover.areaId
-                : hover.id.endsWith(':frame')
-                  ? hover.areaId
-                      ? 'activate'
-                      : 'move'
-                  : hover.id.endsWith(':screen') || hover.id.startsWith('note:')
-                    ? 'select'
-                    : undefined;
+        const affordance = affordanceOf(hover);
         return affordance ? [{ pointerId, affordance, key: hover.id }] : [];
     });
 renderer.on('hoverChange', ({ id, pointerId, areaId }) => {
@@ -112,16 +112,22 @@ const focusedKey = (): string | undefined => focus.key();
 let hoverLink: { key: string; range: TerminalLinkRange } | undefined;
 const hoverLinkOf = (key: string): TerminalLinkRange | null =>
     hoverLink?.key === key ? hoverLink.range : null;
+
+/** Whether two hovered URL segments address the same range. */
+const sameLink = (
+    a: { key: string; range: TerminalLinkRange } | undefined,
+    b: { key: string; range: TerminalLinkRange } | undefined,
+): boolean =>
+    a === b ||
+    (!!a &&
+        !!b &&
+        a.key === b.key &&
+        a.range.y === b.range.y &&
+        a.range.start === b.range.start &&
+        a.range.end === b.range.end);
+
 const setHoverLink = (next: { key: string; range: TerminalLinkRange } | undefined): void => {
-    const same =
-        (next === undefined && hoverLink === undefined) ||
-        (next !== undefined &&
-            hoverLink !== undefined &&
-            next.key === hoverLink.key &&
-            next.range.y === hoverLink.range.y &&
-            next.range.start === hoverLink.range.start &&
-            next.range.end === hoverLink.range.end);
-    if (same) return;
+    if (sameLink(hoverLink, next)) return;
     hoverLink = next;
     reproject();
 };
