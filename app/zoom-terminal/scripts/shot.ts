@@ -60,6 +60,9 @@ const main = async (): Promise<void> => {
             // Review shots are the canonical dark look; the light scheme
             // (prefers-color-scheme) is verified separately.
             colorScheme: 'dark',
+            // Capture at hi-DPI: DPR1 shots hid the minimap viewport-units
+            // bug (physical pixels to THREE, doubled at DPR 2 — TODO9 §7).
+            deviceScaleFactor: 2,
         });
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));

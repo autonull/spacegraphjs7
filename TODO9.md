@@ -291,6 +291,10 @@ Evidence: DPR2 GL-readback alignment probe + input test in
 the zoom spec (fails pre-fix, passes post-fix); zoom e2e
 60/61 (one idle-timing flake, passes isolated); root minimap
 tests 7/7; typechecks clean. Verified live at DPR 1.5 and 2.
+Review shots recaptured at DPR2 (`shot.ts` now captures
+`deviceScaleFactor: 2` so this class stays visible):
+01/02/04/07 inspected — heads, outlines and minimap aligned,
+typing lands; before/after pair kept in `shots/`.
 
 **Remaining work:** none. Phase 6 landed; the DOM metaframe
 fallback in `@spacegraphjs/renderer` is retained by decision
