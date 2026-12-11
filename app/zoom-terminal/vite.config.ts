@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import solid from '@solidjs/vite-plugin';
+import { ptyHostPlugin } from './plugins/pty-host.ts';
 import { piAliases } from '../pi-kit/vite.ts';
 
 const root = resolve(import.meta.dirname);
@@ -8,7 +9,7 @@ const PTY_PORT = Number(process.env.ZOOM_TERMINAL_PTY_PORT ?? 5190);
 const workspace = resolve(root, '../..');
 
 export default defineConfig({
-    plugins: [solid()],
+    plugins: [solid(), ptyHostPlugin(PTY_PORT)],
     root,
     resolve: {
         dedupe: ['three'],

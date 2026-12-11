@@ -99,7 +99,7 @@ export const startVite = async (): Promise<ChildProcess> => {
     const proc = spawn(
         'pnpm',
         ['exec', 'vite', '--config', 'vite.config.ts', '--port', String(PORT), '--strictPort'],
-        { cwd: root, stdio: 'ignore' },
+        { cwd: root, stdio: 'ignore', env: { ...process.env, ZOOM_TERMINAL_NO_PTY: '1' } },
     );
     const deadline = Date.now() + 30_000;
     while (Date.now() < deadline) {

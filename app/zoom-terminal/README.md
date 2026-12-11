@@ -49,12 +49,17 @@ tall dim log column) to show it.
 ## Run
 
 ```sh
-pnpm --dir app/zoom-terminal run dev        # pty host + vite together
+pnpm --dir app/zoom-terminal run dev        # vite + the PTY host it starts
 # → http://localhost:5188
 ```
 
-`run dev` starts both processes. Separately: `run server` (PTY host on
-127.0.0.1:5190) and `run dev:ui` (vite only, proxies `/pty` to the host).
+`run dev` starts Vite; its dev-only plugin starts the PTY host and waits
+for `/pty-health` before serving, so the first page load already has the
+system shell. `run dev:ui` is the same Vite entry point. `run server`
+runs the host alone (127.0.0.1:5190) for an external Vite or preview;
+the plugin reuses a host that is already answering. Set
+`ZOOM_TERMINAL_NO_PTY=1` for simulated-only runs (the shot and render
+benches do this).
 
 The PTY host spawns `$SHELL` (override `ZOOM_TERMINAL_SHELL`) per window, so
 every window is your real shell with real programs: `vim`, `htop`, `ssh`,

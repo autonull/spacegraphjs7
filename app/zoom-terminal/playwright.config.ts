@@ -11,13 +11,8 @@ export default browserSuite({
     timeout: 30_000,
     webServer: [
         {
-            command: 'pnpm exec tsx server/pty-host.ts',
-            port: PTY_PORT,
-            env: { ZOOM_TERMINAL_PTY_PORT: String(PTY_PORT) },
-            timeout: 30_000,
-            reuseExistingServer: false,
-        },
-        {
+            // The dev-only Vite plugin starts the PTY host and waits for
+            // /pty-health before serving, so this exercises the real path.
             command: `pnpm exec vite --config vite.config.ts --port ${PORT} --strictPort`,
             port: PORT,
             env: { ZOOM_TERMINAL_PTY_PORT: String(PTY_PORT) },
