@@ -279,7 +279,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             showControls: false,
             className: 'spacegraph-group-node',
             style: { overflow: 'visible' },
-            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
+            ...(node.affordances ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
@@ -290,7 +290,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             width: node.size?.[0] ?? (node.data?.width as number | undefined) ?? 200,
             height: node.size?.[1] ?? (node.data?.height as number | undefined) ?? 100,
             interactive,
-            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
+            ...(node.affordances ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'PlateNode', label: node.label, position, data };
@@ -302,7 +302,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             height: node.size?.[1] ?? (node.data?.height as number | undefined) ?? 100,
             headH: (node.data?.headH as number | undefined) ?? 24,
             interactive,
-            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
+            ...(node.affordances ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'FrameNode', label: node.label, position, data };
@@ -323,7 +323,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
                       ? 'slider'
                       : 'checkbox'),
             ariaLabel: (node.data?.ariaLabel as string | undefined) ?? node.label,
-            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
+            ...(node.affordances ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
             ...(node.size ? { width: node.size[0], height: node.size[1] } : {}),
         };
@@ -351,7 +351,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
                 ...(node.data?.style as Record<string, string> | undefined),
             },
             interactive,
-            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
+            ...(node.affordances ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
@@ -362,7 +362,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
         shape: (node.data?.shape as string | undefined) ?? shapeFor(node.shape),
         color,
         interactive,
-        ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
+        ...(node.affordances ? { affordances: [...node.affordances] } : {}),
         ...(node.parent ? { parent: node.parent } : {}),
     };
     // Only override the core's default shape size when the host supplied one; forcing 1 renders a

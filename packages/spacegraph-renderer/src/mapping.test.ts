@@ -249,6 +249,14 @@ describe('nodeSpec frame kind', () => {
             affordances: ['move'],
         });
     });
+
+    test('an explicitly empty affordances declaration still maps (clears merged stale data)', () => {
+        const spec = nodeSpec(
+            node({ id: 'win:frame', kind: 'frame', label: 'Win', affordances: [] }),
+            RENDER_THEME,
+        );
+        expect(spec.data).toMatchObject({ affordances: [] });
+    });
 });
 
 describe('nodeSpec plate kind', () => {

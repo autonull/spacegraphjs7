@@ -161,6 +161,9 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         sg.loadSpec(spec);
         sg.setPositions(Object.fromEntries(model.nodes.map((node) => [node.id, node.position])));
         this.#syncA11y(model);
+        // Declarations/bounds may have changed under a live hover (feature
+        // gating, node removal): repaint so no stale outline survives.
+        this.#drawOverlay();
     }
 
     applyPatch(patch: RenderModelPatch): void {
