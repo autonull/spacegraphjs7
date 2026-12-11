@@ -205,7 +205,6 @@
             }
             /* Find bar and rename prompt: transient screen-space tools, bottom-centre. */
             #findbar,
-            #findbar,
             #renamebar {
                 position: absolute;
                 left: 50%;
@@ -320,6 +319,7 @@
                 border-radius: 1px;
             }
             .zt-selection-layer .zt-find-match {
+                position: absolute;
                 background: color-mix(in srgb, var(--accent) 30%, transparent);
             }
             .zt-selection-layer .zt-find-current {
@@ -501,6 +501,11 @@
             .meta-head:active {
                 cursor: grabbing;
             }
+            .meta-head {
+                gap: 6px;
+                padding: 4px 8px;
+                border-bottom: 1px solid var(--line);
+            }
             /* A real title bar: flush across the window's width, sitting
                directly on top of the surface (bottom:100% of the frame). */
             .pane-head {
@@ -557,7 +562,8 @@
                 border-color: color-mix(in srgb, var(--accent) 45%, transparent);
                 font-variant-numeric: tabular-nums;
             }
-            .pane-head button {
+            .pane-head button,
+            .meta-head button {
                 padding: 0 6px;
                 border: 1px solid var(--line);
                 line-height: 1.5;
@@ -757,15 +763,6 @@
             }
             .meta-widget.collapsed .meta-body {
                 display: none;
-            }
-            .meta-head {
-                gap: 6px;
-                padding: 4px 8px;
-                border-bottom: 1px solid var(--line);
-            }
-            .meta-head button {
-                padding: 0 6px;
-                border: 1px solid var(--line);
             }
             .meta-body {
                 padding: 8px 10px;

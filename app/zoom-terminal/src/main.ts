@@ -664,11 +664,12 @@ const boot = async (): Promise<void> => {
     });
 };
 
-el<HTMLButtonElement>('add-terminal').addEventListener('click', () =>
-    terms.addTerminal(focusedKey()),
-);
-el<HTMLButtonElement>('add-note').addEventListener('click', addNote);
-el<HTMLButtonElement>('tile').addEventListener('click', () => terms.tileAll());
-el<HTMLButtonElement>('fit').addEventListener('click', () => fitAll());
+for (const [id, onClick] of [
+    ['add-terminal', () => terms.addTerminal(focusedKey())],
+    ['add-note', addNote],
+    ['tile', () => terms.tileAll()],
+    ['fit', () => fitAll()],
+] as const)
+    el<HTMLButtonElement>(id).addEventListener('click', onClick);
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

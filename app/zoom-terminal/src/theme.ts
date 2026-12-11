@@ -63,15 +63,17 @@ const LIGHT_TOKENS: DesignTokens = {
  * are the tokens themselves; panel and note are the one-step-up surfaces the
  * tokens do not name. The CSS vars in index.html mirror the same palettes.
  */
+const TOKENS = LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS;
+
 export const SURFACE = {
-    card: (LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS).colors.card,
+    card: TOKENS.colors.card,
     panel: LIGHT_SCHEME ? '#ffffff' : '#1b1f24',
     note: LIGHT_SCHEME ? '#ffffff' : '#1a1e24',
-    line: (LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS).colors.border,
-    text: (LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS).colors.foreground,
+    line: TOKENS.colors.border,
+    text: TOKENS.colors.foreground,
 };
 
-export const THEME = themeFromDesignTokens(LIGHT_SCHEME ? LIGHT_TOKENS : DARK_TOKENS, {
+export const THEME = themeFromDesignTokens(TOKENS, {
     defaults: { ...DEFAULT_THEME, fontSize: 13 },
     // Terminals are monospace: the theme carries the mono stack so core
     // labels and HtmlNode chrome never fall back to the sans default.

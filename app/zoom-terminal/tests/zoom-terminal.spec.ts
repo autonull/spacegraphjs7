@@ -202,60 +202,14 @@ test('dragging a head moves the terminal in world space', async ({ page }) => {
 });
 
 test('pulling the corner resizes the shell grid', async ({ page }) => {
-    page.on('console', (msg) => console.log('BROWSER:', msg.text()));
     const before = await defOf(page, 'shell');
-    console.log('BEFORE:', before.columns, before.rows, 'scale:', before.scale);
-
-    // Check if screen node exists
-    const screenNode = page.locator('[data-zt-key="shell"]');
-    await screenNode.waitFor({ state: 'attached', timeout: 10000 });
-    console.log('SCREEN NODE attached');
-
-    const grip = page.locator('[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
-    await grip.waitFor({ state: 'attached', timeout: 10000 });
-    console.log('GRIP attached');
-
-    // Debug: check computed styles
-    const style = await grip.evaluate((el) => {
-        const s = window.getComputedStyle(el);
-        return {
-            width: s.width,
-            height: s.height,
-            display: s.display,
-            visibility: s.visibility,
-            pointerEvents: s.pointerEvents,
-            position: s.position,
-            top: s.top,
-            left: s.left,
-            right: s.right,
-            bottom: s.bottom,
-        };
-    });
-    console.log('GRIP STYLE:', style);
-
-    const box = (await grip.boundingBox())!;
-    console.log('BOX:', box);
-
-    // Move right by 300 pixels (about 2 columns worth at scale 1)
-    // Also move down by 150 pixels (about 1 row worth)
-    const targetX = box.x + box.width / 2 + 300;
-    const targetY = box.y + box.height / 2 + 150;
-    console.log('TARGET:', targetX, targetY);
-
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
+    await page.mouse.move(grip.x, grip.y);
     await page.mouse.down();
-    await page.mouse.move(targetX, targetY, { steps: 20 });
+    await page.mouse.move(grip.x + 300, grip.y + 150, { steps: 20 });
     await page.mouse.up();
     await page.waitForTimeout(500);
     const after = await defOf(page, 'shell');
-    console.log(
-        'AFTER:',
-        after.columns,
-        after.rows,
-        'DIFF:',
-        after.columns - before.columns,
-        after.rows - before.rows,
-    );
     expect(after.columns).toBeGreaterThan(before.columns + 4);
     expect(after.rows).toBeGreaterThan(before.rows);
     await typeIn(page, 'shell', 'echo ZT_RESIZED_OK');

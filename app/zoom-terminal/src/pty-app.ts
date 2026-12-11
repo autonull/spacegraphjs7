@@ -98,21 +98,22 @@ export const createPtySession = (
 
     const url = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/pty`;
     const ws = new WebSocket(url);
+    const send = (msg: Record<string, unknown>): void => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+    };
     const ready = new Promise<boolean>((resolve) => {
         resolveReady = resolve;
         ws.addEventListener('open', () => {
             opened = true;
             // Undefined options drop out of the JSON: absent means default.
-            ws.send(
-                JSON.stringify({
-                    type: 'spawn',
-                    cols,
-                    rows: rowCount,
-                    cwd: opts.cwd,
-                    command: opts.command,
-                    args: opts.args,
-                }),
-            );
+            send({
+                type: 'spawn',
+                cols,
+                rows: rowCount,
+                cwd: opts.cwd,
+                command: opts.command,
+                args: opts.args,
+            });
         });
         ws.addEventListener('message', (event) => {
             const parsed = parseJson(String(event.data));
@@ -151,9 +152,6 @@ export const createPtySession = (
         });
     });
 
-    const send = (msg: Record<string, unknown>): void => {
-        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
-    };
     const input = (data: string): void => {
         // A dead transport swallows bytes silently; the window is closing, so
         // refuse the input instead of pretending the shell heard it.
