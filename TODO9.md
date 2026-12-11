@@ -199,14 +199,32 @@ pooled/tracking metaframe tests) green; shots recaptured/reviewed
 (at-rest unchanged by construction). Details in the Phase 7
 section.
 
-**Remaining work, in facilitation order:** (1) Phase 1's pi-repl
-flip — backend chip/cursor parity landed, so the blocker is now
-precise: sub-element framing (pane heads/buttons/grips are DOM
-inside `HtmlNode`s; the backend frames whole nodes only) plus the
-`active()`/feature-gating test surface. Needs a pane-chrome design
-decision (hit areas on a pane frame node vs accepted outline
-change). (2) Phase 6 stays conditional on renderer-text fidelity
-for glyph flow (gate still unmeasured; re-reviewed, unchanged).
+**Status after the Phase 1 pi-repl flip (2026-12-10):** pi-repl
+flipped to backend affordance outlines. Design taken: pane chrome
+as native `frame` nodes (Phase 3 pattern) below the lines/plates
+(z=-2; cards keep picks, head/grip live in the pad zone), backend
+area-affordance outlining (`activate` outlines the area rect,
+gestures outline the node — core stamps FrameNode areas, contract
+`RenderHitArea.affordance`, adapter effective-affordance draw),
+capture-side grip resolution for presses the composer HUD
+intercepts, a hover tracker replacing the DOM `active()` surface,
+and feature gating at declaration time (declared-empty
+`affordances` clear stale merged core data; overlay repaints on
+model apply). The DOM metaframe mount is deleted from pi-repl;
+the sheet keeps MetaWidget drag/resize/font and loses hover
+outlines (accepted: HUD DOM has no backend surface). Evidence:
+`pnpm run check` clean; root 1772/1772, adapter 35/35, renderer
+36/36; zoom e2e 60/60; pi-repl hybrid 23/23 + repl 12/12 +
+remaining specs green; shots reviewed (zoom at-rest unchanged;
+pane chrome is hover-revealed like the DOM frame was).
+
+**Remaining work, in facilitation order:** (1) Zoom surface flip:
+matrix/note surfaces are already nodes — the flip is
+declaration-only (remove `metaWidget:false`, declare affordances,
+delete `mountMetaframes`, tracker + e2e rewrite like pi-repl's),
+then the DOM metaframe fallback has no remaining host. (2) Phase 6
+stays conditional on renderer-text fidelity for glyph flow (gate
+still unmeasured; re-reviewed, unchanged).
 
 ---
 
@@ -288,7 +306,8 @@ for glyph flow (gate still unmeasured; re-reviewed, unchanged).
   clip-path, `closest('[data-zt-act]')`, `elementFromPoint`).
 
 Pixel-measurement inventory (Phase 0 keeps this list current with
-file-level entries): `metaframe.ts` `pin()` rect reads;
+file-level entries): `metaframe.ts` `pin()` rect reads (zoom
+surface path only since the pi-repl flip);
 `meta-widget.ts` chrome rect reads (renderer-internal HUD
 conversion; host-side rows deleted by Phase 7 — see Phase 0
 counts); `MinimapPlugin` px settings + injected styles
@@ -451,23 +470,17 @@ sub-pixel at overview — rejected); resize nub at parity; icon chips
 deferred to Phase 2 text. Redraws on hover/camera/drag/resize only
 (no per-frame loop). `pin()` is gone from the backend path; hosts
 that declare affordances and do not opt out get outlines natively.
-**Remaining flip blockers:** zoom's affordance targets are the DOM
-matrix surfaces inside frame nodes — the backend frames whole
-nodes, so zoom keeps the DOM metaframe for surfaces; pi-repl's
-DOM metaframe also owns cursor, icon chip, and the `active()`
-test surface — flip needs cursor+chip parity in the backend (or
-an accepted test-surface change). **Cursor+chip parity landed
-(Phase 7 change):** the overlay draws the icon chip and the zoom
-wash, and the affordance cursor arbitrates through core's
-`CursorManager` (`zoom-in` mode added; reason `affordance`); the
-zoom e2e probe asserts chip pixels + cursor. **Remaining:**
-sub-element framing (pane heads/buttons/grips are DOM inside
-`HtmlNode`s; the backend frames whole nodes only) and pi-repl's
-`active()` + per-affordance feature-gating surface. Both hosts
-currently opt out via `metaWidget: false`, so no double-draw and
-no visual change. Gate evidence: zoom e2e probe test (backend
-outline pixels + chip + cursor + `areaId` click), zoom 60/60,
-pi-repl hybrid metaframe subset green.
+**Flip status:** pi-repl flipped (see status block above): pane
+frame nodes carry sub-element framing natively, area affordances
+outline buttons, and the `active()` surface is a host hover
+tracker. Cursor+chip parity landed earlier (Phase 7 change).
+**Remaining: zoom.** Its affordance targets are the DOM matrix
+surfaces inside frame nodes; surfaces are nodes now (card pointer
+relays reach the canvas), so the flip is declaration-only plus
+the test-surface rewrite — no host opt-out remains justified by
+architecture, only by the e2e surface. Gate evidence: zoom probe
+(outline + chip + cursor + area affordance), zoom 60/60, pi-repl
+hybrid 23/23.
 
 ### Phase 2 — Hit areas + widget kinds (contract + adapter spike)
 
@@ -650,7 +663,7 @@ but glyph matrices are continuous-flow text (row seams,
 fractional cell metrics), not single labels — that fidelity
 question is still unmeasured and remains this phase's gate.
 Re-reviewed at the Phase 7 change (2026-12-10): still unmeasured,
-unchanged.
+unchanged. Re-reviewed again at the pi-repl flip: unchanged.
 
 ### Phase 7 — HUD and meta-widgets onto the same seams
 
@@ -695,7 +708,7 @@ recaptured/reviewed (at-rest unchanged).
 | HUD widget cards     | `mountMetaWidget` (renderer)   | screen-space pinned/sheet widgets; bodies are DOM text services, chrome inseparable (§1.2 renderer-owned HUD) | none expected; revisit only on a concrete HUD-layer need (Phase 7 trigger) |
 | glyph matrix         | `render.ts`                    | fractional-zoom fidelity                     | Phase 6 gate                                                                                   |
 | live region          | `index.html`                   | screen-reader announcements                  | none expected                                                                                  |
-| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | Phase 1 landed in adapter; pi-repl until cursor/chip parity (zoom frames native since Phase 3) |
+| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | pi-repl flipped (Phase 1 flip change); zoom surfaces until the zoom flip |
 | hover action buttons | `HoverMetaWidget`              | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                                            |
 | a11y mirror          | adapter (`AccessibilityLayer`) | SR semantics for native widgets/areas        | none expected (capability-gated, opt-in at mount)                                              |
 | minimap HUD          | `MinimapPlugin`                | screen-space by nature                       | none — permanent exception recorded (Phase 7)                                                         |
@@ -813,6 +826,29 @@ recaptured/reviewed (at-rest unchanged).
   pinned semantics. `mountMetaWidget` in `@spacegraphjs/renderer`
   is the §1.2 seam; hosts consume `handle.rect()` instead of
   measuring. Revisit only on a concrete HUD-layer need.
+- **Backend area affordances** (pi-repl flip): a hovered area's
+  declared affordance selects colour/chip/cursor over the node's;
+  `activate` outlines the area rect, gestures outline the node
+  (DOM metaframe parity: buttons framed themselves, move/resize
+  framed the owner). Requires a node-level declaration (existing
+  opt-in), so undeclared hosts draw nothing new.
+- **Pane frame stacking** (pi-repl flip): frame plates sit BELOW
+  lines and turn plates (z=-2 under their -1) so card/plate picks
+  win by distance; head/grip live in the pad zone outside cards.
+  Above-lines placement (zoom's shape) would steal every pick
+  inside the frame rect — zoom copes via DOM surfaces + capture
+  resolution, pi-repl's backend-only hover cannot.
+- **Declared-empty affordances** (pi-repl flip): core spec updates
+  merge node data, so removing a key never clears it. Mapping
+  emits `affordances` whenever declared (including `[]`); hosts
+  gate by declaring `[]`. The overlay also repaints on model
+  apply so gating/removal under a live hover clears at once.
+- **Accepted hover limits** (pi-repl flip): sheet HUD hover
+  outlines are gone (no backend surface); pointer over non-node
+  HUD DOM leaves backend hover stale until the next canvas move
+  (canvas-only input source — same in zoom); frame heads under
+  HUD bars are unreachable until the pane moves (capture-side
+  grip resolution covers the grip only).
 
 ## 8. Standing triggers carried from TODO8 (unchanged)
 
