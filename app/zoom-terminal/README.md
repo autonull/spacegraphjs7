@@ -60,7 +60,9 @@ The PTY host spawns `$SHELL` (override `ZOOM_TERMINAL_SHELL`) per window, so
 every window is your real shell with real programs: `vim`, `htop`, `ssh`,
 anything. Arbitrary program per first window: `?program=/usr/bin/python3`.
 `?mode=sim` forces the built-in simulated shells (used when the host is
-unreachable, and by the fallback test). Keep more or less history per window
+unreachable, and by the fallback test); when the chip reads `sim`, clicking
+it re-probes the host and makes new terminals use the system shell again.
+Keep more or less history per window
 with `ZOOM_TERMINAL_SCROLLBACK` (default 5000 lines). Arguments ride along as
 a JSON array: `?program=/usr/bin/python3&args=["-u"]`. A custom program that
 sets a window title (an editor naming its file) names the window head too —

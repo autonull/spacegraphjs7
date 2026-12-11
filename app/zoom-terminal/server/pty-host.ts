@@ -20,7 +20,7 @@
  */
 import { createServer } from 'node:http';
 import { existsSync, readlinkSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, userInfo } from 'node:os';
 import { WebSocketServer, type WebSocket } from 'ws';
 // @xterm/headless is CJS: the named ESM export does not exist at runtime.
 import xtermHeadless from '@xterm/headless';
@@ -40,7 +40,8 @@ const { Terminal: TerminalCtor } = xtermHeadless;
 
 const PORT = Number(process.env.ZOOM_TERMINAL_PTY_PORT ?? 5190);
 const HOST = '127.0.0.1';
-const SHELL = process.env.ZOOM_TERMINAL_SHELL || process.env.SHELL || '/bin/bash';
+const SHELL =
+    process.env.ZOOM_TERMINAL_SHELL || process.env.SHELL || userInfo().shell || '/bin/bash';
 const SCROLLBACK = Number(process.env.ZOOM_TERMINAL_SCROLLBACK ?? 5000);
 
 /** One axis of a client-requested grid, clamped to what a mirror can hold. */

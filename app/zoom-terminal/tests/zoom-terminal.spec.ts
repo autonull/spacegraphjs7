@@ -296,6 +296,18 @@ test('boots four framed shells in one space', async ({ page }) => {
     expect((await defsOf(page)).every((def) => def.kind === 'pty')).toBe(true);
 });
 
+test('the mode chip re-enables the system shell', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await readyOf(page);
+    expect(await modeOf(page)).toBe('sim');
+    await page.locator('#mode').click();
+    await expect.poll(() => modeOf(page)).toBe('pty');
+    await addTerminal(page);
+    await expect
+        .poll(async () => (await defsOf(page)).find((def) => def.key.startsWith('term-'))?.kind)
+        .toBe('pty');
+});
+
 test('the minimap pans and zooms the camera from its corner', async ({ page }) => {
     const minimap = page.locator('.sg-minimap');
     // Hidden by default; the header `map` button opts in.

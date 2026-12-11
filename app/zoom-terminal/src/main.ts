@@ -156,7 +156,10 @@ const terms = createTerms({
     space: () => space,
     wireScreen: (def) => focus.wireScreen(def),
     setFocused,
-    syncChrome: () => frames?.syncChrome(),
+    syncChrome: () => {
+        frames?.syncChrome();
+        paintMode();
+    },
     saveLayout: () => saveLayout(),
     status,
     fitTerminal: (key) => fitTerminal(key),
@@ -177,21 +180,18 @@ const terms = createTerms({
 
 const { defOf } = terms;
 
-/** The header mode chip: loud about real shells vs simulated fallback. */
+/** The header mode chip: the system shell, or the simulated fallback. */
 const paintMode = (): void => {
     const chip = el('mode');
     const shell = terms.ptyShell();
+    const name = shell?.split('/').pop() ?? 'shell';
+    const ready = terms.mode() === 'pty';
     const anyPty = terms.defs.some((def) => def.kind === 'pty');
-    const real = terms.mode() === 'pty' && anyPty;
-    chip.dataset['mode'] = real ? 'pty' : 'sim';
-    chip.textContent = real
-        ? `pty · ${shell?.split('/').pop() ?? 'shell'}`
-        : terms.mode() === 'pty'
-          ? 'sim · pty failed'
-          : 'sim';
-    chip.title = real
-        ? `Real shells via the PTY host (${shell ?? '$SHELL'})`
-        : 'Simulated shells — the PTY host is not answering. Run `pnpm --dir app/zoom-terminal run dev` for real shells.';
+    chip.dataset['mode'] = ready ? 'pty' : 'sim';
+    chip.textContent = ready ? (anyPty ? `pty · ${name}` : `pty ready · ${name}`) : 'sim';
+    chip.title = ready
+        ? `System shell via the PTY host (${shell ?? '$SHELL'}) — new terminals use it`
+        : 'Simulated shells — click to retry the PTY host, or run `pnpm --dir app/zoom-terminal run dev`';
 };
 
 /** Persist the layout (see layout.ts). */
@@ -787,6 +787,21 @@ for (const [id, onClick] of [
     ['fit', () => fitAll()],
 ] as const)
     el<HTMLButtonElement>(id).addEventListener('click', onClick);
+
+el<HTMLButtonElement>('mode').addEventListener('click', async () => {
+    if (terms.mode() === 'pty') {
+        status(`system shell: ${terms.ptyShell() ?? '$SHELL'}`);
+        return;
+    }
+    status('probing for the system shell…');
+    const online = await terms.probePty(true);
+    paintMode();
+    status(
+        online
+            ? `system shell online — ${terms.ptyShell() ?? '$SHELL'}; new terminals use it`
+            : 'system shell still offline — run `pnpm --dir app/zoom-terminal run dev`',
+    );
+});
 
 el<HTMLButtonElement>('minimap-toggle').addEventListener('click', () => {
     if (!minimap) return;

@@ -35,8 +35,8 @@ export type Terms = {
     mode(): 'sim' | 'pty';
     /** The shell the PTY host reported at probe time (`$SHELL`), when probed. */
     ptyShell(): string | undefined;
-    /** PTY-first probe of the host health endpoint (see boot in main.ts). */
-    probePty(enabled: boolean): Promise<void>;
+    /** PTY-first probe of the host health endpoint; true when it answered. */
+    probePty(enabled: boolean): Promise<boolean>;
     makeDef(opts: MakeDef): TermDef;
     adoptInitial(initial: readonly TermDef[]): void;
     /** Pre-space wait for initial PTY sessions; failures swap to sim. */
@@ -327,8 +327,8 @@ export const createTerms = (host: TermsHost): Terms => {
         host.status(`tiled ${defs.length} terminals`);
     };
 
-    const probePty = async (enabled: boolean): Promise<void> => {
-        if (!enabled) return;
+    const probePty = async (enabled: boolean): Promise<boolean> => {
+        if (!enabled) return false;
         sessionMode = 'pty';
         // A cold `pnpm run dev` starts the PTY host (tsx + node-pty) beside
         // Vite; the first probe can easily beat it. Retry briefly instead of
@@ -340,7 +340,7 @@ export const createTerms = (host: TermsHost): Terms => {
                     const body = (await res.json().catch(() => undefined)) as
                         { shell?: unknown } | undefined;
                     ptyShell = typeof body?.shell === 'string' ? body.shell : undefined;
-                    return;
+                    return true;
                 }
             } catch {
                 // Not up yet: retry below.
@@ -348,6 +348,7 @@ export const createTerms = (host: TermsHost): Terms => {
             if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 350));
         }
         sessionMode = 'sim';
+        return false;
     };
 
     const awaitInitialReady = async (): Promise<void> => {
