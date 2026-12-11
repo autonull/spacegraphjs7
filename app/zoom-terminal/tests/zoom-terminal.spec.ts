@@ -320,6 +320,98 @@ test('the minimap pans and zooms the camera from its corner', async ({ page }) =
     expect(Math.abs(zoomed.zoom - panned.zoom)).toBeGreaterThan(0.01);
 });
 
+/**
+ * At deviceScaleFactor 2 the GL backing store must align with CSS geometry:
+ * the minimap pass used to hand THREE physical pixels (it multiplies by the
+ * pixel ratio internally), doubling the restored main viewport — cards
+ * rendered shifted/scaled while picking and outlines stayed in CSS space.
+ */
+test('at deviceScaleFactor 2 the GL scene aligns with CSS geometry and input lands', async ({
+    browser,
+}) => {
+    const context = await browser.newContext({
+        viewport: { width: 1600, height: 1000 },
+        deviceScaleFactor: 2,
+        colorScheme: 'dark',
+    });
+    const page = await context.newPage();
+    try {
+        await page.addInitScript(() => {
+            localStorage.clear();
+        });
+        await boot(page);
+        const glSample = () =>
+            page.evaluate(async () => {
+                const gl = document.querySelector<HTMLCanvasElement>(
+                    'canvas:not([data-sg-affordance-overlay])',
+                );
+                if (!gl?.width || !gl.height) return null;
+                const box = window.__zt.screenBox('build');
+                const node = window.__zt.renderer
+                    .getModel()
+                    ?.nodes.find((candidate) => candidate.id === 'build:screen');
+                if (!box || !node) return null;
+                const bgHex = ((node.data?.['background'] as string | undefined) ?? '#16191d').replace(
+                    '#',
+                    '',
+                );
+                const bg = [0, 2, 4].map((at) => Number.parseInt(bgHex.slice(at, at + 2), 16));
+                const img = new Image();
+                await new Promise<void>((resolve) => {
+                    img.onload = () => resolve();
+                    img.src = gl.toDataURL('image/png');
+                });
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d')!;
+                ctx.drawImage(img, 0, 0);
+                const bounds = gl.getBoundingClientRect();
+                const scaleX = canvas.width / bounds.width;
+                const scaleY = canvas.height / bounds.height;
+                const sample = (cssX: number, cssY: number) => {
+                    const x = Math.floor((cssX - bounds.left) * scaleX);
+                    const y = Math.floor((cssY - bounds.top) * scaleY);
+                    const data = ctx.getImageData(x, y, 1, 1).data;
+                    return [data[0]!, data[1]!, data[2]!];
+                };
+                const nearBg = (rgb: number[]) =>
+                    rgb.every((channel, index) => Math.abs(channel - bg[index]!) <= 4);
+                const inset = 14;
+                const inside = [
+                    sample(box.x + inset, box.y + inset),
+                    sample(box.x + box.width - inset, box.y + inset),
+                    sample(box.x + inset, box.y + box.height - inset),
+                    sample(box.x + box.width - inset, box.y + box.height - inset),
+                ];
+                const outside = [
+                    sample(box.x - inset, box.y + box.height / 2),
+                    sample(box.x + box.width + inset, box.y + box.height / 2),
+                    sample(box.x + box.width / 2, box.y - inset),
+                    sample(box.x + box.width / 2, box.y + box.height + inset),
+                ];
+                return {
+                    // >= 3: the grip nub may paint over the bottom-right corner.
+                    insideCornersAreCard: inside.filter(nearBg).length >= 3,
+                    outsideMidpointsAreCard: outside.some(nearBg),
+                };
+            });
+        await expect.poll(async () => (await glSample())?.insideCornersAreCard).toBe(true);
+        await expect.poll(async () => (await glSample())?.outsideMidpointsAreCard).toBe(false);
+
+        const box = await page.evaluate(() => window.__zt.screenBox('build'));
+        expect(box).toBeTruthy();
+        await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+        await page.keyboard.type('echo DPR2_OK');
+        await page.keyboard.press('Enter');
+        await expect
+            .poll(async () => (await textOf(page, 'build')).includes('DPR2_OK'))
+            .toBe(true);
+    } finally {
+        await context.close();
+    }
+});
+
 test('capabilities are a superset of today, so no workstream can drop one', async ({ page }) => {
     const capabilities = await page.evaluate(() => window.__zt.capabilities());
     expect(capabilities).toEqual(expect.arrayContaining(CAPABILITIES));

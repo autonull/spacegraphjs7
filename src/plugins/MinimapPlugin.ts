@@ -291,7 +291,6 @@ export class MinimapPlugin extends BaseSystemPlugin {
         const renderer = this.sg.renderer.renderer;
         if (!renderer) return;
 
-        const pr = renderer.getPixelRatio();
         const { left, top, size, cw, ch } = this._getBounds();
         const bottom = ch - top - size;
 
@@ -325,14 +324,16 @@ export class MinimapPlugin extends BaseSystemPlugin {
         this.orthoCamera.bottom = -half;
         this.orthoCamera.updateProjectionMatrix();
 
-        renderer.setViewport(left * pr, bottom * pr, size * pr, size * pr);
-        renderer.setScissor(left * pr, bottom * pr, size * pr, size * pr);
+        // THREE multiplies viewport/scissor by the pixel ratio internally:
+        // pass logical (CSS) pixels, never physical ones.
+        renderer.setViewport(left, bottom, size, size);
+        renderer.setScissor(left, bottom, size, size);
         renderer.setScissorTest(true);
         renderer.setClearColor(this.settings.bgColor, this.settings.alpha);
         renderer.clear(true, true, false);
         renderer.render(this.sg.renderer.scene, this.orthoCamera);
         renderer.setScissorTest(false);
-        renderer.setViewport(0, 0, cw * pr, ch * pr);
+        renderer.setViewport(0, 0, cw, ch);
     }
 
     // Overlay pass: border + main-camera viewport rectangle. Cheap; runs every frame.

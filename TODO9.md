@@ -275,6 +275,23 @@ skipped (one reload-timing flake, passes 2/2 isolated);
 shots recaptured/reviewed (01 at-rest unchanged, 07 deep zoom
 legible). Details in the Phase 6 section.
 
+**Status after the post-Phase-6 user test (2026-12-11):** the
+user reported dead terminals and misaligned metaframes on a
+real (DPR≠1) display; every DPR1 headless suite was green.
+Root cause was pre-existing core minimap code, not a TODO9
+phase: `MinimapPlugin` handed THREE physical pixels to
+`setViewport`/`setScissor`, which multiply by the pixel ratio
+internally — at DPR 2 the restored main viewport doubled, so
+the GL scene rendered shifted/scaled while CSS-space picking
+and outlines stayed correct (clicks on the visible cards
+missed, outlines framed empty space). Fixed to logical pixels
+(`src/plugins/MinimapPlugin.ts`); Phase 7's "already
+core-owned in its own units" was wrong for this pass (§7).
+Evidence: DPR2 GL-readback alignment probe + input test in
+the zoom spec (fails pre-fix, passes post-fix); zoom e2e
+60/61 (one idle-timing flake, passes isolated); root minimap
+tests 7/7; typechecks clean. Verified live at DPR 1.5 and 2.
+
 **Remaining work:** none. Phase 6 landed; the DOM metaframe
 fallback in `@spacegraphjs/renderer` is retained by decision
 (public API on the §3 fallback ladder; no in-repo host —
@@ -993,6 +1010,19 @@ recaptured/reviewed (at-rest unchanged).
   with no replacement. Revisit only if the renderer drops
   its DOM backend or a capability-complete replacement
   exists for external hosts.
+- **Minimap viewport units** (post-Phase-6 fix, 2026-12-11):
+  THREE `setViewport`/`setScissor` take logical (CSS) pixels
+  and multiply by the pixel ratio internally.
+  `MinimapPlugin` passed physical pixels (`* pr`), so at
+  DPR≠1 the minimap pass rendered at the wrong scale and the
+  restored main viewport doubled — the GL scene shifted while
+  CSS-space picking/outlines stayed put, which read as dead
+  terminals and misaligned metaframes on hi-DPI displays
+  (invisible in every DPR1 headless suite). Fixed to logical
+  pixels; pinned by a deviceScaleFactor-2 e2e probe in the
+  zoom spec. Lesson recorded with the Phase 7 audit above:
+  "core-owned units" must be checked against the three.js
+  contract, not assumed.
 
 ## 8. Standing triggers carried from TODO8 (unchanged)
 
