@@ -309,6 +309,70 @@ export interface PlateNodeData extends CoreNodeData {
     };
 }
 
+/**
+ * One styled glyph run in a terminal screen row: `start`/`end` are cell
+ * columns, `fg`/`bg` are CSS colours resolved by the terminal bridge (the
+ * `var(--tg-fg)`/`var(--tg-bg)` inverse-default sentinels included). A run
+ * carrying `link` is a bare-URL segment; `cursor` marks the single cell
+ * under the app cursor; `graphic` marks kitty-graphics placeholder cells
+ * (no glyphs — the host draws the decoded image over the span).
+ */
+export interface TerminalGlyphRun {
+    start: number;
+    end: number;
+    text: string;
+    fg?: string;
+    bg?: string;
+    bold?: boolean;
+    dim?: boolean;
+    italic?: boolean;
+    underline?: boolean;
+    strikethrough?: boolean;
+    link?: string;
+    cursor?: boolean;
+    graphic?: boolean;
+}
+
+/** One terminal screen row of glyph runs (`y` is the 0-based row index). */
+export interface TerminalGlyphRow {
+    y: number;
+    runs: readonly TerminalGlyphRun[];
+}
+
+/** The hovered bare-URL range a terminal screen underlines (cell space). */
+export interface TerminalLinkRange {
+    y: number;
+    start: number;
+    end: number;
+}
+
+/**
+ * TerminalScreenNode data: a character-grid screen of `width`×`height`
+ * world units drawn as one canvas texture from coalesced glyph runs over
+ * exact cell rects — no per-row boxes, so nothing can seam at fractional
+ * zoom. `cellWidth`/`cellHeight`/`fontSize` are world units (the em the
+ * grid math already measures in); `fingerprint` is the host's content key
+ * for redraw skipping; `hoverLink` underlines the hovered URL range.
+ */
+export interface TerminalScreenNodeData extends CoreNodeData {
+    width?: number;
+    height?: number;
+    cellWidth?: number;
+    cellHeight?: number;
+    fontSize?: number;
+    fontFamily?: string;
+    background?: string;
+    foreground?: string;
+    colors?: {
+        accent?: string;
+        line?: string;
+    };
+    focused?: boolean;
+    fingerprint?: string;
+    hoverLink?: TerminalLinkRange | null;
+    rows?: readonly TerminalGlyphRow[];
+}
+
 // Unified SpaceGraph Node Data - union of all node data types
 export type NodeData =
     | ShapeNodeData
@@ -334,7 +398,8 @@ export type NodeData =
     | DOMNodeData
     | WidgetNodeData
     | FrameNodeData
-    | PlateNodeData;
+    | PlateNodeData
+    | TerminalScreenNodeData;
 
 // For backwards compatibility - combines NodeData with HtmlNodeData
 export type SpaceGraphNodeData = NodeData & HtmlNodeData;

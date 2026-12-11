@@ -11,7 +11,9 @@ import {
     terminalTuiKeyEscape,
     terminalTuiKeyReleaseEscape,
     terminalTuiLineHTML,
+    terminalTuiLinkAt,
     terminalTuiMatrixHTML,
+    terminalTuiMatrixRuns,
     terminalTuiLines,
     terminalTuiMouseEscape,
     terminalTuiPaste,
@@ -620,5 +622,72 @@ describe('terminalTuiMatrixHTML', () => {
         expect(linked).not.toContain('href="https://example.com/a."');
         const plain = terminalTuiMatrixHTML(snapshot, { cellWidth: 10, cellHeight: 20 });
         expect(plain).not.toContain('<a ');
+    });
+});
+
+describe('terminalTuiMatrixRuns', () => {
+    const cellsOf = (text: string, style: Partial<TerminalTuiCell> = {}): TerminalTuiCell[] =>
+        [...text].map((ch) => styled(ch, style));
+
+    it('carries resolved colours and attributes per run', () => {
+        const { app } = fakeApp([
+            [
+                ...cellsOf('hi', { bg: '#ff0000', bold: true, underline: true }),
+                ...cellsOf('!', { inverse: true }),
+            ],
+        ]);
+        const runs = terminalTuiMatrixRuns(terminalTuiSnapshot(app));
+        expect(runs).toEqual([
+            {
+                y: 0,
+                runs: [
+                    { start: 0, end: 2, text: 'hi', bg: '#ff0000', bold: true, underline: true },
+                    {
+                        start: 2,
+                        end: 3,
+                        text: '!',
+                        fg: 'var(--tg-bg,transparent)',
+                        bg: 'var(--tg-fg,inherit)',
+                    },
+                ],
+            },
+        ]);
+    });
+
+    it('splits bare URLs into link segments at cell offsets only when asked', () => {
+        const { app } = fakeApp([cellsOf('go https://example.com/a. end')]);
+        const snapshot = terminalTuiSnapshot(app);
+        const plain = terminalTuiMatrixRuns(snapshot);
+        expect(plain[0]!.runs.every((run) => run.link === undefined)).toBe(true);
+        const linked = terminalTuiMatrixRuns(snapshot, { linkBareUrls: true });
+        expect(linked[0]!.runs).toEqual([
+            { start: 0, end: 3, text: 'go ' },
+            { start: 3, end: 24, text: 'https://example.com/a', link: 'https://example.com/a' },
+            { start: 24, end: 29, text: '. end' },
+        ]);
+    });
+
+    it('marks cursor and graphic runs without glyph text', () => {
+        const { app } = fakeApp([[styled('\u{10eeee}'), styled('\u{10eeee}'), styled('c')]]);
+        app.cursor = { x: 2, y: 0 };
+        const runs = terminalTuiMatrixRuns(terminalTuiSnapshot(app));
+        expect(runs[0]!.runs).toEqual([
+            { start: 0, end: 2, text: '', graphic: true },
+            { start: 2, end: 3, text: 'c', cursor: true },
+        ]);
+    });
+
+    it('terminalTuiLinkAt resolves the painted bare-URL segments', () => {
+        const { app } = fakeApp([cellsOf('go https://example.com/a. end')]);
+        const snapshot = terminalTuiSnapshot(app);
+        expect(terminalTuiLinkAt(snapshot, 5, 0)).toEqual({
+            y: 0,
+            start: 3,
+            end: 24,
+            url: 'https://example.com/a',
+        });
+        expect(terminalTuiLinkAt(snapshot, 0, 0)).toBeUndefined();
+        expect(terminalTuiLinkAt(snapshot, 24, 0)).toBeUndefined();
+        expect(terminalTuiLinkAt(snapshot, 5, 1)).toBeUndefined();
     });
 });

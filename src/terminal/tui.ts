@@ -1,5 +1,13 @@
 import { escapeHtml, SAFE_HREF } from '../markup';
-import type { GraphSpec, NodeSpec } from '../types';
+import type {
+    GraphSpec,
+    NodeSpec,
+    TerminalGlyphRow,
+    TerminalGlyphRun,
+    TerminalLinkRange,
+} from '../types';
+
+export type { TerminalGlyphRow, TerminalGlyphRun, TerminalLinkRange } from '../types';
 import { mountTerminalSink, terminalOverlays, terminalSpec } from './mount';
 import type { TerminalController, TerminalHooks, TerminalSink } from './mount';
 import type { TerminalLayout } from './layout';
@@ -589,6 +597,103 @@ export const terminalTuiMatrixHTML = (
         `<div class="tg-tui-matrix"><div class="tg-tui-cells">${cells.join('')}</div>` +
         `<pre class="tg-tui-text">${lines.join('\n')}</pre></div>`
     );
+};
+
+export type TerminalTuiMatrixRunsOptions = {
+    /** Split bare `http(s)://` runs into `link` segments (the matrix parity rule). */
+    readonly linkBareUrls?: boolean;
+};
+
+const glyphCodePoints = (text: string): number => [...text].length;
+
+const glyphStyleOf = (cell: TerminalTuiCell): Omit<TerminalGlyphRun, 'start' | 'end' | 'text'> => {
+    const fg = runFg(cell);
+    const bg = runBg(cell);
+    return {
+        ...(fg ? { fg } : {}),
+        ...(bg ? { bg } : {}),
+        ...(cell.bold ? { bold: true } : {}),
+        ...(cell.dim ? { dim: true } : {}),
+        ...(cell.italic ? { italic: true } : {}),
+        ...(cell.underline ? { underline: true } : {}),
+        ...(cell.strikethrough ? { strikethrough: true } : {}),
+    };
+};
+
+/**
+ * The whole snapshot as structured glyph runs — the `terminalTuiMatrixHTML`
+ * content without markup, for hosts that draw the matrix as renderer text
+ * (world-unit cell rects from the same runs, one texture, no row boxes).
+ * Colours are the resolved CSS colours the markup carries, inverse-default
+ * `var(--tg-*)` sentinels included; the drawing host resolves those against
+ * its own fg/bg tokens.
+ */
+export const terminalTuiMatrixRuns = (
+    snapshot: TerminalTuiSnapshot,
+    options: TerminalTuiMatrixRunsOptions = {},
+): readonly TerminalGlyphRow[] =>
+    snapshot.rows.map((row) => ({
+        y: row.y,
+        runs: row.runs.flatMap((run): TerminalGlyphRun[] => {
+            const style = glyphStyleOf(run.cell);
+            if (run.graphic)
+                return [{ start: run.start, end: run.end, text: '', ...style, graphic: true }];
+            const base = { ...style, ...(run.cursor ? { cursor: true } : {}) };
+            if (!options.linkBareUrls)
+                return [{ start: run.start, end: run.end, text: run.text, ...base }];
+            const urls = urlRuns(run.text);
+            if (!urls.length) return [{ start: run.start, end: run.end, text: run.text, ...base }];
+            const segments: TerminalGlyphRun[] = [];
+            let at = 0;
+            let cell = run.start;
+            const push = (from: number, to: number, link?: string): void => {
+                if (to <= from) return;
+                const text = run.text.slice(from, to);
+                const width = glyphCodePoints(text);
+                segments.push({
+                    start: cell,
+                    end: cell + width,
+                    text,
+                    ...base,
+                    ...(link ? { link } : {}),
+                });
+                cell += width;
+            };
+            for (const url of urls) {
+                push(at, url.start);
+                push(url.start, url.end, url.text);
+                at = url.end;
+            }
+            push(at, run.text.length);
+            return segments;
+        }),
+    }));
+
+export type TerminalTuiLinkHit = TerminalLinkRange & { readonly url: string };
+
+/**
+ * The bare URL covering cell (`x`, `y`), in cell space — the same linkify
+ * rule the matrix draws by, so a canvas-text host resolves clicks and hover
+ * against exactly the segments it painted. OSC-8 cell links are not resolved
+ * here (the row path's job, as in the matrix).
+ */
+export const terminalTuiLinkAt = (
+    snapshot: TerminalTuiSnapshot,
+    x: number,
+    y: number,
+): TerminalTuiLinkHit | undefined => {
+    const row = snapshot.rows.find((candidate) => candidate.y === y);
+    if (!row) return undefined;
+    for (const run of row.runs) {
+        if (run.graphic || x < run.start || x >= run.end) continue;
+        for (const url of urlRuns(run.text)) {
+            const start = run.start + glyphCodePoints(run.text.slice(0, url.start));
+            const end = start + glyphCodePoints(url.text);
+            if (x >= start && x < end) return { y, start, end, url: url.text };
+        }
+        return undefined;
+    }
+    return undefined;
 };
 
 /**
