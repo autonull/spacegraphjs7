@@ -170,6 +170,8 @@ itself remains the trust boundary.
 - `src/shell-app.ts` — simulated shell fallback (same session surface).
 - `src/bars.ts` — the rename prompt and shortcut help card: transient
   screen-space bars like find, owning their elements and keys.
+- `src/clock.ts` — the host clock: the 100ms sweep advancing apps, draining
+  shell jobs, shipping clipboard output and closing dead windows.
 - `src/focus.ts` — focus and presence: the keyboard-bound window (or
   broadcast to all), frame status, and per-session screen wiring.
 - `src/api.ts` — the `__zt` window API (defs, focus, text, fits, copies,

@@ -14,6 +14,7 @@ import { mountBars } from './bars';
 import { mountShortcuts } from './shortcuts';
 import { installApi } from './api';
 import { mountFocus } from './focus';
+import { mountClock } from './clock';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
@@ -26,7 +27,6 @@ import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
 import { THEME } from './theme';
 import type { CellPoint } from './text';
 import {
-    copyToClipboard,
     DEFAULT_COLUMNS,
     DEFAULT_ROWS,
     insideRect,
@@ -648,39 +648,15 @@ const boot = async (): Promise<void> => {
         paintOverlays();
     });
 
-    // Host clock: advance apps, drain shell jobs, ship clipboard.
-    setInterval(() => {
-        if (document.visibilityState !== 'visible' || !space) return;
-        const now = Date.now();
-        let chrome = false;
-        for (const def of [...terms.defs]) {
-            const controller = space.controller(def.key);
-            if (!controller) continue;
-            const ticked = def.shell.tick(now);
-            const redrawn = def.shell.redrawn?.() ?? false;
-            controller.advance(100);
-            if (ticked) focus.markOutput(def);
-            if (ticked || redrawn) {
-                controller.refreshFromApp(true);
-                chrome = true;
-                // A redrawn sim view moves find highlights with it (scroll).
-                if (find.refreshIfActive(def.key)) paintOverlays();
-            }
-            for (const text of controller.copied()) {
-                void copyToClipboard(text);
-                status(`copied: ${text.slice(0, 48)}`);
-            }
-            // A window whose program is gone — or whose transport died (A1) —
-            // has nothing left to show: close it rather than leave a frozen
-            // frame. Disconnected windows stay capturable for undo-close.
-            if (def.shell.exited() || def.shell.disconnected?.()) {
-                terms.removeTerminal(def.key);
-                chrome = true;
-            }
-        }
-        if (chrome) frames?.syncChrome();
-    }, 100);
-
+    mountClock({
+        terms,
+        space: () => space,
+        find,
+        frames: () => frames,
+        markOutput: (def) => focus.markOutput(def),
+        repaint: paintOverlays,
+        status,
+    });
     installApi({
         renderer,
         space: () => space,
