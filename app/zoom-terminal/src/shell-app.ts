@@ -167,6 +167,95 @@ export const createShellApp = (
         return true;
     };
 
+    /** One built-in command: the raw argument text and its split words. */
+    type Command = (arg: string, args: readonly string[]) => void;
+
+    const commands: Readonly<Record<string, Command>> = {
+        help: () =>
+            push(
+                'commands: help ls cd pwd echo clear date whoami cat grep mkdir touch seq history',
+                '         build top worker stop exit',
+                'worker streams heartbeat lines until `stop`',
+            ),
+        ls: (arg) => {
+            const target = arg ? resolvePath(arg) : state.cwd;
+            const entries = state.dirs.get(target);
+            if (entries) push(entries.join('  ') || '(empty)');
+            else if (state.files.has(target)) push(target.split('/').pop() ?? target);
+            else push(`ls: no such path: ${arg}`);
+        },
+        cd: (arg) => {
+            const target = resolveDir(arg || '~');
+            if (target) state.cwd = target;
+            else push(`cd: no such directory: ${arg}`);
+        },
+        pwd: () => push(state.cwd),
+        echo: (arg) => push(arg),
+        clear: () => {
+            state.lines = [];
+        },
+        date: () => push(new Date().toString()),
+        whoami: () => push('dev'),
+        cat: (arg) => {
+            const body = state.files.get(resolvePath(arg));
+            push(...(body === undefined ? [`cat: ${arg}: no such file`] : body.split('\n')));
+        },
+        grep: (_arg, args) => {
+            const [pattern = '', ...rest] = args;
+            const file = rest.join(' ');
+            if (!pattern || !file) return push('grep: usage: grep PATTERN FILE');
+            const body = state.files.get(resolvePath(file));
+            if (body === undefined) return push(`grep: ${file}: no such file`);
+            const hits = body.split('\n').filter((entry) => entry.includes(pattern));
+            push(...(hits.length ? hits : ['(no matches)']));
+        },
+        mkdir: (arg) => {
+            if (!arg) return push('mkdir: usage: mkdir NAME');
+            const path = resolvePath(arg);
+            const { parent, name } = parentAndName(path);
+            if (!linkEntry(parent, `${name}/`)) return push(`mkdir: no such directory: ${arg}`);
+            state.dirs.set(path, []);
+            push(`mkdir ${arg}`);
+        },
+        touch: (arg) => {
+            if (!arg) return push('touch: usage: touch NAME');
+            const path = resolvePath(arg);
+            const { parent, name } = parentAndName(path);
+            if (!state.files.has(path)) state.files.set(path, '');
+            linkEntry(parent, name);
+            push(`touch ${arg}`);
+        },
+        history: () => push(...state.history.map((entry, i) => `  ${i + 1}  ${entry}`)),
+        seq: (arg) => {
+            // `seq` prints 1–10, `seq N` 1–N, and `seq FROM TO` that range.
+            const [from, to] = arg
+                .split(/\s+/)
+                .filter(Boolean)
+                .map(Number)
+                .filter((value) => Number.isFinite(value));
+            const start = to === undefined ? 1 : (from ?? 1);
+            const end = to ?? from ?? 10;
+            const count = clamp(end - start + 1, 1, 200);
+            push(...Array.from({ length: count }, (_, i) => String(start + i)));
+        },
+        build: () => startQueue(BUILD_LINES),
+        top: () => startQueue(TOP_LINES, 420),
+        worker: () => {
+            startWorker();
+            push('[worker] started — `stop` ends it');
+        },
+        stop: () => {
+            state.job = undefined;
+            push('[worker] stopped');
+        },
+        exit: () => {
+            state.exited = true;
+            push('logout');
+            opts.onExit?.();
+            screen.notify('exit');
+        },
+    };
+
     /** Draws the next frame now: a command's output must show before the host reads it. */
     const run = (raw: string): void => {
         const line = raw.trim();
@@ -174,118 +263,9 @@ export const createShellApp = (
         if (!line) return;
         state.history.push(line);
         const [cmd = '', ...args] = line.split(/\s+/);
-        const arg = args.join(' ');
-        switch (cmd) {
-            case 'help':
-                push(
-                    'commands: help ls cd pwd echo clear date whoami cat grep mkdir touch seq history',
-                    '         build top worker stop exit',
-                    'worker streams heartbeat lines until `stop`',
-                );
-                return;
-            case 'ls': {
-                const target = arg ? resolvePath(arg) : state.cwd;
-                const entries = state.dirs.get(target);
-                if (entries) push(entries.join('  ') || '(empty)');
-                else if (state.files.has(target)) push(target.split('/').pop() ?? target);
-                else push(`ls: no such path: ${arg}`);
-                return;
-            }
-            case 'cd': {
-                const target = resolveDir(arg || '~');
-                if (target) state.cwd = target;
-                else push(`cd: no such directory: ${arg}`);
-                return;
-            }
-            case 'pwd':
-                push(state.cwd);
-                return;
-            case 'echo':
-                push(arg);
-                return;
-            case 'clear':
-                // Clearing replaces the lines without pushing: notify so the
-                // host re-reads the (now empty) screen instead of going stale.
-                state.lines = [];
-                push();
-                return;
-            case 'date':
-                push(new Date().toString());
-                return;
-            case 'whoami':
-                push('dev');
-                return;
-            case 'cat': {
-                const body = state.files.get(resolvePath(arg));
-                push(...(body === undefined ? [`cat: ${arg}: no such file`] : body.split('\n')));
-                return;
-            }
-            case 'grep': {
-                const [pattern = '', ...rest] = args;
-                const file = rest.join(' ');
-                if (!pattern || !file) return push('grep: usage: grep PATTERN FILE');
-                const body = state.files.get(resolvePath(file));
-                if (body === undefined) return push(`grep: ${file}: no such file`);
-                const hits = body.split('\n').filter((entry) => entry.includes(pattern));
-                push(...(hits.length ? hits : ['(no matches)']));
-                return;
-            }
-            case 'mkdir': {
-                if (!arg) return push('mkdir: usage: mkdir NAME');
-                const path = resolvePath(arg);
-                const { parent, name } = parentAndName(path);
-                if (!linkEntry(parent, `${name}/`)) return push(`mkdir: no such directory: ${arg}`);
-                state.dirs.set(path, []);
-                push(`mkdir ${arg}`);
-                return;
-            }
-            case 'touch': {
-                if (!arg) return push('touch: usage: touch NAME');
-                const path = resolvePath(arg);
-                const { parent, name } = parentAndName(path);
-                if (!state.files.has(path)) state.files.set(path, '');
-                linkEntry(parent, name);
-                push(`touch ${arg}`);
-                return;
-            }
-            case 'history':
-                push(...state.history.map((entry, i) => `  ${i + 1}  ${entry}`));
-                return;
-            case 'seq': {
-                const [from, to] = arg
-                    .split(/\s+/)
-                    .filter(Boolean)
-                    .map(Number)
-                    .filter((value) => Number.isFinite(value));
-                const start = to === undefined ? 1 : from!;
-                const end = to === undefined ? (from ?? 10) : to;
-                const count = clamp(end - start + 1, 1, 200);
-                push(...Array.from({ length: count }, (_, i) => String(start + i)));
-                return;
-            }
-            case 'build':
-                startQueue(BUILD_LINES);
-                return;
-            case 'top':
-                startQueue(TOP_LINES, 420);
-                return;
-            case 'worker':
-                startWorker();
-                push('[worker] started — `stop` ends it');
-                return;
-            case 'stop':
-                state.job = undefined;
-                push('[worker] stopped');
-                return;
-            case 'exit':
-                state.exited = true;
-                push('logout');
-                opts.onExit?.();
-                screen.notify('exit');
-                return;
-            default:
-                push(`shell: command not found: ${cmd} — try \`help\``);
-        }
+        const command = commands[cmd];
+        if (command) command(args.join(' '), args);
+        else push(`shell: command not found: ${cmd} — try \`help\``);
         settle();
     };
 

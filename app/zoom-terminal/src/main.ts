@@ -238,10 +238,7 @@ const geometry = createGeometry({
     worldRects,
     defsDesc: () => zDesc(),
     overNote: (point) => overNote(point),
-    inFrameChrome: (point) =>
-        (frames?.chromeAt(point) ?? false) ||
-        satellites.contains(point) ||
-        keyboards.contains(point),
+    inFrameChrome: (point) => overChrome(point),
     headHeight: HEAD_H,
     controllerOf,
 });
@@ -340,6 +337,10 @@ const overNote = (point: TerminalCell): boolean =>
 /** Whether a world point is over a DOM card (matrix/note) that intercepts presses. */
 const overDomSurface = (point: { x: number; y: number }): boolean =>
     [...worldRects.values()].some((rect) => insideRect(point.x, point.y, rect)) || overNote(point);
+
+/** Frame chrome, or a docked plate, at a world point: not terminal content. */
+const overChrome = (point: { x: number; y: number }): boolean =>
+    (frames?.chromeAt(point) ?? false) || satellites.contains(point) || keyboards.contains(point);
 
 /** The winning plate area at a world point, resolved on the live core node. */
 const dockedAreaAt = (nodeId: string, point: { x: number; y: number }): string | undefined => {
@@ -507,11 +508,7 @@ const shortcuts = mountShortcuts({
     keyAtPointer,
     inFrameChrome: (clientX, clientY) => {
         const point = worldAt(clientX, clientY);
-        return point
-            ? (frames?.chromeAt(point) ?? false) ||
-                  satellites.contains(point) ||
-                  keyboards.contains(point)
-            : false;
+        return point ? overChrome(point) : false;
     },
     status,
     overlays,

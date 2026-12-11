@@ -170,26 +170,41 @@ export const createTerms = (host: TermsHost): Terms => {
         return true;
     };
 
+    /** A staggered new window from `base`, past `anchor` (or the last one). */
+    const spawn = (
+        base: Omit<MakeDef, 'offset'>,
+        anchor: TermDef | undefined,
+        noted: (def: TermDef) => string,
+    ): TermDef | undefined => {
+        const def = makeDef({
+            ...base,
+            offset: anchor ? [anchor.offset[0] + 90, anchor.offset[1] + 120] : [0, 0],
+        });
+        if (!launch(def)) return undefined;
+        host.status(noted(def));
+        return def;
+    };
+
     const addTerminal = (
         afterKey?: string,
         size?: { readonly columns?: number; readonly rows?: number },
     ): TermDef | undefined => {
         if (!host.space()) return undefined;
-        const n = nextTermNumber() + 1;
         const anchor = afterKey ? defOf(afterKey) : defs.at(-1);
-        const def = makeDef({
-            key: `term-${n}`,
-            title: `term ${n}`,
-            columns: size?.columns ?? DEFAULT_COLUMNS,
-            rows: size?.rows ?? DEFAULT_ROWS,
-            scale: 1,
-            offset: anchor ? [anchor.offset[0] + 90, anchor.offset[1] + 120] : [0, 0],
-            boot: bootBanner(`terminal ${n}`),
-            cwd: anchor?.shell.cwd?.(),
-        });
-        if (!launch(def)) return undefined;
-        host.status(`added ${def.key} — typing there now, Esc releases`);
-        return def;
+        const n = nextTermNumber() + 1;
+        return spawn(
+            {
+                key: `term-${n}`,
+                title: `term ${n}`,
+                columns: size?.columns ?? DEFAULT_COLUMNS,
+                rows: size?.rows ?? DEFAULT_ROWS,
+                scale: 1,
+                boot: bootBanner(`terminal ${n}`),
+                cwd: anchor?.shell.cwd?.(),
+            },
+            anchor,
+            (def) => `added ${def.key} — typing there now, Esc releases`,
+        );
     };
 
     /** Clone a terminal: same cwd/grid/font/side, staggered, focused, panel shut. */
@@ -197,23 +212,23 @@ export const createTerms = (host: TermsHost): Terms => {
         if (!host.space()) return undefined;
         const source = defOf(key);
         if (!source) return undefined;
-        const def = makeDef({
-            key: `term-${nextTermNumber() + 1}`,
-            title: `${source.title} copy`,
-            columns: source.columns,
-            rows: source.rows,
-            scale: source.scale,
-            offset: [source.offset[0] + 90, source.offset[1] + 120],
-            boot: bootBanner(`${source.title} copy`),
-            command: source.command,
-            args: source.args,
-            titleCustom: true,
-            cwd: source.shell.cwd?.(),
-            panelSide: source.panelSide,
-        });
-        if (!launch(def)) return undefined;
-        host.status(`duplicated ${source.title} — ${def.key} focused, typing there`);
-        return def;
+        return spawn(
+            {
+                key: `term-${nextTermNumber() + 1}`,
+                title: `${source.title} copy`,
+                columns: source.columns,
+                rows: source.rows,
+                scale: source.scale,
+                boot: bootBanner(`${source.title} copy`),
+                command: source.command,
+                args: source.args,
+                titleCustom: true,
+                cwd: source.shell.cwd?.(),
+                panelSide: source.panelSide,
+            },
+            source,
+            (def) => `duplicated ${source.title} — ${def.key} focused, typing there`,
+        );
     };
 
     /** A closed window, capturable for reopen: the saved-layout shape. */
@@ -325,8 +340,7 @@ export const createTerms = (host: TermsHost): Terms => {
                 const res = await fetch('/pty-health', { signal: AbortSignal.timeout(1200) });
                 if (res.ok) {
                     const body = (await res.json().catch(() => undefined)) as
-                        | { shell?: unknown }
-                        | undefined;
+                        { shell?: unknown } | undefined;
                     ptyShell = typeof body?.shell === 'string' ? body.shell : undefined;
                     return;
                 }
