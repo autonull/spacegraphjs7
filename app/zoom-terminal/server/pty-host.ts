@@ -93,8 +93,12 @@ wss.on('connection', (ws: WebSocket) => {
     let historyCacheRev = -1;
     let historyRev = 0;
 
+    const sendJson = (message: object): void => {
+        if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(message));
+    };
+
     const push = (cause: ScreenCause): void => {
-        if (!term || ws.readyState !== ws.OPEN) return;
+        if (!term) return;
         if (proc) {
             try {
                 cwd = readlinkSync(`/proc/${proc.pid}/cwd`);
@@ -102,15 +106,13 @@ wss.on('connection', (ws: WebSocket) => {
                 // Not every platform exposes a process directory; keep the last value.
             }
         }
-        ws.send(
-            JSON.stringify({
-                type: 'screen',
-                cause,
-                cwd,
-                title: winTitle,
-                ...terminalMirrorSnapshot(term, viewTop),
-            }),
-        );
+        sendJson({
+            type: 'screen',
+            cause,
+            cwd,
+            title: winTitle,
+            ...terminalMirrorSnapshot(term, viewTop),
+        });
     };
     const schedulePush = (): void => {
         if (pushTimer) return;
@@ -163,14 +165,7 @@ wss.on('connection', (ws: WebSocket) => {
                     });
                 } catch (error) {
                     const detail = error instanceof Error ? error.message : String(error);
-                    if (ws.readyState === ws.OPEN)
-                        ws.send(
-                            JSON.stringify({
-                                type: 'exit',
-                                code: 127,
-                                message: `spawn failed: ${detail}`,
-                            }),
-                        );
+                    sendJson({ type: 'exit', code: 127, message: `spawn failed: ${detail}` });
                     ws.close();
                     return;
                 }
@@ -195,10 +190,8 @@ wss.on('connection', (ws: WebSocket) => {
                 });
                 proc.onExit(({ exitCode }) => {
                     push('exit');
-                    if (ws.readyState === ws.OPEN) {
-                        ws.send(JSON.stringify({ type: 'exit', code: exitCode }));
-                        ws.close();
-                    }
+                    sendJson({ type: 'exit', code: exitCode });
+                    ws.close();
                 });
                 // Prime the client even if the shell is slow to paint.
                 setTimeout(() => push('prime'), 60);
@@ -241,16 +234,17 @@ wss.on('connection', (ws: WebSocket) => {
                 // answers with the bare revision, and the client keeps its
                 // copy — no rescan, no re-transfer, while find sits idle.
                 const buffer = term?.buffer.active;
-                if (!buffer || ws.readyState !== ws.OPEN) return;
+                if (!buffer) return;
                 if (!historyCache || historyCacheRev !== historyRev) {
-                    const lines: string[] = [];
-                    for (let y = 0; y < buffer.baseY + term!.rows; y += 1)
-                        lines.push(buffer.getLine(y)?.translateToString(true) ?? '');
+                    const lines = Array.from(
+                        { length: buffer.baseY + (term?.rows ?? 0) },
+                        (_, y) => buffer.getLine(y)?.translateToString(true) ?? '',
+                    );
                     historyCache = lines;
                     historyCacheRev = historyRev;
-                    ws.send(JSON.stringify({ type: 'history', rev: historyRev, lines }));
+                    sendJson({ type: 'history', rev: historyRev, lines });
                 } else {
-                    ws.send(JSON.stringify({ type: 'history', rev: historyRev }));
+                    sendJson({ type: 'history', rev: historyRev });
                 }
                 return;
             }
@@ -262,14 +256,15 @@ wss.on('connection', (ws: WebSocket) => {
         }
     });
 
-    ws.on('close', () => {
+    /** Stop this connection: flush the pending push and end the program. */
+    const shutdown = (): void => {
         if (pushTimer) clearTimeout(pushTimer);
+        pushTimer = undefined;
         proc?.kill();
-    });
-    ws.on('error', () => {
-        if (pushTimer) clearTimeout(pushTimer);
-        proc?.kill();
-    });
+    };
+
+    ws.on('close', shutdown);
+    ws.on('error', shutdown);
 });
 
 http.listen(PORT, HOST, () => {

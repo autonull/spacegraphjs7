@@ -17,7 +17,7 @@ import { setPressed } from './util';
 
 export type FocusHost = {
     defOf(key: string): TermDef | undefined;
-    terms: Pick<Terms, 'raise'>;
+    terms: Pick<Terms, 'raise' | 'defs'>;
     space(): TerminalTuiSpaceController | undefined;
     overlays: Pick<Overlays, 'getSelection' | 'dropSelection' | 'focusIme' | 'blurIme'>;
     find: Pick<Find, 'refreshIfActive'>;
@@ -42,6 +42,10 @@ export type Focus = {
     markOutput(def: TermDef): void;
     /** PTY sessions push screens; re-project that terminal on every push. */
     wireScreen(def: TermDef): void;
+    /** The sessions a paste or composed input goes to: broadcast, else focused. */
+    focusedDefs(): readonly TermDef[];
+    /** Type text into the focused session(s). */
+    typeText(text: string): void;
 };
 
 const IDLE_STATUS: FrameStatus = { unread: false, busy: false, idle: '' };
@@ -126,11 +130,21 @@ export const mountFocus = (host: FocusHost): Focus => {
     };
     host.broadcastEl.addEventListener('click', toggleBroadcast);
 
+    /** The sessions a paste or composed input goes to: broadcast, else focused. */
+    const focusedDefs = (): readonly TermDef[] =>
+        broadcast ? host.terms.defs : host.terms.defs.filter((def) => def.key === focusedKey);
+
+    const typeText = (text: string): void => {
+        for (const def of focusedDefs()) host.space()?.controller(def.key)?.input(text);
+    };
+
     return {
         key: () => focusedKey,
         set,
         broadcastOn: () => broadcast,
         toggleBroadcast,
+        focusedDefs,
+        typeText,
         statusOf: (key) => {
             const def = host.defOf(key);
             if (!def) return IDLE_STATUS;

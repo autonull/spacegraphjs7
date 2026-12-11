@@ -1637,12 +1637,10 @@ test('an unread window shows a pip at rest; clicking it focuses', async ({ page 
         timeout: 8000,
     });
     await page.mouse.move(1, 1);
-    await page.waitForTimeout(250);
+    await expect.poll(() => page.evaluate(() => window.__zt.frameHover())).toBeUndefined();
     await expect
         .poll(async () => (await frameDataOf(page, 'logs'))?.['pip'])
         .toEqual({ tone: 'unread' });
-    // At rest with no hover, the head is not drawn (hover state drives it).
-    expect(await page.evaluate(() => window.__zt.frameHover())).toBeUndefined();
 
     const pip = await framePointOf(page, 'logs', 'pip');
     await page.mouse.click(pip.x, pip.y);

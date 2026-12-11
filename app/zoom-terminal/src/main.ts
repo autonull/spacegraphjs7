@@ -2,50 +2,40 @@ import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import {
     el,
     parseJson,
-    storeJson,
-    storedJson,
     supports,
     type OverlayQuad,
-    type RendererEventMap,
     type RenderModel,
 } from '@spacegraphjs/renderer';
 import type { GraphSpec } from 'spacegraphjs';
-import { MinimapPlugin } from 'spacegraphjs/plugins/MinimapPlugin';
 import {
     mountTerminalTuiSpace,
-    terminalTuiLinkAt,
     type TerminalCell,
-    type TerminalLinkRange,
-    type TerminalSink,
-    type TerminalTuiLinkHit,
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
+import { mountBoot } from './boot';
 import { createCamera } from './camera';
-import { HEAD_H, mountFrames, type FrameAction } from './frames';
+import { HEAD_H } from './frames';
+import { mountFrameHost } from './frame-host';
+import { mountLinkHover } from './link-hover';
+import { mountMetaframes } from './metaframes';
 import { mountPointer } from './pointer';
 import { mountBars } from './bars';
 import { mountShortcuts } from './shortcuts';
 import { installApi } from './api';
 import { mountFocus } from './focus';
-import { mountClock } from './clock';
-import { mountNotes, type NotesController } from './notes';
+import type { NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
 import { cellHeight, cellWidth, mountProjection } from './render';
 import { mountOverlays } from './overlays';
 import { mountFind } from './find';
-import { bootBanner, createTerms, toSpaceTerminal } from './terms';
+import { createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
-import {
-    loadSaved,
-    persistLayout,
-    seedDefs,
-    type MakeDef,
-    type SavedTerm,
-    type TermDef,
-} from './layout';
-import { CHROME, LIGHT_SCHEME, THEME } from './theme';
-import { insideRect, setPressed, type Rect } from './util';
+import { persistLayout, type TermDef } from './layout';
+import { createPageSink, rendererEvent } from './page-sink';
+import { mountModeChip } from './mode-chip';
+import { CHROME, THEME } from './theme';
+import { insideRect, type Rect } from './util';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -75,30 +65,8 @@ let notes: NotesController | undefined;
 
 const renderer = new SpaceGraphRenderer();
 
-/** Live backend affordance frames (window `metaframes()` surface), from renderer hover events. */
-const hoverFrames = new Map<number, { id: string; areaId?: string }>();
-
-/** The affordance a hovered node offers, when it declares one. */
-const affordanceOf = (hover: { id: string; areaId?: string }): string | undefined => {
-    if (hover.areaId === 'move' || hover.areaId === 'resize') return hover.areaId;
-    if (hover.id.endsWith(':frame')) return hover.areaId ? 'activate' : 'move';
-    if (hover.id.endsWith(':screen') || hover.id.startsWith('note:')) return 'select';
-    return undefined;
-};
-
-const activeHoverFrames = (): { pointerId: number; affordance: string; key: string }[] =>
-    [...hoverFrames.entries()].flatMap(([pointerId, hover]) => {
-        const affordance = affordanceOf(hover);
-        return affordance ? [{ pointerId, affordance, key: hover.id }] : [];
-    });
-renderer.on('hoverChange', ({ id, pointerId, areaId }) => {
-    if (pointerId === undefined) return;
-    if (id) {
-        hoverFrames.set(pointerId, { id, ...(areaId !== undefined ? { areaId } : {}) });
-    } else {
-        hoverFrames.delete(pointerId);
-    }
-});
+/** Live hover affordances (the `metaframes()` surface). */
+const metaframes = mountMetaframes(renderer);
 
 const statusEl = el('status');
 const liveEl = el('a11y-live');
@@ -117,40 +85,8 @@ const projectWorld = (point: readonly [number, number, number]) => renderer.proj
 const setFocused = (key: string | undefined): void => focus.set(key);
 const focusedKey = (): string | undefined => focus.key();
 
-/** The bare URL under the pointer (its segment underlines; clicks open it). */
-let hoverLink: { key: string; range: TerminalLinkRange } | undefined;
-const hoverLinkOf = (key: string): TerminalLinkRange | null =>
-    hoverLink?.key === key ? hoverLink.range : null;
-
-/** Whether two hovered URL segments address the same range. */
-const sameLink = (
-    a: { key: string; range: TerminalLinkRange } | undefined,
-    b: { key: string; range: TerminalLinkRange } | undefined,
-): boolean =>
-    a === b ||
-    (!!a &&
-        !!b &&
-        a.key === b.key &&
-        a.range.y === b.range.y &&
-        a.range.start === b.range.start &&
-        a.range.end === b.range.end);
-
-const setHoverLink = (next: { key: string; range: TerminalLinkRange } | undefined): void => {
-    if (sameLink(hoverLink, next)) return;
-    hoverLink = next;
-    reproject();
-};
-const linkAt = (key: string, x: number, y: number): TerminalTuiLinkHit | undefined => {
-    const snapshot = snapshotOf(key);
-    return snapshot ? terminalTuiLinkAt(snapshot, x, y) : undefined;
-};
-
-/**
- * The minimap plugin instance. The header `map` button opts in, and the
- * choice survives reloads like the layout (see MINIMAP_KEY in boot).
- */
-let minimap: MinimapPlugin | undefined;
-const MINIMAP_KEY = 'zoom-terminal:minimap-v1';
+/** The hovered bare URL in a window (see link-hover.ts). */
+const linkHover = mountLinkHover({ snapshotOf, reproject: () => reproject() });
 
 const terms = createTerms({
     space: () => space,
@@ -180,19 +116,10 @@ const terms = createTerms({
 
 const { defOf } = terms;
 
-/** The header mode chip: the system shell, or the simulated fallback. */
-const paintMode = (): void => {
-    const chip = el('mode');
-    const shell = terms.ptyShell();
-    const name = shell?.split('/').pop() ?? 'shell';
-    const ready = terms.mode() === 'pty';
-    const anyPty = terms.defs.some((def) => def.kind === 'pty');
-    chip.dataset['mode'] = ready ? 'pty' : 'sim';
-    chip.textContent = ready ? (anyPty ? `pty · ${name}` : `pty ready · ${name}`) : 'sim';
-    chip.title = ready
-        ? `System shell via the PTY host (${shell ?? '$SHELL'}) — new terminals use it`
-        : 'Simulated shells — click to retry the PTY host, or run `pnpm --dir app/zoom-terminal run dev`';
-};
+/** The header mode chip, painted by its module (declared after `terms`). */
+const paintMode = (): void => modeChip.paint();
+
+const modeChip = mountModeChip({ chip: el('mode'), terms, status });
 
 /** Persist the layout (see layout.ts). */
 const saveLayout = (): void => persistLayout(terms.defs);
@@ -200,31 +127,7 @@ const saveLayout = (): void => persistLayout(terms.defs);
 // ---------------------------------------------------------------------------
 // Sink + projection (host owns offsets; applied once in project())
 
-const pageSink: TerminalSink<RenderModel> = {
-    render: (model) => renderer.setModel(model),
-    show: () => undefined,
-    select: () => undefined,
-    onNodeClick: (callback) => {
-        // Frame/docked chrome clicks are frames.ts/docked.ts business;
-        // forwarding them to the space would blur typing focus.
-        const off = renderer.on('nodeClick', ({ id }) => {
-            if (!id.endsWith(':frame') && !id.endsWith(':panel') && !id.endsWith(':keyboard'))
-                callback(id);
-        });
-        return () => off();
-    },
-    onZoomBand: (callback) => {
-        let last = '';
-        const off = renderer.on('viewportChange', ({ zoom }) => {
-            const band = zoom < 0.3 ? 'dot' : zoom < 0.45 ? 'glyph' : 'card';
-            if (band !== last) {
-                last = band;
-                callback(band);
-            }
-        });
-        return () => off();
-    },
-};
+const pageSink = createPageSink(renderer);
 
 /** Model-space bounds per terminal, filled by `project()` from the row nodes. */
 const worldRects = new Map<string, Rect>();
@@ -240,7 +143,7 @@ const projection = mountProjection({
     defs: () => terms.defs,
     snapshotOf,
     focusedKey,
-    hoverLinkOf,
+    hoverLinkOf: linkHover.of,
     // Satellites and frames are ordinary graph nodes in this same projection.
     extraNodes: (list) => [
         ...satellites.nodes(list),
@@ -322,15 +225,8 @@ const camera = createCamera({
 });
 const { fitAll, fitTerminal, fitPanel } = camera;
 
-/** Renderer press/click/hover subscriptions, one adapter per event kind. */
-const rendererEvent =
-    <K extends keyof RendererEventMap>(event: K) =>
-    (handler: (payload: RendererEventMap[K]) => void) =>
-        renderer.on(event, handler);
-const onNodePointerDown = rendererEvent('nodePointerDown');
-const onNodeClick = rendererEvent('nodeClick');
-const onNodeDoubleClick = rendererEvent('nodeDoubleClick');
-const onHoverChange = rendererEvent('hoverChange');
+const onNodePointerDown = rendererEvent(renderer, 'nodePointerDown');
+const onNodeClick = rendererEvent(renderer, 'nodeClick');
 
 /** Notes stack above every terminal: a point on a note belongs to the note. */
 const overNote = (point: TerminalCell): boolean =>
@@ -471,13 +367,9 @@ const focus = mountFocus({
     status,
 });
 
-/** The sessions a paste or composed input goes to: broadcast, else the focused one. */
-const focusedDefs = (): readonly TermDef[] =>
-    focus.broadcastOn() ? terms.defs : terms.defs.filter((def) => def.key === focusedKey());
-
-const typeText = (text: string): void => {
-    for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
-};
+/** The sessions a paste or composed input goes to (see focus.ts). */
+const focusedDefs = (): readonly TermDef[] => focus.focusedDefs();
+const typeText = (text: string): void => focus.typeText(text);
 
 const addNote = (): void => notes?.add(camera.centre());
 
@@ -545,8 +437,8 @@ mountPointer({
     cellIn,
     gridOf,
     linesOf,
-    linkAt,
-    setHoverLink,
+    linkAt: linkHover.at,
+    setHoverLink: linkHover.set,
     overlays,
 });
 
@@ -559,206 +451,63 @@ const frameKeys = (): readonly string[] => [
     ...(notes?.keys() ?? []),
 ];
 
-const frames = mountFrames({
+const frames = mountFrameHost({
     stage,
+    renderer,
+    colors: CHROME,
+    fontFamily: THEME.fontFamily,
     keys: frameKeys,
     defOf,
     statusOf: (key) => focus.statusOf(key),
     worldRectOf: (key) => notes?.rectOf(key) ?? worldRects.get(key),
     pxPerUnit,
     worldAt,
-    colors: CHROME,
-    fontFamily: THEME.fontFamily,
-    onNodePointerDown,
-    onNodeClick,
-    onNodeDoubleClick,
-    onHoverChange,
-    applyFrameNodes: (changedNodes, removedIds) => {
-        renderer.applyPatch?.({
-            nodes: { added: [], removed: removedIds, changed: changedNodes },
-            edges: { added: [], removed: [], changed: [] },
-        });
-    },
-    onGrab: (key) => {
-        // Grabbing a note's head moves the note; grabbing a window's head also
-        // makes that window the typing target.
-        if (defOf(key)) setFocused(key);
-    },
-    onMove: (key, dx, dy) => {
-        const def = defOf(key);
-        if (!def) {
-            notes?.move(key, dx, dy);
-            return;
-        }
-        def.offset = [def.offset[0] + dx, def.offset[1] + dy];
-        relayout();
-    },
-    onResize: (key, columns, rows) => {
-        const def = defOf(key);
-        if (!def || !space) return;
-        def.columns = columns;
-        def.rows = rows;
-        // The program decides its own reflow; the grid box follows immediately.
-        space.resize(key, columns, rows);
-        relayout();
-    },
-    onNoteResize: (key, width, height) => notes?.resize(key, width, height),
-    onScale: (key, scale) => {
-        // Font size is the host's own em: no re-mount, no grid change. The
-        // node box (and the world rect) regrows with it.
-        const def = defOf(key);
-        if (!def) return;
-        def.scale = scale;
-        relayout();
-        status(`${def.title} font ${scale.toFixed(2)}×`);
-    },
-    onSettled: () => {
-        saveLayout();
-    },
-    onAction: (key, action: FrameAction) => {
-        const def = defOf(key);
-        switch (action) {
-            case 'close':
-                if (def) terms.removeTerminal(key);
-                else notes?.remove(key);
-                return;
-            case 'copy':
-                shortcuts.copyNoteText(key);
-                return;
-            case 'pin':
-                notes?.togglePin(key);
-                return;
-            // Titlebar font steppers take the satellite's own path (settle+status).
-            case 'font-down':
-            case 'font-up':
-                satellites.act(key, action);
-                return;
-            case 'bottom':
-                if (!def) return;
-                def.shell.follow?.();
-                frames?.syncChrome();
-                return;
-            case 'panel':
-                satellites.toggle(key);
-                return;
-            case 'keyboard':
-                keyboards.toggle(key);
-                return;
-            case 'focus':
-                if (!def) {
-                    renderer.fit([key], { padding: 48, duration: 0.45 });
-                    return;
-                }
-                break;
-        }
-        // Zoom-to only frames the window (and focuses it for typing);
-        // opening the control satellite is the ⚙ head button's job alone.
-        setFocused(key);
-        fitPanel(key);
-    },
+    space: () => space,
+    notes: () => notes,
+    terms,
+    shortcuts,
+    satellites,
+    keyboards,
+    setFocused,
+    fitPanel,
+    relayout,
+    saveLayout,
+    syncChrome: () => frames.syncChrome(),
+    status,
 });
 
 // ---------------------------------------------------------------------------
 // Boot
 
-const buildInitialDefs = (): TermDef[] => {
-    const saved = loadSaved();
-    const initial: readonly (SavedTerm | MakeDef)[] = saved?.length ? saved : seedDefs();
-    return initial.map((entry, index) => {
-        const def = terms.makeDef({
-            ...entry,
-            boot: 'boot' in entry ? entry.boot : bootBanner(entry.title),
-            command: entry.command ?? (index === 0 ? programParam : undefined),
-            args: entry.args ?? (index === 0 ? argsParam : undefined),
-        });
-        // A PTY session re-runs the program in the saved directory; only the
-        // simulated shell can take its scrollback back.
-        if (saved?.length && def.kind === 'sim')
-            def.shell.restore({
-                cwd: entry.cwd,
-                lines: 'lines' in entry ? entry.lines : undefined,
-            });
-        return def;
-    });
-};
-
 const boot = async (): Promise<void> => {
-    await renderer.mount(stage, { theme: THEME, projection: '2d', a11yMirror: true });
-    // The core minimap: a thumbnail overview whose drag pans this camera,
-    // wheel zooms it and × collapses it to a chip. Its own guards below
-    // keep the host's pointer/key routing out of its corner.
-    const sg = renderer.getSpaceGraph();
-    if (sg) {
-        // Off unless the header `map` opted in before (it also spends a
-        // second scene pass per throttled tick whenever it is on).
-        const enabled = storedJson(MINIMAP_KEY) === true;
-        minimap = new MinimapPlugin({
-            position: 'bottom-right',
-            size: 150,
-            margin: 12,
-            zoom: 600,
-            alpha: 0.92,
-            enabled,
-            // Theme canvas colour, so the card thumbnails read against it.
-            bgColor: LIGHT_SCHEME ? 0xeceff3 : 0x0e1013,
-        });
-        await sg.pluginManager.use(minimap);
-        setPressed(el('minimap-toggle'), enabled);
-    }
-    notes = mountNotes({
+    notes = await mountBoot({
+        renderer,
         stage,
+        terms,
+        focus,
+        find,
+        frames: () => frames,
+        space: () => space,
+        program: programParam,
+        args: argsParam,
+        modeParam,
         projectWorld,
         worldAt,
         pxPerUnit,
-        onChange: () => {
-            reproject();
-            frames?.syncChrome();
-            paintOverlays();
+        createSpace,
+        reproject,
+        paintOverlays,
+        paintMode,
+        fitAll,
+        status,
+        setNotes: (value) => {
+            notes = value;
         },
-        status,
-    });
-    // PTY-first unless ?mode=sim: probe the host, fall back per terminal.
-    await terms.probePty(modeParam !== 'sim');
-    terms.adoptInitial(buildInitialDefs());
-    await terms.awaitInitialReady();
-    paintMode();
-    createSpace();
-    // The space was not bound during its first fragment render: project now.
-    reproject();
-    for (const def of terms.defs) focus.wireScreen(def);
-    status(
-        terms.mode() === 'pty'
-            ? 'real shells via pty host — click a terminal to type'
-            : 'pty host offline — simulated shells',
-    );
-
-    // Affordance outlines are backend-drawn from declared affordances
-    // (matrices select, frames move/resize/activate areas, notes select);
-    // backdrop/row nodes declare nothing and stay unframed.
-    renderer.on('viewportChange', () => {
-        paintOverlays();
-    });
-    frames.syncChrome();
-    fitAll(0);
-    status('camera free — click a terminal to type · hover a head/corner for grips');
-
-    requestAnimationFrame(() => {
-        paintOverlays();
-    });
-
-    mountClock({
-        terms,
-        space: () => space,
-        find,
-        frames: () => frames,
-        markOutput: (def) => focus.markOutput(def),
-        repaint: paintOverlays,
-        status,
     });
     installApi({
         renderer,
         space: () => space,
-        metaframes: () => activeHoverFrames(),
+        metaframes: () => metaframes.active(),
         notes: () => notes,
         terms,
         satellites,
@@ -787,28 +536,5 @@ for (const [id, onClick] of [
     ['fit', () => fitAll()],
 ] as const)
     el<HTMLButtonElement>(id).addEventListener('click', onClick);
-
-el<HTMLButtonElement>('mode').addEventListener('click', async () => {
-    if (terms.mode() === 'pty') {
-        status(`system shell: ${terms.ptyShell() ?? '$SHELL'}`);
-        return;
-    }
-    status('probing for the system shell…');
-    const online = await terms.probePty(true);
-    paintMode();
-    status(
-        online
-            ? `system shell online — ${terms.ptyShell() ?? '$SHELL'}; new terminals use it`
-            : 'system shell still offline — run `pnpm --dir app/zoom-terminal run dev`',
-    );
-});
-
-el<HTMLButtonElement>('minimap-toggle').addEventListener('click', () => {
-    if (!minimap) return;
-    const on = !minimap.settings.enabled;
-    minimap.setEnabled(on);
-    setPressed(el('minimap-toggle'), on);
-    storeJson(MINIMAP_KEY, on);
-});
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

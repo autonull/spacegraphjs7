@@ -214,6 +214,30 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                     : undefined,
         };
     };
+
+    /** The chrome part a world point lands on: grip and pip first, the head last. */
+    const hitAreaOf = (
+        point: { x: number; y: number },
+        chrome: NonNullable<ReturnType<typeof chromeRectsOf>>,
+    ): 'grip' | 'pip' | 'head' | undefined => {
+        for (const part of ['grip', 'pip'] as const) {
+            const rect = chrome[part];
+            if (rect && insideRect(point.x, point.y, rect)) return part;
+        }
+        return insideRect(point.x, point.y, chrome.head) ? 'head' : undefined;
+    };
+
+    /** The gesture a press on `areaId` starts; Shift grows a terminal's font. */
+    const gestureModeOf = (
+        key: string,
+        areaId: string | undefined,
+        shift: boolean,
+    ): 'move' | 'resize' | 'scale' | undefined => {
+        if (areaId === 'move') return 'move';
+        if (areaId !== 'resize') return undefined;
+        return shift && host.defOf(key) ? 'scale' : 'resize';
+    };
+
     const beginGesture = (
         key: string,
         mode: 'move' | 'resize' | 'scale',
@@ -255,16 +279,17 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             for (const key of [...host.keys()].reverse()) {
                 const chrome = chromeRectsOf(key);
                 if (!chrome) continue;
-                if (insideRect(point.x, point.y, chrome.grip)) {
+                const hit = hitAreaOf(point, chrome);
+                if (hit === 'grip') {
                     beginGesture(
                         key,
-                        event.shiftKey && host.defOf(key) ? 'scale' : 'resize',
+                        gestureModeOf(key, 'resize', event.shiftKey) ?? 'resize',
                         event.pointerId,
                         press,
                     );
                     return;
                 }
-                if (chrome.pip && insideRect(point.x, point.y, chrome.pip)) {
+                if (hit === 'pip') {
                     host.onGrab?.(key);
                     return;
                 }
@@ -340,17 +365,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         if (payload.areaId !== 'move' && payload.areaId !== 'resize') return;
         const press = presses.get(payload.pointerId ?? -1);
         if (!press) return;
-        if (payload.areaId === 'move') host.onGrab?.(key);
-        beginGesture(
-            key,
-            payload.areaId === 'resize' && press.shift && host.defOf(key)
-                ? 'scale'
-                : payload.areaId === 'resize'
-                  ? 'resize'
-                  : 'move',
-            payload.pointerId ?? -1,
-            press,
-        );
+        const mode = gestureModeOf(key, payload.areaId, press.shift);
+        if (!mode) return;
+        if (mode === 'move') host.onGrab?.(key);
+        beginGesture(key, mode, payload.pointerId ?? -1, press);
     });
 
     host.onNodeClick((payload) => {
@@ -428,13 +446,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     const chromeAt = (point: { x: number; y: number }): boolean => {
         for (const key of host.keys()) {
             const chrome = chromeRectsOf(key);
-            if (!chrome) continue;
-            if (
-                insideRect(point.x, point.y, chrome.head) ||
-                insideRect(point.x, point.y, chrome.grip)
-            )
-                return true;
-            if (chrome.pip && insideRect(point.x, point.y, chrome.pip)) return true;
+            if (chrome && hitAreaOf(point, chrome)) return true;
         }
         return false;
     };

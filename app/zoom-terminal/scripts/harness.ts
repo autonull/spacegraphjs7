@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
+import { waitForReady } from '../../../script/dev-runner';
 
 export type Def = {
     key: string;
@@ -101,19 +102,16 @@ export const startVite = async (): Promise<ChildProcess> => {
         ['exec', 'vite', '--config', 'vite.config.ts', '--port', String(PORT), '--strictPort'],
         { cwd: root, stdio: 'ignore', env: { ...process.env, ZOOM_TERMINAL_NO_PTY: '1' } },
     );
-    const deadline = Date.now() + 30_000;
-    while (Date.now() < deadline) {
-        if (proc.exitCode !== null) throw new Error(`vite exited early (${proc.exitCode})`);
-        try {
-            const res = await fetch(BASE);
-            if (res.ok) return proc;
-        } catch {
-            // not up yet
-        }
-        await new Promise((done) => setTimeout(done, 400));
-    }
+    const ready = await waitForReady(
+        BASE,
+        30_000,
+        () => proc.exitCode !== null || proc.signalCode !== null,
+    );
+    if (ready) return proc;
     proc.kill('SIGTERM');
-    throw new Error('vite did not come up');
+    throw new Error(
+        proc.exitCode === null ? 'vite did not come up' : `vite exited early (${proc.exitCode})`,
+    );
 };
 
 export const centerOf = async (page: Page, selector: string) => {

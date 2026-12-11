@@ -2,6 +2,16 @@ import { clamp } from '@spacegraphjs/renderer';
 import { createTestApp, Input, ScrollArea, split } from 'tui';
 import { terminalTuiPaste } from 'spacegraphjs/terminal';
 import { createScreenEmitter, type TermSession } from './session';
+import {
+    HOME,
+    linkEntry,
+    parentAndName,
+    resolvePath,
+    seedFs,
+    shortCwd,
+    words,
+    type ShellFs,
+} from './shell-fs';
 
 /**
  * A shell as a headless `tui` app: ScrollArea of lines + Input prompt, the
@@ -17,12 +27,10 @@ export type ShellJob = {
     beats: number;
 };
 
-export type ShellState = {
+export type ShellState = ShellFs & {
     cwd: string;
     draft: string;
     lines: string[];
-    dirs: Map<string, string[]>;
-    files: Map<string, string>;
     history: string[];
     job: ShellJob | undefined;
     exited: boolean;
@@ -31,45 +39,6 @@ export type ShellState = {
     /** A scroll moved the view since the last tick. */
     redraw: boolean;
 };
-
-const HOME = '/home/dev';
-
-const seedFs = (): Pick<ShellState, 'dirs' | 'files'> => ({
-    dirs: new Map([
-        ['/', ['home/']],
-        ['/home', ['dev/']],
-        [HOME, ['README.md', 'notes.txt', 'package.json', 'src/', 'logs/']],
-        [`${HOME}/src`, ['main.ts', 'shell.ts']],
-        [`${HOME}/logs`, ['build.log']],
-    ]),
-    files: new Map([
-        [
-            `${HOME}/README.md`,
-            [
-                '# zoom-terminal',
-                '',
-                'Every shell is a window in one zoomable space.',
-                'Hover a window: amber head moves it, green corner resizes it.',
-                'Click inside to type; Esc releases the keyboard to the camera.',
-                'Double-click dives the camera into that window.',
-            ].join('\n'),
-        ],
-        [
-            `${HOME}/notes.txt`,
-            [
-                '- watch the logs terminal: its worker heartbeats glow here',
-                '- try: build, top, worker',
-            ].join('\n'),
-        ],
-        [`${HOME}/package.json`, '{\n  "name": "zoom-terminal",\n  "private": true\n}'],
-        [`${HOME}/src/main.ts`, "// entry\nconsole.log('zoom');"],
-        [`${HOME}/src/shell.ts`, '// shell app lives in src/shell-app.ts'],
-        [`${HOME}/logs/build.log`, 'last build: ok (2.1s)'],
-    ]),
-});
-
-const shortCwd = (cwd: string): string =>
-    cwd === HOME ? '~' : cwd.startsWith(`${HOME}/`) ? `~${cwd.slice(HOME.length)}` : cwd;
 
 const BUILD_LINES: readonly string[] = [
     '$ make',
@@ -135,36 +104,9 @@ export const createShellApp = (
     const startWorker = (): void => startJob('worker', [], 2000);
     if (opts.worker) startWorker();
 
-    /** Absolute path with `.`/`..` resolved against the cwd (or `~`). */
-    const resolvePath = (arg: string): string => {
-        const joined =
-            arg === '~' || arg.startsWith('~/')
-                ? HOME + arg.slice(1)
-                : arg.startsWith('/')
-                  ? arg
-                  : `${state.cwd}/${arg}`;
-        const parts: string[] = [];
-        for (const seg of joined.split('/')) {
-            if (seg === '' || seg === '.') continue;
-            if (seg === '..') parts.pop();
-            else parts.push(seg);
-        }
-        return `/${parts.join('/')}`;
-    };
     const resolveDir = (arg: string): string | undefined => {
-        const path = resolvePath(arg);
+        const path = resolvePath(state.cwd, arg);
         return state.dirs.has(path) ? path : undefined;
-    };
-    const parentAndName = (path: string): { parent: string; name: string } => ({
-        parent: path.slice(0, path.lastIndexOf('/')) || '/',
-        name: path.slice(path.lastIndexOf('/') + 1),
-    });
-    /** List `entry` in `parent` once; false when the parent directory is missing. */
-    const linkEntry = (parent: string, entry: string): boolean => {
-        const entries = state.dirs.get(parent);
-        if (!entries) return false;
-        if (!entries.includes(entry)) entries.push(entry);
-        return true;
     };
 
     /** One built-in command: the raw argument text and its split words. */
@@ -178,7 +120,7 @@ export const createShellApp = (
                 'worker streams heartbeat lines until `stop`',
             ),
         ls: (arg) => {
-            const target = arg ? resolvePath(arg) : state.cwd;
+            const target = arg ? resolvePath(state.cwd, arg) : state.cwd;
             const entries = state.dirs.get(target);
             if (entries) push(entries.join('  ') || '(empty)');
             else if (state.files.has(target)) push(target.split('/').pop() ?? target);
@@ -198,7 +140,7 @@ export const createShellApp = (
         date: () => push(new Date().toString()),
         whoami: () => push('dev'),
         cat: (arg) => {
-            const path = resolvePath(arg);
+            const path = resolvePath(state.cwd, arg);
             if (state.dirs.has(path)) return push(`cat: ${arg}: is a directory`);
             const body = state.files.get(path);
             push(...(body === undefined ? [`cat: ${arg}: no such file`] : body.split('\n')));
@@ -207,36 +149,35 @@ export const createShellApp = (
             const [pattern = '', ...rest] = args;
             const file = rest.join(' ');
             if (!pattern || !file) return push('grep: usage: grep PATTERN FILE');
-            const body = state.files.get(resolvePath(file));
+            const body = state.files.get(resolvePath(state.cwd, file));
             if (body === undefined) return push(`grep: ${file}: no such file`);
             const hits = body.split('\n').filter((entry) => entry.includes(pattern));
             push(...(hits.length ? hits : ['(no matches)']));
         },
         mkdir: (arg) => {
             if (!arg) return push('mkdir: usage: mkdir NAME');
-            const path = resolvePath(arg);
+            const path = resolvePath(state.cwd, arg);
             if (state.dirs.has(path) || state.files.has(path))
                 return push(`mkdir: ${arg}: already exists`);
             const { parent, name } = parentAndName(path);
-            if (!linkEntry(parent, `${name}/`)) return push(`mkdir: no such directory: ${arg}`);
+            if (!linkEntry(state, parent, `${name}/`))
+                return push(`mkdir: no such directory: ${arg}`);
             state.dirs.set(path, []);
             push(`mkdir ${arg}`);
         },
         touch: (arg) => {
             if (!arg) return push('touch: usage: touch NAME');
-            const path = resolvePath(arg);
+            const path = resolvePath(state.cwd, arg);
             if (state.dirs.has(path)) return push(`touch: ${arg}: is a directory`);
             const { parent, name } = parentAndName(path);
-            if (!linkEntry(parent, name)) return push(`touch: no such directory: ${arg}`);
+            if (!linkEntry(state, parent, name)) return push(`touch: no such directory: ${arg}`);
             if (!state.files.has(path)) state.files.set(path, '');
             push(`touch ${arg}`);
         },
         history: () => push(...state.history.map((entry, i) => `  ${i + 1}  ${entry}`)),
         seq: (arg) => {
             // `seq` prints 1–10, `seq N` 1–N, and `seq FROM TO` that range.
-            const [from, to] = arg
-                .split(/\s+/)
-                .filter(Boolean)
+            const [from, to] = words(arg)
                 .map(Number)
                 .filter((value) => Number.isFinite(value));
             const start = to === undefined ? 1 : (from ?? 1);
@@ -272,7 +213,7 @@ export const createShellApp = (
         }
         push(`$ ${line}`);
         state.history.push(line);
-        const [cmd = '', ...args] = line.split(/\s+/);
+        const [cmd = '', ...args] = words(line);
         const command = commands[cmd];
         if (command) command(args.join(' '), args);
         else push(`shell: command not found: ${cmd} — try \`help\``);

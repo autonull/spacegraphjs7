@@ -3,7 +3,7 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import { createShellApp } from './shell-app';
 import { createPtySession } from './pty-app';
 import type { TermSession } from './session';
-import { savedTermOf, type MakeDef, type SavedTerm, type TermDef } from './layout';
+import { savedTermOf, bootBanner, type MakeDef, type SavedTerm, type TermDef } from './layout';
 import { cellHeight, cellWidth } from './render';
 import { DEFAULT_COLUMNS, DEFAULT_ROWS } from './util';
 
@@ -53,11 +53,6 @@ export type Terms = {
     tileAll(): void;
     closedCount(): number;
 };
-
-export const bootBanner = (title: string): readonly string[] => [
-    `zoom-shell — ${title}`,
-    'type `help` for commands',
-];
 
 export const toSpaceTerminal = (def: TermDef) => ({
     key: def.key,
@@ -132,11 +127,24 @@ export const createTerms = (host: TermsHost): Terms => {
 
     const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
 
+    /** A pending ready promise, consumed once; undefined when there is none. */
+    const takeReady = (key: string): Promise<boolean> | undefined => {
+        const ready = pendingReady.get(key);
+        pendingReady.delete(key);
+        return ready;
+    };
+
+    /** A readiness answer, or false when the PTY host has not answered in time. */
+    const withinReady = (ready: Promise<boolean>): Promise<boolean> =>
+        Promise.race([
+            ready,
+            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
+        ]);
+
     /** A PTY session that never came up swaps to the simulated shell. */
     const adoptReady = (def: TermDef): void => {
-        const ready = pendingReady.get(def.key);
+        const ready = takeReady(def.key);
         if (!ready) return;
-        pendingReady.delete(def.key);
         void ready.then((ok) => {
             const live = defOf(def.key);
             const space = host.space();
@@ -189,7 +197,6 @@ export const createTerms = (host: TermsHost): Terms => {
         afterKey?: string,
         size?: { readonly columns?: number; readonly rows?: number },
     ): TermDef | undefined => {
-        if (!host.space()) return undefined;
         const anchor = afterKey ? defOf(afterKey) : defs.at(-1);
         const n = nextTermNumber() + 1;
         return spawn(
@@ -209,7 +216,6 @@ export const createTerms = (host: TermsHost): Terms => {
 
     /** Clone a terminal: same cwd/grid/font/side, staggered, focused, panel shut. */
     const duplicateTerminal = (key: string): TermDef | undefined => {
-        if (!host.space()) return undefined;
         const source = defOf(key);
         if (!source) return undefined;
         return spawn(
@@ -235,12 +241,12 @@ export const createTerms = (host: TermsHost): Terms => {
     const closedStack: SavedTerm[] = [];
 
     const reopenClosed = (): void => {
+        if (!host.space()) return;
         const closed = closedStack.pop();
         if (!closed) {
             host.status('nothing to reopen');
             return;
         }
-        if (!host.space()) return;
         const key = defOf(closed.key) ? `term-${nextTermNumber() + 1}` : closed.key;
         const def = makeDef({ ...closed, key, boot: bootBanner(closed.title) });
         if (!launch(def)) {
@@ -355,14 +361,9 @@ export const createTerms = (host: TermsHost): Terms => {
         if (sessionMode !== 'pty') return;
         await Promise.all(
             defs.map(async (def) => {
-                const ready = pendingReady.get(def.key);
+                const ready = takeReady(def.key);
                 if (!ready) return;
-                pendingReady.delete(def.key);
-                const ok = await Promise.race([
-                    ready,
-                    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
-                ]);
-                if (!ok) swapToSim(def);
+                if (!(await withinReady(ready))) swapToSim(def);
             }),
         );
     };

@@ -83,6 +83,12 @@ const LAYOUT_KEY = 'zoom-terminal:layout-v2';
 // usable grid/offset are dropped, dead fields go.
 export const loadSaved = (): SavedTerm[] | undefined => sanitizeSavedTerms(storedJson(LAYOUT_KEY));
 
+/** A simulated shell's first two lines: the title banner and the command hint. */
+export const bootBanner = (title: string): readonly string[] => [
+    `zoom-shell — ${title}`,
+    'type `help` for commands',
+];
+
 export const seedDefs = (): readonly MakeDef[] => [
     {
         key: 'build',

@@ -168,9 +168,15 @@ export const createDocked = (cfg: DockedConfig): Docked => {
           }
         | undefined;
     /** Presses already acted on, so their trailing renderer click is consumed once. */
-    const consumed = new Set<string>();
-    const pressStamp = (pointerId: number | undefined, id: string, areaId: string): string =>
-        `${pointerId}:${id}:${areaId}`;
+    const consumed = new Map<number, Set<string>>();
+    const pressStamp = (id: string, areaId: string): string => `${id}:${areaId}`;
+    const rememberPress = (pointerId: number, id: string, areaId: string): void => {
+        const stamps = consumed.get(pointerId) ?? new Set<string>();
+        stamps.add(pressStamp(id, areaId));
+        consumed.set(pointerId, stamps);
+    };
+    const consumePress = (pointerId: number, id: string, areaId: string): boolean =>
+        consumed.get(pointerId)?.delete(pressStamp(id, areaId)) ?? false;
 
     const handlePress = (
         key: string,
@@ -190,8 +196,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             return;
         }
         if (areaId === 'body') return;
-        if (pointerId !== undefined)
-            consumed.add(pressStamp(pointerId, `${key}${cfg.suffix}`, areaId));
+        if (pointerId !== undefined) rememberPress(pointerId, `${key}${cfg.suffix}`, areaId);
         cfg.press(key, areaId, true, { setOpen });
     };
 
@@ -236,8 +241,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         }
         if (payload.areaId === 'head' || payload.areaId === 'body') return;
         if (payload.pointerId !== undefined) {
-            const stamp = pressStamp(payload.pointerId, `${key}${cfg.suffix}`, payload.areaId);
-            if (consumed.delete(stamp)) return;
+            if (consumePress(payload.pointerId, `${key}${cfg.suffix}`, payload.areaId)) return;
         }
         cfg.press(key, payload.areaId, false, { setOpen });
     });
@@ -264,10 +268,13 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             parkDrag = undefined;
         }
         // The trailing click (if any) was emitted before this bubble handler
-        // ran; stamps left over belong to DOM-intercepted presses whose
-        // click never synthesizes. Clear this pointer's either way.
-        for (const stamp of [...consumed])
-            if (stamp.startsWith(`${event.pointerId}:`)) consumed.delete(stamp);
+        // ran; stamps left over belong to DOM-intercepted presses whose click
+        // never synthesizes. Clear this pointer's either way.
+        consumed.delete(event.pointerId);
+    });
+    window.addEventListener('pointercancel', (event) => {
+        if (parkDrag?.pointerId === event.pointerId) parkDrag = undefined;
+        consumed.delete(event.pointerId);
     });
 
     const openDefs = (defs: readonly TermDef[]): TermDef[] =>
