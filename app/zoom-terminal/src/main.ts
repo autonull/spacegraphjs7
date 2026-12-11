@@ -8,11 +8,12 @@ import {
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
 import { mountMetaframes, type MetaframeHandle } from '../../pi-repl/src/metaframe';
-import { mountFrames, type FrameAction, type FrameStatus } from './frames';
+import { mountFrames, type FrameAction } from './frames';
 import { mountPointer } from './pointer';
 import { mountBars } from './bars';
 import { mountShortcuts } from './shortcuts';
 import { installApi } from './api';
+import { mountFocus } from './focus';
 import { mountNotes, type NoteRect, type NotesController } from './notes';
 import { createSatellites } from './satellite';
 import { createKeyboards } from './keyboard';
@@ -61,8 +62,6 @@ const argsParam = ((): string[] | undefined => {
 let space: TerminalTuiSpaceController | undefined;
 let notes: NotesController | undefined;
 let metaframes: MetaframeHandle | undefined;
-let focusedKey: string | undefined;
-let broadcast = false;
 
 const renderer = new SpaceGraphRenderer();
 
@@ -95,8 +94,8 @@ const status = (text: string): void => {
 
 const terms = createTerms({
     space: () => space,
-    wireScreen: (def) => wireScreen(def),
-    setFocused: (key) => setFocused(key),
+    wireScreen: (def) => focus.wireScreen(def),
+    setFocused: (key) => focus.set(key),
     syncChrome: () => frames?.syncChrome(),
     saveLayout: () => saveLayout(),
     status,
@@ -106,7 +105,7 @@ const terms = createTerms({
     onRemoved: (key) => {
         worldRects.delete(key);
         if (overlays.getSelection()?.key === key) overlays.dropSelection();
-        if (focusedKey === key) setFocused(undefined);
+        if (focus.key() === key) focus.set(undefined);
         requestAnimationFrame(() => {
             frames?.refreshRects();
             paintOverlays();
@@ -211,7 +210,7 @@ const createSpace = (): void => {
         },
         project,
         onFocus: (key) => {
-            setFocused(key);
+            focus.set(key);
         },
     });
 };
@@ -244,7 +243,7 @@ const keyboards = createKeyboards({
     defOf,
     termSize: termSizeOf,
     input: (key, text) => {
-        setFocused(key);
+        focus.set(key);
         space?.controller(key)?.input(text);
     },
     pxPerUnit: () => pxPerUnit(),
@@ -286,98 +285,8 @@ const fitPanel = (key: string): void => {
 
 // ---------------------------------------------------------------------------
 // Terminal lifecycle lives in terms.ts (definitions, sessions, close
-// paths); the screen wiring stays here because it paints overlays
-// and find state.
-
-/** Note that a window produced output: it is busy now, and unread unless focused. */
-const markOutput = (def: TermDef): void => {
-    def.lastOutputAt = Date.now();
-    if (focusedKey !== def.key) def.unread = true;
-};
-
-/** PTY sessions push screens; re-project that terminal on every push. */
-const wireScreen = (def: TermDef): void => {
-    // A custom program's title (vim, python, …) names its window until the
-    // user renames it; after that the manual title wins. Default-shell
-    // windows never adopt: shells like fish retitle on every prompt
-    // (`~/proj - fish`), which would churn the window's identity. Adopt
-    // once now: a title set during boot must not wait for more output.
-    const adoptTitle = (): void => {
-        const progTitle = def.shell.title?.();
-        if (progTitle && def.command && !def.titleCustom && progTitle !== def.title)
-            def.title = progTitle;
-    };
-    adoptTitle();
-    def.shell.onScreen((cause) => {
-        adoptTitle();
-        // Only real output counts as activity: a scroll reply redraws the same
-        // lines, and re-marking it would make every window look unread.
-        if (cause === 'output') markOutput(def);
-        // Output rewrites the visible cells: the selection no longer addresses
-        // text the user could see, so it goes with the old screen.
-        const dropped = overlays.getSelection()?.key === def.key;
-        if (dropped) overlays.dropSelection();
-        space?.controller(def.key)?.refreshFromApp();
-        frames?.syncChrome();
-        const found = find.refreshIfActive(def.key);
-        // The IME follows the cursor cell, and a dropped selection must go.
-        if (dropped || focusedKey === def.key || found) paintOverlays();
-    });
-};
-
-// ---------------------------------------------------------------------------
-// Input routing: click focuses (capture), keys forward, Esc releases.
-// (hybrid-terminal.ts pattern, generalized over the space.)
-
-const IDLE_STATUS: FrameStatus = { unread: false, busy: false, idle: '' };
-
-const formatAge = (ms: number): string => {
-    const seconds = Math.floor(ms / 1000);
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(seconds / 60);
-    return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
-};
-
-const statusOf = (key: string): FrameStatus => {
-    const def = defOf(key);
-    if (!def) return IDLE_STATUS;
-    const busy = def.shell.busy();
-    const idleMs = Date.now() - def.lastOutputAt;
-    return {
-        unread: def.unread && focusedKey !== key,
-        busy,
-        idle: busy || idleMs < 5000 ? '' : formatAge(idleMs),
-        ...(def.shell.history ? { scroll: def.shell.history() } : {}),
-    };
-};
-
-const setFocused = (key: string | undefined): void => {
-    focusedKey = key;
-    const def = key ? defOf(key) : undefined;
-    if (def) {
-        def.unread = false;
-        // Raise on focus (C1): the next projection puts this surface above
-        // overlapping neighbours, and hit-tests resolve in the same order.
-        terms.raise(def);
-        // Deferred: re-projecting now would rebuild the node DOM under an
-        // in-flight pointerdown and swallow the press this focus came from.
-        requestAnimationFrame(() => reproject());
-        // A simulated shell takes keys in its prompt part; a PTY app reads raw
-        // input itself, so only the simulated one needs a focused part.
-        if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
-    }
-    if (key) space?.focusTerminal(key);
-    // The IME composes into this textarea: focus follows the typing target.
-    if (key) overlays.focusIme();
-    else overlays.blurIme();
-    frames?.setFocused(key);
-    paintOverlays();
-    status(
-        key
-            ? `typing in ${def?.title ?? key} — Esc releases${broadcast ? ' · BROADCAST on' : ''}`
-            : 'camera free — click a terminal to type',
-    );
-};
+// paths); focus, frame status and screen wiring live in focus.ts (mounted
+// below, once overlays and find exist).
 
 /** Notes stack above every terminal: a point on a note belongs to the note. */
 const overNote = (point: CellPoint): boolean =>
@@ -394,7 +303,10 @@ const overNote = (point: CellPoint): boolean =>
 const overlays = mountOverlays({
     stage,
     defOf,
-    focusedDef: () => (focusedKey ? defOf(focusedKey) : undefined),
+    focusedDef: () => {
+        const key = focus.key();
+        return key ? defOf(key) : undefined;
+    },
     gridOf: (def) => gridOf(def),
     cellRect: cellScreenRect,
     defRect: (def) => {
@@ -416,7 +328,7 @@ const find = mountFind({
     nextButton: findNextEl,
     closeButton: findCloseEl,
     defOf,
-    focusedKey: () => focusedKey,
+    focusedKey: () => focus.key(),
     screenLines: (key) => space?.snapshot(key)?.lines.map((line) => line.text),
     cellRect: cellScreenRect,
     block: (className, rect) => overlays.block(className, rect),
@@ -428,9 +340,23 @@ const find = mountFind({
 /** Repaint the screen-space overlays: selection, find matches, IME caret. */
 const paintOverlays = (): void => overlays.paintOverlays(() => find.paintMatches());
 
+/** Focus, broadcast, frame status and screen wiring (see focus.ts). */
+const focus = mountFocus({
+    defOf,
+    terms,
+    space: () => space,
+    overlays,
+    find,
+    frames: () => frames,
+    reproject,
+    repaint: paintOverlays,
+    broadcastEl,
+    status,
+});
+
 /** The sessions a paste or composed input goes to: broadcast, else the focused one. */
 const focusedDefs = (): readonly TermDef[] =>
-    broadcast ? terms.defs : terms.defs.filter((def) => def.key === focusedKey);
+    focus.broadcastOn() ? terms.defs : terms.defs.filter((def) => def.key === focus.key());
 
 const typeText = (text: string): void => {
     for (const def of focusedDefs()) space?.controller(def.key)?.input(text);
@@ -454,7 +380,7 @@ const bars = mountBars({
     helpBar,
     helpToggle,
     defOf,
-    focusedKey: () => focusedKey,
+    focusedKey: () => focus.key(),
     closeFind: () => find.close(),
     focusIme: () => overlays.focusIme(),
     settled: settleLayout,
@@ -462,27 +388,20 @@ const bars = mountBars({
 });
 
 const adjustFont = (step: number): void => {
-    if (!focusedKey) {
+    const key = focus.key();
+    if (!key) {
         status('focus a terminal first — then size its font');
         return;
     }
-    satellites.act(focusedKey, step > 0 ? 'font-up' : 'font-down');
+    satellites.act(key, step > 0 ? 'font-up' : 'font-down');
 };
 
-const toggleBroadcast = (): void => {
-    broadcast = !broadcast;
-    broadcastEl.setAttribute('aria-pressed', String(broadcast));
-    status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
-};
-
-// Click-focus, chords and key forwarding live in shortcuts.ts; mounted here,
-// after the bars it toggles, so its document listeners register in order.
 const shortcuts = mountShortcuts({
     defOf,
-    focusedKey: () => focusedKey,
-    broadcastOn: () => broadcast,
+    focusedKey: () => focus.key(),
+    broadcastOn: () => focus.broadcastOn(),
     focusedDefs,
-    setFocused,
+    setFocused: (key) => focus.set(key),
     controllerOf: (key) => space?.controller(key),
     keyAtPointer,
     status,
@@ -496,7 +415,7 @@ const shortcuts = mountShortcuts({
     addNote,
     fitAll,
     fitTerminal,
-    toggleBroadcast,
+    toggleBroadcast: () => focus.toggleBroadcast(),
     noteText: (key) => notes?.textOf(key),
 });
 // Mouse + wheel gestures live in pointer.ts (selection, mouse reports, wheel
@@ -505,7 +424,7 @@ const shortcuts = mountShortcuts({
 mountPointer({
     stage,
     defOf,
-    setFocused,
+    setFocused: (key) => focus.set(key),
     cellAtPointer,
     cellIn,
     gridOf,
@@ -534,7 +453,7 @@ const frames = mountFrames({
     keys: frameKeys,
     kindOf: (key) => (key.startsWith('note:') ? 'note' : 'terminal'),
     titleOf: (key) => defOf(key)?.title ?? key.replace('note:', 'note '),
-    statusOf,
+    statusOf: (key) => focus.statusOf(key),
     sizeOf: (key) => {
         const def = defOf(key);
         return { columns: def?.columns ?? DEFAULT_COLUMNS, rows: def?.rows ?? DEFAULT_ROWS };
@@ -560,7 +479,7 @@ const frames = mountFrames({
     onGrab: (key) => {
         // Grabbing a note's head moves the note; grabbing a window's head also
         // makes that window the typing target.
-        if (defOf(key)) setFocused(key);
+        if (defOf(key)) focus.set(key);
     },
     onMove: (key, dx, dy) => {
         const def = defOf(key);
@@ -630,7 +549,7 @@ const frames = mountFrames({
         // the satellite grows out of the dive. Zooming back out leaves it
         // parked in the space, shrunk with everything else.
         satellites.setOpen(key, true);
-        setFocused(key);
+        focus.set(key);
         fitPanel(key);
     },
 });
@@ -701,7 +620,7 @@ const boot = async (): Promise<void> => {
     createSpace();
     // The space was not bound during its first fragment render: project now.
     reproject();
-    for (const def of terms.defs) wireScreen(def);
+    for (const def of terms.defs) focus.wireScreen(def);
     status(
         terms.mode() === 'pty'
             ? 'real shells via pty host — click a terminal to type'
@@ -740,7 +659,7 @@ const boot = async (): Promise<void> => {
             const ticked = def.shell.tick(now);
             const redrawn = def.shell.redrawn?.() ?? false;
             controller.advance(100);
-            if (ticked) markOutput(def);
+            if (ticked) focus.markOutput(def);
             if (ticked || redrawn) {
                 controller.refreshFromApp(true);
                 chrome = true;
@@ -773,23 +692,22 @@ const boot = async (): Promise<void> => {
         bars,
         shortcuts,
         overlays,
-        focusedKey: () => focusedKey,
+        focusedKey: () => focus.key(),
         defOf,
-        statusOf,
-        setFocused,
+        statusOf: (key) => focus.statusOf(key),
+        setFocused: (key) => focus.set(key),
         settleLayout,
         fitAll,
         fitTerminal,
         fitPanel,
-        toggleBroadcast,
+        toggleBroadcast: () => focus.toggleBroadcast(),
         addNote,
     });
 };
 
-addTerminalEl.addEventListener('click', () => terms.addTerminal(focusedKey));
+addTerminalEl.addEventListener('click', () => terms.addTerminal(focus.key()));
 addNoteEl.addEventListener('click', addNote);
 tileEl.addEventListener('click', () => terms.tileAll());
 fitEl.addEventListener('click', () => fitAll());
-broadcastEl.addEventListener('click', toggleBroadcast);
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

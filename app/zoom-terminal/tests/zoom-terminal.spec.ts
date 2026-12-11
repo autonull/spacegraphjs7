@@ -382,6 +382,18 @@ test('Ctrl+Shift chords drive the app without reaching the shell', async ({ page
     expect((await textOf(page, 'build')).includes('chordt')).toBe(false);
 });
 
+test('broadcast toggles by button and chord, and keys reach every window', async ({ page }) => {
+    await page.locator('#broadcast').click();
+    await expect(page.locator('#broadcast')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#status')).toContainText('broadcast on');
+    await typeIn(page, 'shell', 'echo bcast-probe');
+    await page.waitForTimeout(900);
+    expect(await textOf(page, 'build')).toContain('bcast-probe');
+    await page.keyboard.press('Control+Shift+KeyB');
+    await expect(page.locator('#broadcast')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#status')).toContainText('broadcast off');
+});
+
 test('a new terminal opens in the focused terminal directory', async ({ page }) => {
     await typeIn(page, 'shell', 'cd /tmp');
     await page.waitForTimeout(700);

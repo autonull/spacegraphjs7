@@ -1,0 +1,147 @@
+import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
+import type { Find } from './find';
+import type { FrameStatus, FramesHandle } from './frames';
+import type { TermDef } from './layout';
+import type { Overlays } from './overlays';
+import type { Terms } from './terms';
+
+/**
+ * Focus and presence: which window the keyboard is bound to (or every
+ * window, while broadcast is on), the frame status derived from it,
+ * and the per-session screen wiring that keeps focus, selection, find
+ * and chrome in step when a session pushes output. The host lends the
+ * space, chrome, overlays and clock surfaces these ride on.
+ */
+
+export type FocusHost = {
+    defOf(key: string): TermDef | undefined;
+    terms: Pick<Terms, 'raise'>;
+    space(): TerminalTuiSpaceController | undefined;
+    overlays: Pick<Overlays, 'getSelection' | 'dropSelection' | 'focusIme' | 'blurIme'>;
+    find: Pick<Find, 'refreshIfActive'>;
+    frames(): FramesHandle | undefined;
+    /** Re-project after focus raises a window (deferred by the host). */
+    reproject(): void;
+    /** Repaint selection, find matches and the IME caret. */
+    repaint(): void;
+    readonly broadcastEl: HTMLElement;
+    status(text: string): void;
+};
+
+export type Focus = {
+    /** The window the keyboard is bound to, when any. */
+    key(): string | undefined;
+    set(key: string | undefined): void;
+    broadcastOn(): boolean;
+    toggleBroadcast(): void;
+    /** A window's frame status: unread/busy/idle/scroll at this instant. */
+    statusOf(key: string): FrameStatus;
+    /** Note that a window produced output: busy now, unread unless focused. */
+    markOutput(def: TermDef): void;
+    /** PTY sessions push screens; re-project that terminal on every push. */
+    wireScreen(def: TermDef): void;
+};
+
+const IDLE_STATUS: FrameStatus = { unread: false, busy: false, idle: '' };
+
+const formatAge = (ms: number): string => {
+    const seconds = Math.floor(ms / 1000);
+    if (seconds < 60) return `${seconds}s`;
+    const minutes = Math.floor(ms / 60000);
+    return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
+};
+
+export const mountFocus = (host: FocusHost): Focus => {
+    let focusedKey: string | undefined;
+    let broadcast = false;
+
+    const markOutput = (def: TermDef): void => {
+        def.lastOutputAt = Date.now();
+        if (focusedKey !== def.key) def.unread = true;
+    };
+
+    const wireScreen = (def: TermDef): void => {
+        // A custom program's title (vim, python, …) names its window until the
+        // user renames it; after that the manual title wins. Default-shell
+        // windows never adopt: shells like fish retitle on every prompt
+        // (`~/proj - fish`), which would churn the window's identity. Adopt
+        // once now: a title set during boot must not wait for more output.
+        const adoptTitle = (): void => {
+            const progTitle = def.shell.title?.();
+            if (progTitle && def.command && !def.titleCustom && progTitle !== def.title)
+                def.title = progTitle;
+        };
+        adoptTitle();
+        def.shell.onScreen((cause) => {
+            adoptTitle();
+            // Only real output counts as activity: a scroll reply redraws the same
+            // lines, and re-marking it would make every window look unread.
+            if (cause === 'output') markOutput(def);
+            // Output rewrites the visible cells: the selection no longer addresses
+            // text the user could see, so it goes with the old screen.
+            const dropped = host.overlays.getSelection()?.key === def.key;
+            if (dropped) host.overlays.dropSelection();
+            host.space()?.controller(def.key)?.refreshFromApp();
+            host.frames()?.syncChrome();
+            const found = host.find.refreshIfActive(def.key);
+            // The IME follows the cursor cell, and a dropped selection must go.
+            if (dropped || focusedKey === def.key || found) host.repaint();
+        });
+    };
+
+    const set = (key: string | undefined): void => {
+        focusedKey = key;
+        const def = key ? host.defOf(key) : undefined;
+        if (def) {
+            def.unread = false;
+            // Raise on focus (C1): the next projection puts this surface above
+            // overlapping neighbours, and hit-tests resolve in the same order.
+            host.terms.raise(def);
+            // Deferred: re-projecting now would rebuild the node DOM under an
+            // in-flight pointerdown and swallow the press this focus came from.
+            requestAnimationFrame(() => host.reproject());
+            // A simulated shell takes keys in its prompt part; a PTY app reads raw
+            // input itself, so only the simulated one needs a focused part.
+            if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+        }
+        if (key) host.space()?.focusTerminal(key);
+        // The IME composes into this textarea: focus follows the typing target.
+        if (key) host.overlays.focusIme();
+        else host.overlays.blurIme();
+        host.frames()?.setFocused(key);
+        host.repaint();
+        host.status(
+            key
+                ? `typing in ${def?.title ?? key} — Esc releases${broadcast ? ' · BROADCAST on' : ''}`
+                : 'camera free — click a terminal to type',
+        );
+    };
+
+    const toggleBroadcast = (): void => {
+        broadcast = !broadcast;
+        host.broadcastEl.setAttribute('aria-pressed', String(broadcast));
+        host.status(broadcast ? 'broadcast on — keys go to every terminal' : 'broadcast off');
+    };
+    host.broadcastEl.addEventListener('click', toggleBroadcast);
+
+    return {
+        key: () => focusedKey,
+        set,
+        broadcastOn: () => broadcast,
+        toggleBroadcast,
+        statusOf: (key) => {
+            const def = host.defOf(key);
+            if (!def) return IDLE_STATUS;
+            const busy = def.shell.busy();
+            const idleMs = Date.now() - def.lastOutputAt;
+            return {
+                unread: def.unread && focusedKey !== key,
+                busy,
+                idle: busy || idleMs < 5000 ? '' : formatAge(idleMs),
+                ...(def.shell.history ? { scroll: def.shell.history() } : {}),
+            };
+        },
+        markOutput,
+        wireScreen,
+    };
+};
