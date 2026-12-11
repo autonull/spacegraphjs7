@@ -651,6 +651,8 @@ test('a slow head drag keeps following the pointer across frames', async ({ page
     await page.mouse.down();
     await page.mouse.move(head.x + 30, head.y + 15, { steps: 3 });
     await page.waitForTimeout(600);
+    // The move affordance stays lit and pinned to the plate mid-drag.
+    expect(await affordancesOf(page)).toContain('move');
     await page.mouse.move(head.x + 160, head.y + 80, { steps: 10 });
     await page.mouse.up();
     await page.waitForTimeout(400);

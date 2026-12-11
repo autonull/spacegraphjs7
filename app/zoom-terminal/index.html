@@ -351,7 +351,9 @@
             /* Metaframe affordances — verbatim from app/pi-repl/hybrid.html. */
             .metaframe {
                 position: absolute;
-                z-index: 7;
+                /* Above the plate stack (frames.ts writes 5+index): an
+                   affordance outline under its own plate would be invisible. */
+                z-index: 1000;
                 pointer-events: none;
                 border: 1px solid
                     color-mix(in srgb, var(--mf-color, var(--accent)) 62%, transparent);
