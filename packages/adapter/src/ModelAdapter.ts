@@ -114,7 +114,7 @@ export abstract class ModelAdapter<
         const width = Math.round(bounds.max.x - bounds.min.x);
         const height = Math.round(bounds.max.y - bounds.min.y);
 
-        return `<div data-band="${node.kind}" style="width:${width}px;height:${height}px;box-sizing:border-box;border:1px dashed currentColor;border-radius:12px;opacity:.28;pointer-events:none;position:relative;font-family:inherit"><span style="position:absolute;bottom:2px;left:8px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">${header} · ${count}</span></div>`;
+        return `<div data-band="${node.kind}" style="width:${width}px;height:${height}px;box-sizing:border-box;border:1px dashed currentColor;border-radius: 0;opacity:.28;pointer-events:none;position:relative;font-family:inherit"><span style="position:absolute;bottom:2px;left:8px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase">${header} · ${count}</span></div>`;
     }
 
     /** Builds the renderer model of a domain model at one level. */

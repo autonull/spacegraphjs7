@@ -252,7 +252,7 @@ function directionalHtml(html: string, theme: RenderTheme): string {
 }
 
 function groupHtml(node: RenderNode, theme: RenderTheme): string {
-    return `<div style="width:100%;height:100%;box-sizing:border-box;border:1px solid ${theme.border};border-radius:16px;background:${theme.surfaceMuted};opacity:.55;font-family:${theme.fontFamily};color:${theme.text};padding:12px"><span style="font-size:11px;font-weight:600;line-height:16px">${node.label}</span></div>`;
+    return `<div style="width:100%;height:100%;box-sizing:border-box;border:1px solid ${theme.border};border-radius: 0;background:${theme.surfaceMuted};opacity:.55;font-family:${theme.fontFamily};color:${theme.text};padding:12px"><span style="font-size:11px;font-weight:600;line-height:16px">${node.label}</span></div>`;
 }
 
 export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
