@@ -106,8 +106,11 @@ windows keep their given names (shells like fish retitle on every prompt).
 The bottom-right corner carries the core minimap: a thumbnail of the whole
 wall with a viewport rectangle. Drag it to pan the camera, scroll over it
 to zoom, double-click it to fit everything, or `×` it down to a `Map` chip
-(click the chip to bring it back). Camera fits (dive, fit-all, focus
-chords) glide; under a reduced-motion preference they land instantly.
+(click the chip to bring it back). The header `map` button opts in and
+remembers the choice across reloads — it costs a second scene pass per
+throttled tick, so it stays off until asked for. Camera fits (dive,
+fit-all, focus chords) glide; under a reduced-motion preference they land
+instantly.
 
 ## Reading the wall at a glance
 

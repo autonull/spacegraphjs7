@@ -2,6 +2,8 @@ import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import {
     el,
     parseJson,
+    storeJson,
+    storedJson,
     supports,
     type OverlayQuad,
     type RendererEventMap,
@@ -36,7 +38,7 @@ import { bootBanner, createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
 import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
 import { LIGHT_SCHEME, SURFACE, THEME, type ChromeColors } from './theme';
-import { insideRect, type Rect } from './util';
+import { insideRect, setPressed, type Rect } from './util';
 
 /**
  * Zooming terminal: several shell TUI apps in one SpaceGraph, each framed by
@@ -136,8 +138,12 @@ const linkAt = (key: string, x: number, y: number): TerminalTuiLinkHit | undefin
     return snapshot ? terminalTuiLinkAt(snapshot, x, y) : undefined;
 };
 
-/** The minimap plugin instance (mounted disabled; header `map` toggles it). */
+/**
+ * The minimap plugin instance. The header `map` button opts in, and the
+ * choice survives reloads like the layout (see MINIMAP_KEY in boot).
+ */
 let minimap: MinimapPlugin | undefined;
+const MINIMAP_KEY = 'zoom-terminal:minimap-v1';
 
 const terms = createTerms({
     space: () => space,
@@ -697,19 +703,21 @@ const boot = async (): Promise<void> => {
     // keep the host's pointer/key routing out of its corner.
     const sg = renderer.getSpaceGraph();
     if (sg) {
-        // Off by default: the header `map` button opts in (it also spends a
+        // Off unless the header `map` opted in before (it also spends a
         // second scene pass per throttled tick whenever it is on).
+        const enabled = storedJson(MINIMAP_KEY) === true;
         minimap = new MinimapPlugin({
             position: 'bottom-right',
             size: 150,
             margin: 12,
             zoom: 600,
             alpha: 0.92,
-            enabled: false,
+            enabled,
             // Theme canvas colour, so the card thumbnails read against it.
             bgColor: LIGHT_SCHEME ? 0xeceff3 : 0x0e1013,
         });
         await sg.pluginManager.use(minimap);
+        setPressed(el('minimap-toggle'), enabled);
     }
     notes = mountNotes({
         stage,
@@ -798,7 +806,8 @@ el<HTMLButtonElement>('minimap-toggle').addEventListener('click', () => {
     if (!minimap) return;
     const on = !minimap.settings.enabled;
     minimap.setEnabled(on);
-    el<HTMLButtonElement>('minimap-toggle').setAttribute('aria-pressed', String(on));
+    setPressed(el('minimap-toggle'), on);
+    storeJson(MINIMAP_KEY, on);
 });
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

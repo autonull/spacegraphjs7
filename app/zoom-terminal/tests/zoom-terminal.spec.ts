@@ -333,6 +333,12 @@ test('the minimap pans and zooms the camera from its corner', async ({ page }) =
     await page.waitForTimeout(400);
     const zoomed = await viewportOf();
     expect(Math.abs(zoomed.zoom - panned.zoom)).toBeGreaterThan(0.01);
+
+    // The opt-in survives a reload, like the layout and notes do.
+    await page.reload();
+    await readyOf(page);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(minimap).toBeAttached();
 });
 
 /**
