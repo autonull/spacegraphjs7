@@ -197,6 +197,44 @@ export interface WidgetNodeData extends CoreNodeData {
     ariaValueMax?: number;
 }
 
+/** One chrome item in a frame head: a text chip, or a bordered glyph button. */
+export type FrameItem =
+    | { type: 'chip'; id: string; text: string; tone?: 'accent' | 'muted' }
+    | {
+          type: 'button';
+          act: string;
+          label: string;
+          pressed?: boolean;
+          ariaLabel?: string;
+      };
+
+/**
+ * FrameNode data: a window plate of `width`×`height` world units (the head
+ * strip of `headH` sits above it, excluded from height). Title/chips/buttons
+ * and the status pip are drawn by the node; hit areas are generated from the
+ * same layout. Colours are CSS colour strings.
+ */
+export interface FrameNodeData extends CoreNodeData {
+    width?: number;
+    height?: number;
+    headH?: number;
+    title?: string;
+    left?: readonly FrameItem[];
+    right?: readonly FrameItem[];
+    pip?: { tone: 'unread' | 'busy' | 'back'; text?: string } | null;
+    focused?: boolean;
+    alwaysHead?: boolean;
+    grip?: boolean;
+    fontFamily?: string;
+    colors?: {
+        panel?: string;
+        line?: string;
+        accent?: string;
+        muted?: string;
+        text?: string;
+    };
+}
+
 // Unified SpaceGraph Node Data - union of all node data types
 export type NodeData =
     | ShapeNodeData
@@ -220,7 +258,8 @@ export type NodeData =
     | CodeEditorNodeData
     | InstancedShapeNodeData
     | DOMNodeData
-    | WidgetNodeData;
+    | WidgetNodeData
+    | FrameNodeData;
 
 // For backwards compatibility - combines NodeData with HtmlNodeData
 export type SpaceGraphNodeData = NodeData & HtmlNodeData;

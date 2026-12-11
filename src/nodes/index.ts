@@ -8,6 +8,7 @@ export { ColorPickerNode } from './ColorPickerNode';
 export { DataNode } from './DataNode';
 export { DOMNode } from './DOMNode';
 export { DropdownNode } from './DropdownNode';
+export { FRAME_METRICS, FrameNode } from './FrameNode';
 export { GlobeNode } from './GlobeNode';
 export { GridNode } from './GridNode';
 export { GroupNode } from './GroupNode';
