@@ -238,6 +238,8 @@ export type RenderHitArea = {
     width: number;
     height: number;
     act?: string;
+    /** Pointer affordance this area offers; a backend with area outlines frames the area (buttons) or node (gestures) in its colour. */
+    affordance?: Affordance;
     role?: string;
     ariaLabel?: string;
     tabIndex?: number;
