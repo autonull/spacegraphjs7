@@ -46,6 +46,7 @@ export { SplitNode } from './SplitNode';
 export { StackingNode } from './StackingNode';
 export { SwitchNode } from './SwitchNode';
 export { TabContainerNode } from './TabContainerNode';
+export { TerminalScreenNode } from './TerminalScreenNode';
 export { TextMeshNode } from './TextMeshNode';
 export { TexturedMeshNode } from './TexturedMeshNode';
 export { ToggleNode } from './ToggleNode';
