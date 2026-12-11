@@ -58,6 +58,14 @@ export const WIDGET_TYPES: Readonly<Record<string, string>> = {
 
 export const WIDGET_KINDS: readonly string[] = Object.keys(WIDGET_TYPES);
 
+/**
+ * RenderNode kind for a native chrome frame (head strip + grip over a
+ * window's plate). The core `FrameNode` draws the plate from `data` and
+ * generates its own hit areas from the same layout, so hosts declare
+ * title/items/pip state only — never areas.
+ */
+export const FRAME_KIND = 'frame';
+
 /** What a mirror-item activation reports back: the node, plus its area when the item names one. */
 export type A11yTarget = { id: string; areaId?: string };
 
@@ -107,6 +115,48 @@ export function a11yItems(model: RenderModel): {
                     interactive: enabled,
                 },
             );
+        }
+        if (node.kind === FRAME_KIND) {
+            // Frame buttons exist as core-generated areas, not model hitAreas:
+            // derive their mirror items from the declared head items/pip.
+            const items = [
+                ...((data.left as readonly Record<string, unknown>[] | undefined) ?? []),
+                ...((data.right as readonly Record<string, unknown>[] | undefined) ?? []),
+            ];
+            for (const item of items) {
+                if (item.type !== 'button' || typeof item.act !== 'string') continue;
+                add(
+                    `${node.id}#${item.act}`,
+                    { id: node.id, areaId: item.act },
+                    {
+                        label:
+                            typeof item.ariaLabel === 'string'
+                                ? item.ariaLabel
+                                : typeof item.label === 'string'
+                                  ? item.label
+                                  : item.act,
+                        kind: 'button',
+                        interactive: enabled,
+                    },
+                );
+            }
+            const pip = data.pip as { tone?: string; text?: string } | undefined;
+            if (pip?.tone) {
+                add(
+                    `${node.id}#pip`,
+                    { id: node.id, areaId: 'pip' },
+                    {
+                        label:
+                            pip.tone === 'back'
+                                ? (pip.text ?? 'Scrolled back')
+                                : pip.tone === 'unread'
+                                  ? 'Unread output'
+                                  : 'Producing output',
+                        kind: 'button',
+                        interactive: enabled,
+                    },
+                );
+            }
         }
         for (const area of node.hitAreas ?? []) {
             if (area.role !== 'button') continue;
@@ -162,6 +212,17 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
+    }
+    if (node.kind === FRAME_KIND) {
+        const data: NodeData = {
+            ...node.data,
+            width: node.size?.[0] ?? (node.data?.width as number | undefined) ?? 200,
+            height: node.size?.[1] ?? (node.data?.height as number | undefined) ?? 100,
+            headH: (node.data?.headH as number | undefined) ?? 24,
+            interactive,
+            ...(node.parent ? { parent: node.parent } : {}),
+        };
+        return { id: node.id, type: 'FrameNode', label: node.label, position, data };
     }
     const widgetType = WIDGET_TYPES[node.kind];
     if (widgetType) {

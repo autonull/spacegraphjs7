@@ -33,6 +33,7 @@ import { SCENE_FEATURES } from 'spacegraphjs/world';
 import {
     a11yItems,
     edgeSpec,
+    FRAME_KIND,
     nodeSpec,
     spaceGraphTheme,
     WIDGET_KINDS,
@@ -52,7 +53,7 @@ const CAPABILITIES: RendererCapabilities = rendererCapabilities({
     emphasis: ['size', 'opacity', 'edgeThickness'],
     multiPointerHover: true,
     hitAreas: true,
-    widgetKinds: [...WIDGET_KINDS],
+    widgetKinds: [...WIDGET_KINDS, FRAME_KIND],
     affordanceFrames: true,
     overlayQuads: true,
     a11yMirror: true,

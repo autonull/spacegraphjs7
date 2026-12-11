@@ -227,6 +227,23 @@ describe('edgeSpec', () => {
     });
 });
 
+describe('nodeSpec frame kind', () => {
+    test('maps kind frame to the native FrameNode with plate size from size', () => {
+        const spec = nodeSpec(
+            node({
+                id: 'win:frame',
+                kind: 'frame',
+                label: 'Win',
+                size: [220, 110],
+                data: { headH: 24, focused: true },
+            }),
+            RENDER_THEME,
+        );
+        expect(spec.type).toBe('FrameNode');
+        expect(spec.data).toMatchObject({ width: 220, height: 110, headH: 24, focused: true });
+    });
+});
+
 describe('a11yItems', () => {
     const model = {
         nodes: [
@@ -286,6 +303,32 @@ describe('a11yItems', () => {
         expect(targets.get('run')).toEqual({ id: 'run' });
         expect(targets.get('frame#close')).toEqual({ id: 'frame', areaId: 'close' });
         expect(targets.get('frame#prog')).toEqual({ id: 'frame', areaId: 'prog' });
+    });
+
+    test('frame head buttons and pip derive mirror items with area targets', () => {
+        const frameModel = {
+            nodes: [
+                node({
+                    id: 'win:frame',
+                    kind: 'frame',
+                    label: 'Win',
+                    data: {
+                        left: [{ type: 'button', act: 'font-down', label: '−' }],
+                        right: [{ type: 'button', act: 'close', label: '×', ariaLabel: 'Close' }],
+                        pip: { tone: 'unread' },
+                    },
+                }),
+            ],
+            edges: [],
+        };
+        const { items, targets } = a11yItems(frameModel);
+        expect(items.map((item) => [item.id, item.label])).toEqual([
+            ['win:frame#font-down', '−'],
+            ['win:frame#close', 'Close'],
+            ['win:frame#pip', 'Unread output'],
+        ]);
+        expect(targets.get('win:frame#close')).toEqual({ id: 'win:frame', areaId: 'close' });
+        expect(targets.get('win:frame#pip')).toEqual({ id: 'win:frame', areaId: 'pip' });
     });
 
     test('disabled and negative-tabIndex items are listed but not traversable', () => {
