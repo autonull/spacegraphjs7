@@ -169,7 +169,8 @@ export abstract class Node extends Surface {
      * where no mesh intersection exists to post-resolve. Intersect the ray with
      * the node's content plane (local z=0, front face only) and test the local
      * point against the areas. The result competes by distance like any mesh
-     * hit, so an occluding node in front still wins the pick.
+     * hit (an area within the picker's claim epsilon of the closest hit
+     * wins the point; see `InteractionRaycaster.raycastNode`).
      */
     protected hitTestHitAreas(raycaster: THREE.Raycaster): HitResult | null {
         const areas = (this.data as { hitAreas?: readonly HitArea[] }).hitAreas;

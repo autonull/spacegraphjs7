@@ -194,3 +194,74 @@ describe('Node.hitAreaAt', () => {
         expect(new THREE.Vector3().x).toBe(0);
     });
 });
+
+describe('InteractionRaycaster area claims', () => {
+    const fakeSurface = (id: string, distance: number, areaId?: string) => {
+        const node = {
+            id,
+            hitTest: () =>
+                ({
+                    surface: node,
+                    point: new THREE.Vector3(0, 0, 0),
+                    localPoint: new THREE.Vector3(0, 0, 0),
+                    distance,
+                }) as any,
+            hitAreaAt: () => (areaId ? ({ id: areaId } as HitArea) : undefined),
+        } as any;
+        return node;
+    };
+
+    it('lets a near behind-area claim the point over a closer area-less hit', async () => {
+        const { InteractionRaycaster } = await import('../src/plugins/interaction/RaycasterHelper');
+        const sg = {
+            graph: {
+                nodes: new Map([
+                    ['screen', fakeSurface('screen', 100)],
+                    ['frame', fakeSurface('frame', 100.5, 'resize')],
+                ]),
+            },
+            renderer: {
+                renderer: { domElement: document.createElement('canvas') },
+                camera: (() => {
+                    const camera = new THREE.PerspectiveCamera();
+                    camera.position.set(0, 0, 1000);
+                    camera.lookAt(0, 0, 0);
+                    camera.updateMatrixWorld(true);
+                    return camera;
+                })(),
+            },
+        } as any;
+        const hit = new InteractionRaycaster(sg).raycastNode();
+        expect(hit?.node.id).toBe('frame');
+        expect(hit?.areaId).toBe('resize');
+    });
+
+    it('keeps the closest hit when no area claims the point', async () => {
+        const { InteractionRaycaster } = await import('../src/plugins/interaction/RaycasterHelper');
+        const mk = (nodes: [string, unknown][]) => {
+            const camera = new THREE.PerspectiveCamera();
+            camera.position.set(0, 0, 1000);
+            camera.lookAt(0, 0, 0);
+            camera.updateMatrixWorld(true);
+            return new InteractionRaycaster({
+                graph: { nodes: new Map(nodes) },
+                renderer: {
+                    renderer: { domElement: document.createElement('canvas') },
+                    camera,
+                },
+            } as any);
+        };
+        const body = mk([
+            ['screen', fakeSurface('screen', 100)],
+            ['frame', fakeSurface('frame', 100.5)],
+        ]).raycastNode();
+        expect(body?.node.id).toBe('screen');
+        expect(body?.areaId).toBeUndefined();
+        const far = mk([
+            ['screen', fakeSurface('screen', 100)],
+            ['frame', fakeSurface('frame', 105, 'resize')],
+        ]).raycastNode();
+        expect(far?.node.id).toBe('screen');
+        expect(far?.areaId).toBeUndefined();
+    });
+});

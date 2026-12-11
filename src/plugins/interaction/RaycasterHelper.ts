@@ -9,6 +9,9 @@ import { clientToNdc } from '../../utils/projection';
  * Raycasting helper for InteractionPlugin
  * Consolidates all raycasting logic into a single reusable class
  */
+/** How far behind the closest hit an area may sit and still claim the point. */
+const AREA_CLAIM_EPSILON = 1;
+
 export class InteractionRaycaster {
     readonly raycaster = new Raycaster();
     readonly mouse = new Vector2();
@@ -64,19 +67,40 @@ export class InteractionRaycaster {
         );
     }
 
-    /** The node under the pointer, with its winning hit area when the node declares areas. */
+    /**
+     * The node under the pointer, with its winning hit area when the node declares areas.
+     * An area claims its point: a hit carrying an area at the point outranks a nearer
+     * hit without one when both are within this distance (coplanar stacking offsets
+     * like a screen plane over its frame plate, plus float noise) — a grip corner
+     * overlapping a screen belongs to the frame, while the screen body in front
+     * keeps its picks. A deliberate stack farther apart than this still picks front.
+     */
     raycastNode(): { node: Node; point: Vector3; areaId?: string; area?: HitArea } | null {
-        const hit = this.closestHit(this.sg.graph.nodes.values(), (node) =>
-            node.hitTest(this.raycaster),
-        );
-        if (!hit) return null;
-        const area = hit.localPoint
-            ? hit.surface.hitAreaAt({ x: hit.localPoint.x, y: hit.localPoint.y })
-            : undefined;
+        this.raycaster.setFromCamera(this.mouse, this.sg.renderer.camera);
+        const hits: { node: Node; point: Vector3; distance: number; area?: HitArea }[] = [];
+        for (const node of this.sg.graph.nodes.values()) {
+            const hit = node.hitTest(this.raycaster);
+            if (!hit) continue;
+            const area = hit.localPoint
+                ? node.hitAreaAt({ x: hit.localPoint.x, y: hit.localPoint.y })
+                : undefined;
+            hits.push({
+                node,
+                point: hit.point,
+                distance: hit.distance,
+                ...(area ? { area } : {}),
+            });
+        }
+        if (!hits.length) return null;
+        hits.sort((a, b) => a.distance - b.distance);
+        const closest = hits[0]!;
+        const winner =
+            hits.find((hit) => hit.area && hit.distance <= closest.distance + AREA_CLAIM_EPSILON) ??
+            closest;
         return {
-            node: hit.surface,
-            point: hit.point,
-            ...(area !== undefined ? { areaId: area.id, area } : {}),
+            node: winner.node,
+            point: winner.point,
+            ...(winner.area !== undefined ? { areaId: winner.area.id, area: winner.area } : {}),
         };
     }
 
