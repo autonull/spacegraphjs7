@@ -1,4 +1,5 @@
 import {
+    bootAt,
     clickDock,
     defOf,
     expect,
@@ -10,7 +11,7 @@ import {
     typeIn,
     zt,
 } from './support';
-import { cellCenter, matrixOf, readyOf } from '../scripts/harness';
+import { cellCenter, matrixOf } from '../scripts/harness';
 
 test('the zoom-to head button frames without opening the control panel', async ({ page }) => {
     expect(await zt(page, 'panelOpen', 'build')).toBe(false);
@@ -513,17 +514,16 @@ test('an unread window shows a pip at rest; clicking it focuses', async ({ page 
 test('a program-set window title names the window head', async ({ page }) => {
     const code =
         "import sys,time;sys.stdout.write(chr(27)+']2;ZT_TITLE'+chr(7));sys.stdout.flush();time.sleep(30)";
-    await page.goto(
+    await bootAt(
+        page,
         `/?mode=pty&program=/usr/bin/python3&args=${encodeURIComponent(JSON.stringify(['-c', code]))}`,
     );
-    await readyOf(page);
     await page.waitForTimeout(1500);
     expect((await zt(page, 'defs')).find((def) => def.key === 'build')?.title).toBe('ZT_TITLE');
 });
 
 test('duplicate clones the focused terminal and focuses the copy', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     const source = await defOf(page, 'shell');
     await zt(page, 'setFocused', 'shell');
     await page.keyboard.press('Control+Shift+KeyD');
@@ -552,8 +552,7 @@ test('duplicate clones the focused terminal and focuses the copy', async ({ page
 });
 
 test('rename updates the def, the pane head, and the satellite header', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     await zt(page, 'setFocused', 'shell');
     await page.keyboard.press('Control+Shift+KeyR');
     await page.waitForTimeout(300);

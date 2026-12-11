@@ -8,6 +8,7 @@ import {
     type RenderModel,
 } from '@spacegraphjs/renderer';
 import { finiteNumber } from './layout';
+import { NOTE_PREFIX, noteId, noteIndexOf } from './node-ids';
 import {
     actButton,
     actOf,
@@ -80,9 +81,6 @@ const DEFAULT_WIDTH = 300;
 const DEFAULT_HEIGHT = 160;
 const STAGGER = 26;
 
-const noteKey = (n: number): string => `note:${n}`;
-const nOf = (key: string): number => Number(key.slice('note:'.length));
-
 export const mountNotes = (host: NotesHost): NotesController => {
     const notes: Note[] = [];
     const widgets = new Map<
@@ -105,7 +103,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
         saveTimer = setTimeout(save, 300);
     };
 
-    const findNote = (key: string): Note | undefined => notes.find((note) => note.n === nOf(key));
+    const findNote = (key: string): Note | undefined =>
+        notes.find((note) => note.n === noteIndexOf(key));
 
     /** The notes that live in the world (pinned ones are HUD widgets). */
     const worldNotes = (): Note[] => notes.filter((note) => !note.pinned);
@@ -168,8 +167,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
         root.addEventListener('click', (event) => {
             const act = actOf(event);
             if (act === 'copy') announceCopy(host.status, note.text, `copied note ${note.n}`);
-            if (act === 'pin') togglePin(noteKey(note.n));
-            if (act === 'close') remove(noteKey(note.n));
+            if (act === 'pin') togglePin(noteId(note.n));
+            if (act === 'close') remove(noteId(note.n));
         });
         widgets.set(note.n, { root, handle, dispose: () => root.remove() });
     };
@@ -231,7 +230,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         requestAnimationFrame(() => {
             host.stage
                 .querySelector<HTMLElement>(
-                    `[data-node-id="${noteKey(n)}"] [contenteditable="true"]`,
+                    `[data-node-id="${noteId(n)}"] [contenteditable="true"]`,
                 )
                 ?.focus();
         });
@@ -317,7 +316,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     // through the stage, so capture it where it is typed and save on idle.
     host.stage.addEventListener('input', (event) => {
         const id = nodeIdOf(event);
-        if (!id?.startsWith('note:')) return;
+        if (!id?.startsWith(NOTE_PREFIX)) return;
         const note = findNote(id);
         if (!note) return;
         note.text = targetOf(event)?.textContent ?? '';
@@ -337,7 +336,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     return {
         nodes: () =>
             worldNotes().map((note) => ({
-                id: noteKey(note.n),
+                id: noteId(note.n),
                 kind: 'note',
                 label: `note ${note.n}`,
                 position: [note.x + note.width / 2, note.y + note.height / 2, 0] as [
@@ -368,7 +367,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
                     minHeight: NOTE_MIN_HEIGHT,
                 },
             })),
-        keys: () => worldNotes().map((note) => noteKey(note.n)),
+        keys: () => worldNotes().map((note) => noteId(note.n)),
         rectOf: (key) => {
             const note = findNote(key);
             return note && !note.pinned

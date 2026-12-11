@@ -1,5 +1,4 @@
-import { allowClipboard, expect, framePointOf, test, zt } from './support';
-import { readyOf } from '../scripts/harness';
+import { allowClipboard, bootAt, expect, framePointOf, reload, test, zt } from './support';
 
 test('a note is a node in the space: editable, movable, pinnable', async ({ page }) => {
     await page.locator('#add-note').click();
@@ -48,8 +47,7 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
 
     // Notes persistence is on (TODO7 §1 step 2): text and the dragged
     // position survive a reload.
-    await page.reload();
-    await readyOf(page);
+    await reload(page);
     await page.waitForTimeout(600);
     expect(await zt(page, 'notes')).toEqual([key]);
     expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
@@ -88,8 +86,7 @@ test('a note copies its text from the frame head and the pinned widget', async (
 });
 
 test('a note dragged over a window head owns the overlap cleanly', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     await zt(page, 'addNote');
     await page.waitForTimeout(700);
     const [noteKey] = await zt(page, 'notes');

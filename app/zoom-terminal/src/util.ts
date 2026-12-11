@@ -1,6 +1,7 @@
 /** Shared helpers for the zoom-terminal host modules. */
 
 import { clamp, copyToClipboard } from '@spacegraphjs/renderer';
+import { keyOfNode } from './node-ids';
 
 /** An axis-aligned box in model space: a min corner plus a size. */
 export type Rect = {
@@ -46,14 +47,6 @@ export const MIRROR_MAX_ROWS = 200;
 export const offsetOrZero = (
     offset: readonly [number, number] | undefined,
 ): readonly [number, number] => offset ?? [0, 0];
-
-/** A node id's owner key: `build:12` → `build`, `note:3` → `note:3`. */
-export const keyOfNode = (id: string): string =>
-    id.startsWith('note:') ? id : id.slice(0, Math.max(0, id.lastIndexOf(':')));
-
-/** The key in front of a node-id suffix (`build:frame` → `build`), when it matches. */
-export const keyOfSuffixed = (id: string | undefined, suffix: string): string | undefined =>
-    id?.endsWith(suffix) ? id.slice(0, -suffix.length) : undefined;
 
 /** An event's target as an element (every routing guard starts here). */
 export const targetOf = (event: Event): HTMLElement | null => event.target as HTMLElement | null;

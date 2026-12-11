@@ -36,6 +36,36 @@ export type Box = { x: number; y: number; width: number; height: number };
  * and find highlights are canvas quads now, not DOM blocks). The probe insets
  * by a pixel so a hairline outline on the box edge cannot satisfy it.
  */
+/** Boot a mode probe (or other URL) and wait for the host. */
+export const bootAt = async (page: Page, url: string): Promise<void> => {
+    await page.goto(url);
+    await readyOf(page);
+};
+
+/** Reload and wait for the host to boot the saved layout. */
+export const reload = async (page: Page): Promise<void> => {
+    await page.reload();
+    await readyOf(page);
+};
+
+/** Wait until a projected node exists (a satellite opens, a note pins). */
+export const waitNode = async (page: Page, id: string): Promise<void> => {
+    await page.waitForFunction(
+        (nodeId) => window.__zt.renderer.getModel()?.nodes.some((node) => node.id === nodeId),
+        id,
+    );
+};
+
+/** A projected node's world size, once it exists. */
+export const nodeSizeOf = async (page: Page, id: string) => {
+    const size = await page.evaluate(
+        (nodeId) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === nodeId)?.size,
+        id,
+    );
+    if (!size) throw new Error(`no node size ${id}`);
+    return size;
+};
+
 export const overlayPaintedIn = (page: Page, box: Box): Promise<boolean> =>
     page.evaluate((rect) => {
         const canvas = document.querySelector<HTMLCanvasElement>(

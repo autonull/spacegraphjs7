@@ -69,6 +69,12 @@ export type TermDef = TermBase & {
     z: number;
 };
 
+/** Windows in raise order: the projection draws bottom-to-top. */
+export const zAsc = (defs: readonly TermDef[]): TermDef[] => [...defs].sort((a, b) => a.z - b.z);
+
+/** Windows topmost-first: hit tests resolve in this order. */
+export const zDesc = (defs: readonly TermDef[]): TermDef[] => zAsc(defs).reverse();
+
 // v2: `offset` used to be the first row's centre; it is now the matrix's
 // top-left. Old saved offsets would lift every window by half its height.
 const LAYOUT_KEY = 'zoom-terminal:layout-v2';

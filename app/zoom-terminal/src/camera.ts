@@ -1,5 +1,6 @@
 import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import type { TermDef } from './layout';
+import { keyboardId, panelId, screenId } from './node-ids';
 
 /**
  * Camera fits: frame exactly the windows that exist (matrix, open
@@ -25,9 +26,9 @@ export type Camera = {
 
 /** A terminal's live node ids: its matrix plus whichever docked satellites are open. */
 const dockIds = (def: TermDef): readonly string[] => [
-    `${def.key}:screen`,
-    ...(def.panelOpen ? [`${def.key}:panel`] : []),
-    ...(def.keyboardOpen ? [`${def.key}:keyboard`] : []),
+    screenId(def.key),
+    ...(def.panelOpen ? [panelId(def.key)] : []),
+    ...(def.keyboardOpen ? [keyboardId(def.key)] : []),
 ];
 
 export const createCamera = (host: CameraHost): Camera => {
@@ -37,7 +38,7 @@ export const createCamera = (host: CameraHost): Camera => {
         duration = 0.45,
     ): void => host.renderer.fit(ids, { padding: 16, insets, duration });
 
-    const fitTerminal = (key: string): void => fitIds([`${key}:screen`]);
+    const fitTerminal = (key: string): void => fitIds([screenId(key)]);
 
     return {
         fitAll: (duration = 0.45) =>
@@ -49,7 +50,7 @@ export const createCamera = (host: CameraHost): Camera => {
         fitTerminal,
         fitPanel: (key) => {
             const def = host.defs().find((entry) => entry.key === key);
-            fitIds(def ? dockIds(def) : [`${key}:screen`]);
+            fitIds(def ? dockIds(def) : [screenId(key)]);
         },
         centre: () => {
             const centre = host.renderer.getViewport?.()?.center;

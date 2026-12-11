@@ -6,7 +6,6 @@ import {
     type OverlayQuad,
     type RenderModel,
 } from '@spacegraphjs/renderer';
-import type { GraphSpec } from 'spacegraphjs';
 import {
     mountTerminalTuiSpace,
     type TerminalCell,
@@ -31,7 +30,7 @@ import { mountOverlays } from './overlays';
 import { mountFind } from './find';
 import { createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
-import { persistLayout, type TermDef } from './layout';
+import { persistLayout, zAsc, zDesc, type TermDef } from './layout';
 import { areaIdAt } from './live-node';
 import { createPageSink, rendererEvent } from './page-sink';
 import { mountModeChip } from './mode-chip';
@@ -133,12 +132,8 @@ const pageSink = createPageSink(renderer);
 /** Model-space bounds per terminal, filled by `project()` from the row nodes. */
 const worldRects = new Map<string, Rect>();
 
-/** The last fragments handed to `project()`: notes re-project through them. */
-let lastSpecs: readonly GraphSpec[] = [];
-
-/** Terminals in stacking order (raise-on-focus, C1). */
-const zAsc = (): TermDef[] => [...terms.defs].sort((a, b) => a.z - b.z);
-const zDesc = (): TermDef[] => zAsc().reverse();
+/** Set once the space is mounted: notes re-project only after that. */
+let mounted = false;
 
 const projection = mountProjection({
     defs: () => terms.defs,
@@ -159,7 +154,7 @@ const projection = mountProjection({
 const geometry = createGeometry({
     projectWorld,
     worldRects,
-    defsDesc: () => zDesc(),
+    defsDesc: () => zDesc(terms.defs),
     overNote: (point) => overNote(point),
     inFrameChrome: (point) => overChrome(point),
     headHeight: HEAD_H,
@@ -178,14 +173,14 @@ const {
     worldRectToScreen,
 } = geometry;
 
-const project = (specs: readonly GraphSpec[]): RenderModel => {
-    lastSpecs = specs;
+const project = (): RenderModel => {
+    mounted = true;
     return projection.project();
 };
 
 /** Re-project the space without waiting for a terminal to produce output. */
 const reproject = (): void => {
-    if (lastSpecs.length) renderer.setModel(project(lastSpecs));
+    if (mounted) renderer.setModel(project());
 };
 
 /** Re-project the whole space (frames ride the model now, no pinning pass). */
@@ -437,7 +432,7 @@ mountPointer({
 
 /** Frame stacking order, mirroring projection: terminals by z, notes last. */
 const frameKeys = (): readonly string[] => [
-    ...zAsc().map((def) => def.key),
+    ...zAsc(terms.defs).map((def) => def.key),
     ...(notes?.keys() ?? []),
 ];
 

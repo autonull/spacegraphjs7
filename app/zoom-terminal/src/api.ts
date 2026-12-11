@@ -4,6 +4,7 @@ import type { Bars } from './bars';
 import type { FrameStatus, FramesHandle } from './frames';
 import type { Keyboards } from './keyboard';
 import { areaWorldRect } from './live-node';
+import { frameId, screenId } from './node-ids';
 import type { TermDef } from './layout';
 import type { NotesController } from './notes';
 import type { Overlays } from './overlays';
@@ -180,7 +181,7 @@ const createApi = (host: ApiHost) => {
         screenBox: (key: string) => {
             // The matrix is a canvas plane now: its screen box comes from the
             // model rect projected, like dock areas — no DOM node to measure.
-            const node = host.renderer.getModel()?.nodes.find((n) => n.id === `${key}:screen`);
+            const node = host.renderer.getModel()?.nodes.find((n) => n.id === screenId(key));
             if (!node) return undefined;
             const [cx, cy] = node.position;
             const [w, h] = node.size ?? [0, 0];
@@ -193,7 +194,7 @@ const createApi = (host: ApiHost) => {
                 const world = host.frames.anchorPoint(key, areaId);
                 return world ? screenPointOf(world) : undefined;
             }
-            const rect = areaRectOf(`${key}:frame`, areaId);
+            const rect = areaRectOf(frameId(key), areaId);
             return rect ? centreOf(rect) : undefined;
         },
         dockPoint: (id: string, areaId: string) => {

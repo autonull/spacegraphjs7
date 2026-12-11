@@ -4,6 +4,7 @@ import type { Find } from './find';
 import type { TermDef } from './layout';
 import type { Overlays } from './overlays';
 import type { Terms } from './terms';
+import { noteIndexOf, SCREEN_SUFFIX } from './node-ids';
 import { announceCopy, insideEvent, nodeIdOf, ownerKeyOf } from './util';
 
 /**
@@ -81,7 +82,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     const copyNoteText = (key: string): void => {
         const text = host.noteText(key);
         if (!text) host.status('nothing to copy');
-        else announceCopy(host.status, text, `copied note ${key.replace('note:', '')}`);
+        else announceCopy(host.status, text, `copied note ${noteIndexOf(key)}`);
     };
 
     document.addEventListener(
@@ -96,7 +97,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
             // refocuses from the click: its own press owns the gesture, and
             // window focus moves on grab (frames) or not at all (plates).
             const key =
-                (nodeIdOf(event)?.endsWith(':screen')
+                (nodeIdOf(event)?.endsWith(SCREEN_SUFFIX)
                     ? host.keyAtPointer(event.clientX, event.clientY)
                     : undefined) ||
                 ownerKeyOf(event) ||

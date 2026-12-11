@@ -1,8 +1,9 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
 import type { PlateHeadItem, PlateItem, PlateRow } from 'spacegraphjs/types';
-import type { TermDef } from './layout';
 import type { ChromeColors } from './theme';
-import { forgetPresses, insideRect, keyOfSuffixed, offsetOrZero, type Rect } from './util';
+import { zAsc, type TermDef } from './layout';
+import { keyOfSuffixed, screenId } from './node-ids';
+import { forgetPresses, insideRect, offsetOrZero, type Rect } from './util';
 
 /** Gap between a terminal and its docked satellite, in world units. */
 export const DOCK_GAP = 12;
@@ -108,8 +109,9 @@ export const createDocked = (cfg: DockedConfig): Docked => {
     const remember = (defs: readonly TermDef[]): void => {
         if (known === defs) return;
         known = defs;
-        stacked = [...defs].sort((a, b) => b.z - a.z);
-        ranks = new Map(stacked.map((def, index) => [def.key, defs.length - 1 - index]));
+        const asc = zAsc(defs);
+        stacked = [...asc].reverse();
+        ranks = new Map(asc.map((def, index) => [def.key, index]));
     };
 
     const rectOf = (def: TermDef): Rect => {
@@ -288,7 +290,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             remember(defs);
             return openDefs(defs).map((def) => ({
                 id: cfg.edgeId(def.key),
-                source: `${def.key}:screen`,
+                source: screenId(def.key),
                 target: `${def.key}${cfg.suffix}`,
                 kind: cfg.edgeKind,
             }));

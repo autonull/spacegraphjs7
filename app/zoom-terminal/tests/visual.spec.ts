@@ -1,5 +1,16 @@
-import { boot, defOf, expect, framePointOf, glyphsPaintedIn, test, typeIn, zt } from './support';
-import { cellCenter, matrixOf, readyOf } from '../scripts/harness';
+import {
+    boot,
+    bootAt,
+    defOf,
+    expect,
+    framePointOf,
+    glyphsPaintedIn,
+    reload,
+    test,
+    typeIn,
+    zt,
+} from './support';
+import { cellCenter, matrixOf } from '../scripts/harness';
 
 test('the minimap pans and zooms the camera from its corner', async ({ page }) => {
     const minimap = page.locator('.sg-minimap');
@@ -40,8 +51,7 @@ test('the minimap pans and zooms the camera from its corner', async ({ page }) =
     expect(Math.abs(zoomed.zoom - panned.zoom)).toBeGreaterThan(0.01);
 
     // The opt-in survives a reload, like the layout and notes do.
-    await page.reload();
-    await readyOf(page);
+    await reload(page);
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(minimap).toBeAttached();
 });
@@ -266,8 +276,7 @@ test('terminal glyphs render in a monospace font', async ({ page }) => {
 });
 
 test('echoed URLs render as links with untouched metrics', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     await typeIn(page, 'shell', 'echo go https://example.com/path?q=1 end');
     await page.waitForTimeout(700);
     // The glyph runs carry the URL as link segments at exact cell offsets —
@@ -301,8 +310,7 @@ test('echoed URLs render as links with untouched metrics', async ({ page }) => {
 
 test('reduced motion frames the terminal in one jump', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
-    await readyOf(page);
+    await bootAt(page, '/');
     const viewportOf = () => page.evaluate(() => window.__zt.renderer.getViewport());
     await zt(page, 'fitAll');
     await page.waitForTimeout(50);

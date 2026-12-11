@@ -1,6 +1,7 @@
 import type { RenderModel, RendererEventMap } from '@spacegraphjs/renderer';
 import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import type { TerminalSink } from 'spacegraphjs/terminal';
+import { FRAME_SUFFIX, KEYBOARD_SUFFIX, PANEL_SUFFIX } from './node-ids';
 
 /**
  * The host's renderer sink: model projection, frame/docked chrome click
@@ -16,7 +17,11 @@ export const createPageSink = (renderer: SpaceGraphRenderer): TerminalSink<Rende
         // Frame/docked chrome clicks are frames.ts/docked.ts business;
         // forwarding them to the space would blur typing focus.
         const off = renderer.on('nodeClick', ({ id }) => {
-            if (!id.endsWith(':frame') && !id.endsWith(':panel') && !id.endsWith(':keyboard'))
+            if (
+                !id.endsWith(FRAME_SUFFIX) &&
+                !id.endsWith(PANEL_SUFFIX) &&
+                !id.endsWith(KEYBOARD_SUFFIX)
+            )
                 callback(id);
         });
         return () => off();

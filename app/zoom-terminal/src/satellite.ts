@@ -1,5 +1,6 @@
 import { clamp } from '@spacegraphjs/renderer';
 import { createDocked, DOCK_GAP, type Docked, type DockedHost } from './docked';
+import { PANEL_SUFFIX } from './node-ids';
 import type { TermDef } from './layout';
 import {
     fractionSize,
@@ -192,7 +193,7 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
 
     const docked = createDocked({
         ...host,
-        suffix: ':panel',
+        suffix: PANEL_SUFFIX,
         edgeId: (key) => `${key}:satellite-link`,
         edgeKind: 'satellite',
         noun: 'panel',

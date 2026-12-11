@@ -14,6 +14,7 @@ import { clamp, type RenderNode } from '@spacegraphjs/renderer';
 import { FRAME_METRICS } from 'spacegraphjs/nodes';
 import type { TermDef } from './layout';
 import type { ChromeColors } from './theme';
+import { FRAME_SUFFIX, frameId, keyOfSuffixed, NOTE_PREFIX } from './node-ids';
 import { cellHeight, cellWidth, type WorldRect } from './render';
 import {
     MAX_COLUMNS,
@@ -25,7 +26,6 @@ import {
     NOTE_MIN_HEIGHT,
     forgetPresses,
     insideRect,
-    keyOfSuffixed,
 } from './util';
 
 export { FRAME_METRICS };
@@ -103,8 +103,6 @@ type Gesture = {
     widthPx: number;
     rect: WorldRect;
 };
-
-const FRAME_SUFFIX = ':frame';
 
 const chip = (id: string, text: string, tone: 'accent' | 'muted') => ({
     type: 'chip' as const,
@@ -304,10 +302,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         if (!rect) return undefined;
         const def = host.defOf(key);
         const status = host.statusOf(key);
-        const title = def?.title ?? key.replace('note:', 'note ');
+        const title = def?.title ?? key.replace(NOTE_PREFIX, 'note ');
         const pip = pipOf(def, status);
         return {
-            id: `${key}${FRAME_SUFFIX}`,
+            id: frameId(key),
             kind: 'frame',
             label: title,
             // Per-window z band (keys arrive in stack order): frame plate at

@@ -8,7 +8,8 @@ import {
     type TerminalLinkRange,
     type TerminalTuiSnapshot,
 } from 'spacegraphjs/terminal';
-import type { TermDef } from './layout';
+import { zAsc, type TermDef } from './layout';
+import { screenId } from './node-ids';
 import { SURFACE } from './theme';
 import type { Rect } from './util';
 
@@ -65,7 +66,7 @@ const matrixNode = (
     const [left, top] = def.offset;
     worldRects.set(def.key, { x: left, y: top - height, width, height });
     return {
-        id: `${def.key}:screen`,
+        id: screenId(def.key),
         kind: 'tui-screen',
         label: def.title,
         position: [left + width / 2, top - height / 2, rank + 0.5],
@@ -95,13 +96,11 @@ export const mountProjection = (host: ProjectionHost) => ({
         host.worldRects.clear();
         const nodes: RenderNode[] = [];
         // Matrix nodes bottom-to-top, each in its rank band (see matrixNode).
-        [...host.defs()]
-            .sort((a, b) => a.z - b.z)
-            .forEach((def, rank) => {
-                const snapshot = host.snapshotOf(def.key);
-                if (snapshot?.rows.length)
-                    nodes.push(matrixNode(def, snapshot, host.worldRects, host, rank));
-            });
+        zAsc(host.defs()).forEach((def, rank) => {
+            const snapshot = host.snapshotOf(def.key);
+            if (snapshot?.rows.length)
+                nodes.push(matrixNode(def, snapshot, host.worldRects, host, rank));
+        });
         nodes.push(...host.extraNodes(host.defs()));
         return { nodes, edges: host.extraEdges(host.defs()) };
     },

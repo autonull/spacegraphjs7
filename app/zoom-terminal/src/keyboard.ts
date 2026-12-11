@@ -1,4 +1,5 @@
 import { createDocked, DOCK_GAP, type Docked, type DockedHost } from './docked';
+import { KEYBOARD_SUFFIX } from './node-ids';
 import { sequenceForToken } from './keys';
 import type { TermDef } from './layout';
 import { fractionSize, offsetOrZero } from './util';
@@ -152,7 +153,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
 
     return createDocked({
         ...host,
-        suffix: ':keyboard',
+        suffix: KEYBOARD_SUFFIX,
         edgeId: (key) => `${key}:keyboard-link`,
         edgeKind: 'keyboard',
         noun: 'keyboard',

@@ -8,10 +8,13 @@ import {
     framePointOf,
     mirrorTextOf,
     modelNodeOf,
+    nodeSizeOf,
+    reload,
     test,
+    waitNode,
     zt,
 } from './support';
-import { matrixOf, readyOf } from '../scripts/harness';
+import { matrixOf } from '../scripts/harness';
 
 test('the control satellite is a graph node with font and grid steppers', async ({ page }) => {
     expect(await modelNodeOf(page, 'build:panel')).toBeUndefined();
@@ -19,16 +22,13 @@ test('the control satellite is a graph node with font and grid steppers', async 
 
     await zt(page, 'togglePanel', 'build');
     await page.waitForTimeout(400);
-    await page.waitForFunction(
-        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
-        'build:panel',
-    );
+    await waitNode(page, 'build:panel');
     expect(await zt(page, 'panels')).toEqual(['build']);
     const model = await page.evaluate(() => window.__zt.renderer.getModel());
     expect(model?.nodes.map((node) => node.id)).toContain('build:panel');
     // The satellite attends its terminal; it never rivals it for space.
-    const termSize = model!.nodes.find((node) => node.id === 'build:screen')!.size!;
-    const panelSize = model!.nodes.find((node) => node.id === 'build:panel')!.size!;
+    const termSize = await nodeSizeOf(page, 'build:screen');
+    const panelSize = await nodeSizeOf(page, 'build:panel');
     expect(panelSize[0]).toBeLessThan(termSize[0] * 0.6);
     expect(panelSize[1]).toBeLessThan(termSize[1] * 0.75);
     // The plate is a native node, not a DOM card.
@@ -91,17 +91,13 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     await zt(page, 'setFocused', 'notes');
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(500);
-    await page.waitForFunction(
-        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
-        'notes:keyboard',
-    );
+    await waitNode(page, 'notes:keyboard');
     expect(await zt(page, 'keyboards')).toEqual(['notes']);
     await zt(page, 'fitPanel', 'notes');
     await page.waitForTimeout(800);
     // The keyboard attends its terminal; it never rivals it for space.
-    const model = await page.evaluate(() => window.__zt.renderer.getModel());
-    const termSize = model!.nodes.find((node) => node.id === 'notes:screen')!.size!;
-    const kbSize = model!.nodes.find((node) => node.id === 'notes:keyboard')!.size!;
+    const termSize = await nodeSizeOf(page, 'notes:screen');
+    const kbSize = await nodeSizeOf(page, 'notes:keyboard');
     expect(kbSize[0]).toBeLessThan(termSize[0] * 0.75);
     expect(kbSize[1]).toBeLessThan(termSize[1] * 0.6);
     // The keyboard is a native plate, not a DOM card.
@@ -141,13 +137,9 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
         .toContain('Unknown command: Q');
 
     // Open state persists with the layout.
-    await page.reload();
-    await readyOf(page);
+    await reload(page);
     await page.waitForTimeout(600);
-    await page.waitForFunction(
-        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
-        'notes:keyboard',
-    );
+    await waitNode(page, 'notes:keyboard');
     expect(await zt(page, 'keyboardOpen', 'notes')).toBe(true);
 
     // The head carries no title label — the × button alone hides it.
@@ -158,10 +150,7 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     await zt(page, 'setFocused', 'notes');
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(400);
-    await page.waitForFunction(
-        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
-        'notes:keyboard',
-    );
+    await waitNode(page, 'notes:keyboard');
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(400);
     await expect.poll(() => modelNodeOf(page, 'notes:keyboard')).toBeUndefined();
@@ -172,10 +161,7 @@ test('the on-screen keyboard navigates the line and repeats held keys', async ({
     await zt(page, 'setFocused', 'notes');
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(500);
-    await page.waitForFunction(
-        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
-        'notes:keyboard',
-    );
+    await waitNode(page, 'notes:keyboard');
     await zt(page, 'fitPanel', 'notes');
     await page.waitForTimeout(800);
 

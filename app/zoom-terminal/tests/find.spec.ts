@@ -1,5 +1,5 @@
-import { defOf, expect, overlayPaintedIn, rowBox, test, typeIn, zt } from './support';
-import { matrixOf, readyOf } from '../scripts/harness';
+import { bootAt, defOf, expect, overlayPaintedIn, rowBox, test, typeIn, zt } from './support';
+import { matrixOf } from '../scripts/harness';
 
 test('find highlights matches in the focused terminal and steps through them', async ({ page }) => {
     await typeIn(page, 'shell', 'clear; seq 1 12');
@@ -34,8 +34,7 @@ test('find highlights matches in the focused terminal and steps through them', a
 });
 
 test('find can match case-insensitively from the find bar', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     await typeIn(page, 'shell', 'seq 1 12');
     await page.waitForTimeout(600);
     await zt(page, 'setFocused', 'shell');
@@ -64,8 +63,7 @@ test('find can match case-insensitively from the find bar', async ({ page }) => 
 });
 
 test('find steps to a match older than the viewport and scrolls to it', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     await typeIn(page, 'shell', 'echo ZT_OLD_TOKEN');
     await page.waitForTimeout(400);
     await typeIn(page, 'shell', 'seq 1 60');

@@ -1,5 +1,5 @@
-import { expect, frameLabelOf, test, typeIn, zt } from './support';
-import { cellCenter, readyOf } from '../scripts/harness';
+import { bootAt, expect, frameLabelOf, test, typeIn, zt } from './support';
+import { cellCenter } from '../scripts/harness';
 
 const CAPABILITIES = [
     'pty',
@@ -62,8 +62,7 @@ test('boots four framed shells in one space', async ({ page }) => {
 });
 
 test('the mode chip re-enables the system shell', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     expect(await zt(page, 'mode')).toBe('sim');
     await page.locator('#mode').click();
     await expect.poll(() => zt(page, 'mode')).toBe('pty');
@@ -81,8 +80,7 @@ test('capabilities are a superset of today, so no workstream can drop one', asyn
 });
 
 test('simulated fallback keeps the virtual shell working', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     expect(await zt(page, 'mode')).toBe('sim');
     await typeIn(page, 'shell', 'ls');
     await page.waitForTimeout(500);
@@ -115,8 +113,7 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
 });
 
 test('the simulated shell guards its filesystem and clears the view', async ({ page }) => {
-    await page.goto('/?mode=sim');
-    await readyOf(page);
+    await bootAt(page, '/?mode=sim');
     await typeIn(page, 'shell', 'mkdir drafts');
     await typeIn(page, 'shell', 'mkdir drafts');
     await typeIn(page, 'shell', 'touch missing/file');
