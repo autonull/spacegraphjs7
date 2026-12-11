@@ -18,7 +18,8 @@ Playwright only matches `*.spec.ts`, unit tests are `*.test.ts`).
 Current state at handoff: 57/57 zoom e2e, 13/13 app unit tests,
 library tests green (`test/terminal-text.test.ts`,
 `test/terminal-mirror.test.ts`, renderer 32/32), `pnpm run check`
-clean. Landed on the way here: titlebar font steppers (`a148f009`),
+clean.
+Landed on the way here: titlebar font steppers (`a148f009`),
 camera extraction (`c748d11c`), cell-metrics lift into
 `spacegraphjs/terminal` (`bbad71e3`), PTY mirror snapshot lift
 (`edd46237`), `el()` lift into `@spacegraphjs/renderer`
@@ -27,6 +28,25 @@ camera extraction (`c748d11c`), cell-metrics lift into
 metaframe stylesheet (`0ff161e7`). Layout, sim scrollback and notes
 persist across reloads; PTY sessions relaunch fresh in their saved
 cwd.
+
+**Status after the Phase 0–2 foundation change (2026-12-10):**
+Phase 0 done (counts in §2). Phase 2 foundation landed (§4.1–4.4):
+contract hit areas + `areaId` events + `widgetKinds`, core post-pick
+area resolution (`hitAreaAt`, `HoverManager`, raycaster,
+`InteractionPlugin` click/dblclick), adapter widget-kind mapping
+(`button`/`slider`/`toggle`). Phase 1 landed in the adapter only:
+native affordance outlines on a 2D overlay canvas for
+declared-affordance nodes; zoom-terminal and pi-repl stay on the DOM
+metaframe fallback via their existing `metaWidget: false` opt-out
+(their targets are DOM sub-elements / cursor+chip semantics a
+node outline cannot express yet — see Phase 1/3 below). Text spike
+verdict: **NO-GO for label-heavy consumers** (frames, satellites,
+keyboard) until widget labels regenerate per zoom band; discrete
+button/slider/toggle consumers are GO at near-1:1 zoom. No consumer
+migrated this change, so at-rest UI and shots are unchanged by
+construction. Evidence: `pnpm run check` clean; renderer 34/34,
+adapter 28/28, root 1742/1742 (244 files); zoom e2e 58/58 (57 + new
+backend-outline/hit-area test); pi-repl hybrid metaframe subset 9/9.
 
 ---
 
@@ -74,12 +94,15 @@ cwd.
   action buttons — a _hover-actions_ feature) and contract
   `mountMetaframes` (`packages/renderer/src/metaframe.ts`, DOM divs
   fed by `elementFromPoint` + `getBoundingClientRect()` pinning).
-  The adapter declares `affordanceFrames: true`
-  (`packages/spacegraph-renderer/src/index.ts:41`) on the strength
-  of the core widget, while zoom-terminal disables per-node
-  `metaWidget` and mounts its own metaframes. Outline ≠ actions:
-  this plan moves the _outline_ only; hover action buttons stay a
-  core DOM feature until Phase 2's focus model covers them.
+  Correction to the original draft: `HoverMetaWidget` is registered
+  nowhere by default and never runs in the adapter path
+  (`chrome: false` at mount), so `affordanceFrames: true` rested on
+  nothing. It is now honest (§4.4 landed): the adapter draws native
+  outlines itself (§5 Phase 1). Outline ≠ actions: this plan moves
+  the _outline_ only; hover action buttons stay a core DOM feature
+  until Phase 2's focus model covers them. Hosts that draw their own
+  chrome opt out of the backend outline with the existing
+  `data.metaWidget === false` (both existing hosts do).
 - **Native widget nodes exist in core but not through the
   contract.** `WidgetNode` and subclasses (`ButtonNode`,
   `SliderNode`, `PanelNode`, … in `src/nodes/`) render as WebGL
@@ -111,6 +134,16 @@ rect reads; `overlays.ts` selection/find px positioning (rects
 already world-derived); `docked.ts`/`satellite.ts`/`keyboard.ts`
 HTML markup + DOM act routing; `index.html` plate grammar px;
 `MinimapPlugin` px settings + injected styles.
+
+Phase 0 counts (2026-12-10, `grep` over app + contract + interaction
+code; renderer-internal canvas-rect reads in core picking are
+sanctioned §1.1 conversions, not host measurement): `frames.ts`
+`place(`×1, `offsetHeight`×2, `clipPath`×1; `overlays.ts` `place(`×1;
+`notes.ts` `getBoundingClientRect`×2 (meta-widget drag); contract
+`metaframe.ts` rect×3 + `elementFromPoint`×1, `meta-widget.ts`
+rect×5 + `offsetHeight`×2; `MinimapPlugin.ts` rect×1 + px settings.
+Phase 3 deletes the `frames.ts` row, Phase 5 the `overlays.ts` /
+find rows, Phase 7 the `meta-widget.ts` chrome row.
 
 ## 3. Target architecture
 
@@ -156,21 +189,45 @@ Rules that follow from the diagram:
 ariaLabel?, tabIndex? }[]` on the contract node, mapped through
    `mapping.ts` into core node data. Areas hit-test before the node
    body; the topmost area at the point wins.
+   **Landed.** Convention pinned: `x`/`y` are the minimum corner in
+   the node's centred local frame (the `HitResult.localPoint` frame,
+   x∈[−w/2,w/2]); last declared wins. Resolution is post-pick on the
+   winning node only (`hitAreaAt`), so areas outside the node's mesh
+   are unhittable for now — grip overhangs need a pre-pick local test
+   (Phase 3 design point). `act`-based pre-emption of
+   drag/box-select/background-pan is **not** implemented:
+   attribution only.
 2. **Area attribution in events** — adapter `nodeClick` /
    `hoverChange` payloads gain optional `areaId` (and
    `pointerId` already rides along under `multiPointerHover`).
    Absent on backends without areas; hosts branch on capability,
    never on backend identity.
+   **Landed** for `nodeClick`, `nodeDoubleClick`, and `hoverChange`
+   (core `node:click`/`node:dblclick`/`node:pointerenter|leave` +
+   contract + adapter, incl. the `{node}` widget payload id
+   fallback). **Remaining:** pointerdown/up area events — Phase 4's
+   hold-to-repeat and park-drag need area attribution at press time,
+   before click synthesis.
 3. **Widget kinds through the contract** — `mapping.ts` maps
    declared widget kinds (`button`, `slider`, `panel`, …) to the
    core `WidgetNode` subclasses instead of `ShapeNode`, carrying
    label/color/state fields the spike (Phase 2) shows are needed.
    `maxDomNodes` pressure drops as kinds move native — report the
    count in the phase PR.
+   **Landed for `button`/`slider`/`toggle`** (the true core
+   `WidgetNode` family; `widgetKinds` capability + `supportsWidgetKind`).
+   `panel` and friends are DOM `HtmlNode` subclasses in core, so they
+   are deliberately excluded — mapping them would reintroduce DOM
+   nodes. Callbacks cannot cross the contract: state goes in via
+   `data`, out via click/change events. `maxDomNodes` pressure:
+   unchanged this change (no consumer migrated yet).
 4. **Affordance capability honesty** — `affordanceFrames: true`
    must mean "the backend draws outlines natively" (Phase 1). Until
    then the adapter either drops the flag or the claim is recorded
    here as debt. No third state.
+   **Landed.** The flag now means: the adapter draws a tinted outline
+   around hovered nodes with declared `affordances`, unless the node
+   sets `data.metaWidget === false` (host draws its own chrome).
 
 ## 5. Phases
 
@@ -185,6 +242,7 @@ Re-verify the §2 inventory against the tree; add per-file px
 measurement counts. Exit: inventory matches `grep` reality
 (`getBoundingClientRect`, `offsetHeight`, `place(`, `clipPath`,
 `elementFromPoint` in app + contract code).
+**Done** — counts recorded in §2 (2026-12-10).
 
 ### Phase 1 — Native affordance outlines (WebGL backend)
 
@@ -197,6 +255,24 @@ to Phase 2 text; overlay compositing above HTML nodes (second
 alpha canvas vs accept occlusion until Phase 3 removes DOM
 heads). Gate: zoom + hybrid metaframe e2e green on the backend
 path; `pin()` rect reads gone from that path; shots parity.
+**Landed in the adapter; hosts not flipped.** Spike decisions:
+second alpha **2D canvas** above the CSS3D layer (same-scene WebGL
+paints under `HtmlNode` cards — rejected; second WebGL canvas is
+the upgrade path only if perspective fidelity fails); screen-constant
+2px stroke + 2px pad on the projected bounds (world-unit pad goes
+sub-pixel at overview — rejected); resize nub at parity; icon chips
+deferred to Phase 2 text. Redraws on hover/camera/drag/resize only
+(no per-frame loop). `pin()` is gone from the backend path; hosts
+that declare affordances and do not opt out get outlines natively.
+**Remaining flip blockers:** zoom's affordance targets are DOM
+sub-elements (head/grip/buttons), not nodes — unflippable until
+Phase 3; pi-repl's DOM metaframe also owns cursor, icon chip, and
+the `active()` test surface — flip needs cursor+chip parity in the
+backend (or an accepted test-surface change). Both hosts currently
+opt out via `metaWidget: false`, so no double-draw and no visual
+change. Gate evidence: new zoom e2e probe test (backend outline
+pixels + `areaId` click), zoom 58/58, pi-repl hybrid metaframe
+subset green.
 
 ### Phase 2 — Hit areas + widget kinds (contract + adapter spike)
 
@@ -209,6 +285,23 @@ visually-hidden DOM mirror is needed for screen readers — default:
 mirror buttons only, recorded either way). Go/no-go per consumer
 (frames, satellites, keyboard, meta-widgets); a no-go keeps that
 consumer DOM under the §6 register, reason recorded.
+**Foundation landed; spike verdict NO-GO for label-heavy consumers.**
+Contract/core/adapter pieces are in (§4 status). Text: `WidgetNode`
+labels are a fixed-res canvas at 2× widget size drawn once at init,
+regenerated only on label/value change — no zoom-band hook exists,
+so magnification blur above ~2× is guaranteed by construction.
+Per-consumer: **GO** discrete `button`/`slider`/`toggle` at
+near-1:1 zoom (none migrated yet); **NO-GO** frames, satellites,
+keyboard, meta-widget heads until band regeneration lands (design:
+nodes subscribe to `zoomband:change`, or adapter re-spec per band —
+pick in the Phase 2 remainder). A11y remains open: `tabIndex`/
+`role`/`ariaLabel` now travel in data, but `FocusManager` still
+ignores `tabIndex`/`disabled`, focused widgets have no keyboard
+activation, and the hidden-mirror decision is unmade
+(`AccessibilityLayer` is the precedent). No consumer migrates
+before the mirror decision. Also remaining: unify the two
+`WidgetNodeData` definitions; `act` pre-emption of drag/box/pan;
+outside-mesh areas.
 
 ### Phase 3 — Frames as native nodes (zoom-terminal)
 
@@ -220,6 +313,17 @@ Re-verify the slow-drag regression against renderer hit-attribution
 (capture semantics move from DOM element to core drag state).
 Gate: full zoom e2e (57), shots, `index.html` loses the plate
 grammar.
+**Blocked on Phase 2's remainder** (band regeneration for head/
+chip/readout labels; a11y mirror decision). Facilitation notes for
+whoever lands it: the frame node must let body hits fall through to
+the matrix node (`.pane-surface` clicks type today); head height
+becomes a world-unit constant; stacking is already model order
+(`zAsc`, notes last) — CSS z-index in `syncChrome` just mirrors it;
+`CHROME_SELECTOR` cell-picking exclusion must retire in lockstep
+with hit-area attribution; overhang grips need the pre-pick local
+test from §4.1. `frames.ts:388` re-queues rects while a metaframe
+is active — with backend outlines that cue disappears, so refresh
+must key off hover/viewport events instead.
 
 ### Phase 4 — Satellites + keyboard native
 
@@ -229,6 +333,12 @@ Steppers and keys as hit-area nodes on their docked bodies
 that existed to survive DOM re-projection. Sticky modifiers and
 hold-to-repeat are state — untouched. Gate: satellite park/follow/
 side e2e, keyboard repeat, shots `06`/`12`.
+**Blocked on Phase 2's remainder, plus one contract gap:** keyboard
+hold-to-repeat starts on pointerdown, so area attribution must
+exist at press time (§4.2 remaining item) before click-only
+migration. Park-drag, sticky modifiers, and satellite act logic
+stay host state; flex ratios in CSS become node-local area rects;
+`aria-pressed` parity needs the a11y mirror decision.
 
 ### Phase 5 — Selection + find highlights native
 
@@ -237,6 +347,14 @@ already computes); delete `.zt-selection-layer` divs. IME textarea
 stays (§6) anchored by the same cell-rect math, converting to px
 only at the DOM boundary. Gate: selection/copy + find e2e; assert
 no selection-layer element at rest.
+**Not started; one seam decision needed first.** The Phase 1
+overlay canvas exists in the adapter, but selection/find rects are
+computed host-side (world rects already exist at
+`geometry.ts` cell math) and the contract has no overlay-rects
+channel. Decide: an optional `setOverlayQuads` contract seam
+(host pushes world rects + tint, adapter draws), or core-owned
+selection state. The former is smaller and matches the existing
+adapter overlay.
 
 ### Phase 6 — Terminal glyphs via renderer text (conditional)
 
@@ -245,6 +363,9 @@ Only when renderer text matches DOM fidelity at fractional zoom
 work (`terminalTuiMatrixHTML` → glyph runs) is renderer scope,
 gated on Phase 2's text verdict. Until then the DOM matrix is a
 registered §6 island, reviewed on Phase 6's gate.
+**Unchanged.** Phase 2's text verdict (fixed-res label textures, no
+band regeneration) is also the current evidence against renderer
+glyph text at fractional zoom.
 
 ### Phase 7 — HUD and meta-widgets onto the same seams
 
@@ -252,19 +373,24 @@ registered §6 island, reviewed on Phase 6's gate.
 exception); `meta-widget.ts` chrome (heads/resize) migrates to
 hit-area nodes — pinned-note bodies stay `contenteditable` per
 §6. Sequenced last so nothing migrates twice.
+**Not started.** Recommendation recorded for the decider: register
+`MinimapPlugin` as a permanent §6 exception (screen-space by nature
+per §1.2; settings move to core-owned HUD units only if a concrete
+host need appears). Meta-widget chrome migration stays blocked on
+Phase 3's native-frame work.
 
 ## 6. DOM-island register (exhaustive; anything not listed is a bug)
 
-| Island               | Home                    | Reason                                       | Expiry                                       |
-| -------------------- | ----------------------- | -------------------------------------------- | -------------------------------------------- |
-| IME textarea         | `overlays.ts`           | browsers compose only into editable elements | none expected                                |
-| find/rename inputs   | `find.ts`, `bars.ts`    | text entry + IME                             | Phase 2 focus model, if it covers text entry |
-| note bodies          | `notes.ts`, meta-widget | `contenteditable` editing/undo/a11y          | none expected                                |
-| glyph matrix         | `render.ts`             | fractional-zoom fidelity                     | Phase 6 gate                                 |
-| live region          | `index.html`            | screen-reader announcements                  | none expected                                |
-| DOM metaframes       | `metaframe.ts`          | fallback backend path                        | Phase 1 (per-backend)                        |
-| hover action buttons | `HoverMetaWidget`       | core DOM feature, actions ≠ outlines         | Phase 2 focus model                          |
-| minimap HUD          | `MinimapPlugin`         | screen-space by nature                       | Phase 7 decision                             |
+| Island               | Home                    | Reason                                       | Expiry                                                                          |
+| -------------------- | ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| IME textarea         | `overlays.ts`           | browsers compose only into editable elements | none expected                                                                   |
+| find/rename inputs   | `find.ts`, `bars.ts`    | text entry + IME                             | Phase 2 focus model, if it covers text entry                                    |
+| note bodies          | `notes.ts`, meta-widget | `contenteditable` editing/undo/a11y          | none expected                                                                   |
+| glyph matrix         | `render.ts`             | fractional-zoom fidelity                     | Phase 6 gate                                                                    |
+| live region          | `index.html`            | screen-reader announcements                  | none expected                                                                   |
+| DOM metaframes       | `metaframe.ts`          | fallback backend path                        | Phase 1 landed in adapter; zoom until Phase 3, pi-repl until cursor/chip parity |
+| hover action buttons | `HoverMetaWidget`       | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                             |
+| minimap HUD          | `MinimapPlugin`         | screen-space by nature                       | Phase 7: recommend permanent exception                                          |
 
 ## 7. Risks and decisions register
 
@@ -287,6 +413,30 @@ hit-area nodes — pinned-note bodies stay `contenteditable` per
   add per-frame reprojection. Overlay features stay immediate
   (§3); frame _content_ changes (chips, readouts) ride the
   existing settle/clock sync points only.
+- **Overlay shape decided** (Phase 1): 2D alpha canvas in the
+  adapter, screen-constant stroke. Same-scene WebGL outlines paint
+  under `HtmlNode` DOM cards, so they cannot frame cards; a second
+  WebGL canvas remains the upgrade only if 2D quad fidelity fails
+  in perspective. The canvas is a permanent adapter surface (DPR,
+  resize) per the compositing risk above — hosts selecting bare
+  `canvas` elements must exclude `[data-sg-affordance-overlay]`.
+- **Host chrome opt-out** (Phase 1): `data.metaWidget === false`
+  suppresses the backend outline (existing core semantics, now
+  shared). This is what keeps zoom/pi-repl pixel-identical on the
+  DOM fallback; flipping a host means removing the opt-out only
+  after its targets are nodes.
+- **Hit-area convention pinned** (§4.1): centred-local min-corner,
+  last-declared-wins, post-pick resolution on the winning node.
+  Distance-wins picking (not model order) remains core behaviour
+  for whole nodes; areas inherit that divergence under tilt —
+  revisit only on a recorded overlap misclick.
+- **Widget-kind scope** (§4.3): only the true `WidgetNode` family
+  (`button`/`slider`/`toggle`) maps native. DOM widget subclasses
+  (`PanelNode` etc.) stay on the shape/html paths.
+- **Text spike verdict** (Phase 2): NO-GO for frames/satellites/
+  keyboard/meta-widget heads; GO for discrete widgets near 1:1.
+  Revisit when band regeneration exists — that hook is the next
+  Phase 2 work item, ahead of any consumer migration.
 
 ## 8. Standing triggers carried from TODO8 (unchanged)
 
