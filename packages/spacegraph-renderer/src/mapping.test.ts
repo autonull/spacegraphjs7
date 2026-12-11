@@ -235,12 +235,19 @@ describe('nodeSpec frame kind', () => {
                 kind: 'frame',
                 label: 'Win',
                 size: [220, 110],
+                affordances: ['move'],
                 data: { headH: 24, focused: true },
             }),
             RENDER_THEME,
         );
         expect(spec.type).toBe('FrameNode');
-        expect(spec.data).toMatchObject({ width: 220, height: 110, headH: 24, focused: true });
+        expect(spec.data).toMatchObject({
+            width: 220,
+            height: 110,
+            headH: 24,
+            focused: true,
+            affordances: ['move'],
+        });
     });
 });
 
@@ -253,12 +260,19 @@ describe('nodeSpec plate kind', () => {
                 kind: 'plate',
                 label: 'Win controls',
                 size: [220, 150],
+                affordances: ['activate'],
                 data: { title: 'Win controls', rows },
             }),
             RENDER_THEME,
         );
         expect(spec.type).toBe('PlateNode');
-        expect(spec.data).toMatchObject({ width: 220, height: 150, title: 'Win controls', rows });
+        expect(spec.data).toMatchObject({
+            width: 220,
+            height: 150,
+            title: 'Win controls',
+            rows,
+            affordances: ['activate'],
+        });
     });
 });
 

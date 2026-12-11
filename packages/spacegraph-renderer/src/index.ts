@@ -78,7 +78,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     #overlay: HTMLCanvasElement | null = null;
     #overlayDpr = 1;
     #resizeObserver: ResizeObserver | undefined;
-    #hovered = new Map<number, string>();
+    #hovered = new Map<number, { id: string; areaId?: string }>();
     // Host-pushed world rects (selection/find highlights), redrawn from this
     // list on every camera/drag/resize pass so the host never re-measures.
     #overlayQuads: readonly OverlayQuad[] = [];
@@ -444,28 +444,69 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             }
         }
         let cursor: string | undefined;
-        for (const id of this.#hovered.values()) {
+        for (const { id, areaId } of this.#hovered.values()) {
             const node = sg.graph.queryEngine.getNode(id);
             if (!node) continue;
-            const nodeData = node.data as { affordances?: unknown; metaWidget?: unknown };
+            const nodeData = node.data as {
+                affordances?: unknown;
+                metaWidget?: unknown;
+                hitAreas?: unknown;
+            };
             // `metaWidget: false` is the host's existing "I draw my own hover
             // chrome" opt-out (core HoverMetaWidget honours it the same way);
             // hosts on the DOM metaframe fallback keep it and draw no double frame.
             if (nodeData.metaWidget === false) continue;
             const declared = nodeData.affordances;
             const first = Array.isArray(declared) ? declared[0] : undefined;
-            const info =
-                typeof first === 'string' ? AFFORDANCES[first as MetaframeAffordance] : undefined;
-            if (!info) continue;
+            if (typeof first !== 'string' || !AFFORDANCES[first as MetaframeAffordance]) continue;
+            // A hovered area's own affordance wins (buttons activate, the
+            // grip resizes, the head moves); the node declaration is the
+            // opt-in, so hosts that declare nothing draw nothing.
+            const areas = (
+                Array.isArray(nodeData.hitAreas) ? nodeData.hitAreas : []
+            ) as readonly {
+                id?: unknown;
+                affordance?: unknown;
+                x?: unknown;
+                y?: unknown;
+                width?: unknown;
+                height?: unknown;
+            }[];
+            const area = areaId !== undefined ? areas.find((entry) => entry?.id === areaId) : undefined;
+            const effective = (
+                typeof area?.affordance === 'string' &&
+                AFFORDANCES[area.affordance as MetaframeAffordance]
+                    ? area.affordance
+                    : first
+            ) as MetaframeAffordance;
+            const info = AFFORDANCES[effective];
             cursor = info.cursor;
             const bounds = node.bounds;
             if (!bounds.width || !bounds.height) continue;
+            // Activate areas outline the area itself (the DOM metaframe
+            // framed buttons); gestures outline the whole node (move/resize
+            // framed the owning element). Areas are centred-local: convert
+            // through the bounds origin.
+            const rect =
+                effective === 'activate' &&
+                area &&
+                typeof area.x === 'number' &&
+                typeof area.y === 'number' &&
+                typeof area.width === 'number' &&
+                typeof area.height === 'number'
+                    ? {
+                          x: bounds.x + area.x + bounds.width / 2,
+                          y: bounds.y + area.y + bounds.height / 2,
+                          width: area.width,
+                          height: area.height,
+                      }
+                    : bounds;
             const z = node.position.z;
             const corners = [
-                [bounds.x, bounds.y],
-                [bounds.x + bounds.width, bounds.y],
-                [bounds.x + bounds.width, bounds.y + bounds.height],
-                [bounds.x, bounds.y + bounds.height],
+                [rect.x, rect.y],
+                [rect.x + rect.width, rect.y],
+                [rect.x + rect.width, rect.y + rect.height],
+                [rect.x, rect.y + rect.height],
             ].map(([x, y]) => this.projectWorld([x!, y!, z]));
             if (corners.some((corner) => !corner)) continue;
             const points = corners.map((corner) => ({
@@ -478,7 +519,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             const maxY = Math.max(...points.map((point) => point.y)) + 2;
             ctx.save();
             ctx.globalAlpha = 0.85;
-            if (first === 'zoom') {
+            if (effective === 'zoom') {
                 ctx.globalAlpha = 0.09;
                 ctx.fillStyle = info.color;
                 ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
@@ -487,7 +528,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             ctx.strokeStyle = info.color;
             ctx.lineWidth = 2;
             ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
-            if (first === 'resize') {
+            if (effective === 'resize') {
                 ctx.fillStyle = info.color;
                 ctx.fillRect(maxX - 7, maxY - 7, 7, 7);
             }
@@ -613,7 +654,10 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
                 // Re-insert so iteration order stays most-recent-first for
                 // the single OS cursor and the last-drawn chip.
                 this.#hovered.delete(pointerId ?? 0);
-                this.#hovered.set(pointerId ?? 0, id);
+                this.#hovered.set(pointerId ?? 0, {
+                    id,
+                    ...(areaId !== undefined ? { areaId } : {}),
+                });
             }
             this.emit('hoverChange', {
                 id,

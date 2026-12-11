@@ -290,6 +290,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             width: node.size?.[0] ?? (node.data?.width as number | undefined) ?? 200,
             height: node.size?.[1] ?? (node.data?.height as number | undefined) ?? 100,
             interactive,
+            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'PlateNode', label: node.label, position, data };
@@ -301,6 +302,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             height: node.size?.[1] ?? (node.data?.height as number | undefined) ?? 100,
             headH: (node.data?.headH as number | undefined) ?? 24,
             interactive,
+            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'FrameNode', label: node.label, position, data };
