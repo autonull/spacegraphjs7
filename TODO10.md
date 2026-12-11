@@ -71,6 +71,18 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   the plugin-owned host. Live check reads `pty · fish`; 66/66 e2e green
   (3.9 min). Ten-cold-start evidence and the spawn-failure status remain
   before the phase closes.
+- 2026-12-11 — Phase 2 landed in the working tree: the e2e suite is split
+  by topic (`boot`, `windows`, `input`, `notes`, `find`, `satellites`,
+  `persistence`, `visual`) behind one `tests/support.ts` fixture (`page`
+  clears storage once per tab and boots the seed windows); 66/66 e2e green
+  at 2 workers in 2.5–2.9 min (target ≤2.5); 40 unit tests (was 31);
+  `tests/support.ts` is 226 lines and the largest spec is 600 lines
+  (was one 2237-line file).
+  `src/cell-math.ts` now holds the pure grid math (cell, block, selection
+  rows, wheel lines) with 9 unit tests; `src/live-node.ts` owns the live
+  area lookups shared by `main.ts` and `api.ts`; the shortcut help table
+  moved from `shortcuts.ts` to its only consumer, `bars.ts`; the `__zt`
+  type is derived from `api.ts` instead of copied into `scripts/harness.ts`.
 
 ## Revision notes
 

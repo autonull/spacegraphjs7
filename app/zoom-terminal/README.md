@@ -153,16 +153,22 @@ itself remains the trust boundary.
   program's working directory, so a new window opens where the focused one is.
 - `src/pty-app.ts` — client `TerminalTuiApp` adapter over that mirror
   (`screen()`/`cell()` reads, input/resize/scroll writes, history position).
-- `src/main.ts` — `mountTerminalTuiSpace` supplies each terminal's styled
-  rows, but the host projects one native canvas matrix node per terminal
-  (see `src/render.ts`): the library's glyph runs as a single canvas texture
-  over exact cell rects, so no per-row box can seam, alias or drift at
-  fractional zoom. Font size (`def.scale`) and grid size
-  (`columns`×`rows`) are two independent controls. Selection and composed
-  input are the host's own screen-space surfaces (see `src/overlays.ts`):
-  renderer overlay quads over the space and a caret-anchored IME textarea,
-  so the terminal grid stays the model's business (clicks and pastes reach a
-  program only when it negotiated them).
+- `src/main.ts` — the host assembly root: renderer, space, notes and every
+  UI module (bars, find, focus, frames, overlays, pointer, satellites,
+  shortcuts) plus the menubar buttons. Boot lives in `src/boot.ts` and frame
+  gesture/action routing in `src/frame-host.ts`.
+- `src/boot.ts` — renderer mount, the minimap opt-in, notes, the PTY probe,
+  initial definitions and the clock; `src/frame-host.ts` — frame gestures and
+  actions over `src/frames.ts`.
+- `src/initial-defs.ts` — saved-vs-seed window definitions (first window
+  program/args, sim scrollback restore); `src/mode-chip.ts` — the header
+  mode chip (`pty`/`sim`, retry).
+- `src/cell-math.ts` — pure grid math: point→cell, cell block→world rect,
+  selection rows, wheel lines. `src/live-node.ts` — frame and plate hit
+  areas resolved on the live projected node.
+- `src/page-sink.ts` — the renderer sink and event seam; `src/link-hover.ts`
+  — the hovered bare URL in a window; `src/metaframes.ts` — live hover
+  affordances over the frames.
 - `src/frames.ts` — native `frame` graph nodes over each window's rect,
   patched into the renderer as they change: head = move grip, corner =
   resize grip, activity/scroll chips, backend-drawn affordance outlines.
@@ -173,7 +179,8 @@ itself remains the trust boundary.
 - `src/terms.ts` — terminal lifecycle: live definitions, sessions, and
   the add/duplicate/reopen/tile/remove paths over the host's space.
 - `src/geometry.ts` — world↔screen projection math: pixels per unit,
-  cell coordinates, and pointer-to-cell resolution over model rects.
+  cell coordinates, and pointer-to-cell resolution over model rects
+  (the pure arithmetic lives in `src/cell-math.ts`).
 - `src/camera.ts` — camera fits over exactly the live node ids (matrices,
   open satellites, notes), so stale nodes never inflate the framed box.
 - `src/keys.ts` — the one key-sequence table behind the on-screen keyboard
@@ -190,7 +197,12 @@ itself remains the trust boundary.
   satellite and the keyboard: parked-by-drag offsets, press/click
   attribution, DOM-interception resolution over matrix cards.
 - `src/render.ts` — projection: definitions + snapshots become the graph
-  model (one matrix node per terminal, in per-window z bands).
+  model (one native canvas matrix node per terminal, in per-window z bands),
+  so the library's glyph runs as one canvas texture over exact cell rects and
+  no per-row box can seam, alias or drift at fractional zoom. Font size
+  (`def.scale`) and grid size (`columns`×`rows`) stay independent controls;
+  selection and composed input are screen-space surfaces (see
+  `src/overlays.ts`), so the terminal grid stays the model's business.
 - `src/session.ts` — the one session surface both backends implement
   (simulated shell and PTY mirror): screen pushes, history, scroll, cwd.
 - `src/shell-app.ts` — simulated shell fallback (same session surface).
@@ -215,7 +227,7 @@ itself remains the trust boundary.
 
 ```sh
 pnpm --dir app/zoom-terminal exec tsc --noEmit
-pnpm exec vitest run app/zoom-terminal/tests/keys.test.ts app/zoom-terminal/tests/layout.test.ts  # unit (repo root)
+pnpm exec vitest run app/zoom-terminal/tests  # unit (repo root)
 pnpm --dir app/zoom-terminal run test:e2e    # boots pty host + vite
 pnpm --dir app/zoom-terminal run shot        # screenshots/*.png
 pnpm --dir app/zoom-terminal run render-bench  # rAF frame budget (software GL headless)
