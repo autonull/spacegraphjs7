@@ -34,6 +34,7 @@ export { NoteNode } from './NoteNode';
 export { type NodePalette, type NodeTheme, NODE_PALETTE, paletteOf } from './palette';
 export { PanelNode } from './PanelNode';
 export { ParticleNode } from './ParticleNode';
+export { PlateNode } from './PlateNode';
 export { PortNode } from './PortNode';
 export { ProcessNode } from './ProcessNode';
 export { ProgressBarNode } from './ProgressBarNode';

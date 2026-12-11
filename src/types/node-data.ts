@@ -235,6 +235,80 @@ export interface FrameNodeData extends CoreNodeData {
     };
 }
 
+/**
+ * One item in a plate row: a label, a centred output readout, an empty flex
+ * spacer, or a bordered button. `width` fixes the item in world units;
+ * `flex` shares the leftover row width by weight. A button with neither is
+ * auto-sized from its label.
+ */
+export type PlateItem =
+    | {
+          type: 'label';
+          text: string;
+          width?: number;
+          flex?: number;
+          tone?: 'accent' | 'muted' | 'text';
+          align?: 'left' | 'center' | 'right';
+      }
+    | { type: 'output'; text: string; flex?: number }
+    | { type: 'space'; flex?: number }
+    | {
+          type: 'button';
+          act: string;
+          label: string;
+          ariaLabel?: string;
+          pressed?: boolean;
+          width?: number;
+          flex?: number;
+      };
+
+/** One body row of a plate: fixed `height`, or a `flex` share of the body. */
+export interface PlateRow {
+    items: readonly PlateItem[];
+    flex?: number;
+    height?: number;
+}
+
+/** One button in a plate head (right-aligned, auto width from its label). */
+export interface PlateHeadItem {
+    act: string;
+    label: string;
+    ariaLabel?: string;
+    pressed?: boolean;
+}
+
+/**
+ * PlateNode data: an opaque docked control panel of `width`×`height` world
+ * units (head strip included). The node draws the panel from this data and
+ * generates its hit areas from the same layout. Colours are CSS colour
+ * strings.
+ */
+export interface PlateNodeData extends CoreNodeData {
+    width?: number;
+    height?: number;
+    headH?: number;
+    title?: string;
+    titleAct?: string;
+    titleAriaLabel?: string;
+    headItems?: readonly PlateHeadItem[];
+    rows?: readonly PlateRow[];
+    foot?: readonly PlateItem[];
+    pad?: number;
+    gap?: number;
+    itemGap?: number;
+    fontSize?: number;
+    radius?: number;
+    fontFamily?: string;
+    colors?: {
+        panel?: string;
+        line?: string;
+        accent?: string;
+        muted?: string;
+        text?: string;
+        button?: string;
+    };
+}
+
 // Unified SpaceGraph Node Data - union of all node data types
 export type NodeData =
     | ShapeNodeData
@@ -259,7 +333,8 @@ export type NodeData =
     | InstancedShapeNodeData
     | DOMNodeData
     | WidgetNodeData
-    | FrameNodeData;
+    | FrameNodeData
+    | PlateNodeData;
 
 // For backwards compatibility - combines NodeData with HtmlNodeData
 export type SpaceGraphNodeData = NodeData & HtmlNodeData;
