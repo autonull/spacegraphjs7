@@ -40,6 +40,7 @@ export class MinimapPlugin extends BaseSystemPlugin {
     private orthoCamera!: OrthographicCamera;
     private isDragging = false;
     private container: HTMLElement | undefined = undefined;
+    private thumbnail: HTMLCanvasElement | undefined = undefined;
     private indicator: HTMLElement | undefined = undefined;
     private chip: HTMLButtonElement | undefined = undefined;
     private collapsed = false;
@@ -65,6 +66,7 @@ export class MinimapPlugin extends BaseSystemPlugin {
     setEnabled(enabled: boolean): void {
         this.settings.enabled = enabled;
         if (this.container) this.container.style.display = enabled && !this.collapsed ? '' : 'none';
+        if (this.thumbnail) this.thumbnail.style.display = enabled && !this.collapsed ? '' : 'none';
         if (this.chip) this.chip.style.display = enabled && this.collapsed ? '' : 'none';
         this.sg.requestFrame?.();
     }
@@ -87,7 +89,9 @@ export class MinimapPlugin extends BaseSystemPlugin {
         window.removeEventListener('pointermove', this._onPointerMove);
         window.removeEventListener('pointerup', this._onPointerUp);
         this.container?.remove();
+        this.thumbnail?.remove();
         this.chip?.remove();
+        this.thumbnail = undefined;
         this.container = undefined;
         this.indicator = undefined;
         this.chip = undefined;
@@ -248,6 +252,9 @@ export class MinimapPlugin extends BaseSystemPlugin {
         this.collapsed = collapsed;
         if (this.container)
             this.container.style.display = collapsed ? 'none' : this.settings.enabled ? '' : 'none';
+        if (this.thumbnail)
+            this.thumbnail.style.display =
+                collapsed || !this.settings.enabled ? 'none' : '';
         if (collapsed) this._ensureChip();
         if (this.chip) this.chip.style.display = collapsed && this.settings.enabled ? '' : 'none';
         this._updateOverlay();
@@ -334,6 +341,27 @@ export class MinimapPlugin extends BaseSystemPlugin {
         renderer.render(this.sg.renderer.scene, this.orthoCamera);
         renderer.setScissorTest(false);
         renderer.setViewport(0, 0, cw, ch);
+        this._blitThumbnail(left, top, size);
+    }
+
+    /**
+     * Copy the thumbnail pass into a DOM canvas. The next main-scene clear
+     * would erase the GL rect until the following throttled pass (flicker);
+     * the DOM copy sits under the overlay chrome and survives every clear.
+     */
+    private _blitThumbnail(left: number, top: number, size: number): void {
+        const gl = this.sg.renderer.renderer.domElement;
+        const thumb = this.thumbnail;
+        if (!thumb || !gl.clientWidth) return;
+        const pr = gl.width / gl.clientWidth;
+        const w = Math.max(1, Math.round(size * pr));
+        if (thumb.width !== w || thumb.height !== w) {
+            thumb.width = w;
+            thumb.height = w;
+        }
+        const ctx = thumb.getContext('2d');
+        if (!ctx) return;
+        ctx.drawImage(gl, Math.round(left * pr), Math.round(top * pr), w, w, 0, 0, w, w);
     }
 
     // Overlay pass: border + main-camera viewport rectangle. Cheap; runs every frame.
@@ -411,6 +439,17 @@ export class MinimapPlugin extends BaseSystemPlugin {
                 this._setCollapsed(true);
             });
 
+            this.thumbnail = DOMUtils.createElement('canvas');
+            this.thumbnail.className = 'sg-minimap-thumb';
+            this.thumbnail.setAttribute('aria-hidden', 'true');
+            Object.assign(this.thumbnail.style, {
+                position: 'absolute',
+                pointerEvents: 'none',
+                borderRadius: '8px',
+                zIndex: '9996',
+            });
+            this.sg.renderer.container.appendChild(this.thumbnail);
+
             this.container.append(this.indicator, hideButton);
             this.container.addEventListener('pointerdown', this._onPointerDown);
             this.container.addEventListener('wheel', this._onWheel, { passive: false });
@@ -421,6 +460,7 @@ export class MinimapPlugin extends BaseSystemPlugin {
 
         this.container.style.display = this.collapsed ? 'none' : '';
         if (this.collapsed) {
+            if (this.thumbnail) this.thumbnail.style.display = 'none';
             this._ensureChip();
             if (this.chip) {
                 const pos = this._cornerPos(44);
@@ -440,7 +480,7 @@ export class MinimapPlugin extends BaseSystemPlugin {
         const mapW = (world.width / span) * size;
         const mapH = (world.height / span) * size;
 
-        const key = [left, top, size, mapX, mapY, mapW, mapH];
+        const key = [left, top, size, mapX, mapY, mapW, mapH, globalThis.devicePixelRatio || 1];
         if (this.overlayKey?.every((value, index) => value === key[index])) return;
         this.overlayKey = key;
 
@@ -450,6 +490,16 @@ export class MinimapPlugin extends BaseSystemPlugin {
             width: `${size}px`,
             height: `${size}px`,
         });
+
+        if (this.thumbnail) {
+            Object.assign(this.thumbnail.style, {
+                left: `${left}px`,
+                top: `${top}px`,
+                width: `${size}px`,
+                height: `${size}px`,
+                display: '',
+            });
+        }
 
         if (this.indicator) {
             Object.assign(this.indicator.style, {
