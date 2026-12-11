@@ -66,6 +66,14 @@ export const WIDGET_KINDS: readonly string[] = Object.keys(WIDGET_TYPES);
  */
 export const FRAME_KIND = 'frame';
 
+/**
+ * RenderNode kind for a native docked control plate (head + body rows +
+ * foot). The core `PlateNode` draws the panel from `data` and generates
+ * its hit areas from the same layout, so hosts declare rows/items only —
+ * never areas.
+ */
+export const PLATE_KIND = 'plate';
+
 /** What a mirror-item activation reports back: the node, plus its area when the item names one. */
 export type A11yTarget = { id: string; areaId?: string };
 
@@ -158,6 +166,69 @@ export function a11yItems(model: RenderModel): {
                 );
             }
         }
+        if (node.kind === PLATE_KIND) {
+            // Plate buttons exist as core-generated areas, not model hitAreas:
+            // derive mirror items from the declared title/head/row/foot items.
+            // A `pressed` item is a toggle: its state rides the item text.
+            const addButton = (
+                areaId: string,
+                label: string,
+                pressed?: unknown,
+            ): void => {
+                const toggle = typeof pressed === 'boolean';
+                add(
+                    `${node.id}#${areaId}`,
+                    { id: node.id, areaId },
+                    {
+                        label,
+                        kind: toggle ? 'toggle' : 'button',
+                        ...(toggle ? { status: pressed ? 'on' : 'off' } : {}),
+                        interactive: enabled,
+                    },
+                );
+            };
+            if (typeof data.titleAct === 'string') {
+                addButton(
+                    'title',
+                    typeof data.titleAriaLabel === 'string'
+                        ? data.titleAriaLabel
+                        : typeof data.title === 'string'
+                          ? data.title
+                          : node.label,
+                );
+            }
+            const headItems = (data.headItems as readonly Record<string, unknown>[] | undefined) ?? [];
+            for (const item of headItems) {
+                if (typeof item.act !== 'string') continue;
+                addButton(
+                    item.act,
+                    typeof item.ariaLabel === 'string'
+                        ? item.ariaLabel
+                        : typeof item.label === 'string'
+                          ? item.label
+                          : item.act,
+                    item.pressed,
+                );
+            }
+            const rowItems = [
+                ...(((data.rows as readonly { items?: readonly Record<string, unknown>[] }[] | undefined) ?? []).flatMap(
+                    (row) => row.items ?? [],
+                )),
+                ...(((data.foot as readonly Record<string, unknown>[] | undefined) ?? [])),
+            ];
+            for (const item of rowItems) {
+                if (item.type !== 'button' || typeof item.act !== 'string') continue;
+                addButton(
+                    item.act,
+                    typeof item.ariaLabel === 'string'
+                        ? item.ariaLabel
+                        : typeof item.label === 'string'
+                          ? item.label
+                          : item.act,
+                    item.pressed,
+                );
+            }
+        }
         for (const area of node.hitAreas ?? []) {
             if (area.role !== 'button') continue;
             add(
@@ -212,6 +283,16 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
             ...(node.parent ? { parent: node.parent } : {}),
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
+    }
+    if (node.kind === PLATE_KIND) {
+        const data: NodeData = {
+            ...node.data,
+            width: node.size?.[0] ?? (node.data?.width as number | undefined) ?? 200,
+            height: node.size?.[1] ?? (node.data?.height as number | undefined) ?? 100,
+            interactive,
+            ...(node.parent ? { parent: node.parent } : {}),
+        };
+        return { id: node.id, type: 'PlateNode', label: node.label, position, data };
     }
     if (node.kind === FRAME_KIND) {
         const data: NodeData = {

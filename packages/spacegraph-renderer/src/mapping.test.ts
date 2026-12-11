@@ -244,6 +244,24 @@ describe('nodeSpec frame kind', () => {
     });
 });
 
+describe('nodeSpec plate kind', () => {
+    test('maps kind plate to the native PlateNode with plate size from size', () => {
+        const rows = [{ items: [{ type: 'button', act: 'up', label: '+' }] }];
+        const spec = nodeSpec(
+            node({
+                id: 'win:panel',
+                kind: 'plate',
+                label: 'Win controls',
+                size: [220, 150],
+                data: { title: 'Win controls', rows },
+            }),
+            RENDER_THEME,
+        );
+        expect(spec.type).toBe('PlateNode');
+        expect(spec.data).toMatchObject({ width: 220, height: 150, title: 'Win controls', rows });
+    });
+});
+
 describe('a11yItems', () => {
     const model = {
         nodes: [
@@ -329,6 +347,55 @@ describe('a11yItems', () => {
         ]);
         expect(targets.get('win:frame#close')).toEqual({ id: 'win:frame', areaId: 'close' });
         expect(targets.get('win:frame#pip')).toEqual({ id: 'win:frame', areaId: 'pip' });
+    });
+
+    test('plate title/head/row/foot buttons derive mirror items, pressed as toggle state', () => {
+        const plateModel = {
+            nodes: [
+                node({
+                    id: 'win:panel',
+                    kind: 'plate',
+                    label: 'Win controls',
+                    data: {
+                        title: 'Win controls',
+                        titleAct: 'rename',
+                        headItems: [{ act: 'hide', label: '×', ariaLabel: 'Hide panel' }],
+                        rows: [
+                            {
+                                items: [
+                                    { type: 'label', text: 'Font' },
+                                    { type: 'button', act: 'font-up', label: '+' },
+                                    { type: 'output', text: '1.00×' },
+                                ],
+                            },
+                            {
+                                items: [
+                                    {
+                                        type: 'button',
+                                        act: 'shift',
+                                        label: '⇧',
+                                        ariaLabel: 'Shift',
+                                        pressed: true,
+                                    },
+                                ],
+                            },
+                        ],
+                        foot: [{ type: 'button', act: 'fit', label: 'Fit', flex: 1 }],
+                    },
+                }),
+            ],
+            edges: [],
+        };
+        const { items, targets } = a11yItems(plateModel);
+        expect(items.map((item) => [item.id, item.label, item.kind, item.status])).toEqual([
+            ['win:panel#title', 'Win controls', 'button', undefined],
+            ['win:panel#hide', 'Hide panel', 'button', undefined],
+            ['win:panel#font-up', '+', 'button', undefined],
+            ['win:panel#shift', 'Shift', 'toggle', 'on'],
+            ['win:panel#fit', 'Fit', 'button', undefined],
+        ]);
+        expect(targets.get('win:panel#title')).toEqual({ id: 'win:panel', areaId: 'title' });
+        expect(targets.get('win:panel#shift')).toEqual({ id: 'win:panel', areaId: 'shift' });
     });
 
     test('disabled and negative-tabIndex items are listed but not traversable', () => {
