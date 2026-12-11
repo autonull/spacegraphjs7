@@ -151,6 +151,10 @@ itself remains the trust boundary.
   its screen and scrollback; styled screens (a viewport window plus the reason
   it was sent) stream over one WebSocket per window. It also reports the
   program's working directory, so a new window opens where the focused one is.
+  The mirror frame comes from library source (`src/terminal/mirror.ts`), so a
+  stale `dist/` build cannot break this dev host; the browser still resolves
+  `spacegraphjs` from `dist`, so run `pnpm run build:lib` after library
+  changes (`pnpm install` does it from a fresh clone).
 - `src/pty-app.ts` — client `TerminalTuiApp` adapter over that mirror
   (`screen()`/`cell()` reads, input/resize/scroll writes, history position).
 - `src/main.ts` — the host assembly root: renderer, space, notes and every

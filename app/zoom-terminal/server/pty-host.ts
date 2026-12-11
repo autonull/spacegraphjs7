@@ -28,7 +28,9 @@ import type { Terminal } from '@xterm/headless';
 import * as pty from 'node-pty';
 import { clamp } from '@spacegraphjs/renderer';
 import type { ScreenCause } from '../src/session';
-import { terminalMirrorSnapshot } from 'spacegraphjs/terminal';
+// The mirror frame is library source, not the package entry: this dev host
+// must keep working when the built `dist/` predates a library change.
+import { terminalMirrorSnapshot } from '../../../src/terminal/mirror.ts';
 import {
     MIRROR_MAX_COLUMNS,
     MIRROR_MAX_ROWS,

@@ -29,7 +29,10 @@ export const ptyHostPlugin = (port: number): Plugin => {
                 10_000,
                 () => child?.exitCode !== null || child?.signalCode !== null,
             );
-            if (!ready) server.config.logger.warn(`[zoom-terminal] ${url} did not answer`);
+            if (!ready)
+                server.config.logger.warn(
+                    `[zoom-terminal] ${url} did not answer — the PTY host failed to start; see its output above (after library changes, run \`pnpm run build:lib\` at the repo root)`,
+                );
             const stop = (): void => {
                 child?.kill('SIGTERM');
                 child = undefined;
