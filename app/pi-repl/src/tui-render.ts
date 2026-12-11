@@ -1,38 +1,31 @@
 import { type RenderModel } from '@spacegraphjs/renderer';
 import type { GraphSpec } from 'spacegraphjs';
-import { terminalGrid } from 'spacegraphjs/terminal';
+import {
+    TERMINAL_FONT_FAMILY,
+    TERMINAL_LEADING,
+    terminalAdvanceEm,
+    terminalEm,
+    terminalGrid,
+} from 'spacegraphjs/terminal';
 
 /**
- * Shared relative metrics and GraphSpec → RenderModel conversion for the tui
- * demos (gallery page and the hybrid spine terminal). One em is the graph
- * container's font size in world units; per-terminal scales multiply it and
- * the cell advance is a unitless em ratio — no absolute sizing anywhere.
+ * GraphSpec → RenderModel conversion for the tui demos (gallery page and
+ * the hybrid spine terminal). Cell metrics live in `spacegraphjs/terminal`
+ * (one em is the graph container's font size in world units; per-terminal
+ * scales multiply it and the cell advance is a unitless em ratio — no
+ * absolute sizing anywhere); the old names are re-exported for callers.
  */
-export const FONT_FAMILY =
-    'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
-export const LEADING = 1.3;
-
-/** World units per em at scale 1 (the graph container's inherited font size). */
-export const EM =
-    Number.parseFloat(getComputedStyle(document.getElementById('graph')!).fontSize) || 13;
-
-let cellAdvanceEm: number | undefined;
-/** Cell advance in em for the configured mono font, measured once as a ratio. */
-export const advanceEm = (): number => {
-    if (cellAdvanceEm) return cellAdvanceEm;
-    const context = document.createElement('canvas').getContext('2d');
-    cellAdvanceEm = !context
-        ? 0.6
-        : ((context.font = `100px ${FONT_FAMILY}`),
-          context.measureText('MMMMMMMMMM').width / 1000 || 0.6);
-    return cellAdvanceEm;
+export {
+    TERMINAL_FONT_FAMILY as FONT_FAMILY,
+    TERMINAL_LEADING as LEADING,
+    terminalAdvanceEm as advanceEm,
 };
 
 /** Bridge grid for a relative scale: measured advance, exact leading pitch, no gutter. */
 export const gridFor = (scale: number) =>
     terminalGrid({
-        charWidth: scale * advanceEm() * EM,
-        lineHeight: scale * LEADING * EM,
+        charWidth: scale * terminalAdvanceEm() * terminalEm(),
+        lineHeight: scale * TERMINAL_LEADING * terminalEm(),
         gutter: 0,
     });
 
@@ -40,7 +33,7 @@ export const gridFor = (scale: number) =>
 export const rawSurface = (scale: number) =>
     ({
         useRawHtml: true,
-        style: { borderRadius: '0', fontSize: `${scale}em`, lineHeight: `${LEADING}` },
+        style: { borderRadius: '0', fontSize: `${scale}em`, lineHeight: `${TERMINAL_LEADING}` },
     }) as const;
 
 /**
@@ -71,7 +64,7 @@ export const toRenderModel = (
             ],
             size: [
                 Number(node.data?.['width'] ?? 320),
-                Number(node.data?.['height'] ?? scale * LEADING * EM),
+                Number(node.data?.['height'] ?? scale * TERMINAL_LEADING * terminalEm()),
                 1,
             ],
             interactive: true,

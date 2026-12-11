@@ -1,5 +1,5 @@
 import type { RenderModel } from '@spacegraphjs/renderer';
-import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
+import { TERMINAL_FONT_FAMILY } from 'spacegraphjs/terminal';
 import type { TermDef } from './layout';
 import { SURFACE } from './theme';
 import { keyOfNode, nodeIdOf, offsetOrZero, targetOf } from './util';
@@ -99,7 +99,7 @@ export const createDocked = <Hit>(cfg: DockedConfig<Hit>): Docked => {
                     borderRadius: '6px',
                     overflow: 'hidden',
                     color: SURFACE.text,
-                    fontFamily: FONT_FAMILY,
+                    fontFamily: TERMINAL_FONT_FAMILY,
                 },
             },
         };

@@ -16,6 +16,42 @@ export const terminalGrid = (options: Partial<TerminalGrid> = {}): TerminalGrid 
     maxWidth: options.maxWidth ?? 520,
 });
 
+/** The monospace stack terminal surfaces measure and paint with. */
+export const TERMINAL_FONT_FAMILY =
+    'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+
+/** Line pitch in ems for terminal text. */
+export const TERMINAL_LEADING = 1.3;
+
+const advanceCache = new Map<string, number>();
+
+/** Cell advance in ems for a monospace stack, measured once on a canvas (0.6em without a DOM). */
+export const terminalAdvanceEm = (fontFamily = TERMINAL_FONT_FAMILY): number => {
+    const cached = advanceCache.get(fontFamily);
+    if (cached) return cached;
+    const context =
+        typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+    const value = !context
+        ? 0.6
+        : ((context.font = `100px ${fontFamily}`),
+          context.measureText('MMMMMMMMMM').width / 1000 || 0.6);
+    advanceCache.set(fontFamily, value);
+    return value;
+};
+
+let emCache: number | undefined;
+
+/** World units per em at scale 1: the graph container's inherited font size (13px fallback). */
+export const terminalEm = (): number => {
+    if (emCache) return emCache;
+    const host =
+        typeof document === 'undefined'
+            ? undefined
+            : (document.getElementById('graph') ?? document.body);
+    emCache = (host ? Number.parseFloat(getComputedStyle(host).fontSize) : NaN) || 13;
+    return emCache;
+};
+
 /** Code-point width: 1 by default, 2 for wide glyphs, 0 for combining marks. */
 export type TerminalCharWidth = (character: string) => number;
 const unitWidth: TerminalCharWidth = () => 1;

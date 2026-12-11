@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
+    TERMINAL_FONT_FAMILY,
+    TERMINAL_LEADING,
+    terminalAdvanceEm,
     terminalCellSelectionOrder,
     terminalCellSelectionText,
+    terminalEm,
     terminalFindInLines,
     terminalWordAt,
 } from '../src/terminal';
@@ -72,5 +76,24 @@ describe('terminalFindInLines', () => {
             { x: 4, y: 0, len: 3 },
         ]);
         expect(terminalFindInLines(['AbC'], 'abc')).toEqual([]);
+    });
+});
+
+describe('terminal cell metrics', () => {
+    test('the em and the advance measure positive, sane cell ratios', () => {
+        expect(terminalEm()).toBeGreaterThan(0);
+        expect(terminalAdvanceEm()).toBeGreaterThan(0);
+        expect(terminalAdvanceEm()).toBeLessThan(2);
+        expect(terminalAdvanceEm('monospace')).toBeGreaterThan(0);
+    });
+
+    test('measurements are cached per font stack', () => {
+        expect(terminalAdvanceEm()).toBe(terminalAdvanceEm());
+        expect(terminalEm()).toBe(terminalEm());
+    });
+
+    test('the measured stack is the monospace terminal stack at a 1.3 leading', () => {
+        expect(TERMINAL_FONT_FAMILY).toContain('ui-monospace');
+        expect(TERMINAL_LEADING).toBe(1.3);
     });
 });

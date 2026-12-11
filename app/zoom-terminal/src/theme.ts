@@ -4,7 +4,7 @@ import {
     themeFromDesignTokens,
     type DesignTokens,
 } from '@spacegraphjs/shared/tokens';
-import { FONT_FAMILY } from '../../pi-repl/src/tui-render';
+import { TERMINAL_FONT_FAMILY } from 'spacegraphjs/terminal';
 
 /** True under a light system scheme (guarded for non-DOM runtimes). */
 export const LIGHT_SCHEME =
@@ -77,5 +77,5 @@ export const THEME = themeFromDesignTokens(TOKENS, {
     defaults: { ...DEFAULT_THEME, fontSize: 13 },
     // Terminals are monospace: the theme carries the mono stack so core
     // labels and HtmlNode chrome never fall back to the sans default.
-    fontFamily: FONT_FAMILY,
+    fontFamily: TERMINAL_FONT_FAMILY,
 });

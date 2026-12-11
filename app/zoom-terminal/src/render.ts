@@ -1,6 +1,12 @@
 import type { RenderModel, RenderNode } from '@spacegraphjs/renderer';
-import { terminalTuiMatrixHTML, type TerminalTuiSnapshot } from 'spacegraphjs/terminal';
-import { advanceEm, EM, FONT_FAMILY, LEADING } from '../../pi-repl/src/tui-render';
+import {
+    TERMINAL_FONT_FAMILY,
+    TERMINAL_LEADING,
+    terminalAdvanceEm,
+    terminalEm,
+    terminalTuiMatrixHTML,
+    type TerminalTuiSnapshot,
+} from 'spacegraphjs/terminal';
 import type { TermDef } from './layout';
 import { SURFACE } from './theme';
 
@@ -23,8 +29,8 @@ export type ProjectionHost = {
     worldRects: Map<string, WorldRect>;
 };
 
-export const cellWidth = (scale: number): number => scale * advanceEm() * EM;
-export const cellHeight = (scale: number): number => scale * LEADING * EM;
+export const cellWidth = (scale: number): number => scale * terminalAdvanceEm() * terminalEm();
+export const cellHeight = (scale: number): number => scale * TERMINAL_LEADING * terminalEm();
 
 /**
  * One node per terminal: the library matrix (one text flow, cell backgrounds
@@ -79,10 +85,10 @@ const matrixNode = (
                 background: SURFACE.card,
                 // Monospace compounds with the grid maths: cellWidth() measures
                 // this stack, so the node must render in exactly it.
-                fontFamily: FONT_FAMILY,
+                fontFamily: TERMINAL_FONT_FAMILY,
                 // Font size is the terminal's own em, independent of its grid.
                 fontSize: `${def.scale}em`,
-                lineHeight: `${LEADING}`,
+                lineHeight: `${TERMINAL_LEADING}`,
             },
         },
     };
