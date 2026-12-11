@@ -325,7 +325,10 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         );
         if (!covering.length) return '';
         const n2 = (n: number): number => Math.round(n * 100) / 100;
-        const outer = `M0 ${n2(-headHeight)}H${n2(rect.width)}V${n2(rect.height)}H0Z`;
+        // The outline covers the plate plus its overhangs: the head floats
+        // `-headHeight` above it and the corner grip hangs 7px past the
+        // right/bottom edges (both would be clipped dead otherwise).
+        const outer = `M0 ${n2(-headHeight)}H${n2(rect.width + 7)}V${n2(rect.height + 7)}H0Z`;
         const cuts = covering
             .map(
                 (hole) =>
