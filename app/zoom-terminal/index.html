@@ -348,75 +348,13 @@
                 caret-color: transparent;
                 font: inherit;
             }
-            /* Metaframe affordances — verbatim from app/pi-repl/hybrid.html. */
-            .metaframe {
-                position: absolute;
-                /* Above the plate stack (frames.ts writes 5+index): an
-                   affordance outline under its own plate would be invisible. */
-                z-index: 1000;
-                pointer-events: none;
-                border: 1px solid
-                    color-mix(in srgb, var(--mf-color, var(--accent)) 62%, transparent);
-                opacity: 0;
-                transition: opacity 0.16s ease;
-            }
-            .metaframe.on {
-                opacity: 1;
-            }
-            /* Chrome fades follow the user's motion preference, like the
-               camera flights the core snaps under reduced motion. */
+            /* Metaframe affordances are renderer-owned: mountMetaframes injects
+               METAFRAME_CSS (@spacegraphjs/renderer), themed via --accent/--panel. */
             @media (prefers-reduced-motion: reduce) {
-                .metaframe,
                 .pane-frame .pane-head,
                 .pane-frame .pane-resize {
                     transition: none;
                 }
-            }
-            /* Zoom reads as a tinted surface rather than a dashed outline:
-               a solid hairline plus a translucent wash of the same hue. */
-            .metaframe[data-affordance='zoom'] {
-                background: color-mix(in srgb, var(--mf-color, var(--accent)) 9%, transparent);
-            }
-            .metaframe[data-affordance='resize']::after {
-                content: '';
-                position: absolute;
-                right: -1px;
-                bottom: -1px;
-                width: 7px;
-                height: 7px;
-                background: color-mix(in srgb, var(--mf-color, var(--accent)) 80%, transparent);
-            }
-            .metaframe-label {
-                position: absolute;
-                top: -23px;
-                left: 0;
-                white-space: nowrap;
-                font:
-                    600 10px/1.5 ui-monospace,
-                    monospace;
-                letter-spacing: 0.02em;
-                color: var(--mf-color);
-                background: var(--panel);
-                border: 1px solid
-                    color-mix(in srgb, var(--mf-color, var(--accent)) 62%, transparent);
-                padding: 1px 6px;
-                font-size: 11px;
-            }
-            .metaframe.label-inside .metaframe-label {
-                top: 4px;
-            }
-            #graph[data-mf-cursor='select'],
-            #graph[data-mf-cursor='activate'] {
-                cursor: pointer;
-            }
-            #graph[data-mf-cursor='move'] {
-                cursor: grab;
-            }
-            #graph[data-mf-cursor='resize'] {
-                cursor: nwse-resize;
-            }
-            #graph[data-mf-cursor='zoom'] {
-                cursor: zoom-in;
             }
             /* Terminal frames — panes.ts plate grammar from hybrid.html. */
             .pane-frame {

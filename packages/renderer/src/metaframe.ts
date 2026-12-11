@@ -25,11 +25,88 @@
  * The OS cursor is singular, so the stage cursor follows the most recent
  * pointer; the per-pointer frames are what disambiguate multiple cursors.
  *
- * Hosts supply the `.metaframe` / `.metaframe-label` CSS (frame borders,
- * affordance colors, label chip): this module owns only the DOM and the
- * pointer wiring, like every other renderer-contract helper.
+ * The stylesheet is renderer-owned: `mountMetaframes` injects
+ * `METAFRAME_CSS` once, so hosts declare affordances only and theme via
+ * the `--accent` / `--panel` vars the rules fall back through.
  */
 export type MetaframeAffordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';
+
+/**
+ * The one metaframe stylesheet, injected by `mountMetaframes` (idempotent
+ * per document): frame borders, the zoom wash, the resize nub, the label
+ * chip and the stage cursors. Affordance colours arrive per frame via
+ * `--mf-color`; hosts theme through `--accent` / `--panel`.
+ */
+export const METAFRAME_CSS = `
+.metaframe {
+    position: absolute;
+    z-index: 1000;
+    pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--mf-color, var(--accent, #5b8cff)) 62%, transparent);
+    opacity: 0;
+    transition: opacity 0.16s ease;
+}
+.metaframe.on {
+    opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .metaframe {
+        transition: none;
+    }
+}
+.metaframe[data-affordance='zoom'] {
+    background: color-mix(in srgb, var(--mf-color, var(--accent, #5b8cff)) 9%, transparent);
+}
+.metaframe[data-affordance='resize']::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 7px;
+    height: 7px;
+    background: color-mix(in srgb, var(--mf-color, var(--accent, #5b8cff)) 80%, transparent);
+}
+.metaframe-label {
+    position: absolute;
+    top: -23px;
+    left: 0;
+    white-space: nowrap;
+    font: 600 10px/1.5 ui-monospace, monospace;
+    letter-spacing: 0.02em;
+    color: var(--mf-color);
+    background: var(--panel, #16191d);
+    border: 1px solid color-mix(in srgb, var(--mf-color, var(--accent, #5b8cff)) 62%, transparent);
+    padding: 1px 6px;
+    font-size: 11px;
+}
+.metaframe.label-inside .metaframe-label {
+    top: 4px;
+}
+[data-mf-cursor='select'],
+[data-mf-cursor='activate'] {
+    cursor: pointer;
+}
+[data-mf-cursor='move'] {
+    cursor: grab;
+}
+[data-mf-cursor='resize'] {
+    cursor: nwse-resize;
+}
+[data-mf-cursor='zoom'] {
+    cursor: zoom-in;
+}
+`;
+
+const METAFRAME_STYLE_ID = 'sg-metaframe-css';
+
+/** Inject `METAFRAME_CSS` once per document (no-op without a DOM). */
+const ensureMetaframeCss = (): void => {
+    if (typeof document === 'undefined' || document.getElementById(METAFRAME_STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = METAFRAME_STYLE_ID;
+    style.textContent = METAFRAME_CSS;
+    document.head.append(style);
+};
 
 export const AFFORDANCES: Record<
     MetaframeAffordance,
@@ -155,6 +232,7 @@ export const mountMetaframes = (
         readonly affordancesForNode?: (nodeId: string) => readonly string[] | undefined;
     },
 ): MetaframeHandle => {
+    ensureMetaframeCss();
     const disabled = opts?.disabledAffordances ?? new Set<MetaframeAffordance>();
     const affordancesForNode = opts?.affordancesForNode;
     const live = new Map<number, LiveFrame>();

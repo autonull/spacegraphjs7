@@ -852,66 +852,8 @@
                 font-size: 11px;
                 line-height: 1;
             }
-            .metaframe {
-                position: absolute;
-                z-index: 7;
-                pointer-events: none;
-                border: 1.5px solid
-                    color-mix(in srgb, var(--mf-color, var(--accent)) 62%, transparent);
-                border-radius: 6px;
-                opacity: 0;
-                transition: opacity 0.16s ease;
-            }
-            .metaframe.on {
-                opacity: 1;
-            }
-            .metaframe[data-affordance='zoom'] {
-                border-style: dashed;
-            }
-            .metaframe[data-affordance='resize']::after {
-                content: '';
-                position: absolute;
-                right: -1px;
-                bottom: -1px;
-                width: 10px;
-                height: 10px;
-                border-radius: 0 0 5px 0;
-                background: color-mix(in srgb, var(--mf-color, var(--accent)) 62%, transparent);
-                clip-path: polygon(100% 0, 100% 100%, 0 100%);
-            }
-            .metaframe-label {
-                position: absolute;
-                top: -23px;
-                left: 0;
-                white-space: nowrap;
-                font:
-                    600 10px/1.5 ui-monospace,
-                    monospace;
-                letter-spacing: 0.02em;
-                color: var(--mf-color);
-                background: var(--panel);
-                border: 1px solid
-                    color-mix(in srgb, var(--mf-color, var(--accent)) 62%, transparent);
-                border-radius: 999px;
-                padding: 1px 7px;
-                font-size: 11px;
-            }
-            .metaframe.label-inside .metaframe-label {
-                top: 4px;
-            }
-            #stage[data-mf-cursor='move'] {
-                cursor: grab;
-            }
-            #stage[data-mf-cursor='resize'] {
-                cursor: nwse-resize;
-            }
-            #stage[data-mf-cursor='zoom'] {
-                cursor: zoom-in;
-            }
-            #stage[data-mf-cursor='select'],
-            #stage[data-mf-cursor='activate'] {
-                cursor: pointer;
-            }
+            /* Metaframe affordances are renderer-owned: mountMetaframes injects
+               METAFRAME_CSS (@spacegraphjs/renderer), themed via --accent/--panel. */
             #menubar-controls {
                 display: flex;
                 gap: 6px;

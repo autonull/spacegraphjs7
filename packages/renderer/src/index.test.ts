@@ -9,6 +9,8 @@ import {
     copyToClipboard,
     el,
     invertProjectWorld,
+    METAFRAME_CSS,
+    mountMetaframes,
     isRecord,
     parseJson,
     storeJson,
@@ -138,6 +140,38 @@ describe('stored JSON and clipboard', () => {
             expect(() => el('absent', 'probe-host')).toThrow(
                 'missing element #absent (probe-host)',
             );
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+});
+
+describe('metaframe stylesheet ownership', () => {
+    test('the canonical CSS covers frames, label, cursors and reduced motion', () => {
+        expect(METAFRAME_CSS).toContain('.metaframe {');
+        expect(METAFRAME_CSS).toContain('.metaframe-label {');
+        expect(METAFRAME_CSS).toContain("[data-mf-cursor='move']");
+        expect(METAFRAME_CSS).toContain("[data-mf-cursor='activate']");
+        expect(METAFRAME_CSS).toContain('@media (prefers-reduced-motion: reduce)');
+        expect(METAFRAME_CSS).toContain('var(--mf-color, var(--accent, #5b8cff))');
+    });
+
+    test('mountMetaframes injects the stylesheet once per document', () => {
+        const injected = new Map<string, { id: string; textContent: string }>();
+        vi.stubGlobal('document', {
+            getElementById: (id: string) => injected.get(id) ?? null,
+            createElement: () => ({ id: '', textContent: '' }),
+            head: {
+                append: (node: { id: string; textContent: string }) => injected.set(node.id, node),
+            },
+        });
+        vi.stubGlobal('window', { addEventListener: vi.fn() });
+        try {
+            const stage = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
+            mountMetaframes(stage as never);
+            mountMetaframes(stage as never);
+            expect([...injected.keys()]).toEqual(['sg-metaframe-css']);
+            expect(injected.get('sg-metaframe-css')?.textContent).toBe(METAFRAME_CSS);
         } finally {
             vi.unstubAllGlobals();
         }
