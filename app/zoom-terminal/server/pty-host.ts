@@ -27,7 +27,8 @@ import xtermHeadless from '@xterm/headless';
 import type { Terminal } from '@xterm/headless';
 import * as pty from 'node-pty';
 import { clamp } from '@spacegraphjs/renderer';
-import type { PtyRun, PtyScreen, ScreenCause } from '../src/session';
+import type { ScreenCause } from '../src/session';
+import { terminalMirrorSnapshot } from 'spacegraphjs/terminal';
 import {
     MIRROR_MAX_COLUMNS,
     MIRROR_MAX_ROWS,
@@ -47,140 +48,6 @@ const clampSize = (msg: { cols?: number; rows?: number }): { cols: number; rows:
     cols: clamp(Math.floor(msg.cols ?? 80), MIRROR_MIN_COLUMNS, MIRROR_MAX_COLUMNS),
     rows: clamp(Math.floor(msg.rows ?? 24), MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
 });
-
-const PALETTE16: readonly string[] = [
-    '#000000',
-    '#cd0000',
-    '#00cd00',
-    '#cdcd00',
-    '#0000ee',
-    '#cd00cd',
-    '#00cdcd',
-    '#e5e5e5',
-    '#7f7f7f',
-    '#ff0000',
-    '#00ff00',
-    '#ffff00',
-    '#5c5cff',
-    '#ff00ff',
-    '#00ffff',
-    '#ffffff',
-];
-
-/** The full 256-colour palette, resolved once instead of per cell. */
-const PALETTE256: readonly string[] = Array.from({ length: 256 }, (_, index) => {
-    if (index < 16) return PALETTE16[index]!;
-    if (index >= 232) {
-        const gray = 8 + (index - 232) * 10;
-        return `rgb(${gray},${gray},${gray})`;
-    }
-    const n = index - 16;
-    const channel = (v: number): number => (v === 0 ? 0 : 55 + v * 40);
-    return `rgb(${channel(Math.floor(n / 36))},${channel(Math.floor((n % 36) / 6))},${channel(n % 6)})`;
-});
-
-const colorOf = (
-    cell: {
-        isFgDefault(): boolean;
-        isFgPalette(): boolean;
-        getFgColor(): number;
-        isBgDefault(): boolean;
-        isBgPalette(): boolean;
-        getBgColor(): number;
-    },
-    side: 'fg' | 'bg',
-): string => {
-    const isDefault = side === 'fg' ? cell.isFgDefault() : cell.isBgDefault();
-    if (isDefault) return 'default';
-    const value = side === 'fg' ? cell.getFgColor() : cell.getBgColor();
-    const isPalette = side === 'fg' ? cell.isFgPalette() : cell.isBgPalette();
-    if (isPalette) return PALETTE256[value & 0xff]!;
-    const r = (value >> 16) & 0xff;
-    const g = (value >> 8) & 0xff;
-    const b = value & 0xff;
-    return `rgb(${r},${g},${b})`;
-};
-
-type CellStyle = Omit<PtyRun, 'start' | 'end' | 'text'>;
-
-const sameStyle = (a: CellStyle, b: CellStyle): boolean =>
-    a.fg === b.fg &&
-    a.bg === b.bg &&
-    a.bold === b.bold &&
-    a.dim === b.dim &&
-    a.italic === b.italic &&
-    a.underline === b.underline &&
-    a.inverse === b.inverse &&
-    a.strike === b.strike;
-
-/**
- * The client's window over the buffer. `top` is an absolute buffer line; while it
- * equals `baseY` the client follows new output, so a client that never scrolls
- * never sees a stale frame.
- */
-const snapshot = (
-    term: Terminal,
-    viewTop: number | undefined,
-    cwd: string,
-    winTitle: string,
-    cause: ScreenCause,
-): PtyScreen => {
-    const buffer = term.buffer.active;
-    const alternate = buffer.type === 'alternate';
-    const baseY = buffer.baseY;
-    const top = Math.min(viewTop ?? baseY, baseY);
-    const following = top >= baseY;
-    const lines: { text: string; runs: PtyRun[] }[] = [];
-    for (let y = 0; y < term.rows; y += 1) {
-        const line = buffer.getLine(top + y);
-        const runs: PtyRun[] = [];
-        let previous: PtyRun | undefined;
-        for (let x = 0; x < term.cols; x += 1) {
-            const cell = line?.getCell(x);
-            const width = cell?.getWidth() ?? 1;
-            if (!cell || width === 0) continue;
-            const chars = cell.getChars().padEnd(width, ' ');
-            const style: CellStyle = {
-                fg: colorOf(cell, 'fg'),
-                bg: colorOf(cell, 'bg'),
-                bold: cell.isBold() === 1,
-                dim: cell.isDim() === 1,
-                italic: cell.isItalic() === 1,
-                underline: cell.isUnderline() === 1,
-                inverse: cell.isInverse() === 1,
-                strike: cell.isStrikethrough() === 1,
-            };
-            if (previous && previous.end === x && sameStyle(previous, style)) {
-                previous.end = x + width;
-                previous.text += chars;
-            } else {
-                previous = { start: x, end: x + width, text: chars, ...style };
-                runs.push(previous);
-            }
-        }
-        lines.push({ text: line?.translateToString(true) ?? '', runs });
-    }
-    return {
-        type: 'screen',
-        cause,
-        cols: term.cols,
-        rows: term.rows,
-        top,
-        // Lines above the window: what the client can still scroll back through.
-        history: baseY,
-        altScreen: alternate,
-        // A program that tracks the mouse owns the wheel; so does the alternate screen.
-        mouse: term.modes.mouseTrackingMode !== 'none',
-        // Programs negotiate paste framing (DECSET 2004) before they can parse it.
-        bracketedPaste: term.modes.bracketedPasteMode,
-        appCursor: term.modes.applicationCursorKeysMode,
-        // The cursor belongs to the live screen only.
-        cursor: following ? { x: buffer.cursorX, y: buffer.cursorY } : null,
-        cwd,
-        title: winTitle,
-        lines,
-    };
-};
 
 const http = createServer((req, res) => {
     if (req.url === '/pty-health') {
@@ -227,7 +94,15 @@ wss.on('connection', (ws: WebSocket) => {
                 // Not every platform exposes a process directory; keep the last value.
             }
         }
-        ws.send(JSON.stringify(snapshot(term, viewTop, cwd, winTitle, cause)));
+        ws.send(
+            JSON.stringify({
+                type: 'screen',
+                cause,
+                cwd,
+                title: winTitle,
+                ...terminalMirrorSnapshot(term, viewTop),
+            }),
+        );
     };
     const schedulePush = (): void => {
         if (pushTimer) return;
