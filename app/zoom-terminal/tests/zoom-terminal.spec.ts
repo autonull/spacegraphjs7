@@ -377,6 +377,58 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
         return false;
     });
 
+    // Chip + cursor parity with the DOM metaframe: the icon chip paints
+    // adjacent to the outline's top-left corner (above it, or tucked inside
+    // when the outline hugs the stage top), and the canvas cursor follows
+    // the hovered affordance (`move` → grab). Locate the outline from the
+    // canvas pixels rather than assumed bounds: the topmost alpha row is
+    // the chip when it paints above, the outline stroke otherwise — either
+    // way a missing chip leaves both strips empty.
+    const chip = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+            'canvas[data-sg-affordance-overlay]',
+        );
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx || !canvas.width) return false;
+        const { width, height } = canvas;
+        const data = ctx.getImageData(0, 0, width, height).data;
+        let top = Infinity;
+        let left = Infinity;
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                if (data[(y * width + x) * 4 + 3]! > 0) {
+                    top = Math.min(top, y);
+                    left = Math.min(left, x);
+                }
+            }
+            if (top === y) break;
+        }
+        if (!Number.isFinite(top)) return false;
+        const scale = width / canvas.getBoundingClientRect().width;
+        const stripHasPixels = (y0: number, h: number): boolean => {
+            const x0 = Math.max(0, Math.floor(left));
+            const sy = Math.max(0, Math.floor(y0));
+            const w = Math.min(width - x0, Math.ceil(52 * scale));
+            const hh = Math.min(height - sy, Math.ceil(h));
+            if (w <= 0 || hh <= 0) return false;
+            const part = ctx.getImageData(x0, sy, w, hh).data;
+            for (let index = 3; index < part.length; index += 4) if (part[index]! > 0) return true;
+            return false;
+        };
+        return stripHasPixels(top + 3 * scale, 20 * scale);
+    });
+    expect(chip).toBe(true);
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const renderer = window.__zt.renderer as unknown as {
+                    getSpaceGraph(): { renderer: { renderer: { domElement: HTMLElement } } } | null;
+                };
+                return renderer.getSpaceGraph()?.renderer.renderer.domElement.style.cursor;
+            }),
+        )
+        .toBe('grab');
+
     await page.mouse.click(probe.grip.x, probe.grip.y);
     await page.waitForFunction(() =>
         (window as unknown as { __ztClicks: Click[] }).__ztClicks.some(
