@@ -55,14 +55,6 @@ export const keyOfNode = (id: string): string =>
 export const keyOfSuffixed = (id: string | undefined, suffix: string): string | undefined =>
     id?.endsWith(suffix) ? id.slice(0, -suffix.length) : undefined;
 
-/** Wheel pixels → history lines: one notch is three lines, a flick moves more. */
-export const wheelLines = (deltaY: number, rows: number, page: boolean): number => {
-    const pageLines = Math.max(1, rows - 2);
-    return page
-        ? pageLines
-        : Math.min(pageLines, Math.max(1, Math.round((Math.abs(deltaY) / 100) * 3)));
-};
-
 /** An event's target as an element (every routing guard starts here). */
 export const targetOf = (event: Event): HTMLElement | null => event.target as HTMLElement | null;
 

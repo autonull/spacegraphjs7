@@ -3,6 +3,7 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import type { Bars } from './bars';
 import type { FrameStatus, FramesHandle } from './frames';
 import type { Keyboards } from './keyboard';
+import { areaWorldRect } from './live-node';
 import type { TermDef } from './layout';
 import type { NotesController } from './notes';
 import type { Overlays } from './overlays';
@@ -100,33 +101,15 @@ const CAPABILITIES: readonly string[] = [
 ];
 
 export const installApi = (host: ApiHost): void => {
+    const api = createApi(host);
+    (window as unknown as { __zt: ZtApi }).__zt = api;
+};
+
+/** The live `__zt` surface: every method reads or drives the host in place. */
+const createApi = (host: ApiHost) => {
     const { terms, satellites, keyboards } = host;
-    /** A core-generated area's world rect, resolved on the live node. */
-    const areaWorldRect = (nodeId: string, areaId: string): Rect | undefined => {
-        const node = host.renderer.getSpaceGraph()?.graph.queryEngine.getNode(nodeId) as
-            | {
-                  position: { x: number; y: number };
-                  data: {
-                      hitAreas?: {
-                          id: string;
-                          x: number;
-                          y: number;
-                          width: number;
-                          height: number;
-                      }[];
-                  };
-              }
-            | undefined;
-        const area = node?.data?.hitAreas?.find((candidate) => candidate.id === areaId);
-        return node && area
-            ? {
-                  x: node.position.x + area.x,
-                  y: node.position.y + area.y,
-                  width: area.width,
-                  height: area.height,
-              }
-            : undefined;
-    };
+    const areaRectOf = (nodeId: string, areaId: string) =>
+        areaWorldRect(host.renderer, nodeId, areaId);
     const screenPointOf = (world: { x: number; y: number }) => {
         const point = host.renderer.projectWorld?.([world.x, world.y, 0]);
         const rect = host.renderer
@@ -150,7 +133,7 @@ export const installApi = (host: ApiHost): void => {
     /** A world rect's centre on screen. */
     const centreOf = (rect: Rect) =>
         screenPointOf({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
-    (window as unknown as { __zt: unknown }).__zt = {
+    return {
         ready: true,
         renderer: host.renderer,
         space: () => host.space(),
@@ -206,20 +189,20 @@ export const installApi = (host: ApiHost): void => {
         framePoint: (key: string, areaId: string) => {
             // Head/grip anchors are host geometry; buttons and the pip are
             // core-generated areas, resolved through the live frame node.
-            const rect = areaWorldRect(`${key}:frame`, areaId);
             if (areaId === 'head' || areaId === 'grip') {
                 const world = host.frames.anchorPoint(key, areaId);
                 return world ? screenPointOf(world) : undefined;
             }
+            const rect = areaRectOf(`${key}:frame`, areaId);
             return rect ? centreOf(rect) : undefined;
         },
         dockPoint: (id: string, areaId: string) => {
             // Docked plate areas are core-generated, resolved live like frame areas.
-            const rect = areaWorldRect(id, areaId);
+            const rect = areaRectOf(id, areaId);
             return rect ? centreOf(rect) : undefined;
         },
         dockArea: (id: string, areaId: string) => {
-            const rect = areaWorldRect(id, areaId);
+            const rect = areaRectOf(id, areaId);
             return rect ? screenBoxOf(rect) : undefined;
         },
         frameHover: () => host.frames.hoverState(),
@@ -234,3 +217,6 @@ export const installApi = (host: ApiHost): void => {
         toggleKeyboard: (key: string) => keyboards.toggle(key),
     };
 };
+
+/** The window surface tests and scripts drive, as `installApi` publishes it. */
+export type ZtApi = ReturnType<typeof createApi>;

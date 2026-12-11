@@ -7,7 +7,7 @@ import {
     type TerminalLinkRange,
     type TerminalTuiLinkHit,
 } from 'spacegraphjs/terminal';
-import { wheelLines } from './util';
+import { wheelLines } from './cell-math';
 
 /**
  * Pointer gestures over the space: press-to-focus, drag-select, mouse

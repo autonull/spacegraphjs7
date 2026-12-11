@@ -32,6 +32,7 @@ import { mountFind } from './find';
 import { createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
 import { persistLayout, type TermDef } from './layout';
+import { areaIdAt } from './live-node';
 import { createPageSink, rendererEvent } from './page-sink';
 import { mountModeChip } from './mode-chip';
 import { CHROME, THEME } from './theme';
@@ -245,17 +246,6 @@ const overDomSurface = (point: { x: number; y: number }): boolean => {
 const overChrome = (point: { x: number; y: number }): boolean =>
     (frames?.chromeAt(point) ?? false) || satellites.contains(point) || keyboards.contains(point);
 
-/** The winning plate area at a world point, resolved on the live core node. */
-const dockedAreaAt = (nodeId: string, point: { x: number; y: number }): string | undefined => {
-    const node = renderer.getSpaceGraph()?.graph.queryEngine.getNode(nodeId) as
-        | {
-              position: { x: number; y: number };
-              hitAreaAt(local: { x: number; y: number }): { id: string } | undefined;
-          }
-        | undefined;
-    return node?.hitAreaAt({ x: point.x - node.position.x, y: point.y - node.position.y })?.id;
-};
-
 /** The docked-plate host both satellites share (panel, keyboard). */
 const dockedHost = {
     stage,
@@ -267,7 +257,7 @@ const dockedHost = {
     pxPerUnit: () => pxPerUnit(),
     worldAt,
     overDom: overDomSurface,
-    areaAt: dockedAreaAt,
+    areaAt: (nodeId: string, point: { x: number; y: number }) => areaIdAt(renderer, nodeId, point),
     colors: CHROME,
     fontFamily: THEME.fontFamily,
     onNodePointerDown,

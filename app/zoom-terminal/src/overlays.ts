@@ -1,11 +1,8 @@
 import type { OverlayQuad } from '@spacegraphjs/renderer';
+import { selectionRuns } from './cell-math';
 import type { CellRectFn, CellScreenRectFn } from './geometry';
 import type { TermDef } from './layout';
-import {
-    terminalCellSelectionOrder,
-    terminalCellSelectionText,
-    type TerminalCell,
-} from 'spacegraphjs/terminal';
+import { terminalCellSelectionText, type TerminalCell } from 'spacegraphjs/terminal';
 import type { ScreenRect } from './util';
 
 /**
@@ -172,14 +169,8 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
             const def = selection ? host.defOf(selection.key) : undefined;
             const grid = def ? host.gridOf(def) : undefined;
             if (def && grid && selection) {
-                const { from, to } = terminalCellSelectionOrder(selection);
-                for (let y = from.y; y <= to.y; y += 1) {
-                    // A multi-line selection covers the tail of the first row, whole
-                    // middle rows, and the head of the last: reading order, not block.
-                    const start = y === from.y ? from.x : 0;
-                    const end = y === to.y ? to.x + 1 : grid.columns;
-                    if (end <= start) continue;
-                    const rect = host.cellWorldRect(def, start, y, end - start, 1);
+                for (const run of selectionRuns(selection, grid.columns)) {
+                    const rect = host.cellWorldRect(def, run.from, run.y, run.to - run.from, 1);
                     if (rect) collected.push({ ...rect, fill: host.selectionTint });
                 }
             }

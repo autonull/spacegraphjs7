@@ -161,7 +161,9 @@ export const mountNotes = (host: NotesHost): NotesController => {
         });
         body.addEventListener('input', () => {
             note.text = body.textContent ?? '';
-            save();
+            // Typing is high-frequency: the same debounce as the world note the
+            // stage captures, not a full layout write on every keystroke.
+            scheduleSave();
         });
         root.addEventListener('click', (event) => {
             const act = actOf(event);

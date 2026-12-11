@@ -50,35 +50,6 @@ export type Shortcuts = {
     copyNoteText(key: string): void;
 };
 
-/** The help card's rows (`<dt>` cell HTML, description HTML), beside the chords they describe. */
-export const SHORTCUT_HELP: readonly (readonly [string, string])[] = [
-    ['<kbd>Ctrl+Shift+T</kbd>', 'new terminal'],
-    ['<kbd>Ctrl+Shift+D</kbd>', 'duplicate focused terminal'],
-    ['<kbd>Ctrl+Shift+R</kbd>', 'rename focused terminal'],
-    ['<kbd>Ctrl+Shift+W</kbd>', 'close focused terminal'],
-    ['<kbd>Ctrl+Shift+Z</kbd>', 'reopen last closed terminal'],
-    ['<kbd>Ctrl+Shift+K</kbd>', 'on-screen keyboard for focused terminal'],
-    ['<kbd>Ctrl+Shift+F</kbd>', 'find in focused terminal (history)'],
-    ['<kbd>Ctrl+Shift+P</kbd>', 'control satellite'],
-    ['<kbd>Ctrl+Shift+C</kbd>', 'copy selection'],
-    ['<kbd>Ctrl+Shift+N</kbd>', 'new note'],
-    ['<kbd>Ctrl+Shift+B</kbd>', 'broadcast keys'],
-    ['<kbd>Ctrl+Shift+=/-</kbd>', 'font size'],
-    ['head <kbd>−</kbd> / <kbd>+</kbd>', 'font size (titlebar steppers)'],
-    ['<kbd>Ctrl+Shift+0</kbd>', 'fit all windows'],
-    ['<kbd>Ctrl+Shift+G</kbd>', 'tile all windows into a grid'],
-    ['<kbd>Ctrl+Shift+1-9</kbd>', 'focus window N'],
-    ['<kbd>Ctrl+Shift+←/→</kbd>', 'cycle focus'],
-    ['<kbd>Ctrl+Shift+?</kbd>', 'this card · <kbd>Esc</kbd> closes'],
-    ['click', 'type in a terminal · <kbd>Esc</kbd> releases'],
-    ['drag head', 'move window · drag satellite head to park it (side toggle unparks)'],
-    ['drag corner', 'resize grid · <kbd>Shift</kbd>-drag = font size'],
-    ['dblclick head', 'dive to reading scale'],
-    ['dblclick text', 'select word'],
-    ['triple-click text', 'select line'],
-    ['wheel', 'scroll history · <kbd>Shift</kbd>+wheel pages'],
-];
-
 export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     const { overlays, terms } = host;
 
