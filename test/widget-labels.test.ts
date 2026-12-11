@@ -112,4 +112,33 @@ describe('WidgetNode label band regeneration', () => {
         expect(labelCanvasOf(button)?.width).toBe(200);
         button.dispose();
     });
+
+    it('regenerates after a smooth flight whose small steps cumulatively cross the gate', () => {
+        const { events, camera, sg } = fakeWorld();
+        const button = new ButtonNode(sg, {
+            id: 'btn',
+            type: 'ButtonNode',
+            position: [0, 0, 0],
+            data: { label: 'Run', width: 100, height: 40 },
+        });
+        expect(labelCanvasOf(button)?.width).toBe(200);
+        // Each step is within ±40% of the previous one (a smooth flight), but
+        // the cumulative move from the baseline crosses it: regeneration must
+        // still happen, or pinch/wheel zoom would never refresh the texture.
+        events.emit('zoom:change', { zoom: 0.1, previous: 0 });
+        for (const [distance, zoom] of [
+            [700, 0.12],
+            [500, 0.139],
+            [350, 0.16],
+            [200, 0.2],
+        ] as const) {
+            camera.position.set(0, 0, distance);
+            camera.updateMatrixWorld();
+            events.emit('zoom:change', { zoom, previous: zoom });
+        }
+        // ~2.8px/unit at the crossing (350) needs the 4x supersample; the
+        // last step to 200 (~4.8px/unit) is within the new baseline's gate.
+        expect(labelCanvasOf(button)?.width).toBe(400);
+        button.dispose();
+    });
 });

@@ -91,7 +91,6 @@ export abstract class WidgetNode extends Node {
     /** Re-measure the on-screen size and redraw the label texture if its band changed. */
     refreshLabelForZoom(normalizedZoom: number): void {
         const last = this.#lastMeasuredZoom;
-        this.#lastMeasuredZoom = normalizedZoom;
         if (
             last !== undefined &&
             normalizedZoom > 0 &&
@@ -100,6 +99,9 @@ export abstract class WidgetNode extends Node {
             normalizedZoom / last < 1.4
         )
             return;
+        // Cumulative baseline: only a re-measure resets it, so a smooth
+        // flight of small steps still crosses the band after ≥40% total move.
+        this.#lastMeasuredZoom = normalizedZoom;
         const desired = this.desiredLabelScale();
         if (desired === this.#labelScale) return;
         this.#labelScale = desired;
