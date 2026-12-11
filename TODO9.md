@@ -65,6 +65,41 @@ zoom) that must pass before any consumer migrates. Evidence:
 `pnpm run check` clean; root 1753/1753 (246 files); renderer 34/34,
 adapter 28/28; zoom e2e 58/58; pi-repl hybrid subset 6/6.
 
+**Status after the Phase 5 change (2026-12-10):** Phase 5 landed —
+the seam decision is made (host-pushed `setOverlayQuads`, not
+core-owned selection state; see §7). The contract gains
+`OverlayQuad` (world rect + `fill`/`stroke`), an optional
+`GraphRenderer.setOverlayQuads`, and the `overlayQuads` capability
+(+ `supports()` query); the adapter stores the quads and paints
+them on its existing 2D overlay canvas, under the affordance
+outlines, redrawn on camera/drag/resize so the host never
+re-measures. Zoom-terminal's selection and find highlights now
+push world cell rects (`geometry.ts` `cellWorldRect`) through that
+seam; the `.zt-selection-layer` DOM divs and their CSS are deleted
+(`overlays.ts` `place(`×0). The IME textarea stays (§6), anchored
+by the same cell math converting to px only at the DOM boundary.
+This phase did not wait on Phase 2's text/a11y spike: quads are
+not buttons, have no label or SR semantics, and Phase 5's gate is
+independent of Phases 3–4's blockers. Evidence: `pnpm run check`
+clean; root 1753/1753 (246 files); renderer 35/35, adapter 28/28;
+zoom e2e 58/58 (selection/copy + all three find tests now probe
+overlay-canvas pixels and assert no selection-layer element);
+shots recaptured (`10-selection.png` shows the quad on its cell).
+
+**Remaining work, in facilitation order:** (1) Phase 2's two open
+items still block every consumer migration — the visual spike
+screenshot at fractional zoom and the a11y-mirror decision
+(extend `AccessibilityLayer` vs per-widget hidden buttons;
+button-bearing consumers stay NO-GO until it lands). (2) Outside-
+mesh hit areas (pre-pick local test) — needed by Phase 3's grip
+overhangs, independent of (1), landable now. (3) Phase 3 frames
+native (blocked on 1+2), then Phase 4 satellites/keyboard, then
+Phase 7 meta-widget chrome; Phase 1's pi-repl flip still needs
+cursor+chip parity in the backend. (4) Phase 6 stays conditional
+on renderer-text fidelity. (5) Phase 7's `MinimapPlugin`:
+recommend recording the permanent §6 exception (already drafted
+in §6) when Phase 7 opens.
+
 ---
 
 ## 1. Principles
@@ -147,20 +182,21 @@ adapter 28/28; zoom e2e 58/58; pi-repl hybrid subset 6/6.
 Pixel-measurement inventory (Phase 0 keeps this list current with
 file-level entries): `frames.ts` (`place()`, `offsetHeight` head
 lift, px `clip-path`, plate CSS px sizes); `metaframe.ts` `pin()`
-rect reads; `overlays.ts` selection/find px positioning (rects
-already world-derived); `docked.ts`/`satellite.ts`/`keyboard.ts`
+rect reads; `docked.ts`/`satellite.ts`/`keyboard.ts`
 HTML markup + DOM act routing; `index.html` plate grammar px;
 `MinimapPlugin` px settings + injected styles.
 
 Phase 0 counts (2026-12-10, `grep` over app + contract + interaction
 code; renderer-internal canvas-rect reads in core picking are
 sanctioned §1.1 conversions, not host measurement): `frames.ts`
-`place(`×1, `offsetHeight`×2, `clipPath`×1; `overlays.ts` `place(`×1;
-`notes.ts` `getBoundingClientRect`×2 (meta-widget drag); contract
+`place(`×1, `offsetHeight`×2, `clipPath`×1; `notes.ts`
+`getBoundingClientRect`×2 (meta-widget drag); contract
 `metaframe.ts` rect×3 + `elementFromPoint`×1, `meta-widget.ts`
 rect×5 + `offsetHeight`×2; `MinimapPlugin.ts` rect×1 + px settings.
-Phase 3 deletes the `frames.ts` row, Phase 5 the `overlays.ts` /
-find rows, Phase 7 the `meta-widget.ts` chrome row.
+(The `overlays.ts` `place(`×1 row is deleted: Phase 5 landed and
+`overlays.ts` now measures nothing — verified `place(`×0 and no
+`zt-selection` references in app source.) Phase 3 deletes the
+`frames.ts` row, Phase 7 the `meta-widget.ts` chrome row.
 
 ## 3. Target architecture
 
@@ -377,14 +413,27 @@ already computes); delete `.zt-selection-layer` divs. IME textarea
 stays (§6) anchored by the same cell-rect math, converting to px
 only at the DOM boundary. Gate: selection/copy + find e2e; assert
 no selection-layer element at rest.
-**Not started; one seam decision needed first.** The Phase 1
-overlay canvas exists in the adapter, but selection/find rects are
-computed host-side (world rects already exist at
-`geometry.ts` cell math) and the contract has no overlay-rects
-channel. Decide: an optional `setOverlayQuads` contract seam
-(host pushes world rects + tint, adapter draws), or core-owned
-selection state. The former is smaller and matches the existing
-adapter overlay.
+**Landed.** Seam decision: host-pushed quads, not core-owned
+selection state (the former is smaller and matches the Phase 1
+adapter overlay; the host owns selection/find state either way).
+Contract: `OverlayQuad` (world rect, y-up min corner, optional
+`z`/`fill`/`stroke`), optional `GraphRenderer.setOverlayQuads`,
+`overlayQuads` capability + `supports()` query. Adapter: quads
+stored and painted on the existing 2D overlay canvas under the
+affordance outlines, redrawn on camera/drag/resize — the host
+re-pushes only when the rects themselves change. Zoom-terminal:
+`cellWorldRect` in `geometry.ts` (world rects the cell math
+already computes), selection and find push quads through
+`overlays.ts`'s `quad` seam in the theme tints the deleted CSS
+used, and the `.zt-selection-layer` divs + CSS grammar are gone.
+IME textarea stays (§6), anchored by the same cell-rect math,
+converting to px only at the DOM boundary. Gate evidence: zoom
+e2e 58/58 — selection/copy and all three find tests assert
+overlay-canvas pixels over the covered cells and zero
+selection-layer/find-block elements; shots recaptured
+(`10-selection.png`). A backend without `overlayQuads` simply
+never receives the push (capability-gated in `main.ts`); the
+fallback ladder holds.
 
 ### Phase 6 — Terminal glyphs via renderer text (conditional)
 
@@ -451,6 +500,13 @@ Phase 3's native-frame work.
   in perspective. The canvas is a permanent adapter surface (DPR,
   resize) per the compositing risk above — hosts selecting bare
   `canvas` elements must exclude `[data-sg-affordance-overlay]`.
+- **Overlay quads seam decided** (Phase 5): host pushes world
+  rects + tints via `setOverlayQuads`; the adapter projects and
+  tracks the camera. Core-owned selection state was rejected —
+  selection/find state is already host-owned, and the adapter
+  overlay canvas exists. Quads paint under the affordance
+  outlines on the same canvas. Hosts gate the push on the
+  `overlayQuads` capability, never on backend identity.
 - **Host chrome opt-out** (Phase 1): `data.metaWidget === false`
   suppresses the backend outline (existing core semantics, now
   shared). This is what keeps zoom/pi-repl pixel-identical on the
