@@ -19,6 +19,10 @@ export type GeometryHost = {
     defsDesc(): readonly TermDef[];
     /** Notes stack above every terminal: a point on a note belongs to the note. */
     overNote(point: TerminalCell): boolean;
+    /** Frame chrome (head strip, grip, pip) in world rects: not terminal content. */
+    inFrameChrome?(point: TerminalCell): boolean;
+    /** Head strip height in world units: points there belong to the window. */
+    headHeight?: number;
     controllerOf(key: string): ReturnType<TerminalTuiSpaceController['controller']>;
 };
 
@@ -63,9 +67,11 @@ export type Geometry = {
         | undefined;
 };
 
-/** Window chrome (pills, grips, notes) is not terminal content, even inside a rect. */
+/** DOM window chrome (satellite/keyboard pills, notes) is not terminal
+ * content, even inside a rect. Frame chrome is native now and excluded in
+ * world space via `inFrameChrome` below. */
 const CHROME_SELECTOR =
-    '.pane-head, .pane-resize, .meta-widget, .metaframe, .zt-satellite, .zt-keyboard, .sg-minimap, header';
+    '.meta-widget, .metaframe, .zt-satellite, .zt-keyboard, .sg-minimap, header';
 
 export const createGeometry = (host: GeometryHost): Geometry => {
     const rectOf = (key: string): WorldRect | undefined => host.worldRects.get(key);
@@ -82,7 +88,17 @@ export const createGeometry = (host: GeometryHost): Geometry => {
         if (!point || host.overNote(point)) return undefined;
         for (const def of host.defsDesc()) {
             const rect = rectOf(def.key);
-            if (rect && insideRect(point.x, point.y, rect)) return def.key;
+            if (!rect) continue;
+            if (insideRect(point.x, point.y, rect)) return def.key;
+            // The head strip rides above the plate: still this window's click.
+            if (
+                host.headHeight &&
+                point.x >= rect.x &&
+                point.x <= rect.x + rect.width &&
+                point.y >= rect.y + rect.height &&
+                point.y <= rect.y + rect.height + host.headHeight
+            )
+                return def.key;
         }
         return undefined;
     };
@@ -118,7 +134,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
         if (insideEvent(event, CHROME_SELECTOR)) return undefined;
         const point = worldAt(event.clientX, event.clientY);
-        if (!point || host.overNote(point)) return undefined;
+        if (!point || host.overNote(point) || host.inFrameChrome?.(point)) return undefined;
         for (const def of host.defsDesc()) {
             const rect = rectOf(def.key);
             const grid = gridOf(def, rect);

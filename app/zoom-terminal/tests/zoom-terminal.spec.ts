@@ -61,14 +61,6 @@ const statusOf = (page: Page, key: string): Promise<Status> =>
 const notesOf = (page: Page): Promise<string[]> => page.evaluate(() => window.__zt.notes());
 const setFocused = (page: Page, key: string): Promise<void> =>
     page.evaluate((k) => window.__zt.setFocused(k), key);
-const affordancesOf = (page: Page): Promise<string[]> =>
-    page.evaluate(() =>
-        window.__zt
-            .metaframes()
-            .active()
-            .map((frame: { affordance: string }) => frame.affordance),
-    );
-
 const cwdOf = (page: Page, key: string): Promise<string | undefined> =>
     page.evaluate((k) => window.__zt.cwd(k), key);
 const selectionOf = (page: Page) => page.evaluate(() => window.__zt.selection());
@@ -141,6 +133,37 @@ const overlayPaintedIn = (page: Page, box: Box): Promise<boolean> =>
         return false;
     }, box);
 
+/** A frame anchor's screen point (head centre, grip centre, or a named area). */
+const framePointOf = async (page: Page, key: string, areaId: string) => {
+    const point = await page.evaluate(([k, area]) => window.__zt.framePoint(k, area), [
+        key,
+        areaId,
+    ] as const);
+    if (!point) throw new Error(`no frame point ${areaId} for ${key}`);
+    return point;
+};
+
+/** A frame node's render-model data field (title chips, pip, buttons). */
+const frameDataOf = (page: Page, key: string) =>
+    page.evaluate(
+        (k) =>
+            (
+                window.__zt.renderer.getModel()?.nodes.find((n) => n.id === `${k}:frame`) as
+                    { label?: string; data?: Record<string, unknown> } | undefined
+            )?.data,
+        key,
+    );
+
+const frameLabelOf = (page: Page, key: string) =>
+    page.evaluate(
+        (k) =>
+            (
+                window.__zt.renderer.getModel()?.nodes.find((n) => n.id === `${k}:frame`) as
+                    { label?: string } | undefined
+            )?.label,
+        key,
+    );
+
 /** A row's screen box, from the matrix's own pitch. */
 const rowBox = async (page: Page, key: string, y: number) => {
     const matrix = await matrixOf(page, key);
@@ -172,7 +195,7 @@ test.beforeEach(async ({ page }) => {
 
 test('boots four framed shells in one space', async ({ page }) => {
     expect((await defsOf(page)).map((def) => def.key)).toEqual(['build', 'shell', 'logs', 'notes']);
-    await expect(page.locator('[data-zt-key="build"] .pane-title')).toHaveText('build');
+    await expect.poll(() => frameLabelOf(page, 'build')).toBe('build');
     expect(await modeOf(page)).toBe('pty');
     expect((await defsOf(page)).every((def) => def.kind === 'pty')).toBe(true);
 });
@@ -208,16 +231,20 @@ test('capabilities are a superset of today, so no workstream can drop one', asyn
     expect(new Set(capabilities).size).toBe(capabilities.length);
 });
 
-test('hovering a head lights the move metaframe; corner lights resize', async ({ page }) => {
-    const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
+test('hovering a head names the move area; the corner names resize', async ({ page }) => {
+    const head = await framePointOf(page, 'build', 'head');
     await page.mouse.move(head.x, head.y);
-    await page.waitForTimeout(350);
-    expect(await affordancesOf(page)).toContain('move');
+    await expect
+        .poll(() => page.evaluate(() => window.__zt.frameHover()))
+        .toEqual({ key: 'build', areaId: 'move' });
 
-    const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
+    const grip = await framePointOf(page, 'shell', 'grip');
     await page.mouse.move(grip.x, grip.y);
     await page.waitForTimeout(350);
-    expect(await affordancesOf(page)).toContain('resize');
+    expect(await page.evaluate(() => window.__zt.frameHover())).toEqual({
+        key: 'shell',
+        areaId: 'resize',
+    });
 });
 
 test('the backend draws affordance outlines and attributes hit-area presses', async ({ page }) => {
@@ -452,7 +479,7 @@ test('the a11y mirror lists native widgets and button areas, and activates them'
 
 test('dragging a head moves the terminal in world space', async ({ page }) => {
     const before = (await defOf(page, 'build')).offset;
-    const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
+    const head = await framePointOf(page, 'build', 'head');
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.move(head.x + 180, head.y + 90, { steps: 12 });
@@ -465,7 +492,7 @@ test('dragging a head moves the terminal in world space', async ({ page }) => {
 
 test('pulling the corner resizes the shell grid', async ({ page }) => {
     const before = await defOf(page, 'shell');
-    const grip = await centerOf(page, '[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
+    const grip = await framePointOf(page, 'shell', 'grip');
     await page.mouse.move(grip.x, grip.y);
     await page.mouse.down();
     await page.mouse.move(grip.x + 300, grip.y + 150, { steps: 20 });
@@ -506,9 +533,9 @@ test('the wheel scrolls history, and typing returns to the live screen', async (
     await page.waitForTimeout(400);
     const scrolled = (await statusOf(page, 'shell')).scroll!;
     expect(scrolled.offset).toBeGreaterThan(0);
-    await expect(page.locator('[data-zt-key="shell"] .zt-scroll')).toHaveText(
-        `↑${scrolled.offset}`,
-    );
+    await expect
+        .poll(async () => (await frameDataOf(page, 'shell'))?.['pip'])
+        .toEqual({ tone: 'back', text: `↑${scrolled.offset}` });
 
     // The view holds still while the shell keeps printing nothing new, then
     // typing brings it back to the bottom.
@@ -529,13 +556,30 @@ test('a window that printed while unfocused stays marked until focused', async (
     await setFocused(page, 'build');
     await page.waitForTimeout(1600);
     expect((await statusOf(page, 'logs')).unread).toBe(true);
-    await expect(page.locator('[data-zt-key="logs"] .zt-activity')).toHaveClass(/unread/);
+    await expect
+        .poll(async () =>
+            (
+                (await frameDataOf(page, 'logs'))?.['left'] as
+                    { id: string; text: string }[] | undefined
+            )?.find((item) => item.id === 'activity'),
+        )
+        .toMatchObject({ text: '●' });
 
     const row = await cellCenter(page, 'logs', 0, 2);
     await page.mouse.click(row.x, row.y);
     await page.waitForTimeout(300);
     expect((await statusOf(page, 'logs')).unread).toBe(false);
-    await expect(page.locator('[data-zt-key="logs"] .zt-activity')).not.toHaveClass(/unread/);
+    // The activity chip is no longer the filled unread dot (it may remain as
+    // the hollow busy dot while the log tail keeps printing).
+    await expect
+        .poll(
+            async () =>
+                (
+                    ((await frameDataOf(page, 'logs'))?.['left'] as
+                        { id: string; text: string }[] | undefined | null) ?? []
+                ).find((item) => item.id === 'activity')?.text,
+        )
+        .not.toBe('●');
 });
 
 test('a quiet window shows how long it has been idle', async ({ page }) => {
@@ -586,7 +630,7 @@ test('a new terminal opens in the focused terminal directory', async ({ page }) 
     await page.keyboard.press('Control+Shift+KeyT');
     await page.waitForTimeout(1200);
     const key = (await defsOf(page)).at(-1)!.key;
-    await expect(page.locator(`[data-zt-key="${key}"] .pane-title`)).toHaveText(`term 5`);
+    await expect.poll(() => frameLabelOf(page, key)).toBe('term 5');
     expect(await textOf(page, key)).toContain('/tmp');
     expect(await cwdOf(page, key)).toBe('/tmp');
 });
@@ -610,19 +654,17 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
         'ship the retry loop',
     );
 
-    const before = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
+    const before = await page.locator(`[data-node-id="${key}"]`).boundingBox();
     // Grab the title end of the head: at this width the head's exact centre
     // falls on the pin button, which (correctly) refuses to start a drag.
-    const headBox = await page
-        .locator(`[data-zt-key="${key}"] .pane-head[data-metaframe-move]`)
-        .boundingBox();
-    const head = { x: headBox!.x + 14, y: headBox!.y + headBox!.height / 2 };
+    const headCentre = await framePointOf(page, key, 'head');
+    const head = { x: headCentre.x - 60, y: headCentre.y };
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.move(head.x + 120, head.y + 70, { steps: 10 });
     await page.mouse.up();
     await page.waitForTimeout(300);
-    const after = await page.locator(`[data-zt-key="${key}"]`).boundingBox();
+    const after = await page.locator(`[data-node-id="${key}"]`).boundingBox();
     expect(after!.x - before!.x).toBeGreaterThan(80);
     const draggedPos = await page.evaluate(
         (k) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === k)?.position,
@@ -631,7 +673,8 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
 
     // Pinning swaps the node for a fixed widget, keeping the text; unpinning
     // brings the node back.
-    await page.locator(`[data-zt-key="${key}"] [data-act="pin"]`).click();
+    const pinPoint = await framePointOf(page, key, 'pin');
+    await page.mouse.click(pinPoint.x, pinPoint.y);
     await page.waitForTimeout(400);
     expect(await notesOf(page)).toHaveLength(0);
     const sticky = page.locator(`.zt-sticky[data-zt-note="${key.split(':')[1]}"] .meta-body`);
@@ -669,12 +712,14 @@ test('a note copies its text from the frame head and the pinned widget', async (
     await page.keyboard.type('ship the retry loop');
     await page.waitForTimeout(400);
 
-    await page.locator(`[data-zt-key="${key}"] [data-act="copy"]`).click();
+    const copyPoint = await framePointOf(page, key, 'copy');
+    await page.mouse.click(copyPoint.x, copyPoint.y);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ship the retry loop');
     expect(await page.locator('#status').textContent()).toContain('copied note');
 
-    await page.locator(`[data-zt-key="${key}"] [data-act="pin"]`).click();
+    const pinPoint = await framePointOf(page, key, 'pin');
+    await page.mouse.click(pinPoint.x, pinPoint.y);
     await page.waitForTimeout(400);
     // Scramble the clipboard, then copy again from the pinned widget.
     await page.evaluate(() => navigator.clipboard.writeText('stale'));
@@ -783,26 +828,28 @@ test('one matrix node per window draws no row boxes to seam', async ({ page }) =
     expect(nodes).toHaveLength(4);
     expect(nodes.every((node) => node.pre === 1 && node.layers === 1)).toBe(true);
 
-    // The plate and the matrix share one rect: no 1px ring, no drift.
+    // The frame plate and the matrix share one rect (the frame centre sits
+    // half a head-height above it): no 1px ring, no drift.
     const pairs = await page.evaluate(() =>
         ['build', 'shell', 'logs', 'notes'].map((key) => {
-            const node = document.querySelector<HTMLElement>(`[data-node-id="${key}:screen"]`)!;
-            const surface = document.querySelector<HTMLElement>(
-                `[data-zt-key="${key}"] .pane-surface`,
-            )!;
-            const a = node.getBoundingClientRect();
-            const b = surface.getBoundingClientRect();
+            const nodes = window.__zt.renderer.getModel()?.nodes ?? [];
+            const a = nodes.find((n) => n.id === `${key}:screen`)!;
+            const b = nodes.find((n) => n.id === `${key}:frame`)!;
             return {
                 key,
-                dx: Math.abs(a.x - b.x),
-                dy: Math.abs(a.y - b.y),
-                dw: Math.abs(a.width - b.width),
-                dh: Math.abs(a.height - b.height),
+                dx: Math.abs(a.position[0] - b.position[0]),
+                dy: Math.abs(a.position[1] - b.position[1]),
+                dw: Math.abs(a.size[0] - b.size[0]),
+                dh: Math.abs(a.size[1] - b.size[1]),
             };
         }),
     );
     for (const { key, dx, dy, dw, dh } of pairs) {
-        expect(Math.max(dx, dy, dw, dh), key).toBeLessThan(1.5);
+        expect(dx, key).toBeLessThan(1.5);
+        expect(dw, key).toBeLessThan(1.5);
+        expect(dh, key).toBeLessThan(1.5);
+        // Centre sits half the 24-unit head strip above the plate centre.
+        expect(dy, key).toBeCloseTo(12, 0);
     }
 });
 
@@ -840,9 +887,7 @@ test('the matrix fills its node, so the glyphs and cells are not clipped', async
 
 test('font size and grid size are independent', async ({ page }) => {
     const before = await defOf(page, 'shell');
-    const grip = page.locator('[data-zt-key="shell"] .pane-resize[data-metaframe-resize]');
-    const box = (await grip.boundingBox())!;
-    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const centre = await framePointOf(page, 'shell', 'grip');
 
     // Shift-drag the corner: the font grows, the grid stays the same size.
     await page.keyboard.down('Shift');
@@ -863,8 +908,7 @@ test('font size and grid size are independent', async ({ page }) => {
     expect(await textOf(page, 'shell')).toContain('FONT_ONLY');
 
     // A plain corner pull changes the grid and leaves the font alone.
-    const moved = (await grip.boundingBox())!;
-    const gripCentre = { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 };
+    const gripCentre = await framePointOf(page, 'shell', 'grip');
     await page.mouse.move(gripCentre.x, gripCentre.y);
     await page.mouse.down();
     await page.mouse.move(gripCentre.x + 120, gripCentre.y + 60, { steps: 8 });
@@ -877,25 +921,27 @@ test('font size and grid size are independent', async ({ page }) => {
 
 test('titlebar font steppers resize the font only, readout in sync', async ({ page }) => {
     const before = await defOf(page, 'shell');
-    const head = '[data-zt-key="shell"] .pane-head';
-    await page.locator(`${head} [data-act="font-up"]`).click();
+    const scaleText = async () =>
+        (
+            (await frameDataOf(page, 'shell'))?.['left'] as
+                { id: string; text: string }[] | undefined
+        )?.find((item) => item.id === 'scale')?.text;
+    const fontUp = await framePointOf(page, 'shell', 'font-up');
+    await page.mouse.click(fontUp.x, fontUp.y);
     await page.waitForTimeout(250);
     const grown = await defOf(page, 'shell');
     expect(grown.scale).toBeCloseTo(before.scale + 0.1, 2);
     expect(grown.columns).toBe(before.columns);
     expect(grown.rows).toBe(before.rows);
-    expect(await page.locator(`${head} .pane-scale`).textContent()).toBe(
-        `${grown.scale.toFixed(2)}×`,
-    );
+    await expect.poll(scaleText).toBe(`${grown.scale.toFixed(2)}×`);
 
-    await page.locator(`${head} [data-act="font-down"]`).click();
-    await page.locator(`${head} [data-act="font-down"]`).click();
+    const fontDown = await framePointOf(page, 'shell', 'font-down');
+    await page.mouse.click(fontDown.x, fontDown.y);
+    await page.mouse.click(fontDown.x, fontDown.y);
     await page.waitForTimeout(250);
     const shrunk = await defOf(page, 'shell');
     expect(shrunk.scale).toBeCloseTo(before.scale - 0.1, 2);
-    expect(await page.locator(`${head} .pane-scale`).textContent()).toBe(
-        `${shrunk.scale.toFixed(2)}×`,
-    );
+    await expect.poll(scaleText).toBe(`${shrunk.scale.toFixed(2)}×`);
     // The terminal itself still answers keys after stepping.
     await typeIn(page, 'shell', 'echo STEPPED_FONT');
     await page.waitForTimeout(600);
@@ -908,13 +954,13 @@ test('a slow head drag keeps following the pointer across frames', async ({ page
     // capture mid-drag — slow human drags died a frame in while fast
     // synthetic ones completed before the restack landed.
     const before = (await defOf(page, 'build')).offset;
-    const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
+    const head = await framePointOf(page, 'build', 'head');
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.move(head.x + 30, head.y + 15, { steps: 3 });
     await page.waitForTimeout(600);
-    // The move affordance stays lit and pinned to the plate mid-drag.
-    expect(await affordancesOf(page)).toContain('move');
+    // The move area stays attributed to the moving frame mid-drag.
+    expect((await page.evaluate(() => window.__zt.frameHover()))?.areaId).toBe('move');
     await page.mouse.move(head.x + 160, head.y + 80, { steps: 10 });
     await page.mouse.up();
     await page.waitForTimeout(400);
@@ -926,7 +972,7 @@ test('a slow head drag keeps following the pointer across frames', async ({ page
 
 test('a title bar grab focuses that window', async ({ page }) => {
     await setFocused(page, 'build');
-    const head = await centerOf(page, '[data-zt-key="shell"] .pane-head[data-metaframe-move]');
+    const head = await framePointOf(page, 'shell', 'head');
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.up();
@@ -1054,7 +1100,8 @@ test('the control satellite is a graph node with font and grid steppers', async 
     expect(await panelsOf(page)).toEqual([]);
 
     // Diving on the title bar grows the satellite out of the dive.
-    await page.locator('[data-zt-key="build"] .pane-title').dblclick();
+    const buildHead = await framePointOf(page, 'build', 'head');
+    await page.mouse.dblclick(buildHead.x, buildHead.y);
     await page.waitForTimeout(500);
     await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
     expect(await focusedOf(page)).toBe('build');
@@ -1153,7 +1200,7 @@ test('the on-screen keyboard navigates the line and repeats held keys', async ({
     expect(await textOf(page, 'notes')).toMatch(/a{4,}/);
 });
 
-test('an unread window shows a pip at rest while its head stays hidden', async ({ page }) => {
+test('an unread window shows a pip at rest; clicking it focuses', async ({ page }) => {
     await typeIn(page, 'logs', 'sleep 1; echo pip-hello');
     await setFocused(page, 'build');
     await page.waitForFunction(() => window.__zt.status('logs').unread === true, undefined, {
@@ -1161,22 +1208,14 @@ test('an unread window shows a pip at rest while its head stays hidden', async (
     });
     await page.mouse.move(1, 1);
     await page.waitForTimeout(250);
-    const pip = page.locator('[data-zt-key="logs"] .zt-pip');
-    await expect(pip).toBeVisible();
-    const state = await pip.evaluate((el) => {
-        const frame = el.closest('.pane-frame')!;
-        const head = frame.querySelector('.pane-head')!;
-        return {
-            hidden: (el as HTMLElement).hidden,
-            unread: el.classList.contains('unread'),
-            head: getComputedStyle(head).opacity,
-        };
-    });
-    expect(state.hidden).toBe(false);
-    expect(state.unread).toBe(true);
-    expect(Number(state.head)).toBeLessThan(0.05);
+    await expect
+        .poll(async () => (await frameDataOf(page, 'logs'))?.['pip'])
+        .toEqual({ tone: 'unread' });
+    // At rest with no hover, the head is not drawn (hover state drives it).
+    expect(await page.evaluate(() => window.__zt.frameHover())).toBeUndefined();
 
-    await pip.click();
+    const pip = await framePointOf(page, 'logs', 'pip');
+    await page.mouse.click(pip.x, pip.y);
     await page.waitForTimeout(300);
     expect(await focusedOf(page)).toBe('logs');
     expect((await statusOf(page, 'logs')).unread).toBe(false);
@@ -1457,7 +1496,7 @@ test('rename updates the def, the pane head, and the satellite header', async ({
     await page.waitForTimeout(400);
     await expect(page.locator('#renamebar')).toBeHidden();
     expect((await defOf(page, 'shell')).title).toBe('workbench');
-    await expect(page.locator('[data-zt-key="shell"] .pane-title')).toHaveText('workbench');
+    await expect.poll(() => frameLabelOf(page, 'shell')).toBe('workbench');
 
     await togglePanel(page, 'shell');
     await page.waitForTimeout(500);
@@ -1546,8 +1585,8 @@ test('focusing an overlapped window raises it above its neighbour', async ({ pag
                 .map((node) => node.id)
                 .filter((id) => id.endsWith(':screen')),
         );
-    const shellHead = await centerOf(page, '[data-zt-key="shell"] .pane-head[data-metaframe-move]');
-    const buildHead = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
+    const shellHead = await framePointOf(page, 'shell', 'head');
+    const buildHead = await framePointOf(page, 'build', 'head');
     await page.mouse.move(shellHead.x, shellHead.y);
     await page.mouse.down();
     await page.mouse.move(buildHead.x, buildHead.y, { steps: 12 });
@@ -1592,7 +1631,7 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
     expect(Math.hypot(parked[0] - before[0], parked[1] - before[1])).toBeGreaterThan(10);
 
     const termBefore = (await defOf(page, 'shell')).offset;
-    const termHead = await centerOf(page, '[data-zt-key="shell"] .pane-head[data-metaframe-move]');
+    const termHead = await framePointOf(page, 'shell', 'head');
     await page.mouse.move(termHead.x, termHead.y);
     await page.mouse.down();
     await page.mouse.move(termHead.x + 120, termHead.y + 60, { steps: 10 });
@@ -1632,8 +1671,8 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
     await page.waitForTimeout(400);
 
     // Drag the note so its card covers the logs head (the 09-note shape).
-    const noteHead = await centerOf(page, `[data-zt-key="${noteKey}"] .pane-head`);
-    const logsHead = await centerOf(page, '[data-zt-key="logs"] .pane-head');
+    const noteHead = await framePointOf(page, noteKey, 'head');
+    const logsHead = await framePointOf(page, 'logs', 'head');
     await page.mouse.move(noteHead.x, noteHead.y);
     await page.mouse.down();
     await page.mouse.move(logsHead.x, logsHead.y, { steps: 12 });
@@ -1644,7 +1683,9 @@ test('a note dragged over a window head owns the overlap cleanly', async ({ page
     // chrome slicing across the card, and the press must not land on logs.
     const probe = await page.evaluate((key) => {
         const note = document.querySelector(`[data-node-id="${key}"]`)?.getBoundingClientRect();
-        const logs = document.querySelector('[data-zt-key="logs"]')?.getBoundingClientRect();
+        const logs = document
+            .querySelector('[data-node-id="logs:screen"]')
+            ?.getBoundingClientRect();
         if (!note || !logs) return null;
         const x = Math.max(note.left, logs.left) + 10;
         const y = Math.max(note.top, logs.top) + 10;

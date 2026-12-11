@@ -17,7 +17,7 @@ import {
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
 import { createCamera } from './camera';
-import { mountFrames, type FrameAction } from './frames';
+import { HEAD_H, mountFrames, type FrameAction } from './frames';
 import { mountPointer } from './pointer';
 import { mountBars } from './bars';
 import { mountShortcuts } from './shortcuts';
@@ -33,7 +33,7 @@ import { mountFind } from './find';
 import { bootBanner, createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
 import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
-import { LIGHT_SCHEME, THEME } from './theme';
+import { LIGHT_SCHEME, SURFACE, THEME } from './theme';
 import { insideRect } from './util';
 
 /**
@@ -97,7 +97,7 @@ const terms = createTerms({
         if (overlays.getSelection()?.key === key) overlays.dropSelection();
         if (focusedKey() === key) setFocused(undefined);
         requestAnimationFrame(() => {
-            frames?.refreshRects();
+            frames?.syncChrome();
             paintOverlays();
         });
     },
@@ -116,7 +116,11 @@ const pageSink: TerminalSink<RenderModel> = {
     show: () => undefined,
     select: () => undefined,
     onNodeClick: (callback) => {
-        const off = renderer.on('nodeClick', ({ id }) => callback(id));
+        // Frame chrome clicks are frames.ts business; forwarding them to the
+        // space would blur typing focus on every head grab release.
+        const off = renderer.on('nodeClick', ({ id }) => {
+            if (!id.endsWith(':frame')) callback(id);
+        });
         return () => off();
     },
     onZoomBand: (callback) => {
@@ -147,11 +151,12 @@ const zDesc = (): TermDef[] => byZ(-1);
 const projection = mountProjection({
     defs: () => terms.defs,
     snapshotOf,
-    // Satellites are ordinary graph nodes in this same projection.
+    // Satellites and frames are ordinary graph nodes in this same projection.
     extraNodes: (list) => [
         ...satellites.nodes(list),
         ...keyboards.nodes(list),
         ...(notes?.nodes() ?? []),
+        ...(frames?.nodes() ?? []),
     ],
     extraEdges: (list) => [...satellites.edges(list), ...keyboards.edges(list)],
     worldRects,
@@ -162,6 +167,8 @@ const geometry = createGeometry({
     worldRects,
     defsDesc: () => zDesc(),
     overNote: (point) => overNote(point),
+    inFrameChrome: (point) => frames?.chromeAt(point) ?? false,
+    headHeight: HEAD_H,
     controllerOf,
 });
 
@@ -187,10 +194,9 @@ const reproject = (): void => {
     if (lastSpecs.length) renderer.setModel(project(lastSpecs));
 };
 
-/** Re-project, then pin the chrome to the new rects. */
+/** Re-project the whole space (frames ride the model now, no pinning pass). */
 const relayout = (): void => {
     reproject();
-    frames?.refreshRects();
     paintOverlays();
 };
 
@@ -385,6 +391,10 @@ const shortcuts = mountShortcuts({
     setFocused,
     controllerOf,
     keyAtPointer,
+    inFrameChrome: (clientX, clientY) => {
+        const point = worldAt(clientX, clientY);
+        return point ? (frames?.chromeAt(point) ?? false) : false;
+    },
     status,
     overlays,
     terms,
@@ -434,16 +444,34 @@ const frames = mountFrames({
     keys: frameKeys,
     defOf,
     statusOf: (key) => focus.statusOf(key),
-    rectOf: (key) => {
-        const note = noteRect(key);
-        if (note) return worldRectToScreen(note);
-        const rect = worldRects.get(key);
-        return rect ? worldRectToScreen(rect) : undefined;
-    },
+    worldRectOf: (key) => noteRect(key) ?? worldRects.get(key),
     pxPerUnit,
-    noteSizeOf: (key) => {
-        const note = noteRect(key);
-        return { width: note?.width ?? 0, height: note?.height ?? 0 };
+    worldAt,
+    colors: {
+        panel: SURFACE.panel,
+        line: SURFACE.line,
+        accent: THEME.accent,
+        muted: THEME.textMuted,
+        text: SURFACE.text,
+    },
+    fontFamily: THEME.fontFamily,
+    onNodePointerDown: (handler) => {
+        renderer.on('nodePointerDown', handler);
+    },
+    onNodeClick: (handler) => {
+        renderer.on('nodeClick', handler);
+    },
+    onNodeDoubleClick: (handler) => {
+        renderer.on('nodeDoubleClick', handler);
+    },
+    onHoverChange: (handler) => {
+        renderer.on('hoverChange', handler);
+    },
+    applyFrameNodes: (changedNodes, removedIds) => {
+        renderer.applyPatch?.({
+            nodes: { added: [], removed: removedIds, changed: changedNodes },
+            edges: { added: [], removed: [], changed: [] },
+        });
     },
     onGrab: (key) => {
         // Grabbing a note's head moves the note; grabbing a window's head also
@@ -480,7 +508,6 @@ const frames = mountFrames({
     },
     onSettled: () => {
         saveLayout();
-        frames?.refreshRects();
     },
     onAction: (key, action: FrameAction) => {
         const def = defOf(key);
@@ -609,16 +636,13 @@ const boot = async (): Promise<void> => {
     });
     renderer.on('viewportChange', () => {
         metaframes?.refresh();
-        frames?.refreshRects();
         paintOverlays();
     });
     frames.syncChrome();
     fitAll(0);
     status('camera free — click a terminal to type · hover a head/corner for grips');
 
-    // Frame rects need one frame to settle after fit.
     requestAnimationFrame(() => {
-        frames?.refreshRects();
         paintOverlays();
     });
 
@@ -642,6 +666,7 @@ const boot = async (): Promise<void> => {
         bars,
         shortcuts,
         overlays,
+        frames,
         focusedKey,
         defOf,
         statusOf: (key) => focus.statusOf(key),

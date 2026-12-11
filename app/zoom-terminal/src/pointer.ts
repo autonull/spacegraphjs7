@@ -57,6 +57,11 @@ export const mountPointer = (host: PointerHost): void => {
             } else {
                 mouseDragging = true;
                 cell.target.mouseDown(cell.x, cell.y, 'left');
+                // A sim app's mouse-down focuses the part under the pointer
+                // (the log viewport), stealing keys from its prompt part;
+                // the click that focuses the window must land typing in the
+                // prompt, so re-assert it after the press is forwarded.
+                if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
             }
             event.preventDefault();
             event.stopPropagation();

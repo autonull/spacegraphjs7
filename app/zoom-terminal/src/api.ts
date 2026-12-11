@@ -2,7 +2,7 @@ import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import type { MetaframeHandle } from '@spacegraphjs/renderer';
 import type { Bars } from './bars';
-import type { FrameStatus } from './frames';
+import type { FrameStatus, FramesHandle } from './frames';
 import type { Keyboards } from './keyboard';
 import type { TermDef } from './layout';
 import type { NotesController } from './notes';
@@ -29,6 +29,7 @@ export type ApiHost = {
     bars: Pick<Bars, 'toggleHelp' | 'rename'>;
     shortcuts: Pick<Shortcuts, 'copySelection'>;
     overlays: Pick<Overlays, 'getSelection' | 'textOf'>;
+    frames: Pick<FramesHandle, 'anchorPoint' | 'hoverState'>;
     focusedKey(): string | undefined;
     defOf(key: string): TermDef | undefined;
     statusOf(key: string): FrameStatus;
@@ -144,6 +145,46 @@ export const installApi = (host: ApiHost): void => {
             return sel ? { key: sel.key, text: host.overlays.textOf(sel) } : undefined;
         },
         copy: () => host.shortcuts.copySelection(),
+        framePoint: (key: string, areaId: string) => {
+            // Head/grip anchors are host geometry; buttons and the pip are
+            // core-generated areas, resolved through the live frame node.
+            let world =
+                areaId === 'head' || areaId === 'grip'
+                    ? host.frames.anchorPoint(key, areaId)
+                    : undefined;
+            if (!world) {
+                const node = host.renderer
+                    .getSpaceGraph()
+                    ?.graph.queryEngine.getNode(`${key}:frame`) as
+                    | {
+                          position: { x: number; y: number };
+                          data: {
+                              hitAreas?: {
+                                  id: string;
+                                  x: number;
+                                  y: number;
+                                  width: number;
+                                  height: number;
+                              }[];
+                          };
+                      }
+                    | undefined;
+                const area = node?.data?.hitAreas?.find((candidate) => candidate.id === areaId);
+                world =
+                    node && area
+                        ? {
+                              x: node.position.x + area.x + area.width / 2,
+                              y: node.position.y + area.y + area.height / 2,
+                          }
+                        : undefined;
+            }
+            const point = world && host.renderer.projectWorld?.([world.x, world.y, 0]);
+            const rect = host.renderer
+                .getSpaceGraph()
+                ?.renderer.renderer.domElement.getBoundingClientRect();
+            return point && rect ? { x: point.x + rect.left, y: point.y + rect.top } : undefined;
+        },
+        frameHover: () => host.frames.hoverState(),
         capabilities: () => [...CAPABILITIES],
         toggleBroadcast: () => host.toggleBroadcast(),
         addNote: () => host.addNote(),

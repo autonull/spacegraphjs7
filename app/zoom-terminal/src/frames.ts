@@ -1,23 +1,20 @@
 /**
- * Window frames over the space: one overlay plate per window, glued to the
- * window's projected rect (the panes.ts pattern from pi-repl). The head is the
- * move grip, the corner is the resize grip, and both are metaframe affordance
- * targets so hovering them lights the same amber/green frames as everything
- * else in the space.
- *
- * A frame serves either a terminal (size readout, activity, history chip) or a
- * note (pin toggle); geometry policy stays with the host through callbacks.
- * This module owns DOM and pointer wiring only.
+ * Window frames as native nodes: one `frame` RenderNode per window (see
+ * FrameNode in core), drawn by the renderer as a canvas-texture chrome plate
+ * over the window's matrix node. The head strip is the move area, the corner
+ * past the plate edge is the resize area, and every head button is a
+ * `role: 'button'` hit area — attribution rides click/press events as
+ * `areaId`, so no DOM element measures or routes anything here. Pointer
+ * gestures start from the renderer's press events (area + pointerId) and
+ * drive world deltas through the host's `worldAt`; stacking is model order
+ * (frames after matrices, notes last) with a small z step per stack index
+ * so an overlapped raised frame wins its head picks.
  */
-import { clamp } from '@spacegraphjs/renderer';
+import { clamp, type RenderNode } from '@spacegraphjs/renderer';
+import { FRAME_METRICS } from 'spacegraphjs/nodes';
 import type { TermDef } from './layout';
-import { cellHeight, cellWidth } from './render';
+import { cellHeight, cellWidth, type WorldRect } from './render';
 import {
-    actButton,
-    actOf,
-    DEFAULT_COLUMNS,
-    DEFAULT_ROWS,
-    targetOf,
     MAX_COLUMNS,
     MAX_ROWS,
     MAX_SCALE,
@@ -25,9 +22,10 @@ import {
     MIN_ROWS,
     MIN_SCALE,
     NOTE_MIN_HEIGHT,
-    place,
-    setPressed,
 } from './util';
+
+export { FRAME_METRICS };
+export const HEAD_H = FRAME_METRICS.headH;
 
 export type FrameKind = 'terminal' | 'note';
 
@@ -45,19 +43,26 @@ export type FrameStatus = {
 export type FrameAction =
     'focus' | 'close' | 'pin' | 'copy' | 'bottom' | 'panel' | 'keyboard' | 'font-down' | 'font-up';
 
+type FramePress = { id: string; areaId?: string; pointerId?: number };
+type FrameHover = { id?: string; areaId?: string };
+
 export type FramesHost = {
     readonly stage: HTMLElement;
     readonly keys: () => readonly string[];
-    /** The window's definition; terminals have one, notes do not (kind follows). */
     defOf(key: string): TermDef | undefined;
     readonly statusOf: (key: string) => FrameStatus;
-    /** A window's rect in the stage's own coordinate space (the canvas origin). */
-    readonly rectOf: (
-        key: string,
-    ) => { left: number; top: number; width: number; height: number } | undefined;
+    /** The window's world rect (matrix bounds for terminals, card rect for notes). */
+    readonly worldRectOf: (key: string) => WorldRect | undefined;
     readonly pxPerUnit: () => { readonly sx: number; readonly sy: number } | undefined;
-    /** A note's size in world units. */
-    readonly noteSizeOf: (key: string) => { readonly width: number; readonly height: number };
+    readonly worldAt: (clientX: number, clientY: number) => { x: number; y: number } | undefined;
+    readonly colors: {
+        readonly panel: string;
+        readonly line: string;
+        readonly accent: string;
+        readonly muted: string;
+        readonly text: string;
+    };
+    readonly fontFamily: string;
     onMove(key: string, dxWorld: number, dyWorld: number): void;
     /** A title bar was grabbed: this window is the one being worked with. */
     onGrab?(key: string): void;
@@ -66,392 +71,404 @@ export type FramesHost = {
     onScale(key: string, scale: number): void;
     onSettled(key: string): void;
     onAction(key: string, action: FrameAction): void;
+    onNodePointerDown(handler: (payload: FramePress) => void): void;
+    onNodeClick(handler: (payload: FramePress) => void): void;
+    onNodeDoubleClick(handler: (payload: FramePress) => void): void;
+    onHoverChange(handler: (payload: FrameHover) => void): void;
+    /** Apply changed/added frame specs and removed frame ids as a patch. */
+    applyFrameNodes(nodes: readonly RenderNode[], removedIds: readonly string[]): void;
 };
 
 export type FramesHandle = {
-    refreshRects(): void;
+    /** Frame specs for the render model (projection extra nodes). */
+    nodes(): RenderNode[];
+    /** Rebuild frame specs and patch the changed ones into the renderer. */
     syncChrome(): void;
     setFocused(key: string | undefined): void;
+    /** Whether a world point is over frame chrome (head strip, grip, pip). */
+    chromeAt(point: { x: number; y: number }): boolean;
+    /** A world anchor on the frame, for tests/scripts (head centre, grip centre). */
+    anchorPoint(key: string, part: 'head' | 'grip'): { x: number; y: number } | undefined;
+    /** The frame area currently hovered, for tests/scripts. */
+    hoverState(): { key: string; areaId?: string } | undefined;
 };
 
-type FrameDom = {
-    frame: HTMLElement;
-    head: HTMLElement;
-    pip?: HTMLElement;
-    panel?: HTMLElement;
-    keyboard?: HTMLElement;
-    title: HTMLElement;
-    size: HTMLElement;
-    scale: HTMLElement;
-    activity: HTMLElement;
-    idle: HTMLElement;
-    scroll: HTMLElement;
+type Gesture = {
+    key: string;
+    mode: 'move' | 'resize' | 'scale';
+    pointerId: number;
+    startClient: { x: number; y: number };
+    startWorld: { x: number; y: number };
+    lastWorld: { x: number; y: number };
+    moved: boolean;
+    columns: number;
+    rows: number;
+    scale: number;
+    widthPx: number;
+    rect: WorldRect;
 };
 
-/**
- * Capture-drag wiring shared by the head and corner grips: `start` claims
- * the gesture (undefined = not ours), move/end run under pointer capture.
- */
-const bindDrag = <S>(
-    el: HTMLElement,
-    start: (event: PointerEvent) => S | undefined,
-    move: (event: PointerEvent, state: S) => void,
-    end?: (state: S) => void,
-    stop = false,
-): void => {
-    let state: S | undefined;
-    el.addEventListener('pointerdown', (event) => {
-        const next = start(event);
-        if (next === undefined) return;
-        state = next;
-        el.setPointerCapture(event.pointerId);
-        event.preventDefault();
-        if (stop) event.stopPropagation();
-    });
-    el.addEventListener('pointermove', (event) => {
-        if (state) move(event, state);
-    });
-    const up = (): void => {
-        if (!state) return;
-        const done = state;
-        state = undefined;
-        end?.(done);
-    };
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
-};
+const FRAME_SUFFIX = ':frame';
+const keyOfFrame = (id: string): string | undefined =>
+    id.endsWith(FRAME_SUFFIX) ? id.slice(0, -FRAME_SUFFIX.length) : undefined;
 
 export const mountFrames = (host: FramesHost): FramesHandle => {
-    const doms = new Map<string, FrameDom>();
     const kindOf = (key: string): FrameKind => (host.defOf(key) ? 'terminal' : 'note');
-    const sizeOf = (key: string): { columns: number; rows: number } => {
-        const def = host.defOf(key);
-        return {
-            columns: def?.columns ?? DEFAULT_COLUMNS,
-            rows: def?.rows ?? DEFAULT_ROWS,
-        };
-    };
-    let rectQueued = false;
     let focusedKey: string | undefined;
+    let prevSpecs = new Map<string, string>();
+    let gesture: Gesture | undefined;
+    let hover: { key: string; areaId?: string } | undefined;
+    const presses = new Map<number, { x: number; y: number; shift: boolean }>();
 
-    const headFor = (kind: FrameKind): string =>
-        `<div class="pane-head" data-metaframe-move>` +
-        `<span class="pane-title"></span>` +
-        (kind === 'terminal'
-            ? `<span class="zt-activity" hidden></span><span class="zt-idle"></span>` +
-              // Font steppers sit with the title, never mid-head: the centre
-              // of the bar is the grabbable span a drag starts from.
-              actButton('font-down', '−', 'Decrease font size (Ctrl+Shift+-)') +
-              `<span class="pane-scale" title="Font size"></span>` +
-              actButton('font-up', '+', 'Increase font size (Ctrl+Shift+=)') +
-              `<span class="pane-spacer"></span>` +
-              `<span class="pane-size" title="Grid size"></span>` +
-              `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
-              actButton('keyboard', '⌨', 'Toggle on-screen keyboard (Ctrl+Shift+K)') +
-              actButton(
-                  'panel',
-                  '⚙',
-                  'Control satellite: font and grid steppers beside the window (Ctrl+Shift+P)',
-                  'data-act',
-                  'Toggle control satellite',
-              ) +
-              actButton('focus', '⤢', 'Focus keyboard / dive (double-click head)')
-            : `<span class="pane-spacer"></span>` +
-              actButton('copy', '⧉', 'Copy note text') +
-              actButton('pin', '⇲', 'Pin over the screen')) +
-        actButton('close', '×', 'Close') +
-        `</div>`;
-
-    const ensureDom = (key: string): FrameDom => {
-        const existing = doms.get(key);
-        if (existing) return existing;
-        const kind = kindOf(key);
-        const frame = document.createElement('div');
-        frame.className = 'pane-frame';
-        frame.dataset['ztKey'] = key;
-        frame.setAttribute('data-metaframe-owner', key);
-        frame.setAttribute('aria-label', `${kind === 'note' ? 'Note' : 'Terminal window'} ${key}`);
-        // The surface is the window's content area as one element: its rect is
-        // the block's rect by construction, so pointer hit-testing has a single
-        // target to resolve cells against. It is not a metaframe affordance: a
-        // click types, so a tinted "zoom" wash over the text would lie.
-        frame.innerHTML =
-            `<div class="pane-surface"></div>` +
-            headFor(kind) +
-            (kind === 'terminal' ? `<span class="zt-pip" hidden aria-hidden="true"></span>` : ``) +
-            `<div class="pane-resize" data-metaframe-resize aria-hidden="true" title="Drag to resize the grid${kind === 'terminal' ? ' · Shift-drag for the font size' : ''}"></div>`;
-        host.stage.append(frame);
-        const head = frame.querySelector<HTMLElement>('.pane-head')!;
-        // Terminal-only spans are absent on notes: an unattached span keeps
-        // the sync path branch-free (it is never appended or read there).
-        const pick = (selector: string): HTMLElement =>
-            frame.querySelector<HTMLElement>(selector) ?? document.createElement('span');
-        const dom: FrameDom = {
-            frame,
-            head,
-            pip: frame.querySelector<HTMLElement>('.zt-pip') ?? undefined,
-            panel: frame.querySelector<HTMLElement>('[data-act="panel"]') ?? undefined,
-            keyboard: frame.querySelector<HTMLElement>('[data-act="keyboard"]') ?? undefined,
-            title: frame.querySelector<HTMLElement>('.pane-title')!,
-            size: pick('.pane-size'),
-            scale: pick('.pane-scale'),
-            activity: pick('.zt-activity'),
-            idle: pick('.zt-idle'),
-            scroll: pick('.zt-scroll'),
+    /** World rects of a frame's chrome parts (y-up min corner), for hit tests. */
+    const chromeRectsOf = (key: string) => {
+        const rect = host.worldRectOf(key);
+        if (!rect) return undefined;
+        const right = rect.x + rect.width;
+        const top = rect.y + rect.height;
+        const status = host.statusOf(key);
+        const pipW =
+            (status.scroll?.offset ?? 0) > 0
+                ? String(status.scroll!.offset).length * 7 + 16
+                : FRAME_METRICS.pipSize;
+        return {
+            rect,
+            head: { x: rect.x, y: top, width: rect.width, height: HEAD_H },
+            grip: {
+                x: right - FRAME_METRICS.gripSize,
+                y: rect.y - FRAME_METRICS.gripOverhang,
+                width: FRAME_METRICS.gripSize + FRAME_METRICS.gripOverhang,
+                height: FRAME_METRICS.gripSize + FRAME_METRICS.gripOverhang,
+            },
+            pip:
+                status.unread || status.busy || (status.scroll?.offset ?? 0) > 0
+                    ? {
+                          x: right - FRAME_METRICS.pipPad - pipW,
+                          y: top - FRAME_METRICS.pipPad - FRAME_METRICS.pipSize,
+                          width: pipW,
+                          height: FRAME_METRICS.pipSize,
+                      }
+                    : undefined,
         };
-        doms.set(key, dom);
-        dom.pip?.addEventListener('pointerdown', (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            host.onGrab?.(key);
-        });
-        bindDrag(
-            head,
-            (event) => {
-                if (targetOf(event)?.closest('button')) return undefined;
-                host.onGrab?.(key);
-                return { x: event.clientX, y: event.clientY, moved: false };
-            },
-            (event, drag) => {
-                const scale = host.pxPerUnit();
-                if (!scale) return;
-                const dx = (event.clientX - drag.x) / scale.sx;
-                const dy = (event.clientY - drag.y) / scale.sy;
-                if (dx || dy) {
-                    host.onMove(key, dx, dy);
-                    drag.x = event.clientX;
-                    drag.y = event.clientY;
-                    drag.moved = true;
-                    queueRects();
-                }
-            },
-            (drag) => {
-                if (drag.moved) host.onSettled(key);
-            },
-        );
-        head.addEventListener('dblclick', () => host.onAction(key, 'focus'));
+    };
+    const inside = (
+        point: { x: number; y: number },
+        r: { x: number; y: number; width: number; height: number },
+    ): boolean =>
+        point.x >= r.x && point.x <= r.x + r.width && point.y >= r.y && point.y <= r.y + r.height;
 
-        const grip = frame.querySelector<HTMLElement>('.pane-resize')!;
-        bindDrag(
-            grip,
-            (event) => {
-                const size = sizeOf(key);
-                const note = kind === 'note' ? host.noteSizeOf(key) : { width: 0, height: 0 };
-                // Width comes from the model-projected rect, not a DOM measurement.
-                return {
-                    x: event.clientX,
-                    y: event.clientY,
-                    columns: size.columns,
-                    rows: size.rows,
-                    width: host.rectOf(key)?.width ?? 0,
-                    noteWidth: note.width,
-                    noteHeight: note.height,
-                    scaleMode: event.shiftKey && kind === 'terminal',
-                    startScale: host.defOf(key)?.scale ?? 1,
-                };
-            },
-            (event, rDrag) => {
-                const px = host.pxPerUnit();
-                if (!px) return;
-                if (rDrag.scaleMode) {
-                    const ratio =
-                        (rDrag.width + (event.clientX - rDrag.x)) / Math.max(1, rDrag.width);
-                    host.onScale(key, clamp(rDrag.startScale * ratio, MIN_SCALE, MAX_SCALE));
-                    return;
-                }
-                // World Y projects screen-up (sy < 0): pulling the corner down-screen grows the window.
-                if (kind === 'note') {
-                    // World units grow with the pointer's screen travel at this zoom.
-                    host.onNoteResize(
+    const beginGesture = (
+        key: string,
+        mode: 'move' | 'resize' | 'scale',
+        pointerId: number,
+        press: { x: number; y: number },
+    ): void => {
+        const rect = host.worldRectOf(key);
+        const startWorld = host.worldAt(press.x, press.y);
+        if (!rect || !startWorld) return;
+        const def = host.defOf(key);
+        gesture = {
+            key,
+            mode,
+            pointerId,
+            startClient: press,
+            startWorld,
+            lastWorld: startWorld,
+            moved: false,
+            columns: def?.columns ?? 0,
+            rows: def?.rows ?? 0,
+            scale: def?.scale ?? 1,
+            widthPx: Math.abs(host.pxPerUnit()?.sx ?? 1) * rect.width,
+            rect,
+        };
+    };
+
+    // Renderer presses carry no client coordinates; the stage capture record
+    // (which fires before the canvas handler) supplies them by pointerId.
+    // Grip/pip presses are also resolved here: they sit over the matrix DOM,
+    // which intercepts the press before the canvas (and core) ever sees it.
+    host.stage.addEventListener(
+        'pointerdown',
+        (event) => {
+            const press = { x: event.clientX, y: event.clientY, shift: event.shiftKey };
+            presses.set(event.pointerId, press);
+            const point = host.worldAt(event.clientX, event.clientY);
+            if (!point) return;
+            for (const key of host.keys()) {
+                const chrome = chromeRectsOf(key);
+                if (!chrome) continue;
+                if (inside(point, chrome.grip)) {
+                    beginGesture(
                         key,
-                        rDrag.noteWidth + (event.clientX - rDrag.x) / Math.abs(px.sx),
-                        Math.max(
-                            NOTE_MIN_HEIGHT,
-                            rDrag.noteHeight + (event.clientY - rDrag.y) / Math.abs(px.sy),
-                        ),
+                        event.shiftKey && host.defOf(key) ? 'scale' : 'resize',
+                        event.pointerId,
+                        press,
                     );
-                    queueRects();
                     return;
                 }
-                const scale = host.defOf(key)?.scale ?? 1;
-                const columns = clamp(
-                    Math.round(
-                        rDrag.columns + (event.clientX - rDrag.x) / px.sx / cellWidth(scale),
-                    ),
-                    MIN_COLUMNS,
-                    MAX_COLUMNS,
-                );
-                const rows = clamp(
-                    Math.round(
-                        rDrag.rows +
-                            (event.clientY - rDrag.y) / Math.abs(px.sy) / cellHeight(scale),
-                    ),
-                    MIN_ROWS,
-                    MAX_ROWS,
-                );
-                const current = sizeOf(key);
-                if (columns !== current.columns || rows !== current.rows) {
-                    host.onResize(key, columns, rows);
-                    queueRects();
+                if (chrome.pip && inside(point, chrome.pip)) {
+                    host.onGrab?.(key);
+                    return;
                 }
+            }
+        },
+        true,
+    );
+    const dropPress = (event: PointerEvent): void => {
+        presses.delete(event.pointerId);
+    };
+    host.stage.addEventListener('pointerup', dropPress, true);
+    host.stage.addEventListener('pointercancel', dropPress, true);
+
+    const buildSpec = (key: string, index: number): RenderNode | undefined => {
+        const rect = host.worldRectOf(key);
+        if (!rect) return undefined;
+        const def = host.defOf(key);
+        const kind: FrameKind = def ? 'terminal' : 'note';
+        const status = host.statusOf(key);
+        const scrolledBack = (status.scroll?.offset ?? 0) > 0;
+        const pip = !def
+            ? undefined
+            : scrolledBack
+              ? { tone: 'back' as const, text: `↑${status.scroll!.offset}` }
+              : status.unread
+                ? { tone: 'unread' as const }
+                : status.busy
+                  ? { tone: 'busy' as const }
+                  : undefined;
+        const chip = (id: string, text: string, tone: 'accent' | 'muted') => ({
+            type: 'chip' as const,
+            id,
+            text,
+            tone,
+        });
+        const button = (act: FrameAction, label: string, ariaLabel: string, pressed?: boolean) => ({
+            type: 'button' as const,
+            act,
+            label,
+            ariaLabel,
+            ...(pressed ? { pressed: true } : {}),
+        });
+        const left =
+            kind === 'terminal' && def
+                ? [
+                      ...(status.unread || status.busy
+                          ? [
+                                chip(
+                                    'activity',
+                                    status.unread ? '●' : '○',
+                                    status.unread ? 'accent' : 'muted',
+                                ),
+                            ]
+                          : []),
+                      ...(status.idle ? [chip('idle', status.idle, 'muted')] : []),
+                      button('font-down', '−', 'Decrease font size (Ctrl+Shift+-)'),
+                      chip('scale', `${def.scale.toFixed(2)}×`, 'accent'),
+                      button('font-up', '+', 'Increase font size (Ctrl+Shift+=)'),
+                  ]
+                : [];
+        const right =
+            kind === 'terminal' && def
+                ? [
+                      chip('size', `${def.columns}×${def.rows}`, 'muted'),
+                      ...(scrolledBack
+                          ? [
+                                button(
+                                    'bottom',
+                                    `↑${status.scroll!.offset}`,
+                                    `${status.scroll!.offset} lines back — click for the newest output`,
+                                ),
+                            ]
+                          : []),
+                      button(
+                          'keyboard',
+                          '⌨',
+                          'Toggle on-screen keyboard (Ctrl+Shift+K)',
+                          def.keyboardOpen ?? false,
+                      ),
+                      button('panel', '⚙', 'Toggle control satellite', def.panelOpen ?? false),
+                      button('focus', '⤢', 'Focus keyboard / dive (double-click head)'),
+                      button('close', '×', 'Close'),
+                  ]
+                : [
+                      button('copy', '⧉', 'Copy note text'),
+                      button('pin', '⇲', 'Pin over the space'),
+                      button('close', '×', 'Close'),
+                  ];
+        return {
+            id: `${key}${FRAME_SUFFIX}`,
+            kind: 'frame',
+            label: def?.title ?? key.replace('note:', 'note '),
+            position: [
+                rect.x + rect.width / 2,
+                rect.y + rect.height / 2 + HEAD_H / 2,
+                (index + 1) * 0.01,
+            ],
+            size: [rect.width, rect.height, 1],
+            interactive: true,
+            data: {
+                headH: HEAD_H,
+                title: def?.title ?? key.replace('note:', 'note '),
+                focused: focusedKey === key,
+                alwaysHead: kind === 'note',
+                fontFamily: host.fontFamily,
+                colors: host.colors,
+                left,
+                right,
+                ...(pip ? { pip } : {}),
             },
-            () => host.onSettled(key),
-            true,
-        );
-
-        frame.addEventListener('click', (event) => {
-            const act = actOf(event) as FrameAction | undefined;
-            if (act) host.onAction(key, act);
-        });
-        return dom;
+        };
     };
 
-    /**
-     * A terminal plate under a note must not slice its head/surface across
-     * the note card: frames are a layer above the graph nodes, so without
-     * clipping, chrome wins over note bodies it sits underneath (09-note).
-     * The head floats above the plate (negative local y), so the outer
-     * path extends up to include it; note rects become evenodd holes.
-     */
-    const clipAgainstNotes = (
-        rect: { left: number; top: number; width: number; height: number },
-        holes: readonly { left: number; top: number; width: number; height: number }[],
-        headHeight: number,
-    ): string => {
-        const covering = holes.filter(
-            (hole) =>
-                hole.left < rect.left + rect.width &&
-                hole.left + hole.width > rect.left &&
-                hole.top < rect.top + rect.height &&
-                hole.top + hole.height > rect.top,
-        );
-        if (!covering.length) return '';
-        const n2 = (n: number): number => Math.round(n * 100) / 100;
-        // The outline covers the plate plus its overhangs: the head floats
-        // `-headHeight` above it and the corner grip hangs 7px past the
-        // right/bottom edges (both would be clipped dead otherwise).
-        const outer = `M0 ${n2(-headHeight)}H${n2(rect.width + 7)}V${n2(rect.height + 7)}H0Z`;
-        const cuts = covering
-            .map(
-                (hole) =>
-                    `M${n2(hole.left - rect.left)} ${n2(hole.top - rect.top)}` +
-                    `H${n2(hole.left + hole.width - rect.left)}` +
-                    `V${n2(hole.top + hole.height - rect.top)}` +
-                    `H${n2(hole.left - rect.left)}Z`,
-            )
-            .join('');
-        return `path(evenodd, "${outer}${cuts}")`;
-    };
-
-    /** Coalesce rect refreshes into one frame (drags can queue many). */
-    const queueRects = (): void => {
-        if (rectQueued) return;
-        rectQueued = true;
-        requestAnimationFrame(() => {
-            rectQueued = false;
-            refreshRects();
-        });
-    };
-
-    const refreshRects = (): void => {
-        const live = new Set(host.keys());
-        const noteRects = [...live].flatMap((key) => {
-            if (kindOf(key) !== 'note') return [];
-            const rect = host.rectOf(key);
-            return rect ? [rect] : [];
-        });
-        let anyActive = false;
-        for (const key of live) {
-            const dom = ensureDom(key);
-            const rect = host.rectOf(key);
-            if (!rect) {
-                dom.frame.hidden = true;
-                continue;
-            }
-            // `rectOf` answers in the stage's coordinate space already. The
-            // plate is the window, exactly: no inset, so the surface and the
-            // matrix share one rect at any fractional camera zoom.
-            dom.frame.hidden = false;
-            place(dom.frame, rect);
-            // The pill floats above the surface; near the top edge it would be
-            // clipped by the viewport, so it tucks inside instead. The lift is
-            // the pill's own measured height — chrome sizing, not world geometry.
-            const head = dom.head;
-            const lift = head.offsetHeight + 8;
-            dom.frame.classList.toggle('head-inside', rect.top < lift);
-            // Notes stack above terminals (projection order): clip this
-            // plate where a note card covers it. Notes are never clipped.
-            dom.frame.style.clipPath =
-                kindOf(key) === 'terminal'
-                    ? clipAgainstNotes(rect, noteRects, head.offsetHeight + 2)
-                    : '';
-            if (dom.frame.dataset['mfActive'] === 'true') anyActive = true;
-        }
-        for (const [key, dom] of [...doms]) {
-            if (!live.has(key)) {
-                dom.frame.remove();
-                doms.delete(key);
-            }
-        }
-        if (anyActive) queueRects();
-    };
+    const buildSpecs = (): RenderNode[] =>
+        host
+            .keys()
+            .map((key, index) => buildSpec(key, index))
+            .filter((spec): spec is RenderNode => spec !== undefined);
 
     const syncChrome = (): void => {
-        // Stacking is a z-index, never a DOM relocation: re-appending a plate
-        // mid-drag drops its pointer capture and the drag dies a frame in.
-        host.keys().forEach((key, index) => {
-            const dom = ensureDom(key);
-            dom.frame.style.zIndex = String(5 + index);
-            const def = host.defOf(key);
-            const kind = def ? 'terminal' : 'note';
-            dom.title.textContent = def?.title ?? key.replace('note:', 'note ');
-            dom.frame.classList.toggle('zt-focused', focusedKey === key);
-            dom.frame.classList.toggle('zt-note-frame', kind === 'note');
-            if (kind !== 'terminal') return;
-            const size = sizeOf(key);
-            const scale = def?.scale ?? 1;
-            const status = host.statusOf(key);
-            if (dom.panel) setPressed(dom.panel, def?.panelOpen ?? false);
-            if (dom.keyboard) setPressed(dom.keyboard, def?.keyboardOpen ?? false);
-            const scroll = status.scroll;
-            const unreadTitle = 'Output since you last looked';
-            const busyTitle = 'Producing output';
-            // The pip is the at-rest status: the head fades, the pip stays.
-            if (dom.pip) {
-                const scrolledBack = (scroll?.offset ?? 0) > 0;
-                dom.pip.hidden = !(status.unread || status.busy || scrolledBack);
-                dom.pip.textContent = scrolledBack ? '↑' : '';
-                dom.pip.classList.toggle('unread', status.unread);
-                dom.pip.classList.toggle('busy', status.busy && !status.unread && !scrolledBack);
-                dom.pip.classList.toggle('back', scrolledBack);
-                dom.pip.title = scrolledBack
-                    ? `${scroll?.offset ?? 0} lines back — click to focus`
-                    : status.unread
-                      ? `${unreadTitle} — click to focus`
-                      : busyTitle;
+        const specs = buildSpecs();
+        const changed: RenderNode[] = [];
+        const next = new Map<string, string>();
+        for (const spec of specs) {
+            const json = JSON.stringify(spec);
+            next.set(spec.id, json);
+            if (prevSpecs.get(spec.id) !== json) changed.push(spec);
+        }
+        const removed = [...prevSpecs.keys()].filter((id) => !next.has(id));
+        prevSpecs = next;
+        if (changed.length || removed.length) host.applyFrameNodes(changed, removed);
+    };
+
+    const nodes = (): RenderNode[] => {
+        const specs = buildSpecs();
+        prevSpecs = new Map(specs.map((spec) => [spec.id, JSON.stringify(spec)]));
+        return specs;
+    };
+
+    host.onNodePointerDown((payload) => {
+        const key = payload.id ? keyOfFrame(payload.id) : undefined;
+        if (!key) return;
+        if (payload.areaId === 'pip') {
+            host.onGrab?.(key);
+            return;
+        }
+        if (payload.areaId !== 'move' && payload.areaId !== 'resize') return;
+        const press = presses.get(payload.pointerId ?? -1);
+        if (!press) return;
+        if (payload.areaId === 'move') host.onGrab?.(key);
+        beginGesture(
+            key,
+            payload.areaId === 'resize' && press.shift && host.defOf(key)
+                ? 'scale'
+                : payload.areaId === 'resize'
+                  ? 'resize'
+                  : 'move',
+            payload.pointerId ?? -1,
+            press,
+        );
+    });
+
+    host.onNodeClick((payload) => {
+        const key = payload.id ? keyOfFrame(payload.id) : undefined;
+        if (!key || !payload.areaId) return;
+        if (payload.areaId === 'move' || payload.areaId === 'resize' || payload.areaId === 'pip')
+            return;
+        host.onAction(key, payload.areaId as FrameAction);
+    });
+
+    host.onNodeDoubleClick((payload) => {
+        const key = payload.id ? keyOfFrame(payload.id) : undefined;
+        if (key && payload.areaId === 'move') host.onAction(key, 'focus');
+    });
+
+    host.onHoverChange((payload) => {
+        const key = payload.id ? keyOfFrame(payload.id) : undefined;
+        hover = key ? { key, ...(payload.areaId ? { areaId: payload.areaId } : {}) } : undefined;
+    });
+
+    window.addEventListener('pointermove', (event) => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        const world = host.worldAt(event.clientX, event.clientY);
+        if (!world) return;
+        const g = gesture;
+        if (g.mode === 'move') {
+            const dx = world.x - g.lastWorld.x;
+            const dy = world.y - g.lastWorld.y;
+            g.lastWorld = world;
+            if (dx || dy) {
+                host.onMove(g.key, dx, dy);
+                g.moved = true;
             }
-            dom.size.textContent = `${size.columns}×${size.rows}`;
-            dom.scale.textContent = `${scale.toFixed(2)}×`;
-            dom.activity.hidden = !(status.unread || status.busy);
-            dom.activity.textContent = status.unread ? '●' : '○';
-            dom.activity.classList.toggle('unread', status.unread);
-            dom.activity.title = status.unread ? unreadTitle : busyTitle;
-            dom.idle.textContent = status.idle;
-            dom.scroll.hidden = !scroll || scroll.offset <= 0;
-            if (scroll && scroll.offset > 0) {
-                dom.scroll.textContent = `↑${scroll.offset}`;
-                dom.scroll.title = `${scroll.offset} lines back — click for the newest output`;
-            }
-        });
-        refreshRects();
+            return;
+        }
+        if (g.mode === 'scale') {
+            const ratio = (g.widthPx + (event.clientX - g.startClient.x)) / Math.max(1, g.widthPx);
+            host.onScale(g.key, clamp(g.scale * ratio, MIN_SCALE, MAX_SCALE));
+            g.moved = true;
+            return;
+        }
+        const dx = world.x - g.startWorld.x;
+        const dy = world.y - g.startWorld.y;
+        if (kindOf(g.key) === 'note') {
+            host.onNoteResize(
+                g.key,
+                g.rect.width + dx,
+                Math.max(NOTE_MIN_HEIGHT, g.rect.height - dy),
+            );
+            g.moved = true;
+            return;
+        }
+        const columns = clamp(
+            Math.round(g.columns + dx / cellWidth(g.scale)),
+            MIN_COLUMNS,
+            MAX_COLUMNS,
+        );
+        const rows = clamp(Math.round(g.rows - dy / cellHeight(g.scale)), MIN_ROWS, MAX_ROWS);
+        const def = host.defOf(g.key);
+        if (def && (columns !== def.columns || rows !== def.rows)) {
+            host.onResize(g.key, columns, rows);
+            g.moved = true;
+        }
+    });
+
+    const endGesture = (event: PointerEvent): void => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        const g = gesture;
+        gesture = undefined;
+        if (g.moved) host.onSettled(g.key);
+    };
+    window.addEventListener('pointerup', endGesture);
+    window.addEventListener('pointercancel', endGesture);
+
+    const chromeAt = (point: { x: number; y: number }): boolean => {
+        for (const key of host.keys()) {
+            const chrome = chromeRectsOf(key);
+            if (!chrome) continue;
+            if (inside(point, chrome.head) || inside(point, chrome.grip)) return true;
+            if (chrome.pip && inside(point, chrome.pip)) return true;
+        }
+        return false;
     };
 
     return {
-        refreshRects,
+        nodes,
         syncChrome,
         setFocused: (key) => {
             focusedKey = key;
             syncChrome();
         },
+        chromeAt,
+        anchorPoint: (key, part) => {
+            const rect = host.worldRectOf(key);
+            if (!rect) return undefined;
+            return part === 'head'
+                ? { x: rect.x + rect.width / 2, y: rect.y + rect.height + HEAD_H / 2 }
+                : {
+                      x: rect.x + rect.width - FRAME_METRICS.gripSize / 2,
+                      y: rect.y + FRAME_METRICS.gripSize / 2,
+                  };
+        },
+        hoverState: () => hover,
     };
 };

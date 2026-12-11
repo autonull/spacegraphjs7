@@ -4,7 +4,7 @@ import type { Find } from './find';
 import type { TermDef } from './layout';
 import type { Overlays } from './overlays';
 import type { Terms } from './terms';
-import { announceCopy, insideEvent, ownerKeyOf } from './util';
+import { announceCopy, insideEvent, nodeIdOf, ownerKeyOf } from './util';
 
 /**
  * Keyboard and click routing: click-to-focus, the Ctrl+Shift chords, and
@@ -25,6 +25,8 @@ export type ShortcutsHost = {
     setFocused(key: string | undefined): void;
     controllerOf(key: string): Controller | undefined;
     keyAtPointer(clientX: number, clientY: number): string | undefined;
+    /** Whether a screen point is over native frame chrome (head/grip/pip). */
+    inFrameChrome(clientX: number, clientY: number): boolean;
     status(text: string): void;
     overlays: Overlays;
     terms: Terms;
@@ -116,14 +118,24 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         (event) => {
             // The minimap owns its corner: a pan-drag there never refocuses.
             if (insideEvent(event, '.sg-minimap')) return;
-            const key = ownerKeyOf(event) || host.keyAtPointer(event.clientX, event.clientY) || '';
+            // A matrix card's DOM ancestry is creation order, not raise
+            // order: when the click owner is a screen node, the geometry
+            // (raise-aware) decides which window was clicked.
+            const key =
+                (nodeIdOf(event)?.endsWith(':screen')
+                    ? host.keyAtPointer(event.clientX, event.clientY)
+                    : undefined) ||
+                ownerKeyOf(event) ||
+                host.keyAtPointer(event.clientX, event.clientY) ||
+                '';
             if (key && host.defOf(key)) {
                 host.setFocused(key);
                 return;
             }
             if (
                 focusedKey() &&
-                !insideEvent(event, '.pane-head, .pane-resize, .pane-surface, .meta-widget, header')
+                !insideEvent(event, '.meta-widget, header') &&
+                !host.inFrameChrome(event.clientX, event.clientY)
             )
                 host.setFocused(undefined);
         },

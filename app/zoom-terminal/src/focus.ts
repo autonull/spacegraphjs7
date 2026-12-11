@@ -100,10 +100,17 @@ export const mountFocus = (host: FocusHost): Focus => {
             host.terms.raise(def);
             // Deferred: re-projecting now would rebuild the node DOM under an
             // in-flight pointerdown and swallow the press this focus came from.
-            requestAnimationFrame(() => host.reproject());
-            // A simulated shell takes keys in its prompt part; a PTY app reads raw
-            // input itself, so only the simulated one needs a focused part.
+            // The sim part focus is set now (typing right after the click must
+            // not race it) and re-asserted in the same frame as the
+            // reproject: a click's mouse-down focuses the part under the
+            // pointer (the log viewport), and the prompt part must win after
+            // that press and the redraw settle. A PTY app reads raw input
+            // itself, so only sims need a part.
             if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+            requestAnimationFrame(() => {
+                host.reproject();
+                if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+            });
         }
         if (key) host.space()?.focusTerminal(key);
         // The IME composes into this textarea: focus follows the typing target.

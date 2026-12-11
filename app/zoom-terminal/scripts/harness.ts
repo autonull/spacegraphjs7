@@ -50,8 +50,11 @@ export type Zt = {
     copy(): void;
     capabilities(): string[];
     metaframes(): { active(): { affordance: string }[] };
+    framePoint(key: string, areaId: string): { x: number; y: number } | undefined;
+    frameHover(): { key: string; areaId?: string } | undefined;
     renderer: {
         getViewport(): { zoom: number; center: [number, number, number] };
+        setViewport(viewport: { zoom: number; center: [number, number, number] }): void;
         getModel(): {
             nodes: {
                 id: string;

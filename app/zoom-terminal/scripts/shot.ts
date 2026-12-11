@@ -41,19 +41,39 @@ const main = async (): Promise<void> => {
         await page.waitForTimeout(900);
         await page.screenshot({ path: resolve(out, '01-overview.png') });
 
-        // Amber move metaframe on the head.
-        const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');
+        // Headless tile lag: a freshly revealed plate can miss the first
+        // screenshot (backing store is correct). A small camera nudge
+        // invalidates the tile; the view returns to the same framing.
+        const nudge = async (): Promise<void> => {
+            for (const dx of [150, -150]) {
+                await page.evaluate((shift) => {
+                    const renderer = window.__zt.renderer;
+                    const vp = renderer.getViewport();
+                    renderer.setViewport({
+                        zoom: vp.zoom,
+                        center: [vp.center[0] + shift, vp.center[1], 0],
+                    });
+                }, dx);
+                await page.waitForTimeout(250);
+            }
+        };
+
+        // Head revealed on hover (native frame plate).
+        const head = (await page.evaluate(() => window.__zt.framePoint('build', 'head')))!;
         await page.mouse.move(head.x, head.y);
         await page.waitForTimeout(450);
+        await nudge();
+        await page.mouse.move(head.x, head.y);
+        await page.waitForTimeout(300);
         await page.screenshot({ path: resolve(out, '02-metaframe-move.png') });
 
-        // Green resize metaframe on the corner grip.
-        const grip = await centerOf(
-            page,
-            '[data-zt-key="shell"] .pane-resize[data-metaframe-resize]',
-        );
+        // Grip accent on the corner.
+        const grip = (await page.evaluate(() => window.__zt.framePoint('shell', 'grip')))!;
         await page.mouse.move(grip.x, grip.y);
         await page.waitForTimeout(450);
+        await nudge();
+        await page.mouse.move(grip.x, grip.y);
+        await page.waitForTimeout(300);
         await page.screenshot({ path: resolve(out, '03-metaframe-resize.png') });
 
         // Typing in the shell (virtual filesystem only).
