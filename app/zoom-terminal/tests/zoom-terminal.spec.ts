@@ -223,7 +223,10 @@ const frameLabelOf = (page: Page, key: string) =>
 
 /** A docked plate area's screen box (core-generated areas, resolved live). */
 const dockAreaOf = async (page: Page, id: string, areaId: string) => {
-    const box = await page.evaluate(([i, area]) => window.__zt.dockArea(i, area), [id, areaId] as const);
+    const box = await page.evaluate(([i, area]) => window.__zt.dockArea(i, area), [
+        id,
+        areaId,
+    ] as const);
     if (!box) throw new Error(`no dock area ${areaId} for ${id}`);
     return box;
 };
@@ -245,10 +248,7 @@ const clickDock = async (page: Page, id: string, areaId: string): Promise<void> 
 };
 
 const modelNodeOf = (page: Page, id: string) =>
-    page.evaluate(
-        (i) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === i),
-        id,
-    );
+    page.evaluate((i) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === i), id);
 
 /** The app mirror's item text for the item starting with `prefix` ('' while absent). */
 const mirrorTextOf = (page: Page, prefix: string): Promise<string> =>
@@ -372,10 +372,9 @@ test('at deviceScaleFactor 2 the GL scene aligns with CSS geometry and input lan
                     .getModel()
                     ?.nodes.find((candidate) => candidate.id === 'build:screen');
                 if (!box || !node) return null;
-                const bgHex = ((node.data?.['background'] as string | undefined) ?? '#16191d').replace(
-                    '#',
-                    '',
-                );
+                const bgHex = (
+                    (node.data?.['background'] as string | undefined) ?? '#16191d'
+                ).replace('#', '');
                 const bg = [0, 2, 4].map((at) => Number.parseInt(bgHex.slice(at, at + 2), 16));
                 const img = new Image();
                 await new Promise<void>((resolve) => {
@@ -425,9 +424,7 @@ test('at deviceScaleFactor 2 the GL scene aligns with CSS geometry and input lan
         await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
         await page.keyboard.type('echo DPR2_OK');
         await page.keyboard.press('Enter');
-        await expect
-            .poll(async () => (await textOf(page, 'build')).includes('DPR2_OK'))
-            .toBe(true);
+        await expect.poll(async () => (await textOf(page, 'build')).includes('DPR2_OK')).toBe(true);
     } finally {
         await context.close();
     }
@@ -826,7 +823,9 @@ test('the a11y mirror lists native widgets and button areas, and activates them'
         list.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     await page.evaluate(() => {
-        const hosts = document.querySelectorAll<HTMLElement>('#a11y-probe [data-sg-a11y-mirror] li');
+        const hosts = document.querySelectorAll<HTMLElement>(
+            '#a11y-probe [data-sg-a11y-mirror] li',
+        );
         hosts[1]!.click();
     });
     await page.waitForFunction(() => {
@@ -1554,9 +1553,7 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     await clickDock(page, 'notes:keyboard', 'q');
     // The capital landed at the prompt (fish may autosuggest after it, so
     // no word boundary follows the Q); submitting it errors as a command.
-    await expect
-        .poll(async () => await textOf(page, 'notes'), { timeout: 5000 })
-        .toMatch(/❯ Q/);
+    await expect.poll(async () => await textOf(page, 'notes'), { timeout: 5000 }).toMatch(/❯ Q/);
     await clickDock(page, 'notes:keyboard', 'Enter');
     await expect
         .poll(async () => await textOf(page, 'notes'), { timeout: 5000 })

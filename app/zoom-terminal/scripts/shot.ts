@@ -13,7 +13,6 @@ const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, 'shots');
 const URL = `${BASE}?mode=sim`;
 
-
 // Headless SwiftShader composites stale tiles of the WebGL canvas layer
 // after content changes (hover reveals render partial in captures while
 // the GL backing store is correct). Overlay a readback <img> of each GL
@@ -136,7 +135,9 @@ const main = async (): Promise<void> => {
         await page.evaluate(() => window.__zt.togglePanel('shell'));
         await page.waitForTimeout(900);
         for (let i = 0; i < 2; i += 1) {
-            const fontUp = await page.evaluate(() => window.__zt.dockPoint('shell:panel', 'font-up'));
+            const fontUp = await page.evaluate(() =>
+                window.__zt.dockPoint('shell:panel', 'font-up'),
+            );
             if (!fontUp) throw new Error('no font-up dock point');
             await page.mouse.click(fontUp.x, fontUp.y);
             await page.waitForTimeout(250);
