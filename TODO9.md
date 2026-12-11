@@ -139,14 +139,25 @@ Phases 3–4 are unblocked** (spike GO + a11y mirror + outside-mesh
 areas). The glyph matrix stays NO-GO/conditional (Phase 6): the
 spike measured single labels, not continuous-flow text.
 
-**Remaining work, in facilitation order:** (1) Phase 3 frames
-native (unblocked; facilitation notes in its section), then
-Phase 4 satellites/keyboard, then Phase 7 meta-widget chrome;
-Phase 1's pi-repl flip still needs cursor+chip parity in the
-backend. (2) Phase 6 stays conditional on renderer-text
-fidelity for glyph flow. (3) Phase 7's `MinimapPlugin`:
-recommend recording the permanent §6 exception (already drafted
-in §6) when Phase 7 opens.
+**Status after the Phase 3 change (2026-12-10):** Phase 3 landed
+— zoom-terminal window frames are native `frame` nodes (core
+`FrameNode` canvas plates with layout-generated hit areas),
+model-order stacking, patch-synced chrome state; the DOM plate,
+`place()` pinning, px note clipping, `offsetHeight` lift, and
+~170 lines of plate CSS are deleted. Evidence: zoom e2e 59/59
+(slow-drag regression re-verified against renderer hit
+attribution), root 1763/1763, adapter 32/32, `pnpm run check`
+clean, shots recaptured/reviewed. Details and findings in the
+Phase 3 section.
+
+**Remaining work, in facilitation order:** (1) Phase 4
+satellites/keyboard native (unblocked; contract gap closed in
+Phase 2, mirror + outside-mesh landed). (2) Phase 7 meta-widget
+chrome (blocked on Phase 4's seams), and Phase 1's pi-repl flip
+(cursor+chip parity in the backend). (3) Phase 6 stays
+conditional on renderer-text fidelity for glyph flow.
+(4) Phase 7's `MinimapPlugin`: recommend recording the permanent
+§6 exception (already drafted in §6) when Phase 7 opens.
 
 ---
 
@@ -228,23 +239,23 @@ in §6) when Phase 7 opens.
   clip-path, `closest('[data-zt-act]')`, `elementFromPoint`).
 
 Pixel-measurement inventory (Phase 0 keeps this list current with
-file-level entries): `frames.ts` (`place()`, `offsetHeight` head
-lift, px `clip-path`, plate CSS px sizes); `metaframe.ts` `pin()`
-rect reads; `docked.ts`/`satellite.ts`/`keyboard.ts`
-HTML markup + DOM act routing; `index.html` plate grammar px;
-`MinimapPlugin` px settings + injected styles.
+file-level entries): `metaframe.ts` `pin()` rect reads;
+`docked.ts`/`satellite.ts`/`keyboard.ts` HTML markup + DOM act
+routing (Phase 4); `meta-widget.ts` chrome rect reads (Phase 7);
+`MinimapPlugin` px settings + injected styles. (`frames.ts` and
+plate CSS rows deleted by Phase 3.)
 
 Phase 0 counts (2026-12-10, `grep` over app + contract + interaction
 code; renderer-internal canvas-rect reads in core picking are
-sanctioned §1.1 conversions, not host measurement): `frames.ts`
-`place(`×1, `offsetHeight`×2, `clipPath`×1; `notes.ts`
+sanctioned §1.1 conversions, not host measurement): `notes.ts`
 `getBoundingClientRect`×2 (meta-widget drag); contract
 `metaframe.ts` rect×3 + `elementFromPoint`×1, `meta-widget.ts`
 rect×5 + `offsetHeight`×2; `MinimapPlugin.ts` rect×1 + px settings.
-(The `overlays.ts` `place(`×1 row is deleted: Phase 5 landed and
-`overlays.ts` now measures nothing — verified `place(`×0 and no
-`zt-selection` references in app source.) Phase 3 deletes the
-`frames.ts` row, Phase 7 the `meta-widget.ts` chrome row.
+(Deleted rows: `overlays.ts` `place(`×1 by Phase 5 — verified
+`place(`×0 and no `zt-selection` references; `frames.ts`
+`place(`×1/`offsetHeight`×2/`clipPath`×1 by Phase 3 — frames are
+native nodes now, no plate pinning/measuring remains there.)
+Phase 7 deletes the `meta-widget.ts` chrome row.
 
 ## 3. Target architecture
 
@@ -434,19 +445,46 @@ Re-verify the slow-drag regression against renderer hit-attribution
 (capture semantics move from DOM element to core drag state).
 Gate: full zoom e2e (57), shots, `index.html` loses the plate
 grammar.
-**Unblocked:** spike GO + a11y mirror + outside-mesh areas all
-landed (see Phase 2)
-(band regeneration itself landed — see Phase 2). Facilitation notes for
-whoever lands it: the frame node must let body hits fall through to
-the matrix node (`.pane-surface` clicks type today); head height
-becomes a world-unit constant; stacking is already model order
-(`zAsc`, notes last) — CSS z-index in `syncChrome` just mirrors it;
-`CHROME_SELECTOR` cell-picking exclusion must retire in lockstep
-with hit-area attribution; overhang grips are unblocked —
-outside-mesh areas landed via the content-plane test (§4.1).
-`frames.ts:388` re-queues rects while a metaframe
-is active — with backend outlines that cue disappears, so refresh
-must key off hover/viewport events instead.
+**Landed.** Core gains `FrameNode` (registered in defaults): a
+transparent canvas-texture plate (window + 24-unit head strip)
+that draws title/chips/buttons/pip/grip from data and generates
+its hit areas from the same layout (`move` strip, button areas
+with `role: 'button'`, `resize` grip extending past the mesh,
+`pip`); labels regenerate per zoom band like widgets, and spec
+updates that change nothing skip the redraw (output bursts must
+not pay for five plate paints). Contract kind `frame` maps to it
+(`widgetKinds` lists `frame`); the a11y mirror derives frame
+button/pip items from the declared head items. Zoom: frame specs
+ride the projection (after matrices/satellites/keyboards/notes,
+z-stepped by stack index so raised frames win overlap picks);
+syncChrome patches changed specs instead of re-projecting.
+Gestures start from renderer press events (`areaId` + pointerId,
+client coords from the stage capture record) and drive world
+deltas via `worldAt`; grip/pip presses are also resolved
+host-side in world rects because they sit over the matrix DOM,
+which intercepts the press before the canvas/core sees it.
+Body fallthrough: cell picking is geometry's world-rect test
+with `inFrameChrome` replacing the retired pane selectors.
+Deleted: `place()` plate pinning, px clip-path vs notes (note
+cards are DOM above the WebGL plate now), `offsetHeight` head
+lift (head strip is a world constant; the near-viewport-edge
+`head-inside` tuck went with DOM), plate CSS (−170 lines), CSS
+z-index stacking (the metaframe refresh cue at old
+`frames.ts:388` is gone — hover state is core node state).
+Findings landed along the way: `scalesOnHover=false` on
+FrameNode (hover scaling shrank hit coordinates); frame clicks
+filtered out of the terminal-space sink (they blurred typing
+focus); click routing prefers raise-aware geometry over DOM
+ancestry for screen nodes (DOM order is creation order, not
+raise order); sim prompt part re-asserted after mouse-down
+forwarding + in the reproject frame (the sim app's click
+focuses the log viewport). Gate evidence: zoom e2e 59/59
+(incl. slow-drag regression re-verified), root 1763/1763,
+adapter 32/32, check clean; shots recaptured and reviewed
+(at-rest overview unchanged; hover/dive heads native). One
+artifact: in headless SwiftShader captures the just-revealed
+head can lag a compositor tile (backing store verified
+correct in-page) — shot.ts nudges the camera to invalidate.
 
 ### Phase 4 — Satellites + keyboard native
 
@@ -520,17 +558,17 @@ Phase 3's native-frame work.
 
 ## 6. DOM-island register (exhaustive; anything not listed is a bug)
 
-| Island               | Home                           | Reason                                       | Expiry                                                                          |
-| -------------------- | ------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------- |
-| IME textarea         | `overlays.ts`                  | browsers compose only into editable elements | none expected                                                                   |
-| find/rename inputs   | `find.ts`, `bars.ts`           | text entry + IME                             | Phase 2 focus model, if it covers text entry                                    |
-| note bodies          | `notes.ts`, meta-widget        | `contenteditable` editing/undo/a11y          | none expected                                                                   |
-| glyph matrix         | `render.ts`                    | fractional-zoom fidelity                     | Phase 6 gate                                                                    |
-| live region          | `index.html`                   | screen-reader announcements                  | none expected                                                                   |
-| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | Phase 1 landed in adapter; zoom until Phase 3, pi-repl until cursor/chip parity |
-| hover action buttons | `HoverMetaWidget`              | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                             |
-| a11y mirror          | adapter (`AccessibilityLayer`) | SR semantics for native widgets/areas        | none expected (capability-gated, opt-in at mount)                               |
-| minimap HUD          | `MinimapPlugin`                | screen-space by nature                       | Phase 7: recommend permanent exception                                          |
+| Island               | Home                           | Reason                                       | Expiry                                                                                         |
+| -------------------- | ------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| IME textarea         | `overlays.ts`                  | browsers compose only into editable elements | none expected                                                                                  |
+| find/rename inputs   | `find.ts`, `bars.ts`           | text entry + IME                             | Phase 2 focus model, if it covers text entry                                                   |
+| note bodies          | `notes.ts`, meta-widget        | `contenteditable` editing/undo/a11y          | none expected                                                                                  |
+| glyph matrix         | `render.ts`                    | fractional-zoom fidelity                     | Phase 6 gate                                                                                   |
+| live region          | `index.html`                   | screen-reader announcements                  | none expected                                                                                  |
+| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | Phase 1 landed in adapter; pi-repl until cursor/chip parity (zoom frames native since Phase 3) |
+| hover action buttons | `HoverMetaWidget`              | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                                            |
+| a11y mirror          | adapter (`AccessibilityLayer`) | SR semantics for native widgets/areas        | none expected (capability-gated, opt-in at mount)                                              |
+| minimap HUD          | `MinimapPlugin`                | screen-space by nature                       | Phase 7: recommend permanent exception                                                         |
 
 ## 7. Risks and decisions register
 
