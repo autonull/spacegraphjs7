@@ -284,7 +284,7 @@ export const createShellApp = (
                 state.exited = true;
                 push('logout');
                 opts.onExit?.();
-                screenListeners.forEach((listener) => listener('exit'));
+                for (const listener of screenListeners) listener('exit');
                 return;
             default:
                 push(`shell: command not found: ${cmd} — try \`help\``);

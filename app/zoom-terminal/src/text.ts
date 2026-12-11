@@ -128,6 +128,12 @@ export type SavedTerm = {
 export const finiteNumber = (value: unknown): number | undefined =>
     typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
+/** The string entries of an unknown array value, or undefined when it is not one. */
+const stringsOf = (value: unknown): string[] | undefined =>
+    Array.isArray(value)
+        ? value.filter((entry): entry is string => typeof entry === 'string')
+        : undefined;
+
 const pairOf = (value: unknown): [number, number] | undefined => {
     if (!Array.isArray(value)) return undefined;
     const first = finiteNumber(value[0]);
@@ -172,12 +178,8 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
         )
             continue;
         seen.add(raw['key']);
-        const lines = Array.isArray(raw['lines'])
-            ? raw['lines'].filter((line): line is string => typeof line === 'string')
-            : undefined;
-        const args = Array.isArray(raw['args'])
-            ? raw['args'].filter((arg): arg is string => typeof arg === 'string')
-            : undefined;
+        const lines = stringsOf(raw['lines']);
+        const args = stringsOf(raw['args']);
         terms.push({
             key: raw['key'],
             title: raw['title'],
