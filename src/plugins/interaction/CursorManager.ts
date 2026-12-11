@@ -2,12 +2,20 @@
  * Cursor manager for InteractionPlugin
  * Centralizes cursor state with priority-based management
  */
-export type CursorMode = 'auto' | 'grab' | 'grabbing' | 'crosshair' | 'nwse-resize' | 'pointer';
+export type CursorMode =
+    | 'auto'
+    | 'grab'
+    | 'grabbing'
+    | 'crosshair'
+    | 'nwse-resize'
+    | 'pointer'
+    | 'zoom-in';
 
 const CURSOR_PRIORITY: Record<CursorMode, number> = {
     auto: 0,
     grab: 1,
     pointer: 1,
+    'zoom-in': 1,
     crosshair: 2,
     'nwse-resize': 3,
     grabbing: 4,
