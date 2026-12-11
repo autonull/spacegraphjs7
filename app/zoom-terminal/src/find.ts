@@ -59,7 +59,12 @@ export const mountFind = (host: FindHost): Find => {
     let state: FindState | undefined;
     /** Last scan, reused while the history array, query and case mode are unchanged. */
     let cache:
-        | { lines: readonly string[]; query: string; insensitive: boolean; matches: TerminalLineMatch[] }
+        | {
+              lines: readonly string[];
+              query: string;
+              insensitive: boolean;
+              matches: TerminalLineMatch[];
+          }
         | undefined;
 
     /** Scroll the find window until its current match is on screen. */

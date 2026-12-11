@@ -923,9 +923,7 @@ test('find highlights matches in the focused terminal and steps through them', a
     const matrix = await matrixOf(page, 'shell');
     expect(highlight.x).toBeGreaterThanOrEqual(matrix.box.x - 1);
     expect(highlight.y).toBeGreaterThanOrEqual(matrix.box.y - 1);
-    expect(highlight.x + highlight.width).toBeLessThanOrEqual(
-        matrix.box.x + matrix.box.width + 1,
-    );
+    expect(highlight.x + highlight.width).toBeLessThanOrEqual(matrix.box.x + matrix.box.width + 1);
     expect(highlight.y + highlight.height).toBeLessThanOrEqual(
         matrix.box.y + matrix.box.height + 1,
     );
