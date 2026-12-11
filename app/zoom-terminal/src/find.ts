@@ -1,7 +1,7 @@
 import { clamp } from '@spacegraphjs/renderer';
 import type { ScreenRect } from './overlays';
 import type { TermDef } from './layout';
-import { findMatches, type FindMatch } from './text';
+import { terminalFindInLines, type TerminalLineMatch } from 'spacegraphjs/terminal';
 import { barKeys, closeBar, openBar, setPressed } from './util';
 
 /**
@@ -50,7 +50,7 @@ export type Find = {
 type FindState = {
     key: string;
     query: string;
-    matches: FindMatch[];
+    matches: TerminalLineMatch[];
     index: number;
     insensitive: boolean;
 };
@@ -59,7 +59,7 @@ export const mountFind = (host: FindHost): Find => {
     let state: FindState | undefined;
     /** Last scan, reused while the history array, query and case mode are unchanged. */
     let cache:
-        | { lines: readonly string[]; query: string; insensitive: boolean; matches: FindMatch[] }
+        | { lines: readonly string[]; query: string; insensitive: boolean; matches: TerminalLineMatch[] }
         | undefined;
 
     /** Scroll the find window until its current match is on screen. */
@@ -100,7 +100,7 @@ export const mountFind = (host: FindHost): Find => {
             cache.query === state.query &&
             cache.insensitive === state.insensitive
                 ? cache.matches
-                : findMatches(lines, state.query, state.insensitive);
+                : terminalFindInLines(lines, state.query, state.insensitive);
         if (history)
             cache = {
                 lines: history,

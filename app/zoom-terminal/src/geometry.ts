@@ -1,7 +1,6 @@
-import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
+import type { TerminalCell, TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import type { TermDef } from './layout';
 import { cellHeight, cellWidth, type WorldRect } from './render';
-import type { CellPoint } from './text';
 import { clamp, invertProjectWorld, pixelsPerUnit, projectWorldRect } from '@spacegraphjs/renderer';
 import { insideEvent, insideRect } from './util';
 
@@ -19,7 +18,7 @@ export type GeometryHost = {
     /** Terminals topmost-first (raise-on-focus stacking). */
     defsDesc(): readonly TermDef[];
     /** Notes stack above every terminal: a point on a note belongs to the note. */
-    overNote(point: CellPoint): boolean;
+    overNote(point: TerminalCell): boolean;
     controllerOf(key: string): ReturnType<TerminalTuiSpaceController['controller']>;
 };
 
@@ -46,7 +45,7 @@ export type Geometry = {
         columns: number,
         rows: number,
     ): { left: number; top: number; width: number; height: number } | undefined;
-    cellIn(def: TermDef, clientX: number, clientY: number): CellPoint | undefined;
+    cellIn(def: TermDef, clientX: number, clientY: number): TerminalCell | undefined;
     worldRectToScreen(rect: WorldRect):
         | {
               left: number;
@@ -98,8 +97,8 @@ export const createGeometry = (host: GeometryHost): Geometry => {
         def: TermDef,
         rect: { x: number; y: number; width: number; height: number },
         grid: { readonly columns: number; readonly rows: number },
-        point: CellPoint,
-    ): CellPoint => ({
+        point: TerminalCell,
+    ): TerminalCell => ({
         x: clamp(Math.floor((point.x - rect.x) / cellWidth(def.scale)), 0, grid.columns - 1),
         // World Y grows upward; rows run downward from the block's top edge.
         y: clamp(
@@ -139,7 +138,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     };
 
     /** The cell under a screen point, clamped into the rendered grid. */
-    const cellIn = (def: TermDef, clientX: number, clientY: number): CellPoint | undefined => {
+    const cellIn = (def: TermDef, clientX: number, clientY: number): TerminalCell | undefined => {
         const point = worldAt(clientX, clientY);
         const rect = rectOf(def.key);
         const grid = gridOf(def, rect);

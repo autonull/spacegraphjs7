@@ -6,7 +6,7 @@ import {
     storedJson,
     type RenderModel,
 } from '@spacegraphjs/renderer';
-import { finiteNumber } from './text';
+import { finiteNumber } from './layout';
 import { actOf, announceCopy, holderOf, NOTE_MIN_HEIGHT, NOTE_MIN_WIDTH, targetOf } from './util';
 import { SURFACE } from './theme';
 

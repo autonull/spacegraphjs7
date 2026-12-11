@@ -126,3 +126,79 @@ export const urlRuns = (text: string): UrlRun[] => {
     }
     return runs;
 };
+
+/** One rendered grid cell: column `x`, row `y` (the addressing a projected matrix uses). */
+export type TerminalCell = { readonly x: number; readonly y: number };
+
+/** A drag selection over rendered rows, endpoints in either order. */
+export type TerminalCellSelection = {
+    readonly anchor: TerminalCell;
+    readonly focus: TerminalCell;
+};
+
+/** Reading order: the earlier cell first, whichever end was dragged. */
+export const terminalCellSelectionOrder = (
+    value: TerminalCellSelection,
+): { readonly from: TerminalCell; readonly to: TerminalCell } =>
+    value.anchor.y < value.focus.y ||
+    (value.anchor.y === value.focus.y && value.anchor.x <= value.focus.x)
+        ? { from: value.anchor, to: value.focus }
+        : { from: value.focus, to: value.anchor };
+
+/** The characters a cell selection covers, trailing blanks trimmed as a copy would. */
+export const terminalCellSelectionText = (
+    lines: readonly string[],
+    value: TerminalCellSelection,
+): string => {
+    const { from, to } = terminalCellSelectionOrder(value);
+    const out: string[] = [];
+    for (let y = from.y; y <= to.y; y += 1) {
+        const text = lines[y] ?? '';
+        const start = y === from.y ? from.x : 0;
+        const end = y === to.y ? Math.max(to.x + 1, start) : text.length;
+        out.push(text.slice(start, end).trimEnd());
+    }
+    return out.join('\n');
+};
+
+/** Word characters for a double-click selection: a path stays one word. */
+const WORD_CHAR = /[\p{L}\p{N}_./~-]/u;
+
+/** The word around column `x` in a row, as a column range. */
+export const terminalWordAt = (
+    text: string,
+    x: number,
+): { readonly from: number; readonly to: number } => {
+    const from = clamp(x, 0, Math.max(0, text.length - 1));
+    if (!WORD_CHAR.test(text[from] ?? '')) return { from, to: Math.min(text.length, from + 1) };
+    let start = from;
+    while (start > 0 && WORD_CHAR.test(text[start - 1]!)) start -= 1;
+    let end = from + 1;
+    while (end < text.length && WORD_CHAR.test(text[end]!)) end += 1;
+    return { from: start, to: end };
+};
+
+/** One non-overlapping find hit in rendered rows: column, row and length. */
+export type TerminalLineMatch = { readonly x: number; readonly y: number; readonly len: number };
+
+/** Every occurrence of `query` in plain rows, in reading order. */
+export const terminalFindInLines = (
+    lines: readonly string[],
+    query: string,
+    caseInsensitive = false,
+): TerminalLineMatch[] => {
+    const matches: TerminalLineMatch[] = [];
+    if (!query) return matches;
+    const needle = caseInsensitive ? query.toLowerCase() : query;
+    lines.forEach((text, y) => {
+        const haystack = caseInsensitive ? text.toLowerCase() : text;
+        let from = 0;
+        for (;;) {
+            const at = haystack.indexOf(needle, from);
+            if (at < 0) break;
+            matches.push({ x: at, y, len: query.length });
+            from = at + Math.max(1, query.length);
+        }
+    });
+    return matches;
+};

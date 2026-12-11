@@ -3,8 +3,7 @@ import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
 import { createShellApp } from './shell-app';
 import { createPtySession } from './pty-app';
 import type { TermSession } from './session';
-import { savedTermOf, type MakeDef, type TermDef } from './layout';
-import type { SavedTerm } from './text';
+import { savedTermOf, type MakeDef, type SavedTerm, type TermDef } from './layout';
 import { cellHeight, cellWidth } from './render';
 import { DEFAULT_COLUMNS, DEFAULT_ROWS } from './util';
 

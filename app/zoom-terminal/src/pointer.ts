@@ -1,7 +1,7 @@
 import type { Geometry } from './geometry';
 import type { Overlays } from './overlays';
 import type { TermDef } from './layout';
-import { wordAt, type CellPoint } from './text';
+import { terminalWordAt, type TerminalCell } from 'spacegraphjs/terminal';
 import { insideEvent, wheelLines } from './util';
 
 /**
@@ -19,7 +19,7 @@ export type PointerHost = {
     defOf(key: string): TermDef | undefined;
     setFocused(key: string): void;
     cellAtPointer(event: PointerEvent | WheelEvent | MouseEvent): PointerCell | undefined;
-    cellIn(def: TermDef, clientX: number, clientY: number): CellPoint | undefined;
+    cellIn(def: TermDef, clientX: number, clientY: number): TerminalCell | undefined;
     gridOf(def: TermDef): { readonly columns: number; readonly rows: number } | undefined;
     /** Visible screen lines, for word selection. */
     linesOf(key: string): readonly string[] | undefined;
@@ -131,7 +131,7 @@ export const mountPointer = (host: PointerHost): void => {
         // camera on a text double-click would lose the word you aimed at.
         const cell = host.cellAtPointer(event);
         if (!cell) return;
-        const word = wordAt(host.linesOf(cell.key)?.[cell.y] ?? '', cell.x);
+        const word = terminalWordAt(host.linesOf(cell.key)?.[cell.y] ?? '', cell.x);
         overlays.select({
             key: cell.key,
             anchor: { x: word.from, y: cell.y },

@@ -1,6 +1,10 @@
 import type { TermDef } from './layout';
 import { place } from './util';
-import { selectionOrder, selectionText, type CellPoint } from './text';
+import {
+    terminalCellSelectionOrder,
+    terminalCellSelectionText,
+    type TerminalCell,
+} from 'spacegraphjs/terminal';
 
 /**
  * Screen-space overlays: the host's own pointer and IME surfaces over the
@@ -15,8 +19,8 @@ import { selectionOrder, selectionText, type CellPoint } from './text';
 
 export type Selection = {
     readonly key: string;
-    readonly anchor: CellPoint;
-    readonly focus: CellPoint;
+    readonly anchor: TerminalCell;
+    readonly focus: TerminalCell;
 };
 
 export type ScreenRect = { left: number; top: number; width: number; height: number };
@@ -158,7 +162,7 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
         textOf: (value) => {
             const snap = host.snapshotOf(value.key);
             return snap
-                ? selectionText(
+                ? terminalCellSelectionText(
                       snap.lines.map((line) => line.text),
                       value,
                   )
@@ -170,7 +174,7 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
             const def = selection ? host.defOf(selection.key) : undefined;
             const grid = def ? host.gridOf(def) : undefined;
             if (def && grid && selection) {
-                const { from, to } = selectionOrder(selection);
+                const { from, to } = terminalCellSelectionOrder(selection);
                 for (let y = from.y; y <= to.y; y += 1) {
                     // A multi-line selection covers the tail of the first row, whole
                     // middle rows, and the head of the last: reading order, not block.

@@ -9,6 +9,7 @@ import type { GraphSpec } from 'spacegraphjs';
 import { MinimapPlugin } from 'spacegraphjs/plugins/MinimapPlugin';
 import {
     mountTerminalTuiSpace,
+    type TerminalCell,
     type TerminalSink,
     type TerminalTuiSpaceController,
 } from 'spacegraphjs/terminal';
@@ -30,7 +31,6 @@ import { createGeometry } from './geometry';
 import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
 import { LIGHT_SCHEME, THEME } from './theme';
 import { el } from '../../pi-kit/src/dom';
-import type { CellPoint } from './text';
 import { insideRect } from './util';
 
 /**
@@ -284,7 +284,7 @@ const fitPanel = (key: string): void => {
 // below, once overlays and find exist).
 
 /** Notes stack above every terminal: a point on a note belongs to the note. */
-const overNote = (point: CellPoint): boolean =>
+const overNote = (point: TerminalCell): boolean =>
     (notes?.keys() ?? []).some((key) => {
         const rect = notes?.rectOf(key);
         return !!rect && insideRect(point.x, point.y, rect);
