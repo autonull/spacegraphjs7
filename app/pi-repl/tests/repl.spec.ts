@@ -51,7 +51,7 @@ test('foldable lines expand attached facts and the graph lens pins neighbours', 
     await expect(answer.locator('.expansion .chip').first()).toBeVisible();
     await answer.click();
     await page.keyboard.press('e');
-    await expect(page.locator('#lens canvas')).toBeVisible();
+    await expect(page.locator('#lens canvas:not([data-sg-affordance-overlay])')).toBeVisible();
     await expect
         .poll(() =>
             page.evaluate(

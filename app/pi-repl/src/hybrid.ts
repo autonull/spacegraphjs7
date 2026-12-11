@@ -29,18 +29,13 @@ import {
 } from 'spacegraphjs/terminal';
 import { localFeed } from 'pi-kit/durable';
 import { mountHybridTerminal, type HybridTerminalHandle } from './hybrid-terminal';
-import {
-    mountMetaframes,
-    mountMetaWidget,
-    type MetaframeAffordance,
-    type MetaframeHandle,
-} from '@spacegraphjs/renderer';
+import { mountMetaWidget } from '@spacegraphjs/renderer';
+import { FRAME_METRICS } from 'spacegraphjs/nodes';
 import { loadFeatures, saveFeatures, type FeatureState } from './features';
 import { DIMENSIONS, dimensionById } from './dimensions';
 import { mountDisplaySection, mountFeaturePanel } from './feature-panel';
 import { mountMenubar } from './ui/menubar';
 import { mountFind } from './ui/find';
-import { mountPanes, type Pane } from './ui/panes';
 import { SCENARIOS, scenarioByID } from 'pi-kit/durable';
 import { forkOps } from 'pi-kit/durable';
 import {
@@ -233,6 +228,7 @@ let lastPlaced = new Map<string, { x: number; y: number }>();
 let lastDy = 1;
 let lastNodeIds: string[] = [];
 let lastPositions = new Map<string, readonly [number, number]>();
+let lastPaneRects = new Map<string, { x: number; y: number; width: number; height: number }>();
 let animateNextModel = false;
 let lastEdgeIds: string[] = [];
 const ordinals = new Map<string, number>();
@@ -336,6 +332,16 @@ const activeFrame = (): TranscriptFrame =>
  * null`) absorbs appended lines. Split divides at the selected line (or
  * midpoint); merge joins with the next pane.
  */
+/** A transcript pane: a movable/resizable/font-sized view window over a line slice. */
+type Pane = {
+    id: string;
+    from: number;
+    to: number | null;
+    x: number;
+    y: number;
+    scale: number;
+    font: number;
+};
 const panes: Pane[] = loadJSON<Pane[]>('pi-repl:hybrid-panes', [
     {
         id: 'main',
@@ -376,6 +382,13 @@ const savePanes = (): void => {
         });
     }
 };
+/** Pane chrome is a native frame node per pane (built in buildModel); gestures ride renderer press events. */
+const PANE_FRAME_PREFIX = 'paneframe:';
+const paneFrameId = (paneId: string): string => `${PANE_FRAME_PREFIX}${paneId}`;
+const paneOfFrameId = (id: string): Pane | undefined =>
+    id.startsWith(PANE_FRAME_PREFIX)
+        ? panes.find((pane) => pane.id === id.slice(PANE_FRAME_PREFIX.length))
+        : undefined;
 type Pin = { readonly id: string; readonly label: string; readonly tabId: string };
 const pins: Pin[] = loadJSON<Pin[]>('pi-repl:hybrid-pins', []);
 const multiSel = new Set<string>();
@@ -388,6 +401,22 @@ window.addEventListener('keyup', (event) => {
     if (event.key === 'Shift') shiftHeld = false;
 });
 let hoverId: string | undefined;
+const hoverFrames = new Map<number, { id: string; areaId?: string }>();
+/** Live affordance frames from renderer hover events (the `metaframes()` window surface). */
+const activeHoverFrames = (): { pointerId: number; affordance: string; key: string }[] => {
+    if (!feature('metaframes')) return [];
+    return [...hoverFrames.entries()].flatMap(([pointerId, hover]) => {
+        const affordance =
+            hover.areaId === 'move' || hover.areaId === 'resize'
+                ? hover.areaId
+                : hover.id.startsWith(PANE_FRAME_PREFIX) && hover.areaId
+                  ? 'activate'
+                  : (nodeAffordances.get(hover.id)?.[0] ?? 'select');
+        return feature(`affordance-${affordance}`)
+            ? [{ pointerId, affordance, key: hover.id }]
+            : [];
+    });
+};
 let lastFocusSel: string | undefined;
 type Salience = 'uniform' | 'role' | 'wrapped';
 type EdgesMode = 'relations' | 'all' | 'none';
@@ -1222,9 +1251,9 @@ const buildModel = (kernel: Kernel): RenderModel => {
             ...(parentByLine.get(node.id) ? { parent: parentByLine.get(node.id) } : {}),
             status: lineStatus(node),
             interactive: true,
-            affordances: ['select'],
-            // This host draws its own metaframes; keep the backend outline off.
-            data: { useRawHtml: true, terminal: true, metaWidget: false },
+            affordances:
+                feature('metaframes') && feature('affordance-select') ? ['select'] : [],
+            data: { useRawHtml: true, terminal: true },
         });
     });
 
@@ -1617,8 +1646,9 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 size: [maxX - minX + 48, maxY - minY + 48, 1],
                 status: 'neutral',
                 interactive: true,
-                affordances: ['zoom'],
-                data: { useRawHtml: true, members, metaWidget: false },
+                affordances:
+                    feature('metaframes') && feature('affordance-zoom') ? ['zoom'] : [],
+                data: { useRawHtml: true, members },
             });
         });
         model.nodes = [...plates, ...model.nodes];
@@ -1655,12 +1685,106 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 size: [maxX - minX + 48, maxY - minY + 48, 1],
                 status: 'neutral',
                 interactive: true,
-                affordances: ['zoom'],
-                data: { useRawHtml: true, members, metaWidget: false },
+                affordances:
+                    feature('metaframes') && feature('affordance-zoom') ? ['zoom'] : [],
+                data: { useRawHtml: true, members },
             });
         }
         model.nodes = [...userPlates, ...model.nodes];
         lastNodeIds = model.nodes.map((n) => n.id);
+    }
+    // Pane chrome as native frame nodes: one per pane over the union of its
+    // lines' model rects (settle-synced like zoom frames). The plate sits
+    // BELOW the lines and turn plates (z=-2, under their -1) so cards keep
+    // their picks; head and grip live in the pad zone outside the cards.
+    lastPaneRects = new Map();
+    if (feature('transcript-frame')) {
+        const frameNodes: RenderNode[] = [];
+        const byIdAll = new Map(model.nodes.map((n) => [n.id, n] as const));
+        const theme = THEMES[themeMode];
+        const colors = {
+            panel: theme.surface,
+            line: theme.border,
+            accent: theme.accent,
+            muted: theme.textMuted,
+            text: theme.text,
+        };
+        panes.forEach((pane, idx) => {
+            const ids = paneLineIds.get(pane.id) ?? [];
+            const rects = ids.flatMap((id) => {
+                const n = byIdAll.get(id);
+                if (!n) return [];
+                const w = n.size?.[0] ?? 0;
+                const h = n.size?.[1] ?? 0;
+                return [
+                    {
+                        x0: n.position[0] - w / 2,
+                        y0: n.position[1] - h / 2,
+                        x1: n.position[0] + w / 2,
+                        y1: n.position[1] + h / 2,
+                    },
+                ];
+            });
+            if (!rects.length) return;
+            const pad = 30;
+            const x0 = Math.min(...rects.map((r) => r.x0)) - pad;
+            const x1 = Math.max(...rects.map((r) => r.x1)) + pad;
+            const y0 = Math.min(...rects.map((r) => r.y0)) - pad;
+            const y1 = Math.max(...rects.map((r) => r.y1)) + pad;
+            const width = x1 - x0;
+            const height = y1 - y0;
+            lastPaneRects.set(pane.id, { x: x0, y: y0, width, height });
+            const title =
+                panes.length === 1 ? 'Transcript' : `Transcript ${idx + 1}/${panes.length}`;
+            frameNodes.push({
+                id: paneFrameId(pane.id),
+                kind: 'frame',
+                label: title,
+                position: [
+                    (x0 + x1) / 2,
+                    (y0 + y1) / 2 + FRAME_METRICS.headH / 2,
+                    -2 - idx * 0.01,
+                ],
+                size: [width, height, 1],
+                interactive: true,
+                affordances:
+                    feature('metaframes') && feature('affordance-move') ? ['move'] : [],
+                data: {
+                    title,
+                    focused: ids.includes(selectedID ?? ''),
+                    colors,
+                    fontFamily: theme.fontFamily,
+                    left: [
+                        { type: 'button', act: 'font-down', label: 'A−', ariaLabel: 'Decrease pane font' },
+                        { type: 'chip', id: 'font', text: `${pane.font}px`, tone: 'muted' },
+                        { type: 'button', act: 'font-up', label: 'A+', ariaLabel: 'Increase pane font' },
+                    ],
+                    right: [
+                        ...(feature('pane-split') && ids.length >= 2
+                            ? [
+                                  {
+                                      type: 'button',
+                                      act: 'split',
+                                      label: '⧉',
+                                      ariaLabel: 'Split pane after the selected line',
+                                  },
+                              ]
+                            : []),
+                        ...(feature('pane-merge') && idx < panes.length - 1
+                            ? [
+                                  {
+                                      type: 'button',
+                                      act: 'merge',
+                                      label: 'Merge',
+                                      ariaLabel: 'Merge with the next pane',
+                                  },
+                              ]
+                            : []),
+                    ],
+                },
+            } as RenderNode);
+        });
+        model.nodes = [...frameNodes, ...model.nodes];
     }
     lastPositions = new Map(
         model.nodes.map((node) => [node.id, [node.position[0], node.position[1]] as const]),
@@ -1981,8 +2105,6 @@ const render = (): void => {
     renderPins();
     persistState();
     requestAnimationFrame(() => {
-        updateFrameRect();
-        metaframes.refresh();
         applyFindHighlights();
     });
 };
@@ -2969,18 +3091,134 @@ const mergePane = (paneID: string): void => {
     render();
 };
 
-const panesHandle = mountPanes({
-    stage: el('stage'),
-    panes,
-    lineIds: () => paneLineIds,
-    featureEnabled: feature,
-    pxPerUnit,
-    onMutated: () => render(),
-    onSettled: () => savePanes(),
-    onSplit: (id) => splitPane(id),
-    onMerge: (id) => mergePane(id),
+// Pane chrome gestures: renderer presses name the frame area (move/resize);
+// stage pointermove drives pane state. Press client points are recorded
+// capture-side (renderer presses carry no coordinates — the zoom frames seam).
+const pressPoints = new Map<number, { x: number; y: number }>();
+el('stage').addEventListener(
+    'pointerdown',
+    (event) => pressPoints.set(event.pointerId, { x: event.clientX, y: event.clientY }),
+    true,
+);
+const dropPressPoint = (event: PointerEvent): void => {
+    pressPoints.delete(event.pointerId);
+};
+el('stage').addEventListener('pointerup', dropPressPoint, true);
+el('stage').addEventListener('pointercancel', dropPressPoint, true);
+
+let paneGesture:
+    | {
+          pane: Pane;
+          mode: 'move' | 'resize';
+          pointerId: number;
+          startX: number;
+          startY: number;
+          startPaneX: number;
+          startPaneY: number;
+          startScale: number;
+          startWidthPx: number;
+      }
+    | undefined;
+window.addEventListener('pointermove', (event) => {
+    if (!paneGesture || event.pointerId !== paneGesture.pointerId) return;
+    const gesture = paneGesture;
+    if (gesture.mode === 'move') {
+        const scale = pxPerUnit();
+        if (!scale) return;
+        gesture.pane.x = gesture.startPaneX + (event.clientX - gesture.startX) / scale.sx;
+        gesture.pane.y = gesture.startPaneY + (event.clientY - gesture.startY) / scale.sy;
+    } else {
+        if (!gesture.startWidthPx) return;
+        gesture.pane.scale = Math.min(
+            2.2,
+            Math.max(
+                0.45,
+                gesture.startScale *
+                    ((gesture.startWidthPx + event.clientX - gesture.startX) /
+                        gesture.startWidthPx),
+            ),
+        );
+    }
+    render();
 });
-const updateFrameRect = (): void => panesHandle.refreshRects();
+const endPaneGesture = (event: PointerEvent): void => {
+    if (paneGesture && event.pointerId === paneGesture.pointerId) {
+        paneGesture = undefined;
+        savePanes();
+    }
+};
+window.addEventListener('pointerup', endPaneGesture);
+window.addEventListener('pointercancel', endPaneGesture);
+
+const beginPaneGesture = (
+    pane: Pane,
+    mode: 'move' | 'resize',
+    pointerId: number,
+    press: { x: number; y: number },
+): void => {
+    paneGesture = {
+        pane,
+        mode,
+        pointerId,
+        startX: press.x,
+        startY: press.y,
+        startPaneX: pane.x,
+        startPaneY: pane.y,
+        startScale: pane.scale,
+        startWidthPx:
+            Math.abs(pxPerUnit()?.sx ?? 1) * (lastPaneRects.get(pane.id)?.width ?? 0),
+    };
+};
+
+/** Client point → world via a placed-node anchor (capture-side only, for DOM-covered chrome). */
+const worldAtClient = (
+    clientX: number,
+    clientY: number,
+): { x: number; y: number } | undefined => {
+    const scale = pxPerUnit();
+    if (!scale) return undefined;
+    const anchorId = lastNodeIds.find((id) => lastPositions.has(id));
+    const anchorPos = anchorId ? lastPositions.get(anchorId) : undefined;
+    const anchorScreen = anchorId ? renderer.getNodeScreenPosition?.(anchorId) : undefined;
+    if (!anchorPos || !anchorScreen) return undefined;
+    const rect = el('graph').getBoundingClientRect();
+    return {
+        x: anchorPos[0] + (clientX - rect.left - anchorScreen.x) / scale.sx,
+        y: anchorPos[1] + (clientY - rect.top - anchorScreen.y) / scale.sy,
+    };
+};
+
+// Grip presses over HUD DOM (the composer footer sits outside #stage)
+// never reach the canvas: resolve them window-capture-side from the
+// live frame rect (the zoom frames seam).
+window.addEventListener(
+    'pointerdown',
+    (event) => {
+        if (paneGesture || !feature('transcript-frame')) return;
+        const point = worldAtClient(event.clientX, event.clientY);
+        if (!point) return;
+        for (const pane of panes) {
+            const rect = lastPaneRects.get(pane.id);
+            if (!rect) continue;
+            const gripX = rect.x + rect.width - FRAME_METRICS.gripSize;
+            const gripY = rect.y - FRAME_METRICS.gripOverhang;
+            const gripSpan = FRAME_METRICS.gripSize + FRAME_METRICS.gripOverhang;
+            if (
+                point.x >= gripX &&
+                point.x <= gripX + gripSpan &&
+                point.y >= gripY &&
+                point.y <= gripY + gripSpan
+            ) {
+                beginPaneGesture(pane, 'resize', event.pointerId, {
+                    x: event.clientX,
+                    y: event.clientY,
+                });
+                return;
+            }
+        }
+    },
+    true,
+);
 
 {
     const stage = el('stage');
@@ -3054,24 +3292,9 @@ const sheetWidget = mountMetaWidget(el('sheet'), {
     defaultHeight: 190,
 });
 void sheetWidget;
-const stubMetaframes: MetaframeHandle = {
-    active: () => [],
-    refresh: () => undefined,
-    release: () => undefined,
-    destroy: () => undefined,
-};
-const makeMetaframes = (): MetaframeHandle => {
-    if (!feature('metaframes')) return stubMetaframes;
-    const disabled = new Set<MetaframeAffordance>();
-    for (const affordance of ['select', 'zoom', 'move', 'resize', 'activate'] as const) {
-        if (!feature(`affordance-${affordance}`)) disabled.add(affordance);
-    }
-    return mountMetaframes(el('stage'), {
-        disabledAffordances: disabled,
-        affordancesForNode: (id) => nodeAffordances.get(id),
-    });
-};
-let metaframes: MetaframeHandle = makeMetaframes();
+// Hover affordances are backend-drawn (adapter overlay); feature gating
+// happens at declaration time in buildModel. The sheet keeps its DOM
+// MetaWidget chrome (drag/resize/font) but no longer gets hover outlines.
 
 /**
  * Gate a select's options by per-value features (`<prefix>-<value>`):
@@ -3116,8 +3339,6 @@ const applyFeatures = (renderNow = true): void => {
         );
     }
     persistPresentation();
-    metaframes.destroy();
-    metaframes = makeMetaframes();
     el('sheet').classList.toggle('meta-off', !feature('sheet-widget'));
     el('stage-share').hidden = !feature('share-link');
     el('stage-back').hidden = !feature('zoom-trail');
@@ -3353,7 +3574,23 @@ const init = async (): Promise<void> => {
 
     document.body.dataset['theme'] = themeMode;
     await renderer.mount(el('graph'), { theme: THEMES[themeMode], projection: '2d' });
-    renderer.on('nodeClick', ({ id }) => {
+    renderer.on('nodeClick', ({ id, areaId }) => {
+        const pane = paneOfFrameId(id);
+        if (pane) {
+            if (areaId === 'font-up' || areaId === 'font-down') {
+                pane.font = Math.min(
+                    22,
+                    Math.max(10, pane.font + (areaId === 'font-up' ? 1 : -1)),
+                );
+                savePanes();
+                render();
+            } else if (areaId === 'split') {
+                splitPane(pane.id);
+            } else if (areaId === 'merge') {
+                mergePane(pane.id);
+            }
+            return;
+        }
         if (id.startsWith('checkpoint:')) {
             const cp = checkpoints.find((entry) => `checkpoint:${entry.id}` === id);
             if (cp && tabs.has(cp.tabId)) {
@@ -3380,6 +3617,14 @@ const init = async (): Promise<void> => {
         if (id.includes('#detail')) return;
         selectedID = chipTargets.get(id) ?? id;
         render();
+    });
+    renderer.on('nodePointerDown', ({ id, areaId, pointerId }) => {
+        if (!id || pointerId === undefined) return;
+        const pane = paneOfFrameId(id);
+        if (!pane || (areaId !== 'move' && areaId !== 'resize')) return;
+        const press = pressPoints.get(pointerId);
+        if (!press) return;
+        beginPaneGesture(pane, areaId, pointerId, press);
     });
     renderer.on('nodeDoubleClick', ({ id }) => diveNode(id));
     el('graph').addEventListener('dblclick', (event) => {
@@ -3444,7 +3689,17 @@ const init = async (): Promise<void> => {
             render();
         }
     });
-    renderer.on('hoverChange', ({ id }) => {
+    renderer.on('hoverChange', ({ id, pointerId, areaId }) => {
+        if (pointerId !== undefined) {
+            if (id) {
+                hoverFrames.set(pointerId, {
+                    id,
+                    ...(areaId !== undefined ? { areaId } : {}),
+                });
+            } else {
+                hoverFrames.delete(pointerId);
+            }
+        }
         if (!id) return;
         const node = viewKernel(active()).nodes.find((candidate) => candidate.id === id);
         if (node) setStatus(`${node.kind} · ${node.label ?? node.id}`);
@@ -3452,8 +3707,6 @@ const init = async (): Promise<void> => {
     let fluidQueued = false;
     let lastFluidZoom = 0;
     renderer.on('viewportChange', () => {
-        updateFrameRect();
-        metaframes.refresh();
         // Fluid zoom: re-render (throttled) as zoom travels between bands
         // so interpolated sizes track the camera continuously.
         if (feature('fluid-zoom')) {
@@ -3531,9 +3784,10 @@ const init = async (): Promise<void> => {
         centerOn: (id: string) => centerOn(id),
         expandStyle: () => expandStyle,
         screenOf: (id: string) => renderer.getNodeScreenPosition?.(id),
+        renderer: () => renderer,
         pins: () => pins.map((pin) => ({ ...pin })),
         multi: () => [...multiSel],
-        metaframes: () => metaframes.active(),
+        metaframes: () => activeHoverFrames(),
         panes: () =>
             panes.map((pane, index) => ({
                 id: pane.id,

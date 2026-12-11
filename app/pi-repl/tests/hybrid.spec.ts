@@ -9,6 +9,96 @@ const hybrid = (page: import('@playwright/test').Page) =>
         () => (window as { __piHybrid?: Record<string, (...args: never[]) => unknown> }).__piHybrid,
     );
 
+type ActiveFrame = { pointerId: number; affordance: string; key: string };
+
+const activeFrames = (page: import('@playwright/test').Page): Promise<ActiveFrame[]> =>
+    page.evaluate(
+        () =>
+            (
+                window as never as {
+                    __piHybrid: { metaframes: () => ActiveFrame[] };
+                }
+            ).__piHybrid.metaframes(),
+    );
+
+/** Any pixels painted on the backend affordance overlay canvas. */
+const overlayHasPixels = (page: import('@playwright/test').Page): Promise<boolean> =>
+    page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+            'canvas[data-sg-affordance-overlay]',
+        );
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx || !canvas.width) return false;
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) return true;
+        return false;
+    });
+
+/** Client point over a pane frame node's hit area, projected from its core-generated areas. */
+const paneAreaPoint = (
+    page: import('@playwright/test').Page,
+    paneId: string,
+    act: string,
+    fx = 0.5,
+    fy = 0.5,
+): Promise<{ x: number; y: number }> =>
+    page.evaluate(
+        ([paneID, areaAct, fracX, fracY]) => {
+            const api = (
+                window as never as { __piHybrid: { renderer: () => any } }
+            ).__piHybrid;
+            const renderer = api.renderer();
+            const sg = renderer.getSpaceGraph();
+            const node = sg.graph.queryEngine.getNode(`paneframe:${paneID}`);
+            const area = (
+                node.data.hitAreas as Array<Record<string, number | string>>
+            ).find((entry) => entry['id'] === areaAct)!;
+            const rect = (
+                sg.renderer.renderer.domElement as HTMLElement
+            ).getBoundingClientRect();
+            const point = renderer.projectWorld([
+                node.position.x + (area['x'] as number) + (area['width'] as number) * fracX,
+                node.position.y + (area['y'] as number) + (area['height'] as number) * fracY,
+                node.position.z,
+            ]);
+            return { x: rect.left + point.x, y: rect.top + point.y };
+        },
+        [paneId, act, fx, fy] as const,
+    );
+
+/** Area point sampled until the frame node stops gliding (post-drag animations move spec targets). */
+const paneAreaPointSettled = async (
+    page: import('@playwright/test').Page,
+    paneId: string,
+    act: string,
+    fx = 0.5,
+    fy = 0.5,
+): Promise<{ x: number; y: number }> => {
+    let prev = await paneAreaPoint(page, paneId, act, fx, fy);
+    for (let i = 0; i < 25; i++) {
+        await page.waitForTimeout(400);
+        const next = await paneAreaPoint(page, paneId, act, fx, fy);
+        const stable = Math.abs(next.x - prev.x) < 1 && Math.abs(next.y - prev.y) < 1;
+        prev = next;
+        if (stable) break;
+    }
+    return prev;
+};
+
+const paneFrameExists = (
+    page: import('@playwright/test').Page,
+    paneId: string,
+): Promise<boolean> =>
+    page.evaluate((id) => {
+        const api = (window as never as { __piHybrid: { renderer: () => any } }).__piHybrid;
+        return (
+            api
+                .renderer()
+                .getSpaceGraph()
+                ?.graph.queryEngine.getNode(`paneframe:${id}`) != null
+        );
+    }, paneId);
+
 test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands retemplate', async ({
     page,
 }) => {
@@ -118,7 +208,19 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
     // Sheet MetaWidget font is instance-independent from the terminal's.
     await page.locator('#sheet [data-meta-font-up]').click();
     await expect(page.locator('#sheet [data-meta-font-readout]')).toHaveText('14px');
-    await expect(page.locator('#frame-font-readout')).toHaveText('13px');
+    // The pane's own font is untouched by the sheet widget (instance-independent).
+    expect(
+        (
+            await page.evaluate(
+                () =>
+                    (
+                        window as never as {
+                            __piHybrid: { panes: () => Array<{ font: number }> };
+                        }
+                    ).__piHybrid.panes(),
+            )
+        )[0]!.font,
+    ).toBe(13);
     await page.evaluate(() => {
         const api = (window as never as { __piHybrid: { setStyle: (s: string) => void } })
             .__piHybrid;
@@ -648,11 +750,11 @@ test('hybrid interactions: context menu, peek, pin, multi-select', async ({ page
 test('transcript frame moves, resizes, and keeps its own font size', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
-    const frame = page.locator('#transcript-frame');
-    await expect(frame).toBeVisible();
-    // Metaframe chrome is invisible until a pointer hovers its handles.
-    await expect.poll(() => frame.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
-    await expect(page.locator('.metaframe.on')).toHaveCount(0);
+    await expect.poll(() => paneFrameExists(page, 'main')).toBe(true);
+    // Frame chrome is invisible until a pointer hovers its handles:
+    // no backend outline pixels and no live hover frames at rest.
+    await expect.poll(() => overlayHasPixels(page)).toBe(false);
+    await expect.poll(() => activeFrames(page)).toEqual([]);
     const screenOf = async (id: string) => {
         const box = await page
             .locator('#graph canvas:not([data-sg-affordance-overlay])')
@@ -686,49 +788,52 @@ test('transcript frame moves, resizes, and keeps its own font size', async ({ pa
         beforePos = next;
         if (stable) break;
     }
-    const headBox = await page.locator('#frame-head').boundingBox();
-    expect(headBox).toBeTruthy();
-    await page.mouse.move(headBox!.x + 40, headBox!.y + 10);
-    await expect.poll(() => frame.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-    await expect(page.locator('.metaframe[data-affordance="move"]')).toBeVisible();
-    await expect(page.locator('.metaframe[data-affordance="move"] .metaframe-label')).toHaveText(
-        '✋',
-    );
+    const head = await paneAreaPoint(page, 'main', 'move', 0.06);
+    await page.mouse.move(head.x, head.y);
+    await expect
+        .poll(() => activeFrames(page))
+        .toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ affordance: 'move', key: 'paneframe:main' }),
+            ]),
+        );
+    await expect.poll(() => overlayHasPixels(page)).toBe(true);
     await page.mouse.down();
-    await page.mouse.move(headBox!.x + 130, headBox!.y + 25, { steps: 8 });
+    await page.mouse.move(head.x + 90, head.y + 15, { steps: 8 });
     await page.mouse.up();
     const movedPos = await screenOf('d:1:entry:1-answer');
     expect(movedPos.x).toBeGreaterThan(beforePos.x + 40);
 
     const widthBefore = await lineWidth();
-    const handle = await page.locator('#frame-resize').boundingBox();
-    expect(handle).toBeTruthy();
-    await page.mouse.move(handle!.x + 8, handle!.y + 8);
-    await expect(page.locator('.metaframe[data-affordance="resize"]')).toBeVisible();
+    // The grip sits under the composer HUD here, so no backend hover can
+    // fire; the drag itself is resolved capture-side (zoom frames seam).
+    const grip = await paneAreaPointSettled(page, 'main', 'resize');
+    await page.mouse.move(grip.x, grip.y);
     await page.mouse.down();
-    await page.mouse.move(handle!.x + 110, handle!.y + 30, { steps: 8 });
+    await page.mouse.move(grip.x + 110, grip.y + 30, { steps: 8 });
     await page.mouse.up();
     await expect.poll(lineWidth).toBeGreaterThan(widthBefore + 40);
 
-    await page.locator('#frame-font-up').click();
-    await expect(page.locator('#frame-font-readout')).toHaveText('14px');
-    const fontSize = await page
-        .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
-        .evaluate((el) => window.getComputedStyle(el).fontSize);
-    expect(fontSize).toBe('14px');
+    const fontUp = await paneAreaPointSettled(page, 'main', 'font-up');
+    await page.mouse.click(fontUp.x, fontUp.y);
+    const fontSizeOf = () =>
+        page
+            .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
+            .evaluate((el) => window.getComputedStyle(el).fontSize);
+    await expect.poll(fontSizeOf).toBe('14px');
 
     await page.reload();
     await page.waitForFunction(
         () => (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() === true,
     );
-    await expect(page.locator('#frame-font-readout')).toHaveText('14px');
+    await expect.poll(fontSizeOf).toBe('14px');
     expect(errors).toEqual([]);
 });
 
 test('metaframes: hover-only, color-coded, pooled per pointer', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
-    await expect(page.locator('.metaframe.on')).toHaveCount(0);
+    await expect.poll(() => overlayHasPixels(page)).toBe(false);
 
     // Real mouse hover over a line lights a select frame around that line.
     const box = await page.locator('#graph canvas:not([data-sg-affordance-overlay])').boundingBox();
@@ -739,49 +844,92 @@ test('metaframes: hover-only, color-coded, pooled per pointer', async ({ page })
         return api.screenOf('d:1:entry:1-answer');
     });
     await page.mouse.move(box!.x + answer.x, box!.y + answer.y);
-    await expect(page.locator('.metaframe[data-affordance="select"]')).toBeVisible();
+    await expect
+        .poll(() => activeFrames(page))
+        .toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ affordance: 'select', key: 'd:1:entry:1-answer' }),
+            ]),
+        );
+    await expect.poll(() => overlayHasPixels(page)).toBe(true);
 
-    // Leaving the stage releases the mouse pointer's frame.
-    await page.mouse.move(8, 8);
-    await expect(page.locator('.metaframe.on')).toHaveCount(0);
+    // Leaving the nodes releases the mouse pointer's frame (move to an
+    // empty canvas corner — HUD DOM outside the canvas gets no hover).
+    await page.mouse.move(box!.x + box!.width - 5, box!.y + box!.height - 5);
+    await expect.poll(() => activeFrames(page)).toEqual([]);
+    await expect.poll(() => overlayHasPixels(page)).toBe(false);
 
     // Simultaneous pointers (one per finger) each own a frame on their own
-    // target: zoom on the canvas, select on two different lines.
+    // target: select on two different lines (card events relay to the
+    // canvas, so synthetic touch moves reach core hover).
     await page.evaluate(() => {
-        const fire = (el: Element, pointerId: number, type = 'pointermove') => {
+        const fire = (el: Element, pointerId: number, fy = 0.5, type = 'pointermove') => {
             const r = el.getBoundingClientRect();
             el.dispatchEvent(
                 new PointerEvent(type, {
                     pointerId,
                     pointerType: 'touch',
                     clientX: r.left + r.width / 2,
-                    clientY: r.top + r.height / 2,
+                    clientY: r.top + r.height * fy,
                     bubbles: true,
                     cancelable: true,
                 }),
             );
         };
-        fire(document.querySelector('#graph canvas:not([data-sg-affordance-overlay])')!, 301);
         fire(document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-guide"]')!, 302);
-        fire(document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!, 303);
+        // Answer's centre is overlapped by the tool line's bounds; aim low.
+        fire(
+            document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!,
+            303,
+            0.92,
+        );
     });
-    await expect(page.locator('.metaframe[data-pointer-id="301"]')).toHaveAttribute(
-        'data-affordance',
-        'zoom',
-    );
-    await expect(page.locator('.metaframe[data-pointer-id="302"]')).toHaveAttribute(
-        'data-affordance',
-        'select',
-    );
-    await expect(page.locator('.metaframe[data-pointer-id="303"]')).toHaveAttribute(
-        'data-affordance',
-        'select',
-    );
-    const a = await page.locator('.metaframe[data-pointer-id="302"]').boundingBox();
-    const b = await page.locator('.metaframe[data-pointer-id="303"]').boundingBox();
-    expect(a).toBeTruthy();
-    expect(b).toBeTruthy();
-    expect(Math.abs(a!.y - b!.y)).toBeGreaterThan(20);
+    await expect
+        .poll(() => activeFrames(page))
+        .toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    pointerId: 302,
+                    affordance: 'select',
+                    key: 'd:1:entry:1-guide',
+                }),
+                expect.objectContaining({
+                    pointerId: 303,
+                    affordance: 'select',
+                    key: 'd:1:entry:1-answer',
+                }),
+            ]),
+        );
+    // Both outlines paint, each around its own line.
+    const regionsOf = () =>
+        page.evaluate(() => {
+            const canvas = document.querySelector<HTMLCanvasElement>(
+                'canvas[data-sg-affordance-overlay]',
+            )!;
+            const ctx = canvas.getContext('2d')!;
+            const crect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / crect.width;
+            const scaleY = canvas.height / crect.height;
+            const hasPixels = (sel: string): boolean => {
+                const el = document.querySelector(sel)!.getBoundingClientRect();
+                const x0 = Math.max(0, Math.round((el.left - crect.left) * scaleX) - 4);
+                const y0 = Math.max(0, Math.round((el.top - crect.top) * scaleY) - 4);
+                const data = ctx.getImageData(
+                    x0,
+                    y0,
+                    Math.round(el.width * scaleX) + 8,
+                    Math.round(el.height * scaleY) + 8,
+                ).data;
+                for (let index = 3; index < data.length; index += 4)
+                    if (data[index]! > 0) return true;
+                return false;
+            };
+            return {
+                guide: hasPixels('.sg-terminal-line[data-node-id="d:1:entry:1-guide"]'),
+                answer: hasPixels('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]'),
+            };
+        });
+    await expect.poll(regionsOf).toEqual({ guide: true, answer: true });
 
     // Releasing one finger hides only its frame; the other persists.
     await page.evaluate(() => {
@@ -795,8 +943,9 @@ test('metaframes: hover-only, color-coded, pooled per pointer', async ({ page })
                 }),
             );
     });
-    await expect(page.locator('.metaframe.on')).toHaveCount(2);
-    await expect(page.locator('.metaframe[data-pointer-id="303"]')).toBeVisible();
+    await expect
+        .poll(async () => (await activeFrames(page)).map((frame) => frame.pointerId))
+        .toEqual([303]);
     expect(errors).toEqual([]);
 });
 
@@ -852,11 +1001,14 @@ test('composite layout: turn plates, iterative settle, zoom-to-group', async ({ 
         )
         .toBeLessThanOrEqual(stats1.stats.residual);
 
-    // Hovering a plate's empty corner lights the zoom metaframe.
+    // Hovering a plate's empty corner lights the zoom outline.
     const plateBox = await page.locator('.group-plate').first().boundingBox();
     expect(plateBox).toBeTruthy();
     await page.mouse.move(plateBox!.x + 8, plateBox!.y + plateBox!.height - 8);
-    await expect(page.locator('.metaframe[data-affordance="zoom"]')).toBeVisible();
+    await expect
+        .poll(async () => (await activeFrames(page)).some((frame) => frame.affordance === 'zoom'))
+        .toBe(true);
+    await expect.poll(() => overlayHasPixels(page)).toBe(true);
 
     // Zoom-to-group fits the group: camera zoom increases.
     const zoomBefore = await page.evaluate(() => {
@@ -950,10 +1102,16 @@ test('metaframe tracks its target through layout transitions', async ({ page }) 
         return api.screenOf('d:1:entry:1-answer');
     });
     await page.mouse.move(box!.x + answer.x, box!.y + answer.y);
-    await expect(page.locator('.metaframe[data-affordance="select"]')).toBeVisible();
+    await expect
+        .poll(() => activeFrames(page))
+        .toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ affordance: 'select', key: 'd:1:entry:1-answer' }),
+            ]),
+        );
 
-    // Nodes glide to new positions; no pointermove fires. The frame must
-    // follow its target on its own (continuous re-pin), not lag behind.
+    // Nodes glide to new positions; no pointermove fires. The outline must
+    // follow its target on its own (camera/node redraws), not lag behind.
     await page.evaluate(() => {
         const api = (window as never as { __piHybrid: { setLayout: (m: string) => void } })
             .__piHybrid;
@@ -961,19 +1119,44 @@ test('metaframe tracks its target through layout transitions', async ({ page }) 
     });
     await expect
         .poll(
-            async () => {
-                const [frame, line] = await Promise.all([
-                    page.locator('.metaframe[data-affordance="select"]').boundingBox(),
-                    page
-                        .locator('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')
-                        .boundingBox(),
-                ]);
-                if (!frame || !line) return Infinity;
-                return Math.max(Math.abs(frame.x - line.x), Math.abs(frame.y - line.y));
-            },
+            async () =>
+                page.evaluate(() => {
+                    const canvas = document.querySelector<HTMLCanvasElement>(
+                        'canvas[data-sg-affordance-overlay]',
+                    )!;
+                    const ctx = canvas.getContext('2d')!;
+                    const { width, height } = canvas;
+                    const data = ctx.getImageData(0, 0, width, height).data;
+                    let left = Infinity;
+                    let right = -Infinity;
+                    let bottom = -Infinity;
+                    for (let y = 0; y < height; y++) {
+                        for (let x = 0; x < width; x++) {
+                            if (data[(y * width + x) * 4 + 3]! > 0) {
+                                left = Math.min(left, x);
+                                right = Math.max(right, x);
+                                bottom = Math.max(bottom, y);
+                            }
+                        }
+                    }
+                    if (!Number.isFinite(left)) return Infinity;
+                    const crect = canvas.getBoundingClientRect();
+                    const line = document
+                        .querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!
+                        .getBoundingClientRect();
+                    // Backend outlines use node bounds, which hover-scale
+                    // inflates 1.1x about the centre (+5% per side); the chip
+                    // paints above. Compare centre-x and the scaled bottom.
+                    const centreX = crect.left + (((left + right) / 2) * crect.width) / width;
+                    const bottomCss = crect.top + (bottom * crect.height) / height;
+                    return Math.max(
+                        Math.abs(centreX - (line.left + line.width / 2)),
+                        Math.abs(bottomCss - (line.bottom + 2 + line.height * 0.05)),
+                    );
+                }),
             { timeout: 10_000 },
         )
-        .toBeLessThan(6);
+        .toBeLessThan(14);
     expect(errors).toEqual([]);
 });
 
@@ -1010,18 +1193,24 @@ test('features: parts toggle independently, gate selects, and persist', async ({
     });
     await setFeature('affordance-select', false);
     await page.mouse.move(box!.x + answer.x, box!.y + answer.y);
-    await page.waitForTimeout(300);
-    await expect(page.locator('.metaframe[data-affordance="select"]')).toHaveCount(0);
-    const headBox = await page.locator('#frame-head').boundingBox();
-    await page.mouse.move(headBox!.x + 30, headBox!.y + 10);
-    await expect(page.locator('.metaframe[data-affordance="move"]')).toBeVisible();
+    await expect.poll(() => activeFrames(page)).toEqual([]);
+    await expect.poll(() => overlayHasPixels(page)).toBe(false);
+    const head = await paneAreaPoint(page, 'main', 'move', 0.06);
+    await page.mouse.move(head.x, head.y);
+    await expect
+        .poll(() => activeFrames(page))
+        .toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ affordance: 'move', key: 'paneframe:main' }),
+            ]),
+        );
 
     // Master switch off: no frames at all.
     await setFeature('metaframes', false);
     await page.mouse.move(box!.x + answer.x, box!.y + answer.y);
-    await page.mouse.move(headBox!.x + 30, headBox!.y + 10);
-    await page.waitForTimeout(300);
-    await expect(page.locator('.metaframe.on')).toHaveCount(0);
+    await page.mouse.move(head.x, head.y);
+    await expect.poll(() => activeFrames(page)).toEqual([]);
+    await expect.poll(() => overlayHasPixels(page)).toBe(false);
     await setFeature('metaframes', true);
     await setFeature('affordance-select', true);
 
@@ -1061,7 +1250,15 @@ test('features: parts toggle independently, gate selects, and persist', async ({
 test('panes: split at selection, drag independently, merge, persist', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
-    await expect(page.locator('.pane-frame')).toHaveCount(1);
+    const paneCount = () =>
+        page.evaluate(
+            () =>
+                (
+                    window as never as { __piHybrid: { panes: () => unknown[] } }
+                ).__piHybrid.panes().length,
+        );
+    await expect.poll(paneCount).toBe(1);
+    await expect.poll(() => paneFrameExists(page, 'main')).toBe(true);
 
     // Select an early line, then split its pane: the new pane starts right
     // after it (the answer line lands in pane 2).
@@ -1070,8 +1267,9 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
             .__piHybrid;
         hybrid.select('d:1:entry:1-guide');
     });
-    await page.locator('#frame-head [data-act="split"]').click();
-    await expect(page.locator('.pane-frame')).toHaveCount(2);
+    const splitPoint = await paneAreaPoint(page, 'main', 'split');
+    await page.mouse.click(splitPoint.x, splitPoint.y);
+    await expect.poll(paneCount).toBe(2);
     const afterSplit = await page.evaluate(() => {
         const hybrid = (
             window as never as {
@@ -1119,12 +1317,20 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
         ).__piHybrid;
         return hybrid.screenOf('d:1:entry:1-guide');
     });
-    const head2 = page.locator('.pane-frame').nth(1).locator('.pane-head');
-    const headBox = await head2.boundingBox();
-    expect(headBox).toBeTruthy();
-    await page.mouse.move(headBox!.x + 30, headBox!.y + 10);
+    const pane2Id = (
+        await page.evaluate(
+            () =>
+                (
+                    window as never as {
+                        __piHybrid: { panes: () => Array<{ id: string }> };
+                    }
+                ).__piHybrid.panes(),
+        )
+    )[1]!.id;
+    const head2 = await paneAreaPointSettled(page, pane2Id, 'move', 0.06);
+    await page.mouse.move(head2.x, head2.y);
     await page.mouse.down();
-    await page.mouse.move(headBox!.x + 170, headBox!.y + 40, { steps: 8 });
+    await page.mouse.move(head2.x - 140, head2.y + 30, { steps: 8 });
     await page.mouse.up();
     const lateAfter = await page.evaluate(() => {
         const hybrid = (
@@ -1138,21 +1344,32 @@ test('panes: split at selection, drag independently, merge, persist', async ({ p
         ).__piHybrid;
         return hybrid.screenOf('d:1:entry:1-guide');
     });
-    expect(lateAfter.x).toBeGreaterThan(settled.x + 60);
+    expect(lateAfter.x).toBeLessThan(settled.x - 60);
     expect(Math.abs(earlyAfter.x - earlyBefore.x)).toBeLessThan(8);
 
     // Merge pane 1 with pane 2 (its next) collapses back to one pane…
-    await page.locator('#frame-head [data-act="merge"]').click();
-    await expect(page.locator('.pane-frame')).toHaveCount(1);
+    // Zoom out first: at fit, pane 1's head sits under the top HUD bars,
+    // which own the pointer there; the merge button is reachable once
+    // the frame is clear of them.
+    await page.evaluate(
+        () =>
+            (
+                window as never as { __piHybrid: { setZoom: (z: number) => void } }
+            ).__piHybrid.setZoom(0.45),
+    );
+    const mergePoint = await paneAreaPointSettled(page, 'main', 'merge');
+    await page.mouse.click(mergePoint.x, mergePoint.y);
+    await expect.poll(paneCount).toBe(1);
 
     // …and a re-split survives reload (persisted composition).
-    await page.locator('#frame-head [data-act="split"]').click();
-    await expect(page.locator('.pane-frame')).toHaveCount(2);
+    const resplitPoint = await paneAreaPointSettled(page, 'main', 'split');
+    await page.mouse.click(resplitPoint.x, resplitPoint.y);
+    await expect.poll(paneCount).toBe(2);
     await page.reload();
     await page.waitForFunction(
         () => (window as { __piHybrid?: { ready?: () => boolean } }).__piHybrid?.ready?.() === true,
     );
-    await expect(page.locator('.pane-frame')).toHaveCount(2);
+    await expect.poll(paneCount).toBe(2);
     expect(errors).toEqual([]);
 });
 
