@@ -139,10 +139,12 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         `<span class="pane-title"></span>` +
         (kind === 'terminal'
             ? `<span class="zt-activity" hidden></span><span class="zt-idle"></span>` +
-              `<span class="pane-spacer"></span>` +
+              // Font steppers sit with the title, never mid-head: the centre
+              // of the bar is the grabbable span a drag starts from.
               actButton('font-down', '−', 'Decrease font size (Ctrl+Shift+-)') +
               `<span class="pane-scale" title="Font size"></span>` +
               actButton('font-up', '+', 'Increase font size (Ctrl+Shift+=)') +
+              `<span class="pane-spacer"></span>` +
               `<span class="pane-size" title="Grid size"></span>` +
               `<button type="button" class="zt-scroll" data-act="bottom" hidden></button>` +
               actButton('keyboard', '⌨', 'Toggle on-screen keyboard (Ctrl+Shift+K)') +
