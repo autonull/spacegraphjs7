@@ -117,6 +117,16 @@
             header .help {
                 cursor: help;
             }
+            header .mode {
+                color: var(--muted);
+                border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+                border-radius: 99px;
+                padding: 0 7px;
+                white-space: nowrap;
+            }
+            header .mode[data-mode='pty'] {
+                color: var(--accent);
+            }
             #graph canvas {
                 display: block;
             }
@@ -344,6 +354,15 @@
             <button id="add-note" type="button" title="New note">+note</button>
             <button id="tile" type="button" title="Tile all windows into a grid">tile</button>
             <button id="fit" type="button" title="Frame every window">fit</button>
+            <button
+                id="minimap-toggle"
+                type="button"
+                aria-pressed="false"
+                title="Toggle minimap"
+            >
+                map
+            </button>
+            <span id="mode" class="mode" data-mode="sim" title="…">sim</span>
             <button
                 id="broadcast"
                 type="button"

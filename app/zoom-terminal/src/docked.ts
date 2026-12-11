@@ -114,11 +114,14 @@ export const createDocked = (cfg: DockedConfig): Docked => {
 
     const nodeOf = (def: TermDef): RenderModel['nodes'][number] => {
         const { width, height, position } = cfg.geometry(def, cfg.termSize(def));
+        // Per-window z band (see render.ts): the satellite rides just above
+        // its owner's screen (rank + 0.5), below the next window (rank + 1).
+        const rank = [...known].sort((a, b) => a.z - b.z).findIndex((d) => d.key === def.key);
         return {
             id: `${def.key}${cfg.suffix}`,
             kind: 'plate',
             label: cfg.labelOf(def),
-            position,
+            position: [position[0], position[1], Math.max(0, rank) + 0.9],
             size: [width, height, 1],
             interactive: true,
             data: {

@@ -129,6 +129,9 @@ const linkAt = (key: string, x: number, y: number): TerminalTuiLinkHit | undefin
     return snapshot ? terminalTuiLinkAt(snapshot, x, y) : undefined;
 };
 
+/** The minimap plugin instance (mounted disabled; header `map` toggles it). */
+let minimap: MinimapPlugin | undefined;
+
 const terms = createTerms({
     space: () => space,
     wireScreen: (def) => focus.wireScreen(def),
@@ -151,6 +154,23 @@ const terms = createTerms({
 });
 
 const defOf = (key: string): TermDef | undefined => terms.defOf(key);
+
+/** The header mode chip: loud about real shells vs simulated fallback. */
+const paintMode = (): void => {
+    const chip = el('mode');
+    const shell = terms.ptyShell();
+    const anyPty = terms.defs.some((def) => def.kind === 'pty');
+    const real = terms.mode() === 'pty' && anyPty;
+    chip.dataset['mode'] = real ? 'pty' : 'sim';
+    chip.textContent = real
+        ? `pty · ${shell?.split('/').pop() ?? 'shell'}`
+        : terms.mode() === 'pty'
+          ? 'sim · pty failed'
+          : 'sim';
+    chip.title = real
+        ? `Real shells via the PTY host (${shell ?? '$SHELL'})`
+        : 'Simulated shells — the PTY host is not answering. Run `pnpm --dir app/zoom-terminal run dev` for real shells.';
+};
 
 /** Persist the layout (see layout.ts). */
 const saveLayout = (): void => persistLayout(terms.defs);
@@ -653,10 +673,8 @@ const frames = mountFrames({
             keyboards.toggle(key);
             return;
         }
-        // Diving in is the gesture that wants controls at reading scale:
-        // the satellite grows out of the dive. Zooming back out leaves it
-        // parked in the space, shrunk with everything else.
-        satellites.setOpen(key, true);
+        // Zoom-to only frames the window (and focuses it for typing);
+        // opening the control satellite is the ⚙ head button's job alone.
         setFocused(key);
         fitPanel(key);
     },
@@ -697,17 +715,19 @@ const boot = async (): Promise<void> => {
     // keep the host's pointer/key routing out of its corner.
     const sg = renderer.getSpaceGraph();
     if (sg) {
-        await sg.pluginManager.use(
-            new MinimapPlugin({
-                position: 'bottom-right',
-                size: 150,
-                margin: 12,
-                zoom: 600,
-                alpha: 0.92,
-                // Theme canvas colour, so the card thumbnails read against it.
-                bgColor: LIGHT_SCHEME ? 0xeceff3 : 0x0e1013,
-            }),
-        );
+        // Off by default: the header `map` button opts in (it also spends a
+        // second scene pass per throttled tick whenever it is on).
+        minimap = new MinimapPlugin({
+            position: 'bottom-right',
+            size: 150,
+            margin: 12,
+            zoom: 600,
+            alpha: 0.92,
+            enabled: false,
+            // Theme canvas colour, so the card thumbnails read against it.
+            bgColor: LIGHT_SCHEME ? 0xeceff3 : 0x0e1013,
+        });
+        await sg.pluginManager.use(minimap);
     }
     notes = mountNotes({
         stage,
@@ -725,6 +745,7 @@ const boot = async (): Promise<void> => {
     await terms.probePty(modeParam !== 'sim');
     terms.adoptInitial(buildInitialDefs());
     await terms.awaitInitialReady();
+    paintMode();
     createSpace();
     // The space was not bound during its first fragment render: project now.
     reproject();
@@ -790,5 +811,12 @@ for (const [id, onClick] of [
     ['fit', () => fitAll()],
 ] as const)
     el<HTMLButtonElement>(id).addEventListener('click', onClick);
+
+el<HTMLButtonElement>('minimap-toggle').addEventListener('click', () => {
+    if (!minimap) return;
+    const on = !minimap.settings.enabled;
+    minimap.setEnabled(on);
+    el<HTMLButtonElement>('minimap-toggle').setAttribute('aria-pressed', String(on));
+});
 
 void boot().catch((error: unknown) => status(`mount failed: ${String(error)}`));

@@ -296,6 +296,32 @@ Review shots recaptured at DPR2 (`shot.ts` now captures
 01/02/04/07 inspected — heads, outlines and minimap aligned,
 typing lands; before/after pair kept in `shots/`.
 
+**Status after the second user test (2026-12-11):** five
+reports, all fixed. (1) "Doesn't run my system shell":
+the PTY host spawns `$SHELL` correctly (verified: fish), but
+a missed health probe silently fell back to simulated shells
+— probe now retries (cold tsx/pty-host startup), records the
+host's shell, and a header chip shows `pty · fish` vs `sim`
+with the remedy in its title. (2) Zoom-to (⤢ / double-click
+head) also opened the control panel — that was deliberate
+dive behaviour in `onAction`; zoom-to now only frames and
+focuses, panel opens from ⚙ alone. (3) Minimap flicker:
+the main clear erased the GL thumbnail between throttled
+passes; the pass now blits into a DOM thumbnail canvas that
+survives clears (throttle kept). (4) Minimap visible by
+default: zoom mounts it disabled; header `map` toggles it.
+(5) Click-raise z-order: screens sat at z=0 with paint order
+frozen at creation and a raised frame head could sit behind
+a neighbour's screen plane; windows now own per-rank z bands
+(frame rank, screen rank+0.5, satellites rank+0.9) so the
+whole window restacks on focus. Evidence: zoom e2e 63/63
+(new pins: DPR2 alignment, minimap default-off/toggle/thumb,
+zoom-to-no-panel, band raise — each fails pre-fix); root
+minimap/chrome tests 22/22; `pnpm run check` clean; live
+PTY+DPR2 verified (chip reads `pty · fish`, thumb stable
+under camera motion, raised window paints whole); shots
+recaptured (01 shows chip, no minimap).
+
 **Remaining work:** none. Phase 6 landed; the DOM metaframe
 fallback in `@spacegraphjs/renderer` is retained by decision
 (public API on the §3 fallback ladder; no in-repo host —

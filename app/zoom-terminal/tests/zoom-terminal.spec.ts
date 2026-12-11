@@ -298,7 +298,22 @@ test('boots four framed shells in one space', async ({ page }) => {
 
 test('the minimap pans and zooms the camera from its corner', async ({ page }) => {
     const minimap = page.locator('.sg-minimap');
+    // Hidden by default; the header `map` button opts in.
+    await expect(minimap).toBeHidden();
+    const toggle = page.locator('#minimap-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(minimap).toBeAttached();
+    // The DOM thumbnail canvas carries the pass (survives main clears).
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const thumb = document.querySelector<HTMLCanvasElement>('.sg-minimap-thumb');
+                return !!thumb && thumb.width > 0;
+            }),
+        )
+        .toBe(true);
     const viewportOf = () => page.evaluate(() => window.__zt.renderer.getViewport());
     const box = (await minimap.boundingBox())!;
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -410,6 +425,51 @@ test('at deviceScaleFactor 2 the GL scene aligns with CSS geometry and input lan
     } finally {
         await context.close();
     }
+});
+
+test('the zoom-to head button frames without opening the control panel', async ({ page }) => {
+    expect(await panelOpenOf(page, 'build')).toBe(false);
+    const head = await framePointOf(page, 'build', 'head');
+    await page.mouse.move(head.x, head.y);
+    await page.waitForTimeout(400);
+    const zoomTo = await framePointOf(page, 'build', 'focus');
+    await page.mouse.click(zoomTo.x, zoomTo.y);
+    await page.waitForTimeout(700);
+    expect(await focusedOf(page)).toBe('build');
+    expect(await panelOpenOf(page, 'build')).toBe(false);
+    await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
+});
+
+test('clicking an overlapped terminal raises its whole window band', async ({ page }) => {
+    const buildBox = await page.evaluate(() => window.__zt.screenBox('build'));
+    const shellHead = await framePointOf(page, 'shell', 'head');
+    // Park shell over build's screen (shell grabs focus on the way).
+    await page.mouse.move(shellHead.x, shellHead.y);
+    await page.mouse.down();
+    await page.mouse.move(buildBox!.x + buildBox!.width * 0.35, buildBox!.y + 6, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    expect(await focusedOf(page)).toBe('shell');
+
+    // Click build's exposed right strip (outside shell's whole plate):
+    // focus lands in build and the whole window (screen + frame head)
+    // restacks above shell's band.
+    await page.mouse.click(buildBox!.x + buildBox!.width - 16, buildBox!.y + buildBox!.height / 2);
+    await page.waitForTimeout(500);
+    expect(await focusedOf(page)).toBe('build');
+    const zOf = await page.evaluate(() => {
+        const nodes = window.__zt.renderer.getModel()?.nodes ?? [];
+        const z = (id: string) => nodes.find((node) => node.id === id)?.position[2] ?? NaN;
+        return {
+            buildScreen: z('build:screen'),
+            shellScreen: z('shell:screen'),
+            buildFrame: z('build:frame'),
+            shellFrame: z('shell:frame'),
+        };
+    });
+    expect(zOf.buildScreen).toBeGreaterThan(zOf.shellScreen);
+    expect(zOf.buildFrame).toBeGreaterThan(zOf.shellScreen);
+    expect(zOf.buildFrame).toBeGreaterThan(zOf.shellFrame);
 });
 
 test('capabilities are a superset of today, so no workstream can drop one', async ({ page }) => {
@@ -1410,15 +1470,14 @@ test('the control satellite is a graph node with font and grid steppers', async 
     await expect.poll(() => modelNodeOf(page, 'build:panel')).toBeUndefined();
     expect(await panelsOf(page)).toEqual([]);
 
-    // Diving on the title bar grows the satellite out of the dive.
+    // Diving on the title bar frames and focuses only — the satellite
+    // opens from its own ⚙ button, never as a side effect of zooming.
     const buildHead = await framePointOf(page, 'build', 'head');
     await page.mouse.dblclick(buildHead.x, buildHead.y);
     await page.waitForTimeout(500);
-    await page.waitForFunction(
-        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
-        'build:panel',
-    );
     expect(await focusedOf(page)).toBe('build');
+    expect(await panelOpenOf(page, 'build')).toBe(false);
+    await expect.poll(() => modelNodeOf(page, 'build:panel')).toBeUndefined();
 });
 
 test('the control satellite copies the terminal working directory', async ({ page }) => {

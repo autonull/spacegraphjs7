@@ -6,9 +6,9 @@
  * `role: 'button'` hit area — attribution rides click/press events as
  * `areaId`, so no DOM element measures or routes anything here. Pointer
  * gestures start from the renderer's press events (area + pointerId) and
- * drive world deltas through the host's `worldAt`; stacking is model order
- * (frames after matrices, notes last) with a small z step per stack index
- * so an overlapped raised frame wins its head picks.
+ * drive world deltas through the host's `worldAt`; stacking is per-window
+ * z bands by stack index (frame at rank, screen at rank + 0.5, notes last)
+ * so a raised window's head wins over neighbours' screens.
  */
 import { clamp, type RenderNode } from '@spacegraphjs/renderer';
 import { FRAME_METRICS } from 'spacegraphjs/nodes';
@@ -299,11 +299,9 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             id: `${key}${FRAME_SUFFIX}`,
             kind: 'frame',
             label: def?.title ?? key.replace('note:', 'note '),
-            position: [
-                rect.x + rect.width / 2,
-                rect.y + rect.height / 2 + HEAD_H / 2,
-                (index + 1) * 0.01,
-            ],
+            // Per-window z band (keys arrive in stack order): frame plate at
+            // rank, its screen at rank + 0.5 — see render.ts matrixNode.
+            position: [rect.x + rect.width / 2, rect.y + rect.height / 2 + HEAD_H / 2, index],
             size: [rect.width, rect.height, 1],
             interactive: true,
             affordances: ['move'],

@@ -33,6 +33,8 @@ export type Terms = {
     readonly defs: TermDef[];
     defOf(key: string): TermDef | undefined;
     mode(): 'sim' | 'pty';
+    /** The shell the PTY host reported at probe time (`$SHELL`), when probed. */
+    ptyShell(): string | undefined;
     /** PTY-first probe of the host health endpoint (see boot in main.ts). */
     probePty(enabled: boolean): Promise<void>;
     makeDef(opts: MakeDef): TermDef;
@@ -68,6 +70,7 @@ export const createTerms = (host: TermsHost): Terms => {
     const defs: TermDef[] = [];
     let zCounter = 0;
     let sessionMode: 'sim' | 'pty' = 'sim';
+    let ptyShell: string | undefined;
     const pendingReady = new Map<string, Promise<boolean>>();
 
     const makeSimSession = (
@@ -314,12 +317,25 @@ export const createTerms = (host: TermsHost): Terms => {
     const probePty = async (enabled: boolean): Promise<void> => {
         if (!enabled) return;
         sessionMode = 'pty';
-        try {
-            const res = await fetch('/pty-health', { signal: AbortSignal.timeout(1500) });
-            if (!res.ok) sessionMode = 'sim';
-        } catch {
-            sessionMode = 'sim';
+        // A cold `pnpm run dev` starts the PTY host (tsx + node-pty) beside
+        // Vite; the first probe can easily beat it. Retry briefly instead of
+        // silently falling back to simulated shells.
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+            try {
+                const res = await fetch('/pty-health', { signal: AbortSignal.timeout(1200) });
+                if (res.ok) {
+                    const body = (await res.json().catch(() => undefined)) as
+                        | { shell?: unknown }
+                        | undefined;
+                    ptyShell = typeof body?.shell === 'string' ? body.shell : undefined;
+                    return;
+                }
+            } catch {
+                // Not up yet: retry below.
+            }
+            if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 350));
         }
+        sessionMode = 'sim';
     };
 
     const awaitInitialReady = async (): Promise<void> => {
@@ -342,6 +358,7 @@ export const createTerms = (host: TermsHost): Terms => {
         defs,
         defOf,
         mode: () => sessionMode,
+        ptyShell: () => ptyShell,
         probePty,
         makeDef,
         adoptInitial: (initial) => defs.push(...initial),

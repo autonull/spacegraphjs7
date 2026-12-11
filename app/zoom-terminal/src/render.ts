@@ -50,6 +50,10 @@ const matrixNode = (
     snapshot: TerminalTuiSnapshot,
     worldRects: Map<string, WorldRect>,
     host: Pick<ProjectionHost, 'focusedKey' | 'hoverLinkOf'>,
+    // Stack rank (0 = bottom): each window owns a 1-unit z band — frame at
+    // rank, screen plane at rank + 0.5 (+0.2 local), satellites at +0.9 — so
+    // raise-on-focus restacks the whole window, head included.
+    rank: number,
 ): RenderModel['nodes'][number] => {
     const columns = snapshot.columns;
     const rows = Math.max(1, snapshot.rows.length);
@@ -63,7 +67,7 @@ const matrixNode = (
         id: `${def.key}:screen`,
         kind: 'tui-screen',
         label: def.title,
-        position: [left + width / 2, top - height / 2, 0],
+        position: [left + width / 2, top - height / 2, rank + 0.5],
         size: [width, height, 1],
         interactive: true,
         shape: 'card',
@@ -89,12 +93,14 @@ export const mountProjection = (host: ProjectionHost) => ({
     project: (): RenderModel => {
         host.worldRects.clear();
         const nodes: RenderNode[] = [];
-        // Matrix nodes bottom-to-top, so the raised window paints (and
-        // hit-tests in the renderer's own order) above neighbours.
-        for (const def of [...host.defs()].sort((a, b) => a.z - b.z)) {
-            const snapshot = host.snapshotOf(def.key);
-            if (snapshot?.rows.length) nodes.push(matrixNode(def, snapshot, host.worldRects, host));
-        }
+        // Matrix nodes bottom-to-top, each in its rank band (see matrixNode).
+        [...host.defs()]
+            .sort((a, b) => a.z - b.z)
+            .forEach((def, rank) => {
+                const snapshot = host.snapshotOf(def.key);
+                if (snapshot?.rows.length)
+                    nodes.push(matrixNode(def, snapshot, host.worldRects, host, rank));
+            });
         nodes.push(...host.extraNodes(host.defs()));
         return { nodes, edges: host.extraEdges(host.defs()) };
     },
