@@ -7,6 +7,7 @@ import {
     escapeHtml,
     escapeXml,
     copyToClipboard,
+    el,
     invertProjectWorld,
     isRecord,
     parseJson,
@@ -124,6 +125,22 @@ describe('stored JSON and clipboard', () => {
 
     test('copyToClipboard answers false without a clipboard', async () => {
         expect(await copyToClipboard('x')).toBe(false);
+    });
+
+    test('el resolves a present element and throws naming a missing one', () => {
+        const node = { id: 'probe-el' };
+        vi.stubGlobal('document', {
+            getElementById: (id: string) => (id === 'probe-el' ? node : null),
+        });
+        try {
+            expect(el('probe-el')).toBe(node);
+            expect(el<HTMLInputElement>('probe-el')).toBe(node);
+            expect(() => el('absent', 'probe-host')).toThrow(
+                'missing element #absent (probe-host)',
+            );
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });
 

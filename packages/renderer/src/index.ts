@@ -135,6 +135,16 @@ export const storeJson = (key: string, value: unknown): void => {
     }
 };
 
+/**
+ * The element with `id`, throwing when absent: hosts declare their DOM
+ * skeleton in HTML and fail loud at boot instead of wiring a null.
+ */
+export const el = <T extends HTMLElement = HTMLElement>(id: string, label = 'app'): T => {
+    const node = document.getElementById(id);
+    if (!node) throw new Error(`missing element #${id} (${label})`);
+    return node as T;
+};
+
 /** Write text to the clipboard, answering whether it landed. */
 export const copyToClipboard = (text: string): Promise<boolean> =>
     navigator.clipboard?.writeText(text).then(

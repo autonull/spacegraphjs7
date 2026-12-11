@@ -160,6 +160,8 @@ itself remains the trust boundary.
   the add/duplicate/reopen/tile/remove paths over the host's space.
 - `src/geometry.ts` — world↔screen projection math: pixels per unit,
   cell coordinates, and pointer-to-cell resolution over model rects.
+- `src/camera.ts` — camera fits over exactly the live node ids (matrices,
+  open satellites, notes), so stale nodes never inflate the framed box.
 - `src/keys.ts` — the one key-sequence table behind the on-screen keyboard
   and the PTY bridge (special keys, Ctrl letters, application-cursor mode).
 - `src/notes.ts` — notes as graph nodes (editable, moved by their frame) or

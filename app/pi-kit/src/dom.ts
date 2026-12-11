@@ -1,9 +1,5 @@
 /** DOM primitives shared by the Pi hosts. Missing required elements fail at the boundary. */
-export const el = <T extends HTMLElement = HTMLElement>(id: string, label = 'app'): T => {
-    const node = document.getElementById(id);
-    if (!node) throw new Error(`missing element #${id} (${label})`);
-    return node as T;
-};
+export { el } from '@spacegraphjs/renderer';
 export type ButtonOptions = {
     className?: string;
     title?: string;

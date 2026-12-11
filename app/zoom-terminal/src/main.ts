@@ -1,5 +1,6 @@
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import {
+    el,
     mountMetaframes,
     parseJson,
     type MetaframeHandle,
@@ -31,7 +32,6 @@ import { bootBanner, createTerms, toSpaceTerminal } from './terms';
 import { createGeometry } from './geometry';
 import { loadSaved, persistLayout, seedDefs, type TermDef } from './layout';
 import { LIGHT_SCHEME, THEME } from './theme';
-import { el } from '../../pi-kit/src/dom';
 import { insideRect } from './util';
 
 /**
