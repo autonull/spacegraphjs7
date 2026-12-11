@@ -348,6 +348,17 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
                                 height: 40,
                                 act: 'resize',
                             },
+                            // A button area with its own affordance: hover
+                            // outlines the area (not the node) in activate.
+                            {
+                                id: 'btn',
+                                x: -140,
+                                y: 60,
+                                width: 80,
+                                height: 60,
+                                act: 'btn',
+                                affordance: 'activate',
+                            },
                         ],
                     },
                 },
@@ -362,7 +373,13 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
             if (!point) throw new Error('cannot project probe point');
             return { x: point.x + rect.left, y: point.y + rect.top };
         };
-        return { centre: at(5200, -5200), grip: at(5275, -5275), tab: at(5390, -5120) };
+        return {
+            centre: at(5200, -5200),
+            grip: at(5275, -5275),
+            tab: at(5390, -5120),
+            btn: at(5100, -5110),
+            btnBox: { tl: at(5060, -5080), br: at(5140, -5140) },
+        };
     });
 
     await page.mouse.move(probe.centre.x, probe.centre.y);
@@ -484,6 +501,39 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
             (click) => click.id === 'probe:backend' && click.areaId === 'tab',
         ),
     );
+
+    // Area affordance: hovering the activate button area outlines the area
+    // rect (not the node) and the cursor follows the area (pointer), while
+    // the node's own move affordance would give grab + node outline.
+    await page.mouse.move(probe.btn.x, probe.btn.y);
+    await expect
+        .poll(() =>
+            page.evaluate(() => {
+                const renderer = window.__zt.renderer as unknown as {
+                    getSpaceGraph(): { renderer: { renderer: { domElement: HTMLElement } } } | null;
+                };
+                return renderer.getSpaceGraph()?.renderer.renderer.domElement.style.cursor;
+            }),
+        )
+        .toBe('pointer');
+    const btnPixels = await page.evaluate((box) => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+            'canvas[data-sg-affordance-overlay]',
+        );
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx) return false;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const x0 = Math.max(0, Math.round((box.tl.x - rect.left) * scaleX) - 6);
+        const y0 = Math.max(0, Math.round((box.tl.y - rect.top) * scaleY) - 6);
+        const x1 = Math.round((box.br.x - rect.left) * scaleX) + 6;
+        const y1 = Math.round((box.br.y - rect.top) * scaleY) + 6;
+        const data = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+        for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) return true;
+        return false;
+    }, probe.btnBox);
+    expect(btnPixels).toBe(true);
 });
 
 test('the a11y mirror lists native widgets and button areas, and activates them', async ({
