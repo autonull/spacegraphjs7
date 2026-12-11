@@ -918,6 +918,17 @@ test('find highlights matches in the focused terminal and steps through them', a
     await page.waitForTimeout(300);
     expect(await page.locator('#find-count').textContent()).toBe('1/1');
     await expect(page.locator('.zt-find-current')).toHaveCount(1);
+    // The highlight block sits over the matched cell, inside the matrix.
+    const highlight = (await page.locator('.zt-find-current').boundingBox())!;
+    const matrix = await matrixOf(page, 'shell');
+    expect(highlight.x).toBeGreaterThanOrEqual(matrix.box.x - 1);
+    expect(highlight.y).toBeGreaterThanOrEqual(matrix.box.y - 1);
+    expect(highlight.x + highlight.width).toBeLessThanOrEqual(
+        matrix.box.x + matrix.box.width + 1,
+    );
+    expect(highlight.y + highlight.height).toBeLessThanOrEqual(
+        matrix.box.y + matrix.box.height + 1,
+    );
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
     expect(await page.locator('#find-count').textContent()).toBe('1/1');
