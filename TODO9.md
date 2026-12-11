@@ -99,11 +99,32 @@ overhangs specifically. Evidence: `test/hit-area.test.ts` 11/11
 widget overhang); zoom e2e probe clicks a `tab` area hanging past
 its sphere's edge and names it on click/press events.
 
-**Remaining work, in facilitation order:** (1) Phase 2's two open
-items still block every consumer migration — the visual spike
-screenshot at fractional zoom and the a11y-mirror decision
-(extend `AccessibilityLayer` vs per-widget hidden buttons;
-button-bearing consumers stay NO-GO until it lands). (2) Phase 3
+**Status after the a11y-mirror change (2026-12-10):** the mirror
+decision is made and landed — extend `AccessibilityLayer`, owned
+by the adapter, not per-widget hidden buttons. Contract:
+`a11yMirror` capability (+ `supports()`); adapter declares it and
+mounts the mirror only when the host opts in (`a11yMirror: true`
+mount option, the `reducedMotion` precedent). Items derive purely
+from the render model (`a11yItems` in `mapping.ts`): native
+`button`/`slider`/`toggle` widgets and `role: 'button'` hit areas;
+disabled / negative-`tabIndex` items are listed but not
+traversable; invisible nodes skipped. Activation re-emits the
+node click (with `areaId` for areas); core focus syncs the
+mirror's roving tabindex (`bindA11yFocus`); toggle/slider state
+rides the item text (`on`/`off`, `value N`). Honest limit: in the
+mirror, arrows navigate the list, so slider adjustment there is
+activation-only — arrow-adjust stays the canvas-focus path
+(core keyboard ownership, §7). Zoom-terminal does not opt in yet
+(its model has no native widgets; the lane is for Phase 3/4
+consumers). Evidence: mapping derivation tests + e2e (second
+renderer, mirror item click/Enter → `nodeClick`/`areaId`), root
+1756/1756, renderer 36/36, adapter 30/30, zoom e2e 59/59, check
+clean.
+
+**Remaining work, in facilitation order:** (1) Phase 2's one open
+item still blocks every consumer migration — the visual spike
+screenshot at fractional zoom (the mirror blocker is gone).
+(2) Phase 3
 frames native (blocked on 1), then Phase 4 satellites/keyboard,
 then Phase 7 meta-widget chrome; Phase 1's pi-repl flip still
 needs cursor+chip parity in the backend. (3) Phase 6 stays
@@ -369,17 +390,17 @@ traversal honours `tabIndex` (negative = programmatic-only) and
 widgets press/release on Space/Enter and sliders adjust on arrow
 keys (Space keeps its legacy hover-zoom meaning only when no
 widget handles it). The two `WidgetNodeData` definitions are
-unified (one in `types/node-data.ts`). **Still open:** the hidden
-a11y mirror — decision **deferred** (focus ring exists via the
-core outline; no SR mirror), so button-bearing consumers stay
-NO-GO for a11y-critical surfaces until it lands
-(`AccessibilityLayer` is the precedent to extend); and the visual
-spike itself — texture scale is unit-proven,
-but screenshot fidelity at fractional zoom (the Phase 6 invariant
-class) is unmeasured, so **no consumer migrates yet**. Per-consumer
-today: discrete widgets GO at near-1:1 minus a11y-critical use;
+unified (one in `types/node-data.ts`). **A11y mirror landed:**
+extend `AccessibilityLayer` in the adapter behind the
+`a11yMirror` capability and an opt-in mount flag (see the status
+block above); SR semantics now exist for widget/area buttons, so
+the a11y-critical NO-GO is lifted for mirror-covered controls.
+**Still open:** the visual spike itself — texture scale is
+unit-proven, but screenshot fidelity at fractional zoom (the
+Phase 6 invariant class) is unmeasured, so **no consumer migrates
+yet**. Per-consumer today: discrete widgets GO at near-1:1;
 frames/satellites/keyboard/heads GO-candidate pending the spike
-screenshot + mirror decision.
+screenshot.
 
 ### Phase 3 — Frames as native nodes (zoom-terminal)
 
@@ -391,7 +412,7 @@ Re-verify the slow-drag regression against renderer hit-attribution
 (capture semantics move from DOM element to core drag state).
 Gate: full zoom e2e (57), shots, `index.html` loses the plate
 grammar.
-**Blocked on Phase 2's spike screenshot + a11y mirror decision**
+**Blocked on Phase 2's spike screenshot** (a11y mirror landed)
 (band regeneration itself landed — see Phase 2). Facilitation notes for
 whoever lands it: the frame node must let body hits fall through to
 the matrix node (`.pane-surface` clicks type today); head height
@@ -412,12 +433,12 @@ Steppers and keys as hit-area nodes on their docked bodies
 that existed to survive DOM re-projection. Sticky modifiers and
 hold-to-repeat are state — untouched. Gate: satellite park/follow/
 side e2e, keyboard repeat, shots `06`/`12`.
-**Blocked on Phase 2's spike screenshot + a11y mirror decision.**
+**Blocked on Phase 2's spike screenshot** (a11y mirror landed).
 The contract gap is closed (`nodePointerDown` attribution landed),
 so hold-to-repeat can start at press time. Park-drag, sticky
 modifiers, and satellite act logic stay host state; flex ratios in
-CSS become node-local area rects; `aria-pressed` parity needs the
-a11y mirror decision.
+CSS become node-local area rects; toggle `aria-pressed` parity
+rides the mirror item state (`on`/`off` text) once migrated.
 
 ### Phase 5 — Selection + find highlights native
 
@@ -474,16 +495,17 @@ Phase 3's native-frame work.
 
 ## 6. DOM-island register (exhaustive; anything not listed is a bug)
 
-| Island               | Home                    | Reason                                       | Expiry                                                                          |
-| -------------------- | ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- |
-| IME textarea         | `overlays.ts`           | browsers compose only into editable elements | none expected                                                                   |
-| find/rename inputs   | `find.ts`, `bars.ts`    | text entry + IME                             | Phase 2 focus model, if it covers text entry                                    |
-| note bodies          | `notes.ts`, meta-widget | `contenteditable` editing/undo/a11y          | none expected                                                                   |
-| glyph matrix         | `render.ts`             | fractional-zoom fidelity                     | Phase 6 gate                                                                    |
-| live region          | `index.html`            | screen-reader announcements                  | none expected                                                                   |
-| DOM metaframes       | `metaframe.ts`          | fallback backend path                        | Phase 1 landed in adapter; zoom until Phase 3, pi-repl until cursor/chip parity |
-| hover action buttons | `HoverMetaWidget`       | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                             |
-| minimap HUD          | `MinimapPlugin`         | screen-space by nature                       | Phase 7: recommend permanent exception                                          |
+| Island               | Home                           | Reason                                       | Expiry                                                                          |
+| -------------------- | ------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------- |
+| IME textarea         | `overlays.ts`                  | browsers compose only into editable elements | none expected                                                                   |
+| find/rename inputs   | `find.ts`, `bars.ts`           | text entry + IME                             | Phase 2 focus model, if it covers text entry                                    |
+| note bodies          | `notes.ts`, meta-widget        | `contenteditable` editing/undo/a11y          | none expected                                                                   |
+| glyph matrix         | `render.ts`                    | fractional-zoom fidelity                     | Phase 6 gate                                                                    |
+| live region          | `index.html`                   | screen-reader announcements                  | none expected                                                                   |
+| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | Phase 1 landed in adapter; zoom until Phase 3, pi-repl until cursor/chip parity |
+| hover action buttons | `HoverMetaWidget`              | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                             |
+| a11y mirror          | adapter (`AccessibilityLayer`) | SR semantics for native widgets/areas        | none expected (capability-gated, opt-in at mount)                               |
+| minimap HUD          | `MinimapPlugin`                | screen-space by nature                       | Phase 7: recommend permanent exception                                          |
 
 ## 7. Risks and decisions register
 
@@ -553,10 +575,15 @@ Phase 3's native-frame work.
   focused. With no focused handler, legacy bindings are unchanged
   (Space zooms the hovered node). `tabIndex < 0` excluded from
   traversal only; disabled excluded from traversal and activation.
-- **A11y mirror deferred** (Phase 2): no visually-hidden DOM mirror
-  yet. Native focus ring + traversal/activation exist; screen-reader
-  semantics do not. Button-bearing migrations wait for the mirror
-  (extend `AccessibilityLayer` vs per-widget hidden buttons).
+- **A11y mirror landed** (Phase 2 decision): extend
+  `AccessibilityLayer`, adapter-owned behind the `a11yMirror`
+  capability, opt-in at mount (`a11yMirror: true`). Per-widget
+  hidden buttons were rejected: one listbox mirror with roving
+  tabindex + focus sync (`bindA11yFocus`) covers widgets and
+  button areas uniformly, and activation re-emits the ordinary
+  node click. Limit recorded: mirror arrows navigate, so slider
+  adjustment in the mirror is activation-only; arrow-adjust stays
+  the canvas-focus keyboard path.
 
 ## 8. Standing triggers carried from TODO8 (unchanged)
 
