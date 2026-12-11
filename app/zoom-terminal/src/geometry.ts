@@ -70,7 +70,7 @@ export type Geometry = {
 /** DOM window chrome (meta-widget notes) is not terminal content, even
  * inside a rect. Frame/docked chrome is native now and excluded in world
  * space via `inFrameChrome` below. */
-const CHROME_SELECTOR = '.meta-widget, .metaframe, .sg-minimap, header';
+const CHROME_SELECTOR = '.meta-widget, .sg-minimap, header';
 
 export const createGeometry = (host: GeometryHost): Geometry => {
     const rectOf = (key: string): WorldRect | undefined => host.worldRects.get(key);

@@ -1,10 +1,8 @@
 import { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import {
     el,
-    mountMetaframes,
     parseJson,
     supports,
-    type MetaframeHandle,
     type OverlayQuad,
     type RenderModel,
 } from '@spacegraphjs/renderer';
@@ -61,9 +59,33 @@ const argsParam = ((): string[] | undefined => {
 
 let space: TerminalTuiSpaceController | undefined;
 let notes: NotesController | undefined;
-let metaframes: MetaframeHandle | undefined;
 
 const renderer = new SpaceGraphRenderer();
+
+/** Live backend affordance frames (window `metaframes()` surface), from renderer hover events. */
+const hoverFrames = new Map<number, { id: string; areaId?: string }>();
+const activeHoverFrames = (): { pointerId: number; affordance: string; key: string }[] =>
+    [...hoverFrames.entries()].flatMap(([pointerId, hover]) => {
+        const affordance =
+            hover.areaId === 'move' || hover.areaId === 'resize'
+                ? hover.areaId
+                : hover.id.endsWith(':frame')
+                  ? hover.areaId
+                      ? 'activate'
+                      : 'move'
+                  : hover.id.endsWith(':screen') || hover.id.startsWith('note:')
+                    ? 'select'
+                    : undefined;
+        return affordance ? [{ pointerId, affordance, key: hover.id }] : [];
+    });
+renderer.on('hoverChange', ({ id, pointerId, areaId }) => {
+    if (pointerId === undefined) return;
+    if (id) {
+        hoverFrames.set(pointerId, { id, ...(areaId !== undefined ? { areaId } : {}) });
+    } else {
+        hoverFrames.delete(pointerId);
+    }
+});
 
 const statusEl = el('status');
 const liveEl = el('a11y-live');
@@ -684,14 +706,10 @@ const boot = async (): Promise<void> => {
             : 'pty host offline — simulated shells',
     );
 
-    // Windows declare their own affordance through the surface element inside
-    // each frame; row and backdrop nodes are glyph carriers and surfaces, not
-    // framed targets (framing a row drew a rectangle around one line).
-    metaframes = mountMetaframes(stage, {
-        affordancesForNode: (id) => (id.endsWith(':bg') ? [] : undefined),
-    });
+    // Affordance outlines are backend-drawn from declared affordances
+    // (matrices select, frames move/resize/activate areas, notes select);
+    // backdrop/row nodes declare nothing and stay unframed.
     renderer.on('viewportChange', () => {
-        metaframes?.refresh();
         paintOverlays();
     });
     frames.syncChrome();
@@ -714,7 +732,7 @@ const boot = async (): Promise<void> => {
     installApi({
         renderer,
         space: () => space,
-        metaframes: () => metaframes,
+        metaframes: () => activeHoverFrames(),
         notes: () => notes,
         terms,
         satellites,

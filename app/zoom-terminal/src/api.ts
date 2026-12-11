@@ -1,6 +1,5 @@
 import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import type { TerminalTuiSpaceController } from 'spacegraphjs/terminal';
-import type { MetaframeHandle } from '@spacegraphjs/renderer';
 import type { Bars } from './bars';
 import type { FrameStatus, FramesHandle } from './frames';
 import type { Keyboards } from './keyboard';
@@ -21,7 +20,7 @@ import type { Terms } from './terms';
 export type ApiHost = {
     readonly renderer: SpaceGraphRenderer;
     space(): TerminalTuiSpaceController | undefined;
-    metaframes(): MetaframeHandle | undefined;
+    metaframes(): { pointerId: number; affordance: string; key: string }[];
     notes(): NotesController | undefined;
     terms: Terms;
     satellites: Satellites;

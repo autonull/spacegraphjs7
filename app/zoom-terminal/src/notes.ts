@@ -131,16 +131,15 @@ export const mountNotes = (host: NotesHost): NotesController => {
         const root = document.createElement('div');
         root.className = 'meta-widget zt-sticky';
         root.dataset['ztNote'] = String(n);
-        root.setAttribute('data-metaframe-owner', noteKey(n));
         root.innerHTML =
-            `<div class="meta-head" data-meta-drag data-metaframe-move>` +
+            `<div class="meta-head" data-meta-drag>` +
             `<span class="pane-title">note ${n}</span>` +
             `<span class="pane-spacer"></span>` +
             actButton('copy', '⧉', 'Copy note text') +
             actButton('pin', '⇱', 'Drop the note into the space') +
             actButton('close', '×', 'Delete note') +
             `</div><div class="meta-body" data-meta-body contenteditable="true" tabindex="0"></div>` +
-            `<div class="meta-resize" data-meta-resize data-metaframe-resize aria-hidden="true"></div>`;
+            `<div class="meta-resize" data-meta-resize aria-hidden="true"></div>`;
         root.style.left = '16px';
         root.style.bottom = '16px';
         return root;
@@ -357,8 +356,8 @@ export const mountNotes = (host: NotesHost): NotesController => {
                     ],
                     size: [note.width, note.height, 1] as [number, number, number],
                     shape: 'card' as const,
+                    affordances: ['select'] as const,
                     data: {
-                        metaWidget: false,
                         editable: true,
                         content: note.text,
                         // The frame head moves a note, exactly as it moves a window.

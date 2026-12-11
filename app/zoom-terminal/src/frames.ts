@@ -306,6 +306,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             ],
             size: [rect.width, rect.height, 1],
             interactive: true,
+            affordances: ['move'],
             data: {
                 headH: HEAD_H,
                 title: def?.title ?? key.replace('note:', 'note '),

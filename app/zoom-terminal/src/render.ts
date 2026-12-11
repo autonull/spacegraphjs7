@@ -68,12 +68,10 @@ const matrixNode = (
         size: [width, height, 1],
         interactive: true,
         shape: 'card',
+        affordances: ['select'],
         data: {
             useRawHtml: true,
             showControls: false,
-            // The frame/metaframe chrome is this host's hover language;
-            // the core hover overlay would duplicate it (with buttons).
-            metaWidget: false,
             className: 'zt-matrix-node',
             // Opt out of HtmlNode's card minimums: the matrix is exactly its
             // own grid, and a clamped box would distort every cell.
