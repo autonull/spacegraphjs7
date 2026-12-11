@@ -39,8 +39,8 @@ export interface SpaceGraphEvents {
     'focus:changed': { node: Node; focused: boolean };
     'node:selection-changed': { id: string; selected: boolean };
     'node:click':
-        | { id: string; areaId?: string; originalEvent?: MouseEvent }
-        | { node: Node; areaId?: string };
+        | { id: string; areaId?: string; pointerId?: number; originalEvent?: MouseEvent }
+        | { node: Node; areaId?: string; pointerId?: number };
     'edge:click': { id: string; originalEvent?: MouseEvent };
     'background:click': { originalEvent?: MouseEvent };
     'node:dblclick': { node: Node; areaId?: string };

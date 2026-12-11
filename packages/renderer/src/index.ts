@@ -504,8 +504,13 @@ export type FitOptions = {
 
 export type RendererEventMap = {
     ready: void;
-    /** `areaId` names the winning hit area when the backend resolves areas; absent on a body hit. */
-    nodeClick: { id: string; areaId?: string };
+    /**
+     * `areaId` names the winning hit area when the backend resolves areas; absent on a body hit.
+     * `pointerId` rides along when the click follows a real press on that pointer, so a host that
+     * acted on `nodePointerDown` can consume the trailing click; absent on synthesized clicks
+     * (a11y-mirror activation), which a press-acting host must still honour.
+     */
+    nodeClick: { id: string; areaId?: string; pointerId?: number };
     edgeClick: { id: string };
     backgroundClick: void;
     nodeDoubleClick: { id: string; areaId?: string };

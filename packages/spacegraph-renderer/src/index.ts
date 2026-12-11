@@ -528,9 +528,11 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         };
         on('node:click', (payload) => {
             const areaId = areaIdOf(payload);
+            const pointerId = pointerIdOf(payload);
             this.emit('nodeClick', {
                 id: idOf(payload) || nodeIdOf(payload),
                 ...(areaId !== undefined ? { areaId } : {}),
+                ...(pointerId !== undefined ? { pointerId } : {}),
             });
         });
         on('edge:click', (payload) => this.emit('edgeClick', { id: idOf(payload) }));

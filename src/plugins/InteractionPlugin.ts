@@ -351,6 +351,9 @@ export class InteractionPlugin extends BaseSystemPlugin {
             this.sg.events.emit('node:click', {
                 id: node.id,
                 ...(this.pointerDownAreaId !== undefined ? { areaId: this.pointerDownAreaId } : {}),
+                ...(e.originalEvent?.pointerId !== undefined
+                    ? { pointerId: e.originalEvent.pointerId }
+                    : {}),
                 ...(e.originalEvent !== undefined ? { originalEvent: e.originalEvent } : {}),
             });
             return;
