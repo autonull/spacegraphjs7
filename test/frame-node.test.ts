@@ -81,7 +81,19 @@ describe('FrameNode hit areas', () => {
         node.updateSpec({ data: { title: 'Window' } as any });
         expect(node.canvas).toBe(canvas);
         node.updateSpec({ data: { title: 'Renamed' } as any });
-        expect(node.canvas).not.toBe(canvas);
+        // Same-size redraws repaint in place (texture version bump).
+        expect(node.canvas).toBe(canvas);
+    });
+
+    it('toggles head visibility by mesh, without repainting', () => {
+        const node = frame();
+        const headMesh = node.object.children.find(
+            (child) =>
+                (child as THREE.Mesh<THREE.PlaneGeometry>).geometry?.parameters?.height === 24,
+        )!;
+        expect(headMesh.visible).toBe(false);
+        node.updateSpec({ data: { focused: true } as any });
+        expect(headMesh.visible).toBe(true);
     });
 
     it('regenerates areas on spec update', () => {

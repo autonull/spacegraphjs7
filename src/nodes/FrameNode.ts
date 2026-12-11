@@ -1,4 +1,11 @@
-import { CanvasTexture, PlaneGeometry, Vector3 } from 'three';
+import {
+    CanvasTexture,
+    DoubleSide,
+    Mesh,
+    MeshBasicMaterial,
+    PlaneGeometry,
+    Vector3,
+} from 'three';
 import type { SpaceGraph } from '../SpaceGraph';
 import type { FrameItem, FrameNodeData, HitArea, NodeSpec } from '../types';
 import { createElement } from '../utils/DOMUtils';
@@ -18,7 +25,10 @@ import { TexturedMeshNode } from './TexturedMeshNode';
  * (extending past the mesh) is `resize`. Areas exist whether or not the head
  * is currently drawn (hover/focus reveal it; notes pass `alwaysHead`). The
  * pip always shows. Labels regenerate per zoom band exactly like widget
- * labels, so the plate stays at screen resolution.
+ * labels, so the plate stays at screen resolution. The head strip is a
+ * separate mesh whose visibility toggles on hover — repainting the plate
+ * texture per hover crossing churned GPU allocations and left stale tiles
+ * in captured frames.
  */
 
 /** Layout metrics in world units, shared with hosts that hit-test chrome rects. */
@@ -51,6 +61,11 @@ export class FrameNode extends TexturedMeshNode {
     override readonly scalesOnHover = false;
     canvas!: HTMLCanvasElement;
     protected canvasTexture!: CanvasTexture;
+    #headCanvas: HTMLCanvasElement | undefined;
+    #headTexture: CanvasTexture | undefined;
+    #headMesh!: Mesh;
+    #headMaterial!: MeshBasicMaterial;
+    #headGeometry!: PlaneGeometry;
     #plateW = 200;
     #plateH = 100;
     #headH: number = FRAME_METRICS.headH;
@@ -70,6 +85,16 @@ export class FrameNode extends TexturedMeshNode {
         this.#plateH = plateH;
         this.#headH = headH;
         this.planeMaterial.depthWrite = false;
+        this.#headGeometry = new PlaneGeometry(plateW, headH);
+        this.#headMaterial = new MeshBasicMaterial({
+            transparent: true,
+            side: DoubleSide,
+            depthWrite: false,
+        });
+        this.#headMesh = new Mesh(this.#headGeometry, this.#headMaterial);
+        this.#headMesh.position.set(0, plateH / 2, 0.1);
+        this.#headMesh.visible = false;
+        this._object.add(this.#headMesh);
         this.focusable = false;
         this.#labelScale = this.#desiredScale();
         this.#drawnKey = this.#specKey();
@@ -95,6 +120,9 @@ export class FrameNode extends TexturedMeshNode {
     override dispose(): void {
         for (const sub of this.#subscriptions) sub.dispose();
         this.#subscriptions = [];
+        this.#headTexture?.dispose();
+        this.#headGeometry.dispose();
+        this.#headMaterial.dispose();
         super.dispose();
     }
 
@@ -111,6 +139,10 @@ export class FrameNode extends TexturedMeshNode {
             this.planeGeometry.dispose();
             this.planeGeometry = new PlaneGeometry(plateW, plateH + headH);
             this.plane.geometry = this.planeGeometry;
+            this.#headGeometry.dispose();
+            this.#headGeometry = new PlaneGeometry(plateW, headH);
+            this.#headMesh.geometry = this.#headGeometry;
+            this.#headMesh.position.set(0, plateH / 2, 0.1);
         }
         // Relayouts re-spec every frame node every time; redrawing the canvas
         // (and re-uploading its texture) only when the chrome actually
@@ -143,15 +175,55 @@ export class FrameNode extends TexturedMeshNode {
     #hover(payload: HoverPayload, entered: boolean): void {
         if (payload.node?.id !== undefined && payload.node.id !== this.id) return;
         const key = payload.pointerId ?? 0;
-        const before = this.#surfaceKey();
         if (entered) this.#hovered.set(key, payload.areaId);
         else this.#hovered.delete(key);
-        if (this.#surfaceKey() !== before) this.#draw();
+        this.#syncHeadVisibility();
     }
 
-    #surfaceKey(): string {
-        const resize = [...this.#hovered.values()].includes('resize') ? 'r' : '';
-        return `${this.#hovered.size > 0}${resize}`;
+    #headVisible(): boolean {
+        const data = this.data as FrameNodeData;
+        return data.alwaysHead === true || data.focused === true || this.#hovered.size > 0;
+    }
+
+    #syncHeadVisibility(): void {
+        this.#headMesh.visible = this.#headVisible();
+    }
+
+    /** Reuse a paint surface when its pixel size is unchanged (version bump); fresh canvas+texture only on resize. */
+    #surface(
+        current: HTMLCanvasElement | undefined,
+        texture: CanvasTexture | undefined,
+        pxW: number,
+        pxH: number,
+    ): { canvas: HTMLCanvasElement; reused: boolean } {
+        const reused =
+            current !== undefined &&
+            texture !== undefined &&
+            current.width === pxW &&
+            current.height === pxH;
+        const canvas = reused ? current : createElement('canvas');
+        if (!reused) {
+            canvas.width = pxW;
+            canvas.height = pxH;
+        }
+        return { canvas, reused };
+    }
+
+    #applySurfaceTexture(
+        texture: CanvasTexture | undefined,
+        canvas: HTMLCanvasElement,
+        reused: boolean,
+        material: MeshBasicMaterial,
+    ): CanvasTexture {
+        if (reused && texture) {
+            texture.needsUpdate = true;
+            return texture;
+        }
+        texture?.dispose();
+        const next = new CanvasTexture(canvas);
+        material.map = next;
+        material.needsUpdate = true;
+        return next;
     }
 
     #desiredScale(): number {
@@ -197,29 +269,46 @@ export class FrameNode extends TexturedMeshNode {
         const H = this.#plateH + headH;
         const colors = { ...DEFAULT_COLORS, ...(data.colors ?? {}) };
         const scale = this.#labelScale;
-        // Fresh canvas + texture per draw (the WidgetNode pattern): resizing
-        // a live canvas under its texture corrupts the GPU allocation.
-        const canvas = createElement('canvas');
-        canvas.width = Math.max(1, Math.round(W * scale));
-        canvas.height = Math.max(1, Math.round(H * scale));
-        this.canvas = canvas;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        const bodySurface = this.#surface(
+            this.canvas,
+            this.canvasTexture,
+            Math.max(1, Math.round(W * scale)),
+            Math.max(1, Math.round(H * scale)),
+        );
+        this.canvas = bodySurface.canvas;
+        const headSurface = this.#surface(
+            this.#headCanvas,
+            this.#headTexture,
+            Math.max(1, Math.round(W * scale)),
+            Math.max(1, Math.round(headH * scale)),
+        );
+        this.#headCanvas = headSurface.canvas;
+        const ctx = this.canvas.getContext('2d');
+        const headCtx = this.#headCanvas.getContext('2d');
+        if (!ctx || !headCtx) return;
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
         ctx.clearRect(0, 0, W, H);
+        headCtx.setTransform(scale, 0, 0, scale, 0, 0);
+        headCtx.clearRect(0, 0, W, headH);
         const font = data.fontFamily ?? 'sans-serif';
         const titleFont = `700 11px ${font}`;
         const chipFont = `11px ${font}`;
         const glyphFont = `12px ${font}`;
         const { padX, gap, buttonPadX } = FRAME_METRICS;
-        const strokeBox = (bx: number, by: number, bw: number, bh: number): void => {
-            ctx.beginPath();
-            ctx.moveTo(bx + 0.5, by + 0.5);
-            ctx.lineTo(bx + bw - 0.5, by + 0.5);
-            ctx.lineTo(bx + bw - 0.5, by + bh - 0.5);
-            ctx.lineTo(bx + 0.5, by + bh - 0.5);
-            ctx.closePath();
-            ctx.stroke();
+        const strokeBox = (
+            target: CanvasRenderingContext2D,
+            bx: number,
+            by: number,
+            bw: number,
+            bh: number,
+        ): void => {
+            target.beginPath();
+            target.moveTo(bx + 0.5, by + 0.5);
+            target.lineTo(bx + bw - 0.5, by + 0.5);
+            target.lineTo(bx + bw - 0.5, by + bh - 0.5);
+            target.lineTo(bx + 0.5, by + bh - 0.5);
+            target.closePath();
+            target.stroke();
         };
         const local = (x: number, y: number, w: number, h: number) => ({
             x: x - W / 2,
@@ -241,7 +330,7 @@ export class FrameNode extends TexturedMeshNode {
             right.reduce((sum, item) => sum + itemWidth(item), 0) +
             gap * Math.max(0, right.length - 1);
         const leftOthersW =
-            left.reduce((sum, item) => sum + itemWidth(item), 0) + gap * left.length;
+            left.reduce((sum, item) => sum + itemWidth(item) + gap, 0);
         const title = data.title ?? this.label ?? '';
         ctx.font = titleFont;
         const avail = Math.max(0, W - padX * 2 - rightW - leftOthersW - (title ? gap : 0));
@@ -250,7 +339,7 @@ export class FrameNode extends TexturedMeshNode {
         if (shown !== title) shown += '…';
         const titleW = title ? ctx.measureText(shown).width : 0;
 
-        // Layout first: hit areas exist whether or not the head is drawn.
+        // Layout first: hit areas exist whether or not the head is shown.
         type Placed = { item: FrameItem; x: number; w: number };
         const placed: Placed[] = [];
         let x = padX + titleW + (title ? gap : 0);
@@ -297,51 +386,51 @@ export class FrameNode extends TexturedMeshNode {
             affordance: 'resize',
         });
 
-        const headVisible =
-            data.alwaysHead === true || data.focused === true || this.#hovered.size > 0;
-        if (headVisible) {
-            ctx.fillStyle = colors.panel;
-            ctx.fillRect(0, 0, W, headH);
-            ctx.strokeStyle = data.focused ? colors.accent : colors.line;
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(0.5, headH - 0.5);
-            ctx.lineTo(0.5, 0.5);
-            ctx.lineTo(W - 0.5, 0.5);
-            ctx.lineTo(W - 0.5, headH - 0.5);
-            ctx.stroke();
-            ctx.fillStyle = colors.text;
-            ctx.font = titleFont;
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(shown, padX, headH / 2 + 0.5);
-            for (const { item, x: ix, w } of placed) {
-                if (item.type === 'button') {
-                    const h = headH - 8;
-                    const y = (headH - h) / 2;
-                    ctx.strokeStyle = item.pressed ? colors.accent : colors.line;
-                    ctx.fillStyle = colors.panel;
-                    ctx.lineWidth = 1;
-                    ctx.fillRect(ix, y, w, h);
-                    strokeBox(ix, y, w, h);
-                    ctx.fillStyle = item.pressed ? colors.accent : colors.text;
-                    ctx.font = glyphFont;
-                    ctx.textAlign = 'center';
-                    ctx.fillText(item.label, ix + w / 2, headH / 2 + 0.5);
-                } else {
-                    ctx.fillStyle = item.tone === 'accent' ? colors.accent : colors.muted;
-                    ctx.font = chipFont;
-                    ctx.textAlign = 'left';
-                    ctx.fillText(item.text, ix, headH / 2 + 0.5);
-                }
+        // Head strip paints on its own surface; hover toggles mesh
+        // visibility instead of repainting (no per-hover texture churn).
+        headCtx.fillStyle = colors.panel;
+        headCtx.fillRect(0, 0, W, headH);
+        headCtx.strokeStyle = data.focused ? colors.accent : colors.line;
+        headCtx.lineWidth = 1;
+        headCtx.beginPath();
+        headCtx.moveTo(0.5, headH - 0.5);
+        headCtx.lineTo(0.5, 0.5);
+        headCtx.lineTo(W - 0.5, 0.5);
+        headCtx.lineTo(W - 0.5, headH - 0.5);
+        headCtx.stroke();
+        headCtx.fillStyle = colors.text;
+        headCtx.font = titleFont;
+        headCtx.textAlign = 'left';
+        headCtx.textBaseline = 'middle';
+        headCtx.fillText(shown, padX, headH / 2 + 0.5);
+        for (const { item, x: ix, w } of placed) {
+            if (item.type === 'button') {
+                const h = headH - 8;
+                const y = (headH - h) / 2;
+                headCtx.strokeStyle = item.pressed ? colors.accent : colors.line;
+                headCtx.fillStyle = colors.panel;
+                headCtx.lineWidth = 1;
+                headCtx.fillRect(ix, y, w, h);
+                strokeBox(headCtx, ix, y, w, h);
+                headCtx.fillStyle = item.pressed ? colors.accent : colors.text;
+                headCtx.font = glyphFont;
+                headCtx.textAlign = 'center';
+                headCtx.fillText(item.label, ix + w / 2, headH / 2 + 0.5);
+            } else {
+                headCtx.fillStyle = item.tone === 'accent' ? colors.accent : colors.muted;
+                headCtx.font = chipFont;
+                headCtx.textAlign = 'left';
+                headCtx.fillText(item.text, ix, headH / 2 + 0.5);
             }
-            if (data.grip !== false) {
-                const gs = 10;
-                ctx.fillStyle = [...this.#hovered.values()].includes('resize')
-                    ? colors.accent
-                    : colors.line;
-                ctx.fillRect(W - gs, H - gs, gs, gs);
-            }
+        }
+
+        // Grip lives on the body surface: a static resize mark (the backend
+        // outline nub carries the hover affordance; repainting per hover
+        // crossing is what this split exists to avoid).
+        if (data.grip !== false) {
+            const gs = 10;
+            ctx.fillStyle = colors.line;
+            ctx.fillRect(W - gs, H - gs, gs, gs);
         }
 
         const pip = data.pip;
@@ -367,7 +456,7 @@ export class FrameNode extends TexturedMeshNode {
                 ctx.stroke();
             } else {
                 ctx.strokeStyle = colors.accent;
-                strokeBox(px, py, pipW, pipH);
+                strokeBox(ctx, px, py, pipW, pipH);
                 ctx.fillStyle = colors.accent;
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
@@ -384,9 +473,18 @@ export class FrameNode extends TexturedMeshNode {
         }
 
         (this.data as { hitAreas?: HitArea[] }).hitAreas = areas;
-        this.canvasTexture?.dispose();
-        this.canvasTexture = new CanvasTexture(canvas);
-        this.planeMaterial.map = this.canvasTexture;
-        this.planeMaterial.needsUpdate = true;
+        this.canvasTexture = this.#applySurfaceTexture(
+            this.canvasTexture,
+            bodySurface.canvas,
+            bodySurface.reused,
+            this.planeMaterial,
+        );
+        this.#headTexture = this.#applySurfaceTexture(
+            this.#headTexture,
+            headSurface.canvas,
+            headSurface.reused,
+            this.#headMaterial,
+        );
+        this.#syncHeadVisibility();
     }
 }
