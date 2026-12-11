@@ -406,7 +406,10 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         if (!ctx) return;
         ctx.setTransform(this.#overlayDpr, 0, 0, this.#overlayDpr, 0, 0);
         ctx.clearRect(0, 0, size.width, size.height);
-        if (!this.#hovered.size && !this.#overlayQuads.length) return;
+        if (!this.#hovered.size && !this.#overlayQuads.length) {
+            this.#syncCursor(undefined);
+            return;
+        }
         const glRect = sg.renderer.renderer.domElement.getBoundingClientRect();
         const overlayRect = canvas.getBoundingClientRect();
         const offsetX = glRect.left - overlayRect.left;
@@ -440,6 +443,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
                 ctx.stroke();
             }
         }
+        let cursor: string | undefined;
         for (const id of this.#hovered.values()) {
             const node = sg.graph.queryEngine.getNode(id);
             if (!node) continue;
@@ -453,6 +457,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             const info =
                 typeof first === 'string' ? AFFORDANCES[first as MetaframeAffordance] : undefined;
             if (!info) continue;
+            cursor = info.cursor;
             const bounds = node.bounds;
             if (!bounds.width || !bounds.height) continue;
             const z = node.position.z;
@@ -473,6 +478,12 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             const maxY = Math.max(...points.map((point) => point.y)) + 2;
             ctx.save();
             ctx.globalAlpha = 0.85;
+            if (first === 'zoom') {
+                ctx.globalAlpha = 0.09;
+                ctx.fillStyle = info.color;
+                ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+                ctx.globalAlpha = 0.85;
+            }
             ctx.strokeStyle = info.color;
             ctx.lineWidth = 2;
             ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
@@ -481,7 +492,56 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
                 ctx.fillRect(maxX - 7, maxY - 7, 7, 7);
             }
             ctx.restore();
+            this.#drawChip(ctx, info, minX, minY);
         }
+        this.#syncCursor(cursor);
+    }
+
+    // DOM-metaframe label parity: the one-icon chip naming the affordance,
+    // above the outline (tucked inside when the outline hugs the top edge).
+    #drawChip(
+        ctx: CanvasRenderingContext2D,
+        info: (typeof AFFORDANCES)[MetaframeAffordance],
+        minX: number,
+        minY: number,
+    ): void {
+        ctx.save();
+        ctx.font = '600 11px ui-monospace, monospace';
+        const width = Math.ceil(ctx.measureText(info.icon).width) + 14;
+        const height = 20;
+        const y = minY < 26 ? minY + 4 : minY - 23;
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = '#16191d';
+        ctx.fillRect(minX, y, width, height);
+        ctx.globalAlpha = 0.62;
+        ctx.strokeStyle = info.color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(minX + 0.5, y + 0.5, width - 1, height - 1);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = info.color;
+        ctx.textBaseline = 'top';
+        ctx.fillText(info.icon, minX + 7, y + 2);
+        ctx.restore();
+    }
+
+    // The OS cursor is singular: it follows the most recent hovered pointer's
+    // affordance, arbitrated through core's CursorManager reason stack so
+    // drag/pan/box-select cursors keep winning. (The DOM metaframe set a
+    // stage CSS cursor; in the adapter path the GL canvas cursor is
+    // core-owned, so a direct style write would fight the manager.)
+    #syncCursor(cursor: string | undefined): void {
+        const plugin = this.#sg?.pluginManager.get('interaction') as
+            | {
+                  cursorManager?: {
+                      set(mode: string, reason: string): void;
+                      clear(reason: string): void;
+                  };
+              }
+            | undefined;
+        const manager = plugin?.cursorManager;
+        if (!manager) return;
+        if (cursor) manager.set(cursor, 'affordance');
+        else manager.clear('affordance');
     }
 
     setOverlayQuads(quads: readonly OverlayQuad[]): void {
@@ -549,7 +609,12 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             const pointerId = pointerIdOf(payload);
             const areaId = areaIdOf(payload);
             const id = nodeIdOf(payload);
-            if (id) this.#hovered.set(pointerId ?? 0, id);
+            if (id) {
+                // Re-insert so iteration order stays most-recent-first for
+                // the single OS cursor and the last-drawn chip.
+                this.#hovered.delete(pointerId ?? 0);
+                this.#hovered.set(pointerId ?? 0, id);
+            }
             this.emit('hoverChange', {
                 id,
                 kind: 'node',
