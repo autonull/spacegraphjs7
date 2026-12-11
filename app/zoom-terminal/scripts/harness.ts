@@ -51,6 +51,11 @@ export type Zt = {
     capabilities(): string[];
     metaframes(): { active(): { affordance: string }[] };
     framePoint(key: string, areaId: string): { x: number; y: number } | undefined;
+    dockPoint(id: string, areaId: string): { x: number; y: number } | undefined;
+    dockArea(
+        id: string,
+        areaId: string,
+    ): { x: number; y: number; width: number; height: number } | undefined;
     frameHover(): { key: string; areaId?: string } | undefined;
     renderer: {
         getViewport(): { zoom: number; center: [number, number, number] };
@@ -58,6 +63,7 @@ export type Zt = {
         getModel(): {
             nodes: {
                 id: string;
+                label?: string;
                 position: [number, number, number];
                 size: [number, number, number];
             }[];

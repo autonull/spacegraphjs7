@@ -101,6 +101,38 @@ const CAPABILITIES: readonly string[] = [
 
 export const installApi = (host: ApiHost): void => {
     const { terms, satellites, keyboards } = host;
+    /** A core-generated area's world rect, resolved on the live node. */
+    const areaWorldRect = (
+        nodeId: string,
+        areaId: string,
+    ): { x: number; y: number; width: number; height: number } | undefined => {
+        const node = host.renderer
+            .getSpaceGraph()
+            ?.graph.queryEngine.getNode(nodeId) as
+            | {
+                  position: { x: number; y: number };
+                  data: {
+                      hitAreas?: { id: string; x: number; y: number; width: number; height: number }[];
+                  };
+              }
+            | undefined;
+        const area = node?.data?.hitAreas?.find((candidate) => candidate.id === areaId);
+        return node && area
+            ? {
+                  x: node.position.x + area.x,
+                  y: node.position.y + area.y,
+                  width: area.width,
+                  height: area.height,
+              }
+            : undefined;
+    };
+    const screenPointOf = (world: { x: number; y: number }) => {
+        const point = host.renderer.projectWorld?.([world.x, world.y, 0]);
+        const rect = host.renderer
+            .getSpaceGraph()
+            ?.renderer.renderer.domElement.getBoundingClientRect();
+        return point && rect ? { x: point.x + rect.left, y: point.y + rect.top } : undefined;
+    };
     (window as unknown as { __zt: unknown }).__zt = {
         ready: true,
         renderer: host.renderer,
@@ -148,41 +180,35 @@ export const installApi = (host: ApiHost): void => {
         framePoint: (key: string, areaId: string) => {
             // Head/grip anchors are host geometry; buttons and the pip are
             // core-generated areas, resolved through the live frame node.
-            let world =
+            const rect = areaWorldRect(`${key}:frame`, areaId);
+            const world =
                 areaId === 'head' || areaId === 'grip'
                     ? host.frames.anchorPoint(key, areaId)
-                    : undefined;
-            if (!world) {
-                const node = host.renderer
-                    .getSpaceGraph()
-                    ?.graph.queryEngine.getNode(`${key}:frame`) as
-                    | {
-                          position: { x: number; y: number };
-                          data: {
-                              hitAreas?: {
-                                  id: string;
-                                  x: number;
-                                  y: number;
-                                  width: number;
-                                  height: number;
-                              }[];
-                          };
-                      }
-                    | undefined;
-                const area = node?.data?.hitAreas?.find((candidate) => candidate.id === areaId);
-                world =
-                    node && area
-                        ? {
-                              x: node.position.x + area.x + area.width / 2,
-                              y: node.position.y + area.y + area.height / 2,
-                          }
-                        : undefined;
-            }
-            const point = world && host.renderer.projectWorld?.([world.x, world.y, 0]);
-            const rect = host.renderer
-                .getSpaceGraph()
-                ?.renderer.renderer.domElement.getBoundingClientRect();
-            return point && rect ? { x: point.x + rect.left, y: point.y + rect.top } : undefined;
+                    : rect
+                      ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+                      : undefined;
+            return world ? screenPointOf(world) : undefined;
+        },
+        dockPoint: (id: string, areaId: string) => {
+            // Docked plate areas are core-generated, resolved live like frame areas.
+            const rect = areaWorldRect(id, areaId);
+            return rect
+                ? screenPointOf({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })
+                : undefined;
+        },
+        dockArea: (id: string, areaId: string) => {
+            const rect = areaWorldRect(id, areaId);
+            if (!rect) return undefined;
+            const a = screenPointOf({ x: rect.x, y: rect.y });
+            const b = screenPointOf({ x: rect.x + rect.width, y: rect.y + rect.height });
+            return a && b
+                ? {
+                      x: Math.min(a.x, b.x),
+                      y: Math.min(a.y, b.y),
+                      width: Math.abs(b.x - a.x),
+                      height: Math.abs(b.y - a.y),
+                  }
+                : undefined;
         },
         frameHover: () => host.frames.hoverState(),
         capabilities: () => [...CAPABILITIES],

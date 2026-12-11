@@ -164,6 +164,45 @@ const frameLabelOf = (page: Page, key: string) =>
         key,
     );
 
+/** A docked plate area's screen box (core-generated areas, resolved live). */
+const dockAreaOf = async (page: Page, id: string, areaId: string) => {
+    const box = await page.evaluate(([i, area]) => window.__zt.dockArea(i, area), [id, areaId] as const);
+    if (!box) throw new Error(`no dock area ${areaId} for ${id}`);
+    return box;
+};
+
+const dockPointOf = async (page: Page, id: string, areaId: string) => {
+    const point = await page.evaluate(([i, area]) => window.__zt.dockPoint(i, area), [
+        id,
+        areaId,
+    ] as const);
+    if (!point) throw new Error(`no dock point ${areaId} for ${id}`);
+    return point;
+};
+
+/** Click a docked plate area (stepper, key, foot button) at its live centre. */
+const clickDock = async (page: Page, id: string, areaId: string): Promise<void> => {
+    const box = await dockAreaOf(page, id, areaId);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(200);
+};
+
+const modelNodeOf = (page: Page, id: string) =>
+    page.evaluate(
+        (i) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === i),
+        id,
+    );
+
+/** The app mirror's item text for the item starting with `prefix` ('' while absent). */
+const mirrorTextOf = (page: Page, prefix: string): Promise<string> =>
+    page.evaluate(
+        (s) =>
+            [...document.querySelectorAll('[data-sg-a11y-mirror] li')]
+                .map((li) => li.textContent ?? '')
+                .find((text) => text.startsWith(s)) ?? '',
+        prefix,
+    );
+
 /** A row's screen box, from the matrix's own pitch. */
 const rowBox = async (page: Page, key: string, y: number) => {
     const matrix = await matrixOf(page, key);
@@ -347,7 +386,13 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
     const clicks = await page.evaluate(
         () => (window as unknown as { __ztClicks: Click[] }).__ztClicks,
     );
-    expect(clicks).toContainEqual({ id: 'probe:backend', areaId: 'grip' });
+    expect(clicks).toContainEqual(
+        expect.objectContaining({
+            id: 'probe:backend',
+            areaId: 'grip',
+            pointerId: expect.any(Number),
+        }),
+    );
     const presses = await page.evaluate(
         () =>
             (
@@ -396,6 +441,7 @@ test('the a11y mirror lists native widgets and button areas, and activates them'
     await page.evaluate(async () => {
         const base = window.__zt.renderer as any;
         const host = document.createElement('div');
+        host.id = 'a11y-probe';
         host.style.cssText = 'position:absolute;left:0;top:0;width:480px;height:320px;';
         document.body.append(host);
         const renderer = new base.constructor();
@@ -442,11 +488,13 @@ test('the a11y mirror lists native widgets and button areas, and activates them'
     await page.waitForFunction(
         () =>
             document
-                .querySelector('[data-sg-a11y-mirror] ul')
+                .querySelector('#a11y-probe [data-sg-a11y-mirror] ul')
                 ?.textContent.includes('Close frame') ?? false,
     );
     const labels = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-sg-a11y-mirror] li')].map((li) => li.textContent),
+        [...document.querySelectorAll('#a11y-probe [data-sg-a11y-mirror] li')].map(
+            (li) => li.textContent,
+        ),
     );
     expect(labels).toEqual([
         expect.stringContaining('Run'),
@@ -457,11 +505,11 @@ test('the a11y mirror lists native widgets and button areas, and activates them'
     // Enter on the list (roving focus on the first item), then a click on
     // the area item.
     await page.evaluate(() => {
-        const list = document.querySelector('[data-sg-a11y-mirror] ul')!;
+        const list = document.querySelector('#a11y-probe [data-sg-a11y-mirror] ul')!;
         list.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
     await page.evaluate(() => {
-        const hosts = document.querySelectorAll<HTMLElement>('[data-sg-a11y-mirror] li');
+        const hosts = document.querySelectorAll<HTMLElement>('#a11y-probe [data-sg-a11y-mirror] li');
         hosts[1]!.click();
     });
     await page.waitForFunction(() => {
@@ -1064,46 +1112,54 @@ test('simulated fallback keeps the virtual shell working', async ({ page }) => {
 });
 
 test('the control satellite is a graph node with font and grid steppers', async ({ page }) => {
-    await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
+    expect(await modelNodeOf(page, 'build:panel')).toBeUndefined();
     expect(await panelOpenOf(page, 'build')).toBe(false);
 
     await togglePanel(page, 'build');
     await page.waitForTimeout(400);
-    await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
+    await page.waitForFunction(
+        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
+        'build:panel',
+    );
     expect(await panelsOf(page)).toEqual(['build']);
     const model = await page.evaluate(() => window.__zt.renderer.getModel());
     expect(model?.nodes.map((node) => node.id)).toContain('build:panel');
     // The satellite attends its terminal; it never rivals it for space.
-    const termBox = (await page.locator('[data-node-id="build:screen"]').boundingBox())!;
-    const panelBox = (await page.locator('[data-node-id="build:panel"]').boundingBox())!;
-    expect(panelBox.width).toBeLessThan(termBox.width * 0.6);
-    expect(panelBox.height).toBeLessThan(termBox.height * 0.75);
+    const termSize = model!.nodes.find((node) => node.id === 'build:screen')!.size;
+    const panelSize = model!.nodes.find((node) => node.id === 'build:panel')!.size;
+    expect(panelSize[0]).toBeLessThan(termSize[0] * 0.6);
+    expect(panelSize[1]).toBeLessThan(termSize[1] * 0.75);
+    // The plate is a native node, not a DOM card.
+    await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
 
     const before = await defOf(page, 'build');
-    await page.locator('[data-node-id="build:panel"] [data-zt-act="font-up"]').click();
+    await clickDock(page, 'build:panel', 'font-up');
     await page.waitForTimeout(300);
     const grown = await defOf(page, 'build');
     expect(grown.scale).toBeCloseTo(before.scale + 0.1, 2);
     expect(grown.columns).toBe(before.columns);
     expect(grown.rows).toBe(before.rows);
 
-    await page.locator('[data-node-id="build:panel"] [data-zt-act="cols-up"]').click();
+    await clickDock(page, 'build:panel', 'cols-up');
     await page.waitForTimeout(300);
     expect((await defOf(page, 'build')).columns).toBe(before.columns + 4);
 
     // The shell is untouched: steppers act on their own terminal only.
     expect((await defOf(page, 'shell')).scale).toBeCloseTo(1, 2);
 
-    await page.locator('[data-node-id="build:panel"] [data-zt-act="hide"]').click();
+    await clickDock(page, 'build:panel', 'hide');
     await page.waitForTimeout(300);
-    await expect(page.locator('[data-node-id="build:panel"]')).toHaveCount(0);
+    await expect.poll(() => modelNodeOf(page, 'build:panel')).toBeUndefined();
     expect(await panelsOf(page)).toEqual([]);
 
     // Diving on the title bar grows the satellite out of the dive.
     const buildHead = await framePointOf(page, 'build', 'head');
     await page.mouse.dblclick(buildHead.x, buildHead.y);
     await page.waitForTimeout(500);
-    await expect(page.locator('[data-node-id="build:panel"]')).toBeAttached();
+    await page.waitForFunction(
+        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
+        'build:panel',
+    );
     expect(await focusedOf(page)).toBe('build');
 });
 
@@ -1111,7 +1167,7 @@ test('the control satellite copies the terminal working directory', async ({ pag
     await allowClipboard(page);
     await togglePanel(page, 'shell');
     await page.waitForTimeout(400);
-    await page.locator('[data-node-id="shell:panel"] [data-zt-act="cwd"]').click();
+    await clickDock(page, 'shell:panel', 'cwd');
     await page.waitForTimeout(300);
     const cwd = await cwdOf(page, 'shell');
     expect(cwd).toBeTruthy();
@@ -1125,49 +1181,80 @@ test('the on-screen keyboard types with sticky modifiers and survives reload', a
     await setFocused(page, 'notes');
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(500);
-    await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
+    await page.waitForFunction(
+        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
+        'notes:keyboard',
+    );
     expect(await keyboardsOf(page)).toEqual(['notes']);
     await fitPanel(page, 'notes');
     await page.waitForTimeout(800);
     // The keyboard attends its terminal; it never rivals it for space.
-    const termBox = (await page.locator('[data-node-id="notes:screen"]').boundingBox())!;
-    const kbBox = (await page.locator('[data-node-id="notes:keyboard"]').boundingBox())!;
-    expect(kbBox.width).toBeLessThan(termBox.width * 0.75);
-    expect(kbBox.height).toBeLessThan(termBox.height * 0.6);
+    const model = await page.evaluate(() => window.__zt.renderer.getModel());
+    const termSize = model!.nodes.find((node) => node.id === 'notes:screen')!.size;
+    const kbSize = model!.nodes.find((node) => node.id === 'notes:keyboard')!.size;
+    expect(kbSize[0]).toBeLessThan(termSize[0] * 0.75);
+    expect(kbSize[1]).toBeLessThan(termSize[1] * 0.6);
+    // The keyboard is a native plate, not a DOM card.
+    await expect(page.locator('[data-node-id="notes:keyboard"]')).toHaveCount(0);
 
-    // Shift is sticky for one keypress: ⇧ then q types a capital Q.
-    const kb = page.locator('[data-node-id="notes:keyboard"]');
-    await kb.locator('[data-zt-kbd-key="shift"]').click();
-    await page.waitForTimeout(200);
-    await expect(kb.locator('[data-zt-kbd-key="shift"]')).toHaveAttribute('aria-pressed', 'true');
-    await kb.locator('[data-zt-kbd-key="q"]').click();
-    await kb.locator('[data-zt-kbd-key="z"]').click();
-    await kb.locator('[data-zt-kbd-key="z"]').click();
-    await kb.locator('[data-zt-kbd-key="Enter"]').click();
+    // Shift is sticky for one keypress: ⇧ then q types a capital Q. The
+    // pressed state rides the a11y mirror item (on/off), as aria-pressed did.
+    await clickDock(page, 'notes:keyboard', 'shift');
+    await expect.poll(() => mirrorTextOf(page, '⇧'), { timeout: 5000 }).toContain('toggle');
+    await expect.poll(() => mirrorTextOf(page, '⇧'), { timeout: 5000 }).toContain('on');
+    await clickDock(page, 'notes:keyboard', 'q');
+    await clickDock(page, 'notes:keyboard', 'z');
+    await clickDock(page, 'notes:keyboard', 'z');
+    await clickDock(page, 'notes:keyboard', 'Enter');
     await page.waitForTimeout(600);
     expect(await textOf(page, 'notes')).toContain('Qzz');
     // The modifier consumed itself.
-    await expect(kb.locator('[data-zt-kbd-key="shift"]')).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => mirrorTextOf(page, '⇧'), { timeout: 5000 }).toContain('off');
+
+    // Mirror activation sends once, like a press: ⇧ in the list, then q on
+    // the plate types a capital Q on the new line.
+    await page.evaluate(() => {
+        [...document.querySelectorAll<HTMLLIElement>('[data-sg-a11y-mirror] li')]
+            .find((li) => li.textContent === '⇧ — toggle — off')
+            ?.click();
+    });
+    await expect.poll(() => mirrorTextOf(page, '⇧'), { timeout: 5000 }).toContain('on');
+    await clickDock(page, 'notes:keyboard', 'q');
+    // The capital landed at the prompt (fish may autosuggest after it, so
+    // no word boundary follows the Q); submitting it errors as a command.
+    await expect
+        .poll(async () => await textOf(page, 'notes'), { timeout: 5000 })
+        .toMatch(/❯ Q/);
+    await clickDock(page, 'notes:keyboard', 'Enter');
+    await expect
+        .poll(async () => await textOf(page, 'notes'), { timeout: 5000 })
+        .toContain('Unknown command: Q');
 
     // Open state persists with the layout.
     await page.reload();
     await readyOf(page);
     await page.waitForTimeout(600);
-    await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
+    await page.waitForFunction(
+        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
+        'notes:keyboard',
+    );
     expect(await keyboardOpenOf(page, 'notes')).toBe(true);
 
     // The head carries no title label — the × button alone hides it.
-    await page.locator('[data-node-id="notes:keyboard"] [data-zt-kbd-act="close"]').click();
+    await clickDock(page, 'notes:keyboard', 'close');
     await page.waitForTimeout(400);
-    await expect(page.locator('[data-node-id="notes:keyboard"]')).toHaveCount(0);
+    await expect.poll(() => modelNodeOf(page, 'notes:keyboard')).toBeUndefined();
 
     await setFocused(page, 'notes');
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(400);
-    await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
+    await page.waitForFunction(
+        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
+        'notes:keyboard',
+    );
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(400);
-    await expect(page.locator('[data-node-id="notes:keyboard"]')).toHaveCount(0);
+    await expect.poll(() => modelNodeOf(page, 'notes:keyboard')).toBeUndefined();
     expect(await keyboardsOf(page)).toEqual([]);
 });
 
@@ -1175,23 +1262,25 @@ test('the on-screen keyboard navigates the line and repeats held keys', async ({
     await setFocused(page, 'notes');
     await page.keyboard.press('Control+Shift+KeyK');
     await page.waitForTimeout(500);
-    await expect(page.locator('[data-node-id="notes:keyboard"]')).toBeAttached();
+    await page.waitForFunction(
+        (id) => window.__zt.renderer.getModel()?.nodes.some((n) => n.id === id),
+        'notes:keyboard',
+    );
     await fitPanel(page, 'notes');
     await page.waitForTimeout(800);
-    const kb = page.locator('[data-node-id="notes:keyboard"]');
 
     // Home returns to the start of the draft: the z lands before 'echo hi'.
     await page.keyboard.type('echo hi');
     await page.waitForTimeout(300);
-    await kb.locator('[data-zt-kbd-key="Home"]').click();
+    await clickDock(page, 'notes:keyboard', 'Home');
     await page.keyboard.type('z');
     await page.waitForTimeout(200);
-    await kb.locator('[data-zt-kbd-key="Enter"]').click();
+    await clickDock(page, 'notes:keyboard', 'Enter');
     await page.waitForTimeout(600);
     expect(await textOf(page, 'notes')).toContain('zecho hi');
 
     // Holding a key repeats it after the initial press.
-    const aBox = (await kb.locator('[data-zt-kbd-key="a"]').boundingBox())!;
+    const aBox = await dockAreaOf(page, 'notes:keyboard', 'a');
     await page.mouse.move(aBox.x + aBox.width / 2, aBox.y + aBox.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(950);
@@ -1479,7 +1568,7 @@ test('duplicate clones the focused terminal and focuses the copy', async ({ page
     // The satellite carries the same act.
     await togglePanel(page, 'shell');
     await page.waitForTimeout(500);
-    await page.locator('[data-node-id="shell:panel"] [data-zt-act="duplicate"]').click();
+    await clickDock(page, 'shell:panel', 'duplicate');
     await page.waitForTimeout(600);
     expect(await defsOf(page)).toHaveLength(6);
 });
@@ -1500,9 +1589,9 @@ test('rename updates the def, the pane head, and the satellite header', async ({
 
     await togglePanel(page, 'shell');
     await page.waitForTimeout(500);
-    await expect(page.locator('[data-node-id="shell:panel"] .zt-satellite-title')).toContainText(
-        'workbench controls',
-    );
+    await expect
+        .poll(async () => (await modelNodeOf(page, 'shell:panel'))?.label, { timeout: 5000 })
+        .toBe('workbench controls');
 
     // Esc cancels a later rename instead of committing it.
     await setFocused(page, 'shell');
@@ -1620,7 +1709,7 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
     await page.waitForTimeout(900);
     const before = await panelPos();
     if (!before) throw new Error('no shell panel node');
-    const head = await centerOf(page, '[data-node-id="shell:panel"] .zt-satellite-head');
+    const head = await dockPointOf(page, 'shell:panel', 'head');
     await page.mouse.move(head.x, head.y);
     await page.mouse.down();
     await page.mouse.move(head.x + 70, head.y + 50, { steps: 10 });
@@ -1645,7 +1734,7 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
     expect(Math.abs(panelDelta[0] - termDelta[0])).toBeLessThan(Math.abs(termDelta[0]) * 0.4 + 20);
     expect(Math.abs(panelDelta[1] - termDelta[1])).toBeLessThan(Math.abs(termDelta[1]) * 0.4 + 20);
 
-    await page.locator('[data-node-id="shell:panel"] [data-zt-act="side"]').click();
+    await clickDock(page, 'shell:panel', 'side');
     await page.waitForTimeout(500);
     const unparked = await panelPos();
     if (!unparked) throw new Error('no shell panel node after side toggle');
@@ -1659,6 +1748,28 @@ test('a satellite parks where dragged, follows its terminal, side-toggle unparks
     const termRight = screen.position[0] + screen.size[0] / 2;
     const expectedCentre = termRight + 12 + panel.size[0] / 2;
     expect(Math.abs(unparked[0] - expectedCentre)).toBeLessThan(40);
+});
+
+test('a satellite parked over its terminal still answers its steppers', async ({ page }) => {
+    await togglePanel(page, 'shell');
+    await page.waitForTimeout(900);
+    // Park the panel over the shell matrix itself: the DOM card intercepts
+    // presses there, so the host resolves the plate areas itself.
+    const head = await dockPointOf(page, 'shell:panel', 'head');
+    const centre = await centerOf(page, '[data-node-id="shell:screen"]');
+    await page.mouse.move(head.x, head.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x, centre.y, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    await setFocused(page, 'build');
+
+    const before = await defOf(page, 'shell');
+    await clickDock(page, 'shell:panel', 'font-up');
+    await page.waitForTimeout(300);
+    expect((await defOf(page, 'shell')).scale).toBeCloseTo(before.scale + 0.1, 2);
+    // The press belonged to the plate, not the matrix under it.
+    expect(await focusedOf(page)).toBe('build');
 });
 
 test('a note dragged over a window head owns the overlap cleanly', async ({ page }) => {

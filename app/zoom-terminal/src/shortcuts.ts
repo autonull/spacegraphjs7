@@ -234,9 +234,9 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
                 chord();
                 return;
             }
-            // Satellite buttons keep their keys: typing on a focused steppers
-            // must not reach the shell behind it.
-            if (insideEvent(event, '.zt-satellite, .zt-keyboard, .sg-minimap')) return;
+            // The a11y mirror (and minimap chip) keep their keys: typing on a
+            // focused mirror item must not reach the shell behind it.
+            if (insideEvent(event, '[data-sg-a11y-mirror], .sg-minimap')) return;
             // The find and rename bars own their keys; chords above still apply.
             if (insideEvent(event, '#findbar, #renamebar')) return;
             if (!focusedKey() || !host.controllerOf(focusedKey()!)) return;

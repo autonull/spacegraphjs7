@@ -95,8 +95,12 @@ const main = async (): Promise<void> => {
         // its font stepper grows only that terminal.
         await page.evaluate(() => window.__zt.togglePanel('shell'));
         await page.waitForTimeout(900);
-        await page.locator('[data-node-id="shell:panel"] [data-zt-act="font-up"]').click();
-        await page.locator('[data-node-id="shell:panel"] [data-zt-act="font-up"]').click();
+        for (let i = 0; i < 2; i += 1) {
+            const fontUp = await page.evaluate(() => window.__zt.dockPoint('shell:panel', 'font-up'));
+            if (!fontUp) throw new Error('no font-up dock point');
+            await page.mouse.click(fontUp.x, fontUp.y);
+            await page.waitForTimeout(250);
+        }
         await page.waitForTimeout(700);
         await page.evaluate(() => window.__zt.fitPanel('shell'));
         await page.waitForTimeout(900);

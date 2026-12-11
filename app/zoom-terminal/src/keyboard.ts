@@ -1,8 +1,7 @@
-import { escapeHtml } from '@spacegraphjs/renderer';
-import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
+import { createDocked, type Docked, type DockedHost } from './docked';
 import { sequenceForToken } from './keys';
 import type { TermDef } from './layout';
-import { actButton, fractionSize, offsetOrZero, targetOf } from './util';
+import { fractionSize, offsetOrZero } from './util';
 
 /**
  * On-screen keyboard satellites: one optional graph node per terminal,
@@ -89,27 +88,28 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         return state;
     };
 
-    const keyHtml = (defKey: string, keyDef: KbdKey): string =>
-        `<button type="button" class="zt-kbd-key${keyDef.wide ? ' zt-kbd-wide' : ''}${
-            keyDef.space ? ' zt-kbd-space' : ''
-        }" data-zt-kbd-key="${escapeHtml(keyDef.token)}" aria-label="${escapeHtml(keyDef.label)}"${
-            keyDef.mod ? ` aria-pressed="${stateFor(defKey)[keyDef.mod]}"` : ''
-        }>${escapeHtml(keyDef.label)}</button>`;
-
-    const buildKeyboardHtml = (def: TermDef): string =>
-        `<div class="zt-keyboard" data-zt-keyboard="${def.key}">` +
-        // No title label: docked directly beneath its terminal, the owner
-        // is obvious. The head bar is the parking grip; × hides it.
-        `<div class="zt-keyboard-head">` +
-        actButton('close', '×', 'Hide keyboard (Ctrl+Shift+K)', 'data-zt-kbd-act') +
-        `</div>` +
-        `<div class="zt-keyboard-body">${ROWS.map(
-            (keys) =>
-                `<div class="zt-kbd-row">${keys.map((keyDef) => keyHtml(def.key, keyDef)).join('')}</div>`,
-        ).join('')}</div></div>`;
+    // No title label: docked directly beneath its terminal, the owner is
+    // obvious. The head bar is the parking grip; × hides it. Keys flex with
+    // the plate: wide keys 1.5, space 5, the rest 1.
+    const plateOf = (def: TermDef) => ({
+        headItems: [{ act: 'close', label: '×', ariaLabel: 'Hide keyboard' }],
+        rows: ROWS.map((keys) => ({
+            flex: 1,
+            items: keys.map((keyDef) => ({
+                type: 'button' as const,
+                act: keyDef.token,
+                label: keyDef.label,
+                ariaLabel: keyDef.label,
+                flex: keyDef.space ? 5 : keyDef.wide ? 1.5 : 1,
+                ...(keyDef.mod ? { pressed: stateFor(def.key)[keyDef.mod] } : {}),
+            })),
+        })),
+        gap: 2,
+        itemGap: 2,
+    });
 
     /** One keypress: modifiers toggle, others send (consuming sticky mods). */
-    const press = (key: string, token: string): void => {
+    const sendToken = (key: string, token: string): void => {
         const state = stateFor(key);
         if (isMod(token)) {
             state[token] = !state[token];
@@ -135,38 +135,25 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
     const startRepeat = (key: string, token: string): void => {
         stopRepeat();
         repeatDelay = setTimeout(() => {
-            repeatTimer = setInterval(() => press(key, token), 60);
+            repeatTimer = setInterval(() => sendToken(key, token), 60);
         }, 380);
     };
     window.addEventListener('pointerup', stopRepeat);
     window.addEventListener('pointercancel', stopRepeat);
 
-    type Hit = { key: string; token?: string; close?: boolean };
-    const targetFor = (event: Event): Hit | undefined => {
-        const target = targetOf(event);
-        const key = keyFromEvent(event, ':keyboard');
-        if (!key) return undefined;
-        if (target?.closest('[data-zt-kbd-act="close"]')) return { key, close: true };
-        const token = target?.closest<HTMLElement>('[data-zt-kbd-key]')?.dataset['ztKbdKey'];
-        return token ? { key, token } : undefined;
-    };
-
-    return createDocked<Hit>({
+    return createDocked({
         ...host,
         suffix: ':keyboard',
-        kind: 'keyboard',
         edgeId: (key) => `${key}:keyboard-link`,
         edgeKind: 'keyboard',
         noun: 'keyboard',
         labelOf: (def) => `${def.title} keyboard`,
-        className: 'zt-keyboard-node',
         openField: 'keyboardOpen',
         parkField: 'keyboardOffset',
         onClose: (key) => {
             mods.delete(key);
             stopRepeat();
         },
-        headSelector: '.zt-keyboard-head',
         geometry: (def, term) => {
             const width = fractionSize(
                 term.width,
@@ -189,16 +176,17 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 ],
             };
         },
-        html: buildKeyboardHtml,
-        hit: targetFor,
-        act: (hit, api) => {
-            if (hit.close) api.setOpen(hit.key, false);
-            else if (hit.token) {
-                press(hit.key, hit.token);
-                // Modifiers toggle instead of repeating; every other key
-                // (arrows and navigation included) repeats while held.
-                if (!isMod(hit.token)) startRepeat(hit.key, hit.token);
+        plateOf,
+        press: (key, areaId, viaPress, api) => {
+            if (areaId === 'close') {
+                api.setOpen(key, false);
+                return;
             }
+            sendToken(key, areaId);
+            // Modifiers toggle instead of repeating; every other key
+            // (arrows and navigation included) repeats while held. Mirror
+            // activation sends once — there is no held pointer to repeat from.
+            if (viaPress && !isMod(areaId)) startRepeat(key, areaId);
         },
     });
 };

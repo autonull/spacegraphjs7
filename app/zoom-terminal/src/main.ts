@@ -116,10 +116,11 @@ const pageSink: TerminalSink<RenderModel> = {
     show: () => undefined,
     select: () => undefined,
     onNodeClick: (callback) => {
-        // Frame chrome clicks are frames.ts business; forwarding them to the
-        // space would blur typing focus on every head grab release.
+        // Frame/docked chrome clicks are frames.ts/docked.ts business;
+        // forwarding them to the space would blur typing focus.
         const off = renderer.on('nodeClick', ({ id }) => {
-            if (!id.endsWith(':frame')) callback(id);
+            if (!id.endsWith(':frame') && !id.endsWith(':panel') && !id.endsWith(':keyboard'))
+                callback(id);
         });
         return () => off();
     },
@@ -167,7 +168,10 @@ const geometry = createGeometry({
     worldRects,
     defsDesc: () => zDesc(),
     overNote: (point) => overNote(point),
-    inFrameChrome: (point) => frames?.chromeAt(point) ?? false,
+    inFrameChrome: (point) =>
+        (frames?.chromeAt(point) ?? false) ||
+        satellites.contains(point) ||
+        keyboards.contains(point),
     headHeight: HEAD_H,
     controllerOf,
 });
@@ -237,6 +241,38 @@ const camera = createCamera({
 });
 const { fitAll, fitTerminal, fitPanel } = camera;
 
+/** Shared docked-plate wiring: chrome colours plus the press seams. */
+const DOCKED_COLORS = {
+    panel: SURFACE.panel,
+    line: SURFACE.line,
+    accent: THEME.accent,
+    muted: THEME.textMuted,
+    text: SURFACE.text,
+};
+
+/** Whether a world point is over a DOM card (matrix/note) that intercepts presses. */
+const overDomSurface = (point: { x: number; y: number }): boolean =>
+    [...worldRects.values()].some((rect) => insideRect(point.x, point.y, rect)) ||
+    (notes?.keys() ?? []).some((key) => {
+        const rect = notes?.rectOf(key);
+        return !!rect && insideRect(point.x, point.y, rect);
+    });
+
+/** The winning plate area at a world point, resolved on the live core node. */
+const dockedAreaAt = (nodeId: string, point: { x: number; y: number }): string | undefined => {
+    const node = renderer
+        .getSpaceGraph()
+        ?.graph.queryEngine.getNode(nodeId) as
+        | {
+              position: { x: number; y: number };
+              hitAreaAt(local: { x: number; y: number }): { id: string } | undefined;
+          }
+        | undefined;
+    return node
+        ?.hitAreaAt({ x: point.x - node.position.x, y: point.y - node.position.y })
+        ?.id;
+};
+
 const satellites = createSatellites({
     stage,
     defOf,
@@ -246,6 +282,17 @@ const satellites = createSatellites({
     rename: (key) => bars.openRename(key),
     copyCwd: (key) => shortcuts.copyCwdOf(key),
     pxPerUnit: () => pxPerUnit(),
+    worldAt,
+    overDom: overDomSurface,
+    areaAt: dockedAreaAt,
+    colors: DOCKED_COLORS,
+    fontFamily: THEME.fontFamily,
+    onNodePointerDown: (handler) => {
+        renderer.on('nodePointerDown', handler);
+    },
+    onNodeClick: (handler) => {
+        renderer.on('nodeClick', handler);
+    },
     fit: (key) => fitPanel(key),
     status,
     settled: settleLayout,
@@ -260,6 +307,17 @@ const keyboards = createKeyboards({
         space?.controller(key)?.input(text);
     },
     pxPerUnit: () => pxPerUnit(),
+    worldAt,
+    overDom: overDomSurface,
+    areaAt: dockedAreaAt,
+    colors: DOCKED_COLORS,
+    fontFamily: THEME.fontFamily,
+    onNodePointerDown: (handler) => {
+        renderer.on('nodePointerDown', handler);
+    },
+    onNodeClick: (handler) => {
+        renderer.on('nodeClick', handler);
+    },
     fit: (key) => fitPanel(key),
     status,
     settled: settleLayout,
@@ -393,7 +451,11 @@ const shortcuts = mountShortcuts({
     keyAtPointer,
     inFrameChrome: (clientX, clientY) => {
         const point = worldAt(clientX, clientY);
-        return point ? (frames?.chromeAt(point) ?? false) : false;
+        return point
+            ? (frames?.chromeAt(point) ?? false) ||
+                  satellites.contains(point) ||
+                  keyboards.contains(point)
+            : false;
     },
     status,
     overlays,
@@ -447,13 +509,7 @@ const frames = mountFrames({
     worldRectOf: (key) => noteRect(key) ?? worldRects.get(key),
     pxPerUnit,
     worldAt,
-    colors: {
-        panel: SURFACE.panel,
-        line: SURFACE.line,
-        accent: THEME.accent,
-        muted: THEME.textMuted,
-        text: SURFACE.text,
-    },
+    colors: DOCKED_COLORS,
     fontFamily: THEME.fontFamily,
     onNodePointerDown: (handler) => {
         renderer.on('nodePointerDown', handler);
@@ -584,7 +640,7 @@ const buildInitialDefs = (): TermDef[] => {
 };
 
 const boot = async (): Promise<void> => {
-    await renderer.mount(stage, { theme: THEME, projection: '2d' });
+    await renderer.mount(stage, { theme: THEME, projection: '2d', a11yMirror: true });
     // The core minimap: a thumbnail overview whose drag pans this camera,
     // wheel zooms it and × collapses it to a chip. Its own guards below
     // keep the host's pointer/key routing out of its corner.

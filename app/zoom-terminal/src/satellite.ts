@@ -1,8 +1,7 @@
-import { clamp, escapeHtml } from '@spacegraphjs/renderer';
-import { createDocked, keyFromEvent, type Docked, type DockedHost } from './docked';
+import { clamp } from '@spacegraphjs/renderer';
+import { createDocked, type Docked, type DockedHost } from './docked';
 import type { TermDef } from './layout';
 import {
-    actButton,
     fractionSize,
     offsetOrZero,
     DEFAULT_COLUMNS,
@@ -13,7 +12,6 @@ import {
     MIN_COLUMNS,
     MIN_ROWS,
     MIN_SCALE,
-    targetOf,
 } from './util';
 
 /**
@@ -85,35 +83,64 @@ const STEPPERS: Readonly<
     'rows-up': ['rows', 2, MIN_ROWS, MAX_ROWS],
 };
 
-const stepper = (label: string, value: string, down: SatelliteAct, up: SatelliteAct): string =>
-    `<div class="zt-sat-row"><span class="zt-sat-label">${label}</span>` +
-    `<button type="button" data-zt-act="${down}" aria-label="${label} down">−</button>` +
-    `<output>${value}</output>` +
-    `<button type="button" data-zt-act="${up}" aria-label="${label} up">+</button></div>`;
+const stepperRow = (label: string, value: string, down: SatelliteAct, up: SatelliteAct) => ({
+    items: [
+        { type: 'label' as const, text: label },
+        { type: 'button' as const, act: down, label: '−', ariaLabel: `${label} down` },
+        { type: 'output' as const, text: value },
+        { type: 'button' as const, act: up, label: '+', ariaLabel: `${label} up` },
+    ],
+});
 
-/** Satellite markup: buttons only, no inline handlers and no live inputs. */
-const buildSatelliteHtml = (def: TermDef): string =>
-    `<div class="zt-satellite" data-zt-satellite="${def.key}">` +
-    `<div class="zt-satellite-head"><span class="zt-satellite-title" title="Click to rename · drag the head to park">` +
-    `${escapeHtml(def.title)} controls</span>` +
-    actButton('hide', '×', 'Hide panel', 'data-zt-act') +
-    `</div>` +
-    `<div class="zt-satellite-body">` +
-    stepper('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up') +
-    stepper('Cols', `${def.columns}`, 'cols-down', 'cols-up') +
-    stepper('Rows', `${def.rows}`, 'rows-down', 'rows-up') +
-    `</div>` +
-    `<div class="zt-satellite-foot">` +
-    [
-        ['side', 'Side', 'Move panel to the other side (also unparks it)'],
-        ['fit', '⛶ Fit', 'Fit terminal and panel'],
-        ['duplicate', 'Duplicate', 'Duplicate this terminal (Ctrl+Shift+D)'],
-        ['cwd', 'Copy cwd', "Copy this terminal's working directory"],
-        ['reset', 'Reset', 'Reset font and grid'],
-    ]
-        .map(([act, glyph, title]) => actButton(act!, glyph!, title!, 'data-zt-act'))
-        .join('') +
-    `</div></div>`;
+/** Satellite plate content: steppers and foot buttons as declared items. */
+const plateOf = (def: TermDef) => ({
+    title: `${def.title} controls`,
+    titleAct: 'rename',
+    titleAriaLabel: `${def.title} controls — rename terminal`,
+    headItems: [{ act: 'hide', label: '×', ariaLabel: 'Hide panel' }],
+    rows: [
+        stepperRow('Font', `${def.scale.toFixed(2)}×`, 'font-down', 'font-up'),
+        stepperRow('Cols', `${def.columns}`, 'cols-down', 'cols-up'),
+        stepperRow('Rows', `${def.rows}`, 'rows-down', 'rows-up'),
+    ],
+    foot: [
+        {
+            type: 'button' as const,
+            act: 'side',
+            label: 'Side',
+            flex: 1,
+            ariaLabel: 'Move panel to the other side (also unparks it)',
+        },
+        {
+            type: 'button' as const,
+            act: 'fit',
+            label: '⛶ Fit',
+            flex: 1,
+            ariaLabel: 'Fit terminal and panel',
+        },
+        {
+            type: 'button' as const,
+            act: 'duplicate',
+            label: 'Duplicate',
+            flex: 1,
+            ariaLabel: 'Duplicate this terminal',
+        },
+        {
+            type: 'button' as const,
+            act: 'cwd',
+            label: 'Copy cwd',
+            flex: 1,
+            ariaLabel: "Copy this terminal's working directory",
+        },
+        {
+            type: 'button' as const,
+            act: 'reset',
+            label: 'Reset',
+            flex: 1,
+            ariaLabel: 'Reset font and grid',
+        },
+    ],
+});
 
 export const createSatellites = (host: SatelliteHost): Satellites => {
     const act = (key: string, action: SatelliteAct): void => {
@@ -164,25 +191,15 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
         finish();
     };
 
-    const actFor = (event: Event): { key: string; act: SatelliteAct } | undefined => {
-        const action = targetOf(event)?.closest<HTMLElement>('[data-zt-act]')?.dataset['ztAct'] as
-            SatelliteAct | undefined;
-        const key = action ? keyFromEvent(event, ':panel') : undefined;
-        return action && key ? { key, act: action } : undefined;
-    };
-
-    const docked = createDocked<{ key: string; act: SatelliteAct }>({
+    const docked = createDocked({
         ...host,
         suffix: ':panel',
-        kind: 'panel',
         edgeId: (key) => `${key}:satellite-link`,
         edgeKind: 'satellite',
         noun: 'panel',
         labelOf: (def) => `${def.title} controls`,
-        className: 'zt-satellite-node',
         openField: 'panelOpen',
         parkField: 'panelOffset',
-        headSelector: '.zt-satellite-head',
         geometry: (def, term) => {
             const width = fractionSize(
                 term.width,
@@ -212,16 +229,10 @@ export const createSatellites = (host: SatelliteHost): Satellites => {
                 position: [parkedX + offX + width / 2, top - height / 2 + offY, 0],
             };
         },
-        html: buildSatelliteHtml,
-        hit: actFor,
-        act: (hit) => act(hit.key, hit.act),
-        // A title click (that was not a parking drag) renames the terminal.
-        headTap: (event, key, moved) => {
-            if (moved) return false;
-            if (!targetOf(event)?.closest('.zt-satellite-title')) return false;
-            act(key, 'rename');
-            return true;
-        },
+        plateOf,
+        press: (key, areaId) => act(key, areaId as SatelliteAct),
+        // A title tap (that was not a parking drag) renames the terminal.
+        tap: (key) => act(key, 'rename'),
     });
 
     return { ...docked, act };

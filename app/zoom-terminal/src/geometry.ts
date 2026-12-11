@@ -67,11 +67,10 @@ export type Geometry = {
         | undefined;
 };
 
-/** DOM window chrome (satellite/keyboard pills, notes) is not terminal
- * content, even inside a rect. Frame chrome is native now and excluded in
- * world space via `inFrameChrome` below. */
-const CHROME_SELECTOR =
-    '.meta-widget, .metaframe, .zt-satellite, .zt-keyboard, .sg-minimap, header';
+/** DOM window chrome (meta-widget notes) is not terminal content, even
+ * inside a rect. Frame/docked chrome is native now and excluded in world
+ * space via `inFrameChrome` below. */
+const CHROME_SELECTOR = '.meta-widget, .metaframe, .sg-minimap, header';
 
 export const createGeometry = (host: GeometryHost): Geometry => {
     const rectOf = (key: string): WorldRect | undefined => host.worldRects.get(key);
