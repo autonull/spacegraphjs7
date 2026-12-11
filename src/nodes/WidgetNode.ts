@@ -136,7 +136,10 @@ export abstract class WidgetNode extends Node {
     }
 
     hitTest(raycaster: Raycaster): HitResult | null {
-        return this.hitTestObject(raycaster, this.mesh, { recursive: false, normal: false });
+        return (
+            this.hitTestObject(raycaster, this.mesh, { recursive: false, normal: false }) ??
+            this.hitTestHitAreas(raycaster)
+        );
     }
 
     onPointerEnter(): void {

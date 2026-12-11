@@ -225,9 +225,11 @@ export type Affordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';
  * One hittable part of a node, in node-local world units: `x`/`y` are the
  * minimum corner in the node's own frame (the frame hit testing reports),
  * `width`/`height` extend positive from it. Areas hit-test before the node
- * body; the last declared area at a point wins (later = on top). `act` is an
- * opaque host verb (`move`, `resize`, a button id, …); a backend reports the
- * winning area as `areaId` and never interprets `act`.
+ * body; the last declared area at a point wins (later = on top). An area may
+ * extend past the node's mesh (a grip overhang): backends resolve those by
+ * testing the node's content plane. `act` is an opaque host verb (`move`,
+ * `resize`, a button id, …); a backend reports the winning area as `areaId`
+ * and never interprets `act`.
  */
 export type RenderHitArea = {
     id: string;

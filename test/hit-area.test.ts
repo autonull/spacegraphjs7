@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
 // SpaceGraphJS - hit-area resolution + HoverManager area attribution
 // Areas are node-local rects tested before the node body (last declared wins);
-// the winning area rides pointerenter/leave as areaId per pointer.
+// the winning area rides pointerenter/leave as areaId per pointer. Areas may
+// also extend past the mesh: the node's content plane is tested on a miss.
 
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
@@ -115,6 +117,66 @@ describe('HoverManager hit-area attribution', () => {
         hover.updateNodeHover(node, { pointerId: 1 });
         expect(emitted(sg, 'node:pointerenter')[0]).not.toHaveProperty('areaId');
         expect(hover.getHoveredAreaId(1)).toBeUndefined();
+    });
+});
+
+const OVERHANG_AREAS: readonly HitArea[] = [
+    ...AREAS,
+    { id: 'tab', x: 350, y: 250, width: 100, height: 80, act: 'resize' },
+];
+
+const rayAt = (x: number, y: number, fromPositiveZ = true) =>
+    new THREE.Raycaster(
+        new THREE.Vector3(x, y, fromPositiveZ ? 100 : -100),
+        new THREE.Vector3(0, 0, fromPositiveZ ? -1 : 1),
+    );
+
+describe('Node.hitTest outside-mesh areas', () => {
+    const shapeNode = async (areas: readonly HitArea[]) => {
+        const { ShapeNode } = await import('../src/nodes/ShapeNode');
+        const node = new ShapeNode(undefined, {
+            id: 'shape-1',
+            type: 'ShapeNode',
+            position: [0, 0, 0],
+            data: { hitAreas: areas },
+        } as any);
+        node.object.updateMatrixWorld(true);
+        return node;
+    };
+
+    it('hits an area extending past the mesh through the content plane', async () => {
+        const node = await shapeNode(OVERHANG_AREAS);
+        const hit = node.hitTest(rayAt(400, 290));
+        expect(hit?.surface).toBe(node);
+        expect(hit && node.hitAreaAt(hit.localPoint)?.id).toBe('tab');
+        expect(hit!.localPoint.x).toBeCloseTo(400);
+        expect(hit!.localPoint.y).toBeCloseTo(290);
+    });
+
+    it('misses outside every area, from behind the plane, and when invisible', async () => {
+        const node = await shapeNode(OVERHANG_AREAS);
+        expect(node.hitTest(rayAt(400, 100))).toBeNull();
+        expect(node.hitTest(rayAt(400, 290, false))).toBeNull();
+        node.visible = false;
+        expect(node.hitTest(rayAt(400, 290))).toBeNull();
+    });
+
+    it('resolves widget overhangs past the widget mesh', async () => {
+        const { ButtonNode } = await import('../src/nodes/ButtonNode');
+        const button = new ButtonNode(undefined, {
+            id: 'btn',
+            type: 'ButtonNode',
+            position: [0, 0, 0],
+            data: {
+                label: 'Run',
+                width: 100,
+                height: 40,
+                hitAreas: [{ id: 'pad', x: 50, y: -20, width: 80, height: 40 }],
+            },
+        } as any);
+        button.object.updateMatrixWorld(true);
+        const hit = button.hitTest(rayAt(90, 0));
+        expect(hit && button.hitAreaAt(hit.localPoint)?.id).toBe('pad');
     });
 });
 

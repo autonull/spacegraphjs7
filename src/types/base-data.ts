@@ -31,7 +31,10 @@ export interface NodeVisual {
  * minimum corner in the node's own frame (the frame `HitResult.localPoint`
  * reports), `width`/`height` extend positive from it. Areas hit-test before
  * the node body; the last declared area at a point wins (later = on top).
- * Mirrors the contract's `RenderHitArea`; `act` is an opaque host verb.
+ * An area may extend past the mesh: where the mesh misses, the node's
+ * content plane (local z=0, front face) is tested instead, competing by
+ * distance like any mesh hit. Mirrors the contract's `RenderHitArea`;
+ * `act` is an opaque host verb.
  */
 export interface HitArea {
     id: string;

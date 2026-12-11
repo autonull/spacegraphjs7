@@ -272,6 +272,16 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
                                 height: 150,
                                 act: 'resize',
                             },
+                            // Outside the 300-wide mesh: hittable only through
+                            // the node's content-plane area test.
+                            {
+                                id: 'tab',
+                                x: 150,
+                                y: 60,
+                                width: 80,
+                                height: 40,
+                                act: 'resize',
+                            },
                         ],
                     },
                 },
@@ -286,7 +296,7 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
             if (!point) throw new Error('cannot project probe point');
             return { x: point.x + rect.left, y: point.y + rect.top };
         };
-        return { centre: at(5200, -5200), grip: at(5275, -5275) };
+        return { centre: at(5200, -5200), grip: at(5275, -5275), tab: at(5390, -5120) };
     });
 
     await page.mouse.move(probe.centre.x, probe.centre.y);
@@ -341,6 +351,15 @@ test('the backend draws affordance outlines and attributes hit-area presses', as
     expect(position).toBeDefined();
     expect(Math.abs(position!.x - 5200)).toBeLessThan(2);
     expect(Math.abs(position!.y - -5200)).toBeLessThan(2);
+
+    // The tab hangs past the mesh edge: a press there still names the area
+    // (content-plane test), for click and both press events.
+    await page.mouse.click(probe.tab.x, probe.tab.y);
+    await page.waitForFunction(() =>
+        (window as unknown as { __ztClicks: Click[] }).__ztClicks.some(
+            (click) => click.id === 'probe:backend' && click.areaId === 'tab',
+        ),
+    );
 });
 
 test('dragging a head moves the terminal in world space', async ({ page }) => {

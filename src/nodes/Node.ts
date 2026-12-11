@@ -156,12 +156,38 @@ export abstract class Node extends Surface {
 
     hitTest(raycaster: THREE.Raycaster): HitResult | null {
         if (!this.visible || !this.isTouchable) return null;
-        return this.hitTestObject(raycaster, this.object);
+        return this.hitTestObject(raycaster, this.object) ?? this.hitTestHitAreas(raycaster);
     }
 
     /** The hit area (`data.hitAreas`) under a node-local point, topmost first; undefined on a body hit. */
     hitAreaAt(localPoint: { x: number; y: number }): HitArea | undefined {
         return hitAreaAt((this.data as { hitAreas?: readonly HitArea[] }).hitAreas, localPoint);
+    }
+
+    /**
+     * Outside-mesh area test: areas may extend past the mesh (grip overhangs),
+     * where no mesh intersection exists to post-resolve. Intersect the ray with
+     * the node's content plane (local z=0, front face only) and test the local
+     * point against the areas. The result competes by distance like any mesh
+     * hit, so an occluding node in front still wins the pick.
+     */
+    protected hitTestHitAreas(raycaster: THREE.Raycaster): HitResult | null {
+        const areas = (this.data as { hitAreas?: readonly HitArea[] }).hitAreas;
+        if (!areas?.length || !this.visible || !this.isTouchable) return null;
+        const normal = new THREE.Vector3(0, 0, 1).transformDirection(this.object.matrixWorld);
+        if (raycaster.ray.direction.dot(normal) >= 0) return null;
+        const origin = this.object.getWorldPosition(new THREE.Vector3());
+        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, origin);
+        const point = raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+        if (!point) return null;
+        const localPoint = this.object.worldToLocal(point.clone());
+        if (!hitAreaAt(areas, localPoint)) return null;
+        return {
+            surface: this,
+            point,
+            localPoint,
+            distance: raycaster.ray.origin.distanceTo(point),
+        };
     }
 
     /**

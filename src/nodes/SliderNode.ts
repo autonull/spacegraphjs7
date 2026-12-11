@@ -74,7 +74,10 @@ export class SliderNode extends WidgetNode {
     }
 
     hitTest(raycaster: Raycaster): HitResult | null {
-        return this.hitTestObject(raycaster, this.group, { normal: false });
+        return (
+            this.hitTestObject(raycaster, this.group, { normal: false }) ??
+            this.hitTestHitAreas(raycaster)
+        );
     }
 
     onPointerDown(): void {
