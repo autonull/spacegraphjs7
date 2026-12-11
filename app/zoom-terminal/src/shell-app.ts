@@ -193,11 +193,14 @@ export const createShellApp = (
         echo: (arg) => push(arg),
         clear: () => {
             state.lines = [];
+            screen.notify('output');
         },
         date: () => push(new Date().toString()),
         whoami: () => push('dev'),
         cat: (arg) => {
-            const body = state.files.get(resolvePath(arg));
+            const path = resolvePath(arg);
+            if (state.dirs.has(path)) return push(`cat: ${arg}: is a directory`);
+            const body = state.files.get(path);
             push(...(body === undefined ? [`cat: ${arg}: no such file`] : body.split('\n')));
         },
         grep: (_arg, args) => {
@@ -212,6 +215,8 @@ export const createShellApp = (
         mkdir: (arg) => {
             if (!arg) return push('mkdir: usage: mkdir NAME');
             const path = resolvePath(arg);
+            if (state.dirs.has(path) || state.files.has(path))
+                return push(`mkdir: ${arg}: already exists`);
             const { parent, name } = parentAndName(path);
             if (!linkEntry(parent, `${name}/`)) return push(`mkdir: no such directory: ${arg}`);
             state.dirs.set(path, []);
@@ -220,9 +225,10 @@ export const createShellApp = (
         touch: (arg) => {
             if (!arg) return push('touch: usage: touch NAME');
             const path = resolvePath(arg);
+            if (state.dirs.has(path)) return push(`touch: ${arg}: is a directory`);
             const { parent, name } = parentAndName(path);
+            if (!linkEntry(parent, name)) return push(`touch: no such directory: ${arg}`);
             if (!state.files.has(path)) state.files.set(path, '');
-            linkEntry(parent, name);
             push(`touch ${arg}`);
         },
         history: () => push(...state.history.map((entry, i) => `  ${i + 1}  ${entry}`)),
@@ -259,8 +265,12 @@ export const createShellApp = (
     /** Draws the next frame now: a command's output must show before the host reads it. */
     const run = (raw: string): void => {
         const line = raw.trim();
+        // A bare Enter is not a command: it prints no prompt line.
+        if (!line) {
+            settle();
+            return;
+        }
         push(`$ ${line}`);
-        if (!line) return;
         state.history.push(line);
         const [cmd = '', ...args] = line.split(/\s+/);
         const command = commands[cmd];

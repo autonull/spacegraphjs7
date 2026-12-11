@@ -159,6 +159,12 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     /** Find and rename bars own their keys; chords above still apply. */
     const inTransientBar = (event: Event): boolean => insideEvent(event, '#findbar, #renamebar');
 
+    /** Run `fn` for the focused window, when there is one. */
+    const withFocused = (fn: (key: string) => void) => (): void => {
+        const key = focusedKey();
+        if (key) fn(key);
+    };
+
     const closeFocused = (): void => {
         const key = focusedKey();
         if (key) terms.removeTerminal(key);
@@ -188,10 +194,7 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
     const CHORDS: Readonly<Record<string, () => void>> = {
         c: copySelection,
         t: () => void terms.addTerminal(focusedKey()),
-        d: () => {
-            const key = focusedKey();
-            if (key) terms.duplicateTerminal(key);
-        },
+        d: withFocused((key) => terms.duplicateTerminal(key)),
         r: () => host.bars.openRename(),
         '?': () => host.bars.toggleHelp(),
         w: closeFocused,
@@ -200,14 +203,8 @@ export const mountShortcuts = (host: ShortcutsHost): Shortcuts => {
         f: () => host.find.toggle(),
         g: () => terms.tileAll(),
         z: () => terms.reopenClosed(),
-        k: () => {
-            const key = focusedKey();
-            if (key) host.keyboard.toggle(key);
-        },
-        p: () => {
-            const key = focusedKey();
-            if (key) host.panel.toggle(key);
-        },
+        k: withFocused((key) => host.keyboard.toggle(key)),
+        p: withFocused((key) => host.panel.toggle(key)),
     };
 
     const chordFor = (event: KeyboardEvent): (() => void) | undefined => {

@@ -65,8 +65,17 @@ export const createPtySession = (
         if (!screen) return;
         const lines = [...screen.lines];
         while (lines.length < rowCount) lines.push({ text: '', runs: [] });
-        lines[Math.min(rowCount - 1, lines.length)] = { text, runs: [] };
+        lines[rowCount - 1] = { text, runs: [] };
         screen = { ...screen, lines };
+    };
+
+    /** Stamp the final line and tell the host the session ended. */
+    const conclude = (text: string, disconnected = false): void => {
+        if (disconnected) isDisconnected = true;
+        stampScreen(text);
+        if (disconnected && screen) screen = { ...screen, cursor: null };
+        done(opened);
+        emitter.notify('exit');
     };
 
     /**
@@ -76,18 +85,7 @@ export const createPtySession = (
      */
     const markDisconnected = (): void => {
         if (disposed || isExited || isDisconnected) return;
-        isDisconnected = true;
-        stampScreen('[pty disconnected]');
-        if (screen) screen = { ...screen, cursor: null };
-        done(opened);
-        emitter.notify('exit');
-    };
-
-    /** Stamp the final line and tell the host the session ended. */
-    const conclude = (text: string): void => {
-        stampScreen(text);
-        done(opened);
-        emitter.notify('exit');
+        conclude('[pty disconnected]', true);
     };
 
     /** A lost transport: disconnect a live program, else fail the boot probe. */
@@ -121,6 +119,7 @@ export const createPtySession = (
             const msg = parsed as Omit<Partial<PtyScreen>, 'type'> & {
                 type?: string;
                 code?: number;
+                message?: string;
             };
             if (msg.type === 'screen' && msg.lines) {
                 cols = msg.cols ?? cols;
@@ -143,7 +142,9 @@ export const createPtySession = (
             }
             if (msg.type === 'exit') {
                 isExited = true;
-                conclude(`[process exited (${msg.code ?? '?'})]`);
+                conclude(
+                    msg.message ? `[${msg.message}]` : `[process exited (${msg.code ?? '?'})]`,
+                );
             }
         });
         ws.addEventListener('error', transportLost);

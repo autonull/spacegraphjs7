@@ -197,6 +197,7 @@
                 padding: 2px 7px;
             }
             #findbar button:hover,
+            #findbar button[aria-pressed='true'],
             #renamebar button:hover {
                 color: var(--accent);
                 border-color: var(--accent);
@@ -389,8 +390,8 @@
             <button
                 id="find-case"
                 type="button"
-                title="Case-insensitive match"
-                aria-label="Toggle case-insensitive find"
+                title="Toggle case sensitivity"
+                aria-label="Toggle case sensitivity"
                 aria-pressed="false"
             >
                 Aa

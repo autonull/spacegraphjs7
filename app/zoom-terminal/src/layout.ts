@@ -27,6 +27,8 @@ export type TermBase = {
     keyboardOffset?: [number, number];
     panelOpen?: boolean;
     panelSide?: 'left' | 'right';
+    /** Simulated window with a background job that keeps printing. */
+    worker?: boolean;
 };
 
 export type SavedTerm = TermBase & {
@@ -77,8 +79,8 @@ const LAYOUT_KEY = 'zoom-terminal:layout-v2';
  * along; PTY sessions relaunch fresh in their saved cwd (a PTY's
  * `restore()` is a no-op), so only sim lines are written and read back.
  */
-// Legacy/corrupt shapes are sanitized, never trusted (see text.ts): entries
-// without a usable grid/offset are dropped, dead fields go.
+// Legacy/corrupt shapes are sanitized, never trusted: entries without a
+// usable grid/offset are dropped, dead fields go.
 export const loadSaved = (): SavedTerm[] | undefined => sanitizeSavedTerms(storedJson(LAYOUT_KEY));
 
 export const seedDefs = (): readonly MakeDef[] => [
@@ -128,7 +130,6 @@ export const seedDefs = (): readonly MakeDef[] => [
 /** A window to create: the shared base plus its first words. */
 export type MakeDef = TermBase & {
     readonly boot: readonly string[];
-    readonly worker?: boolean;
     readonly cwd?: string;
 };
 
@@ -155,6 +156,7 @@ export const savedTermOf = (def: TermDef): SavedTerm => ({
     ...(def.titleCustom ? { titleCustom: true } : {}),
     ...(def.keyboardOpen ? { keyboardOpen: true } : {}),
     ...(def.keyboardOffset ? { keyboardOffset: def.keyboardOffset } : {}),
+    ...(def.worker ? { worker: true } : {}),
     ...(def.kind === 'sim' ? def.shell.snapshotState() : { cwd: def.shell.cwd?.() }),
 });
 
@@ -180,17 +182,16 @@ export const sanitizeSavedTerms = (value: unknown): SavedTerm[] | undefined => {
  */
 const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undefined => {
     if (!isRecord(value)) return undefined;
-    const raw = value;
-    const key = raw['key'];
-    const title = raw['title'];
-    const offset = pairOf(raw['offset']);
-    const grid = gridOf(raw);
+    const key = value['key'];
+    const title = value['title'];
+    const offset = pairOf(value['offset']);
+    const grid = gridOf(value);
     if (!usableKey(key, seen) || !usableTitle(title) || !offset || !grid) return undefined;
     seen.add(key);
-    const panelOffset = pairOf(raw['panelOffset']);
-    const keyboardOffset = pairOf(raw['keyboardOffset']);
-    const lines = stringsOf(raw['lines']);
-    const args = stringsOf(raw['args']);
+    const panelOffset = pairOf(value['panelOffset']);
+    const keyboardOffset = pairOf(value['keyboardOffset']);
+    const lines = stringsOf(value['lines']);
+    const args = stringsOf(value['args']);
     return {
         key,
         title,
@@ -201,19 +202,20 @@ const sanitizeSavedTerm = (value: unknown, seen: Set<string>): SavedTerm | undef
         scale: clamp(grid.scale, 0.4, 2.5),
         offset,
         ...(panelOffset ? { panelOffset } : {}),
-        ...(raw['keyboardOpen'] === true ? { keyboardOpen: true } : {}),
+        ...(value['keyboardOpen'] === true ? { keyboardOpen: true } : {}),
         ...(keyboardOffset ? { keyboardOffset } : {}),
-        ...(typeof raw['cwd'] === 'string' ? { cwd: raw['cwd'] } : {}),
+        ...(typeof value['cwd'] === 'string' ? { cwd: value['cwd'] } : {}),
         ...(lines?.length ? { lines } : {}),
-        ...(raw['panelOpen'] === true ? { panelOpen: true } : {}),
-        ...(raw['panelSide'] === 'left' || raw['panelSide'] === 'right'
-            ? { panelSide: raw['panelSide'] }
+        ...(value['panelOpen'] === true ? { panelOpen: true } : {}),
+        ...(value['panelSide'] === 'left' || value['panelSide'] === 'right'
+            ? { panelSide: value['panelSide'] }
             : {}),
-        ...(typeof raw['command'] === 'string' && raw['command']
-            ? { command: raw['command'] }
+        ...(typeof value['command'] === 'string' && value['command']
+            ? { command: value['command'] }
             : {}),
         ...(args?.length ? { args } : {}),
-        ...(raw['titleCustom'] === true ? { titleCustom: true } : {}),
+        ...(value['titleCustom'] === true ? { titleCustom: true } : {}),
+        ...(value['worker'] === true ? { worker: true } : {}),
     };
 };
 

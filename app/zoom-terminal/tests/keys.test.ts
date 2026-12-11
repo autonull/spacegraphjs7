@@ -17,6 +17,10 @@ describe('sequenceForToken', () => {
     test('shift takes the shifted face; ctrl takes the control code', () => {
         expect(sequenceForToken('q', { shift: true })).toBe('Q');
         expect(sequenceForToken('1', { shift: true })).toBe('!');
+        expect(sequenceForToken('\\', { shift: true })).toBe('|');
+        expect(sequenceForToken('[', { shift: true })).toBe('{');
+        expect(sequenceForToken(';', { shift: true })).toBe(':');
+        expect(sequenceForToken('`', { shift: true })).toBe('~');
         expect(sequenceForToken('c', { ctrl: true })).toBe('\x03');
         expect(sequenceForToken('Space', { ctrl: true })).toBe('\x00');
         // Ctrl wins over shift, and Shift+Tab is backtab, not a tab.

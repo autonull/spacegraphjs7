@@ -175,7 +175,7 @@ const terms = createTerms({
     },
 });
 
-const defOf = (key: string): TermDef | undefined => terms.defOf(key);
+const { defOf } = terms;
 
 /** The header mode chip: loud about real shells vs simulated fallback. */
 const paintMode = (): void => {
@@ -232,11 +232,9 @@ const worldRects = new Map<string, Rect>();
 /** The last fragments handed to `project()`: notes re-project through them. */
 let lastSpecs: readonly GraphSpec[] = [];
 
-/** Terminals in stacking order (raise-on-focus, C1); direction picks paint vs hit-test order. */
-const byZ = (direction: 1 | -1): TermDef[] =>
-    [...terms.defs].sort((a, b) => (a.z - b.z) * direction);
-const zAsc = (): TermDef[] => byZ(1);
-const zDesc = (): TermDef[] => byZ(-1);
+/** Terminals in stacking order (raise-on-focus, C1). */
+const zAsc = (): TermDef[] => [...terms.defs].sort((a, b) => a.z - b.z);
+const zDesc = (): TermDef[] => zAsc().reverse();
 
 const projection = mountProjection({
     defs: () => terms.defs,
@@ -316,11 +314,6 @@ const createSpace = (): void => {
 // ---------------------------------------------------------------------------
 // Satellites: control nodes parked beside their terminal (see satellite.ts).
 
-const termSizeOf = (def: TermDef): { width: number; height: number } => ({
-    width: def.columns * cellWidth(def.scale),
-    height: def.rows * cellHeight(def.scale),
-});
-
 // Camera fits (see camera.ts): everything frames through these three.
 const camera = createCamera({
     renderer,
@@ -347,8 +340,10 @@ const overNote = (point: TerminalCell): boolean =>
     });
 
 /** Whether a world point is over a DOM card (matrix/note) that intercepts presses. */
-const overDomSurface = (point: { x: number; y: number }): boolean =>
-    [...worldRects.values()].some((rect) => insideRect(point.x, point.y, rect)) || overNote(point);
+const overDomSurface = (point: { x: number; y: number }): boolean => {
+    for (const rect of worldRects.values()) if (insideRect(point.x, point.y, rect)) return true;
+    return overNote(point);
+};
 
 /** Frame chrome, or a docked plate, at a world point: not terminal content. */
 const overChrome = (point: { x: number; y: number }): boolean =>
@@ -369,7 +364,10 @@ const dockedAreaAt = (nodeId: string, point: { x: number; y: number }): string |
 const dockedHost = {
     stage,
     defOf,
-    termSize: termSizeOf,
+    termSize: (def: TermDef) => ({
+        width: def.columns * cellWidth(def.scale),
+        height: def.rows * cellHeight(def.scale),
+    }),
     pxPerUnit: () => pxPerUnit(),
     worldAt,
     overDom: overDomSurface,
@@ -555,13 +553,6 @@ mountPointer({
 // ---------------------------------------------------------------------------
 // Frames host
 
-/**
- * The frame's rect, projected from the window's model-space bounds.
- * `projectWorld` answers in the stage container's own coordinate space (the
- * canvas origin), which is exactly the space the frame is positioned in.
- */
-const noteRect = (key: string): Rect | undefined => notes?.rectOf(key);
-
 /** Frame stacking order, mirroring projection: terminals by z, notes last. */
 const frameKeys = (): readonly string[] => [
     ...zAsc().map((def) => def.key),
@@ -573,7 +564,7 @@ const frames = mountFrames({
     keys: frameKeys,
     defOf,
     statusOf: (key) => focus.statusOf(key),
-    worldRectOf: (key) => noteRect(key) ?? worldRects.get(key),
+    worldRectOf: (key) => notes?.rectOf(key) ?? worldRects.get(key),
     pxPerUnit,
     worldAt,
     colors: CHROME,

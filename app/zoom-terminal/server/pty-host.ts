@@ -16,10 +16,10 @@
  *   server → {type:'history', rev, lines:[string]}  // absolute buffer lines, oldest first;
  *                                // unchanged buffer → {type:'history', rev} with no lines
  *   server → {type:'screen', cols, rows, top, history, altScreen, mouse, bracketedPaste, appCursor, cursor, lines:[{text, runs}]}
- *   server → {type:'exit', code}
+ *   server → {type:'exit', code, message?}  // message: why it ended (e.g. spawn failed)
  */
 import { createServer } from 'node:http';
-import { readlinkSync } from 'node:fs';
+import { existsSync, readlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { WebSocketServer, type WebSocket } from 'ws';
 // @xterm/headless is CJS: the named ESM export does not exist at runtime.
@@ -43,10 +43,17 @@ const HOST = '127.0.0.1';
 const SHELL = process.env.ZOOM_TERMINAL_SHELL || process.env.SHELL || '/bin/bash';
 const SCROLLBACK = Number(process.env.ZOOM_TERMINAL_SCROLLBACK ?? 5000);
 
-/** Client-requested grid, clamped to what a mirror can hold. */
+/** One axis of a client-requested grid, clamped to what a mirror can hold. */
+const clampAxis = (value: number | undefined, fallback: number, min: number, max: number): number =>
+    clamp(
+        typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : fallback,
+        min,
+        max,
+    );
+
 const clampSize = (msg: { cols?: number; rows?: number }): { cols: number; rows: number } => ({
-    cols: clamp(Math.floor(msg.cols ?? 80), MIRROR_MIN_COLUMNS, MIRROR_MAX_COLUMNS),
-    rows: clamp(Math.floor(msg.rows ?? 24), MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
+    cols: clampAxis(msg.cols, 80, MIRROR_MIN_COLUMNS, MIRROR_MAX_COLUMNS),
+    rows: clampAxis(msg.rows, 24, MIRROR_MIN_ROWS, MIRROR_MAX_ROWS),
 });
 
 const http = createServer((req, res) => {
@@ -131,22 +138,48 @@ wss.on('connection', (ws: WebSocket) => {
         switch (msg.type) {
             case 'spawn': {
                 const { cols, rows } = clampSize(msg);
+                const [file, args] = msg.command
+                    ? [msg.command, [...(msg.args ?? [])]]
+                    : [SHELL, []];
+                proc?.kill();
+                proc = undefined;
+                if (pushTimer) clearTimeout(pushTimer);
+                pushTimer = undefined;
+                viewTop = undefined;
+                cwd = '';
+                winTitle = '';
+                historyCache = undefined;
+                historyCacheRev = -1;
+                historyRev = 0;
+                let nextProc: pty.IPty;
+                try {
+                    nextProc = pty.spawn(file, args, {
+                        name: 'xterm-256color',
+                        cols,
+                        rows,
+                        cwd: msg.cwd && existsSync(msg.cwd) ? msg.cwd : homedir(),
+                        env: { ...process.env, TERM: 'xterm-256color' },
+                    });
+                } catch (error) {
+                    const detail = error instanceof Error ? error.message : String(error);
+                    if (ws.readyState === ws.OPEN)
+                        ws.send(
+                            JSON.stringify({
+                                type: 'exit',
+                                code: 127,
+                                message: `spawn failed: ${detail}`,
+                            }),
+                        );
+                    ws.close();
+                    return;
+                }
                 term = new TerminalCtor({
                     cols,
                     rows,
                     allowProposedApi: true,
                     scrollback: SCROLLBACK,
                 });
-                const [file, args] = msg.command
-                    ? [msg.command, [...(msg.args ?? [])]]
-                    : [SHELL, []];
-                proc = pty.spawn(file, args, {
-                    name: 'xterm-256color',
-                    cols,
-                    rows,
-                    cwd: msg.cwd && msg.cwd.length ? msg.cwd : homedir(),
-                    env: { ...process.env, TERM: 'xterm-256color' },
-                });
+                proc = nextProc;
                 // Mirror replies (capability answers the program queries for).
                 term.onData((data) => proc?.write(data));
                 term.onTitleChange((title) => {
@@ -229,6 +262,10 @@ wss.on('connection', (ws: WebSocket) => {
     });
 
     ws.on('close', () => {
+        if (pushTimer) clearTimeout(pushTimer);
+        proc?.kill();
+    });
+    ws.on('error', () => {
         if (pushTimer) clearTimeout(pushTimer);
         proc?.kill();
     });

@@ -156,13 +156,5 @@ export const fractionSize = (value: number, fraction: number, min: number, max: 
     clamp(value * fraction, min, max);
 
 /** Point in a world rect (x/y origin, y up), edges included. */
-export const insideRect = (
-    x: number,
-    y: number,
-    rect: {
-        readonly x: number;
-        readonly y: number;
-        readonly width: number;
-        readonly height: number;
-    },
-): boolean => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+export const insideRect = (x: number, y: number, rect: Rect): boolean =>
+    x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;

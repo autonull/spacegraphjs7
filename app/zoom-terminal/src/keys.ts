@@ -50,6 +50,12 @@ const SHIFTED: Readonly<Record<string, string>> = {
     ',': '<',
     '.': '>',
     '/': '?',
+    '[': '{',
+    ']': '}',
+    '\\': '|',
+    ';': ':',
+    "'": '"',
+    '`': '~',
 };
 
 export type KeySequenceMods = {

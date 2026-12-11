@@ -24,9 +24,10 @@ text, pin state and placement — and a pinned welcome note greets a first run.
 Terminals also carry an on-screen keyboard satellite (the `⌨` head button, or
 `Ctrl+Shift+K`): a keybed docked beneath the window whose keys type into that
 terminal — sticky `⇧`/`⌃`/`⌥` modifiers included (tap `⌃`, then `C`, for
-Ctrl+C), a navigation row (Home/PgUp/PgDn/End/Del), and hold-to-repeat on
-every non-modifier key — for mouse and touch use. Drag its head to park
-it, `×` hides it.
+Ctrl+C), a navigation row (Home/PgUp/PgDn/End/Del), a punctuation row
+(Shift reaches `|`, `{}`, `:`, `"` and `~`), and hold-to-repeat on every
+non-modifier key — for mouse and touch use. Drag its head to park it, `×`
+hides it.
 
 Every terminal also carries a pop-out control satellite (the `⚙` head button, or
 `Ctrl+Shift+P` for the focused window): a docked world surface beside the

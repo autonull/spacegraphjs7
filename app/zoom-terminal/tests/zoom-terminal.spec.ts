@@ -1762,6 +1762,19 @@ test('the anchored wheel keeps the cell under the pointer', async ({ page }) => 
     expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(20);
 });
 
+test('a failed PTY spawn closes only its window', async ({ page }) => {
+    await page.goto('/?mode=pty&program=/definitely/not/a/program');
+    await readyOf(page);
+    // The host answers the failed spawn instead of crashing the socket: the
+    // bad window reports and closes, and its neighbours keep running.
+    await expect
+        .poll(async () => (await defsOf(page)).some((def) => def.key === 'build'), {
+            timeout: 8000,
+        })
+        .toBe(false);
+    expect((await defsOf(page)).map((def) => def.key)).toEqual(['shell', 'logs', 'notes']);
+});
+
 test('a severed PTY transport closes the window as disconnected, reopenable', async ({ page }) => {
     await severPty(page, 'shell');
     await page.waitForTimeout(900);
@@ -1838,6 +1851,30 @@ test('sim scrollback survives reload with the layout', async ({ page }) => {
     const text = await textOf(page, 'shell');
     expect(text).toContain('zoom-shell — main shell');
     expect(text).toContain('ZT_SCROLLBACK_MARKER');
+    // The seeded log worker restarts from the saved layout, not just its text.
+    expect((await statusOf(page, 'logs')).busy).toBe(true);
+});
+
+test('the simulated shell guards its filesystem and clears the view', async ({ page }) => {
+    await page.goto('/?mode=sim');
+    await readyOf(page);
+    await typeIn(page, 'shell', 'mkdir drafts');
+    await typeIn(page, 'shell', 'mkdir drafts');
+    await typeIn(page, 'shell', 'touch missing/file');
+    await typeIn(page, 'shell', 'cat src');
+    await typeIn(page, 'shell', 'echo ZT_CLEAR_ME');
+    await expect
+        .poll(async () => await textOf(page, 'shell'), { timeout: 5000 })
+        .toContain('ZT_CLEAR_ME');
+    const text = await textOf(page, 'shell');
+    expect(text).toContain('mkdir: drafts: already exists');
+    expect(text).toContain('touch: no such directory: missing/file');
+    expect(text).toContain('cat: src: is a directory');
+    expect(text).toContain('ZT_CLEAR_ME');
+    await typeIn(page, 'shell', 'clear');
+    await expect
+        .poll(async () => await textOf(page, 'shell'), { timeout: 5000 })
+        .not.toContain('ZT_CLEAR_ME');
 });
 
 test('a program-set window title names the window head', async ({ page }) => {

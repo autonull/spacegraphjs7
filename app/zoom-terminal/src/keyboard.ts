@@ -57,6 +57,16 @@ const ROWS: readonly (readonly KbdKey[])[] = [
         { token: 'Enter', label: '⏎', wide: true },
     ],
     [...row('zxcvbnm'), ...row(',./')],
+    // Punctuation the letter rows cannot reach: Shift turns these into
+    // braces, a pipe, a colon, a quote and a tilde (see keys.ts SHIFTED).
+    [
+        { token: '[', label: '[' },
+        { token: ']', label: ']' },
+        { token: '\\', label: '\\' },
+        { token: ';', label: ';' },
+        { token: "'", label: "'" },
+        { token: '`', label: '`' },
+    ],
     [
         { token: 'Home', label: 'Home', wide: true },
         { token: 'PageUp', label: 'PgUp', wide: true },

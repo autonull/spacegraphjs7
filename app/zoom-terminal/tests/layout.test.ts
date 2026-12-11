@@ -127,6 +127,19 @@ describe('sanitizeSavedTerms', () => {
         expect(plain?.titleCustom).toBeUndefined();
     });
 
+    test('a background worker flag survives; other values do not', () => {
+        const base = {
+            key: 'logs',
+            title: 'logs',
+            columns: 84,
+            rows: 16,
+            scale: 1,
+            offset: [0, 0],
+        };
+        expect(sanitizeSavedTerms([{ ...base, worker: true }])?.[0]?.worker).toBe(true);
+        expect(sanitizeSavedTerms([{ ...base, worker: 'yes' }])?.[0]?.worker).toBeUndefined();
+    });
+
     test('non-array and all-invalid values yield undefined', () => {
         expect(sanitizeSavedTerms('nope')).toBeUndefined();
         expect(sanitizeSavedTerms(null)).toBeUndefined();

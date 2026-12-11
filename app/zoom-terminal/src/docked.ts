@@ -99,14 +99,17 @@ export type DockedConfig = DockedHost & {
 };
 
 export const createDocked = (cfg: DockedConfig): Docked => {
-    /** Defs from the latest projection, for host-side hit resolution. */
+    /** Defs from the latest projection, topmost first, for hit resolution. */
     let known: readonly TermDef[] = [];
+    let stacked: readonly TermDef[] = [];
     /** Stacking rank per key from that projection (sorted once, not per node). */
     let ranks = new Map<string, number>();
 
     const remember = (defs: readonly TermDef[]): void => {
+        if (known === defs) return;
         known = defs;
-        ranks = new Map([...defs].sort((a, b) => a.z - b.z).map((def, rank) => [def.key, rank]));
+        stacked = [...defs].sort((a, b) => b.z - a.z);
+        ranks = new Map(stacked.map((def, index) => [def.key, defs.length - 1 - index]));
     };
 
     const rectOf = (def: TermDef): Rect => {
@@ -114,9 +117,9 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         return { x: position[0] - width / 2, y: position[1] - height / 2, width, height };
     };
 
-    /** The first open plate under a world point (latest projection only). */
+    /** The topmost open plate under a world point (latest projection only). */
     const defAt = (point: { x: number; y: number }): TermDef | undefined =>
-        known.find((def) => def[cfg.openField] && insideRect(point.x, point.y, rectOf(def)));
+        stacked.find((def) => def[cfg.openField] && insideRect(point.x, point.y, rectOf(def)));
 
     const nodeOf = (def: TermDef): RenderModel['nodes'][number] => {
         const { width, height, position } = cfg.geometry(def, cfg.termSize(def));

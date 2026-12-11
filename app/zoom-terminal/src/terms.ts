@@ -105,7 +105,7 @@ export const createTerms = (host: TermsHost): Terms => {
             ...base,
             shell,
             kind: isPty ? 'pty' : 'sim',
-            args: base.args ? [...base.args] : undefined,
+            worker: worker ?? false,
             titleCustom: base.titleCustom ?? false,
             keyboardOpen: base.keyboardOpen ?? false,
             panelOpen: base.panelOpen ?? false,
@@ -231,10 +231,8 @@ export const createTerms = (host: TermsHost): Terms => {
         );
     };
 
-    /** A closed window, capturable for reopen: the saved-layout shape. */
-    type ClosedTerm = SavedTerm & { readonly titleCustom: boolean };
-
-    const closedStack: ClosedTerm[] = [];
+    /** Closed windows, capturable for reopen (the saved-layout shape). */
+    const closedStack: SavedTerm[] = [];
 
     const reopenClosed = (): void => {
         const closed = closedStack.pop();

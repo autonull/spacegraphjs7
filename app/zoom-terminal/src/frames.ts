@@ -31,8 +31,6 @@ import {
 export { FRAME_METRICS };
 export const HEAD_H = FRAME_METRICS.headH;
 
-export type FrameKind = 'terminal' | 'note';
-
 export type FrameStatus = {
     /** Output arrived since the window was last focused. */
     readonly unread: boolean;
@@ -180,7 +178,6 @@ const rightItemsOf = (def: TermDef | undefined, status: FrameStatus) => {
 };
 
 export const mountFrames = (host: FramesHost): FramesHandle => {
-    const kindOf = (key: string): FrameKind => (host.defOf(key) ? 'terminal' : 'note');
     let focusedKey: string | undefined;
     let prevSpecs = new Map<string, string>();
     let gesture: Gesture | undefined;
@@ -254,7 +251,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             presses.set(event.pointerId, press);
             const point = host.worldAt(event.clientX, event.clientY);
             if (!point) return;
-            for (const key of host.keys()) {
+            // Keys arrive bottom-to-top; grips and pips are hit topmost-first.
+            for (const key of [...host.keys()].reverse()) {
                 const chrome = chromeRectsOf(key);
                 if (!chrome) continue;
                 if (insideRect(point.x, point.y, chrome.grip)) {
@@ -308,20 +306,19 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
     };
 
     const buildSpecs = (): RenderNode[] =>
-        host
-            .keys()
-            .map((key, index) => buildSpec(key, index))
-            .filter((spec): spec is RenderNode => spec !== undefined);
+        host.keys().flatMap((key, index) => {
+            const spec = buildSpec(key, index);
+            return spec ? [spec] : [];
+        });
+
+    /** Spec ids and their serialized shapes, for the changed-only patch. */
+    const specIndex = (specs: readonly RenderNode[]): Map<string, string> =>
+        new Map(specs.map((spec) => [spec.id, JSON.stringify(spec)]));
 
     const syncChrome = (): void => {
         const specs = buildSpecs();
-        const changed: RenderNode[] = [];
-        const next = new Map<string, string>();
-        for (const spec of specs) {
-            const json = JSON.stringify(spec);
-            next.set(spec.id, json);
-            if (prevSpecs.get(spec.id) !== json) changed.push(spec);
-        }
+        const next = specIndex(specs);
+        const changed = specs.filter((spec) => prevSpecs.get(spec.id) !== next.get(spec.id));
         const removed = [...prevSpecs.keys()].filter((id) => !next.has(id));
         prevSpecs = next;
         if (changed.length || removed.length) host.applyFrameNodes(changed, removed);
@@ -329,7 +326,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
 
     const nodes = (): RenderNode[] => {
         const specs = buildSpecs();
-        prevSpecs = new Map(specs.map((spec) => [spec.id, JSON.stringify(spec)]));
+        prevSpecs = specIndex(specs);
         return specs;
     };
 
@@ -397,7 +394,7 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
         }
         const dx = world.x - g.startWorld.x;
         const dy = world.y - g.startWorld.y;
-        if (kindOf(g.key) === 'note') {
+        if (!host.defOf(g.key)) {
             host.onNoteResize(
                 g.key,
                 g.rect.width + dx,

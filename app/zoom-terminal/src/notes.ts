@@ -105,7 +105,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         saveTimer = setTimeout(save, 300);
     };
 
-    const find = (key: string): Note | undefined => notes.find((note) => note.n === nOf(key));
+    const findNote = (key: string): Note | undefined => notes.find((note) => note.n === nOf(key));
 
     /** The notes that live in the world (pinned ones are HUD widgets). */
     const worldNotes = (): Note[] => notes.filter((note) => !note.pinned);
@@ -117,7 +117,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
 
     /** Mutate one note, then persist (debounced) and re-project. */
     const mutate = (key: string, fn: (note: Note) => void): void => {
-        const note = find(key);
+        const note = findNote(key);
         if (!note) return;
         fn(note);
         scheduleSave();
@@ -173,7 +173,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const togglePin = (key: string): void => {
-        const note = find(key);
+        const note = findNote(key);
         if (!note) return;
         if (!note.pinned) {
             // World → screen: keep the note where the eye left it.
@@ -217,7 +217,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const remove = (key: string): void => {
-        const note = find(key);
+        const note = findNote(key);
         if (!note) return;
         disposeWidget(note.n);
         notes.splice(notes.indexOf(note), 1);
@@ -251,7 +251,29 @@ export const mountNotes = (host: NotesHost): NotesController => {
         focusBody(counter);
     };
 
+    /** One stored note, sanitized; `pinned` overrides for the legacy HUD shape. */
+    const saneNote = (value: unknown, pinned = false): Note | undefined => {
+        if (!isRecord(value)) return undefined;
+        const n = finiteNumber(value['n']);
+        if (n === undefined) return undefined;
+        const sizeOf = (field: string, fallback: number, min: number): number =>
+            Math.max(min, finiteNumber(value[field]) ?? fallback);
+        return {
+            n,
+            text: typeof value['text'] === 'string' ? value['text'] : '',
+            pinned: pinned || value['pinned'] === true,
+            x: finiteNumber(value['x']) ?? 0,
+            y: finiteNumber(value['y']) ?? 0,
+            width: sizeOf('width', DEFAULT_WIDTH, NOTE_MIN_WIDTH),
+            height: sizeOf('height', DEFAULT_HEIGHT, NOTE_MIN_HEIGHT),
+        };
+    };
+
     const restore = (): void => {
+        const saved = storedJson(STORAGE_KEY);
+        // v1 notes were fixed HUD widgets: sanitize them pinned to the defaults.
+        const legacy = Array.isArray(saved) ? undefined : storedJson(LEGACY_KEY);
+        const source = Array.isArray(saved) ? saved : Array.isArray(legacy) ? legacy : [];
         const seen = new Set<number>();
         const adopt = (note: Note): void => {
             if (seen.has(note.n)) return;
@@ -260,42 +282,17 @@ export const mountNotes = (host: NotesHost): NotesController => {
             counter = Math.max(counter, note.n);
             if (note.pinned) mountWidget(note);
         };
-        const num = (value: unknown, fallback: number): number => finiteNumber(value) ?? fallback;
-        const sane = (raw: unknown): Note | undefined => {
-            if (!isRecord(raw)) return undefined;
-            const entry = raw;
-            if (typeof entry['n'] !== 'number' || !Number.isFinite(entry['n'])) return undefined;
-            return {
-                n: entry['n'],
-                text: typeof entry['text'] === 'string' ? entry['text'] : '',
-                pinned: entry['pinned'] === true,
-                x: num(entry['x'], 0),
-                y: num(entry['y'], 0),
-                width: Math.max(NOTE_MIN_WIDTH, num(entry['width'], DEFAULT_WIDTH)),
-                height: Math.max(NOTE_MIN_HEIGHT, num(entry['height'], DEFAULT_HEIGHT)),
-            };
-        };
-        const parsed = storedJson(STORAGE_KEY);
-        if (Array.isArray(parsed)) {
-            for (const entry of parsed) {
-                const note = sane(entry);
-                if (note) adopt(note);
-            }
-            return;
+        for (const entry of source) {
+            const note = saneNote(entry, legacy !== undefined);
+            if (note) adopt(note);
         }
-        // v1 notes were fixed HUD widgets with no geometry of their own:
-        // the same sanitizer, pinned, geometry at the defaults.
-        const legacy = storedJson(LEGACY_KEY);
-        if (Array.isArray(legacy) && legacy.length) {
-            for (const entry of legacy) {
-                const note = sane(entry);
-                if (note) adopt({ ...note, pinned: true });
-            }
+        if (Array.isArray(saved)) return;
+        if (source.length) {
             save();
             return;
         }
         counter = 1;
-        const welcome: Note = {
+        adopt({
             n: 1,
             text: [
                 'welcome to the zooming terminal',
@@ -308,8 +305,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             y: 0,
             width: DEFAULT_WIDTH,
             height: DEFAULT_HEIGHT,
-        };
-        adopt(welcome);
+        });
         save();
     };
 
@@ -320,7 +316,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
     host.stage.addEventListener('input', (event) => {
         const id = nodeIdOf(event);
         if (!id?.startsWith('note:')) return;
-        const note = find(id);
+        const note = findNote(id);
         if (!note) return;
         note.text = targetOf(event)?.textContent ?? '';
         scheduleSave();
@@ -372,12 +368,12 @@ export const mountNotes = (host: NotesHost): NotesController => {
             })),
         keys: () => worldNotes().map((note) => noteKey(note.n)),
         rectOf: (key) => {
-            const note = find(key);
+            const note = findNote(key);
             return note && !note.pinned
                 ? { x: note.x, y: note.y, width: note.width, height: note.height }
                 : undefined;
         },
-        textOf: (key) => find(key)?.text,
+        textOf: (key) => findNote(key)?.text,
         move: (key, dx, dy) =>
             mutate(key, (note) => {
                 note.x += dx;

@@ -174,6 +174,7 @@ export const mountFind = (host: FindHost): Find => {
         if (!state) return;
         state.insensitive = !state.insensitive;
         setPressed(host.caseButton, state.insensitive);
+        host.status(state.insensitive ? 'find: ignoring case' : 'find: matching case');
         refresh();
         host.repaint();
     });
