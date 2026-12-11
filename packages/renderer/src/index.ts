@@ -272,6 +272,24 @@ export type RenderNode = {
     data?: Record<string, unknown>;
 };
 
+/**
+ * A world-space rectangle a host paints over the space (text selection, find
+ * matches): `x`/`y` are the minimum corner in the y-up world frame (the
+ * `projectWorldRect` convention), `z` defaults to the content plane. `fill`
+ * and `stroke` are CSS colours; the backend projects and paints, so the host
+ * never measures pixels. A backend without the `overlayQuads` capability
+ * ignores them.
+ */
+export type OverlayQuad = {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    z?: number;
+    fill?: string;
+    stroke?: string;
+};
+
 export type RenderEdge = {
     id: string;
     source: string;
@@ -399,6 +417,12 @@ export type RendererCapabilities = {
      * affordance framing; hosts may still draw their own from the field.
      */
     affordanceFrames?: boolean;
+    /**
+     * The backend paints host-pushed `OverlayQuad`s (world rects) on its own
+     * overlay and tracks the camera itself. Omitted means no host quads; the
+     * host keeps its own overlay path.
+     */
+    overlayQuads?: boolean;
 };
 
 export type RendererViewport = {
@@ -512,6 +536,14 @@ export type GraphRenderer = {
     /** Apply a depth treatment; a renderer that does not support the mode must no-op, never throw. */
     setDepth(depth: DepthMode): void;
     setSelection(ids: readonly string[]): void;
+    /**
+     * Replace the host-painted overlay quads (world rects: selection, find
+     * highlights). Optional: a renderer without the `overlayQuads` capability
+     * leaves it out, and the host keeps its own overlay path. The backend
+     * redraws the quads as its camera moves; the host only re-pushes when the
+     * rects themselves change. An empty list clears the overlay.
+     */
+    setOverlayQuads?(quads: readonly OverlayQuad[]): void;
     setViewport(viewport: RendererViewport): void;
     /**
      * Fly the camera to a stored viewport. A host that returns to an earlier
@@ -578,7 +610,8 @@ export type RendererCapability =
     | 'multiPointerHover'
     | 'hitAreas'
     | 'nativeWidgets'
-    | 'affordanceFrames';
+    | 'affordanceFrames'
+    | 'overlayQuads';
 
 /**
  * One query shape for every capability axis. Flag queries reuse `RendererCapability`; axis queries
@@ -637,6 +670,7 @@ export function supports(
         case 'multiPointerHover':
         case 'hitAreas':
         case 'affordanceFrames':
+        case 'overlayQuads':
             return capabilities[capability] === true;
         default:
             return capabilities[capability];

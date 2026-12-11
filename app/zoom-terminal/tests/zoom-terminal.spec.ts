@@ -109,6 +109,38 @@ const boot = async (page: Page): Promise<void> => {
     await readyOf(page);
 };
 
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * Whether the adapter's overlay canvas painted inside a screen box (selection
+ * and find highlights are canvas quads now, not DOM blocks). The probe insets
+ * by a pixel so a hairline outline on the box edge cannot satisfy it.
+ */
+const overlayPaintedIn = (page: Page, box: Box): Promise<boolean> =>
+    page.evaluate((rect) => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+            'canvas[data-sg-affordance-overlay]',
+        );
+        if (!canvas?.width || !canvas.height) return false;
+        const bounds = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / bounds.width;
+        const scaleY = canvas.height / bounds.height;
+        const left = Math.max(0, Math.floor((rect.x + 1 - bounds.left) * scaleX));
+        const top = Math.max(0, Math.floor((rect.y + 1 - bounds.top) * scaleY));
+        const width = Math.max(
+            0,
+            Math.min(canvas.width - left, Math.floor((rect.width - 2) * scaleX)),
+        );
+        const height = Math.max(
+            0,
+            Math.min(canvas.height - top, Math.floor((rect.height - 2) * scaleY)),
+        );
+        if (!width || !height) return false;
+        const data = canvas.getContext('2d')!.getImageData(left, top, width, height).data;
+        for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) return true;
+        return false;
+    }, box);
+
 /** A row's screen box, from the matrix's own pitch. */
 const rowBox = async (page: Page, key: string, y: number) => {
     const matrix = await matrixOf(page, key);
@@ -581,10 +613,10 @@ test('dragging selects text and Ctrl+Shift+C copies it', async ({ page }) => {
     expect(picked?.key).toBe('shell');
     expect(picked?.text).toContain('ZT_SELECT_ME');
 
-    // The highlight sits on the row it selects, not next to it.
-    const highlight = (await page.locator('.zt-selection').first().boundingBox())!;
-    expect(Math.abs(highlight.y - first.y)).toBeLessThan(4);
-    expect(Math.abs(highlight.height - first.height)).toBeLessThan(4);
+    // The highlight paints on the adapter overlay canvas over the row it
+    // selects (no DOM selection layer exists any more).
+    expect(await page.locator('.zt-selection-layer').count()).toBe(0);
+    await expect.poll(() => overlayPaintedIn(page, first)).toBe(true);
 
     await page.keyboard.press('Control+Shift+KeyC');
     await page.waitForTimeout(250);
@@ -593,7 +625,7 @@ test('dragging selects text and Ctrl+Shift+C copies it', async ({ page }) => {
     // The first Esc drops the selection; the keyboard stays on the window.
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
-    expect(await page.locator('.zt-selection').count()).toBe(0);
+    await expect.poll(() => overlayPaintedIn(page, first)).toBe(false);
     expect(await selectionOf(page)).toBeUndefined();
     expect(await focusedOf(page)).toBe('shell');
 });
@@ -1089,16 +1121,20 @@ test('find highlights matches in the focused terminal and steps through them', a
     await page.keyboard.type('7');
     await page.waitForTimeout(300);
     expect(await page.locator('#find-count').textContent()).toBe('1/1');
-    await expect(page.locator('.zt-find-current')).toHaveCount(1);
-    // The highlight block sits over the matched cell, inside the matrix.
-    const highlight = (await page.locator('.zt-find-current').boundingBox())!;
-    const matrix = await matrixOf(page, 'shell');
-    expect(highlight.x).toBeGreaterThanOrEqual(matrix.box.x - 1);
-    expect(highlight.y).toBeGreaterThanOrEqual(matrix.box.y - 1);
-    expect(highlight.x + highlight.width).toBeLessThanOrEqual(matrix.box.x + matrix.box.width + 1);
-    expect(highlight.y + highlight.height).toBeLessThanOrEqual(
-        matrix.box.y + matrix.box.height + 1,
+    // The current-match highlight paints on the overlay canvas over the
+    // matched cell (the lone `7` line's first cell), inside the matrix.
+    expect(await page.locator('.zt-find-current').count()).toBe(0);
+    const line = await page.evaluate(() =>
+        window.__zt
+            .text('shell')
+            .split('\n')
+            .findIndex((text) => text.trim() === '7'),
     );
+    expect(line).toBeGreaterThanOrEqual(0);
+    const row = await rowBox(page, 'shell', line);
+    const columns = (await defOf(page, 'shell')).columns;
+    const cell = { ...row, width: row.width / columns };
+    await expect.poll(() => overlayPaintedIn(page, cell)).toBe(true);
     await page.keyboard.press('Enter');
     await page.waitForTimeout(200);
     expect(await page.locator('#find-count').textContent()).toBe('1/1');
@@ -1122,7 +1158,16 @@ test('find can match case-insensitively from the find bar', async ({ page }) => 
     await page.waitForTimeout(300);
     await expect(page.locator('#find-case')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.locator('#find-count').textContent()).toBe('1/1');
-    await expect(page.locator('.zt-find-current')).toHaveCount(1);
+    expect(await page.locator('.zt-find-current').count()).toBe(0);
+    const line = await page.evaluate(() =>
+        window.__zt
+            .text('shell')
+            .split('\n')
+            .findIndex((text) => text.includes('seq 1 12')),
+    );
+    expect(line).toBeGreaterThanOrEqual(0);
+    const row = await rowBox(page, 'shell', line);
+    await expect.poll(() => overlayPaintedIn(page, row)).toBe(true);
     await page.locator('#find-case').click();
     await page.waitForTimeout(300);
     expect(await page.locator('#find-count').textContent()).toBe('0/0');
@@ -1354,7 +1399,18 @@ test('find steps to a match older than the viewport and scrolls to it', async ({
     await page.keyboard.type('ZT_OLD_TOKEN');
     await page.waitForTimeout(900);
     expect(await page.locator('#find-count').textContent()).toBe('1/2');
-    await expect(page.locator('.zt-find-current')).toHaveCount(1);
+    expect(await page.locator('.zt-find-current').count()).toBe(0);
+    const matrix = await matrixOf(page, 'shell');
+    await expect
+        .poll(() =>
+            overlayPaintedIn(page, {
+                x: matrix.box.x,
+                y: matrix.box.y,
+                width: matrix.box.width,
+                height: matrix.box.height,
+            }),
+        )
+        .toBe(true);
     const history = await historyOf(page, 'shell');
     expect(history?.offset ?? 0).toBeGreaterThan(0);
 });

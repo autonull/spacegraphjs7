@@ -197,6 +197,11 @@ describe('@spacegraphjs/renderer contract', () => {
         expect(supports(capabilities({ projections: ['2d', '3d'] }), '3d')).toBe(true);
     });
 
+    test('supports resolves overlay quads', () => {
+        expect(supports(capabilities(), 'overlayQuads')).toBe(false);
+        expect(supports(capabilities({ overlayQuads: true }), 'overlayQuads')).toBe(true);
+    });
+
     test('supports resolves multi-pointer hover and affordance frames', () => {
         expect(supports(capabilities(), 'multiPointerHover')).toBe(false);
         expect(supports(capabilities(), 'affordanceFrames')).toBe(false);

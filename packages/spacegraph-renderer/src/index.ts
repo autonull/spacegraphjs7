@@ -7,6 +7,7 @@ import {
     type Projection,
     type RendererCapabilities,
     rendererCapabilities,
+    type OverlayQuad,
     type RendererViewport,
     type RenderModel,
     type RenderTheme,
@@ -44,6 +45,7 @@ const CAPABILITIES: RendererCapabilities = rendererCapabilities({
     hitAreas: true,
     widgetKinds: [...WIDGET_KINDS],
     affordanceFrames: true,
+    overlayQuads: true,
     widgetSlots: [...WIDGET_SLOTS],
     motionVerbs: [...CAMERA_MOTION_VERBS],
     sceneFeatures: [...SCENE_FEATURES],
@@ -65,6 +67,9 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     #overlayDpr = 1;
     #resizeObserver: ResizeObserver | undefined;
     #hovered = new Map<number, string>();
+    // Host-pushed world rects (selection/find highlights), redrawn from this
+    // list on every camera/drag/resize pass so the host never re-measures.
+    #overlayQuads: readonly OverlayQuad[] = [];
 
     async mount(
         container: HTMLElement,
@@ -291,6 +296,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         this.#overlay?.remove();
         this.#overlay = null;
         this.#hovered.clear();
+        this.#overlayQuads = [];
         this.#sg?.dispose();
         this.#sg = null;
         this.#nodeTypes.clear();
@@ -313,9 +319,9 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         });
         container.append(canvas);
         this.#overlay = canvas;
-        this.#resizeObserver = new ResizeObserver(() => this.#drawAffordanceFrames());
+        this.#resizeObserver = new ResizeObserver(() => this.#drawOverlay());
         this.#resizeObserver.observe(container);
-        this.#drawAffordanceFrames();
+        this.#drawOverlay();
     }
 
     #sizeOverlay(): { width: number; height: number } | undefined {
@@ -334,7 +340,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         return { width, height };
     }
 
-    #drawAffordanceFrames(): void {
+    #drawOverlay(): void {
         const canvas = this.#overlay;
         const sg = this.#sg;
         const size = this.#sizeOverlay();
@@ -343,11 +349,40 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
         if (!ctx) return;
         ctx.setTransform(this.#overlayDpr, 0, 0, this.#overlayDpr, 0, 0);
         ctx.clearRect(0, 0, size.width, size.height);
-        if (!this.#hovered.size) return;
+        if (!this.#hovered.size && !this.#overlayQuads.length) return;
         const glRect = sg.renderer.renderer.domElement.getBoundingClientRect();
         const overlayRect = canvas.getBoundingClientRect();
         const offsetX = glRect.left - overlayRect.left;
         const offsetY = glRect.top - overlayRect.top;
+        // Host quads first (content highlights), affordance outlines above.
+        for (const quad of this.#overlayQuads) {
+            const z = quad.z ?? 0;
+            const corners = [
+                [quad.x, quad.y],
+                [quad.x + quad.width, quad.y],
+                [quad.x + quad.width, quad.y + quad.height],
+                [quad.x, quad.y + quad.height],
+            ]
+                .map(([x, y]) => this.projectWorld([x!, y!, z]))
+                .map((corner) =>
+                    corner ? { x: corner.x + offsetX, y: corner.y + offsetY } : undefined,
+                );
+            if (corners.some((corner) => !corner)) continue;
+            ctx.beginPath();
+            corners.forEach((corner, index) =>
+                index ? ctx.lineTo(corner!.x, corner!.y) : ctx.moveTo(corner!.x, corner!.y),
+            );
+            ctx.closePath();
+            if (quad.fill) {
+                ctx.fillStyle = quad.fill;
+                ctx.fill();
+            }
+            if (quad.stroke) {
+                ctx.strokeStyle = quad.stroke;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
         for (const id of this.#hovered.values()) {
             const node = sg.graph.queryEngine.getNode(id);
             if (!node) continue;
@@ -390,6 +425,11 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             }
             ctx.restore();
         }
+    }
+
+    setOverlayQuads(quads: readonly OverlayQuad[]): void {
+        this.#overlayQuads = [...quads];
+        this.#drawOverlay();
     }
 
     // Expose the animation controller for benchmarking and frame metrics.
@@ -457,7 +497,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
                 ...(pointerId !== undefined ? { pointerId } : {}),
                 ...(areaId !== undefined ? { areaId } : {}),
             });
-            this.#drawAffordanceFrames();
+            this.#drawOverlay();
         });
         on('node:pointerleave', (payload) => {
             const pointerId = pointerIdOf(payload);
@@ -465,7 +505,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             this.emit('hoverChange', {
                 ...(pointerId !== undefined ? { pointerId } : {}),
             });
-            this.#drawAffordanceFrames();
+            this.#drawOverlay();
         });
         on('node:pointerdown', (payload) => {
             const areaId = areaIdOf(payload);
@@ -485,8 +525,8 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
                 ...(pointerId !== undefined ? { pointerId } : {}),
             });
         });
-        on('interaction:drag', () => this.#drawAffordanceFrames());
-        on('interaction:dragend', () => this.#drawAffordanceFrames());
+        on('interaction:drag', () => this.#drawOverlay());
+        on('interaction:dragend', () => this.#drawOverlay());
         on('interaction:dragend', (payload) => {
             const moved = payload as {
                 nodes?: readonly { id: string; position: [number, number, number] }[];
@@ -530,7 +570,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             this.#band = band;
             this.emit('bandChange', { band, zoom: viewport.zoom });
         }
-        this.#drawAffordanceFrames();
+        this.#drawOverlay();
     }
 }
 

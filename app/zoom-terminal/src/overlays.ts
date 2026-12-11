@@ -1,5 +1,5 @@
+import type { OverlayQuad } from '@spacegraphjs/renderer';
 import type { TermDef } from './layout';
-import { place } from './util';
 import {
     terminalCellSelectionOrder,
     terminalCellSelectionText,
@@ -8,13 +8,16 @@ import {
 
 /**
  * Screen-space overlays: the host's own pointer and IME surfaces over the
- * space. The selection layer paints drag/word/line selections as cell
- * blocks, and a caret-anchored textarea makes IME composition (and
- * dictation, and mobile keyboards) possible at all — the browser only
- * composes into an editable element, and its position is where the
- * candidate window opens. Both live outside the model, so the terminal
- * grid stays the model's business only. Find-match painting stays with the
- * host (it owns find state) and plugs into `paintOverlays`.
+ * space. Selection (and find matches, through the same `quad` seam) paint
+ * as renderer overlay quads in world rects — the adapter projects and
+ * tracks the camera, so no DOM layer measures pixels here. A caret-anchored
+ * textarea makes IME composition (and dictation, and mobile keyboards)
+ * possible at all — the browser only composes into an editable element,
+ * and its position is where the candidate window opens; that anchor is the
+ * one place a cell rect converts to screen pixels, at the DOM boundary.
+ * Both live outside the model, so the terminal grid stays the model's
+ * business only. Find-match painting stays with the host (it owns find
+ * state) and plugs into `paintOverlays`.
  */
 
 export type Selection = {
@@ -35,7 +38,15 @@ export type OverlaysHost = {
     defOf(key: string): TermDef | undefined;
     focusedDef(): TermDef | undefined;
     gridOf(def: TermDef): { readonly columns: number; readonly rows: number } | undefined;
-    /** A cell block's screen rect, from the window's model rect and grid metrics. */
+    /** A cell block's world rect, from the window's model rect and grid metrics. */
+    cellWorldRect(
+        def: TermDef,
+        x: number,
+        y: number,
+        columns: number,
+        rows: number,
+    ): { x: number; y: number; width: number; height: number } | undefined;
+    /** A cell block's screen rect (the IME anchor only). */
     cellRect(
         def: TermDef,
         x: number,
@@ -43,6 +54,9 @@ export type OverlaysHost = {
         columns: number,
         rows: number,
     ): ScreenRect | undefined;
+    /** Push this paint's world-rect quads to the renderer's overlay. */
+    setOverlayQuads(quads: readonly OverlayQuad[]): void;
+    readonly selectionTint: string;
     /** A window's whole model rect on screen (the IME fallback anchor). */
     defRect(def: TermDef): ScreenRect | undefined;
     snapshotOf(key: string): OverlaySnapshot | undefined;
@@ -66,8 +80,8 @@ export type Overlays = {
     clearSelection(): void;
     /** The characters a selection covers, trailing blanks trimmed as a copy would. */
     textOf(selection: Selection): string;
-    /** One painted block on the overlay layer (find matches use this too). */
-    block(className: string, rect: ScreenRect): void;
+    /** Add one world-rect quad to the current paint (find matches use this too). */
+    quad(quad: OverlayQuad): void;
     paintOverlays(paintFindMatches: () => void): void;
     focusIme(): void;
     blurIme(): void;
@@ -77,10 +91,8 @@ export type Overlays = {
 export const mountOverlays = (host: OverlaysHost): Overlays => {
     let selection: Selection | undefined;
     let selecting = false;
-
-    const layer = document.createElement('div');
-    layer.className = 'zt-selection-layer';
-    host.stage.append(layer);
+    /** The quad list being collected by the paint in flight, if any. */
+    let collecting: OverlayQuad[] | undefined;
 
     // A caret-anchored textarea is what makes an IME (and dictation, and a
     // mobile keyboard) possible at all: the browser only composes into an
@@ -96,11 +108,8 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
     host.stage.append(ime);
     let composing = false;
 
-    const block = (className: string, rect: ScreenRect): void => {
-        const el = document.createElement('div');
-        el.className = className;
-        place(el, rect);
-        layer.append(el);
+    const quad = (value: OverlayQuad): void => {
+        collecting?.push(value);
     };
 
     /** Anchor the IME at the focused terminal's cursor cell, or hide it. */
@@ -168,9 +177,10 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
                   )
                 : '';
         },
-        block,
+        quad,
         paintOverlays: (paintFindMatches) => {
-            layer.replaceChildren();
+            const collected: OverlayQuad[] = [];
+            collecting = collected;
             const def = selection ? host.defOf(selection.key) : undefined;
             const grid = def ? host.gridOf(def) : undefined;
             if (def && grid && selection) {
@@ -181,11 +191,13 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
                     const start = y === from.y ? from.x : 0;
                     const end = y === to.y ? to.x + 1 : grid.columns;
                     if (end <= start) continue;
-                    const rect = host.cellRect(def, start, y, end - start, 1);
-                    if (rect) block('zt-selection', rect);
+                    const rect = host.cellWorldRect(def, start, y, end - start, 1);
+                    if (rect) collected.push({ ...rect, fill: host.selectionTint });
                 }
             }
             paintFindMatches();
+            collecting = undefined;
+            host.setOverlayQuads(collected);
             placeIme();
         },
         focusIme: () => ime.focus({ preventScroll: true }),

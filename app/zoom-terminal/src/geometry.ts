@@ -38,6 +38,13 @@ export type Geometry = {
               target: NonNullable<ReturnType<TerminalTuiSpaceController['controller']>>;
           }
         | undefined;
+    cellWorldRect(
+        def: TermDef,
+        x: number,
+        y: number,
+        columns: number,
+        rows: number,
+    ): WorldRect | undefined;
     cellScreenRect(
         def: TermDef,
         x: number,
@@ -123,18 +130,24 @@ export const createGeometry = (host: GeometryHost): Geometry => {
         return undefined;
     };
 
-    /** A cell block's screen rect, from the window's model rect and grid metrics. */
-    const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
+    /** A cell block's world rect, from the window's model rect and grid metrics. */
+    const cellWorldRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
         const rect = rectOf(def.key);
         if (!rect) return undefined;
         const cellW = cellWidth(def.scale);
         const cellH = cellHeight(def.scale);
-        return worldRectToScreen({
+        return {
             x: rect.x + x * cellW,
             y: rect.y + rect.height - (y + rows) * cellH,
             width: columns * cellW,
             height: rows * cellH,
-        });
+        };
+    };
+
+    /** A cell block's screen rect (the IME anchor's DOM boundary). */
+    const cellScreenRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
+        const rect = cellWorldRect(def, x, y, columns, rows);
+        return rect ? worldRectToScreen(rect) : undefined;
     };
 
     /** The cell under a screen point, clamped into the rendered grid. */
@@ -154,6 +167,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
         keyAtPointer,
         gridOf,
         cellAtPointer,
+        cellWorldRect,
         cellScreenRect,
         cellIn,
         worldRectToScreen,

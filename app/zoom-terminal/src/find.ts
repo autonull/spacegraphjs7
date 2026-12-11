@@ -1,5 +1,4 @@
-import { clamp } from '@spacegraphjs/renderer';
-import type { ScreenRect } from './overlays';
+import { clamp, type OverlayQuad } from '@spacegraphjs/renderer';
 import type { TermDef } from './layout';
 import { terminalFindInLines, type TerminalLineMatch } from 'spacegraphjs/terminal';
 import { barKeys, closeBar, openBar, setPressed } from './util';
@@ -23,14 +22,16 @@ export type FindHost = {
     focusedKey(): string | undefined;
     /** Visible screen lines, for sessions that cannot expose history yet. */
     screenLines(key: string): readonly string[] | undefined;
-    cellRect(
+    cellWorldRect(
         def: TermDef,
         x: number,
         y: number,
         columns: number,
         rows: number,
-    ): ScreenRect | undefined;
-    block(className: string, rect: ScreenRect): void;
+    ): { x: number; y: number; width: number; height: number } | undefined;
+    /** Add one world-rect quad to the paint in flight. */
+    quad(quad: OverlayQuad): void;
+    readonly tints: { find: string; findCurrent: string; findStroke: string };
     /** Repaint every overlay (find matches included). */
     repaint(): void;
     focusIme(): void;
@@ -192,12 +193,13 @@ export const mountFind = (host: FindHost): Find => {
             state.matches.forEach((match, i) => {
                 const y = match.y - top;
                 if (y < 0 || y >= def.rows) return;
-                const rect = host.cellRect(def, match.x, y, match.len, 1);
-                if (rect)
-                    host.block(
-                        i === state?.index ? 'zt-find-match zt-find-current' : 'zt-find-match',
-                        rect,
-                    );
+                const rect = host.cellWorldRect(def, match.x, y, match.len, 1);
+                if (!rect) return;
+                host.quad(
+                    i === state?.index
+                        ? { ...rect, fill: host.tints.findCurrent, stroke: host.tints.findStroke }
+                        : { ...rect, fill: host.tints.find },
+                );
             });
         },
     };

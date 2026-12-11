@@ -304,29 +304,9 @@
             #graph .tg-tui-text a:hover {
                 text-decoration: underline;
             }
-            /* Text selection: painted over the space, below the frames and
-               outside them, so it stays visible while a window's chrome fades
-               and it tracks the camera with the cells it covers. */
-            .zt-selection-layer {
-                position: absolute;
-                inset: 0;
-                z-index: 4;
-                pointer-events: none;
-            }
-            .zt-selection-layer .zt-selection {
-                position: absolute;
-                background: color-mix(in srgb, var(--accent) 26%, transparent);
-                border-radius: 1px;
-            }
-            .zt-selection-layer .zt-find-match {
-                position: absolute;
-                background: color-mix(in srgb, var(--accent) 30%, transparent);
-            }
-            .zt-selection-layer .zt-find-current {
-                background: color-mix(in srgb, var(--accent) 55%, transparent);
-                outline: 1px solid var(--accent);
-                outline-offset: -1px;
-            }
+            /* Text selection and find matches paint as renderer overlay quads
+               (world rects on the adapter's overlay canvas): they track the
+               camera with the cells they cover and need no host layer. */
             /* Composed input is anchored at the terminal's cursor cell, so the
                IME candidate window opens where you are typing. Invisible, but a
                real editable target: browsers only compose into one. */

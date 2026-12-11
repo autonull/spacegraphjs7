@@ -3,7 +3,9 @@ import {
     el,
     mountMetaframes,
     parseJson,
+    supports,
     type MetaframeHandle,
+    type OverlayQuad,
     type RenderModel,
 } from '@spacegraphjs/renderer';
 import type { GraphSpec } from 'spacegraphjs';
@@ -169,6 +171,7 @@ const {
     keyAtPointer,
     gridOf,
     cellAtPointer,
+    cellWorldRect,
     cellScreenRect,
     cellIn,
     worldRectToScreen,
@@ -272,6 +275,10 @@ const overNote = (point: TerminalCell): boolean =>
 // Selection geometry. The selection/IME surfaces themselves (layer, caret
 // textarea, painting) live in overlays.ts; find-in-terminal lives in find.ts.
 
+/** Selection/find quad tints: the CSS mixes the DOM layer used, over the theme accent. */
+const tint = (percent: number): string =>
+    `color-mix(in srgb, ${THEME.accent} ${percent}%, transparent)`;
+
 /** Selection + IME surfaces (see overlays.ts); all geometry stays with the host. */
 const overlays = mountOverlays({
     stage,
@@ -281,7 +288,12 @@ const overlays = mountOverlays({
         return key ? defOf(key) : undefined;
     },
     gridOf: (def) => gridOf(def),
+    cellWorldRect,
     cellRect: cellScreenRect,
+    setOverlayQuads: (quads: readonly OverlayQuad[]) => {
+        if (supports(renderer.capabilities, 'overlayQuads')) renderer.setOverlayQuads?.(quads);
+    },
+    selectionTint: tint(26),
     defRect: (def) => {
         const rect = worldRects.get(def.key);
         return rect ? worldRectToScreen(rect) : undefined;
@@ -303,8 +315,9 @@ const find = mountFind({
     defOf,
     focusedKey,
     screenLines: linesOf,
-    cellRect: cellScreenRect,
-    block: (className, rect) => overlays.block(className, rect),
+    cellWorldRect,
+    quad: (quad) => overlays.quad(quad),
+    tints: { find: tint(30), findCurrent: tint(55), findStroke: THEME.accent },
     repaint: () => paintOverlays(),
     focusIme: () => overlays.focusIme(),
     status,
