@@ -113,6 +113,15 @@ export const mountNotes = (host: NotesHost): NotesController => {
         widgets.delete(n);
     };
 
+    /** Mutate one note, then persist (debounced) and re-project. */
+    const mutate = (key: string, fn: (note: Note) => void): void => {
+        const note = find(key);
+        if (!note) return;
+        fn(note);
+        scheduleSave();
+        host.onChange();
+    };
+
     const widgetTemplate = (n: number): HTMLElement => {
         const root = document.createElement('div');
         root.className = 'meta-widget zt-sticky';
@@ -220,10 +229,10 @@ export const mountNotes = (host: NotesHost): NotesController => {
     };
 
     const remove = (key: string): void => {
-        const index = notes.findIndex((note) => note.n === nOf(key));
-        if (index < 0) return;
-        disposeWidget(notes[index]!.n);
-        notes.splice(index, 1);
+        const note = find(key);
+        if (!note) return;
+        disposeWidget(note.n);
+        notes.splice(notes.indexOf(note), 1);
         changed();
     };
 
@@ -391,22 +400,16 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 : undefined;
         },
         textOf: (key) => find(key)?.text,
-        move: (key, dx, dy) => {
-            const note = find(key);
-            if (!note) return;
-            note.x += dx;
-            note.y += dy;
-            scheduleSave();
-            host.onChange();
-        },
-        resize: (key, width, height) => {
-            const note = find(key);
-            if (!note) return;
-            note.width = Math.max(NOTE_MIN_WIDTH, width);
-            note.height = Math.max(NOTE_MIN_HEIGHT, height);
-            scheduleSave();
-            host.onChange();
-        },
+        move: (key, dx, dy) =>
+            mutate(key, (note) => {
+                note.x += dx;
+                note.y += dy;
+            }),
+        resize: (key, width, height) =>
+            mutate(key, (note) => {
+                note.width = Math.max(NOTE_MIN_WIDTH, width);
+                note.height = Math.max(NOTE_MIN_HEIGHT, height);
+            }),
         add,
         remove,
         togglePin,

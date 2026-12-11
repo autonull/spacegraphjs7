@@ -382,19 +382,22 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
                 'aria-pressed',
                 String(host.keyboardOpenOf?.(key) ?? false),
             );
+            const scroll = status.scroll;
+            const unreadTitle = 'Output since you last looked';
+            const busyTitle = 'Producing output';
             // The pip is the at-rest status: the head fades, the pip stays.
             if (dom.pip) {
-                const scrolledBack = (status.scroll?.offset ?? 0) > 0;
+                const scrolledBack = (scroll?.offset ?? 0) > 0;
                 dom.pip.hidden = !(status.unread || status.busy || scrolledBack);
                 dom.pip.textContent = scrolledBack ? '↑' : '';
                 dom.pip.classList.toggle('unread', status.unread);
                 dom.pip.classList.toggle('busy', status.busy && !status.unread && !scrolledBack);
                 dom.pip.classList.toggle('back', scrolledBack);
                 dom.pip.title = scrolledBack
-                    ? `${status.scroll?.offset ?? 0} lines back — click to focus`
+                    ? `${scroll?.offset ?? 0} lines back — click to focus`
                     : status.unread
-                      ? 'Output since you last looked — click to focus'
-                      : 'Producing output';
+                      ? `${unreadTitle} — click to focus`
+                      : busyTitle;
             }
             dom.size.textContent = `${size.columns}×${size.rows}`;
             dom.scale.hidden = Math.abs(scale - 1) < 0.01;
@@ -402,11 +405,8 @@ export const mountFrames = (host: FramesHost): FramesHandle => {
             dom.activity.hidden = !(status.unread || status.busy);
             dom.activity.textContent = status.unread ? '●' : '○';
             dom.activity.classList.toggle('unread', status.unread);
-            dom.activity.title = status.unread
-                ? 'Output since you last looked'
-                : 'Producing output';
+            dom.activity.title = status.unread ? unreadTitle : busyTitle;
             dom.idle.textContent = status.idle;
-            const scroll = status.scroll;
             dom.scroll.hidden = !scroll || scroll.offset <= 0;
             if (scroll && scroll.offset > 0) {
                 dom.scroll.textContent = `↑${scroll.offset}`;
