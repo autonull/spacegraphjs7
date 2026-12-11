@@ -26,6 +26,25 @@ export interface NodeVisual {
     wireframe?: boolean;
 }
 
+/**
+ * One hittable part of a node, in node-local world units: `x`/`y` are the
+ * minimum corner in the node's own frame (the frame `HitResult.localPoint`
+ * reports), `width`/`height` extend positive from it. Areas hit-test before
+ * the node body; the last declared area at a point wins (later = on top).
+ * Mirrors the contract's `RenderHitArea`; `act` is an opaque host verb.
+ */
+export interface HitArea {
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    act?: string;
+    role?: string;
+    ariaLabel?: string;
+    tabIndex?: number;
+}
+
 // Consolidated interaction properties
 export interface NodeInteraction {
     /** Whether the node answers the pointer at all. A backdrop (a band, a label) does not. */
@@ -33,6 +52,8 @@ export interface NodeInteraction {
     draggable?: boolean;
     selectable?: boolean;
     focusable?: boolean;
+    /** Hittable parts of the node; the winning area rides click/hover events as `areaId`. */
+    hitAreas?: readonly HitArea[];
 }
 
 // All node data types share these core properties

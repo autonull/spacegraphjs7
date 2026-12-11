@@ -1223,7 +1223,8 @@ const buildModel = (kernel: Kernel): RenderModel => {
             status: lineStatus(node),
             interactive: true,
             affordances: ['select'],
-            data: { useRawHtml: true, terminal: true },
+            // This host draws its own metaframes; keep the backend outline off.
+            data: { useRawHtml: true, terminal: true, metaWidget: false },
         });
     });
 
@@ -1617,7 +1618,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 status: 'neutral',
                 interactive: true,
                 affordances: ['zoom'],
-                data: { useRawHtml: true, members },
+                data: { useRawHtml: true, members, metaWidget: false },
             });
         });
         model.nodes = [...plates, ...model.nodes];
@@ -1655,7 +1656,7 @@ const buildModel = (kernel: Kernel): RenderModel => {
                 status: 'neutral',
                 interactive: true,
                 affordances: ['zoom'],
-                data: { useRawHtml: true, members },
+                data: { useRawHtml: true, members, metaWidget: false },
             });
         }
         model.nodes = [...userPlates, ...model.nodes];

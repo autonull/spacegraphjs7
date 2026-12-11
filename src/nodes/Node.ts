@@ -13,7 +13,8 @@ import { resolveTheme, applyNodeTheme, type ResolvedTheme } from '../core/theme'
 import { safeClone } from '../utils/math';
 import type { ControlState } from '../plugins/interaction/ControlStateBorder';
 import type { SpaceGraph } from '../SpaceGraph';
-import type { AnimationProps, NodeData, NodeSpec } from '../types';
+import type { AnimationProps, HitArea, NodeData, NodeSpec } from '../types';
+import { hitAreaAt } from './hitArea';
 import { resolveNodeBounds, type NodeBounds } from '../layout/node-bounds';
 
 const scratchSize = new THREE.Vector3();
@@ -156,6 +157,11 @@ export abstract class Node extends Surface {
     hitTest(raycaster: THREE.Raycaster): HitResult | null {
         if (!this.visible || !this.isTouchable) return null;
         return this.hitTestObject(raycaster, this.object);
+    }
+
+    /** The hit area (`data.hitAreas`) under a node-local point, topmost first; undefined on a body hit. */
+    hitAreaAt(localPoint: { x: number; y: number }): HitArea | undefined {
+        return hitAreaAt((this.data as { hitAreas?: readonly HitArea[] }).hitAreas, localPoint);
     }
 
     /**

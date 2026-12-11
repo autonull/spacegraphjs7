@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { supports, supportsEmphasis } from '@spacegraphjs/renderer';
+import { supports, supportsEmphasis, supportsWidgetKind } from '@spacegraphjs/renderer';
 import { WIDGET_SLOTS } from 'spacegraphjs/widgets';
 import { rendererContractCases } from '../../renderer/test/fixtures';
 import { SpaceGraphRenderer } from './index';
@@ -23,6 +23,18 @@ describe('@spacegraphjs/spacegraph-renderer', () => {
         expect(supportsEmphasis(capabilities, 'opacity')).toBe(true);
         expect(supportsEmphasis(capabilities, 'edgeThickness')).toBe(true);
         expect(supportsEmphasis(capabilities, 'glow')).toBe(false);
+    });
+
+    test('declares hit areas, native widget kinds, and native affordance frames honestly', () => {
+        const capabilities = new SpaceGraphRenderer().capabilities;
+        expect(supports(capabilities, 'hitAreas')).toBe(true);
+        expect(supports(capabilities, 'nativeWidgets')).toBe(true);
+        expect(supportsWidgetKind(capabilities, 'button')).toBe(true);
+        expect(supportsWidgetKind(capabilities, 'slider')).toBe(true);
+        expect(supportsWidgetKind(capabilities, 'toggle')).toBe(true);
+        expect(supportsWidgetKind(capabilities, 'panel')).toBe(false);
+        expect(supports(capabilities, 'affordanceFrames')).toBe(true);
+        expect(supports(capabilities, 'multiPointerHover')).toBe(true);
     });
 
     test('declares the zoom range its normalized zoom cannot leave', () => {

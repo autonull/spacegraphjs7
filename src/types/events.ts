@@ -38,10 +38,12 @@ export interface SpaceGraphEvents {
     'selection:changed': SelectionChangedPayload;
     'focus:changed': { node: Node; focused: boolean };
     'node:selection-changed': { id: string; selected: boolean };
-    'node:click': { id: string; originalEvent?: MouseEvent } | { node: Node };
+    'node:click':
+        | { id: string; areaId?: string; originalEvent?: MouseEvent }
+        | { node: Node; areaId?: string };
     'edge:click': { id: string; originalEvent?: MouseEvent };
     'background:click': { originalEvent?: MouseEvent };
-    'node:dblclick': { node: Node };
+    'node:dblclick': { node: Node; areaId?: string };
     'camera:change': CameraViewport;
     'zoom:change': { zoom: number; previous: number };
     'zoomband:change': {
@@ -76,8 +78,20 @@ export interface SpaceGraphEvents {
     'node:contextmenu': { node: Node; event: MouseEvent; timestamp: number };
     'edge:contextmenu': { edge: Edge; event: MouseEvent; timestamp: number };
     'graph:contextmenu': { event: MouseEvent; timestamp: number };
-    'node:pointerenter': { node: Node; event: MouseEvent; pointerId: number; timestamp: number };
-    'node:pointerleave': { node: Node; event: MouseEvent; pointerId: number; timestamp: number };
+    'node:pointerenter': {
+        node: Node;
+        event: MouseEvent;
+        pointerId: number;
+        areaId?: string;
+        timestamp: number;
+    };
+    'node:pointerleave': {
+        node: Node;
+        event: MouseEvent;
+        pointerId: number;
+        areaId?: string;
+        timestamp: number;
+    };
     'edge:pointerenter': { edge: Edge; event: MouseEvent; pointerId: number; timestamp: number };
     'edge:pointerleave': { edge: Edge; event: MouseEvent; pointerId: number; timestamp: number };
     'camera:fly:progress': number;

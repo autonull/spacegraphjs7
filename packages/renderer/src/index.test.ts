@@ -22,6 +22,8 @@ import {
     supportsMotionVerb,
     supportsSceneFeature,
     supportsSensorySeam,
+    supportsWidgetKind,
+    areaIdOf,
     type FitOptions,
     type RenderModel,
     type RendererViewport,
@@ -200,6 +202,23 @@ describe('@spacegraphjs/renderer contract', () => {
         expect(supports(capabilities(), 'affordanceFrames')).toBe(false);
         expect(supports(capabilities({ multiPointerHover: true }), 'multiPointerHover')).toBe(true);
         expect(supports(capabilities({ affordanceFrames: true }), 'affordanceFrames')).toBe(true);
+    });
+
+    test('supports resolves hit areas and native widget kinds', () => {
+        expect(supports(capabilities(), 'hitAreas')).toBe(false);
+        expect(supports(capabilities(), 'nativeWidgets')).toBe(false);
+        expect(supports(capabilities({ hitAreas: true }), 'hitAreas')).toBe(true);
+        const advertised = capabilities({ widgetKinds: ['button', 'slider'] });
+        expect(supports(advertised, 'nativeWidgets')).toBe(true);
+        expect(supportsWidgetKind(advertised, 'button')).toBe(true);
+        expect(supportsWidgetKind(advertised, 'toggle')).toBe(false);
+        expect(supportsWidgetKind(capabilities(), 'button')).toBe(false);
+    });
+
+    test('areaIdOf reads the winning area from backend payloads', () => {
+        expect(areaIdOf({ id: 'n1', areaId: 'grip' })).toBe('grip');
+        expect(areaIdOf({ id: 'n1' })).toBeUndefined();
+        expect(areaIdOf(undefined)).toBeUndefined();
     });
 
     test('supports resolves boolean capabilities', () => {

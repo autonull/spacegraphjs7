@@ -93,6 +93,54 @@ describe('nodeSpec', () => {
         expect(spec.data.parent).toBe('group:turn');
     });
 
+    test('passes hit areas through to spec data on every branch, absent when undeclared', () => {
+        const areas = [
+            { id: 'grip', x: 80, y: -40, width: 20, height: 20, act: 'resize' },
+            { id: 'head', x: -100, y: 20, width: 200, height: 20, role: 'button' },
+        ];
+        const htmlSpec = nodeSpec(node({ html: '<b>hi</b>', hitAreas: areas }), RENDER_THEME);
+        expect(htmlSpec.data).toMatchObject({ hitAreas: areas });
+        const shapeSpec = nodeSpec(node({ hitAreas: areas }), RENDER_THEME);
+        expect(shapeSpec.data).toMatchObject({ hitAreas: areas });
+        const bare = nodeSpec(node({}), RENDER_THEME);
+        expect(bare.data).not.toHaveProperty('hitAreas');
+    });
+
+    test('maps declared widget kinds to native core widget nodes', () => {
+        const button = nodeSpec(
+            node({ kind: 'button', label: 'Run', size: [120, 40] }),
+            RENDER_THEME,
+        );
+        expect(button.type).toBe('ButtonNode');
+        expect(button.data).toMatchObject({
+            label: 'Run',
+            width: 120,
+            height: 40,
+            role: 'button',
+            ariaLabel: 'Run',
+        });
+        const slider = nodeSpec(
+            node({ kind: 'slider', label: 'Volume', data: { min: 0, max: 10, value: 4 } }),
+            RENDER_THEME,
+        );
+        expect(slider.type).toBe('SliderNode');
+        expect(slider.data).toMatchObject({ min: 0, max: 10, value: 4, role: 'slider' });
+        const toggle = nodeSpec(node({ kind: 'toggle', label: 'On' }), RENDER_THEME);
+        expect(toggle.type).toBe('ToggleNode');
+        expect(toggle.data).toMatchObject({ role: 'checkbox' });
+        // A host-supplied role wins over the kind default.
+        const custom = nodeSpec(
+            node({ kind: 'button', label: 'X', data: { role: 'checkbox', ariaLabel: 'Close' } }),
+            RENDER_THEME,
+        );
+        expect(custom.data).toMatchObject({ role: 'checkbox', ariaLabel: 'Close' });
+    });
+
+    test('unknown kinds keep the shape path', () => {
+        const spec = nodeSpec(node({ kind: 'panel', label: 'Panel' }), RENDER_THEME);
+        expect(spec.type).toBe('ShapeNode');
+    });
+
     test('passes node affordances through to spec data', () => {
         const htmlSpec = nodeSpec(
             node({ html: '<b>hi</b>', shape: 'card', affordances: ['move', 'resize'] }),

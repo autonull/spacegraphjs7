@@ -35,24 +35,48 @@ export class InteractionRaycaster {
     /** The closest surface that answers the ray, using each surface's own hit rule. */
     private closestHit<T>(
         surfaces: Iterable<T>,
-        hitTest: (surface: T) => { point: Vector3; distance: number } | null,
-    ): { surface: T; point: Vector3 } | null {
+        hitTest: (surface: T) => { point: Vector3; localPoint?: Vector3; distance: number } | null,
+    ): { surface: T; point: Vector3; localPoint?: Vector3 } | null {
         this.raycaster.setFromCamera(this.mouse, this.sg.renderer.camera);
-        let closest: { surface: T; point: Vector3; distance: number } | null = null;
+        let closest: {
+            surface: T;
+            point: Vector3;
+            localPoint?: Vector3 | undefined;
+            distance: number;
+        } | null = null;
         for (const surface of surfaces) {
             const hit = hitTest(surface);
             if (!hit || (closest && hit.distance >= closest.distance)) continue;
-            closest = { surface, point: hit.point, distance: hit.distance };
+            closest = {
+                surface,
+                point: hit.point,
+                localPoint: hit.localPoint,
+                distance: hit.distance,
+            };
         }
-        return closest && { surface: closest.surface, point: closest.point };
+        return (
+            closest && {
+                surface: closest.surface,
+                point: closest.point,
+                ...(closest.localPoint !== undefined ? { localPoint: closest.localPoint } : {}),
+            }
+        );
     }
 
-    /** The node under the pointer. */
-    raycastNode(): { node: Node; point: Vector3 } | null {
+    /** The node under the pointer, with its winning hit area when the node declares areas. */
+    raycastNode(): { node: Node; point: Vector3; areaId?: string } | null {
         const hit = this.closestHit(this.sg.graph.nodes.values(), (node) =>
             node.hitTest(this.raycaster),
         );
-        return hit && { node: hit.surface, point: hit.point };
+        if (!hit) return null;
+        const areaId = hit.localPoint
+            ? hit.surface.hitAreaAt({ x: hit.localPoint.x, y: hit.localPoint.y })?.id
+            : undefined;
+        return {
+            node: hit.surface,
+            point: hit.point,
+            ...(areaId !== undefined ? { areaId } : {}),
+        };
     }
 
     /** The edge under the pointer, by the same rule the nodes answer with. */

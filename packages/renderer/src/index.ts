@@ -221,6 +221,26 @@ export type NodeStatus = 'neutral' | 'pending' | 'running' | 'success' | 'warnin
  */
 export type Affordance = 'select' | 'zoom' | 'move' | 'resize' | 'activate';
 
+/**
+ * One hittable part of a node, in node-local world units: `x`/`y` are the
+ * minimum corner in the node's own frame (the frame hit testing reports),
+ * `width`/`height` extend positive from it. Areas hit-test before the node
+ * body; the last declared area at a point wins (later = on top). `act` is an
+ * opaque host verb (`move`, `resize`, a button id, …); a backend reports the
+ * winning area as `areaId` and never interprets `act`.
+ */
+export type RenderHitArea = {
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    act?: string;
+    role?: string;
+    ariaLabel?: string;
+    tabIndex?: number;
+};
+
 export type RenderNode = {
     id: string;
     kind: string;
@@ -244,6 +264,11 @@ export type RenderNode = {
     widgets?: readonly string[];
     /** Slots a host allows for this node; a backend that cannot host widgets ignores them. */
     widgetSlots?: readonly string[];
+    /**
+     * Hittable parts of this node in node-local world units (see `RenderHitArea`).
+     * A backend without the `hitAreas` capability ignores them and reports body hits only.
+     */
+    hitAreas?: readonly RenderHitArea[];
     data?: Record<string, unknown>;
 };
 
@@ -358,6 +383,17 @@ export type RendererCapabilities = {
      */
     multiPointerHover?: boolean;
     /**
+     * The backend resolves `RenderNode.hitAreas`: hits name the winning area
+     * as `areaId` on `nodeClick`/`hoverChange`. Omitted means body hits only.
+     */
+    hitAreas?: boolean;
+    /**
+     * Native widget kinds this backend renders as retained widget nodes
+     * instead of shapes/DOM (e.g. `button`, `slider`, `toggle`), keyed by
+     * `RenderNode.kind`. Omitted means no kind is honoured natively.
+     */
+    widgetKinds?: readonly string[];
+    /**
      * The backend frames hovered nodes by their declared `affordances`
      * (border-only highlight tinted per affordance). Omitted means no
      * affordance framing; hosts may still draw their own from the field.
@@ -433,15 +469,16 @@ export type FitOptions = {
 
 export type RendererEventMap = {
     ready: void;
-    nodeClick: { id: string };
+    /** `areaId` names the winning hit area when the backend resolves areas; absent on a body hit. */
+    nodeClick: { id: string; areaId?: string };
     edgeClick: { id: string };
     backgroundClick: void;
-    nodeDoubleClick: { id: string };
+    nodeDoubleClick: { id: string; areaId?: string };
     /** Settled node positions after a drag. A group carries every descendant it moved. */
     nodeMoved: { nodes: readonly { id: string; position: [number, number, number] }[] };
     /** A DOM node's settled size after a resize gesture. */
     nodeResized: { id: string; size: [number, number]; position: [number, number, number] };
-    hoverChange: { id?: string; kind?: 'node' | 'edge'; pointerId?: number };
+    hoverChange: { id?: string; kind?: 'node' | 'edge'; pointerId?: number; areaId?: string };
     selectionChange: { ids: readonly string[] };
     viewportChange: RendererViewport;
     bandChange: { band: string; zoom: number };
@@ -532,6 +569,8 @@ export type RendererCapability =
     | 'sceneFeature'
     | 'sensorySeam'
     | 'multiPointerHover'
+    | 'hitAreas'
+    | 'nativeWidgets'
     | 'affordanceFrames';
 
 /**
@@ -543,6 +582,7 @@ export type CapabilityQuery =
     | { readonly axis: 'projection'; readonly value: Projection }
     | { readonly axis: 'depth'; readonly value: DepthMode }
     | { readonly axis: 'emphasis'; readonly value: EmphasisChannel }
+    | { readonly axis: 'widgetKind'; readonly value: string }
     | { readonly axis: 'motionVerb' | 'sceneFeature' | 'sensorySeam'; readonly value: string };
 
 /** Generic membership gate for an optional capability descriptor list. */
@@ -585,7 +625,10 @@ export function supports(
             return capabilities.fitInsets === true;
         case 'zoomRange':
             return capabilities.zoomRange !== undefined;
+        case 'nativeWidgets':
+            return Boolean(capabilities.widgetKinds?.length);
         case 'multiPointerHover':
+        case 'hitAreas':
         case 'affordanceFrames':
             return capabilities[capability] === true;
         default:
@@ -603,6 +646,8 @@ export function supportsQuery(capabilities: RendererCapabilities, query: Capabil
             return supportsList(capabilities.depths, query.value);
         case 'emphasis':
             return supportsList(capabilities.emphasis, query.value);
+        case 'widgetKind':
+            return supportsList(capabilities.widgetKinds, query.value);
         case 'motionVerb':
             return supportsList(capabilities.motionVerbs, query.value);
         case 'sceneFeature':
@@ -638,6 +683,11 @@ export function supportsSceneFeature(capabilities: RendererCapabilities, feature
 /** Whether a renderer can drive a sensory seam; unknown seams are never assumed. */
 export function supportsSensorySeam(capabilities: RendererCapabilities, seam: string): boolean {
     return supportsQuery(capabilities, { axis: 'sensorySeam', value: seam });
+}
+
+/** Whether a renderer renders a native widget kind (by `RenderNode.kind`); unknown kinds are never assumed. */
+export function supportsWidgetKind(capabilities: RendererCapabilities, kind: string): boolean {
+    return supportsQuery(capabilities, { axis: 'widgetKind', value: kind });
 }
 
 /**

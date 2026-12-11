@@ -45,6 +45,8 @@ export class InteractionPlugin extends BaseSystemPlugin {
     private lastPressedNode: Node | null = null;
     private pointerDownNode: Node | null = null;
     private pointerDownEdge: Edge | null = null;
+    /** The hit area the press landed on, when the picked node declared areas. */
+    private pointerDownAreaId: string | undefined = undefined;
     /** Where a background pan started, and the last point it reached. */
     private backgroundPan: { x: number; y: number } | null = null;
 
@@ -128,6 +130,7 @@ export class InteractionPlugin extends BaseSystemPlugin {
         const { node: nodeResult, edge: edgeResult } = this.raycastBoth();
         this.pointerDownNode = nodeResult?.node ?? null;
         this.pointerDownEdge = edgeResult?.edge ?? null;
+        this.pointerDownAreaId = nodeResult?.areaId;
 
         if (e.button === 2 && nodeResult?.node) {
             // The context menu is the host's; the plugin only claims the gesture.
@@ -186,10 +189,11 @@ export class InteractionPlugin extends BaseSystemPlugin {
         focusNodeCamera(this.sg, node);
     }
 
-    private hoverPointer(e: PointerPayload): HoverPointer {
+    private hoverPointer(e: PointerPayload, areaId?: string): HoverPointer {
         return {
             pointerId: e.originalEvent?.pointerId ?? 0,
             event: e.originalEvent,
+            ...(areaId !== undefined ? { areaId } : {}),
         };
     }
 
@@ -218,7 +222,11 @@ export class InteractionPlugin extends BaseSystemPlugin {
         if (this.connectionHandler.isConnectingMode()) {
             this.connectionHandler.updateConnection();
             const hoverResult = this.raycaster.raycastNode();
-            this.hoverManager.updateHover(hoverResult?.node ?? null, null, this.hoverPointer(e));
+            this.hoverManager.updateHover(
+                hoverResult?.node ?? null,
+                null,
+                this.hoverPointer(e, hoverResult?.areaId),
+            );
             return;
         }
 
@@ -227,7 +235,7 @@ export class InteractionPlugin extends BaseSystemPlugin {
             this.hoverManager.updateHover(
                 nodeResult?.node ?? null,
                 edgeResult?.edge ?? null,
-                this.hoverPointer(e),
+                this.hoverPointer(e, nodeResult?.areaId),
             );
         }
 
@@ -302,6 +310,7 @@ export class InteractionPlugin extends BaseSystemPlugin {
         }
         this.pointerDownNode = null;
         this.pointerDownEdge = null;
+        this.pointerDownAreaId = undefined;
     }
 
     #emitClick(e: PointerPayload): void {
@@ -311,6 +320,7 @@ export class InteractionPlugin extends BaseSystemPlugin {
             if (!e.shiftKey && !e.ctrlKey && !e.metaKey) this.sg.selection.select(node.id);
             this.sg.events.emit('node:click', {
                 id: node.id,
+                ...(this.pointerDownAreaId !== undefined ? { areaId: this.pointerDownAreaId } : {}),
                 ...(e.originalEvent !== undefined ? { originalEvent: e.originalEvent } : {}),
             });
             return;
@@ -428,7 +438,10 @@ export class InteractionPlugin extends BaseSystemPlugin {
         this.raycaster.updateMousePosition(e.x, e.y);
         const nodeHit = this.raycaster.raycastNode();
         if (nodeHit) {
-            this.sg.events.emit('node:dblclick', { node: nodeHit.node });
+            this.sg.events.emit('node:dblclick', {
+                node: nodeHit.node,
+                ...(nodeHit.areaId !== undefined ? { areaId: nodeHit.areaId } : {}),
+            });
             this.handleZoomNavigation(nodeHit.node, nodeHit.node.id);
             return;
         }

@@ -40,6 +40,22 @@ function shapeFor(shape: RenderNode['shape']): string {
     return shape === 'dot' ? 'circle' : 'box';
 }
 
+/**
+ * RenderNode kinds honoured as native retained widget nodes (`widgetKinds`
+ * capability). Only the true core `WidgetNode` family qualifies: the
+ * Panel/Dropdown/Meter kinds are DOM (`HtmlNode`) subclasses in core, so
+ * mapping them would reintroduce DOM nodes against the `maxDomNodes` goal.
+ * Callbacks cannot cross the contract; widget state round-trips through
+ * `data` in and click/change events out.
+ */
+export const WIDGET_TYPES: Readonly<Record<string, string>> = {
+    button: 'ButtonNode',
+    slider: 'SliderNode',
+    toggle: 'ToggleNode',
+};
+
+export const WIDGET_KINDS: readonly string[] = Object.keys(WIDGET_TYPES);
+
 function directionalHtml(html: string, theme: RenderTheme): string {
     return theme.direction
         ? `<div dir="${theme.direction}" style="width:100%;height:100%">${html}</div>`
@@ -59,9 +75,11 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
     ];
     // A backdrop (a swimlane band, a lane label) is drawn, not lived in: it does not answer the pointer.
     const interactive = node.interactive !== false;
+    const hitAreas = node.hitAreas?.length ? { hitAreas: [...node.hitAreas] } : {};
     if (node.shape === 'group') {
         const data: NodeData = {
             ...node.data,
+            ...hitAreas,
             html: directionalHtml(node.html ?? groupHtml(node, theme), theme),
             pointerEvents: interactive ? 'auto' : 'none',
             width: node.size?.[0] ?? 320,
@@ -77,12 +95,35 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
         };
         return { id: node.id, type: 'HtmlNode', label: node.label, position, data };
     }
+    const widgetType = WIDGET_TYPES[node.kind];
+    if (widgetType) {
+        const data: NodeData = {
+            ...node.data,
+            ...hitAreas,
+            label: node.label,
+            color,
+            interactive,
+            role:
+                (node.data?.role as string | undefined) ??
+                (node.kind === 'button'
+                    ? 'button'
+                    : node.kind === 'slider'
+                      ? 'slider'
+                      : 'checkbox'),
+            ariaLabel: (node.data?.ariaLabel as string | undefined) ?? node.label,
+            ...(node.affordances?.length ? { affordances: [...node.affordances] } : {}),
+            ...(node.parent ? { parent: node.parent } : {}),
+            ...(node.size ? { width: node.size[0], height: node.size[1] } : {}),
+        };
+        return { id: node.id, type: widgetType, label: node.label, position, data };
+    }
     if (node.html || node.data?.editable === true) {
         // Markup draws its own surface; an editable node without markup is the
         // same surface, with the text the reader types into it.
         const html = node.html ? directionalHtml(node.html, theme) : undefined;
         const data: NodeData = {
             ...node.data,
+            ...hitAreas,
             ...(html !== undefined ? { html } : {}),
             pointerEvents: interactive ? 'auto' : 'none',
             width: node.size?.[0] ?? 220,
@@ -105,6 +146,7 @@ export function nodeSpec(node: RenderNode, theme: RenderTheme): NodeSpec {
     }
     const data: NodeData = {
         ...node.data,
+        ...hitAreas,
         shape: (node.data?.shape as string | undefined) ?? shapeFor(node.shape),
         color,
         interactive,

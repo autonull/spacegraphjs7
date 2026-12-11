@@ -15,7 +15,10 @@ import {
     idOf,
     nodeIdOf,
     pointerIdOf,
+    areaIdOf,
     idsOf,
+    AFFORDANCES,
+    type MetaframeAffordance,
 } from '@spacegraphjs/renderer';
 import type { GraphSpec, NodeSpec, SpaceGraph } from 'spacegraphjs/activity';
 import type { SpaceGraphEvents } from 'spacegraphjs/types';
@@ -24,7 +27,7 @@ import { worldToScreen } from 'spacegraphjs/utils';
 import { WIDGET_SLOTS } from 'spacegraphjs/widgets';
 import { CAMERA_MOTION_VERBS } from 'spacegraphjs/motion';
 import { SCENE_FEATURES } from 'spacegraphjs/world';
-import { edgeSpec, nodeSpec, spaceGraphTheme } from './mapping';
+import { edgeSpec, nodeSpec, spaceGraphTheme, WIDGET_KINDS } from './mapping';
 
 const CAPABILITIES: RendererCapabilities = rendererCapabilities({
     projections: ['2d', '3d'],
@@ -38,6 +41,8 @@ const CAPABILITIES: RendererCapabilities = rendererCapabilities({
     fitInsets: true,
     emphasis: ['size', 'opacity', 'edgeThickness'],
     multiPointerHover: true,
+    hitAreas: true,
+    widgetKinds: [...WIDGET_KINDS],
     affordanceFrames: true,
     widgetSlots: [...WIDGET_SLOTS],
     motionVerbs: [...CAMERA_MOTION_VERBS],
@@ -52,6 +57,14 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     #sg: SpaceGraph | null = null;
     #nodeTypes = new Map<string, string>();
     #band: string | undefined;
+    // Phase 1 native affordance outlines: a 2D alpha canvas above the DOM card
+    // layer (a same-scene WebGL outline would paint under HtmlNode cards),
+    // redrawn from per-pointer hover state. Pixel conversion stays inside the
+    // adapter; hosts declare affordances and never measure.
+    #overlay: HTMLCanvasElement | null = null;
+    #overlayDpr = 1;
+    #resizeObserver: ResizeObserver | undefined;
+    #hovered = new Map<number, string>();
 
     async mount(
         container: HTMLElement,
@@ -89,6 +102,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             );
             this.#sg = sg;
             this.#bind();
+            this.#mountOverlay(container);
             this.#applyDepth(options.projection === '2d' ? 'flat' : 'orbit');
             if (this.model) this.setModel(this.model);
             this.emit('ready', undefined);
@@ -261,7 +275,8 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     }
 
     protected applySetZoomRange(range: { min: number; max: number }): void {
-        const cc = this.#sg?.cameraControls as { setOrthoZoomRange?: (min: number, max: number) => void } | undefined;
+        const cc = this.#sg?.cameraControls as
+            { setOrthoZoomRange?: (min: number, max: number) => void } | undefined;
         cc?.setOrthoZoomRange?.(range.min, range.max);
         this.#sg?.requestFrame();
     }
@@ -271,9 +286,110 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
     }
 
     protected cleanup(): void {
+        this.#resizeObserver?.disconnect();
+        this.#resizeObserver = undefined;
+        this.#overlay?.remove();
+        this.#overlay = null;
+        this.#hovered.clear();
         this.#sg?.dispose();
         this.#sg = null;
         this.#nodeTypes.clear();
+    }
+
+    #mountOverlay(container: HTMLElement): void {
+        if (typeof document === 'undefined' || this.#overlay) return;
+        if (getComputedStyle(container).position === 'static')
+            container.style.position = 'relative';
+        const canvas = document.createElement('canvas');
+        canvas.dataset.sgAffordanceOverlay = '';
+        canvas.setAttribute('aria-hidden', 'true');
+        Object.assign(canvas.style, {
+            position: 'absolute',
+            inset: '0',
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            zIndex: '3',
+        });
+        container.append(canvas);
+        this.#overlay = canvas;
+        this.#resizeObserver = new ResizeObserver(() => this.#drawAffordanceFrames());
+        this.#resizeObserver.observe(container);
+        this.#drawAffordanceFrames();
+    }
+
+    #sizeOverlay(): { width: number; height: number } | undefined {
+        const canvas = this.#overlay;
+        if (!canvas) return undefined;
+        const width = canvas.clientWidth;
+        const height = canvas.clientHeight;
+        if (!width || !height) return undefined;
+        this.#overlayDpr = Math.min(globalThis.devicePixelRatio || 1, 2);
+        const pixelWidth = Math.round(width * this.#overlayDpr);
+        const pixelHeight = Math.round(height * this.#overlayDpr);
+        if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+            canvas.width = pixelWidth;
+            canvas.height = pixelHeight;
+        }
+        return { width, height };
+    }
+
+    #drawAffordanceFrames(): void {
+        const canvas = this.#overlay;
+        const sg = this.#sg;
+        const size = this.#sizeOverlay();
+        if (!canvas || !sg || !size) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(this.#overlayDpr, 0, 0, this.#overlayDpr, 0, 0);
+        ctx.clearRect(0, 0, size.width, size.height);
+        if (!this.#hovered.size) return;
+        const glRect = sg.renderer.renderer.domElement.getBoundingClientRect();
+        const overlayRect = canvas.getBoundingClientRect();
+        const offsetX = glRect.left - overlayRect.left;
+        const offsetY = glRect.top - overlayRect.top;
+        for (const id of this.#hovered.values()) {
+            const node = sg.graph.queryEngine.getNode(id);
+            if (!node) continue;
+            const nodeData = node.data as { affordances?: unknown; metaWidget?: unknown };
+            // `metaWidget: false` is the host's existing "I draw my own hover
+            // chrome" opt-out (core HoverMetaWidget honours it the same way);
+            // hosts on the DOM metaframe fallback keep it and draw no double frame.
+            if (nodeData.metaWidget === false) continue;
+            const declared = nodeData.affordances;
+            const first = Array.isArray(declared) ? declared[0] : undefined;
+            const info =
+                typeof first === 'string' ? AFFORDANCES[first as MetaframeAffordance] : undefined;
+            if (!info) continue;
+            const bounds = node.bounds;
+            if (!bounds.width || !bounds.height) continue;
+            const z = node.position.z;
+            const corners = [
+                [bounds.x, bounds.y],
+                [bounds.x + bounds.width, bounds.y],
+                [bounds.x + bounds.width, bounds.y + bounds.height],
+                [bounds.x, bounds.y + bounds.height],
+            ].map(([x, y]) => this.projectWorld([x!, y!, z]));
+            if (corners.some((corner) => !corner)) continue;
+            const points = corners.map((corner) => ({
+                x: corner!.x + offsetX,
+                y: corner!.y + offsetY,
+            }));
+            const minX = Math.min(...points.map((point) => point.x)) - 2;
+            const minY = Math.min(...points.map((point) => point.y)) - 2;
+            const maxX = Math.max(...points.map((point) => point.x)) + 2;
+            const maxY = Math.max(...points.map((point) => point.y)) + 2;
+            ctx.save();
+            ctx.globalAlpha = 0.85;
+            ctx.strokeStyle = info.color;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
+            if (first === 'resize') {
+                ctx.fillStyle = info.color;
+                ctx.fillRect(maxX - 7, maxY - 7, 7, 7);
+            }
+            ctx.restore();
+        }
     }
 
     // Expose the animation controller for benchmarking and frame metrics.
@@ -314,24 +430,45 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             sg.events.on(type, handler);
             this.registerListener(() => sg.events.off(type, handler));
         };
-        on('node:click', (payload) => this.emit('nodeClick', { id: idOf(payload) }));
+        on('node:click', (payload) => {
+            const areaId = areaIdOf(payload);
+            this.emit('nodeClick', {
+                id: idOf(payload) || nodeIdOf(payload),
+                ...(areaId !== undefined ? { areaId } : {}),
+            });
+        });
         on('edge:click', (payload) => this.emit('edgeClick', { id: idOf(payload) }));
         on('background:click', () => this.emit('backgroundClick', undefined));
-        on('node:dblclick', (payload) => this.emit('nodeDoubleClick', { id: idOf(payload) }));
+        on('node:dblclick', (payload) => {
+            const areaId = areaIdOf(payload);
+            this.emit('nodeDoubleClick', {
+                id: idOf(payload) || nodeIdOf(payload),
+                ...(areaId !== undefined ? { areaId } : {}),
+            });
+        });
         on('node:pointerenter', (payload) => {
             const pointerId = pointerIdOf(payload);
+            const areaId = areaIdOf(payload);
+            const id = nodeIdOf(payload);
+            if (id) this.#hovered.set(pointerId ?? 0, id);
             this.emit('hoverChange', {
-                id: nodeIdOf(payload),
+                id,
                 kind: 'node',
                 ...(pointerId !== undefined ? { pointerId } : {}),
+                ...(areaId !== undefined ? { areaId } : {}),
             });
+            this.#drawAffordanceFrames();
         });
         on('node:pointerleave', (payload) => {
             const pointerId = pointerIdOf(payload);
+            this.#hovered.delete(pointerId ?? 0);
             this.emit('hoverChange', {
                 ...(pointerId !== undefined ? { pointerId } : {}),
             });
+            this.#drawAffordanceFrames();
         });
+        on('interaction:drag', () => this.#drawAffordanceFrames());
+        on('interaction:dragend', () => this.#drawAffordanceFrames());
         on('interaction:dragend', (payload) => {
             const moved = payload as {
                 nodes?: readonly { id: string; position: [number, number, number] }[];
@@ -375,6 +512,7 @@ export class SpaceGraphRenderer extends ModelRenderer implements GraphRenderer {
             this.#band = band;
             this.emit('bandChange', { band, zoom: viewport.zoom });
         }
+        this.#drawAffordanceFrames();
     }
 }
 

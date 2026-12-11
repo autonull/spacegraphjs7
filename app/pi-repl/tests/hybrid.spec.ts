@@ -14,7 +14,7 @@ test('hybrid spine: lines are graph nodes, expand attaches subgraph, zoom bands 
 }) => {
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
-    await expect(page.locator('#graph canvas')).toBeVisible();
+    await expect(page.locator('#graph canvas:not([data-sg-affordance-overlay])')).toBeVisible();
     const api = await hybrid(page);
     expect(api).toBeTruthy();
 
@@ -588,7 +588,9 @@ test('hybrid interactions: context menu, peek, pin, multi-select', async ({ page
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
     const screenOf = async (id: string) => {
-        const box = await page.locator('#graph canvas').boundingBox();
+        const box = await page
+            .locator('#graph canvas:not([data-sg-affordance-overlay])')
+            .boundingBox();
         const pos = await page.evaluate(
             (target) =>
                 (
@@ -652,7 +654,9 @@ test('transcript frame moves, resizes, and keeps its own font size', async ({ pa
     await expect.poll(() => frame.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
     await expect(page.locator('.metaframe.on')).toHaveCount(0);
     const screenOf = async (id: string) => {
-        const box = await page.locator('#graph canvas').boundingBox();
+        const box = await page
+            .locator('#graph canvas:not([data-sg-affordance-overlay])')
+            .boundingBox();
         const pos = await page.evaluate(
             (t) =>
                 (
@@ -727,7 +731,7 @@ test('metaframes: hover-only, color-coded, pooled per pointer', async ({ page })
     await expect(page.locator('.metaframe.on')).toHaveCount(0);
 
     // Real mouse hover over a line lights a select frame around that line.
-    const box = await page.locator('#graph canvas').boundingBox();
+    const box = await page.locator('#graph canvas:not([data-sg-affordance-overlay])').boundingBox();
     const answer = await page.evaluate(() => {
         const api = (
             window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
@@ -757,7 +761,7 @@ test('metaframes: hover-only, color-coded, pooled per pointer', async ({ page })
                 }),
             );
         };
-        fire(document.querySelector('#graph canvas')!, 301);
+        fire(document.querySelector('#graph canvas:not([data-sg-affordance-overlay])')!, 301);
         fire(document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-guide"]')!, 302);
         fire(document.querySelector('.sg-terminal-line[data-node-id="d:1:entry:1-answer"]')!, 303);
     });
@@ -938,7 +942,7 @@ test('pinch-to-frame: two touch pointers on one plate zoom toward it', async ({ 
 test('metaframe tracks its target through layout transitions', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
-    const box = await page.locator('#graph canvas').boundingBox();
+    const box = await page.locator('#graph canvas:not([data-sg-affordance-overlay])').boundingBox();
     const answer = await page.evaluate(() => {
         const api = (
             window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
@@ -997,7 +1001,7 @@ test('features: parts toggle independently, gate selects, and persist', async ({
     await page.locator('#features-toggle').click();
 
     // Disabling affordance-select kills 👆 frames but ✋ move still works.
-    const box = await page.locator('#graph canvas').boundingBox();
+    const box = await page.locator('#graph canvas:not([data-sg-affordance-overlay])').boundingBox();
     const answer = await page.evaluate(() => {
         const api = (
             window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
@@ -1214,7 +1218,7 @@ test('hover-zoom: wheel over a line zooms toward it; off means untouched', async
 test('dive: double-click zooms in and expands in one gesture', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
-    const box = await page.locator('#graph canvas').boundingBox();
+    const box = await page.locator('#graph canvas:not([data-sg-affordance-overlay])').boundingBox();
     const pos = await page.evaluate(() => {
         const api = (
             window as never as { __piHybrid: { screenOf: (t: string) => { x: number; y: number } } }
@@ -1247,7 +1251,9 @@ test('batch orchestration: multi-select Fork and Approve', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=sleeping-approval');
     const screenOf = async (id: string) => {
-        const box = await page.locator('#graph canvas').boundingBox();
+        const box = await page
+            .locator('#graph canvas:not([data-sg-affordance-overlay])')
+            .boundingBox();
         const pos = await page.evaluate(
             (t) =>
                 (
@@ -1286,7 +1292,9 @@ test('user groups: group a selection, focus dims the rest, ungroup', async ({ pa
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
     const screenOf = async (id: string) => {
-        const box = await page.locator('#graph canvas').boundingBox();
+        const box = await page
+            .locator('#graph canvas:not([data-sg-affordance-overlay])')
+            .boundingBox();
         const pos = await page.evaluate(
             (t) =>
                 (
@@ -1436,7 +1444,9 @@ test('user groups: dragging the plate moves its members as a unit', async ({ pag
     test.setTimeout(120_000);
     const errors = await boot(page, 'hybrid.html?shot=basic-turn');
     const screenOf = async (id: string) => {
-        const box = await page.locator('#graph canvas').boundingBox();
+        const box = await page
+            .locator('#graph canvas:not([data-sg-affordance-overlay])')
+            .boundingBox();
         const pos = await page.evaluate(
             (t) =>
                 (

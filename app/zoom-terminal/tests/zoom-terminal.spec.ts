@@ -188,6 +188,78 @@ test('hovering a head lights the move metaframe; corner lights resize', async ({
     expect(await affordancesOf(page)).toContain('resize');
 });
 
+test('the backend draws affordance outlines and attributes hit areas', async ({ page }) => {
+    type Click = { id: string; areaId?: string };
+    type ProbeRenderer = {
+        getSpaceGraph(): {
+            loadSpec(spec: unknown): void;
+            renderer: { renderer: { domElement: HTMLElement } };
+        } | null;
+        fit(ids: readonly string[]): void;
+        on(event: 'nodeClick', handler: (payload: Click) => void): void;
+        projectWorld(
+            point: readonly [number, number, number],
+        ): { x: number; y: number } | undefined;
+    };
+    const probe = await page.evaluate(async () => {
+        const renderer = window.__zt.renderer as unknown as ProbeRenderer;
+        const sg = renderer.getSpaceGraph();
+        if (!sg) throw new Error('no space graph');
+        const clicks: Click[] = [];
+        (window as unknown as { __ztClicks: Click[] }).__ztClicks = clicks;
+        renderer.on('nodeClick', (payload) => clicks.push(payload));
+        sg.loadSpec({
+            nodes: [
+                {
+                    id: 'probe:backend',
+                    type: 'ShapeNode',
+                    label: 'Probe',
+                    position: [5200, -5200, 0],
+                    data: {
+                        size: 300,
+                        color: 0x3388ff,
+                        affordances: ['move'],
+                        hitAreas: [{ id: 'grip', x: 0, y: -150, width: 150, height: 150 }],
+                    },
+                },
+            ],
+            edges: [],
+        });
+        renderer.fit(['probe:backend']);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const rect = sg.renderer.renderer.domElement.getBoundingClientRect();
+        const at = (x: number, y: number) => {
+            const point = renderer.projectWorld([x, y, 0]);
+            if (!point) throw new Error('cannot project probe point');
+            return { x: point.x + rect.left, y: point.y + rect.top };
+        };
+        return { centre: at(5200, -5200), grip: at(5275, -5275) };
+    });
+
+    await page.mouse.move(probe.centre.x, probe.centre.y);
+    await page.waitForFunction(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>(
+            'canvas[data-sg-affordance-overlay]',
+        );
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx || !canvas.width) return false;
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) return true;
+        return false;
+    });
+
+    await page.mouse.click(probe.grip.x, probe.grip.y);
+    await page.waitForFunction(() =>
+        (window as unknown as { __ztClicks: Click[] }).__ztClicks.some(
+            (click) => click.id === 'probe:backend',
+        ),
+    );
+    const clicks = await page.evaluate(
+        () => (window as unknown as { __ztClicks: Click[] }).__ztClicks,
+    );
+    expect(clicks).toContainEqual({ id: 'probe:backend', areaId: 'grip' });
+});
+
 test('dragging a head moves the terminal in world space', async ({ page }) => {
     const before = (await defOf(page, 'build')).offset;
     const head = await centerOf(page, '[data-zt-key="build"] .pane-head[data-metaframe-move]');

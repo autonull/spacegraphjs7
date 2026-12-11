@@ -7,11 +7,14 @@ import type { SpaceGraph } from '../../SpaceGraph';
 export type HoverPointer = {
     pointerId: number;
     event?: unknown;
+    /** The hit area under the pointer on the hovered node, when the pick resolved one. */
+    areaId?: string;
 };
 
 type HoverTarget = {
     node: Node | null;
     edge: Edge | null;
+    areaId?: string | undefined;
 };
 
 /**
@@ -54,15 +57,34 @@ export class HoverManager {
         const pointerId = pointer?.pointerId ?? 0;
         this.lastPointerId = pointerId;
         const entry = this.entryFor(pointerId);
-        if (entry.node === node) return;
+        if (entry.node === node) {
+            // Same node, new part: report the area change without refiring the
+            // refcounted enter/leave side effects (scale, control state, callbacks).
+            if (node && entry.areaId !== pointer?.areaId) {
+                entry.areaId = pointer?.areaId;
+                if (node.object)
+                    this.sg.events.emit('node:pointerenter', {
+                        node,
+                        ...this.hoverEvent(pointerId, pointer),
+                    });
+            }
+            return;
+        }
 
-        if (entry.node) this.leaveNode(entry.node, pointerId, pointer);
+        if (entry.node) this.leaveNode(entry.node, pointerId, pointer, entry.areaId);
         entry.node = node;
+        entry.areaId = pointer?.areaId;
         if (node) this.enterNode(node, pointerId, pointer);
     }
 
-    private hoverEvent(pointerId: number, pointer?: HoverPointer) {
-        return { event: pointer?.event as MouseEvent, pointerId, timestamp: Date.now() };
+    private hoverEvent(pointerId: number, pointer?: HoverPointer, areaId?: string) {
+        const resolved = areaId ?? pointer?.areaId;
+        return {
+            event: pointer?.event as MouseEvent,
+            pointerId,
+            ...(resolved !== undefined ? { areaId: resolved } : {}),
+            timestamp: Date.now(),
+        };
     }
 
     private enterNode(node: Node, pointerId: number, pointer?: HoverPointer): void {
@@ -83,14 +105,19 @@ export class HoverManager {
         }
     }
 
-    private leaveNode(node: Node, pointerId: number, pointer?: HoverPointer): void {
+    private leaveNode(
+        node: Node,
+        pointerId: number,
+        pointer?: HoverPointer,
+        areaId?: string,
+    ): void {
         const refs = (this.nodeRefs.get(node) ?? 1) - 1;
         if (refs <= 0) this.nodeRefs.delete(node);
         else this.nodeRefs.set(node, refs);
         if (node.object) {
             this.sg.events.emit('node:pointerleave', {
                 node,
-                ...this.hoverEvent(pointerId, pointer),
+                ...this.hoverEvent(pointerId, pointer, areaId),
             });
             if (refs <= 0) {
                 if (node.scalesOnHover) {
@@ -104,6 +131,12 @@ export class HoverManager {
 
     getHoveredNode(): Node | null {
         return this.#hovered('node');
+    }
+
+    /** The hit area under a pointer's hover (last pointer by default), when the pick resolved one. */
+    getHoveredAreaId(pointerId?: number): string | undefined {
+        if (pointerId !== undefined) return this.byPointer.get(pointerId)?.areaId;
+        return this.byPointer.get(this.lastPointerId)?.areaId;
     }
 
     getHoveredEdge(): Edge | null {
@@ -123,8 +156,9 @@ export class HoverManager {
         if (!entry) return;
         const pointer: HoverPointer = { pointerId };
         if (entry.node) {
-            this.leaveNode(entry.node, pointerId, pointer);
+            this.leaveNode(entry.node, pointerId, pointer, entry.areaId);
             entry.node = null;
+            entry.areaId = undefined;
         }
         if (entry.edge) {
             this.leaveEdge(entry.edge, pointerId, pointer);
