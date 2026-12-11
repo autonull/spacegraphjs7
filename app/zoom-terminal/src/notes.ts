@@ -4,6 +4,7 @@ import {
     projectWorldRect,
     storeJson,
     storedJson,
+    type MetaWidgetHandle,
     type RenderModel,
 } from '@spacegraphjs/renderer';
 import { finiteNumber } from './layout';
@@ -90,7 +91,10 @@ const nOf = (key: string): number => Number(key.slice('note:'.length));
 
 export const mountNotes = (host: NotesHost): NotesController => {
     const notes: Note[] = [];
-    const widgets = new Map<number, { root: HTMLElement; dispose: () => void }>();
+    const widgets = new Map<
+        number,
+        { root: HTMLElement; handle: MetaWidgetHandle; dispose: () => void }
+    >();
     let counter = 0;
 
     const save = (): void => storeJson(STORAGE_KEY, notes);
@@ -150,7 +154,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
         const body = root.querySelector<HTMLElement>('.meta-body')!;
         body.textContent = note.text;
         host.stage.append(root);
-        mountMetaWidget(root, {
+        const handle = mountMetaWidget(root, {
             key: `note-${note.n}`,
             stage: host.stage,
             minWidth: NOTE_MIN_WIDTH,
@@ -169,22 +173,11 @@ export const mountNotes = (host: NotesHost): NotesController => {
             if (act === 'pin') togglePin(noteKey(note.n));
             if (act === 'close') remove(noteKey(note.n));
         });
-        widgets.set(note.n, { root, dispose: () => root.remove() });
+        widgets.set(note.n, { root, handle, dispose: () => root.remove() });
     };
 
-    /** A pinned widget's live screen rect, in the stage's own space. */
-    const widgetRect = (n: number) => {
-        const root = widgets.get(n)?.root;
-        if (!root) return undefined;
-        const stage = host.stage.getBoundingClientRect();
-        const rect = root.getBoundingClientRect();
-        return {
-            left: rect.left - stage.left,
-            top: rect.top - stage.top,
-            width: rect.width,
-            height: rect.height,
-        };
-    };
+    /** A pinned widget's live screen rect, in the stage's own space (measured by its mounter). */
+    const widgetRect = (n: number) => widgets.get(n)?.handle.rect();
 
     const togglePin = (key: string): void => {
         const note = find(key);
