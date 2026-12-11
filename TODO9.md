@@ -239,11 +239,46 @@ rounded borders). Evidence: `pnpm run check` clean; zoom e2e
 regenerated and reviewed (02/03 backend outlines + chips correct,
 06b/12 plates square).
 
-**Remaining work:** Phase 6 only — conditional on renderer-text
-fidelity for glyph flow (gate still unmeasured; re-reviewed,
-unchanged). The DOM metaframe fallback deletion from
-`@spacegraphjs/renderer` is now a free-standing cleanup decision
-(external hosts may still mount it).
+**Status after the Phase 6 change (2026-12-11):** Phase 6 landed —
+the gate is measured and passed. Spike first (local
+`shots/spike-glyphs.ts`, same script/framing both sides): DOM
+baseline at 0.73× fit / 1.37× deep, then canvas at the same
+framings — legible at both, no row seams (one texture; the
+structural invariant holds by construction), cursor cell and
+hairline correct. The first canvas pass exposed a tone bug the
+baseline comparison caught at once: canvas textures lifted to
+grey without `SRGBColorSpace` decode; the screen node now
+decodes sRGB and matches the DOM card/ink/link tones exactly.
+Bridge: `terminalTuiMatrixRuns` + `terminalTuiLinkAt` in
+`src/terminal/tui.ts` (runs carry resolved colours incl. the
+inverse-default `var(--tg-*)` sentinels the node resolves
+against its fg/bg; `terminalTuiMatrixHTML` stays for
+markup hosts). Core: `TerminalScreenNode` — one canvas texture,
+exact cell rects, band regeneration like plate/frame, plane in
+front of its frame plate. Adapter: kind `tui-screen`
+(capability + mapping + a non-interactive a11y listing). Zoom:
+`render.ts` emits runs; the matrix CSS (~86 lines) and every
+`zt-matrix`/`tg-tui-*` reference are deleted (4 HtmlNode matrix
+cards → 0 DOM nodes); bare-URL links are host-resolved
+(press opens a new tab, hover underlines — §7 for the accepted
+cursor/SR deltas). Two latent bugs fixed on the way: the
+shortcuts click-focus branch lacked the `inFrameChrome` guard
+its sibling branch had (the DOM rebuild used to swallow the
+click; the parked-plate e2e pins it), and core picking now
+lets a near area claim its point over a closer area-less hit
+(the grip corner overlapping the screen — §7). Evidence:
+`pnpm run check` clean; root 1784/1784 (250 files), renderer
+36/36, adapter 37/37; zoom e2e 60/60 (matrix/monospace/link
+tests rewritten on model + GL-readback probes; parked-plate
+and pip tests pin the two fixes); pi-repl e2e 63 passed + 6
+skipped (one reload-timing flake, passes 2/2 isolated);
+shots recaptured/reviewed (01 at-rest unchanged, 07 deep zoom
+legible). Details in the Phase 6 section.
+
+**Remaining work:** none. Phase 6 landed; the DOM metaframe
+fallback in `@spacegraphjs/renderer` is retained by decision
+(public API on the §3 fallback ladder; no in-repo host —
+§6/§7). Standing triggers (§8) unchanged.
 
 ---
 
@@ -263,8 +298,8 @@ unchanged). The DOM metaframe fallback deletion from
    each registered in §6 with its reason and expiry: the IME
    composition textarea (`overlays.ts` — browsers compose only into
    editable elements), find/rename inputs, editable note bodies
-   (`contenteditable`), the screen-reader live region, and — until
-   Phase 6 — the terminal glyph matrix (DOM `<pre>` flow).
+   (`contenteditable`) and the screen-reader live region. (The
+   terminal glyph matrix graduated from this list at Phase 6.)
 4. **Capabilities, not host CSS.** Chrome the space draws is owned
    by SpaceGraph behind the existing capability surface
    (`affordanceFrames`, `domNodes`, `widgetSlots` in
@@ -675,14 +710,42 @@ Only when renderer text matches DOM fidelity at fractional zoom
 work (`terminalTuiMatrixHTML` → glyph runs) is renderer scope,
 gated on Phase 2's text verdict. Until then the DOM matrix is a
 registered §6 island, reviewed on Phase 6's gate.
-**Unchanged.** Widget labels now beat screen resolution via band
-regeneration and measured GO at fractional zoom (Phase 2 spike),
-but glyph matrices are continuous-flow text (row seams,
-fractional cell metrics), not single labels — that fidelity
-question is still unmeasured and remains this phase's gate.
-Re-reviewed at the Phase 7 change (2026-12-10): still unmeasured,
-unchanged. Re-reviewed again at the pi-repl flip: unchanged. Re-reviewed at
-the zoom flip: unchanged.
+**Landed — gate measured GO (2026-12-11).** Spike method mirrors
+Phase 2's: DOM baseline captures first (local
+`shots/spike-glyphs.ts`: shell at 0.73× fit and 1.37× deep zoom,
+GL-readback overlay), then the canvas implementation at the
+identical framings. Verdict: legible at both magnifications
+(small text mildly softer at 1.37×, the Phase 2 finding);
+no row seams — one texture has no row boxes to seam, and the
+matrix-fill e2e now pins painted glyph pixels per row band via
+GL readback instead of DOM box heights. Fidelity conditions
+the spike enforced: exact cell rects (backgrounds fill
+row-height rects from run bounds), run-start positioning at
+cell columns (the font advance the cell math measures), and
+sRGB texture decode (first pass lifted grey against the DOM
+baseline; fixed in the node). Bridge
+(`terminalTuiMatrixRuns`, `terminalTuiLinkAt`): snapshot runs
+→ structured glyph runs with resolved colours (inverse-default
+`var(--tg-fg)`/`var(--tg-bg)` sentinels preserved for the
+drawing node to resolve against its tokens), bare URLs split
+into `link` segments at cell offsets under the same rule the
+markup path linkifies by. Core `TerminalScreenNode`: canvas
+texture over exact cell rects, zoom-band regeneration exactly
+like plate/frame (quantized supersample, cumulative ≥40%
+gate, 2048 cap — the cap does not bite at screen sizes), redraw
+skipped on the snapshot fingerprint, square corners, plane in
+front of its frame plate. Adapter kind `tui-screen`
+(`widgetKinds` + mapping). Zoom-terminal: `render.ts` emits
+runs + cell metrics + fingerprint; matrix CSS deleted;
+`matrixOf` in the harness reads the model rect projected
+(`__zt.screenBox`, no DOM node to measure). Accepted deltas
+vs the DOM matrix (§7): links are host-resolved (click opens
+a new tab; hover underlines the segment; no pointer cursor —
+affordance cursor arbitration), and screen text is not
+SR-mirrored row-by-row (the mirror lists the screen
+non-interactively; content stays reachable via host
+find/copy). DOM-node count for the surface: 4 HtmlNode matrix
+cards (card + cells layer + pre + per-run spans) → 0.
 
 ### Phase 7 — HUD and meta-widgets onto the same seams
 
@@ -725,9 +788,8 @@ recaptured/reviewed (at-rest unchanged).
 | find/rename inputs   | `find.ts`, `bars.ts`           | text entry + IME                             | Phase 2 focus model, if it covers text entry                                                   |
 | note bodies          | `notes.ts`, meta-widget        | `contenteditable` editing/undo/a11y          | none expected                                                                                  |
 | HUD widget cards     | `mountMetaWidget` (renderer)   | screen-space pinned/sheet widgets; bodies are DOM text services, chrome inseparable (§1.2 renderer-owned HUD) | none expected; revisit only on a concrete HUD-layer need (Phase 7 trigger) |
-| glyph matrix         | `render.ts`                    | fractional-zoom fidelity                     | Phase 6 gate                                                                                   |
 | live region          | `index.html`                   | screen-reader announcements                  | none expected                                                                                  |
-| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | no in-repo host (both flipped); renderer fallback retained for external hosts |
+| DOM metaframes       | `metaframe.ts`                 | fallback backend path                        | no in-repo host (both flipped); retained by decision (§7) for external hosts |
 | hover action buttons | `HoverMetaWidget`              | core DOM feature, actions ≠ outlines         | Phase 2 focus model                                                                            |
 | a11y mirror          | adapter (`AccessibilityLayer`) | SR semantics for native widgets/areas        | none expected (capability-gated, opt-in at mount)                                              |
 | minimap HUD          | `MinimapPlugin`                | screen-space by nature                       | none — permanent exception recorded (Phase 7)                                                         |
@@ -880,6 +942,57 @@ recaptured/reviewed (at-rest unchanged).
 - **Square chrome** (standing rule): no rounded borders — app
   CSS, note cards, core node defaults, and adapter group/band
   surfaces are all `border-radius: 0` since this change.
+- **Phase 6 gate GO** (measured 2026-12-11): renderer canvas
+  text matches DOM fidelity for continuous glyph flow at
+  fractional zoom — DOM baseline and canvas captures at
+  identical framings (0.73× fit, 1.37× deep) both legible, no
+  row seams (single texture by construction), exact cell
+  rects and run-start positioning carry the metrics. Two
+  spike-enforced conditions: texture `SRGBColorSpace` decode
+  (without it the surface lifts grey vs the CSS tones) and
+  the screen plane in front of its frame plate (body picks
+  belong to the screen; head/grip live outside its rect,
+  grippy corner overlap resolved by the picker claim below).
+- **Picker area claims** (Phase 6): a hit carrying an area at
+  the point outranks a closer area-less hit within 1 world
+  unit (`InteractionRaycaster.raycastNode`). Concrete need:
+  the frame grip corner overlaps the screen corner, so
+  closest-only picking either steals the whole body for the
+  frame (z tie) or loses the grip (screen in front). Areas
+  are explicit interactive claims, so near-coplanar stacks
+  resolve to the claim; a deliberate stack farther apart
+  still picks front. Revisit only on a recorded misclick
+  through an occluding surface.
+- **Links host-resolved** (Phase 6): canvas glyphs carry no
+  anchors, so the host resolves bare-URL segments at press
+  (new tab) and hover (underline via projection state,
+  repaints only on range change). Accepted deltas vs DOM
+  anchors: no pointer cursor over links (the affordance
+  cursor arbitration owns the stage cursor) and no native
+  link context menu. OSC-8 cell links stay unrendered, as
+  in the matrix path.
+- **Screen text not SR-mirrored** (Phase 6): the a11y mirror
+  lists each `tui-screen` non-interactively (title known);
+  row-by-row glyph content is not mirrored — it would churn
+  the mirror on every output frame. Content stays reachable
+  through host find/copy; revisit only on a concrete SR
+  reading need.
+- **Click-focus chrome guard** (Phase 6 fix): the shortcuts
+  document-click handler's focus branch lacked the
+  `inFrameChrome` guard its clear-focus branch had. The DOM
+  matrix rebuild used to swallow the trailing click and mask
+  it; with canvas screens the click lands, so parked-plate
+  presses refocused the terminal underneath. Guarded now;
+  window focus on chrome grabs still happens via `onGrab`.
+- **DOM metaframe fallback retained** (decision, 2026-12-11):
+  `mountMetaframes` stays in `@spacegraphjs/renderer` as the
+  no-capability fallback on the §3 ladder. No in-repo host
+  mounts it (both flipped to backend outlines), but it is
+  public renderer API for external/backend hosts without
+  native affordance frames; deleting it would break them
+  with no replacement. Revisit only if the renderer drops
+  its DOM backend or a capability-complete replacement
+  exists for external hosts.
 
 ## 8. Standing triggers carried from TODO8 (unchanged)
 
