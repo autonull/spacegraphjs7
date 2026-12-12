@@ -65,9 +65,8 @@ export type Overlays = {
     clearSelection(): void;
     /** The characters a selection covers, trailing blanks trimmed as a copy would. */
     textOf(selection: Selection): string;
-    /** Add one world-rect quad to the current paint (find matches use this too). */
-    quad(quad: OverlayQuad): void;
-    paintOverlays(paintFindMatches: () => void): void;
+    /** Repaint every overlay; find matches paint through the quad sink. */
+    paintOverlays(paintFindMatches: (quad: (quad: OverlayQuad) => void) => void): void;
     focusIme(): void;
     blurIme(): void;
     isComposing(): boolean;
@@ -76,8 +75,6 @@ export type Overlays = {
 export const mountOverlays = (host: OverlaysHost): Overlays => {
     let selection: Selection | undefined;
     let selecting = false;
-    /** The quad list being collected by the paint in flight, if any. */
-    let collecting: OverlayQuad[] | undefined;
 
     // A caret-anchored textarea is what makes an IME (and dictation, and a
     // mobile keyboard) possible at all: the browser only composes into an
@@ -92,10 +89,6 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
     ime.rows = 1;
     host.stage.append(ime);
     let composing = false;
-
-    const quad = (value: OverlayQuad): void => {
-        collecting?.push(value);
-    };
 
     /** Anchor the IME at the focused terminal's cursor cell, or hide it. */
     const placeIme = (): void => {
@@ -162,10 +155,11 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
                   )
                 : '';
         },
-        quad,
         paintOverlays: (paintFindMatches) => {
             const collected: OverlayQuad[] = [];
-            collecting = collected;
+            const quad = (value: OverlayQuad): void => {
+                collected.push(value);
+            };
             const def = selection ? host.defOf(selection.key) : undefined;
             const grid = def ? host.gridOf(def) : undefined;
             if (def && grid && selection) {
@@ -174,8 +168,7 @@ export const mountOverlays = (host: OverlaysHost): Overlays => {
                     if (rect) collected.push({ ...rect, fill: host.selectionTint });
                 }
             }
-            paintFindMatches();
-            collecting = undefined;
+            paintFindMatches(quad);
             host.setOverlayQuads(collected);
             placeIme();
         },

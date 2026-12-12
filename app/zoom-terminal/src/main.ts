@@ -325,15 +325,15 @@ const find = mountFind({
     focusedKey,
     screenLines: linesOf,
     cellWorldRect,
-    quad: (quad) => overlays.quad(quad),
     tints: { find: tint(30), findCurrent: tint(55), findStroke: THEME.accent },
+    cancelRename: () => bars.cancelRename(),
     repaint: () => paintOverlays(),
     focusIme: () => overlays.focusIme(),
     status,
 });
 
 /** Repaint the screen-space overlays: selection, find matches, IME caret. */
-const paintOverlays = (): void => overlays.paintOverlays(() => find.paintMatches());
+const paintOverlays = (): void => overlays.paintOverlays(find.paintMatches);
 
 /** Focus, broadcast, frame status and screen wiring (see focus.ts). */
 const focus = mountFocus({

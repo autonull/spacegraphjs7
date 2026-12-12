@@ -21,11 +21,11 @@ export type FindHost = {
     readonly closeButton: HTMLElement;
     defOf(key: string): TermDef | undefined;
     focusedKey(): string | undefined;
+    /** Opening find closes the rename prompt: one transient bar at a time. */
+    cancelRename(): void;
     /** Visible screen lines, for sessions that cannot expose history yet. */
     screenLines(key: string): readonly string[] | undefined;
     cellWorldRect: CellRectFn;
-    /** Add one world-rect quad to the paint in flight. */
-    quad(quad: OverlayQuad): void;
     readonly tints: { find: string; findCurrent: string; findStroke: string };
     /** Repaint every overlay (find matches included). */
     repaint(): void;
@@ -40,7 +40,8 @@ export type Find = {
     refresh(resetIndex?: boolean): void;
     /** Refresh only when `key` is the find window; answers whether it did. */
     refreshIfActive(key: string): boolean;
-    paintMatches(): void;
+    /** Paint matches through the overlay's quad sink. */
+    paintMatches(quad: (quad: OverlayQuad) => void): void;
 };
 
 type FindState = {
@@ -156,6 +157,7 @@ export const mountFind = (host: FindHost): Find => {
             host.status('focus a terminal first — then find in it');
             return;
         }
+        host.cancelRename();
         state = { key, query: '', matches: [], index: 0, insensitive: false };
         setPressed(host.caseButton, false);
         openBar(host.bar, host.input);
@@ -191,7 +193,7 @@ export const mountFind = (host: FindHost): Find => {
             refresh(false);
             return true;
         },
-        paintMatches: () => {
+        paintMatches: (quad) => {
             if (!state) return;
             const def = host.defOf(state.key);
             if (!def) return;
@@ -201,7 +203,7 @@ export const mountFind = (host: FindHost): Find => {
                 if (y < 0 || y >= def.rows) return;
                 const rect = host.cellWorldRect(def, match.x, y, match.len, 1);
                 if (!rect) return;
-                host.quad(
+                quad(
                     i === state?.index
                         ? { ...rect, fill: host.tints.findCurrent, stroke: host.tints.findStroke }
                         : { ...rect, fill: host.tints.find },

@@ -81,3 +81,13 @@ test('find steps to a match older than the viewport and scrolls to it', async ({
     const history = await zt(page, 'history', 'shell');
     expect(history?.offset ?? 0).toBeGreaterThan(0);
 });
+
+test('opening find closes the rename prompt', async ({ page }) => {
+    await zt(page, 'setFocused', 'shell');
+    await page.keyboard.press('Control+Shift+KeyR');
+    await expect(page.locator('#renamebar')).toBeVisible();
+    await page.keyboard.press('Control+Shift+KeyF');
+    await expect(page.locator('#renamebar')).toBeHidden();
+    await expect(page.locator('#findbar')).toBeVisible();
+    await page.keyboard.press('Escape');
+});

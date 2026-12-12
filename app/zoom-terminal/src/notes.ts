@@ -86,10 +86,7 @@ const STAGGER = 26;
 
 export const mountNotes = (host: NotesHost): NotesController => {
     const notes: Note[] = [];
-    const widgets = new Map<
-        number,
-        { root: HTMLElement; handle: MetaWidgetHandle; dispose: () => void }
-    >();
+    const widgets = new Map<number, { handle: MetaWidgetHandle; dispose: () => void }>();
     let counter = 0;
 
     const save = (): void => storeJson(STORAGE_KEY, notes);
@@ -174,7 +171,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
             if (act === 'pin') togglePin(noteId(note.n));
             if (act === 'close') remove(noteId(note.n));
         });
-        widgets.set(note.n, { root, handle, dispose: () => root.remove() });
+        widgets.set(note.n, { handle, dispose: () => root.remove() });
     };
 
     const togglePin = (key: string): void => {

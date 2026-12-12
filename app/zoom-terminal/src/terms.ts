@@ -118,27 +118,17 @@ export const createTerms = (host: TermsHost): Terms => {
         def.shell = makeSimSession(def.key, def.columns, def.rows, bootBanner(def.title));
     };
 
-    /** The highest `term-N` in play, so a new window never reuses a live key. */
-    const nextTermNumber = (): number =>
-        defs.reduce((max, def) => {
-            const suffix = /^term-(\d+)$/.exec(def.key)?.[1];
-            return suffix ? Math.max(max, Number(suffix)) : max;
-        }, defs.length);
-
-    /** A fresh window number and key: one past the highest `term-N` in play. */
+    /** A fresh window key: one past the highest `term-N` in play. */
     const freshTerm = (): { key: string; n: number } => {
-        const n = nextTermNumber() + 1;
+        const n =
+            defs.reduce((max, def) => {
+                const suffix = /^term-(\d+)$/.exec(def.key)?.[1];
+                return suffix ? Math.max(max, Number(suffix)) : max;
+            }, defs.length) + 1;
         return { key: `term-${n}`, n };
     };
 
     const defOf = (key: string): TermDef | undefined => defs.find((def) => def.key === key);
-
-    /** A pending ready promise, consumed once; undefined when there is none. */
-    const takeReady = (key: string): Promise<boolean> | undefined => {
-        const ready = pendingReady.get(key);
-        pendingReady.delete(key);
-        return ready;
-    };
 
     /** A readiness answer, or false when the PTY host has not answered in time. */
     const withinReady = (ready: Promise<boolean>): Promise<boolean> =>
@@ -147,22 +137,27 @@ export const createTerms = (host: TermsHost): Terms => {
             new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 3000)),
         ]);
 
-    /** A PTY session that never came up swaps to the simulated shell. */
-    const adoptReady = (def: TermDef): void => {
-        const ready = takeReady(def.key);
-        if (!ready) return;
-        void ready.then((ok) => {
+    /**
+     * A PTY session that never came up swaps to the simulated shell. Boot
+     * awaits the bounded probe before the space exists; a live launch lets
+     * the ready promise settle on its own.
+     */
+    const adoptReady = (def: TermDef, boot = false): Promise<void> => {
+        const ready = pendingReady.get(def.key);
+        if (!ready) return Promise.resolve();
+        pendingReady.delete(def.key);
+        return (boot ? withinReady(ready) : ready).then((ok) => {
             const live = defOf(def.key);
             const space = host.space();
-            if (!ok && live && space) {
-                swapToSim(live);
-                space.removeTerminal(def.key);
-                space.addTerminal(toSpaceTerminal(live));
-                // The replacement session needs its own screen wiring: the PTY
-                // session's listeners died with its transport.
-                host.wireScreen(live);
-                host.status(`${def.key}: pty host unreachable — simulated shell instead`);
-            }
+            if (ok || !live || (!boot && !space)) return;
+            swapToSim(live);
+            if (!space) return;
+            space.removeTerminal(live.key);
+            space.addTerminal(toSpaceTerminal(live));
+            // The replacement session needs its own screen wiring: the PTY
+            // session's listeners died with its transport.
+            host.wireScreen(live);
+            host.status(`${live.key}: pty host unreachable — simulated shell instead`);
         });
     };
 
@@ -177,7 +172,7 @@ export const createTerms = (host: TermsHost): Terms => {
             return false;
         }
         host.wireScreen(def);
-        adoptReady(def);
+        void adoptReady(def);
         host.setFocused(def.key);
         host.syncChrome();
         host.saveLayout();
@@ -365,13 +360,7 @@ export const createTerms = (host: TermsHost): Terms => {
 
     const awaitInitialReady = async (): Promise<void> => {
         if (sessionMode !== 'pty') return;
-        await Promise.all(
-            defs.map(async (def) => {
-                const ready = takeReady(def.key);
-                if (!ready) return;
-                if (!(await withinReady(ready))) swapToSim(def);
-            }),
-        );
+        await Promise.all(defs.map((def) => adoptReady(def, true)));
     };
 
     return {

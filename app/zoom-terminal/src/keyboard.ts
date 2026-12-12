@@ -31,8 +31,8 @@ const KEYBOARD_MAX_HEIGHT = 265;
 
 type Mod = 'shift' | 'ctrl' | 'alt';
 
-const MODS: readonly Mod[] = ['shift', 'ctrl', 'alt'];
-const isMod = (token: string): token is Mod => (MODS as readonly string[]).includes(token);
+const isMod = (token: string): token is Mod =>
+    token === 'shift' || token === 'ctrl' || token === 'alt';
 
 type KbdKey = {
     readonly token: string;
@@ -87,13 +87,15 @@ const ROWS: readonly (readonly KbdKey[])[] = [
 ];
 
 export const createKeyboards = (host: KeyboardHost): Keyboards => {
-    /** Sticky one-shot modifiers per terminal; survive re-projection by key. */
-    const mods = new Map<string, Record<Mod, boolean>>();
-    const stateFor = (key: string): Record<Mod, boolean> => {
-        let state = mods.get(key);
+    // Sticky one-shot modifiers per terminal: keyed by the definition object,
+    // so a closed window's state dies with it and a reopened window (a new def,
+    // reusing the key) can never inherit a pressed Ctrl.
+    const mods = new WeakMap<TermDef, Record<Mod, boolean>>();
+    const stateFor = (def: TermDef): Record<Mod, boolean> => {
+        let state = mods.get(def);
         if (!state) {
             state = { shift: false, ctrl: false, alt: false };
-            mods.set(key, state);
+            mods.set(def, state);
         }
         return state;
     };
@@ -111,7 +113,7 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 label: keyDef.label,
                 ariaLabel: keyDef.label,
                 flex: keyDef.space ? 5 : keyDef.wide ? 1.5 : 1,
-                ...(keyDef.mod ? { pressed: stateFor(def.key)[keyDef.mod] } : {}),
+                ...(keyDef.mod ? { pressed: stateFor(def)[keyDef.mod] } : {}),
             })),
         })),
         gap: 2,
@@ -119,14 +121,14 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
     });
 
     /** One keypress: modifiers toggle, others send (consuming sticky mods). */
-    const sendToken = (key: string, token: string): void => {
-        const state = stateFor(key);
+    const sendToken = (def: TermDef, token: string): void => {
+        const state = stateFor(def);
         if (isMod(token)) {
             state[token] = !state[token];
             host.settled();
             return;
         }
-        host.input(key, sequenceForToken(token, state));
+        host.input(def.key, sequenceForToken(token, state));
         if (state.shift || state.ctrl || state.alt) {
             state.shift = state.ctrl = state.alt = false;
             host.settled();
@@ -142,10 +144,10 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         repeatDelay = undefined;
         repeatTimer = undefined;
     };
-    const startRepeat = (key: string, token: string): void => {
+    const startRepeat = (def: TermDef, token: string): void => {
         stopRepeat();
         repeatDelay = setTimeout(() => {
-            repeatTimer = setInterval(() => sendToken(key, token), 60);
+            repeatTimer = setInterval(() => sendToken(def, token), 60);
         }, 380);
     };
     window.addEventListener('pointerup', stopRepeat);
@@ -160,8 +162,8 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
         labelOf: (def) => `${def.title} keyboard`,
         openField: 'keyboardOpen',
         parkField: 'keyboardOffset',
-        onClose: (key) => {
-            mods.delete(key);
+        onClose: (_key, def) => {
+            mods.delete(def);
             stopRepeat();
         },
         geometry: (def, term) => {
@@ -192,11 +194,13 @@ export const createKeyboards = (host: KeyboardHost): Keyboards => {
                 api.setOpen(key, false);
                 return;
             }
-            sendToken(key, areaId);
+            const def = host.defOf(key);
+            if (!def) return;
+            sendToken(def, areaId);
             // Modifiers toggle instead of repeating; every other key
             // (arrows and navigation included) repeats while held. Mirror
             // activation sends once — there is no held pointer to repeat from.
-            if (viaPress && !isMod(areaId)) startRepeat(key, areaId);
+            if (viaPress && !isMod(areaId)) startRepeat(def, areaId);
         },
     });
 };

@@ -273,3 +273,24 @@ test('a satellite parked over its terminal still answers its steppers', async ({
     // The press belonged to the plate, not the matrix under it.
     expect(await zt(page, 'focused')).toBe('build');
 });
+
+test('a reopened window starts its keyboard without stale modifiers', async ({ page }) => {
+    await zt(page, 'addTerminal');
+    await page.waitForTimeout(400);
+    const key = (await zt(page, 'defs')).at(-1)!.key;
+    await page.keyboard.press('Control+Shift+KeyK');
+    await waitNode(page, `${key}:keyboard`);
+    await zt(page, 'fitPanel', key);
+    await page.waitForTimeout(800);
+    await clickDock(page, `${key}:keyboard`, 'shift');
+    await expect.poll(() => mirrorTextOf(page, '⇧'), { timeout: 5000 }).toContain('on');
+
+    // The window closes with its keyboard open; the reopen restores that
+    // state, but the sticky Shift died with the old session.
+    await page.keyboard.press('Control+Shift+KeyW');
+    await page.waitForTimeout(400);
+    expect(await zt(page, 'keyboards')).toEqual([]);
+    await page.keyboard.press('Control+Shift+KeyZ');
+    await waitNode(page, `${key}:keyboard`);
+    await expect.poll(() => mirrorTextOf(page, '⇧'), { timeout: 5000 }).toContain('off');
+});

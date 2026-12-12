@@ -57,6 +57,8 @@ export type Bars = {
     openRename(key?: string): void;
     /** Rename a window, marking it user-titled; no-op for blank/unchanged titles. */
     rename(key: string, title: string): void;
+    /** Hide the prompt without committing what was typed. */
+    cancelRename(): void;
     toggleHelp(force?: boolean): void;
     closeHelp(): void;
     helpOpen(): boolean;
@@ -121,6 +123,7 @@ export const mountBars = (host: BarsHost): Bars => {
     return {
         openRename,
         rename,
+        cancelRename: () => closeRename(false),
         toggleHelp,
         closeHelp: () => toggleHelp(false),
         helpOpen: () => helpOpen,

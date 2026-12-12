@@ -90,6 +90,17 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   The e2e helpers wrap boot/reload/drag/node waits: 40 unit tests, 66/66
   e2e at 2 workers in 2.5–2.6 min.
 
+- 2026-12-12 — Refactor pass on top of the Phase 2 cleanup: overlays paint
+  find matches through one quad sink (no module-level collector), docked
+  plates keep one press stamp per pointer, the keyboard drops a closed
+  window's sticky modifiers (a reopened window reuses the key), find closes
+  the rename prompt (one transient bar at a time), PTY readiness has one
+  boot/live adoption path, the PTY host owns one `spawn` start function,
+  and the composition root, notes and focus shed single-use indirection.
+  New e2e: stale modifiers after reopen, find closes rename. Verified:
+  app typecheck, ESLint, Prettier, 40 unit tests, 69/69 e2e at 2 workers
+  in 2.4 min.
+
 ## Revision notes
 
 This second draft improves the first in five ways:

@@ -84,7 +84,7 @@ export type DockedConfig = DockedHost & {
     /** The def fields holding open state and the parked offset. */
     readonly openField: 'panelOpen' | 'keyboardOpen';
     readonly parkField: 'panelOffset' | 'keyboardOffset';
-    readonly onClose?: (key: string) => void;
+    readonly onClose?: (key: string, def: TermDef) => void;
     readonly geometry: (
         def: TermDef,
         term: { readonly width: number; readonly height: number },
@@ -113,19 +113,12 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         ranks = new Map(asc.map((def, rank) => [def.key, rank]));
     };
 
-    /** A plate's placement: world size, centre, and the rect hit tests use. */
+    /** A plate's centre and the world rect the hit tests use. */
     const placementOf = (
         def: TermDef,
-    ): {
-        width: number;
-        height: number;
-        position: readonly [number, number, number];
-        rect: Rect;
-    } => {
+    ): { position: readonly [number, number, number]; rect: Rect } => {
         const { width, height, position } = cfg.geometry(def, cfg.termSize(def));
         return {
-            width,
-            height,
             position,
             rect: { x: position[0] - width / 2, y: position[1] - height / 2, width, height },
         };
@@ -138,7 +131,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         );
 
     const nodeOf = (def: TermDef): RenderModel['nodes'][number] => {
-        const { width, height, position } = placementOf(def);
+        const { position, rect } = placementOf(def);
         // Per-window z band (see render.ts): the satellite rides just above
         // its owner's screen (rank + 0.5), below the next window (rank + 1).
         return {
@@ -146,12 +139,12 @@ export const createDocked = (cfg: DockedConfig): Docked => {
             kind: 'plate',
             label: cfg.labelOf(def),
             position: [position[0], position[1], (ranks.get(def.key) ?? 0) + 0.9],
-            size: [width, height, 1],
+            size: [rect.width, rect.height, 1],
             interactive: true,
             data: {
                 ...cfg.plateOf(def),
-                width,
-                height,
+                width: rect.width,
+                height: rect.height,
                 colors: cfg.colors,
                 fontFamily: cfg.fontFamily,
                 // Parked by projection, never core-dragged: the plate head
@@ -165,7 +158,7 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         const def = cfg.defOf(key);
         if (!def || def[cfg.openField] === open) return;
         def[cfg.openField] = open;
-        if (!open) cfg.onClose?.(key);
+        if (!open) cfg.onClose?.(key, def);
         cfg.settled();
         cfg.status(`${def.title} ${cfg.noun} ${open ? 'open' : 'closed'}`);
         if (open) cfg.fit(key);
@@ -183,16 +176,18 @@ export const createDocked = (cfg: DockedConfig): Docked => {
               pointerId: number;
           }
         | undefined;
-    /** Presses already acted on, so their trailing renderer click is consumed once. */
-    const consumed = new Map<number, Set<string>>();
+    // A pointer owns one active press, so one stamp per pointer covers the
+    // press that already acted and the trailing renderer click it consumes.
+    const consumed = new Map<number, string>();
     const pressStamp = (id: string, areaId: string): string => `${id}:${areaId}`;
     const rememberPress = (pointerId: number, id: string, areaId: string): void => {
-        const stamps = consumed.get(pointerId) ?? new Set<string>();
-        stamps.add(pressStamp(id, areaId));
-        consumed.set(pointerId, stamps);
+        consumed.set(pointerId, pressStamp(id, areaId));
     };
-    const consumePress = (pointerId: number, id: string, areaId: string): boolean =>
-        consumed.get(pointerId)?.delete(pressStamp(id, areaId)) ?? false;
+    const consumePress = (pointerId: number, id: string, areaId: string): boolean => {
+        if (consumed.get(pointerId) !== pressStamp(id, areaId)) return false;
+        consumed.delete(pointerId);
+        return true;
+    };
 
     const handlePress = (
         key: string,

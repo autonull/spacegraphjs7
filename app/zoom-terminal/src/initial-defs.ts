@@ -7,14 +7,11 @@ import {
     type TermDef,
 } from './layout';
 
-/** The URL program override for the first window (`?program` / `?args`). */
-type InitialProgram = {
+export type InitialDefsHost = {
+    makeDef(opts: MakeDef): TermDef;
+    /** URL program override for the first window (`?program` / `?args`). */
     readonly program?: string;
     readonly args?: readonly string[];
-};
-
-export type InitialDefsHost = InitialProgram & {
-    makeDef(opts: MakeDef): TermDef;
     /** Saved layout override (mainly tests); defaults to the stored v2 value. */
     saved?: SavedTerm[];
 };

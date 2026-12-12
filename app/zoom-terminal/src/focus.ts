@@ -88,6 +88,11 @@ export const mountFocus = (host: FocusHost): Focus => {
         });
     };
 
+    /** A sim app's prompt part takes the keys; a PTY reads raw input itself. */
+    const focusPart = (def: TermDef): void => {
+        if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+    };
+
     const set = (key: string | undefined): void => {
         focusedKey = key;
         const def = key ? host.defOf(key) : undefined;
@@ -102,12 +107,12 @@ export const mountFocus = (host: FocusHost): Focus => {
             // not race it) and re-asserted in the same frame as the
             // reproject: a click's mouse-down focuses the part under the
             // pointer (the log viewport), and the prompt part must win after
-            // that press and the redraw settle. A PTY app reads raw input
-            // itself, so only sims need a part.
-            if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+            // that press and the redraw settle. The part is set now and
+            // re-asserted in the same frame as the reproject.
+            focusPart(def);
             requestAnimationFrame(() => {
                 host.reproject();
-                if (def.kind === 'sim') def.shell.app.focus?.(`${def.key}-input`);
+                focusPart(def);
             });
         }
         if (key) host.space()?.focusTerminal(key);

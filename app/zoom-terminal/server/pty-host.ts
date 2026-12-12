@@ -40,6 +40,18 @@ import {
 
 const { Terminal: TerminalCtor } = xtermHeadless;
 
+/** One client message: spawn, input, resize, scroll, bottom, history or kill. */
+type ClientMessage = {
+    type?: string;
+    cols?: number;
+    rows?: number;
+    cwd?: string;
+    command?: string;
+    args?: readonly string[];
+    data?: string;
+    delta?: number;
+};
+
 const PORT = Number(process.env.ZOOM_TERMINAL_PTY_PORT ?? 5190);
 const HOST = '127.0.0.1';
 const SHELL =
@@ -134,76 +146,69 @@ wss.on('connection', (ws: WebSocket) => {
         }, 16);
     };
 
-    ws.on('message', (raw) => {
-        let msg: {
-            type?: string;
-            cols?: number;
-            rows?: number;
-            cwd?: string;
-            command?: string;
-            args?: readonly string[];
-            data?: string;
-            delta?: number;
-        };
+    /** Start the program this connection asked for, replacing any previous one. */
+    const start = (msg: ClientMessage): void => {
+        const { cols, rows } = clampSize(msg);
+        const [file, args] = msg.command ? [msg.command, [...(msg.args ?? [])]] : [SHELL, []];
+        proc?.kill();
+        proc = undefined;
+        if (pushTimer) clearTimeout(pushTimer);
+        pushTimer = undefined;
+        resetMirror();
+        let nextProc: pty.IPty;
         try {
-            msg = JSON.parse(String(raw)) as typeof msg;
+            nextProc = pty.spawn(file, args, {
+                name: 'xterm-256color',
+                cols,
+                rows,
+                cwd: msg.cwd && existsSync(msg.cwd) ? msg.cwd : homedir(),
+                env: { ...process.env, TERM: 'xterm-256color' },
+            });
+        } catch (error) {
+            const detail = error instanceof Error ? error.message : String(error);
+            sendJson({ type: 'exit', code: 127, message: `spawn failed: ${detail}` });
+            ws.close();
+            return;
+        }
+        term = new TerminalCtor({
+            cols,
+            rows,
+            allowProposedApi: true,
+            scrollback: SCROLLBACK,
+        });
+        proc = nextProc;
+        // Mirror replies (capability answers the program queries for).
+        term.onData((data) => proc?.write(data));
+        term.onTitleChange((title) => {
+            winTitle = title;
+            push('title');
+        });
+        proc.onData((data) => {
+            historyRev += 1;
+            if (process.env.ZT_DEBUG)
+                console.log('[pty]', file, data.length, JSON.stringify(data.slice(0, 60)));
+            term?.write(data, () => schedulePush());
+        });
+        proc.onExit(({ exitCode }) => {
+            push('exit');
+            sendJson({ type: 'exit', code: exitCode });
+            ws.close();
+        });
+        // Prime the client even if the shell is slow to paint.
+        setTimeout(() => push('prime'), 60);
+    };
+
+    ws.on('message', (raw) => {
+        let msg: ClientMessage;
+        try {
+            msg = JSON.parse(String(raw)) as ClientMessage;
         } catch {
             return;
         }
         switch (msg.type) {
-            case 'spawn': {
-                const { cols, rows } = clampSize(msg);
-                const [file, args] = msg.command
-                    ? [msg.command, [...(msg.args ?? [])]]
-                    : [SHELL, []];
-                proc?.kill();
-                proc = undefined;
-                if (pushTimer) clearTimeout(pushTimer);
-                pushTimer = undefined;
-                resetMirror();
-                let nextProc: pty.IPty;
-                try {
-                    nextProc = pty.spawn(file, args, {
-                        name: 'xterm-256color',
-                        cols,
-                        rows,
-                        cwd: msg.cwd && existsSync(msg.cwd) ? msg.cwd : homedir(),
-                        env: { ...process.env, TERM: 'xterm-256color' },
-                    });
-                } catch (error) {
-                    const detail = error instanceof Error ? error.message : String(error);
-                    sendJson({ type: 'exit', code: 127, message: `spawn failed: ${detail}` });
-                    ws.close();
-                    return;
-                }
-                term = new TerminalCtor({
-                    cols,
-                    rows,
-                    allowProposedApi: true,
-                    scrollback: SCROLLBACK,
-                });
-                proc = nextProc;
-                // Mirror replies (capability answers the program queries for).
-                term.onData((data) => proc?.write(data));
-                term.onTitleChange((title) => {
-                    winTitle = title;
-                    push('title');
-                });
-                proc.onData((data) => {
-                    historyRev += 1;
-                    if (process.env.ZT_DEBUG)
-                        console.log('[pty]', file, data.length, JSON.stringify(data.slice(0, 60)));
-                    term?.write(data, () => schedulePush());
-                });
-                proc.onExit(({ exitCode }) => {
-                    push('exit');
-                    sendJson({ type: 'exit', code: exitCode });
-                    ws.close();
-                });
-                // Prime the client even if the shell is slow to paint.
-                setTimeout(() => push('prime'), 60);
+            case 'spawn':
+                start(msg);
                 return;
-            }
             case 'input':
                 // Typing returns to the live screen, as it does in a real terminal.
                 viewTop = undefined;
