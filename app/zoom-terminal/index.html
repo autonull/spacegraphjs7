@@ -136,6 +136,23 @@
             header .mode[data-mode='pty'] {
                 color: var(--accent);
             }
+            /* One dot names the connection at a glance; currentColor carries
+               the state, so no extra palette entry is needed. */
+            header .mode::before {
+                content: '';
+                display: inline-block;
+                width: 5px;
+                height: 5px;
+                margin-right: 5px;
+                border-radius: 50%;
+                background: currentColor;
+                vertical-align: 1px;
+                opacity: 0.8;
+            }
+            header .mode[data-busy='true'] {
+                cursor: progress;
+                opacity: 0.72;
+            }
             #graph canvas {
                 display: block;
             }
@@ -415,10 +432,38 @@
     </head>
     <body>
         <header id="menubar">
-            <button id="add-terminal" type="button" title="New terminal">+term</button>
-            <button id="add-note" type="button" title="New note">+note</button>
-            <button id="tile" type="button" title="Tile all windows into a grid">tile</button>
-            <button id="fit" type="button" title="Frame every window">fit</button>
+            <button
+                id="add-terminal"
+                type="button"
+                title="New terminal (Ctrl+Shift+T)"
+                aria-keyshortcuts="Control+Shift+T"
+            >
+                +term
+            </button>
+            <button
+                id="add-note"
+                type="button"
+                title="New note (Ctrl+Shift+N)"
+                aria-keyshortcuts="Control+Shift+N"
+            >
+                +note
+            </button>
+            <button
+                id="tile"
+                type="button"
+                title="Tile all windows into a grid (Ctrl+Shift+G)"
+                aria-keyshortcuts="Control+Shift+G"
+            >
+                tile
+            </button>
+            <button
+                id="fit"
+                type="button"
+                title="Frame every window (Ctrl+Shift+0)"
+                aria-keyshortcuts="Control+Shift+0"
+            >
+                fit
+            </button>
             <button id="minimap-toggle" type="button" aria-pressed="false" title="Toggle minimap">
                 map
             </button>
@@ -435,7 +480,8 @@
                 id="broadcast"
                 type="button"
                 aria-pressed="false"
-                title="Send keys to every terminal"
+                title="Send keys to every terminal (Ctrl+Shift+B)"
+                aria-keyshortcuts="Control+Shift+B"
             >
                 bcast
             </button>
@@ -448,6 +494,7 @@
                 aria-label="Keyboard shortcuts"
                 aria-pressed="false"
                 title="Keyboard shortcuts (Ctrl+Shift+?)"
+                aria-keyshortcuts="Control+Shift+?"
             >
                 ?
             </button>

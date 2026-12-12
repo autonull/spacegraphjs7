@@ -297,6 +297,9 @@ export const createTerms = (host: TermsHost): Terms => {
             }
             if (attempt < 4) await new Promise((resolve) => setTimeout(resolve, 350));
         }
+        // A failed probe makes no claim about the shell: a stale answer would
+        // keep naming a shell the host no longer confirms.
+        ptyShell = undefined;
         return false;
     };
 

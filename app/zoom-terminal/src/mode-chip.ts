@@ -15,7 +15,17 @@ type ModeChipHost = {
 };
 
 export const mountModeChip = (host: ModeChipHost): ModeChip => {
+    let probing = false;
+
     const paint = (): void => {
+        if (probing) {
+            host.chip.dataset['busy'] = 'true';
+            host.chip.textContent = 'pty · checking';
+            host.chip.setAttribute('aria-label', 'Checking the system shell host');
+            host.chip.title = 'Checking the system shell host…';
+            return;
+        }
+        delete host.chip.dataset['busy'];
         const pty = host.terms.mode() === 'pty';
         const shell = host.terms.ptyShell();
         const name = shell?.split('/').pop() ?? 'shell';
@@ -45,8 +55,14 @@ export const mountModeChip = (host: ModeChipHost): ModeChip => {
 
     /** Probe the host; from sim, a live host makes new terminals real. */
     const retry = async (): Promise<void> => {
+        if (probing) return;
+        probing = true;
+        host.chip.setAttribute('aria-busy', 'true');
+        paint();
         host.status('probing for the system shell…');
         const online = await host.terms.probePty();
+        probing = false;
+        host.chip.removeAttribute('aria-busy');
         if (online) host.terms.useMode('pty');
         paint();
         host.status(
