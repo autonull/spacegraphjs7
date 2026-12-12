@@ -9,9 +9,11 @@ export default browserSuite({
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}?mode=pty`,
     retries: 0,
     timeout: 30_000,
-    // Two files in parallel: each keeps its own storage reset and boot, and
-    // PTY load stays well under what a full parallel run would spawn.
-    workers: 2,
+    // One file at a time: two parallel PTY pages crashed the renderer in
+    // full runs (persistence, windows, satellites — a different test each
+    // time) and never in isolation. One worker ran 75/75 green in 4.2 min
+    // (3.0 min at two); a real fix is still owed (TODO11 Phase 0/7).
+    workers: 1,
     webServer: [
         {
             // The dev-only Vite plugin starts the PTY host and waits for
