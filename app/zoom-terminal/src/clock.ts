@@ -23,6 +23,8 @@ type ClockHost = {
 };
 
 export const mountClock = (host: ClockHost): void => {
+    /** Windows already told their transport is gone (once each). */
+    const reported = new WeakSet<TermDef>();
     setInterval(() => {
         const space = host.space();
         if (document.visibilityState !== 'visible' || !space) return;
@@ -44,12 +46,17 @@ export const mountClock = (host: ClockHost): void => {
             }
             for (const text of controller.copied())
                 announceCopy(host.status, text, `copied: ${text.slice(0, 48)}`);
-            // A window whose program is gone — or whose transport died (A1) —
-            // has nothing left to show: close it rather than leave a frozen
-            // frame. Disconnected windows stay capturable for undo-close.
-            if (def.shell.exited() || def.shell.disconnected?.()) {
+            // A window whose program is gone has nothing left to show: close
+            // it. A lost transport keeps its last screen and the disconnect
+            // notice, so a host restart can never empty the space.
+            if (def.shell.exited()) {
                 host.terms.removeTerminal(def.key);
                 chrome = true;
+            } else if (def.shell.disconnected?.() && !reported.has(def)) {
+                reported.add(def);
+                host.status(
+                    `${def.title} disconnected — Ctrl+Shift+W closes, Ctrl+Shift+Z reopens`,
+                );
             }
         }
         if (chrome) host.frames()?.syncChrome();

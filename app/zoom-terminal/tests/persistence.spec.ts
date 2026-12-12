@@ -36,12 +36,20 @@ test('a failed PTY spawn closes only its window', async ({ page }) => {
     expect((await zt(page, 'defs')).map((def) => def.key)).toEqual(['shell', 'logs', 'notes']);
 });
 
-test('a severed PTY transport closes the window as disconnected, reopenable', async ({ page }) => {
+test('a severed PTY transport keeps its window with the notice, then reopens', async ({ page }) => {
     await zt(page, 'severPty', 'shell');
     await page.waitForTimeout(900);
-    expect((await zt(page, 'defs')).map((def) => def.key)).not.toContain('shell');
+    // The transport died under a live program: the window keeps its last
+    // screen and says so instead of vanishing from the space.
+    expect((await zt(page, 'defs')).map((def) => def.key)).toContain('shell');
+    expect(await zt(page, 'text', 'shell')).toContain('[pty disconnected]');
     await expect(page.locator('#status')).toContainText('disconnected');
-    // Captured, not dropped: the program did not exit on its own.
+    expect(await zt(page, 'closedCount')).toBe(0);
+
+    // Closing it deliberately captures it; reopen relaunches in its cwd.
+    await zt(page, 'setFocused', 'shell');
+    await page.keyboard.press('Control+Shift+KeyW');
+    await page.waitForTimeout(400);
     expect(await zt(page, 'closedCount')).toBe(1);
     await page.keyboard.press('Control+Shift+KeyZ');
     await page.waitForTimeout(1200);

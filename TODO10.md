@@ -89,6 +89,13 @@ Playwright only matches `*.spec.ts`; unit tests are `*.test.ts`.
   (the dev PTY host imports source, so a stale `dist/` cannot stop it).
   The e2e helpers wrap boot/reload/drag/node waits: 40 unit tests, 66/66
   e2e at 2 workers in 2.5–2.6 min.
+- 2026-12-12 — Host-restart stability: a lost PTY transport no longer
+  closes its window. The window keeps its last screen and
+  `[pty disconnected]`, reports once, and is still captured for
+  `Ctrl+Shift+Z` when closed deliberately, so a dev-server or PTY-host
+  restart can no longer empty the space. Verified: app typecheck, ESLint,
+  Prettier, 40 unit tests, 67/67 e2e at 2 workers in 2.6 min; a page with
+  every `/pty` socket refused boots four visible sim windows.
 
 - 2026-12-12 — Refactor pass on top of the Phase 2 cleanup: overlays paint
   find matches through one quad sink (no module-level collector), docked
