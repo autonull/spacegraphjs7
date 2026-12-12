@@ -53,100 +53,84 @@ export const waitNode = async (page: Page, id: string): Promise<void> => {
 
 /** A projected node's world size, once it exists. */
 export const nodeSizeOf = async (page: Page, id: string) => {
-    const size = await page.evaluate(
-        (nodeId) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === nodeId)?.size,
-        id,
-    );
+    const size = (await modelNodeOf(page, id))?.size;
     if (!size) throw new Error(`no node size ${id}`);
     return size;
 };
 
 /**
- * Whether the adapter's overlay canvas painted inside a screen box (selection
- * and find highlights are canvas quads now, not DOM blocks). The probe insets
- * by a pixel so a hairline outline on the box edge cannot satisfy it.
+ * Whether a canvas painted inside a client `box`, inset so a hairline on the
+ * box edge cannot satisfy it. Overlay quads read back directly; the GL scene
+ * goes through an <img> (headless SwiftShader tile lag) and counts pixels
+ * that differ from the matrix background as glyphs.
  */
-export const overlayPaintedIn = (page: Page, box: Box): Promise<boolean> =>
-    page.evaluate((rect) => {
-        const canvas = document.querySelector<HTMLCanvasElement>(
-            'canvas[data-sg-affordance-overlay]',
-        );
-        if (!canvas?.width || !canvas.height) return false;
-        const bounds = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / bounds.width;
-        const scaleY = canvas.height / bounds.height;
-        const left = Math.max(0, Math.floor((rect.x + 1 - bounds.left) * scaleX));
-        const top = Math.max(0, Math.floor((rect.y + 1 - bounds.top) * scaleY));
-        const width = Math.max(
-            0,
-            Math.min(canvas.width - left, Math.floor((rect.width - 2) * scaleX)),
-        );
-        const height = Math.max(
-            0,
-            Math.min(canvas.height - top, Math.floor((rect.height - 2) * scaleY)),
-        );
-        if (!width || !height) return false;
-        const data = canvas.getContext('2d')!.getImageData(left, top, width, height).data;
-        for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) return true;
-        return false;
-    }, box);
+const paintedIn = (page: Page, box: Box, mode: 'overlay' | 'glyph'): Promise<boolean> =>
+    page.evaluate(
+        async ({ rect, mode }) => {
+            const overlay = mode === 'overlay';
+            const source = document.querySelector<HTMLCanvasElement>(
+                overlay
+                    ? 'canvas[data-sg-affordance-overlay]'
+                    : 'canvas:not([data-sg-affordance-overlay])',
+            );
+            if (!source?.width || !source.height) return false;
+            const bounds = source.getBoundingClientRect();
+            const canvas = overlay ? source : document.createElement('canvas');
+            if (!overlay) {
+                const img = new Image();
+                await new Promise<void>((resolve) => {
+                    img.onload = () => resolve();
+                    img.src = source.toDataURL('image/png');
+                });
+                canvas.width = img.width;
+                canvas.height = img.height;
+                canvas.getContext('2d')!.drawImage(img, 0, 0);
+            }
+            const scaleX = canvas.width / bounds.width;
+            const scaleY = canvas.height / bounds.height;
+            const inset = overlay ? 1 : 2;
+            const left = Math.max(0, Math.floor((rect.x + inset - bounds.left) * scaleX));
+            const top = Math.max(0, Math.floor((rect.y + inset - bounds.top) * scaleY));
+            const width = Math.max(
+                0,
+                Math.min(canvas.width - left, Math.floor((rect.width - inset * 2) * scaleX)),
+            );
+            const height = Math.max(
+                0,
+                Math.min(canvas.height - top, Math.floor((rect.height - inset * 2) * scaleY)),
+            );
+            if (!width || !height) return false;
+            const data = canvas.getContext('2d')!.getImageData(left, top, width, height).data;
+            if (overlay) {
+                for (let index = 3; index < data.length; index += 4)
+                    if (data[index]! > 0) return true;
+                return false;
+            }
+            const bgHex = (
+                (window.__zt.renderer
+                    .getModel()
+                    ?.nodes.find((candidate) => candidate.id.endsWith(':screen'))?.data?.[
+                    'background'
+                ] as string | undefined) ?? '#16191d'
+            ).replace('#', '');
+            const bg = [0, 2, 4].map((at) => Number.parseInt(bgHex.slice(at, at + 2), 16));
+            let glyphs = 0;
+            for (let index = 0; index < data.length; index += 4) {
+                if (
+                    Math.abs(data[index]! - bg[0]!) > 24 ||
+                    Math.abs(data[index + 1]! - bg[1]!) > 24 ||
+                    Math.abs(data[index + 2]! - bg[2]!) > 24
+                )
+                    glyphs++;
+            }
+            return glyphs > 20;
+        },
+        { rect: box, mode },
+    );
 
-/**
- * Whether the GL canvas painted glyph pixels inside a screen box (the matrix
- * is renderer text now: one canvas texture read back through an <img>, the
- * shot.ts trick for headless SwiftShader tile lag). Pixels differing from
- * the screen background colour count as glyphs.
- */
-export const glyphsPaintedIn = (page: Page, box: Box): Promise<boolean> =>
-    page.evaluate(async (rect) => {
-        const gl = document.querySelector<HTMLCanvasElement>(
-            'canvas:not([data-sg-affordance-overlay])',
-        );
-        if (!gl?.width || !gl.height) return false;
-        const node = window.__zt.renderer
-            .getModel()
-            ?.nodes.find((candidate) => candidate.id.endsWith(':screen'));
-        const bgHex = ((node?.data?.['background'] as string | undefined) ?? '#16191d').replace(
-            '#',
-            '',
-        );
-        const bg = [0, 2, 4].map((at) => Number.parseInt(bgHex.slice(at, at + 2), 16));
-        const img = new Image();
-        await new Promise<void>((resolve) => {
-            img.onload = () => resolve();
-            img.src = gl.toDataURL('image/png');
-        });
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d')!;
-        ctx.drawImage(img, 0, 0);
-        const bounds = gl.getBoundingClientRect();
-        const scaleX = canvas.width / bounds.width;
-        const scaleY = canvas.height / bounds.height;
-        const left = Math.max(0, Math.floor((rect.x + 2 - bounds.left) * scaleX));
-        const top = Math.max(0, Math.floor((rect.y + 2 - bounds.top) * scaleY));
-        const width = Math.max(
-            0,
-            Math.min(canvas.width - left, Math.floor((rect.width - 4) * scaleX)),
-        );
-        const height = Math.max(
-            0,
-            Math.min(canvas.height - top, Math.floor((rect.height - 4) * scaleY)),
-        );
-        if (!width || !height) return false;
-        const data = ctx.getImageData(left, top, width, height).data;
-        let glyphs = 0;
-        for (let index = 0; index < data.length; index += 4) {
-            if (
-                Math.abs(data[index]! - bg[0]!) > 24 ||
-                Math.abs(data[index + 1]! - bg[1]!) > 24 ||
-                Math.abs(data[index + 2]! - bg[2]!) > 24
-            )
-                glyphs++;
-        }
-        return glyphs > 20;
-    }, box);
+export const overlayPaintedIn = (page: Page, box: Box) => paintedIn(page, box, 'overlay');
+
+export const glyphsPaintedIn = (page: Page, box: Box) => paintedIn(page, box, 'glyph');
 
 /** A frame anchor's screen point (head centre, grip centre, or a named area). */
 export const framePointOf = async (page: Page, key: string, areaId: string) => {

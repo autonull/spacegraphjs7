@@ -1,4 +1,14 @@
-import { allowClipboard, bootAt, drag, expect, framePointOf, reload, test, zt } from './support';
+import {
+    allowClipboard,
+    bootAt,
+    drag,
+    expect,
+    framePointOf,
+    modelNodeOf,
+    reload,
+    test,
+    zt,
+} from './support';
 
 test('a note is a node in the space: editable, movable, pinnable', async ({ page }) => {
     await page.locator('#add-note').click();
@@ -21,10 +31,7 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     await page.waitForTimeout(300);
     const after = await page.locator(`[data-node-id="${key}"]`).boundingBox();
     expect(after!.x - before!.x).toBeGreaterThan(80);
-    const draggedPos = await page.evaluate(
-        (k) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === k)?.position,
-        key,
-    );
+    const draggedPos = (await modelNodeOf(page, key))?.position;
 
     // Pinning swaps the node for a fixed widget, keeping the text; unpinning
     // brings the node back.
@@ -50,10 +57,7 @@ test('a note is a node in the space: editable, movable, pinnable', async ({ page
     expect(await page.locator(`[data-node-id="${key}"] .node-content`).textContent()).toBe(
         'ship the retry loop',
     );
-    const restoredPos = await page.evaluate(
-        (k) => window.__zt.renderer.getModel()?.nodes.find((n) => n.id === k)?.position,
-        key,
-    );
+    const restoredPos = (await modelNodeOf(page, key))?.position;
     expect(Math.abs(restoredPos![0] - draggedPos![0])).toBeLessThan(25);
     expect(Math.abs(restoredPos![1] - draggedPos![1])).toBeLessThan(25);
 });

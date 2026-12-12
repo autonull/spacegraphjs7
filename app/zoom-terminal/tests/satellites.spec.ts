@@ -209,12 +209,7 @@ test('the on-screen keyboard navigates the line and repeats held keys', async ({
 test('a satellite parks where dragged, follows its terminal, side-toggle unparks', async ({
     page,
 }) => {
-    const panelPos = () =>
-        page.evaluate(
-            () =>
-                window.__zt.renderer.getModel()?.nodes.find((node) => node.id === 'shell:panel')
-                    ?.position,
-        );
+    const panelPos = async () => (await modelNodeOf(page, 'shell:panel'))?.position;
     await zt(page, 'togglePanel', 'shell');
     await page.waitForTimeout(900);
     const before = await panelPos();
