@@ -23,7 +23,7 @@ export const DOCK_GAP = 12;
  * the same seam frames use for their grip.
  */
 
-export type DockPress = { id?: string; areaId?: string; pointerId?: number };
+type DockPress = { id?: string; areaId?: string; pointerId?: number };
 
 export type DockedHost = {
     readonly stage: HTMLElement;
@@ -50,7 +50,7 @@ export type DockedHost = {
 };
 
 /** The host-declared plate content (everything but size/colours, which the factory fills). */
-export type DockedPlate = {
+type DockedPlate = {
     readonly title?: string;
     readonly titleAct?: string;
     readonly titleAriaLabel?: string;
@@ -114,17 +114,32 @@ export const createDocked = (cfg: DockedConfig): Docked => {
         ranks = new Map(asc.map((def, index) => [def.key, index]));
     };
 
-    const rectOf = (def: TermDef): Rect => {
+    /** A plate's placement: world size, centre, and the rect hit tests use. */
+    const placementOf = (
+        def: TermDef,
+    ): {
+        width: number;
+        height: number;
+        position: readonly [number, number, number];
+        rect: Rect;
+    } => {
         const { width, height, position } = cfg.geometry(def, cfg.termSize(def));
-        return { x: position[0] - width / 2, y: position[1] - height / 2, width, height };
+        return {
+            width,
+            height,
+            position,
+            rect: { x: position[0] - width / 2, y: position[1] - height / 2, width, height },
+        };
     };
 
     /** The topmost open plate under a world point (latest projection only). */
     const defAt = (point: { x: number; y: number }): TermDef | undefined =>
-        stacked.find((def) => def[cfg.openField] && insideRect(point.x, point.y, rectOf(def)));
+        stacked.find(
+            (def) => def[cfg.openField] && insideRect(point.x, point.y, placementOf(def).rect),
+        );
 
     const nodeOf = (def: TermDef): RenderModel['nodes'][number] => {
-        const { width, height, position } = cfg.geometry(def, cfg.termSize(def));
+        const { width, height, position } = placementOf(def);
         // Per-window z band (see render.ts): the satellite rides just above
         // its owner's screen (rank + 0.5), below the next window (rank + 1).
         return {

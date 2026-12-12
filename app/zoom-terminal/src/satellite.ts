@@ -24,7 +24,7 @@ import {
  * a small fraction of its size, capped both ways — never rivalling it.
  */
 
-export type SatelliteAct =
+type SatelliteAct =
     | 'font-down'
     | 'font-up'
     | 'cols-down'

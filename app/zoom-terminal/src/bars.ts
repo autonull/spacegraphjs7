@@ -8,7 +8,7 @@ import { barKeys, closeBar, openBar, setPressed } from './util';
  */
 
 /** The help card's rows (`<dt>` cell HTML, description HTML), beside the chords they describe. */
-export const SHORTCUT_HELP: readonly (readonly [string, string])[] = [
+const SHORTCUT_HELP: readonly (readonly [string, string])[] = [
     ['<kbd>Ctrl+Shift+T</kbd>', 'new terminal'],
     ['<kbd>Ctrl+Shift+D</kbd>', 'duplicate focused terminal'],
     ['<kbd>Ctrl+Shift+R</kbd>', 'rename focused terminal'],

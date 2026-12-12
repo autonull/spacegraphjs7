@@ -8,7 +8,7 @@ import {
 } from './layout';
 
 /** The URL program override for the first window (`?program` / `?args`). */
-export type InitialProgram = {
+type InitialProgram = {
     readonly program?: string;
     readonly args?: readonly string[];
 };

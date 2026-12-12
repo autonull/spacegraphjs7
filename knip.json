@@ -38,6 +38,16 @@
                 "*.config.ts"
             ]
         },
+        "app/zoom-terminal": {
+            "entry": [
+                "tests/**/*.spec.ts",
+                "tests/**/*.test.ts",
+                "scripts/**/*.ts",
+                "server/**/*.ts",
+                "plugins/**/*.ts",
+                "*.config.ts"
+            ]
+        },
         "packages/create-spacegraph": {
             "entry": [
                 "templates/spine.ts",

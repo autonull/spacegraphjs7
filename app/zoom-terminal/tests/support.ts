@@ -31,11 +31,6 @@ export const boot = async (page: Page): Promise<void> => {
 
 export type Box = { x: number; y: number; width: number; height: number };
 
-/**
- * Whether the adapter's overlay canvas painted inside a screen box (selection
- * and find highlights are canvas quads now, not DOM blocks). The probe insets
- * by a pixel so a hairline outline on the box edge cannot satisfy it.
- */
 /** Boot a mode probe (or other URL) and wait for the host. */
 export const bootAt = async (page: Page, url: string): Promise<void> => {
     await page.goto(url);
@@ -66,6 +61,11 @@ export const nodeSizeOf = async (page: Page, id: string) => {
     return size;
 };
 
+/**
+ * Whether the adapter's overlay canvas painted inside a screen box (selection
+ * and find highlights are canvas quads now, not DOM blocks). The probe insets
+ * by a pixel so a hairline outline on the box edge cannot satisfy it.
+ */
 export const overlayPaintedIn = (page: Page, box: Box): Promise<boolean> =>
     page.evaluate((rect) => {
         const canvas = document.querySelector<HTMLCanvasElement>(

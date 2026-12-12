@@ -7,7 +7,7 @@ import {
     type TerminalLinkRange,
     type TerminalTuiLinkHit,
 } from 'spacegraphjs/terminal';
-import { wheelLines } from './cell-math';
+import { wheelLines, type Grid } from './cell-math';
 
 /**
  * Pointer gestures over the space: press-to-focus, drag-select, mouse
@@ -25,7 +25,7 @@ export type PointerHost = {
     setFocused(key: string): void;
     cellAtPointer(event: PointerEvent | WheelEvent | MouseEvent): PointerCell | undefined;
     cellIn(def: TermDef, clientX: number, clientY: number): TerminalCell | undefined;
-    gridOf(def: TermDef): { readonly columns: number; readonly rows: number } | undefined;
+    gridOf(def: TermDef): Grid | undefined;
     /** Visible screen lines, for word selection. */
     linesOf(key: string): readonly string[] | undefined;
     /** The bare URL covering a cell, resolved against the painted segments. */

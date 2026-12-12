@@ -3,13 +3,7 @@
 import type { SpaceGraphRenderer } from '@spacegraphjs/spacegraph-renderer';
 import type { Rect } from './util';
 
-type LiveArea = {
-    readonly id: string;
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-};
+type LiveArea = { readonly id: string } & Rect;
 
 type LiveNode = {
     readonly position: { readonly x: number; readonly y: number };

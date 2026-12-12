@@ -14,6 +14,7 @@ import {
     actOf,
     announceCopy,
     holderOf,
+    insideRect,
     nodeIdOf,
     NOTE_MIN_HEIGHT,
     NOTE_MIN_WIDTH,
@@ -63,6 +64,8 @@ export type NotesController = {
     keys(): readonly string[];
     /** A note's world rect. */
     rectOf(key: string): Rect | undefined;
+    /** Whether a world point is over a note (notes stack above terminals). */
+    contains(point: { readonly x: number; readonly y: number }): boolean;
     /** A note's text, for copy actions. */
     textOf(key: string): string | undefined;
     move(key: string, dx: number, dy: number): void;
@@ -373,6 +376,7 @@ export const mountNotes = (host: NotesHost): NotesController => {
                 ? { x: note.x, y: note.y, width: note.width, height: note.height }
                 : undefined;
         },
+        contains: (point) => worldNotes().some((note) => insideRect(point.x, point.y, note)),
         textOf: (key) => findNote(key)?.text,
         move: (key, dx, dy) =>
             mutate(key, (note) => {

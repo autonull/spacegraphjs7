@@ -53,20 +53,18 @@ export const resolvePath = (cwd: string, arg: string): string => {
             : arg.startsWith('/')
               ? arg
               : `${cwd}/${arg}`;
-    const parts: string[] = [];
-    for (const seg of joined.split('/')) {
-        if (seg === '' || seg === '.') continue;
-        if (seg === '..') parts.pop();
-        else parts.push(seg);
-    }
+    const parts = joined.split('/').reduce<string[]>((acc, segment) => {
+        if (segment === '' || segment === '.') return acc;
+        return segment === '..' ? acc.slice(0, -1) : [...acc, segment];
+    }, []);
     return `/${parts.join('/')}`;
 };
 
 /** Split an absolute path into its parent directory and entry name. */
-export const parentAndName = (path: string): { parent: string; name: string } => ({
-    parent: path.slice(0, path.lastIndexOf('/')) || '/',
-    name: path.slice(path.lastIndexOf('/') + 1),
-});
+export const parentAndName = (path: string): { parent: string; name: string } => {
+    const cut = path.lastIndexOf('/');
+    return { parent: path.slice(0, cut) || '/', name: path.slice(cut + 1) };
+};
 
 /** List `entry` in `parent` once; false when the parent directory is missing. */
 export const linkEntry = (fs: ShellFs, parent: string, entry: string): boolean => {

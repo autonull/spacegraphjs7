@@ -1,5 +1,5 @@
 import type { TerminalCell, TerminalTuiSpaceController } from 'spacegraphjs/terminal';
-import { cellBlockRect, cellInGrid } from './cell-math';
+import { cellBlockRect, cellInGrid, type CellSize, type Grid } from './cell-math';
 import type { TermDef } from './layout';
 import { cellHeight, cellWidth, type WorldRect } from './render';
 import { invertProjectWorld, pixelsPerUnit, projectWorldRect } from '@spacegraphjs/renderer';
@@ -49,10 +49,7 @@ export type Geometry = {
     pxPerUnit(): { sx: number; sy: number } | undefined;
     worldAt(clientX: number, clientY: number): { x: number; y: number } | undefined;
     keyAtPointer(clientX: number, clientY: number): string | undefined;
-    gridOf(
-        def: TermDef,
-        rect?: WorldRect,
-    ): { readonly columns: number; readonly rows: number } | undefined;
+    gridOf(def: TermDef, rect?: WorldRect): Grid | undefined;
     cellAtPointer(event: PointerEvent | WheelEvent | MouseEvent):
         | {
               x: number;
@@ -103,16 +100,27 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     };
 
     /** The rendered grid of a window: its node rect divided into whole cells. */
-    const gridOf = (
-        def: TermDef,
-        rect = rectOf(def.key),
-    ): { readonly columns: number; readonly rows: number } | undefined =>
+    const gridOf = (def: TermDef, rect = rectOf(def.key)): Grid | undefined =>
         rect
             ? {
                   columns: Math.max(1, Math.round(rect.width / cellWidth(def.scale))),
                   rows: Math.max(1, Math.round(rect.height / cellHeight(def.scale))),
               }
             : undefined;
+
+    const cellSizeOf = (def: TermDef): CellSize => ({
+        width: cellWidth(def.scale),
+        height: cellHeight(def.scale),
+    });
+
+    /** The cell a world point falls in, or undefined outside the window's grid. */
+    const cellOf = (
+        def: TermDef,
+        point: TerminalCell,
+        rect = rectOf(def.key),
+        grid = gridOf(def, rect),
+    ): TerminalCell | undefined =>
+        rect && grid ? cellInGrid(rect, cellSizeOf(def), grid, point) : undefined;
 
     const cellAtPointer = (event: PointerEvent | WheelEvent | MouseEvent) => {
         if (insideEvent(event, CHROME_SELECTOR)) return undefined;
@@ -124,8 +132,8 @@ export const createGeometry = (host: GeometryHost): Geometry => {
             if (!rect || !grid || !insideRect(point.x, point.y, rect)) continue;
             const controller = host.controllerOf(def.key);
             if (!controller) return undefined;
-            const cell = { width: cellWidth(def.scale), height: cellHeight(def.scale) };
-            return { ...cellInGrid(rect, cell, grid, point), key: def.key, target: controller };
+            const cell = cellOf(def, point, rect, grid);
+            if (cell) return { ...cell, key: def.key, target: controller };
         }
         return undefined;
     };
@@ -133,16 +141,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     /** A cell block's world rect, from the window's model rect and grid metrics. */
     const cellWorldRect = (def: TermDef, x: number, y: number, columns: number, rows: number) => {
         const rect = rectOf(def.key);
-        return rect
-            ? cellBlockRect(
-                  rect,
-                  { width: cellWidth(def.scale), height: cellHeight(def.scale) },
-                  x,
-                  y,
-                  columns,
-                  rows,
-              )
-            : undefined;
+        return rect ? cellBlockRect(rect, cellSizeOf(def), x, y, columns, rows) : undefined;
     };
 
     /** A cell block's screen rect (the IME anchor's DOM boundary). */
@@ -154,16 +153,7 @@ export const createGeometry = (host: GeometryHost): Geometry => {
     /** The cell under a screen point, clamped into the rendered grid. */
     const cellIn = (def: TermDef, clientX: number, clientY: number): TerminalCell | undefined => {
         const point = worldAt(clientX, clientY);
-        const rect = rectOf(def.key);
-        const grid = gridOf(def, rect);
-        return point && rect && grid
-            ? cellInGrid(
-                  rect,
-                  { width: cellWidth(def.scale), height: cellHeight(def.scale) },
-                  grid,
-                  point,
-              )
-            : undefined;
+        return point ? cellOf(def, point) : undefined;
     };
 
     const worldRectToScreen = (rect: Rect) => projectWorldRect(host.projectWorld, rect);

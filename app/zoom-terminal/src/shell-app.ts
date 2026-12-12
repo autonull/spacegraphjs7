@@ -19,7 +19,7 @@ import {
  * virtual filesystem and host-ticked background jobs. The host mutates
  * `state` (submit/jobs) and re-projects through the bridge.
  */
-export type ShellJob = {
+type ShellJob = {
     readonly kind: 'queue' | 'worker';
     readonly everyMs: number;
     queue: readonly string[];
@@ -27,7 +27,7 @@ export type ShellJob = {
     beats: number;
 };
 
-export type ShellState = ShellFs & {
+type ShellState = ShellFs & {
     cwd: string;
     draft: string;
     lines: string[];

@@ -22,6 +22,12 @@ export const mountModeChip = (host: ModeChipHost): ModeChip => {
         const anyPty = host.terms.defs.some((def) => def.kind === 'pty');
         host.chip.dataset['mode'] = ready ? 'pty' : 'sim';
         host.chip.textContent = ready ? (anyPty ? `pty · ${name}` : `pty ready · ${name}`) : 'sim';
+        host.chip.setAttribute(
+            'aria-label',
+            ready
+                ? `System shell ${name} ready — new terminals use it`
+                : 'Simulated shells — retry the system shell host',
+        );
         host.chip.title = ready
             ? `System shell via the PTY host (${shell ?? '$SHELL'}) — new terminals use it`
             : 'Simulated shells — click to retry the PTY host, or run `pnpm --dir app/zoom-terminal run dev`';

@@ -8,7 +8,7 @@ import { MIRROR_MAX_COLUMNS, MIRROR_MAX_ROWS, MIRROR_MIN_COLUMNS, MIRROR_MIN_ROW
  * localStorage. Session creation and lifecycle stay with the host.
  */
 
-export type TermBase = {
+type TermBase = {
     key: string;
     title: string;
     columns: number;

@@ -28,7 +28,6 @@ import {
     insideRect,
 } from './util';
 
-export { FRAME_METRICS };
 export const HEAD_H = FRAME_METRICS.headH;
 
 export type FrameStatus = {

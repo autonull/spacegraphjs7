@@ -26,7 +26,7 @@ export const readyOf = async (page: Page, timeout?: number): Promise<void> => {
 /** Shared dev-server boot and page geometry for the scripts and e2e tests. */
 const root = resolve(import.meta.dirname, '..');
 
-export const PORT = 5199;
+const PORT = 5199;
 export const BASE = `http://localhost:${PORT}/`;
 
 /** Spawn vite on the harness port and wait until it answers. */
@@ -46,12 +46,6 @@ export const startVite = async (): Promise<ChildProcess> => {
     throw new Error(
         proc.exitCode === null ? 'vite did not come up' : `vite exited early (${proc.exitCode})`,
     );
-};
-
-export const centerOf = async (page: Page, selector: string) => {
-    const box = await page.locator(selector).boundingBox();
-    if (!box) throw new Error(`no box for ${selector}`);
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
 /** A window's one matrix node: its box is exactly the rendered grid. */

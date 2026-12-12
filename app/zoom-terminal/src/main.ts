@@ -225,11 +225,7 @@ const onNodePointerDown = rendererEvent(renderer, 'nodePointerDown');
 const onNodeClick = rendererEvent(renderer, 'nodeClick');
 
 /** Notes stack above every terminal: a point on a note belongs to the note. */
-const overNote = (point: TerminalCell): boolean =>
-    (notes?.keys() ?? []).some((key) => {
-        const rect = notes?.rectOf(key);
-        return !!rect && insideRect(point.x, point.y, rect);
-    });
+const overNote = (point: TerminalCell): boolean => notes?.contains(point) ?? false;
 
 /** Whether a world point is over a DOM card (matrix/note) that intercepts presses. */
 const overDomSurface = (point: { x: number; y: number }): boolean => {
